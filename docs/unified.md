@@ -1,12 +1,16 @@
 # One interface for every forecast
 
-[Package](../src/statseye/engine/__init__.py) · [Runnable tour](../examples/engine_tour.py) · [Tests](../tests/test_engine_adapters.py) · [Simulation tests](../tests/test_engine_simulation.py) · [Decision record](../research/decisions.md)
+[Package](../src/statseye/engine/__init__.py) · [Runnable tour](../examples/engine_tour.py) · [Tests](../tests/test_engine_adapters.py) · [Simulation tests](../tests/test_engine_simulation.py) · [Event grammar tests](../tests/test_engine_grammar.py) · [Decision record](../research/decisions.md)
 
 StatsEye Engine v1 puts the existing models behind one question: give it
 an event, a moment and something you want to know. It adds no model and
 changes none. Adapters call the frozen forecasting code and lay its
 probabilities out as weighted possible outcomes. It needs NumPy from the
 `fit` extra and runs on CPU.
+
+It serves the NBA, soccer, the NFL and tennis. It also has a shared way
+to [describe a game as a list of actions](#describe-a-game-as-actions),
+from which the rules of a sport derive the score at any moment.
 
 The frozen E1 comparison, its journals and the live collectors are
 outside this package. Nothing here reads or writes them.
@@ -352,17 +356,34 @@ home, away, released=...)` adds finished games with the time their
 result became known. Games may be added in any order. The adapter
 rebuilds the table as it stood at each forecast's cutoff. Anything a
 table already holds when the adapter is built counts as known from the
-start. `NBAPaths` takes stored pregame inputs and a sampler.
+start.
+
+A game learned with `event=` can be corrected. A higher `revision`
+replaces it from its own release time on, and `retract` removes it.
+Forecasts for earlier times still use the version known then.
+
+`learn_game(rules, actions)` takes every version of a game's
+[actions](#describe-a-game-as-actions) and works out the rest. The game
+is released when the feed first showed regulation had ended. Each later
+correction that changes a figure releases a new revision at the time the
+correction arrived. Learning the same actions again adds nothing. For
+actions without times of arrival, pass `released`. A time before the
+last action the figures rest on arrived is refused.
+
+`NBAPaths` takes stored pregame inputs and a sampler.
 [research/paths/adapter.py](../research/paths/adapter.py) builds it over
 the pinned W289 inputs and the W290 kernel, and needs the local archives
 and a C++17 compiler.
 
 Sport rules live in `Sport`. Basketball has four 12-minute periods and
-no draws. Soccer has two 45-minute halves and draws. Each sport also
+no draws. Soccer has two 45-minute halves and draws. American football
+has four 15-minute quarters and may end level. Tennis has no clock, so
+it has pregame forecasts only. Each sport also
 records whether grouping the rest of a game by the current lead helped
 in [walk-forward tests](../research/endgame/README.md). It helped in the
 NBA and hurt in soccer, so `FinishLive` groups by lead for basketball
-and pools for soccer unless told otherwise.
+and pools for soccer unless told otherwise. It was not tested for the
+NFL, which pools.
 
 ### Add a sport or model
 
@@ -410,6 +431,96 @@ whether an in-play model had released games to forecast from.
 `outcome(event, at=None)` returns the result as it stood at `at`.
 `simulate` takes `draws` and `seed` as well, and must return the same
 games for the same event, seed and draw count.
+
+## Describe a game as actions
+
+`statseye.engine.grammar` describes any game as an ordered list of
+`Action` objects. An action has a kind shared across sports: a period
+starting or ending, the end of the event, a score, an attempt, a
+turnover, a foul, a stoppage, a substitution or any other play. It also
+has a side, points, the players involved, and the period and seconds
+left. Anything specific to a sport goes in `detail`, such as a down and
+distance. `groups` names larger units the action belongs to, such as a
+drive, and those need not nest. `origin` says whether the source
+reported the action or a translator inferred it.
+
+State is never stored. The rules of a sport derive it from the actions.
+
+```python
+from statseye.engine.grammar import reduce, scoreboard, trace
+from statseye.engine.rules import BASKETBALL_RULES
+from statseye.engine.translate import espn_basketball
+
+actions = espn_basketball(summary, key)             # an ESPN game summary
+state = reduce(BASKETBALL_RULES, actions)           # score, period, clock, phase
+state = reduce(BASKETBALL_RULES, actions, cutoff=t) # as the feed stood at t
+
+half = scoreboard(BASKETBALL_RULES, actions, "halftime")
+game.forecast("halftime", state=half.state, at=half.at)
+```
+
+`reduce` returns the state after every action. `trace` yields each
+action with the state after it. An action the rules do not allow raises
+`Illegal`: a score in a period that has not started, a basketball game
+ending level, an extra period with a lead. With `strict=False` it is
+skipped and counted in `State.skipped`.
+
+An action is corrected by a higher `revision` of the same sequence
+number, and removed by one marked `withdrawn`. Each version has its own
+time of arrival. A reading bounded at a cutoff uses the highest revision
+that had arrived by then, so a later correction never changes state
+derived for an earlier time.
+
+A score at a named moment has two honest times, and they can differ.
+
+| Function | Score | Time |
+|---|---|---|
+| `scoreboard` | As the actions describe the moment now, or at a `cutoff` | When the last action it rests on arrived, corrections and withdrawals included |
+| `decision` | As the feed first showed the moment | The first arrival at which the feed showed the moment had passed |
+
+Asking `scoreboard` again bounded at the time it returned gives the same
+score. `decision` is what a forecast made during the game could have
+used, and later corrections never move it. While the actions that had
+arrived break the sport's rules, the feed shows nothing.
+
+`remainder` returns the lead at a moment and what each side scored
+afterwards in regulation, which is what an in-play table learns from.
+`timeline` returns the same figures with the time each became known: one
+entry when the feed first showed regulation had ended, and one for each
+later correction that changed a figure.
+
+Each action also records how its time of arrival is known. `basis` is
+`recorded`, `reported` or `estimated`, in the ledger's own terms, and a
+derived moment carries the weakest basis among the actions under it.
+`effective_at` keeps the source's own time for the action and never
+bounds a reading. `Action.fact(source)` stores an action as an immutable
+ledger fact with its basis. `plays(view, event_id, cutoff)` reads a game
+back, and `versions(view, event_id, until)` reads every version in order
+of arrival. A ledger view in its default `recorded` mode leaves out
+actions whose times are estimates.
+
+| Rules | Periods | Scores | Ends level | Also tracks |
+|---|---|---|---|---|
+| `BASKETBALL_RULES` | Four of 12 minutes, 5-minute overtimes | 1, 2, 3 | No | |
+| `FOOTBALL_RULES` | Four of 15 minutes, 15-minute overtimes | 1, 2, 3, 6 | Yes | Possession, down, distance, yard line |
+
+Two translators produce actions. `espn_basketball` reads an ESPN game
+summary and `nflverse` reads nflverse play-by-play rows. Both take
+scores from each play's own scoring fields and ignore the source's
+running totals, so comparing the derived score with those totals is an
+independent check. Both use file order as the sequence, because the
+sources' own play numbers are not always increasing. They infer period
+starts the sources omit, drop a repeated end marker, and place a play
+listed after its period's end marker just before it.
+
+Neither source records when a play reached its readers. ESPN stamps each
+play with a wall-clock time. The translator keeps it as `effective_at`
+and uses it as an estimate of arrival, so every action is marked
+`estimated` unless the caller supplies a time and a basis.
+
+This is the first layer of a sport-independent engine. It adds no model.
+The engine does not yet read actions on its own. A caller derives the
+state and passes it to `forecast`.
 
 ## Conformance
 
@@ -484,7 +595,10 @@ volume and shape. It does not check the original receipt times.
 
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py`.
+Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
+the two archive tests rebuild about one NBA game in twelve and two NFL
+seasons.
 
 - On a synthetic three-season archive, every engine answer equals
   `predict.forecast` and `predict.compare`, and the engine's Brier score
@@ -531,6 +645,45 @@ Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.p
   five soccer leagues and the NBA, and the saved log loss, half Brier
   and ranked probability scores within 1e-10. Soccer log loss is
   .996282 over 5,256 matches and NBA .599825 over 2,460 games.
+- The same replay reproduces the saved NFL forecast hash and scores: log
+  loss .662787 over 1,359 games. The [W22 tennis](../research/universal/tennis.md)
+  score-only baseline reproduces for both tours: log loss .647923 over
+  2,810 ATP matches and .637384 over 2,705 WTA matches. The 21 and 22
+  walkovers stay pending.
+- Generated basketball games with corrections, withdrawals, late
+  arrivals, repeats and shuffled order reduce to the same state at a
+  cutoff whether or not later actions are present.
+- An in-play table that learned a game, a correction to it and a
+  retraction holds exactly the games in force at each cutoff, in any
+  order of learning. A forecast made before the correction arrived keeps
+  its `forecast_id`.
+- For generated games with corrections, withdrawals and late arrivals, a
+  score from `scoreboard` is derived again from the actions bounded at
+  its own time. `decision` equals a search over every arrival for the
+  first time the feed showed the moment, and does not change when later
+  actions are added.
+- For the same games, a table taught by `learn_game` holds at every
+  cutoff exactly what the actions taught by then. Learning the early
+  actions first, the full set in any order, or the same set twice ends
+  in the same table.
+- An action read back from the ledger keeps its time basis and its
+  source time. A view in `recorded` mode returns no estimated action.
+- With the local play archive, 1,579 of 1,584 NBA games from two seasons
+  rebuild from 778,757 actions to the official final score, every
+  period's line score and the halftime score, with no illegal action.
+  69 went to overtime. In the other five the source's scoring plays
+  disagree with its own line score, or the play list stops early. The
+  tests exclude those five by ID.
+- In those 1,579 games, 82 scores in nine games carry a time after their
+  own period's end marker. Every halftime score still holds at its own
+  time. In four games the score the feed first showed at halftime
+  differs from the final one.
+- Halftime tables learned from derived state and from the official line
+  scores of those games give the same `forecast_id`.
+- With the local nflverse archive, all 4,557 scheduled NFL games from
+  2010 to 2026 rebuild from 827,158 actions to the final score in the
+  schedule file. After every row the derived score equals the source's
+  running total. 275 went to overtime and 14 ended level.
 
 The tests that need local archives skip in a checkout without `.data`.
 Rerunning saved inputs checks the interface. It is not a fresh
@@ -552,17 +705,33 @@ replication and adds no evidence about any model.
 - Monte Carlo error treats mixture and condition weights as fixed, and
   is not reported for combined simulated blocks.
 - No adapter simulates from a moment of play yet.
+- The event grammar has rules for basketball and American football only.
+  The engine does not read actions from the ledger on its own, and no
+  model forecasts from an action list. A sequence number is a position
+  in the source file, so a source that inserts a play mid-file needs
+  its own stable identity before corrections can be matched.
+- Five NBA games in the archive cannot be rebuilt from their play lists.
+  The translators repair three kinds of source ordering fault. A new
+  kind would raise `Illegal`.
+- The nflverse archive has no times of arrival, so NFL actions carry
+  only a time the caller supplies for the whole game.
+- ESPN play times are the source's own stamps, used as estimates of when
+  a play arrived. Rebuilding the final score exactly says nothing about
+  whether those times are right. A live collector that records receipt
+  times would be the evidence.
+- NFL and tennis have pregame result forecasts only. No in-play NFL
+  table is fitted.
 - Pregame soccer is result-only. The team-specific goal models remain in
   [research](../research/teamplay/README.md).
 - In-play forecasts ignore team strength and lineups after the score is
   known, as `Finish` does.
-- `FinishLive` takes release times from the caller. It does not yet read
-  finished games from the ledger itself, and a corrected result does not
-  replace a game it has already learned.
+- `FinishLive` takes games and release times from the caller. It does
+  not yet read finished games from the ledger itself. Only a game learned
+  with its event can be corrected.
 - A scoreboard correction after a moment's decision does not reissue
   that forecast. Only a withdrawal voids it.
 - Reliability history is attached by the caller. The engine does not
   compute it at forecast time.
-- Only basketball and soccer rules are defined. Another two-sided sport
-  needs its own `Sport` before `OnlineOutcome` or `FinishLive` can
-  serve it.
+- Basketball, soccer, American football and tennis are defined. Another
+  two-sided sport needs its own `Sport` before `OnlineOutcome` or
+  `FinishLive` can serve it.

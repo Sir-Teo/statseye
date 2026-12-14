@@ -36,7 +36,7 @@ future.probability(away.wins())
 future.compare(game.scenario(unavailable=["203999"]).forecast("pregame"))
 ```
 
-[StatsEye Engine v1](docs/unified.md) puts the NBA pregame model, the cross-sport rating baseline and the in-play score tables behind one interface with scenarios, replay and a shared scorecard. It changes no model. `game.simulate(draws=16_384, seed=290)` draws whole NBA games from the existing paths simulator, so one question can span the winner, the total and any player, and each answer reports its Monte Carlo error. Run `python examples/engine_tour.py` for a soccer example that needs no data.
+[StatsEye Engine v1](docs/unified.md) puts the NBA pregame model, the cross-sport rating baseline and the in-play score tables behind one interface with scenarios, replay and a shared scorecard. It changes no model. `game.simulate(draws=16_384, seed=290)` draws whole NBA games from the existing paths simulator, so one question can span the winner, the total and any player, and each answer reports its Monte Carlo error. The same interface replays the NFL and tennis baselines, and an [event grammar](docs/unified.md#describe-a-game-as-actions) rebuilds NBA and NFL scores from play-by-play. Run `python examples/engine_tour.py` for a soccer example that needs no data.
 
 ## Follow live NBA games
 

@@ -14,8 +14,10 @@ from statseye.core import canonical, digest, stamp
 from statseye.duel import stream
 from statseye.engine import (
     BASKETBALL,
+    FOOTBALL,
     RESULT,
     SOCCER,
+    TENNIS,
     Ambiguous,
     Engine,
     EventKey,
@@ -830,7 +832,7 @@ def test_saved_nba_example_reproduces_through_the_engine():
     reason="local cross-sport archives",
 )
 def test_saved_cross_sport_benchmark_reproduces_through_the_engine():
-    from research.universal.data import FIRST, NBA, load
+    from research.universal.data import FIRST, NBA, NFL, load
     from research.universal.data import RULES as PINNED
     from research.universal.data import SOCCER as LEAGUES
 
@@ -838,11 +840,12 @@ def test_saved_cross_sport_benchmark_reproduces_through_the_engine():
     records = load()
     engine = Engine()
     card = Scorecard()
-    for name in (*LEAGUES, NBA):
+    sports = {NBA: BASKETBALL, NFL: FOOTBALL, **dict.fromkeys(LEAGUES, SOCCER)}
+    for name in (*LEAGUES, NBA, NFL):
         rules = PINNED[name]
         rows = [v for g in records[name] for v in (g.question(), g.result())]
         adapter = OnlineOutcome.replayed(
-            SOCCER if name in LEAGUES else BASKETBALL,
+            sports[name],
             sorted(rows, key=lambda r: r.at),
             lambda rules=rules: Strength(rules),
             models=MODELS,
@@ -865,7 +868,10 @@ def test_saved_cross_sport_benchmark_reproduces_through_the_engine():
             group="soccer" if name in LEAGUES else name,
             card=card,
         )
-    for group in ("soccer", NBA):
+    assert engine.event(NFL, "2025_01_ARI_NO").forecast("pregame").provenance.sport == (
+        "american-football"
+    )
+    for group in ("soccer", NBA, NFL):
         mine = card.track(group)["result"]
         theirs = saved["results"][group]["all"]
         assert mine["scored"] == theirs["n"]
@@ -875,3 +881,45 @@ def test_saved_cross_sport_benchmark_reproduces_through_the_engine():
             rtol=0,
             atol=1e-10,
         )
+
+
+@pytest.mark.skipif(
+    not (ROOT / ".data" / "universal" / "atp_matches_2026.csv").exists(),
+    reason="local tennis archive",
+)
+def test_saved_tennis_benchmark_reproduces_through_the_engine():
+    from research.universal.tour import RULE, TOURS, read
+
+    saved = json.loads((ROOT / "research" / "universal" / "tennis.json").read_text())
+    engine = Engine()
+    for tour in TOURS:
+        rows = read(tour)
+        stream = sorted((v for q, r, *_ in rows for v in (q, r)), key=lambda item: item.at)
+        adapter = OnlineOutcome.replayed(
+            TENNIS,
+            stream,
+            lambda: Strength(RULE),
+            models=MODELS,
+            version="tour-base-" + tour,
+            model="scores",
+            name="strength-v1",
+        )
+        engine.register(tour, TENNIS, [adapter])
+        card = engine.score(tour, [result], select=lambda f: f.provenance.season == "2026")
+        mine, theirs = card.track()["result"], saved["reports"][tour]["all"]
+        assert mine["scored"] == theirs["n"]
+        # Walkovers have no result, so they stay pending.
+        assert card.pending == saved["reports"][tour]["audit"]["walkovers"]
+        np.testing.assert_allclose(
+            [mine["log_loss"], mine["half_brier"]],
+            theirs["scores"]["scores"][:2],
+            rtol=0,
+            atol=1e-10,
+        )
+        match = rows[-1][0]
+        future = engine.event(tour, match.key.event).forecast("pregame")
+        assert future.provenance.sport == "tennis" and future.provenance.competition == tour
+        assert future.provenance.home == match.data["participants"][0]
+        assert future.probability(draw()) == 0
+        with pytest.raises(ValueError, match="tennis has no game clock"):
+            engine.event(tour, match.key.event).forecast("halftime")

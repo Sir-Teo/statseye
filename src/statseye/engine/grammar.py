@@ -1,0 +1,631 @@
+"""One vocabulary for what happens in a sporting event, and state derived from it.
+
+An ``Action`` is one thing that happened: a period starting, a score, a
+turnover. Every sport uses the same few kinds and shared attributes, and
+keeps its own details in ``detail``. A ``State`` is never stored. It is
+what a sport's rules produce by applying actions in order, so the score at
+any moment follows from the plays that led to it.
+
+Actions are versioned like ledger facts. A correction is a higher revision
+of the same sequence number, and a withdrawal removes it. ``current`` picks
+what was accepted at a cutoff, so state can be derived as of any time.
+
+Two times matter for a score at a named moment. ``scoreboard`` gives the
+score as the actions now describe it, available once every action it rests
+on had arrived. ``decision`` gives the first time the feed showed the
+moment had passed, with the score it showed then.
+"""
+
+from collections import defaultdict
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import datetime
+from numbers import Real
+from types import MappingProxyType
+from typing import NamedTuple, Protocol, runtime_checkable
+
+from ..core import Fact, Scope, instant
+from .future import EventKey
+from .sports import Checkpoint, GameState, Sport
+
+KINDS = (
+    "period_start",
+    "period_end",
+    "end",
+    "score",
+    "attempt",
+    "turnover",
+    "foul",
+    "stoppage",
+    "substitution",
+    "play",
+)
+"""Shared kinds. ``attempt`` is a try at scoring that failed. ``play`` is anything else."""
+SIDES = ("home", "away")
+ORIGINS = ("observed", "inferred")
+PHASES = ("pregame", "live", "break", "final")
+BASES = ("recorded", "reported", "estimated")
+"""How a time of arrival is known, strongest first. The ledger's own terms."""
+FACT = "action"
+_TIMES = {"recorded": "received_at", "reported": "published_at", "estimated": "ready_at"}
+
+
+class Illegal(ValueError):
+    """An action the sport's rules do not allow in the current state."""
+
+
+def _frozen(mapping) -> Mapping:
+    return MappingProxyType(dict(mapping))
+
+
+@dataclass(frozen=True, slots=True)
+class Action:
+    """One thing that happened in an event.
+
+    ``sequence`` orders the event's actions and identifies one for
+    corrections. ``side`` and ``points`` mean the same in every sport.
+    ``detail`` holds what only one sport has, such as down and distance.
+    ``groups`` names the larger units an action belongs to, such as a
+    drive or a lineup stint. They need not nest. ``origin`` says whether
+    the source reported the action or a translator inferred it. That is
+    separate from when it became available.
+
+    ``available_at`` is when the action could first be used. ``basis`` says
+    how that time is known: recorded on receipt, reported by the source, or
+    estimated. ``effective_at`` is the source's own time for the action and
+    never bounds a reading.
+    """
+
+    event: EventKey
+    sequence: int
+    kind: str
+    period: int = 0
+    clock: float | None = None
+    """Seconds left in the period. None when the sport or the source has no clock."""
+    side: str | None = None
+    points: int = 0
+    actors: tuple[str, ...] = ()
+    detail: Mapping[str, object] = field(default_factory=dict)
+    groups: Mapping[str, object] = field(default_factory=dict)
+    origin: str = "observed"
+    revision: int = 1
+    available_at: datetime | None = None
+    withdrawn: bool = False
+    basis: str = "recorded"
+    effective_at: datetime | None = None
+
+    def __post_init__(self):
+        if not isinstance(self.event, EventKey):
+            raise ValueError("an action belongs to an EventKey")
+        for name in ("sequence", "period", "points", "revision"):
+            value = getattr(self, name)
+            if type(value) is not int or value < 0:
+                raise ValueError(f"{name} must be a nonnegative integer")
+        if self.kind not in KINDS or self.origin not in ORIGINS:
+            raise ValueError(f"unknown kind or origin: {self.kind!r}, {self.origin!r}")
+        if self.basis not in BASES:
+            raise ValueError(f"basis is one of {BASES}")
+        if self.side is not None and self.side not in SIDES:
+            raise ValueError("side is home, away or None")
+        if (self.kind == "score") != (self.points > 0) or (self.points and self.side is None):
+            raise ValueError("a score names a side and its points, and nothing else has points")
+        if self.clock is not None and (
+            isinstance(self.clock, bool) or not isinstance(self.clock, Real) or self.clock < 0
+        ):
+            raise ValueError("clock is seconds left in the period")
+        object.__setattr__(self, "actors", tuple(str(a) for a in self.actors))
+        object.__setattr__(self, "detail", _frozen(self.detail))
+        object.__setattr__(self, "groups", _frozen(self.groups))
+        for name in ("available_at", "effective_at"):
+            if getattr(self, name) is not None:
+                object.__setattr__(self, name, instant(getattr(self, name)))
+
+    def value(self) -> dict:
+        """The action's content, as stored in a ledger fact."""
+        return {
+            "kind": self.kind,
+            "period": self.period,
+            "clock": self.clock,
+            "side": self.side,
+            "points": self.points,
+            "actors": list(self.actors),
+            "detail": dict(self.detail),
+            "groups": dict(self.groups),
+            "origin": self.origin,
+        }
+
+    def fact(self, source: str) -> Fact:
+        """This action as an immutable ledger fact of kind ``action``."""
+        if self.available_at is None:
+            raise ValueError("a ledger fact needs the time the action became available")
+        return Fact(
+            scope=Scope(self.event.sport, self.event.competition, self.event.season),
+            event_id=self.event.event_id,
+            source=source,
+            kind=FACT,
+            subject=f"{self.sequence:08d}",
+            revision=self.revision,
+            basis=self.basis,
+            effective_at=self.effective_at,
+            value=None if self.withdrawn else self.value(),
+            withdrawn=self.withdrawn,
+            **{_TIMES[self.basis]: self.available_at},
+        )
+
+    @classmethod
+    def of(cls, fact: Fact) -> "Action":
+        """Read an ``action`` fact back."""
+        if fact.kind != FACT:
+            raise ValueError(f"expected an action fact, not {fact.kind}")
+        body = dict(kind="play") if fact.withdrawn else dict(fact.data)
+        body["actors"] = tuple(body.get("actors", ()))
+        return cls(
+            event=EventKey.of(fact.scope, fact.event_id),
+            sequence=int(fact.subject),
+            revision=fact.revision,
+            available_at=fact.available_at,
+            withdrawn=fact.withdrawn,
+            basis=fact.basis,
+            effective_at=fact.effective_at,
+            **body,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class State:
+    """Where an event stands after some of its actions. Derived, never stored."""
+
+    phase: str = "pregame"
+    period: int = 0
+    clock: float | None = None
+    home: int = 0
+    away: int = 0
+    periods: tuple[tuple[int, int], ...] = ()
+    """Points by period, home then away."""
+    possession: str | None = None
+    sequence: int = -1
+    """The last action applied."""
+    applied: int = 0
+    skipped: int = 0
+    """Illegal actions passed over when not reducing strictly."""
+    extras: Mapping[str, object] = field(default_factory=dict)
+
+    @property
+    def lead(self) -> int:
+        return self.home - self.away
+
+    def to_dict(self) -> dict:
+        return {
+            "phase": self.phase,
+            "period": self.period,
+            "clock": self.clock,
+            "home": self.home,
+            "away": self.away,
+            "periods": [list(p) for p in self.periods],
+            "possession": self.possession,
+            "sequence": self.sequence,
+            "applied": self.applied,
+            "skipped": self.skipped,
+            "extras": dict(self.extras),
+        }
+
+
+@runtime_checkable
+class SportRules(Protocol):
+    """How one sport turns actions into state. Deterministic and free of I/O."""
+
+    sport: Sport
+
+    def initial(self) -> State: ...
+
+    def legal(self, state: State, action: Action) -> str | None:
+        """Why the action cannot happen now, or None when it can."""
+
+    def apply(self, state: State, action: Action) -> State: ...
+
+    def terminal(self, state: State) -> bool: ...
+
+    def elapsed(self, state: State) -> float:
+        """Regulation seconds played."""
+
+
+class Moment(NamedTuple):
+    """The scoreboard at a named moment, when it could first be used, and how that is known.
+
+    ``at`` is the latest arrival among the actions the score rests on, so
+    the same score is derived from the actions bounded at ``at``. ``basis``
+    is the weakest time basis among them.
+    """
+
+    state: GameState
+    at: datetime | None
+    basis: str | None = None
+
+
+def _same(a: Action, b: Action) -> bool:
+    if a != b:
+        raise ValueError(f"{a.event} #{a.sequence} has two versions of revision {a.revision}")
+    return True
+
+
+def _versions(actions: Iterable[Action], cutoff: datetime | None = None) -> dict[int, Action]:
+    """The version in force for each sequence number at a cutoff, withdrawals included."""
+    bound = None if cutoff is None else instant(cutoff)
+    best: dict[int, Action] = {}
+    event = None
+    for action in actions:
+        if bound is not None:
+            if action.available_at is None:
+                raise ValueError("an action without an availability time cannot be bounded")
+            if action.available_at > bound:
+                continue
+        if event is None:
+            event = action.event
+        elif action.event != event:
+            raise ValueError("actions from more than one event")
+        held = best.get(action.sequence)
+        if held is None or action.revision > held.revision:
+            best[action.sequence] = action
+        elif action.revision == held.revision:
+            _same(action, held)
+    return best
+
+
+def current(actions: Iterable[Action], cutoff: datetime | None = None) -> list[Action]:
+    """The actions accepted at a cutoff, in order.
+
+    For each sequence number the highest revision available by the cutoff
+    wins. A withdrawal removes it. The result does not depend on the order
+    the actions arrive in.
+    """
+    best = _versions(actions, cutoff)
+    return sorted((a for a in best.values() if not a.withdrawn), key=lambda a: a.sequence)
+
+
+def _evidence(versions: Mapping[int, Action], through: int):
+    """When everything up to one sequence number had arrived, and on what basis.
+
+    Every version counts, a withdrawal too: the reduction would differ
+    without it.
+    """
+    used = [v for v in versions.values() if v.sequence <= through]
+    if any(v.available_at is None for v in used):
+        return None, None
+    return (
+        max(v.available_at for v in used),
+        max((v.basis for v in used), key=BASES.index),
+    )
+
+
+def _walk(rules, actions, cutoff, strict):
+    """Each current action, the state after it, and whether it was accepted."""
+    state = rules.initial()
+    for action in current(actions, cutoff):
+        if not strict and rules.legal(state, action) is not None:
+            state = replace(state, skipped=state.skipped + 1)
+            yield action, state, False
+            continue
+        state = rules.apply(state, action)
+        yield action, state, True
+
+
+def trace(
+    rules: SportRules,
+    actions: Iterable[Action],
+    *,
+    cutoff: datetime | None = None,
+    strict: bool = True,
+) -> Iterator[tuple[Action, State]]:
+    """Each accepted action with the state after it.
+
+    An illegal action raises ``Illegal``. With ``strict=False`` it is passed
+    over and counted in ``State.skipped``.
+    """
+    for action, state, accepted in _walk(rules, actions, cutoff, strict):
+        if accepted:
+            yield action, state
+
+
+def reduce(
+    rules: SportRules,
+    actions: Iterable[Action],
+    *,
+    cutoff: datetime | None = None,
+    strict: bool = True,
+) -> State:
+    """The state after every action accepted at the cutoff."""
+    state = rules.initial()
+    for _, state, _ in _walk(rules, actions, cutoff, strict):  # noqa: B007
+        pass
+    return state
+
+
+class _Seek:
+    """An event's actions arriving over time, reduced until they show one moment has passed.
+
+    Feed versions in order of arrival with ``add``. ``moment`` then answers
+    for everything added so far. An action that extends the sequence is
+    applied in place. One that lands at or before what was already reduced
+    starts the reduction again.
+    """
+
+    __slots__ = ("rules", "target", "versions", "top", "stale", "state", "broken", "found", "lost")
+
+    def __init__(self, rules: "SportRules", target: float):
+        self.rules, self.target = rules, target
+        self.versions: dict[int, Action] = {}
+        self.top = -1
+        self.stale = False
+        self._reset()
+
+    def _reset(self):
+        self.state = self.rules.initial()
+        self.broken = self.lost = False
+        self.found = None
+
+    def add(self, action: Action) -> None:
+        held = self.versions.get(action.sequence)
+        if held is not None and action.revision <= held.revision:
+            if action.revision == held.revision:
+                _same(action, held)
+            return
+        self.versions[action.sequence] = action
+        if held is None and action.sequence > self.top:
+            self.top = action.sequence
+            if not (self.stale or action.withdrawn):
+                self._step(action)
+        elif self.found is None or action.sequence <= self.found[0]:
+            self.stale = True
+
+    def _step(self, action: Action) -> None:
+        if self.found or self.broken or self.lost:
+            return
+        try:
+            state = self.rules.apply(self.state, action)
+        except Illegal:
+            self.broken = True
+            return
+        elapsed = self.rules.elapsed(state)
+        if elapsed > self.target or (elapsed == self.target and state.phase != "live"):
+            chosen = state if elapsed == self.target else self.state
+            if chosen is self.state and chosen.phase == "live" and chosen.clock is None:
+                # Without a clock a moment inside a period cannot be placed.
+                self.lost = True
+                return
+            extras = {"period": chosen.period, "sequence": chosen.sequence}
+            self.found = (
+                action.sequence,
+                GameState(self.target, chosen.home, chosen.away, extras),
+            )
+        self.state = state
+
+    def moment(self) -> Moment | None:
+        """The moment as everything added so far shows it, or None."""
+        if self.stale:
+            self._reset()
+            self.stale = False
+            for sequence in sorted(self.versions):
+                if not self.versions[sequence].withdrawn:
+                    self._step(self.versions[sequence])
+        if self.found is None:
+            return None
+        through, state = self.found
+        return Moment(state, *_evidence(self.versions, through))
+
+
+def _target(rules: "SportRules", checkpoint) -> float:
+    checkpoint = rules.sport.checkpoint(checkpoint)
+    if checkpoint.pregame:
+        raise ValueError("the scoreboard starts with the first period")
+    return checkpoint.elapsed
+
+
+def _arrivals(actions: Iterable[Action], until: datetime | None):
+    """Versions grouped by time of arrival, earliest first."""
+    bound = None if until is None else instant(until)
+    kept = []
+    for action in actions:
+        if action.available_at is None:
+            raise ValueError("an action without an availability time cannot be placed in time")
+        if bound is None or action.available_at <= bound:
+            kept.append(action)
+    if len({a.event for a in kept}) > 1:
+        raise ValueError("actions from more than one event")
+    kept.sort(key=lambda a: (a.available_at, a.sequence, a.revision))
+    group: list[Action] = []
+    for action in kept:
+        if group and action.available_at != group[0].available_at:
+            yield group[0].available_at, group
+            group = []
+        group.append(action)
+    if group:
+        yield group[0].available_at, group
+
+
+def scoreboard(
+    rules: SportRules,
+    actions: Iterable[Action],
+    checkpoint: Checkpoint | str,
+    *,
+    cutoff: datetime | None = None,
+) -> Moment | None:
+    """The score at a named moment of regulation, once the actions show it has passed.
+
+    A period boundary is reached when its period ends. A moment inside a
+    period has passed when a later action appears. Returns None while the
+    accepted actions do not yet show that, or when actions without a clock
+    make the moment impossible to place.
+
+    The moment's time is when the last action it rests on arrived,
+    corrections and withdrawals included. Asking again bounded at that time
+    gives the same score. For the score a forecast made during the game
+    would have seen, use ``decision``.
+    """
+    target = _target(rules, checkpoint)
+    versions = _versions(actions, cutoff)
+    held = rules.initial()
+    for sequence in sorted(versions):
+        action = versions[sequence]
+        if action.withdrawn:
+            continue
+        state = rules.apply(held, action)
+        elapsed = rules.elapsed(state)
+        if elapsed > target or (elapsed == target and state.phase != "live"):
+            chosen = state if elapsed == target else held
+            if chosen is held and held.phase == "live" and held.clock is None:
+                return None
+            extras = {"period": chosen.period, "sequence": chosen.sequence}
+            return Moment(
+                GameState(target, chosen.home, chosen.away, extras),
+                *_evidence(versions, action.sequence),
+            )
+        held = state
+    return None
+
+
+def decision(
+    rules: SportRules,
+    actions: Iterable[Action],
+    checkpoint: Checkpoint | str,
+    *,
+    until: datetime | None = None,
+) -> Moment | None:
+    """The first time the feed showed a moment had passed, and the score it showed then.
+
+    This is what a forecast made at that moment could have used. Corrections
+    that arrive afterwards do not move it. While the actions that had
+    arrived break the sport's rules, the feed shows nothing. Every action
+    needs a time of arrival.
+    """
+    seek = _Seek(rules, _target(rules, checkpoint))
+    for _, group in _arrivals(actions, until):
+        for action in group:
+            seek.add(action)
+        found = seek.moment()
+        if found is not None:
+            return found
+    return None
+
+
+def timeline(
+    rules: SportRules,
+    actions: Iterable[Action],
+    checkpoints: Sequence[Checkpoint | str],
+    *,
+    until: datetime | None = None,
+) -> list[tuple[datetime, dict[str, tuple[int, int, int] | None]]]:
+    """What one game teaches about each moment, at every time that changed.
+
+    Each entry is a time and, per moment, the lead then and each side's
+    scoring from there to the end of regulation. The first entry comes when
+    the feed first showed regulation had ended. A later one follows each
+    correction that changed a figure. A value of None means the feed at
+    that time no longer showed the game finishing regulation, or that
+    moment. Entries up to any time do not depend on what arrived after it.
+    """
+    marks = [rules.sport.checkpoint(c) for c in checkpoints]
+    end = _Seek(rules, float(rules.sport.regulation))
+    seeks = [_Seek(rules, _target(rules, c)) for c in marks]
+    empty = {c.label: None for c in marks}
+    entries, last = [], empty
+    for at, group in _arrivals(actions, until):
+        for action in group:
+            end.add(action)
+            for seek in seeks:
+                seek.add(action)
+        final = end.moment()
+        taught = dict(empty)
+        if final is not None:
+            for mark, seek in zip(marks, seeks, strict=True):
+                then = seek.moment()
+                if then is not None:
+                    taught[mark.label] = (
+                        then.state.lead,
+                        final.state.home - then.state.home,
+                        final.state.away - then.state.away,
+                    )
+        if taught != last:
+            entries.append((at, taught))
+            last = taught
+    return entries
+
+
+def remainder(
+    rules: SportRules,
+    actions: Iterable[Action],
+    checkpoint: Checkpoint | str,
+    *,
+    cutoff: datetime | None = None,
+) -> tuple[int, int, int] | None:
+    """The lead at a moment and each side's scoring from there to the end of regulation.
+
+    This is what an in-play table learns from one finished game. None until
+    regulation has ended. ``timeline`` gives the same figures with the time
+    each became known.
+    """
+    actions = list(_versions(actions, cutoff).values())
+    then = scoreboard(rules, actions, checkpoint)
+    final = scoreboard(rules, actions, Checkpoint("regulation", float(rules.sport.regulation)))
+    if then is None or final is None:
+        return None
+    return (
+        then.state.lead,
+        final.state.home - then.state.home,
+        final.state.away - then.state.away,
+    )
+
+
+def grouped(actions: Iterable[Action], name: str) -> dict[object, list[Action]]:
+    """Actions by one of their larger units, such as ``drive``. Units may overlap others."""
+    found = defaultdict(list)
+    for action in actions:
+        if name in action.groups:
+            found[action.groups[name]].append(action)
+    return dict(found)
+
+
+def plays(view, event_id: str, cutoff: datetime, *, source: str | None = None) -> list[Action]:
+    """An event's actions as a ledger view held them at a cutoff, from one source or any."""
+    return current(
+        Action.of(f)
+        for f in view.snapshot(event_id, instant(cutoff)).facts
+        if f.kind == FACT and (source is None or f.source == source)
+    )
+
+
+def versions(view, event_id: str, until: datetime, *, source: str | None = None) -> list[Action]:
+    """Every version of an event's actions a ledger view had received by a time.
+
+    Unlike ``plays`` this keeps superseded versions and withdrawals, which
+    ``decision`` and ``timeline`` need to follow the feed through time.
+    """
+    return [
+        Action.of(f)
+        for f in view.changes(instant(until), kind=FACT, event_id=event_id)
+        if source is None or f.source == source
+    ]
+
+
+__all__ = [
+    "BASES",
+    "FACT",
+    "KINDS",
+    "ORIGINS",
+    "PHASES",
+    "SIDES",
+    "Action",
+    "Illegal",
+    "Moment",
+    "SportRules",
+    "State",
+    "current",
+    "decision",
+    "grouped",
+    "plays",
+    "reduce",
+    "remainder",
+    "scoreboard",
+    "timeline",
+    "trace",
+    "versions",
+]

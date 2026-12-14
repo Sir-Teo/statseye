@@ -266,6 +266,11 @@ class View:
             tuple(self._rows(cutoff, event=event_id, inputs_only=inputs_only)),
         )
 
-    def changes(self, until: datetime, *, kind: str | None = None) -> Iterator[Fact]:
-        """Accepted changes including withdrawals. One final update per key per instant."""
-        return self._rows(until, changes=True, kind=kind)
+    def changes(
+        self, until: datetime, *, kind: str | None = None, event_id: str | None = None
+    ) -> Iterator[Fact]:
+        """Accepted changes including withdrawals. One final update per key per instant.
+
+        Name an event to read only its changes.
+        """
+        return self._rows(until, changes=True, kind=kind, event=event_id)

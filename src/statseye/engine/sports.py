@@ -89,6 +89,8 @@ class Sport:
         raw = text.strip().lower()
         if raw in ("pregame", "pre-game", "before"):
             return PREGAME
+        if not self.periods:
+            raise ValueError(f"{self.key} has no game clock. Only 'pregame' is defined")
         half = len(self.periods) // 2
         if raw in ("halftime", "half-time", "ht"):
             return Checkpoint("halftime", float(sum(self.periods[:half])))
@@ -184,6 +186,46 @@ SOCCER = Sport(
         context="formation",
         progress="match clock",
         outcome="goals",
+    ),
+)
+
+
+FOOTBALL = Sport(
+    "american-football",
+    "points",
+    # A regular-season game level after overtime ends as a tie.
+    draws=True,
+    periods=(900, 900, 900, 900),
+    period_code="Q",
+    # Not tested for football. Remaining scoring is pooled across leads until it is.
+    lead_matters=False,
+    symmetric=True,
+    concepts=_concepts(
+        opportunity="drive",
+        exposure="snaps",
+        conversion="points per drive",
+        context="down, distance and field position",
+        progress="game clock",
+        outcome="points",
+    ),
+)
+
+TENNIS = Sport(
+    "tennis",
+    "sets",
+    draws=False,
+    # No clock: a match is as long as its points. Only the pregame moment is defined.
+    periods=(),
+    period_code="",
+    lead_matters=False,
+    symmetric=True,
+    concepts=_concepts(
+        opportunity="service point",
+        exposure="points played",
+        conversion="point won",
+        context="server and surface",
+        progress="sets and games",
+        outcome="sets",
     ),
 )
 

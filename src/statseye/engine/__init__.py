@@ -38,16 +38,27 @@ from .query import (
 )
 from .scoring import Scorecard
 from .simulation import NBAPaths, PathsGame
-from .sports import BASKETBALL, SOCCER, Checkpoint, GameState, Known, Sport
+from .sports import (
+    BASKETBALL,
+    FOOTBALL,
+    SOCCER,
+    TENNIS,
+    Checkpoint,
+    GameState,
+    Known,
+    Sport,
+)
 
 __all__ = [
     "AWAY",
     "Ambiguous",
     "BASKETBALL",
+    "FOOTBALL",
     "HOME",
     "INTERFACE",
     "RESULT",
     "SOCCER",
+    "TENNIS",
     "Block",
     "Branch",
     "Change",

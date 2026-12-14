@@ -1,0 +1,128 @@
+"""Rules that turn actions into state for sports played in timed periods."""
+
+from dataclasses import dataclass, replace
+
+from .grammar import SIDES, Action, Illegal, State
+from .sports import BASKETBALL, FOOTBALL, Sport
+
+
+@dataclass(frozen=True, slots=True)
+class ClockRules:
+    """A sport of timed periods with extra periods while the score is level.
+
+    ``scores`` are the point values one score may carry. ``overtime`` is
+    the longest an extra period lasts. ``tracked`` names the details that
+    become part of the state, each holding its latest value.
+    """
+
+    sport: Sport
+    scores: frozenset[int]
+    overtime: float
+    tracked: tuple[str, ...] = ()
+
+    def initial(self) -> State:
+        return State()
+
+    def terminal(self, state: State) -> bool:
+        return state.phase == "final"
+
+    def length(self, period: int) -> float:
+        regular = self.sport.periods
+        return float(regular[period - 1]) if period <= len(regular) else float(self.overtime)
+
+    def elapsed(self, state: State) -> float:
+        regular = self.sport.periods
+        done = state.period - 1 if state.phase == "live" else state.period
+        played = float(sum(regular[: max(done, 0)]))
+        if state.phase == "live" and state.period <= len(regular) and state.clock is not None:
+            played += self.length(state.period) - state.clock
+        return min(played, float(self.sport.regulation))
+
+    def legal(self, state: State, action: Action) -> str | None:
+        if state.phase == "final":
+            return "the event has ended"
+        if action.sequence <= state.sequence:
+            return f"out of order after #{state.sequence}"
+        kind, regular = action.kind, len(self.sport.periods)
+        if kind == "period_start":
+            if state.phase == "live":
+                return f"period {state.period} has not ended"
+            if action.period != state.period + 1:
+                return f"period {state.period + 1} comes next, not {action.period}"
+            if action.period > regular and state.home != state.away:
+                return "an extra period needs a level score"
+            return None
+        if kind == "end":
+            if state.phase != "break" or state.period < regular:
+                return "regulation has not ended"
+            if state.home == state.away and not self.sport.draws:
+                return f"{self.sport.key} cannot end level"
+            return None
+        if state.phase != "live":
+            return f"no period is being played ({state.phase})"
+        if action.period != state.period:
+            return f"period {state.period} is being played, not {action.period}"
+        if action.clock is not None and action.clock > self.length(state.period):
+            return f"{action.clock:g} seconds do not fit in period {state.period}"
+        if kind == "score" and action.points not in self.scores:
+            return f"no score in {self.sport.key} is worth {action.points}"
+        holder = action.detail.get("possession")
+        if holder is not None and holder not in SIDES:
+            return "possession is home or away"
+        return None
+
+    def apply(self, state: State, action: Action) -> State:
+        reason = self.legal(state, action)
+        if reason is not None:
+            raise Illegal(f"{action.event} #{action.sequence} {action.kind}: {reason}")
+        step = dict(sequence=action.sequence, applied=state.applied + 1)
+        if action.kind == "period_start":
+            clock = self.length(action.period) if action.clock is None else action.clock
+            return replace(
+                state,
+                phase="live",
+                period=action.period,
+                clock=float(clock),
+                periods=(*state.periods, (0, 0)),
+                **step,
+            )
+        if action.kind == "end":
+            return replace(state, phase="final", **step)
+        if action.kind == "period_end":
+            return replace(state, phase="break", clock=0.0, **step)
+        if action.clock is not None:
+            step["clock"] = float(action.clock)
+        if "possession" in action.detail:
+            step["possession"] = action.detail["possession"]
+        found = {k: action.detail[k] for k in self.tracked if k in action.detail}
+        if found:
+            step["extras"] = {**state.extras, **found}
+        if action.kind == "score":
+            home, away = state.periods[-1]
+            if action.side == "home":
+                step.update(home=state.home + action.points)
+                home += action.points
+            else:
+                step.update(away=state.away + action.points)
+                away += action.points
+            step["periods"] = (*state.periods[:-1], (home, away))
+        return replace(state, **step)
+
+
+BASKETBALL_RULES = ClockRules(BASKETBALL, frozenset({1, 2, 3}), overtime=300)
+# A safety or a two-point try scores 2, a try returned by the defense 1 or 2.
+FOOTBALL_RULES = ClockRules(
+    FOOTBALL, frozenset({1, 2, 3, 6}), overtime=900, tracked=("down", "distance", "yardline")
+)
+RULES = {rules.sport.key: rules for rules in (BASKETBALL_RULES, FOOTBALL_RULES)}
+
+
+def rules_for(sport: Sport | str) -> ClockRules:
+    """The registered rules for a sport."""
+    key = sport if isinstance(sport, str) else sport.key
+    if key not in RULES:
+        raise KeyError(f"no event rules for {key}. Defined: {sorted(RULES)}")
+    return RULES[key]
+
+
+__all__ = ["BASKETBALL_RULES", "FOOTBALL_RULES", "RULES", "ClockRules", "rules_for"]
