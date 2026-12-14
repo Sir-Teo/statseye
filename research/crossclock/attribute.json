@@ -1,0 +1,6203 @@
+{
+  "market": "92185771090bc272f27a4f24e873156c84e6ea0902a6257fcd4b88be8cce4df3",
+  "results": {
+    "10": {
+      "D1_change/1": {
+        "abstain": {
+          "alignment": -0.15926398430843067,
+          "gain": -0.17168301905084618,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.012419034742415486
+        },
+        "all": {
+          "alignment": -0.15926398430843067,
+          "gain": -0.17168301905084618,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.012419034742415486
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_change/3": {
+        "abstain": {
+          "alignment": -0.15926398430843067,
+          "gain": -0.17168301905084618,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.012419034742415486
+        },
+        "all": {
+          "alignment": -0.15926398430843067,
+          "gain": -0.17168301905084618,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.012419034742415486
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_change/5": {
+        "abstain": {
+          "alignment": -0.15926398430843067,
+          "gain": -0.17168301905084618,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.012419034742415486
+        },
+        "all": {
+          "alignment": -0.15926398430843067,
+          "gain": -0.17168301905084618,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.012419034742415486
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_level15/1": {
+        "abstain": {
+          "alignment": 0.9500755635801692,
+          "gain": 0.1707136710333268,
+          "games": 339,
+          "n": 5573,
+          "penalty": 0.7793618925468426
+        },
+        "all": {
+          "alignment": 1.0803975501727423,
+          "gain": 0.0790107670443217,
+          "games": 339,
+          "n": 5701,
+          "penalty": 1.0013867831284207
+        },
+        "exact": {
+          "alignment": -0.041711996884128744,
+          "estimated_at_limit": 1.5887328613053924,
+          "fees": 1.5599999999999998,
+          "gain": -0.19377046052799746,
+          "games": 34,
+          "improvement": 0.05000000000000002,
+          "n": 88,
+          "net": -2.1999999999999993,
+          "outcome": -0.25,
+          "penalty": 0.15205846364386885,
+          "spread": 0.4400000000000005,
+          "without_best": -4.67
+        },
+        "inactive": {
+          "alignment": -0.045053379732146515,
+          "gain": -0.1613949430982502,
+          "games": 31,
+          "n": 67,
+          "penalty": 0.11634156336610374
+        },
+        "missing": {
+          "alignment": 0.25059212418158133,
+          "gain": 0.1937224617929189,
+          "games": 18,
+          "n": 32,
+          "penalty": 0.05686966238866248
+        },
+        "one": {
+          "alignment": 0.12087886435199695,
+          "estimated_at_limit": 0.10654427009705397,
+          "fees": 0.0799999999999999,
+          "gain": 0.11004674806553746,
+          "games": 4,
+          "improvement": 0.010000000000000009,
+          "n": 4,
+          "net": 0.8600000000000001,
+          "outcome": 0.95,
+          "penalty": 0.01083211628645948,
+          "spread": 0.020000000000000018,
+          "without_best": 0.30000000000000004
+        },
+        "take": {
+          "alignment": 0.13032198659257282,
+          "gain": -0.09170290398900516,
+          "games": 36,
+          "n": 128,
+          "penalty": 0.22202489058157798
+        },
+        "volume": {
+          "alignment": 0.0033413828480178473,
+          "estimated_at_limit": 0.392001938335999,
+          "fees": 0.34999999999999976,
+          "gain": -0.032375517429747244,
+          "games": 12,
+          "improvement": 0.05000000000000002,
+          "n": 21,
+          "net": -1.1699999999999995,
+          "outcome": -0.7649999999999999,
+          "penalty": 0.03571690027776511,
+          "spread": 0.10500000000000023,
+          "without_best": -2.6099999999999994
+        },
+        "worse": {
+          "alignment": -0.07855814070487976,
+          "gain": -0.09165490525392642,
+          "games": 8,
+          "n": 8,
+          "penalty": 0.013096764549046666
+        }
+      },
+      "D1_level15/3": {
+        "abstain": {
+          "alignment": 0.9500755635801692,
+          "gain": 0.1707136710333268,
+          "games": 339,
+          "n": 5573,
+          "penalty": 0.7793618925468426
+        },
+        "all": {
+          "alignment": 1.0803975501727423,
+          "gain": 0.0790107670443217,
+          "games": 339,
+          "n": 5701,
+          "penalty": 1.0013867831284207
+        },
+        "exact": {
+          "alignment": -0.16879442274392698,
+          "estimated_at_limit": 1.385400145104016,
+          "fees": 1.3400000000000003,
+          "gain": -0.30138845194611363,
+          "games": 29,
+          "improvement": 0.2600000000000001,
+          "n": 76,
+          "net": -3.7800000000000007,
+          "outcome": -2.32,
+          "penalty": 0.13259402920218666,
+          "spread": 0.38000000000000034,
+          "without_best": -5.700000000000001
+        },
+        "inactive": {
+          "alignment": 0.0224419443793112,
+          "gain": -0.06112629753843103,
+          "games": 25,
+          "n": 51,
+          "penalty": 0.08356824191774213
+        },
+        "missing": {
+          "alignment": 0.3274073240319686,
+          "gain": 0.26613141951957,
+          "games": 25,
+          "n": 37,
+          "penalty": 0.061275904512398525
+        },
+        "one": {
+          "alignment": -0.1381538953340551,
+          "estimated_at_limit": 0.16375759187481514,
+          "fees": 0.14000000000000012,
+          "gain": -0.15524389296883107,
+          "games": 7,
+          "improvement": 0.010000000000000009,
+          "n": 7,
+          "net": -1.8800000000000001,
+          "outcome": -1.715,
+          "penalty": 0.01708999763477595,
+          "spread": 0.03500000000000003,
+          "without_best": -2.39
+        },
+        "take": {
+          "alignment": 0.13032198659257282,
+          "gain": -0.09170290398900516,
+          "games": 36,
+          "n": 128,
+          "penalty": 0.22202489058157798
+        },
+        "volume": {
+          "alignment": -0.19123636712323805,
+          "estimated_at_limit": 0.48921445748455633,
+          "fees": 0.47000000000000036,
+          "gain": -0.24026215440768253,
+          "games": 15,
+          "improvement": 0.19000000000000006,
+          "n": 25,
+          "net": -2.7800000000000002,
+          "outcome": -2.374999999999999,
+          "penalty": 0.049025787284444504,
+          "spread": 0.1250000000000001,
+          "without_best": -3.29
+        },
+        "worse": {
+          "alignment": -0.028290914695468718,
+          "gain": -0.05644587156246154,
+          "games": 11,
+          "n": 15,
+          "penalty": 0.028154956866992813
+        }
+      },
+      "D1_level15/5": {
+        "abstain": {
+          "alignment": 0.9500755635801692,
+          "gain": 0.1707136710333268,
+          "games": 339,
+          "n": 5573,
+          "penalty": 0.7793618925468426
+        },
+        "all": {
+          "alignment": 1.0803975501727423,
+          "gain": 0.0790107670443217,
+          "games": 339,
+          "n": 5701,
+          "penalty": 1.0013867831284207
+        },
+        "exact": {
+          "alignment": -0.15340482541652908,
+          "estimated_at_limit": 1.4057700116954766,
+          "fees": 1.3500000000000008,
+          "gain": -0.2865119334183555,
+          "games": 28,
+          "improvement": 0.31000000000000005,
+          "n": 77,
+          "net": -2.759999999999999,
+          "outcome": -1.335,
+          "penalty": 0.1331071080018264,
+          "spread": 0.3850000000000002,
+          "without_best": -5.219999999999999
+        },
+        "inactive": {
+          "alignment": -0.2094230391294492,
+          "gain": -0.30829751675488176,
+          "games": 23,
+          "n": 58,
+          "penalty": 0.09887447762543256
+        },
+        "missing": {
+          "alignment": 0.3498641298105309,
+          "gain": 0.29101113192000244,
+          "games": 23,
+          "n": 34,
+          "penalty": 0.05885299789052845
+        },
+        "one": {
+          "alignment": -0.12737872881573384,
+          "estimated_at_limit": 0.15025044665820408,
+          "fees": 0.1600000000000001,
+          "gain": -0.14330084932504467,
+          "games": 8,
+          "improvement": 0.020000000000000018,
+          "n": 8,
+          "net": -1.19,
+          "outcome": -1.01,
+          "penalty": 0.015922120509310862,
+          "spread": 0.039999999999999925,
+          "without_best": -1.73
+        },
+        "take": {
+          "alignment": 0.13032198659257282,
+          "gain": -0.09170290398900516,
+          "games": 36,
+          "n": 128,
+          "penalty": 0.22202489058157798
+        },
+        "volume": {
+          "alignment": 0.056018213712920054,
+          "estimated_at_limit": 0.34454797943087345,
+          "fees": 0.3500000000000001,
+          "gain": 0.02178558333652622,
+          "games": 12,
+          "improvement": 0.030000000000000027,
+          "n": 19,
+          "net": 0.76,
+          "outcome": 1.175,
+          "penalty": 0.03423263037639385,
+          "spread": 0.09499999999999997,
+          "without_best": -0.08999999999999997
+        },
+        "worse": {
+          "alignment": -0.0661373178014289,
+          "gain": -0.09620210249065203,
+          "games": 13,
+          "n": 17,
+          "penalty": 0.03006478468922315
+        }
+      },
+      "D1_level30/1": {
+        "abstain": {
+          "alignment": 0.9709916403228753,
+          "gain": 0.2165904250931283,
+          "games": 339,
+          "n": 5585,
+          "penalty": 0.7544012152297472
+        },
+        "all": {
+          "alignment": 1.2396615344811721,
+          "gain": 0.2893517767293835,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.9503097577517885
+        },
+        "exact": {
+          "alignment": 0.016698071411585372,
+          "estimated_at_limit": 1.3608944250928625,
+          "fees": 1.4099999999999997,
+          "gain": -0.11559220424864144,
+          "games": 31,
+          "improvement": 0.04000000000000001,
+          "n": 79,
+          "net": -1.439999999999999,
+          "outcome": 0.3249999999999995,
+          "penalty": 0.1322902756602268,
+          "spread": 0.3950000000000004,
+          "without_best": -3.9099999999999997
+        },
+        "inactive": {
+          "alignment": -0.03910705351589963,
+          "gain": -0.14761651563794578,
+          "games": 29,
+          "n": 65,
+          "penalty": 0.10850946212204618
+        },
+        "missing": {
+          "alignment": 0.2657159115694062,
+          "gain": 0.2121531337748802,
+          "games": 16,
+          "n": 30,
+          "penalty": 0.05356277779452604
+        },
+        "one": {
+          "alignment": 0.07129237189552765,
+          "estimated_at_limit": 0.0870662028432738,
+          "fees": 0.06999999999999987,
+          "gain": 0.06279481131167602,
+          "games": 4,
+          "improvement": 0.010000000000000009,
+          "n": 4,
+          "net": 0.31000000000000005,
+          "outcome": 0.39,
+          "penalty": 0.008497560583851614,
+          "spread": 0.020000000000000046,
+          "without_best": -0.25
+        },
+        "take": {
+          "alignment": 0.26866989415829673,
+          "gain": 0.07276135163625544,
+          "games": 35,
+          "n": 116,
+          "penalty": 0.19590854252204135
+        },
+        "volume": {
+          "alignment": 0.055805124927485,
+          "estimated_at_limit": 0.25183566783721156,
+          "fees": 0.23999999999999974,
+          "gain": 0.03202431138930432,
+          "games": 10,
+          "improvement": 0.04000000000000001,
+          "n": 14,
+          "net": -0.17999999999999972,
+          "outcome": 0.0900000000000003,
+          "penalty": 0.023780813538180647,
+          "spread": 0.0700000000000002,
+          "without_best": -1.6199999999999999
+        },
+        "worse": {
+          "alignment": -0.01374408882269483,
+          "gain": -0.023799577889983346,
+          "games": 7,
+          "n": 7,
+          "penalty": 0.01005548906728852
+        }
+      },
+      "D1_level30/3": {
+        "abstain": {
+          "alignment": 0.9709916403228753,
+          "gain": 0.2165904250931283,
+          "games": 339,
+          "n": 5585,
+          "penalty": 0.7544012152297472
+        },
+        "all": {
+          "alignment": 1.2396615344811721,
+          "gain": 0.2893517767293835,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.9503097577517885
+        },
+        "exact": {
+          "alignment": -0.08392988194132442,
+          "estimated_at_limit": 1.1690841654278354,
+          "fees": 1.2000000000000002,
+          "gain": -0.19847340577383993,
+          "games": 27,
+          "improvement": 0.08000000000000004,
+          "n": 67,
+          "net": -2.86,
+          "outcome": -1.4050000000000002,
+          "penalty": 0.11454352383251543,
+          "spread": 0.3350000000000003,
+          "without_best": -4.779999999999999
+        },
+        "inactive": {
+          "alignment": 0.11381236513028013,
+          "gain": 0.03670235889167792,
+          "games": 24,
+          "n": 47,
+          "penalty": 0.07711000623860227
+        },
+        "missing": {
+          "alignment": 0.2859704257034093,
+          "gain": 0.22789499796016138,
+          "games": 23,
+          "n": 36,
+          "penalty": 0.05807542774324781
+        },
+        "one": {
+          "alignment": -0.09785080173164169,
+          "estimated_at_limit": 0.1367589307552426,
+          "fees": 0.12,
+          "gain": -0.1121406410737142,
+          "games": 6,
+          "improvement": 0.010000000000000009,
+          "n": 6,
+          "net": -1.29,
+          "outcome": -1.15,
+          "penalty": 0.014289839342072515,
+          "spread": 0.030000000000000027,
+          "without_best": -1.8
+        },
+        "take": {
+          "alignment": 0.26866989415829673,
+          "gain": 0.07276135163625544,
+          "games": 35,
+          "n": 116,
+          "penalty": 0.19590854252204135
+        },
+        "volume": {
+          "alignment": -0.19774224707160465,
+          "estimated_at_limit": 0.3740628427472271,
+          "fees": 0.37000000000000033,
+          "gain": -0.23517576466551782,
+          "games": 14,
+          "improvement": 0.020000000000000018,
+          "n": 20,
+          "net": -3.22,
+          "outcome": -2.7699999999999996,
+          "penalty": 0.03743351759391319,
+          "spread": 0.10000000000000009,
+          "without_best": -3.7300000000000004
+        },
+        "worse": {
+          "alignment": 0.06662935039621196,
+          "gain": 0.04333975944993383,
+          "games": 10,
+          "n": 13,
+          "penalty": 0.023289590946278128
+        }
+      },
+      "D1_level30/5": {
+        "abstain": {
+          "alignment": 0.9709916403228753,
+          "gain": 0.2165904250931283,
+          "games": 339,
+          "n": 5585,
+          "penalty": 0.7544012152297472
+        },
+        "all": {
+          "alignment": 1.2396615344811721,
+          "gain": 0.2893517767293835,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.9503097577517885
+        },
+        "exact": {
+          "alignment": -0.10971294104086973,
+          "estimated_at_limit": 1.165711804528852,
+          "fees": 1.1700000000000004,
+          "gain": -0.22184958475627933,
+          "games": 27,
+          "improvement": 0.13000000000000003,
+          "n": 66,
+          "net": -2.3899999999999997,
+          "outcome": -1.0199999999999994,
+          "penalty": 0.11213664371540967,
+          "spread": 0.3300000000000001,
+          "without_best": -4.85
+        },
+        "inactive": {
+          "alignment": -0.12996906556890506,
+          "gain": -0.21585144985505195,
+          "games": 23,
+          "n": 51,
+          "penalty": 0.08588238428614695
+        },
+        "missing": {
+          "alignment": 0.3979310364166198,
+          "gain": 0.3435196206716809,
+          "games": 23,
+          "n": 33,
+          "penalty": 0.05441141574493893
+        },
+        "one": {
+          "alignment": -0.157472834914265,
+          "estimated_at_limit": 0.13048767210121098,
+          "fees": 0.14000000000000007,
+          "gain": -0.17131982052097539,
+          "games": 7,
+          "improvement": 0.020000000000000018,
+          "n": 7,
+          "net": -1.6500000000000001,
+          "outcome": -1.4949999999999999,
+          "penalty": 0.01384698560671041,
+          "spread": 0.03499999999999992,
+          "without_best": -2.1900000000000004
+        },
+        "take": {
+          "alignment": 0.26866989415829673,
+          "gain": 0.07276135163625544,
+          "games": 35,
+          "n": 116,
+          "penalty": 0.19590854252204135
+        },
+        "volume": {
+          "alignment": 0.02025612452803531,
+          "estimated_at_limit": 0.2574806389743894,
+          "fees": 0.2800000000000002,
+          "gain": -0.005998134901227414,
+          "games": 11,
+          "improvement": 0.020000000000000018,
+          "n": 15,
+          "net": 0.2099999999999999,
+          "outcome": 0.5450000000000002,
+          "penalty": 0.026254259429262742,
+          "spread": 0.07499999999999996,
+          "without_best": -0.6400000000000001
+        },
+        "worse": {
+          "alignment": -0.019548201217453348,
+          "gain": -0.04890868427914611,
+          "games": 13,
+          "n": 17,
+          "penalty": 0.029360483061692772
+        }
+      },
+      "D1_simple/1": {
+        "abstain": {
+          "alignment": -0.10012007227276282,
+          "gain": -0.11478403116612526,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.014663958893362415
+        },
+        "all": {
+          "alignment": -0.10012007227276282,
+          "gain": -0.11478403116612526,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.014663958893362415
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_simple/3": {
+        "abstain": {
+          "alignment": -0.10012007227276282,
+          "gain": -0.11478403116612526,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.014663958893362415
+        },
+        "all": {
+          "alignment": -0.10012007227276282,
+          "gain": -0.11478403116612526,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.014663958893362415
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_simple/5": {
+        "abstain": {
+          "alignment": -0.10012007227276282,
+          "gain": -0.11478403116612526,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.014663958893362415
+        },
+        "all": {
+          "alignment": -0.10012007227276282,
+          "gain": -0.11478403116612526,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.014663958893362415
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_change/1": {
+        "abstain": {
+          "alignment": -0.15811195222274252,
+          "gain": -0.17050730361294703,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.012395351390204454
+        },
+        "all": {
+          "alignment": -0.15811195222274252,
+          "gain": -0.17050730361294703,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.012395351390204454
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_change/3": {
+        "abstain": {
+          "alignment": -0.15811195222274252,
+          "gain": -0.17050730361294703,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.012395351390204454
+        },
+        "all": {
+          "alignment": -0.15811195222274252,
+          "gain": -0.17050730361294703,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.012395351390204454
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_change/5": {
+        "abstain": {
+          "alignment": -0.15811195222274252,
+          "gain": -0.17050730361294703,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.012395351390204454
+        },
+        "all": {
+          "alignment": -0.15811195222274252,
+          "gain": -0.17050730361294703,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.012395351390204454
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_level15/1": {
+        "abstain": {
+          "alignment": 0.865128857456974,
+          "gain": 0.08345698291077333,
+          "games": 339,
+          "n": 5567,
+          "penalty": 0.7816718745462005
+        },
+        "all": {
+          "alignment": 1.1850015923214265,
+          "gain": 0.162015823520608,
+          "games": 339,
+          "n": 5701,
+          "penalty": 1.022985768800819
+        },
+        "exact": {
+          "alignment": 0.02554078960649163,
+          "estimated_at_limit": 1.6825203545607734,
+          "fees": 1.7400000000000002,
+          "gain": -0.1407755282466075,
+          "games": 35,
+          "improvement": 0.040000000000000036,
+          "n": 94,
+          "net": -1.8800000000000003,
+          "outcome": 0.2899999999999997,
+          "penalty": 0.1663163178530992,
+          "spread": 0.47000000000000053,
+          "without_best": -4.350000000000001
+        },
+        "inactive": {
+          "alignment": 0.007728756523590764,
+          "gain": -0.11839660146989764,
+          "games": 30,
+          "n": 71,
+          "penalty": 0.12612535799348837
+        },
+        "missing": {
+          "alignment": 0.32578254966690257,
+          "gain": 0.2659416372670701,
+          "games": 18,
+          "n": 31,
+          "penalty": 0.05984091239983259
+        },
+        "one": {
+          "alignment": 0.1292971339687965,
+          "estimated_at_limit": 0.151727462634484,
+          "fees": 0.14,
+          "gain": 0.11346926244857439,
+          "games": 7,
+          "improvement": 0.0,
+          "n": 7,
+          "net": 0.95,
+          "outcome": 1.125,
+          "penalty": 0.015827871520222095,
+          "spread": 0.03500000000000003,
+          "without_best": 0.43999999999999995
+        },
+        "take": {
+          "alignment": 0.3198727348644526,
+          "gain": 0.0785588406098342,
+          "games": 37,
+          "n": 134,
+          "penalty": 0.24131389425461847
+        },
+        "volume": {
+          "alignment": 0.01781203308290087,
+          "estimated_at_limit": 0.41908004328385995,
+          "fees": 0.4099999999999998,
+          "gain": -0.02237892677670992,
+          "games": 14,
+          "improvement": 0.040000000000000036,
+          "n": 23,
+          "net": -0.8699999999999997,
+          "outcome": -0.38499999999999973,
+          "penalty": 0.04019095985961082,
+          "spread": 0.11500000000000024,
+          "without_best": -2.3099999999999996
+        },
+        "worse": {
+          "alignment": -0.03145060440894172,
+          "gain": -0.046607268410628414,
+          "games": 9,
+          "n": 9,
+          "penalty": 0.015156664001686698
+        }
+      },
+      "W24_level15/3": {
+        "abstain": {
+          "alignment": 0.865128857456974,
+          "gain": 0.08345698291077333,
+          "games": 339,
+          "n": 5567,
+          "penalty": 0.7816718745462005
+        },
+        "all": {
+          "alignment": 1.1850015923214265,
+          "gain": 0.162015823520608,
+          "games": 339,
+          "n": 5701,
+          "penalty": 1.022985768800819
+        },
+        "exact": {
+          "alignment": 0.10769490435819445,
+          "estimated_at_limit": 1.4024405995498395,
+          "fees": 1.3900000000000006,
+          "gain": -0.03142867234182967,
+          "games": 29,
+          "improvement": 0.27000000000000013,
+          "n": 75,
+          "net": -0.5500000000000003,
+          "outcome": 0.9449999999999997,
+          "penalty": 0.139123576700024,
+          "spread": 0.37500000000000033,
+          "without_best": -2.5100000000000002
+        },
+        "inactive": {
+          "alignment": 0.1517568651302141,
+          "gain": 0.07129108390873093,
+          "games": 22,
+          "n": 45,
+          "penalty": 0.08046578122148312
+        },
+        "missing": {
+          "alignment": 0.19258879632795328,
+          "gain": 0.11875933775041361,
+          "games": 28,
+          "n": 44,
+          "penalty": 0.07382945857753977
+        },
+        "one": {
+          "alignment": 0.03386093614000188,
+          "estimated_at_limit": 0.23015340808073648,
+          "fees": 0.20000000000000018,
+          "gain": 0.009701789579323973,
+          "games": 10,
+          "improvement": 0.010000000000000009,
+          "n": 10,
+          "net": 0.21000000000000013,
+          "outcome": 0.4500000000000001,
+          "penalty": 0.024159146560677906,
+          "spread": 0.050000000000000044,
+          "without_best": -0.2999999999999999
+        },
+        "take": {
+          "alignment": 0.3198727348644526,
+          "gain": 0.0785588406098342,
+          "games": 37,
+          "n": 134,
+          "penalty": 0.24131389425461847
+        },
+        "volume": {
+          "alignment": -0.04406196077201971,
+          "estimated_at_limit": 0.57713571462364,
+          "fees": 0.5700000000000005,
+          "gain": -0.1027197562505606,
+          "games": 18,
+          "improvement": 0.20000000000000007,
+          "n": 30,
+          "net": -1.18,
+          "outcome": -0.6599999999999997,
+          "penalty": 0.0586577954785409,
+          "spread": 0.15000000000000013,
+          "without_best": -1.91
+        },
+        "worse": {
+          "alignment": 0.01958903417830489,
+          "gain": -0.008771824798749793,
+          "games": 10,
+          "n": 15,
+          "penalty": 0.028360858977054693
+        }
+      },
+      "W24_level15/5": {
+        "abstain": {
+          "alignment": 0.865128857456974,
+          "gain": 0.08345698291077333,
+          "games": 339,
+          "n": 5567,
+          "penalty": 0.7816718745462005
+        },
+        "all": {
+          "alignment": 1.1850015923214265,
+          "gain": 0.162015823520608,
+          "games": 339,
+          "n": 5701,
+          "penalty": 1.022985768800819
+        },
+        "exact": {
+          "alignment": 0.012984230367552266,
+          "estimated_at_limit": 1.4733651252044737,
+          "fees": 1.4900000000000007,
+          "gain": -0.13128936294785068,
+          "games": 32,
+          "improvement": 0.3200000000000001,
+          "n": 82,
+          "net": -0.7499999999999991,
+          "outcome": 0.8300000000000003,
+          "penalty": 0.14427359331540288,
+          "spread": 0.4100000000000003,
+          "without_best": -3.2099999999999995
+        },
+        "inactive": {
+          "alignment": -8.153816527378677e-05,
+          "gain": -0.10415340608553683,
+          "games": 24,
+          "n": 61,
+          "penalty": 0.10407186792026309
+        },
+        "missing": {
+          "alignment": 0.29963350347177364,
+          "gain": 0.23396957936472979,
+          "games": 23,
+          "n": 36,
+          "penalty": 0.06566392410704402
+        },
+        "one": {
+          "alignment": -0.13762640434404064,
+          "estimated_at_limit": 0.21050085627080967,
+          "fees": 0.20000000000000012,
+          "gain": -0.159684108740957,
+          "games": 10,
+          "improvement": 0.020000000000000018,
+          "n": 10,
+          "net": -1.4000000000000001,
+          "outcome": -1.1700000000000002,
+          "penalty": 0.022057704396916365,
+          "spread": 0.04999999999999993,
+          "without_best": -1.9400000000000002
+        },
+        "take": {
+          "alignment": 0.3198727348644526,
+          "gain": 0.0785588406098342,
+          "games": 37,
+          "n": 134,
+          "penalty": 0.24131389425461847
+        },
+        "volume": {
+          "alignment": 0.013065768532826025,
+          "estimated_at_limit": 0.3959786879487958,
+          "fees": 0.40000000000000013,
+          "gain": -0.027135956862313765,
+          "games": 13,
+          "improvement": 0.030000000000000027,
+          "n": 21,
+          "net": 0.2300000000000001,
+          "outcome": 0.7049999999999998,
+          "penalty": 0.04020172539513978,
+          "spread": 0.10500000000000004,
+          "without_best": -0.6199999999999999
+        },
+        "worse": {
+          "alignment": 0.007255001025126641,
+          "gain": -0.024121375807044917,
+          "games": 12,
+          "n": 16,
+          "penalty": 0.03137637683217157
+        }
+      },
+      "W24_level30/1": {
+        "abstain": {
+          "alignment": 0.996014084279631,
+          "gain": 0.22882954952340645,
+          "games": 339,
+          "n": 5588,
+          "penalty": 0.7671845347562243
+        },
+        "all": {
+          "alignment": 1.343113544544168,
+          "gain": 0.37192234397935114,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.9711912005648169
+        },
+        "exact": {
+          "alignment": 0.02148489705419753,
+          "estimated_at_limit": 1.375696719641561,
+          "fees": 1.43,
+          "gain": -0.11510881624488334,
+          "games": 31,
+          "improvement": 0.010000000000000009,
+          "n": 77,
+          "net": -1.7399999999999998,
+          "outcome": 0.0650000000000005,
+          "penalty": 0.13659371329908085,
+          "spread": 0.3850000000000004,
+          "without_best": -4.210000000000001
+        },
+        "inactive": {
+          "alignment": 0.0518384640068152,
+          "gain": -0.05774064967927203,
+          "games": 27,
+          "n": 62,
+          "penalty": 0.10957911368608728
+        },
+        "missing": {
+          "alignment": 0.2848013629790723,
+          "gain": 0.23003289998391604,
+          "games": 15,
+          "n": 28,
+          "penalty": 0.05476846299515639
+        },
+        "one": {
+          "alignment": 0.05412788772207424,
+          "estimated_at_limit": 0.1060265542405473,
+          "fees": 0.09999999999999998,
+          "gain": 0.042934707498349066,
+          "games": 5,
+          "improvement": 0.0,
+          "n": 5,
+          "net": 0.17999999999999994,
+          "outcome": 0.30500000000000005,
+          "penalty": 0.011193180223725174,
+          "spread": 0.025000000000000022,
+          "without_best": -0.33000000000000007
+        },
+        "take": {
+          "alignment": 0.34709946026453703,
+          "gain": 0.14309279445594442,
+          "games": 34,
+          "n": 113,
+          "penalty": 0.20400666580859256
+        },
+        "volume": {
+          "alignment": -0.030353566952617716,
+          "estimated_at_limit": 0.2705033594007955,
+          "fees": 0.2799999999999998,
+          "gain": -0.05736816656561128,
+          "games": 11,
+          "improvement": 0.010000000000000009,
+          "n": 15,
+          "net": -1.26,
+          "outcome": -0.9149999999999998,
+          "penalty": 0.02701459961299357,
+          "spread": 0.07500000000000015,
+          "without_best": -2.7
+        },
+        "worse": {
+          "alignment": 0.0408132002312671,
+          "gain": 0.02816871071691178,
+          "games": 8,
+          "n": 8,
+          "penalty": 0.012644489514355314
+        }
+      },
+      "W24_level30/3": {
+        "abstain": {
+          "alignment": 0.996014084279631,
+          "gain": 0.22882954952340645,
+          "games": 339,
+          "n": 5588,
+          "penalty": 0.7671845347562243
+        },
+        "all": {
+          "alignment": 1.343113544544168,
+          "gain": 0.37192234397935114,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.9711912005648169
+        },
+        "exact": {
+          "alignment": 0.04993293522960029,
+          "estimated_at_limit": 1.131882422352255,
+          "fees": 1.1300000000000001,
+          "gain": -0.06393778979543949,
+          "games": 26,
+          "improvement": 0.050000000000000044,
+          "n": 60,
+          "net": -1.4300000000000002,
+          "outcome": -0.04999999999999999,
+          "penalty": 0.11387072502503982,
+          "spread": 0.30000000000000016,
+          "without_best": -3.39
+        },
+        "inactive": {
+          "alignment": 0.12959020917244157,
+          "gain": 0.058306054452398386,
+          "games": 21,
+          "n": 38,
+          "penalty": 0.07128415472004314
+        },
+        "missing": {
+          "alignment": 0.23873961775654834,
+          "gain": 0.1749736019878415,
+          "games": 24,
+          "n": 38,
+          "penalty": 0.06376601576870683
+        },
+        "one": {
+          "alignment": 0.042025888733631674,
+          "estimated_at_limit": 0.18747797228278185,
+          "fees": 0.16000000000000003,
+          "gain": 0.022337795866065643,
+          "games": 8,
+          "improvement": 0.010000000000000009,
+          "n": 8,
+          "net": 0.48,
+          "outcome": 0.6700000000000002,
+          "penalty": 0.019688092867566037,
+          "spread": 0.040000000000000036,
+          "without_best": -0.030000000000000027
+        },
+        "take": {
+          "alignment": 0.34709946026453703,
+          "gain": 0.14309279445594442,
+          "games": 34,
+          "n": 113,
+          "penalty": 0.20400666580859256
+        },
+        "volume": {
+          "alignment": -0.0796572739428412,
+          "estimated_at_limit": 0.42240644114887604,
+          "fees": 0.41000000000000036,
+          "gain": -0.12224384424783792,
+          "games": 16,
+          "improvement": 0.020000000000000018,
+          "n": 22,
+          "net": -1.9000000000000004,
+          "outcome": -1.3999999999999997,
+          "penalty": 0.0425865703049967,
+          "spread": 0.1100000000000001,
+          "without_best": -2.6300000000000003
+        },
+        "worse": {
+          "alignment": 0.058426907278388354,
+          "gain": 0.03205698226354245,
+          "games": 10,
+          "n": 15,
+          "penalty": 0.0263699250148459
+        }
+      },
+      "W24_level30/5": {
+        "abstain": {
+          "alignment": 0.996014084279631,
+          "gain": 0.22882954952340645,
+          "games": 339,
+          "n": 5588,
+          "penalty": 0.7671845347562243
+        },
+        "all": {
+          "alignment": 1.343113544544168,
+          "gain": 0.37192234397935114,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.9711912005648169
+        },
+        "exact": {
+          "alignment": -0.03329795920220506,
+          "estimated_at_limit": 1.1843462892641377,
+          "fees": 1.2100000000000004,
+          "gain": -0.15033170279097768,
+          "games": 29,
+          "improvement": 0.11000000000000004,
+          "n": 66,
+          "net": -1.4499999999999997,
+          "outcome": -0.019999999999999463,
+          "penalty": 0.11703374358877262,
+          "spread": 0.3300000000000001,
+          "without_best": -3.91
+        },
+        "inactive": {
+          "alignment": -0.010996866769104968,
+          "gain": -0.09628555642096806,
+          "games": 21,
+          "n": 49,
+          "penalty": 0.0852886896518631
+        },
+        "missing": {
+          "alignment": 0.29689655641968576,
+          "gain": 0.24026855168900235,
+          "games": 19,
+          "n": 31,
+          "penalty": 0.056628004730683384
+        },
+        "one": {
+          "alignment": -0.13333897557219065,
+          "estimated_at_limit": 0.1994336583522443,
+          "fees": 0.20000000000000012,
+          "gain": -0.15437081069449593,
+          "games": 10,
+          "improvement": 0.020000000000000018,
+          "n": 10,
+          "net": -1.4000000000000001,
+          "outcome": -1.1700000000000002,
+          "penalty": 0.021031835122305255,
+          "spread": 0.04999999999999993,
+          "without_best": -1.9400000000000002
+        },
+        "take": {
+          "alignment": 0.34709946026453703,
+          "gain": 0.14309279445594442,
+          "games": 34,
+          "n": 113,
+          "penalty": 0.20400666580859256
+        },
+        "volume": {
+          "alignment": -0.022301092433100116,
+          "estimated_at_limit": 0.30405338097363727,
+          "fees": 0.33000000000000024,
+          "gain": -0.05404614637000964,
+          "games": 12,
+          "improvement": 0.020000000000000018,
+          "n": 17,
+          "net": -0.32000000000000006,
+          "outcome": 0.07500000000000012,
+          "penalty": 0.03174505393690953,
+          "spread": 0.08500000000000002,
+          "without_best": -1.17
+        },
+        "worse": {
+          "alignment": 0.08350086304705628,
+          "gain": 0.053155945557919734,
+          "games": 12,
+          "n": 16,
+          "penalty": 0.030344917489136536
+        }
+      },
+      "W24_simple/1": {
+        "abstain": {
+          "alignment": -0.09189481172549838,
+          "gain": -0.10656486542991432,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.01467005370441592
+        },
+        "all": {
+          "alignment": -0.09189481172549838,
+          "gain": -0.10656486542991432,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.01467005370441592
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_simple/3": {
+        "abstain": {
+          "alignment": -0.09189481172549838,
+          "gain": -0.10656486542991432,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.01467005370441592
+        },
+        "all": {
+          "alignment": -0.09189481172549838,
+          "gain": -0.10656486542991432,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.01467005370441592
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_simple/5": {
+        "abstain": {
+          "alignment": -0.09189481172549838,
+          "gain": -0.10656486542991432,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.01467005370441592
+        },
+        "all": {
+          "alignment": -0.09189481172549838,
+          "gain": -0.10656486542991432,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.01467005370441592
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      }
+    },
+    "12": {
+      "D1_change/1": {
+        "abstain": {
+          "alignment": -0.2580061806917744,
+          "gain": -0.27114710716826007,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.01314092647648568
+        },
+        "all": {
+          "alignment": -0.2580061806917744,
+          "gain": -0.27114710716826007,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.01314092647648568
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_change/3": {
+        "abstain": {
+          "alignment": -0.2580061806917744,
+          "gain": -0.27114710716826007,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.01314092647648568
+        },
+        "all": {
+          "alignment": -0.2580061806917744,
+          "gain": -0.27114710716826007,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.01314092647648568
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_change/5": {
+        "abstain": {
+          "alignment": -0.2580061806917744,
+          "gain": -0.27114710716826007,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.01314092647648568
+        },
+        "all": {
+          "alignment": -0.2580061806917744,
+          "gain": -0.27114710716826007,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.01314092647648568
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_level15/1": {
+        "abstain": {
+          "alignment": 0.9417903750810719,
+          "gain": 0.12706937130786156,
+          "games": 339,
+          "n": 5830,
+          "penalty": 0.8147210037732107
+        },
+        "all": {
+          "alignment": 1.1867448998470809,
+          "gain": 0.13454345198950501,
+          "games": 339,
+          "n": 5966,
+          "penalty": 1.0522014478575752
+        },
+        "exact": {
+          "alignment": 0.062301644213574925,
+          "estimated_at_limit": 1.2693847142423302,
+          "fees": 1.2800000000000002,
+          "gain": -0.06214295287664984,
+          "games": 29,
+          "improvement": 0.07000000000000006,
+          "n": 70,
+          "net": -0.3399999999999992,
+          "outcome": 1.219999999999999,
+          "penalty": 0.12444459709022473,
+          "spread": 0.3500000000000001,
+          "without_best": -1.8199999999999992
+        },
+        "inactive": {
+          "alignment": -0.0017520835406322904,
+          "gain": -0.09879258976786465,
+          "games": 26,
+          "n": 54,
+          "penalty": 0.09704050622723234
+        },
+        "missing": {
+          "alignment": 0.13587747547196477,
+          "gain": 0.03856419794440322,
+          "games": 27,
+          "n": 57,
+          "penalty": 0.09731327752756153
+        },
+        "one": {
+          "alignment": 0.09872010589565117,
+          "estimated_at_limit": 0.11147545024421618,
+          "fees": 0.12000000000000016,
+          "gain": 0.08698771379361796,
+          "games": 6,
+          "improvement": 0.030000000000000027,
+          "n": 6,
+          "net": 0.8699999999999999,
+          "outcome": 0.9899999999999999,
+          "penalty": 0.011732392102033239,
+          "spread": 0.029999999999999916,
+          "without_best": 0.32999999999999985
+        },
+        "take": {
+          "alignment": 0.24495452476600882,
+          "gain": 0.007474080681643902,
+          "games": 39,
+          "n": 136,
+          "penalty": 0.23748044408436475
+        },
+        "volume": {
+          "alignment": 0.06405372775420717,
+          "estimated_at_limit": 0.2876513241102615,
+          "fees": 0.28000000000000014,
+          "gain": 0.03664963689121481,
+          "games": 9,
+          "improvement": 0.040000000000000036,
+          "n": 16,
+          "net": 0.15999999999999986,
+          "outcome": 0.4800000000000001,
+          "penalty": 0.02740409086299237,
+          "spread": 0.07999999999999999,
+          "without_best": -0.51
+        },
+        "worse": {
+          "alignment": 0.04677540508046903,
+          "gain": 0.031052835613890575,
+          "games": 8,
+          "n": 9,
+          "penalty": 0.015722569466578462
+        }
+      },
+      "D1_level15/3": {
+        "abstain": {
+          "alignment": 0.9417903750810719,
+          "gain": 0.12706937130786156,
+          "games": 339,
+          "n": 5830,
+          "penalty": 0.8147210037732107
+        },
+        "all": {
+          "alignment": 1.1867448998470809,
+          "gain": 0.13454345198950501,
+          "games": 339,
+          "n": 5966,
+          "penalty": 1.0522014478575752
+        },
+        "exact": {
+          "alignment": -0.1711482816858655,
+          "estimated_at_limit": 1.5522438475446667,
+          "fees": 1.5199999999999998,
+          "gain": -0.3209232704982596,
+          "games": 31,
+          "improvement": 0.08000000000000007,
+          "n": 85,
+          "net": -2.97,
+          "outcome": -1.105,
+          "penalty": 0.1497749888123941,
+          "spread": 0.42500000000000043,
+          "without_best": -5.09
+        },
+        "inactive": {
+          "alignment": -0.023544334750295978,
+          "gain": -0.13414066087432838,
+          "games": 27,
+          "n": 64,
+          "penalty": 0.11059632612403245
+        },
+        "missing": {
+          "alignment": 0.31207551073115547,
+          "gain": 0.24533368314642967,
+          "games": 22,
+          "n": 39,
+          "penalty": 0.06674182758472583
+        },
+        "one": {
+          "alignment": -0.1146486504747328,
+          "estimated_at_limit": 0.1419138132987946,
+          "fees": 0.11999999999999972,
+          "gain": -0.12951184869026267,
+          "games": 6,
+          "improvement": 0.020000000000000018,
+          "n": 6,
+          "net": -1.31,
+          "outcome": -1.1800000000000002,
+          "penalty": 0.01486319821552988,
+          "spread": 0.030000000000000082,
+          "without_best": -1.82
+        },
+        "take": {
+          "alignment": 0.24495452476600882,
+          "gain": 0.007474080681643902,
+          "games": 39,
+          "n": 136,
+          "penalty": 0.23748044408436475
+        },
+        "volume": {
+          "alignment": -0.14760394693556955,
+          "estimated_at_limit": 0.4089454923268625,
+          "fees": 0.36999999999999966,
+          "gain": -0.18678260962393123,
+          "games": 13,
+          "improvement": 0.07000000000000006,
+          "n": 21,
+          "net": -2.4099999999999997,
+          "outcome": -2.005,
+          "penalty": 0.03917866268836167,
+          "spread": 0.1050000000000002,
+          "without_best": -3.29
+        },
+        "worse": {
+          "alignment": 0.10402729572071877,
+          "gain": 0.08306366803347395,
+          "games": 12,
+          "n": 12,
+          "penalty": 0.020963627687244808
+        }
+      },
+      "D1_level15/5": {
+        "abstain": {
+          "alignment": 0.9417903750810719,
+          "gain": 0.12706937130786156,
+          "games": 339,
+          "n": 5830,
+          "penalty": 0.8147210037732107
+        },
+        "all": {
+          "alignment": 1.1867448998470809,
+          "gain": 0.13454345198950501,
+          "games": 339,
+          "n": 5966,
+          "penalty": 1.0522014478575752
+        },
+        "exact": {
+          "alignment": -0.2970484752057814,
+          "estimated_at_limit": 1.223452719109368,
+          "fees": 1.2800000000000005,
+          "gain": -0.4167559332620676,
+          "games": 31,
+          "improvement": 0.2500000000000001,
+          "n": 71,
+          "net": -5.07,
+          "outcome": -3.6850000000000005,
+          "penalty": 0.11970745805628621,
+          "spread": 0.3550000000000002,
+          "without_best": -6.300000000000001
+        },
+        "inactive": {
+          "alignment": -0.15832280620603884,
+          "gain": -0.2351513036097078,
+          "games": 26,
+          "n": 48,
+          "penalty": 0.07682849740366895
+        },
+        "missing": {
+          "alignment": 0.4618495333510552,
+          "gain": 0.38121922757828813,
+          "games": 24,
+          "n": 46,
+          "penalty": 0.08063030577276702
+        },
+        "one": {
+          "alignment": -0.10342196540243136,
+          "estimated_at_limit": 0.09642337290274555,
+          "fees": 0.10000000000000009,
+          "gain": -0.11355090639462681,
+          "games": 5,
+          "improvement": 0.020000000000000018,
+          "n": 5,
+          "net": -1.6300000000000001,
+          "outcome": -1.5250000000000001,
+          "penalty": 0.010128940992195455,
+          "spread": 0.025000000000000022,
+          "without_best": -2.14
+        },
+        "take": {
+          "alignment": 0.24495452476600882,
+          "gain": 0.007474080681643902,
+          "games": 39,
+          "n": 136,
+          "penalty": 0.23748044408436475
+        },
+        "volume": {
+          "alignment": -0.13872566899974265,
+          "estimated_at_limit": 0.4219748127400025,
+          "fees": 0.4400000000000004,
+          "gain": -0.18160462965235996,
+          "games": 16,
+          "improvement": 0.19000000000000006,
+          "n": 23,
+          "net": -2.1300000000000003,
+          "outcome": -1.7649999999999995,
+          "penalty": 0.04287896065261726,
+          "spread": 0.1150000000000001,
+          "without_best": -2.6400000000000006
+        },
+        "worse": {
+          "alignment": 0.08015346662073494,
+          "gain": 0.04301078636542346,
+          "games": 13,
+          "n": 19,
+          "penalty": 0.0371426802553115
+        }
+      },
+      "D1_level30/1": {
+        "abstain": {
+          "alignment": 0.9997288793205504,
+          "gain": 0.2141797358189198,
+          "games": 339,
+          "n": 5840,
+          "penalty": 0.7855491435016307
+        },
+        "all": {
+          "alignment": 1.4447510805388544,
+          "gain": 0.4476382143388562,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.997112866199998
+        },
+        "exact": {
+          "alignment": 0.17007430324852774,
+          "estimated_at_limit": 1.0346193883839785,
+          "fees": 1.1100000000000003,
+          "gain": 0.06792043769566666,
+          "games": 28,
+          "improvement": 0.040000000000000036,
+          "n": 61,
+          "net": 0.9500000000000002,
+          "outcome": 2.325000000000001,
+          "penalty": 0.10215386555286113,
+          "spread": 0.30500000000000005,
+          "without_best": -0.5299999999999998
+        },
+        "inactive": {
+          "alignment": 0.01912282683521849,
+          "gain": -0.06540795188372633,
+          "games": 25,
+          "n": 50,
+          "penalty": 0.08453077871894482
+        },
+        "missing": {
+          "alignment": 0.12268764187592922,
+          "gain": 0.02918796221289178,
+          "games": 24,
+          "n": 55,
+          "penalty": 0.09349967966303743
+        },
+        "one": {
+          "alignment": 0.12207291364333492,
+          "estimated_at_limit": 0.10269802876323428,
+          "fees": 0.11000000000000013,
+          "gain": 0.11167317934793095,
+          "games": 6,
+          "improvement": 0.030000000000000027,
+          "n": 6,
+          "net": 1.25,
+          "outcome": 1.3599999999999999,
+          "penalty": 0.01039973429540398,
+          "spread": 0.029999999999999943,
+          "without_best": 0.71
+        },
+        "take": {
+          "alignment": 0.4450222012183037,
+          "gain": 0.23345847851993662,
+          "games": 38,
+          "n": 126,
+          "penalty": 0.21156372269836712
+        },
+        "volume": {
+          "alignment": 0.15095147641330922,
+          "estimated_at_limit": 0.18294225787009175,
+          "fees": 0.1900000000000002,
+          "gain": 0.13332838957939294,
+          "games": 7,
+          "improvement": 0.030000000000000027,
+          "n": 11,
+          "net": 1.42,
+          "outcome": 1.6349999999999998,
+          "penalty": 0.01762308683391629,
+          "spread": 0.054999999999999966,
+          "without_best": 0.75
+        },
+        "worse": {
+          "alignment": 0.15226025609384686,
+          "gain": 0.13635007861137827,
+          "games": 9,
+          "n": 10,
+          "penalty": 0.01591017748246861
+        }
+      },
+      "D1_level30/3": {
+        "abstain": {
+          "alignment": 0.9997288793205504,
+          "gain": 0.2141797358189198,
+          "games": 339,
+          "n": 5840,
+          "penalty": 0.7855491435016307
+        },
+        "all": {
+          "alignment": 1.4447510805388544,
+          "gain": 0.4476382143388562,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.997112866199998
+        },
+        "exact": {
+          "alignment": -0.0707213917884465,
+          "estimated_at_limit": 1.361869807863547,
+          "fees": 1.4100000000000001,
+          "gain": -0.20317931073014311,
+          "games": 30,
+          "improvement": 0.050000000000000044,
+          "n": 79,
+          "net": -1.8800000000000001,
+          "outcome": -0.12499999999999972,
+          "penalty": 0.13245791894169667,
+          "spread": 0.3950000000000004,
+          "without_best": -4.0
+        },
+        "inactive": {
+          "alignment": -0.04206697534788223,
+          "gain": -0.14834652874307006,
+          "games": 27,
+          "n": 64,
+          "penalty": 0.10627955339518785
+        },
+        "missing": {
+          "alignment": 0.29356143393245154,
+          "gain": 0.23393938994017952,
+          "games": 20,
+          "n": 35,
+          "penalty": 0.05962204399227204
+        },
+        "one": {
+          "alignment": -0.05766616679334055,
+          "estimated_at_limit": 0.12042336790769151,
+          "fees": 0.10999999999999979,
+          "gain": -0.06997412512997647,
+          "games": 6,
+          "improvement": 0.020000000000000018,
+          "n": 6,
+          "net": -0.88,
+          "outcome": -0.76,
+          "penalty": 0.012307958336635916,
+          "spread": 0.03000000000000011,
+          "without_best": -1.3900000000000001
+        },
+        "take": {
+          "alignment": 0.4450222012183037,
+          "gain": 0.23345847851993662,
+          "games": 38,
+          "n": 126,
+          "penalty": 0.21156372269836712
+        },
+        "volume": {
+          "alignment": -0.028654416440564302,
+          "estimated_at_limit": 0.2726049925213131,
+          "fees": 0.2599999999999998,
+          "gain": -0.05483278198707312,
+          "games": 11,
+          "improvement": 0.040000000000000036,
+          "n": 15,
+          "net": -0.7599999999999998,
+          "outcome": -0.46499999999999986,
+          "penalty": 0.026178365546508816,
+          "spread": 0.07500000000000018,
+          "without_best": -1.64
+        },
+        "worse": {
+          "alignment": 0.22218215907429878,
+          "gain": 0.20269839930990036,
+          "games": 11,
+          "n": 12,
+          "penalty": 0.01948375976439843
+        }
+      },
+      "D1_level30/5": {
+        "abstain": {
+          "alignment": 0.9997288793205504,
+          "gain": 0.2141797358189198,
+          "games": 339,
+          "n": 5840,
+          "penalty": 0.7855491435016307
+        },
+        "all": {
+          "alignment": 1.4447510805388544,
+          "gain": 0.4476382143388562,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.997112866199998
+        },
+        "exact": {
+          "alignment": -0.22543799934282704,
+          "estimated_at_limit": 1.0277956027906732,
+          "fees": 1.1200000000000003,
+          "gain": -0.3272070010214666,
+          "games": 27,
+          "improvement": 0.07000000000000006,
+          "n": 62,
+          "net": -4.3,
+          "outcome": -2.9399999999999986,
+          "penalty": 0.10176900167863955,
+          "spread": 0.31000000000000016,
+          "without_best": -5.529999999999999
+        },
+        "inactive": {
+          "alignment": -0.09452733874296036,
+          "gain": -0.16581243241106305,
+          "games": 23,
+          "n": 44,
+          "penalty": 0.07128509366810266
+        },
+        "missing": {
+          "alignment": 0.41874347332148976,
+          "gain": 0.34122579254288465,
+          "games": 23,
+          "n": 45,
+          "penalty": 0.07751768077860514
+        },
+        "one": {
+          "alignment": -0.02284988396403398,
+          "estimated_at_limit": 0.09785525080297974,
+          "fees": 0.09999999999999998,
+          "gain": -0.033056042994665254,
+          "games": 5,
+          "improvement": 0.020000000000000018,
+          "n": 5,
+          "net": -0.6699999999999999,
+          "outcome": -0.565,
+          "penalty": 0.010206159030631278,
+          "spread": 0.025000000000000022,
+          "without_best": -1.18
+        },
+        "take": {
+          "alignment": 0.4450222012183037,
+          "gain": 0.23345847851993662,
+          "games": 38,
+          "n": 126,
+          "penalty": 0.21156372269836712
+        },
+        "volume": {
+          "alignment": -0.13091066059986672,
+          "estimated_at_limit": 0.3042377328108322,
+          "fees": 0.3300000000000003,
+          "gain": -0.16139456861040358,
+          "games": 15,
+          "improvement": 0.020000000000000018,
+          "n": 18,
+          "net": -2.2600000000000002,
+          "outcome": -1.86,
+          "penalty": 0.030483908010536884,
+          "spread": 0.09000000000000008,
+          "without_best": -2.7700000000000005
+        },
+        "worse": {
+          "alignment": 0.2517167272396411,
+          "gain": 0.21943968699851865,
+          "games": 13,
+          "n": 19,
+          "penalty": 0.03227704024112245
+        }
+      },
+      "D1_simple/1": {
+        "abstain": {
+          "alignment": -0.22484704778802744,
+          "gain": -0.2403884784034321,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.015541430615404696
+        },
+        "all": {
+          "alignment": -0.22484704778802744,
+          "gain": -0.2403884784034321,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.015541430615404696
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_simple/3": {
+        "abstain": {
+          "alignment": -0.22484704778802744,
+          "gain": -0.2403884784034321,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.015541430615404696
+        },
+        "all": {
+          "alignment": -0.22484704778802744,
+          "gain": -0.2403884784034321,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.015541430615404696
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_simple/5": {
+        "abstain": {
+          "alignment": -0.22484704778802744,
+          "gain": -0.2403884784034321,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.015541430615404696
+        },
+        "all": {
+          "alignment": -0.22484704778802744,
+          "gain": -0.2403884784034321,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.015541430615404696
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_change/1": {
+        "abstain": {
+          "alignment": -0.25252304423606575,
+          "gain": -0.26552577063288807,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.01300272639682238
+        },
+        "all": {
+          "alignment": -0.25252304423606575,
+          "gain": -0.26552577063288807,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.01300272639682238
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_change/3": {
+        "abstain": {
+          "alignment": -0.25252304423606575,
+          "gain": -0.26552577063288807,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.01300272639682238
+        },
+        "all": {
+          "alignment": -0.25252304423606575,
+          "gain": -0.26552577063288807,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.01300272639682238
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_change/5": {
+        "abstain": {
+          "alignment": -0.25252304423606575,
+          "gain": -0.26552577063288807,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.01300272639682238
+        },
+        "all": {
+          "alignment": -0.25252304423606575,
+          "gain": -0.26552577063288807,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.01300272639682238
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_level15/1": {
+        "abstain": {
+          "alignment": 0.9315164119884136,
+          "gain": 0.11411227470662211,
+          "games": 339,
+          "n": 5826,
+          "penalty": 0.8174041372817914
+        },
+        "all": {
+          "alignment": 1.2656072245219399,
+          "gain": 0.19574856910960375,
+          "games": 339,
+          "n": 5966,
+          "penalty": 1.0698586554123364
+        },
+        "exact": {
+          "alignment": 0.24018645830931257,
+          "estimated_at_limit": 1.3518065895181657,
+          "fees": 1.3700000000000003,
+          "gain": 0.10548108665097866,
+          "games": 27,
+          "improvement": 0.08000000000000007,
+          "n": 73,
+          "net": 1.4400000000000004,
+          "outcome": 3.095,
+          "penalty": 0.13470537165833393,
+          "spread": 0.36500000000000016,
+          "without_best": -0.1899999999999995
+        },
+        "inactive": {
+          "alignment": 0.07409638884454278,
+          "gain": -0.02496674080425301,
+          "games": 23,
+          "n": 53,
+          "penalty": 0.09906312964879577
+        },
+        "missing": {
+          "alignment": -0.00424582726647945,
+          "gain": -0.1067021168225197,
+          "games": 28,
+          "n": 59,
+          "penalty": 0.1024562895560402
+        },
+        "one": {
+          "alignment": 0.24966020408764666,
+          "estimated_at_limit": 0.16312324090822267,
+          "fees": 0.1600000000000002,
+          "gain": 0.23261008199266842,
+          "games": 8,
+          "improvement": 0.030000000000000027,
+          "n": 8,
+          "net": 2.6,
+          "outcome": 2.77,
+          "penalty": 0.017050122094978228,
+          "spread": 0.039999999999999925,
+          "without_best": 2.06
+        },
+        "take": {
+          "alignment": 0.3340908125335266,
+          "gain": 0.08163629440298159,
+          "games": 38,
+          "n": 140,
+          "penalty": 0.25245451813054504
+        },
+        "volume": {
+          "alignment": 0.1660900694647699,
+          "estimated_at_limit": 0.36076340558856895,
+          "fees": 0.3700000000000002,
+          "gain": 0.1304478274552317,
+          "games": 14,
+          "improvement": 0.040000000000000036,
+          "n": 20,
+          "net": 0.9900000000000001,
+          "outcome": 1.4200000000000008,
+          "penalty": 0.03564224200953816,
+          "spread": 0.10000000000000009,
+          "without_best": 0.3200000000000002
+        },
+        "worse": {
+          "alignment": 0.09815018149069347,
+          "gain": 0.08285732457452263,
+          "games": 7,
+          "n": 8,
+          "penalty": 0.015292856916170862
+        }
+      },
+      "W24_level15/3": {
+        "abstain": {
+          "alignment": 0.9315164119884136,
+          "gain": 0.11411227470662211,
+          "games": 339,
+          "n": 5826,
+          "penalty": 0.8174041372817914
+        },
+        "all": {
+          "alignment": 1.2656072245219399,
+          "gain": 0.19574856910960375,
+          "games": 339,
+          "n": 5966,
+          "penalty": 1.0698586554123364
+        },
+        "exact": {
+          "alignment": -0.13738026148060464,
+          "estimated_at_limit": 1.6588862258104538,
+          "fees": 1.68,
+          "gain": -0.30102986197771053,
+          "games": 31,
+          "improvement": 0.09000000000000008,
+          "n": 91,
+          "net": -3.209999999999999,
+          "outcome": -1.1649999999999996,
+          "penalty": 0.1636496004971058,
+          "spread": 0.45500000000000057,
+          "without_best": -5.329999999999999
+        },
+        "inactive": {
+          "alignment": -0.06653591491357107,
+          "gain": -0.18334408739305436,
+          "games": 25,
+          "n": 67,
+          "penalty": 0.11680817247948319
+        },
+        "missing": {
+          "alignment": 0.3863902006649481,
+          "gain": 0.31676549614503446,
+          "games": 20,
+          "n": 38,
+          "penalty": 0.06962470451991372
+        },
+        "one": {
+          "alignment": 0.10087379142562014,
+          "estimated_at_limit": 0.20078301879374738,
+          "fees": 0.18,
+          "gain": 0.07974645016747037,
+          "games": 9,
+          "improvement": 0.050000000000000044,
+          "n": 9,
+          "net": 0.9299999999999999,
+          "outcome": 1.1050000000000004,
+          "penalty": 0.02112734125814977,
+          "spread": 0.045000000000000095,
+          "without_best": 0.41999999999999993
+        },
+        "take": {
+          "alignment": 0.3340908125335266,
+          "gain": 0.08163629440298159,
+          "games": 38,
+          "n": 140,
+          "penalty": 0.25245451813054504
+        },
+        "volume": {
+          "alignment": -0.07084434656703359,
+          "estimated_at_limit": 0.4703092011003669,
+          "fees": 0.44999999999999973,
+          "gain": -0.11768577458465619,
+          "games": 15,
+          "improvement": 0.07000000000000006,
+          "n": 24,
+          "net": -1.5799999999999996,
+          "outcome": -1.0799999999999998,
+          "penalty": 0.046841428017622644,
+          "spread": 0.12000000000000036,
+          "without_best": -2.6499999999999995
+        },
+        "worse": {
+          "alignment": 0.08508087334918304,
+          "gain": 0.06590066023565755,
+          "games": 11,
+          "n": 11,
+          "penalty": 0.019180213113525465
+        }
+      },
+      "W24_level15/5": {
+        "abstain": {
+          "alignment": 0.9315164119884136,
+          "gain": 0.11411227470662211,
+          "games": 339,
+          "n": 5826,
+          "penalty": 0.8174041372817914
+        },
+        "all": {
+          "alignment": 1.2656072245219399,
+          "gain": 0.19574856910960375,
+          "games": 339,
+          "n": 5966,
+          "penalty": 1.0698586554123364
+        },
+        "exact": {
+          "alignment": -0.07877990747219268,
+          "estimated_at_limit": 1.2228986107480022,
+          "fees": 1.2900000000000005,
+          "gain": -0.2023209001802373,
+          "games": 29,
+          "improvement": 0.27000000000000013,
+          "n": 68,
+          "net": -2.6200000000000006,
+          "outcome": -1.26,
+          "penalty": 0.12354099270804474,
+          "spread": 0.3400000000000002,
+          "without_best": -4.58
+        },
+        "inactive": {
+          "alignment": -0.05513890429225419,
+          "gain": -0.12781822221051886,
+          "games": 22,
+          "n": 41,
+          "penalty": 0.07267931791826467
+        },
+        "missing": {
+          "alignment": 0.30971360483436383,
+          "gain": 0.21932274807414165,
+          "games": 26,
+          "n": 51,
+          "penalty": 0.09039085676022224
+        },
+        "one": {
+          "alignment": 0.08186537492198487,
+          "estimated_at_limit": 0.1750461108326531,
+          "fees": 0.16000000000000014,
+          "gain": 0.06370356304388178,
+          "games": 8,
+          "improvement": 0.050000000000000044,
+          "n": 8,
+          "net": 0.4700000000000001,
+          "outcome": 0.62,
+          "penalty": 0.018161811878103076,
+          "spread": 0.040000000000000036,
+          "without_best": -0.039999999999999925
+        },
+        "take": {
+          "alignment": 0.3340908125335266,
+          "gain": 0.08163629440298159,
+          "games": 38,
+          "n": 140,
+          "penalty": 0.25245451813054504
+        },
+        "volume": {
+          "alignment": -0.02364100317993851,
+          "estimated_at_limit": 0.49747535729165476,
+          "fees": 0.5200000000000005,
+          "gain": -0.07450267796971859,
+          "games": 18,
+          "improvement": 0.20000000000000007,
+          "n": 27,
+          "net": -0.8899999999999997,
+          "outcome": -0.4349999999999998,
+          "penalty": 0.05086167478978009,
+          "spread": 0.13500000000000012,
+          "without_best": -1.6199999999999997
+        },
+        "worse": {
+          "alignment": 0.10315711517135538,
+          "gain": 0.06463444650907738,
+          "games": 14,
+          "n": 21,
+          "penalty": 0.03852266866227803
+        }
+      },
+      "W24_level30/1": {
+        "abstain": {
+          "alignment": 1.0901009468518112,
+          "gain": 0.29454346433013656,
+          "games": 339,
+          "n": 5842,
+          "penalty": 0.7955574825216748
+        },
+        "all": {
+          "alignment": 1.5181302687580054,
+          "gain": 0.5035325401256847,
+          "games": 339,
+          "n": 5966,
+          "penalty": 1.0145977286323207
+        },
+        "exact": {
+          "alignment": 0.23715384582536625,
+          "estimated_at_limit": 1.0656125775943557,
+          "fees": 1.1000000000000005,
+          "gain": 0.13102836056871384,
+          "games": 25,
+          "improvement": 0.050000000000000044,
+          "n": 59,
+          "net": 1.29,
+          "outcome": 2.6350000000000002,
+          "penalty": 0.1061254852566524,
+          "spread": 0.2950000000000001,
+          "without_best": -0.33999999999999986
+        },
+        "inactive": {
+          "alignment": 0.1001479449913026,
+          "gain": 0.017199801763278004,
+          "games": 22,
+          "n": 46,
+          "penalty": 0.08294814322802456
+        },
+        "missing": {
+          "alignment": 0.01706388881379134,
+          "gain": -0.07910834129772246,
+          "games": 25,
+          "n": 55,
+          "penalty": 0.09617223011151378
+        },
+        "one": {
+          "alignment": 0.20724086338865308,
+          "estimated_at_limit": 0.13888952730419818,
+          "fees": 0.14000000000000018,
+          "gain": 0.19257764988557932,
+          "games": 7,
+          "improvement": 0.030000000000000027,
+          "n": 7,
+          "net": 2.1999999999999997,
+          "outcome": 2.345,
+          "penalty": 0.0146632135030738,
+          "spread": 0.03499999999999992,
+          "without_best": 1.6599999999999997
+        },
+        "take": {
+          "alignment": 0.42802932190619414,
+          "gain": 0.20898907579554854,
+          "games": 35,
+          "n": 124,
+          "penalty": 0.21904024611064585
+        },
+        "volume": {
+          "alignment": 0.13700590083406367,
+          "estimated_at_limit": 0.23107418213719344,
+          "fees": 0.24000000000000016,
+          "gain": 0.11382855880543583,
+          "games": 12,
+          "improvement": 0.030000000000000027,
+          "n": 13,
+          "net": 0.7000000000000001,
+          "outcome": 0.9750000000000001,
+          "penalty": 0.023177342028627833,
+          "spread": 0.06500000000000006,
+          "without_best": 0.16000000000000003
+        },
+        "worse": {
+          "alignment": 0.17381158726703666,
+          "gain": 0.157069056524557,
+          "games": 9,
+          "n": 10,
+          "penalty": 0.016742530742479673
+        }
+      },
+      "W24_level30/3": {
+        "abstain": {
+          "alignment": 1.0901009468518112,
+          "gain": 0.29454346433013656,
+          "games": 339,
+          "n": 5842,
+          "penalty": 0.7955574825216748
+        },
+        "all": {
+          "alignment": 1.5181302687580054,
+          "gain": 0.5035325401256847,
+          "games": 339,
+          "n": 5966,
+          "penalty": 1.0145977286323207
+        },
+        "exact": {
+          "alignment": -0.09996168515101791,
+          "estimated_at_limit": 1.414935925979304,
+          "fees": 1.4700000000000002,
+          "gain": -0.2397150390739123,
+          "games": 29,
+          "improvement": 0.040000000000000036,
+          "n": 80,
+          "net": -2.84,
+          "outcome": -1.0099999999999993,
+          "penalty": 0.13975335392289437,
+          "spread": 0.40000000000000047,
+          "without_best": -4.96
+        },
+        "inactive": {
+          "alignment": -0.04258741702902438,
+          "gain": -0.15027007712323065,
+          "games": 24,
+          "n": 63,
+          "penalty": 0.1076826600942062
+        },
+        "missing": {
+          "alignment": 0.33715076130750216,
+          "gain": 0.27565460921351337,
+          "games": 18,
+          "n": 33,
+          "penalty": 0.06149615209398876
+        },
+        "one": {
+          "alignment": 0.030341550977279218,
+          "estimated_at_limit": 0.1541725683997086,
+          "fees": 0.13999999999999996,
+          "gain": 0.01398408220694844,
+          "games": 7,
+          "improvement": 0.020000000000000018,
+          "n": 7,
+          "net": 0.15999999999999992,
+          "outcome": 0.31500000000000006,
+          "penalty": 0.01635746877033077,
+          "spread": 0.03500000000000009,
+          "without_best": -0.3500000000000001
+        },
+        "take": {
+          "alignment": 0.42802932190619414,
+          "gain": 0.20898907579554854,
+          "games": 35,
+          "n": 124,
+          "penalty": 0.21904024611064585
+        },
+        "volume": {
+          "alignment": -0.05737426812199357,
+          "estimated_at_limit": 0.31758320820394315,
+          "fees": 0.31999999999999973,
+          "gain": -0.08944496195068175,
+          "games": 13,
+          "improvement": 0.020000000000000018,
+          "n": 17,
+          "net": -1.3099999999999998,
+          "outcome": -0.9249999999999997,
+          "penalty": 0.03207069382868816,
+          "spread": 0.08500000000000027,
+          "without_best": -2.19
+        },
+        "worse": {
+          "alignment": 0.19084024574971004,
+          "gain": 0.1730495056559473,
+          "games": 10,
+          "n": 11,
+          "penalty": 0.01779074009376273
+        }
+      },
+      "W24_level30/5": {
+        "abstain": {
+          "alignment": 1.0901009468518112,
+          "gain": 0.29454346433013656,
+          "games": 339,
+          "n": 5842,
+          "penalty": 0.7955574825216748
+        },
+        "all": {
+          "alignment": 1.5181302687580054,
+          "gain": 0.5035325401256847,
+          "games": 339,
+          "n": 5966,
+          "penalty": 1.0145977286323207
+        },
+        "exact": {
+          "alignment": -0.17339530956410404,
+          "estimated_at_limit": 0.9753703623182363,
+          "fees": 1.0300000000000002,
+          "gain": -0.2725017205377643,
+          "games": 25,
+          "improvement": 0.050000000000000044,
+          "n": 54,
+          "net": -3.9999999999999996,
+          "outcome": -2.749999999999999,
+          "penalty": 0.09910641097366024,
+          "spread": 0.27,
+          "without_best": -5.959999999999999
+        },
+        "inactive": {
+          "alignment": -0.12456447634483808,
+          "gain": -0.19030974367426692,
+          "games": 20,
+          "n": 36,
+          "penalty": 0.06574526732942883
+        },
+        "missing": {
+          "alignment": 0.3846193263231307,
+          "gain": 0.29906935869570944,
+          "games": 25,
+          "n": 49,
+          "penalty": 0.08554996762742113
+        },
+        "one": {
+          "alignment": 0.09309587916756612,
+          "estimated_at_limit": 0.13495651172522238,
+          "fees": 0.12,
+          "gain": 0.07915260276498222,
+          "games": 6,
+          "improvement": 0.020000000000000018,
+          "n": 6,
+          "net": 0.74,
+          "outcome": 0.8699999999999999,
+          "penalty": 0.013943276402583901,
+          "spread": 0.030000000000000027,
+          "without_best": 0.22999999999999998
+        },
+        "take": {
+          "alignment": 0.42802932190619414,
+          "gain": 0.20898907579554854,
+          "games": 35,
+          "n": 124,
+          "penalty": 0.21904024611064585
+        },
+        "volume": {
+          "alignment": -0.04883083321926592,
+          "estimated_at_limit": 0.330502417531093,
+          "fees": 0.3400000000000003,
+          "gain": -0.08219197686349738,
+          "games": 15,
+          "improvement": 0.020000000000000018,
+          "n": 18,
+          "net": -1.37,
+          "outcome": -0.9599999999999993,
+          "penalty": 0.03336114364423142,
+          "spread": 0.09000000000000008,
+          "without_best": -2.1
+        },
+        "worse": {
+          "alignment": 0.21680530514716764,
+          "gain": 0.1824214376376032,
+          "games": 13,
+          "n": 21,
+          "penalty": 0.03438386750956446
+        }
+      },
+      "W24_simple/1": {
+        "abstain": {
+          "alignment": -0.21099662863725516,
+          "gain": -0.22639736176425193,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.015400733126996838
+        },
+        "all": {
+          "alignment": -0.21099662863725516,
+          "gain": -0.22639736176425193,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.015400733126996838
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_simple/3": {
+        "abstain": {
+          "alignment": -0.21099662863725516,
+          "gain": -0.22639736176425193,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.015400733126996838
+        },
+        "all": {
+          "alignment": -0.21099662863725516,
+          "gain": -0.22639736176425193,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.015400733126996838
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_simple/5": {
+        "abstain": {
+          "alignment": -0.21099662863725516,
+          "gain": -0.22639736176425193,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.015400733126996838
+        },
+        "all": {
+          "alignment": -0.21099662863725516,
+          "gain": -0.22639736176425193,
+          "games": 339,
+          "n": 5966,
+          "penalty": 0.015400733126996838
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      }
+    },
+    "14": {
+      "D1_change/1": {
+        "abstain": {
+          "alignment": -0.17070954997593768,
+          "gain": -0.18376729558323623,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.01305774560729853
+        },
+        "all": {
+          "alignment": -0.17070954997593768,
+          "gain": -0.18376729558323623,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.01305774560729853
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_change/3": {
+        "abstain": {
+          "alignment": -0.17070954997593768,
+          "gain": -0.18376729558323623,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.01305774560729853
+        },
+        "all": {
+          "alignment": -0.17070954997593768,
+          "gain": -0.18376729558323623,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.01305774560729853
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_change/5": {
+        "abstain": {
+          "alignment": -0.17070954997593768,
+          "gain": -0.18376729558323623,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.01305774560729853
+        },
+        "all": {
+          "alignment": -0.17070954997593768,
+          "gain": -0.18376729558323623,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.01305774560729853
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_level15/1": {
+        "abstain": {
+          "alignment": 1.392754793558357,
+          "gain": 0.5974627520670778,
+          "games": 339,
+          "n": 5693,
+          "penalty": 0.7952920414912793
+        },
+        "all": {
+          "alignment": 1.4195599505634209,
+          "gain": 0.40373521435345605,
+          "games": 339,
+          "n": 5813,
+          "penalty": 1.015824736209965
+        },
+        "exact": {
+          "alignment": -0.28182405632508944,
+          "estimated_at_limit": 1.5567684929900953,
+          "fees": 1.5600000000000003,
+          "gain": -0.4363827845209537,
+          "games": 34,
+          "improvement": 0.10999999999999999,
+          "n": 84,
+          "net": -3.7399999999999998,
+          "outcome": -1.8699999999999992,
+          "penalty": 0.15455872819586433,
+          "spread": 0.4200000000000002,
+          "without_best": -5.83
+        },
+        "inactive": {
+          "alignment": -0.4410850161329342,
+          "gain": -0.5591665232536889,
+          "games": 30,
+          "n": 65,
+          "penalty": 0.11808150712075455
+        },
+        "missing": {
+          "alignment": 0.22984066568402892,
+          "gain": 0.16943693928406808,
+          "games": 20,
+          "n": 32,
+          "penalty": 0.0604037263999609
+        },
+        "one": {
+          "alignment": 0.01220160114502028,
+          "estimated_at_limit": 0.10285470878099012,
+          "fees": 0.08000000000000002,
+          "gain": 0.0017497597018830344,
+          "games": 4,
+          "improvement": 0.030000000000000027,
+          "n": 4,
+          "net": 0.10000000000000003,
+          "outcome": 0.17000000000000004,
+          "penalty": 0.010451841443137254,
+          "spread": 0.020000000000000073,
+          "without_best": -0.45
+        },
+        "take": {
+          "alignment": 0.026805157005063765,
+          "gain": -0.19372753771362197,
+          "games": 35,
+          "n": 120,
+          "penalty": 0.2205326947186857
+        },
+        "volume": {
+          "alignment": 0.15926095980784485,
+          "estimated_at_limit": 0.3677836211370892,
+          "fees": 0.35,
+          "gain": 0.12278373873273513,
+          "games": 15,
+          "improvement": 0.07999999999999996,
+          "n": 19,
+          "net": 1.73,
+          "outcome": 2.095,
+          "penalty": 0.03647722107510974,
+          "spread": 0.0950000000000002,
+          "without_best": 0.92
+        },
+        "worse": {
+          "alignment": 0.07878854764612425,
+          "gain": 0.07321830752326376,
+          "games": 4,
+          "n": 4,
+          "penalty": 0.005570240122860486
+        }
+      },
+      "D1_level15/3": {
+        "abstain": {
+          "alignment": 1.392754793558357,
+          "gain": 0.5974627520670778,
+          "games": 339,
+          "n": 5693,
+          "penalty": 0.7952920414912793
+        },
+        "all": {
+          "alignment": 1.4195599505634209,
+          "gain": 0.40373521435345605,
+          "games": 339,
+          "n": 5813,
+          "penalty": 1.015824736209965
+        },
+        "exact": {
+          "alignment": -0.09044291260494117,
+          "estimated_at_limit": 1.1568911381895113,
+          "fees": 1.1400000000000001,
+          "gain": -0.20597394412733472,
+          "games": 27,
+          "improvement": 0.22999999999999998,
+          "n": 61,
+          "net": -1.1700000000000015,
+          "outcome": 0.04500000000000037,
+          "penalty": 0.11553103152239347,
+          "spread": 0.30500000000000005,
+          "without_best": -2.6500000000000012
+        },
+        "inactive": {
+          "alignment": -0.09926502119161758,
+          "gain": -0.18856671742126987,
+          "games": 25,
+          "n": 48,
+          "penalty": 0.08930169622965223
+        },
+        "missing": {
+          "alignment": 0.08398285902741622,
+          "gain": -0.00789856553786452,
+          "games": 26,
+          "n": 52,
+          "penalty": 0.0918814245652807
+        },
+        "one": {
+          "alignment": 0.004531942578486964,
+          "estimated_at_limit": 0.16059270509414186,
+          "fees": 0.14000000000000018,
+          "gain": -0.012289966426658139,
+          "games": 7,
+          "improvement": 0.09000000000000008,
+          "n": 7,
+          "net": 0.07000000000000006,
+          "outcome": 0.1549999999999998,
+          "penalty": 0.016821909005145106,
+          "spread": 0.03499999999999992,
+          "without_best": -0.47
+        },
+        "take": {
+          "alignment": 0.026805157005063765,
+          "gain": -0.19372753771362197,
+          "games": 35,
+          "n": 120,
+          "penalty": 0.2205326947186857
+        },
+        "volume": {
+          "alignment": 0.008822108586676362,
+          "estimated_at_limit": 0.2729913672544305,
+          "fees": 0.2300000000000002,
+          "gain": -0.017407226706064885,
+          "games": 8,
+          "improvement": 0.1100000000000001,
+          "n": 13,
+          "net": 0.1499999999999998,
+          "outcome": 0.33499999999999974,
+          "penalty": 0.026229335292741254,
+          "spread": 0.06499999999999995,
+          "without_best": -0.5200000000000001
+        },
+        "worse": {
+          "alignment": 0.033265210582588835,
+          "gain": 0.02014497195157732,
+          "games": 5,
+          "n": 7,
+          "penalty": 0.013120238631011524
+        }
+      },
+      "D1_level15/5": {
+        "abstain": {
+          "alignment": 1.392754793558357,
+          "gain": 0.5974627520670778,
+          "games": 339,
+          "n": 5693,
+          "penalty": 0.7952920414912793
+        },
+        "all": {
+          "alignment": 1.4195599505634209,
+          "gain": 0.40373521435345605,
+          "games": 339,
+          "n": 5813,
+          "penalty": 1.015824736209965
+        },
+        "exact": {
+          "alignment": -0.3491161093284593,
+          "estimated_at_limit": 1.3677199662567645,
+          "fees": 1.3200000000000003,
+          "gain": -0.48322635302305617,
+          "games": 27,
+          "improvement": 0.24,
+          "n": 72,
+          "net": -4.279999999999999,
+          "outcome": -2.8399999999999994,
+          "penalty": 0.13411024369459673,
+          "spread": 0.3600000000000003,
+          "without_best": -5.579999999999999
+        },
+        "inactive": {
+          "alignment": -0.2577215748221166,
+          "gain": -0.3609646640627556,
+          "games": 25,
+          "n": 58,
+          "penalty": 0.10324308924063899
+        },
+        "missing": {
+          "alignment": 0.3240132402729566,
+          "gain": 0.25476749020452044,
+          "games": 21,
+          "n": 39,
+          "penalty": 0.06924575006843608
+        },
+        "one": {
+          "alignment": -0.031091411825802814,
+          "estimated_at_limit": 0.1353515500963206,
+          "fees": 0.11999999999999988,
+          "gain": -0.045015936133792483,
+          "games": 6,
+          "improvement": 0.09999999999999998,
+          "n": 6,
+          "net": -0.44999999999999996,
+          "outcome": -0.4,
+          "penalty": 0.013924524307989674,
+          "spread": 0.030000000000000027,
+          "without_best": -0.96
+        },
+        "take": {
+          "alignment": 0.026805157005063765,
+          "gain": -0.19372753771362197,
+          "games": 35,
+          "n": 120,
+          "penalty": 0.2205326947186857
+        },
+        "volume": {
+          "alignment": -0.09139453450634275,
+          "estimated_at_limit": 0.3067389888849846,
+          "fees": 0.2699999999999998,
+          "gain": -0.12226168896030047,
+          "games": 9,
+          "improvement": 0.18999999999999995,
+          "n": 14,
+          "net": -1.3099999999999996,
+          "outcome": -1.1599999999999997,
+          "penalty": 0.030867154453957744,
+          "spread": 0.07000000000000017,
+          "without_best": -1.8799999999999997
+        },
+        "worse": {
+          "alignment": 0.051908026060566534,
+          "gain": 0.03473132510491366,
+          "games": 8,
+          "n": 9,
+          "penalty": 0.017176700955652862
+        }
+      },
+      "D1_level30/1": {
+        "abstain": {
+          "alignment": 1.432419309905336,
+          "gain": 0.6682517883417529,
+          "games": 339,
+          "n": 5702,
+          "penalty": 0.7641675215635833
+        },
+        "all": {
+          "alignment": 1.5902695005393581,
+          "gain": 0.6293526326959974,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.960916867843361
+        },
+        "exact": {
+          "alignment": -0.13527832307511908,
+          "estimated_at_limit": 1.333800209510229,
+          "fees": 1.4200000000000004,
+          "gain": -0.2693339860524632,
+          "games": 32,
+          "improvement": 0.050000000000000044,
+          "n": 76,
+          "net": -2.1900000000000004,
+          "outcome": -0.43999999999999917,
+          "penalty": 0.13405566297734403,
+          "spread": 0.38000000000000017,
+          "without_best": -4.28
+        },
+        "inactive": {
+          "alignment": -0.235078697746765,
+          "gain": -0.3387570503944616,
+          "games": 29,
+          "n": 60,
+          "penalty": 0.10367835264769672
+        },
+        "missing": {
+          "alignment": 0.21555162567640082,
+          "gain": 0.1583567512761284,
+          "games": 16,
+          "n": 31,
+          "penalty": 0.057194874400272405
+        },
+        "one": {
+          "alignment": 0.06070512912167872,
+          "estimated_at_limit": 0.10790898482750588,
+          "fees": 0.09999999999999992,
+          "gain": 0.04965230330593297,
+          "games": 5,
+          "improvement": 0.030000000000000027,
+          "n": 5,
+          "net": 0.5,
+          "outcome": 0.595,
+          "penalty": 0.011052825815745756,
+          "spread": 0.025000000000000078,
+          "without_best": -0.050000000000000044
+        },
+        "take": {
+          "alignment": 0.15785019063402217,
+          "gain": -0.03889915564575552,
+          "games": 32,
+          "n": 111,
+          "penalty": 0.1967493462797777
+        },
+        "volume": {
+          "alignment": 0.0998003746716457,
+          "estimated_at_limit": 0.3023594120908336,
+          "fees": 0.29999999999999993,
+          "gain": 0.06942306434199837,
+          "games": 14,
+          "improvement": 0.040000000000000036,
+          "n": 16,
+          "net": 0.86,
+          "outcome": 1.2000000000000002,
+          "penalty": 0.03037731032964733,
+          "spread": 0.08000000000000018,
+          "without_best": 0.14
+        },
+        "worse": {
+          "alignment": 0.0775768880327406,
+          "gain": 0.07207807913057933,
+          "games": 4,
+          "n": 4,
+          "penalty": 0.005498808902161275
+        }
+      },
+      "D1_level30/3": {
+        "abstain": {
+          "alignment": 1.432419309905336,
+          "gain": 0.6682517883417529,
+          "games": 339,
+          "n": 5702,
+          "penalty": 0.7641675215635833
+        },
+        "all": {
+          "alignment": 1.5902695005393581,
+          "gain": 0.6293526326959974,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.960916867843361
+        },
+        "exact": {
+          "alignment": -0.007902666320781487,
+          "estimated_at_limit": 0.9518911960013853,
+          "fees": 0.9900000000000003,
+          "gain": -0.10375676030271197,
+          "games": 24,
+          "improvement": 0.10000000000000009,
+          "n": 53,
+          "net": -0.2999999999999996,
+          "outcome": 0.8550000000000001,
+          "penalty": 0.09585409398193051,
+          "spread": 0.265,
+          "without_best": -1.7799999999999996
+        },
+        "inactive": {
+          "alignment": -0.06013303500242363,
+          "gain": -0.13497424549232698,
+          "games": 22,
+          "n": 42,
+          "penalty": 0.07484121048990339
+        },
+        "missing": {
+          "alignment": 0.08337843061775772,
+          "gain": -0.006722318047093924,
+          "games": 23,
+          "n": 52,
+          "penalty": 0.09010074866485164
+        },
+        "one": {
+          "alignment": 0.0036825578436223763,
+          "estimated_at_limit": 0.15462999605202016,
+          "fees": 0.14000000000000018,
+          "gain": -0.012587405613679312,
+          "games": 7,
+          "improvement": 0.09000000000000008,
+          "n": 7,
+          "net": 0.07000000000000006,
+          "outcome": 0.1549999999999998,
+          "penalty": 0.016269963457301674,
+          "spread": 0.03499999999999992,
+          "without_best": -0.47
+        },
+        "take": {
+          "alignment": 0.15785019063402217,
+          "gain": -0.03889915564575552,
+          "games": 32,
+          "n": 111,
+          "penalty": 0.1967493462797777
+        },
+        "volume": {
+          "alignment": 0.05223036868164218,
+          "estimated_at_limit": 0.2108478991337857,
+          "fees": 0.20000000000000012,
+          "gain": 0.031217485189615042,
+          "games": 8,
+          "improvement": 0.09000000000000008,
+          "n": 11,
+          "net": 0.6800000000000002,
+          "outcome": 0.8449999999999999,
+          "penalty": 0.021012883492027123,
+          "spread": 0.05499999999999994,
+          "without_best": 0.010000000000000231
+        },
+        "worse": {
+          "alignment": 0.08237442633704599,
+          "gain": 0.07157992270405042,
+          "games": 5,
+          "n": 6,
+          "penalty": 0.010794503632995564
+        }
+      },
+      "D1_level30/5": {
+        "abstain": {
+          "alignment": 1.432419309905336,
+          "gain": 0.6682517883417529,
+          "games": 339,
+          "n": 5702,
+          "penalty": 0.7641675215635833
+        },
+        "all": {
+          "alignment": 1.5902695005393581,
+          "gain": 0.6293526326959974,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.960916867843361
+        },
+        "exact": {
+          "alignment": -0.25798732191072526,
+          "estimated_at_limit": 1.1928971099818677,
+          "fees": 1.2100000000000004,
+          "gain": -0.3758190882004046,
+          "games": 25,
+          "improvement": 0.1200000000000001,
+          "n": 66,
+          "net": -3.3600000000000008,
+          "outcome": -1.94,
+          "penalty": 0.1178317662896793,
+          "spread": 0.3300000000000003,
+          "without_best": -4.660000000000001
+        },
+        "inactive": {
+          "alignment": -0.260725051268729,
+          "gain": -0.3591335062017465,
+          "games": 23,
+          "n": 57,
+          "penalty": 0.09840845493301761
+        },
+        "missing": {
+          "alignment": 0.29484252040042697,
+          "gain": 0.22956614475938797,
+          "games": 18,
+          "n": 37,
+          "penalty": 0.06527637564103897
+        },
+        "one": {
+          "alignment": 0.03545021518001344,
+          "estimated_at_limit": 0.10380995272752092,
+          "fees": 0.09999999999999998,
+          "gain": 0.024664725872998942,
+          "games": 5,
+          "improvement": 0.08000000000000007,
+          "n": 5,
+          "net": 0.16000000000000003,
+          "outcome": 0.20499999999999996,
+          "penalty": 0.010785489307014494,
+          "spread": 0.025000000000000022,
+          "without_best": -0.35
+        },
+        "take": {
+          "alignment": 0.15785019063402217,
+          "gain": -0.03889915564575552,
+          "games": 32,
+          "n": 111,
+          "penalty": 0.1967493462797777
+        },
+        "volume": {
+          "alignment": 0.0027377293580036627,
+          "estimated_at_limit": 0.18521458559167892,
+          "fees": 0.17999999999999988,
+          "gain": -0.016685581998658043,
+          "games": 8,
+          "improvement": 0.10000000000000009,
+          "n": 9,
+          "net": -0.09999999999999987,
+          "outcome": 0.025000000000000022,
+          "penalty": 0.0194233113566617,
+          "spread": 0.04500000000000015,
+          "without_best": -0.6699999999999999
+        },
+        "worse": {
+          "alignment": 0.12099499214432057,
+          "gain": 0.10735378779526113,
+          "games": 7,
+          "n": 8,
+          "penalty": 0.013641204349059452
+        }
+      },
+      "D1_simple/1": {
+        "abstain": {
+          "alignment": -0.1726253496390808,
+          "gain": -0.18814456375368205,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.015519214114601297
+        },
+        "all": {
+          "alignment": -0.1726253496390808,
+          "gain": -0.18814456375368205,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.015519214114601297
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_simple/3": {
+        "abstain": {
+          "alignment": -0.1726253496390808,
+          "gain": -0.18814456375368205,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.015519214114601297
+        },
+        "all": {
+          "alignment": -0.1726253496390808,
+          "gain": -0.18814456375368205,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.015519214114601297
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "D1_simple/5": {
+        "abstain": {
+          "alignment": -0.1726253496390808,
+          "gain": -0.18814456375368205,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.015519214114601297
+        },
+        "all": {
+          "alignment": -0.1726253496390808,
+          "gain": -0.18814456375368205,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.015519214114601297
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_change/1": {
+        "abstain": {
+          "alignment": -0.17137902811000424,
+          "gain": -0.18445789289392717,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.013078864783922943
+        },
+        "all": {
+          "alignment": -0.17137902811000424,
+          "gain": -0.18445789289392717,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.013078864783922943
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_change/3": {
+        "abstain": {
+          "alignment": -0.17137902811000424,
+          "gain": -0.18445789289392717,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.013078864783922943
+        },
+        "all": {
+          "alignment": -0.17137902811000424,
+          "gain": -0.18445789289392717,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.013078864783922943
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_change/5": {
+        "abstain": {
+          "alignment": -0.17137902811000424,
+          "gain": -0.18445789289392717,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.013078864783922943
+        },
+        "all": {
+          "alignment": -0.17137902811000424,
+          "gain": -0.18445789289392717,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.013078864783922943
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_level15/1": {
+        "abstain": {
+          "alignment": 1.1741396311172758,
+          "gain": 0.37510523022113057,
+          "games": 339,
+          "n": 5687,
+          "penalty": 0.799034400896145
+        },
+        "all": {
+          "alignment": 1.5099718865408407,
+          "gain": 0.4759012837794949,
+          "games": 339,
+          "n": 5813,
+          "penalty": 1.0340706027613458
+        },
+        "exact": {
+          "alignment": -0.1159271572161865,
+          "estimated_at_limit": 1.586887121760805,
+          "fees": 1.6100000000000003,
+          "gain": -0.2756660931529,
+          "games": 34,
+          "improvement": 0.10999999999999999,
+          "n": 85,
+          "net": -2.35,
+          "outcome": -0.424999999999999,
+          "penalty": 0.1597389359367135,
+          "spread": 0.4250000000000004,
+          "without_best": -3.6500000000000004
+        },
+        "inactive": {
+          "alignment": -0.4472493783600533,
+          "gain": -0.5617546347337199,
+          "games": 29,
+          "n": 63,
+          "penalty": 0.11450525637366656
+        },
+        "missing": {
+          "alignment": 0.3611812449783795,
+          "gain": 0.29230660765859495,
+          "games": 21,
+          "n": 36,
+          "penalty": 0.06887463731978467
+        },
+        "one": {
+          "alignment": 0.062110899361939635,
+          "estimated_at_limit": 0.19837863141783002,
+          "fees": 0.16000000000000003,
+          "gain": 0.04157278274612688,
+          "games": 8,
+          "improvement": 0.06999999999999995,
+          "n": 8,
+          "net": 0.8400000000000001,
+          "outcome": 0.9700000000000002,
+          "penalty": 0.02053811661581275,
+          "spread": 0.04000000000000015,
+          "without_best": 0.29000000000000004
+        },
+        "take": {
+          "alignment": 0.3358322554235654,
+          "gain": 0.10079605355836445,
+          "games": 36,
+          "n": 126,
+          "penalty": 0.23503620186520097
+        },
+        "volume": {
+          "alignment": 0.33132222114386695,
+          "estimated_at_limit": 0.4492873447978644,
+          "fees": 0.42,
+          "gain": 0.28608854158082,
+          "games": 17,
+          "improvement": 0.07999999999999996,
+          "n": 22,
+          "net": 3.54,
+          "outcome": 3.9900000000000007,
+          "penalty": 0.04523367956304696,
+          "spread": 0.11000000000000026,
+          "without_best": 2.22
+        },
+        "worse": {
+          "alignment": 0.09057816766137228,
+          "gain": 0.08415553905266954,
+          "games": 5,
+          "n": 5,
+          "penalty": 0.006422628608702742
+        }
+      },
+      "W24_level15/3": {
+        "abstain": {
+          "alignment": 1.1741396311172758,
+          "gain": 0.37510523022113057,
+          "games": 339,
+          "n": 5687,
+          "penalty": 0.799034400896145
+        },
+        "all": {
+          "alignment": 1.5099718865408407,
+          "gain": 0.4759012837794949,
+          "games": 339,
+          "n": 5813,
+          "penalty": 1.0340706027613458
+        },
+        "exact": {
+          "alignment": 0.1741325746258408,
+          "estimated_at_limit": 1.2549702972602774,
+          "fees": 1.2300000000000004,
+          "gain": 0.0481435426784465,
+          "games": 27,
+          "improvement": 0.22999999999999998,
+          "n": 65,
+          "net": 1.4799999999999995,
+          "outcome": 2.8050000000000006,
+          "penalty": 0.12598903194739436,
+          "spread": 0.3250000000000002,
+          "without_best": -4.440892098500626e-16
+        },
+        "inactive": {
+          "alignment": 0.06893614044205051,
+          "gain": -0.0219486256636657,
+          "games": 24,
+          "n": 47,
+          "penalty": 0.09088476610571622
+        },
+        "missing": {
+          "alignment": 0.0974004001182266,
+          "gain": 0.0013738892965752605,
+          "games": 27,
+          "n": 54,
+          "penalty": 0.09602651082165128
+        },
+        "one": {
+          "alignment": 0.11857687280284862,
+          "estimated_at_limit": 0.18922633788362248,
+          "fees": 0.1600000000000002,
+          "gain": 0.09866116307749347,
+          "games": 8,
+          "improvement": 0.09000000000000008,
+          "n": 8,
+          "net": 1.5,
+          "outcome": 1.6099999999999999,
+          "penalty": 0.01991570972535513,
+          "spread": 0.039999999999999925,
+          "without_best": 0.96
+        },
+        "take": {
+          "alignment": 0.3358322554235654,
+          "gain": 0.10079605355836445,
+          "games": 36,
+          "n": 126,
+          "penalty": 0.23503620186520097
+        },
+        "volume": {
+          "alignment": 0.10519643418379036,
+          "estimated_at_limit": 0.35436208314415163,
+          "fees": 0.33000000000000024,
+          "gain": 0.07009216834211221,
+          "games": 13,
+          "improvement": 0.1100000000000001,
+          "n": 18,
+          "net": 0.7999999999999999,
+          "outcome": 1.1100000000000003,
+          "penalty": 0.035104265841678146,
+          "spread": 0.09000000000000008,
+          "without_best": 0.13
+        },
+        "worse": {
+          "alignment": 0.06429928067949789,
+          "gain": 0.05127862158334261,
+          "games": 5,
+          "n": 7,
+          "penalty": 0.013020659096155286
+        }
+      },
+      "W24_level15/5": {
+        "abstain": {
+          "alignment": 1.1741396311172758,
+          "gain": 0.37510523022113057,
+          "games": 339,
+          "n": 5687,
+          "penalty": 0.799034400896145
+        },
+        "all": {
+          "alignment": 1.5099718865408407,
+          "gain": 0.4759012837794949,
+          "games": 339,
+          "n": 5813,
+          "penalty": 1.0340706027613458
+        },
+        "exact": {
+          "alignment": -0.14127777242046247,
+          "estimated_at_limit": 1.5027126928366417,
+          "fees": 1.5100000000000002,
+          "gain": -0.2907503353848285,
+          "games": 31,
+          "improvement": 0.24,
+          "n": 81,
+          "net": -2.5500000000000003,
+          "outcome": -0.8749999999999993,
+          "penalty": 0.149472562964366,
+          "spread": 0.4050000000000004,
+          "without_best": -3.8500000000000005
+        },
+        "inactive": {
+          "alignment": -0.13241615331732795,
+          "gain": -0.24068151755589912,
+          "games": 26,
+          "n": 61,
+          "penalty": 0.10826536423857114
+        },
+        "missing": {
+          "alignment": 0.446640182745748,
+          "gain": 0.3773359063338498,
+          "games": 19,
+          "n": 36,
+          "penalty": 0.06930427641189822
+        },
+        "one": {
+          "alignment": 0.04510531814009655,
+          "estimated_at_limit": 0.22040729908946066,
+          "fees": 0.2,
+          "gain": 0.02198665049003641,
+          "games": 10,
+          "improvement": 0.15000000000000002,
+          "n": 10,
+          "net": 0.4099999999999999,
+          "outcome": 0.5100000000000003,
+          "penalty": 0.023118667650060137,
+          "spread": 0.0500000000000001,
+          "without_best": -0.10000000000000009
+        },
+        "take": {
+          "alignment": 0.3358322554235654,
+          "gain": 0.10079605355836445,
+          "games": 36,
+          "n": 126,
+          "penalty": 0.23503620186520097
+        },
+        "volume": {
+          "alignment": -0.008861619103134474,
+          "estimated_at_limit": 0.400952097409009,
+          "fees": 0.38999999999999985,
+          "gain": -0.05006881782892931,
+          "games": 13,
+          "improvement": 0.18999999999999995,
+          "n": 20,
+          "net": -0.5399999999999998,
+          "outcome": -0.2399999999999996,
+          "penalty": 0.04120719872579484,
+          "spread": 0.10000000000000031,
+          "without_best": -1.6099999999999999
+        },
+        "worse": {
+          "alignment": 0.03046984509827977,
+          "gain": 0.014210482609343024,
+          "games": 8,
+          "n": 9,
+          "penalty": 0.016259362488936745
+        }
+      },
+      "W24_level30/1": {
+        "abstain": {
+          "alignment": 1.407110109135898,
+          "gain": 0.6337787066401526,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.7733314024957453
+        },
+        "all": {
+          "alignment": 1.6813509146508459,
+          "gain": 0.7029113010918131,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.9784396135590324
+        },
+        "exact": {
+          "alignment": -0.14495192232553133,
+          "estimated_at_limit": 1.3023754911656678,
+          "fees": 1.3500000000000003,
+          "gain": -0.27681069273197606,
+          "games": 30,
+          "improvement": 0.050000000000000044,
+          "n": 71,
+          "net": -3.03,
+          "outcome": -1.375,
+          "penalty": 0.13185877040644475,
+          "spread": 0.35500000000000026,
+          "without_best": -4.33
+        },
+        "inactive": {
+          "alignment": -0.34143190356900205,
+          "gain": -0.437391295034584,
+          "games": 26,
+          "n": 54,
+          "penalty": 0.09595939146558202
+        },
+        "missing": {
+          "alignment": 0.3311651616157413,
+          "gain": 0.2639914959399444,
+          "games": 19,
+          "n": 36,
+          "penalty": 0.06717366567579691
+        },
+        "one": {
+          "alignment": 0.04310878725718973,
+          "estimated_at_limit": 0.1593600382644586,
+          "fees": 0.1399999999999999,
+          "gain": 0.026494396383414845,
+          "games": 7,
+          "improvement": 0.030000000000000027,
+          "n": 7,
+          "net": 0.5000000000000001,
+          "outcome": 0.6449999999999999,
+          "penalty": 0.016614390873774885,
+          "spread": 0.03500000000000014,
+          "without_best": -0.04999999999999993
+        },
+        "take": {
+          "alignment": 0.27424080551494745,
+          "gain": 0.06913259445166045,
+          "games": 32,
+          "n": 112,
+          "penalty": 0.20510821106328708
+        },
+        "volume": {
+          "alignment": 0.1964799812434706,
+          "estimated_at_limit": 0.35333826850419464,
+          "fees": 0.3299999999999999,
+          "gain": 0.1605806023026079,
+          "games": 15,
+          "improvement": 0.040000000000000036,
+          "n": 17,
+          "net": 1.76,
+          "outcome": 2.1350000000000002,
+          "penalty": 0.0358993789408627,
+          "spread": 0.08500000000000024,
+          "without_best": 1.04
+        },
+        "worse": {
+          "alignment": 0.08802756622473752,
+          "gain": 0.08195179124369209,
+          "games": 5,
+          "n": 5,
+          "penalty": 0.006075774981045409
+        }
+      },
+      "W24_level30/3": {
+        "abstain": {
+          "alignment": 1.407110109135898,
+          "gain": 0.6337787066401526,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.7733314024957453
+        },
+        "all": {
+          "alignment": 1.6813509146508459,
+          "gain": 0.7029113010918131,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.9784396135590324
+        },
+        "exact": {
+          "alignment": 0.09887323933518578,
+          "estimated_at_limit": 0.9921574853326172,
+          "fees": 0.9800000000000004,
+          "gain": -0.0008517231824182077,
+          "games": 24,
+          "improvement": 0.10000000000000009,
+          "n": 52,
+          "net": 0.35999999999999954,
+          "outcome": 1.5000000000000004,
+          "penalty": 0.09972496251760399,
+          "spread": 0.26000000000000006,
+          "without_best": -1.1200000000000006
+        },
+        "inactive": {
+          "alignment": 0.04194995980280651,
+          "gain": -0.031654962381700714,
+          "games": 22,
+          "n": 39,
+          "penalty": 0.07360492218450726
+        },
+        "missing": {
+          "alignment": 0.07065746238769724,
+          "gain": -0.02168926755406251,
+          "games": 24,
+          "n": 52,
+          "penalty": 0.09234672994175971
+        },
+        "one": {
+          "alignment": 0.08139660898639092,
+          "estimated_at_limit": 0.16790828879066805,
+          "fees": 0.14000000000000018,
+          "gain": 0.06369247872528153,
+          "games": 7,
+          "improvement": 0.09000000000000008,
+          "n": 7,
+          "net": 1.1,
+          "outcome": 1.185,
+          "penalty": 0.017704130261109383,
+          "spread": 0.03499999999999992,
+          "without_best": 0.56
+        },
+        "take": {
+          "alignment": 0.27424080551494745,
+          "gain": 0.06913259445166045,
+          "games": 32,
+          "n": 112,
+          "penalty": 0.20510821106328708
+        },
+        "volume": {
+          "alignment": 0.05692327953237922,
+          "estimated_at_limit": 0.2587540071667374,
+          "fees": 0.2400000000000001,
+          "gain": 0.030803239199282493,
+          "games": 12,
+          "improvement": 0.09000000000000008,
+          "n": 13,
+          "net": 0.22000000000000008,
+          "outcome": 0.4350000000000002,
+          "penalty": 0.02612004033309674,
+          "spread": 0.06500000000000006,
+          "without_best": -0.31999999999999995
+        },
+        "worse": {
+          "alignment": 0.10471010379206443,
+          "gain": 0.09167358518814109,
+          "games": 6,
+          "n": 8,
+          "penalty": 0.013036518603923339
+        }
+      },
+      "W24_level30/5": {
+        "abstain": {
+          "alignment": 1.407110109135898,
+          "gain": 0.6337787066401526,
+          "games": 339,
+          "n": 5701,
+          "penalty": 0.7733314024957453
+        },
+        "all": {
+          "alignment": 1.6813509146508459,
+          "gain": 0.7029113010918131,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.9784396135590324
+        },
+        "exact": {
+          "alignment": -0.22800958495808643,
+          "estimated_at_limit": 1.2673806405106967,
+          "fees": 1.3000000000000003,
+          "gain": -0.3542307967690709,
+          "games": 28,
+          "improvement": 0.10000000000000009,
+          "n": 70,
+          "net": -3.8800000000000003,
+          "outcome": -2.3299999999999987,
+          "penalty": 0.12622121181098442,
+          "spread": 0.3500000000000003,
+          "without_best": -5.180000000000001
+        },
+        "inactive": {
+          "alignment": -0.2335850696494033,
+          "gain": -0.33295507548316566,
+          "games": 24,
+          "n": 57,
+          "penalty": 0.09937000583376233
+        },
+        "missing": {
+          "alignment": 0.4028456504326309,
+          "gain": 0.3372638021028681,
+          "games": 18,
+          "n": 34,
+          "penalty": 0.06558184832976281
+        },
+        "one": {
+          "alignment": -0.01951946043325231,
+          "estimated_at_limit": 0.1720810180500748,
+          "fees": 0.15999999999999998,
+          "gain": -0.0377180642549811,
+          "games": 8,
+          "improvement": 0.08000000000000007,
+          "n": 8,
+          "net": -0.3600000000000001,
+          "outcome": -0.24,
+          "penalty": 0.018198603821728776,
+          "spread": 0.04000000000000009,
+          "without_best": -0.8700000000000001
+        },
+        "take": {
+          "alignment": 0.27424080551494745,
+          "gain": 0.06913259445166045,
+          "games": 32,
+          "n": 112,
+          "penalty": 0.20510821106328708
+        },
+        "volume": {
+          "alignment": 0.005575484691316919,
+          "estimated_at_limit": 0.2536328675948608,
+          "fees": 0.2599999999999999,
+          "gain": -0.021275721285905224,
+          "games": 11,
+          "improvement": 0.08000000000000007,
+          "n": 13,
+          "net": -0.27,
+          "outcome": -0.024999999999999856,
+          "penalty": 0.026851205977222115,
+          "spread": 0.06500000000000022,
+          "without_best": -0.8400000000000001
+        },
+        "worse": {
+          "alignment": 0.09940474004040292,
+          "gain": 0.08609958911786313,
+          "games": 6,
+          "n": 8,
+          "penalty": 0.0133051509225398
+        }
+      },
+      "W24_simple/1": {
+        "abstain": {
+          "alignment": -0.1653706123638038,
+          "gain": -0.18095300354103777,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.015582391177234011
+        },
+        "all": {
+          "alignment": -0.1653706123638038,
+          "gain": -0.18095300354103777,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.015582391177234011
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_simple/3": {
+        "abstain": {
+          "alignment": -0.1653706123638038,
+          "gain": -0.18095300354103777,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.015582391177234011
+        },
+        "all": {
+          "alignment": -0.1653706123638038,
+          "gain": -0.18095300354103777,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.015582391177234011
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      },
+      "W24_simple/5": {
+        "abstain": {
+          "alignment": -0.1653706123638038,
+          "gain": -0.18095300354103777,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.015582391177234011
+        },
+        "all": {
+          "alignment": -0.1653706123638038,
+          "gain": -0.18095300354103777,
+          "games": 339,
+          "n": 5813,
+          "penalty": 0.015582391177234011
+        },
+        "exact": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "inactive": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "missing": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "one": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "take": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        },
+        "volume": {
+          "alignment": 0.0,
+          "estimated_at_limit": 0.0,
+          "fees": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "improvement": 0.0,
+          "n": 0,
+          "net": 0.0,
+          "outcome": 0.0,
+          "penalty": 0.0,
+          "spread": 0.0,
+          "without_best": null
+        },
+        "worse": {
+          "alignment": 0.0,
+          "gain": 0.0,
+          "games": 0,
+          "n": 0,
+          "penalty": 0.0
+        }
+      }
+    }
+  }
+}

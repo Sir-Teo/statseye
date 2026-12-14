@@ -1,0 +1,1530 @@
+{
+  "evidence": "c7f210175e3b5da876ee705dc9730677500741f0d7b91045539bc8268ee443e6",
+  "missed_captures": [],
+  "no_forecast": [],
+  "pregame": {
+    "delays": {
+      "2": {
+        "batches": {
+          "confirmed": 5
+        },
+        "groups": {
+          "both": {
+            "due": 298,
+            "mean_ask_change": 0.00033557,
+            "mean_later_mid_minus_debit": -0.02508651,
+            "mean_move_full": -8.651e-05,
+            "mean_move_short": 0.00277778,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 100.0,
+            "missing": 0,
+            "observed": 298,
+            "paired_full": 289,
+            "paired_short": 9,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 289,
+                "partial": 0,
+                "quantity": 289.0,
+                "vwap": 0.50456747
+              },
+              "10": {
+                "full": 269,
+                "partial": 20,
+                "quantity": 2798.18,
+                "vwap": 0.50474594
+              },
+              "100": {
+                "full": 148,
+                "partial": 141,
+                "quantity": 20297.46,
+                "vwap": 0.51313317
+              }
+            },
+            "total": 298,
+            "worse_than_limit": 9
+          },
+          "fallback": {
+            "due": 149,
+            "mean_ask_change": 0.00053691,
+            "mean_later_mid_minus_debit": -0.02503521,
+            "mean_move_full": -3.521e-05,
+            "mean_move_short": 0.00214286,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 96.0,
+            "missing": 0,
+            "observed": 149,
+            "paired_full": 142,
+            "paired_short": 7,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 142,
+                "partial": 0,
+                "quantity": 142.0,
+                "vwap": 0.52091549
+              },
+              "10": {
+                "full": 130,
+                "partial": 12,
+                "quantity": 1358.92,
+                "vwap": 0.52099079
+              },
+              "100": {
+                "full": 71,
+                "partial": 71,
+                "quantity": 9854.15,
+                "vwap": 0.52898197
+              }
+            },
+            "total": 149,
+            "worse_than_limit": 7
+          },
+          "fallback_flex": {
+            "due": 43,
+            "mean_ask_change": 0.00139535,
+            "mean_later_mid_minus_debit": -0.02604651,
+            "mean_move_full": 0.00034884,
+            "mean_move_short": null,
+            "mean_unit_cost_change": 0.00139535,
+            "median_best_size": 75.0,
+            "missing": 0,
+            "observed": 43,
+            "paired_full": 43,
+            "paired_short": 0,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 43,
+                "partial": 0,
+                "quantity": 43.0,
+                "vwap": 0.53651163
+              },
+              "10": {
+                "full": 41,
+                "partial": 2,
+                "quantity": 427.0,
+                "vwap": 0.53608899
+              },
+              "100": {
+                "full": 39,
+                "partial": 4,
+                "quantity": 3987.0,
+                "vwap": 0.53756368
+              }
+            },
+            "total": 43,
+            "worse_than_limit": 0
+          },
+          "fallback_selected": {
+            "due": 43,
+            "mean_ask_change": 0.00139535,
+            "mean_later_mid_minus_debit": -0.02486842,
+            "mean_move_full": 0.00013158,
+            "mean_move_short": 0.002,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 75.0,
+            "missing": 0,
+            "observed": 43,
+            "paired_full": 38,
+            "paired_short": 5,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 38,
+                "partial": 0,
+                "quantity": 38.0,
+                "vwap": 0.53421053
+              },
+              "10": {
+                "full": 35,
+                "partial": 3,
+                "quantity": 369.0,
+                "vwap": 0.53162602
+              },
+              "100": {
+                "full": 17,
+                "partial": 21,
+                "quantity": 2521.04,
+                "vwap": 0.53949894
+              }
+            },
+            "total": 43,
+            "worse_than_limit": 5
+          },
+          "independent": {
+            "due": 149,
+            "mean_ask_change": 0.00053691,
+            "mean_later_mid_minus_debit": -0.02510563,
+            "mean_move_full": -0.00010563,
+            "mean_move_short": 0.00214286,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 88.0,
+            "missing": 0,
+            "observed": 149,
+            "paired_full": 142,
+            "paired_short": 7,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 142,
+                "partial": 0,
+                "quantity": 142.0,
+                "vwap": 0.51640845
+              },
+              "10": {
+                "full": 129,
+                "partial": 13,
+                "quantity": 1361.92,
+                "vwap": 0.51507783
+              },
+              "100": {
+                "full": 68,
+                "partial": 74,
+                "quantity": 9584.15,
+                "vwap": 0.52492477
+              }
+            },
+            "total": 149,
+            "worse_than_limit": 7
+          },
+          "independent_flex": {
+            "due": 45,
+            "mean_ask_change": 0.00155556,
+            "mean_later_mid_minus_debit": -0.02636364,
+            "mean_move_full": 0.0,
+            "mean_move_short": 0.0,
+            "mean_unit_cost_change": 0.00136364,
+            "median_best_size": 88.0,
+            "missing": 0,
+            "observed": 45,
+            "paired_full": 44,
+            "paired_short": 1,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 44,
+                "partial": 0,
+                "quantity": 44.0,
+                "vwap": 0.52704545
+              },
+              "10": {
+                "full": 43,
+                "partial": 1,
+                "quantity": 438.0,
+                "vwap": 0.52675799
+              },
+              "100": {
+                "full": 39,
+                "partial": 5,
+                "quantity": 4104.0,
+                "vwap": 0.5297384
+              }
+            },
+            "total": 45,
+            "worse_than_limit": 1
+          },
+          "independent_selected": {
+            "due": 45,
+            "mean_ask_change": 0.00155556,
+            "mean_later_mid_minus_debit": -0.02525641,
+            "mean_move_full": -0.00025641,
+            "mean_move_short": 0.00166667,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 88.0,
+            "missing": 0,
+            "observed": 45,
+            "paired_full": 39,
+            "paired_short": 6,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 39,
+                "partial": 0,
+                "quantity": 39.0,
+                "vwap": 0.51846154
+              },
+              "10": {
+                "full": 36,
+                "partial": 3,
+                "quantity": 376.0,
+                "vwap": 0.51473404
+              },
+              "100": {
+                "full": 18,
+                "partial": 21,
+                "quantity": 2617.04,
+                "vwap": 0.52559701
+              }
+            },
+            "total": 45,
+            "worse_than_limit": 6
+          },
+          "informed": {
+            "due": 149,
+            "mean_ask_change": 0.00053691,
+            "mean_later_mid_minus_debit": -0.02517606,
+            "mean_move_full": -0.00017606,
+            "mean_move_short": 0.00214286,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 96.0,
+            "missing": 0,
+            "observed": 149,
+            "paired_full": 142,
+            "paired_short": 7,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 142,
+                "partial": 0,
+                "quantity": 142.0,
+                "vwap": 0.52929577
+              },
+              "10": {
+                "full": 130,
+                "partial": 12,
+                "quantity": 1370.92,
+                "vwap": 0.52780235
+              },
+              "100": {
+                "full": 71,
+                "partial": 71,
+                "quantity": 9893.15,
+                "vwap": 0.53582203
+              }
+            },
+            "total": 149,
+            "worse_than_limit": 7
+          },
+          "informed_flex": {
+            "due": 1,
+            "mean_ask_change": 0.01,
+            "mean_later_mid_minus_debit": null,
+            "mean_move_full": null,
+            "mean_move_short": 0.01,
+            "mean_unit_cost_change": null,
+            "median_best_size": 22.0,
+            "missing": 0,
+            "observed": 1,
+            "paired_full": 0,
+            "paired_short": 1,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "10": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "100": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              }
+            },
+            "total": 1,
+            "worse_than_limit": 1
+          },
+          "informed_selected": {
+            "due": 1,
+            "mean_ask_change": 0.01,
+            "mean_later_mid_minus_debit": null,
+            "mean_move_full": null,
+            "mean_move_short": 0.01,
+            "mean_unit_cost_change": null,
+            "median_best_size": 22.0,
+            "missing": 0,
+            "observed": 1,
+            "paired_full": 0,
+            "paired_short": 1,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "10": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "100": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              }
+            },
+            "total": 1,
+            "worse_than_limit": 1
+          }
+        },
+        "latency_samples": 5,
+        "lines": {
+          "confirmed": 149
+        },
+        "max_latency_s": 3.332785,
+        "mean_latency_s": 3.29406209,
+        "mean_remaining_s": 163.63721625
+      },
+      "10": {
+        "batches": {
+          "confirmed": 5
+        },
+        "groups": {
+          "both": {
+            "due": 298,
+            "mean_ask_change": 0.00026846,
+            "mean_later_mid_minus_debit": -0.02508621,
+            "mean_move_full": -8.621e-05,
+            "mean_move_short": 0.003125,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 100.0,
+            "missing": 0,
+            "observed": 298,
+            "paired_full": 290,
+            "paired_short": 8,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 290,
+                "partial": 0,
+                "quantity": 290.0,
+                "vwap": 0.50496552
+              },
+              "10": {
+                "full": 270,
+                "partial": 20,
+                "quantity": 2808.18,
+                "vwap": 0.50515636
+              },
+              "100": {
+                "full": 149,
+                "partial": 141,
+                "quantity": 20397.46,
+                "vwap": 0.51365709
+              }
+            },
+            "total": 298,
+            "worse_than_limit": 8
+          },
+          "fallback": {
+            "due": 149,
+            "mean_ask_change": 0.00040268,
+            "mean_later_mid_minus_debit": -0.02503497,
+            "mean_move_full": -3.497e-05,
+            "mean_move_short": 0.0025,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 96.0,
+            "missing": 0,
+            "observed": 149,
+            "paired_full": 143,
+            "paired_short": 6,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 143,
+                "partial": 0,
+                "quantity": 143.0,
+                "vwap": 0.52160839
+              },
+              "10": {
+                "full": 131,
+                "partial": 12,
+                "quantity": 1368.92,
+                "vwap": 0.52171405
+              },
+              "100": {
+                "full": 72,
+                "partial": 71,
+                "quantity": 9954.15,
+                "vwap": 0.52989634
+              }
+            },
+            "total": 149,
+            "worse_than_limit": 6
+          },
+          "fallback_flex": {
+            "due": 43,
+            "mean_ask_change": 0.00093023,
+            "mean_later_mid_minus_debit": -0.0255814,
+            "mean_move_full": 0.00034884,
+            "mean_move_short": null,
+            "mean_unit_cost_change": 0.00093023,
+            "median_best_size": 75.0,
+            "missing": 0,
+            "observed": 43,
+            "paired_full": 43,
+            "paired_short": 0,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 43,
+                "partial": 0,
+                "quantity": 43.0,
+                "vwap": 0.53604651
+              },
+              "10": {
+                "full": 41,
+                "partial": 2,
+                "quantity": 427.0,
+                "vwap": 0.53562061
+              },
+              "100": {
+                "full": 39,
+                "partial": 4,
+                "quantity": 3987.0,
+                "vwap": 0.53737808
+              }
+            },
+            "total": 43,
+            "worse_than_limit": 0
+          },
+          "fallback_selected": {
+            "due": 43,
+            "mean_ask_change": 0.00093023,
+            "mean_later_mid_minus_debit": -0.02487179,
+            "mean_move_full": 0.00012821,
+            "mean_move_short": 0.0025,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 75.0,
+            "missing": 0,
+            "observed": 43,
+            "paired_full": 39,
+            "paired_short": 4,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 39,
+                "partial": 0,
+                "quantity": 39.0,
+                "vwap": 0.53641026
+              },
+              "10": {
+                "full": 36,
+                "partial": 3,
+                "quantity": 379.0,
+                "vwap": 0.53395778
+              },
+              "100": {
+                "full": 18,
+                "partial": 21,
+                "quantity": 2621.04,
+                "vwap": 0.54257028
+              }
+            },
+            "total": 43,
+            "worse_than_limit": 4
+          },
+          "independent": {
+            "due": 149,
+            "mean_ask_change": 0.00040268,
+            "mean_later_mid_minus_debit": -0.0251049,
+            "mean_move_full": -0.0001049,
+            "mean_move_short": 0.0025,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 88.0,
+            "missing": 0,
+            "observed": 149,
+            "paired_full": 143,
+            "paired_short": 6,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 143,
+                "partial": 0,
+                "quantity": 143.0,
+                "vwap": 0.51713287
+              },
+              "10": {
+                "full": 130,
+                "partial": 13,
+                "quantity": 1371.92,
+                "vwap": 0.51584261
+              },
+              "100": {
+                "full": 69,
+                "partial": 74,
+                "quantity": 9684.15,
+                "vwap": 0.52590653
+              }
+            },
+            "total": 149,
+            "worse_than_limit": 6
+          },
+          "independent_flex": {
+            "due": 45,
+            "mean_ask_change": 0.00111111,
+            "mean_later_mid_minus_debit": -0.02590909,
+            "mean_move_full": 0.0,
+            "mean_move_short": 0.0,
+            "mean_unit_cost_change": 0.00090909,
+            "median_best_size": 88.0,
+            "missing": 0,
+            "observed": 45,
+            "paired_full": 44,
+            "paired_short": 1,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 44,
+                "partial": 0,
+                "quantity": 44.0,
+                "vwap": 0.52659091
+              },
+              "10": {
+                "full": 43,
+                "partial": 1,
+                "quantity": 438.0,
+                "vwap": 0.52630137
+              },
+              "100": {
+                "full": 39,
+                "partial": 5,
+                "quantity": 4104.0,
+                "vwap": 0.52955809
+              }
+            },
+            "total": 45,
+            "worse_than_limit": 1
+          },
+          "independent_selected": {
+            "due": 45,
+            "mean_ask_change": 0.00111111,
+            "mean_later_mid_minus_debit": -0.02525,
+            "mean_move_full": -0.00025,
+            "mean_move_short": 0.002,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 88.0,
+            "missing": 0,
+            "observed": 45,
+            "paired_full": 40,
+            "paired_short": 5,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 40,
+                "partial": 0,
+                "quantity": 40.0,
+                "vwap": 0.521
+              },
+              "10": {
+                "full": 37,
+                "partial": 3,
+                "quantity": 386.0,
+                "vwap": 0.51746114
+              },
+              "100": {
+                "full": 19,
+                "partial": 21,
+                "quantity": 2717.04,
+                "vwap": 0.52907149
+              }
+            },
+            "total": 45,
+            "worse_than_limit": 5
+          },
+          "informed": {
+            "due": 149,
+            "mean_ask_change": 0.00040268,
+            "mean_later_mid_minus_debit": -0.02517483,
+            "mean_move_full": -0.00017483,
+            "mean_move_short": 0.0025,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 96.0,
+            "missing": 0,
+            "observed": 149,
+            "paired_full": 143,
+            "paired_short": 6,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 143,
+                "partial": 0,
+                "quantity": 143.0,
+                "vwap": 0.52993007
+              },
+              "10": {
+                "full": 131,
+                "partial": 12,
+                "quantity": 1380.92,
+                "vwap": 0.52847001
+              },
+              "100": {
+                "full": 72,
+                "partial": 71,
+                "quantity": 9993.15,
+                "vwap": 0.53666439
+              }
+            },
+            "total": 149,
+            "worse_than_limit": 6
+          },
+          "informed_flex": {
+            "due": 1,
+            "mean_ask_change": 0.01,
+            "mean_later_mid_minus_debit": null,
+            "mean_move_full": null,
+            "mean_move_short": 0.01,
+            "mean_unit_cost_change": null,
+            "median_best_size": 22.0,
+            "missing": 0,
+            "observed": 1,
+            "paired_full": 0,
+            "paired_short": 1,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "10": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "100": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              }
+            },
+            "total": 1,
+            "worse_than_limit": 1
+          },
+          "informed_selected": {
+            "due": 1,
+            "mean_ask_change": 0.01,
+            "mean_later_mid_minus_debit": null,
+            "mean_move_full": null,
+            "mean_move_short": 0.01,
+            "mean_unit_cost_change": null,
+            "median_best_size": 22.0,
+            "missing": 0,
+            "observed": 1,
+            "paired_full": 0,
+            "paired_short": 1,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "10": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "100": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              }
+            },
+            "total": 1,
+            "worse_than_limit": 1
+          }
+        },
+        "latency_samples": 5,
+        "lines": {
+          "confirmed": 149
+        },
+        "max_latency_s": 11.521272,
+        "mean_latency_s": 11.3921721,
+        "mean_remaining_s": 155.52619071
+      },
+      "40": {
+        "batches": {
+          "confirmed": 5
+        },
+        "groups": {
+          "both": {
+            "due": 298,
+            "mean_ask_change": 0.00026846,
+            "mean_later_mid_minus_debit": -0.02508591,
+            "mean_move_full": -8.591e-05,
+            "mean_move_short": 0.00357143,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 100.0,
+            "missing": 0,
+            "observed": 298,
+            "paired_full": 291,
+            "paired_short": 7,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 291,
+                "partial": 0,
+                "quantity": 291.0,
+                "vwap": 0.50491409
+              },
+              "10": {
+                "full": 271,
+                "partial": 20,
+                "quantity": 2818.18,
+                "vwap": 0.50510258
+              },
+              "100": {
+                "full": 149,
+                "partial": 142,
+                "quantity": 20362.46,
+                "vwap": 0.51345466
+              }
+            },
+            "total": 298,
+            "worse_than_limit": 7
+          },
+          "fallback": {
+            "due": 149,
+            "mean_ask_change": 0.00040268,
+            "mean_later_mid_minus_debit": -0.02503472,
+            "mean_move_full": -3.472e-05,
+            "mean_move_short": 0.003,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 96.0,
+            "missing": 0,
+            "observed": 149,
+            "paired_full": 144,
+            "paired_short": 5,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 144,
+                "partial": 0,
+                "quantity": 144.0,
+                "vwap": 0.52138889
+              },
+              "10": {
+                "full": 132,
+                "partial": 12,
+                "quantity": 1378.92,
+                "vwap": 0.52148406
+              },
+              "100": {
+                "full": 72,
+                "partial": 72,
+                "quantity": 9919.15,
+                "vwap": 0.52953809
+              }
+            },
+            "total": 149,
+            "worse_than_limit": 5
+          },
+          "fallback_flex": {
+            "due": 43,
+            "mean_ask_change": 0.00093023,
+            "mean_later_mid_minus_debit": -0.0255814,
+            "mean_move_full": 0.00034884,
+            "mean_move_short": null,
+            "mean_unit_cost_change": 0.00093023,
+            "median_best_size": 75.0,
+            "missing": 0,
+            "observed": 43,
+            "paired_full": 43,
+            "paired_short": 0,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 43,
+                "partial": 0,
+                "quantity": 43.0,
+                "vwap": 0.53604651
+              },
+              "10": {
+                "full": 41,
+                "partial": 2,
+                "quantity": 427.0,
+                "vwap": 0.53562061
+              },
+              "100": {
+                "full": 39,
+                "partial": 4,
+                "quantity": 3987.0,
+                "vwap": 0.53766692
+              }
+            },
+            "total": 43,
+            "worse_than_limit": 0
+          },
+          "fallback_selected": {
+            "due": 43,
+            "mean_ask_change": 0.00093023,
+            "mean_later_mid_minus_debit": -0.024875,
+            "mean_move_full": 0.000125,
+            "mean_move_short": 0.00333333,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 75.0,
+            "missing": 0,
+            "observed": 43,
+            "paired_full": 40,
+            "paired_short": 3,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 40,
+                "partial": 0,
+                "quantity": 40.0,
+                "vwap": 0.53525
+              },
+              "10": {
+                "full": 37,
+                "partial": 3,
+                "quantity": 389.0,
+                "vwap": 0.53282776
+              },
+              "100": {
+                "full": 18,
+                "partial": 22,
+                "quantity": 2631.04,
+                "vwap": 0.54237047
+              }
+            },
+            "total": 43,
+            "worse_than_limit": 3
+          },
+          "independent": {
+            "due": 149,
+            "mean_ask_change": 0.00040268,
+            "mean_later_mid_minus_debit": -0.02510417,
+            "mean_move_full": -0.00010417,
+            "mean_move_short": 0.003,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 88.0,
+            "missing": 0,
+            "observed": 149,
+            "paired_full": 144,
+            "paired_short": 5,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 144,
+                "partial": 0,
+                "quantity": 144.0,
+                "vwap": 0.51694444
+              },
+              "10": {
+                "full": 131,
+                "partial": 13,
+                "quantity": 1381.92,
+                "vwap": 0.51565561
+              },
+              "100": {
+                "full": 69,
+                "partial": 75,
+                "quantity": 9649.15,
+                "vwap": 0.52552377
+              }
+            },
+            "total": 149,
+            "worse_than_limit": 5
+          },
+          "independent_flex": {
+            "due": 45,
+            "mean_ask_change": 0.00111111,
+            "mean_later_mid_minus_debit": -0.02590909,
+            "mean_move_full": 0.0,
+            "mean_move_short": 0.0,
+            "mean_unit_cost_change": 0.00090909,
+            "median_best_size": 88.0,
+            "missing": 0,
+            "observed": 45,
+            "paired_full": 44,
+            "paired_short": 1,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 44,
+                "partial": 0,
+                "quantity": 44.0,
+                "vwap": 0.52659091
+              },
+              "10": {
+                "full": 43,
+                "partial": 1,
+                "quantity": 438.0,
+                "vwap": 0.52630137
+              },
+              "100": {
+                "full": 39,
+                "partial": 5,
+                "quantity": 4104.0,
+                "vwap": 0.52983869
+              }
+            },
+            "total": 45,
+            "worse_than_limit": 1
+          },
+          "independent_selected": {
+            "due": 45,
+            "mean_ask_change": 0.00111111,
+            "mean_later_mid_minus_debit": -0.0252439,
+            "mean_move_full": -0.0002439,
+            "mean_move_short": 0.0025,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 88.0,
+            "missing": 0,
+            "observed": 45,
+            "paired_full": 41,
+            "paired_short": 4,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 41,
+                "partial": 0,
+                "quantity": 41.0,
+                "vwap": 0.5202439
+              },
+              "10": {
+                "full": 38,
+                "partial": 3,
+                "quantity": 396.0,
+                "vwap": 0.51676768
+              },
+              "100": {
+                "full": 19,
+                "partial": 22,
+                "quantity": 2727.04,
+                "vwap": 0.52892822
+              }
+            },
+            "total": 45,
+            "worse_than_limit": 4
+          },
+          "informed": {
+            "due": 149,
+            "mean_ask_change": 0.00040268,
+            "mean_later_mid_minus_debit": -0.02517361,
+            "mean_move_full": -0.00017361,
+            "mean_move_short": 0.003,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 96.0,
+            "missing": 0,
+            "observed": 149,
+            "paired_full": 144,
+            "paired_short": 5,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 144,
+                "partial": 0,
+                "quantity": 144.0,
+                "vwap": 0.52965278
+              },
+              "10": {
+                "full": 132,
+                "partial": 12,
+                "quantity": 1390.92,
+                "vwap": 0.52819343
+              },
+              "100": {
+                "full": 72,
+                "partial": 72,
+                "quantity": 9958.15,
+                "vwap": 0.53633132
+              }
+            },
+            "total": 149,
+            "worse_than_limit": 5
+          },
+          "informed_flex": {
+            "due": 1,
+            "mean_ask_change": 0.02,
+            "mean_later_mid_minus_debit": null,
+            "mean_move_full": null,
+            "mean_move_short": 0.01,
+            "mean_unit_cost_change": null,
+            "median_best_size": 11.0,
+            "missing": 0,
+            "observed": 1,
+            "paired_full": 0,
+            "paired_short": 1,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "10": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "100": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              }
+            },
+            "total": 1,
+            "worse_than_limit": 1
+          },
+          "informed_selected": {
+            "due": 1,
+            "mean_ask_change": 0.02,
+            "mean_later_mid_minus_debit": null,
+            "mean_move_full": null,
+            "mean_move_short": 0.01,
+            "mean_unit_cost_change": null,
+            "median_best_size": 11.0,
+            "missing": 0,
+            "observed": 1,
+            "paired_full": 0,
+            "paired_short": 1,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "10": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "100": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              }
+            },
+            "total": 1,
+            "worse_than_limit": 1
+          }
+        },
+        "latency_samples": 5,
+        "lines": {
+          "confirmed": 149
+        },
+        "max_latency_s": 41.571956,
+        "mean_latency_s": 41.34868793,
+        "mean_remaining_s": 125.60553951
+      },
+      "120": {
+        "batches": {
+          "confirmed": 5
+        },
+        "groups": {
+          "both": {
+            "due": 298,
+            "mean_ask_change": 0.00030201,
+            "mean_later_mid_minus_debit": -0.02510345,
+            "mean_move_full": -0.00010345,
+            "mean_move_short": 0.00375,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 100.0,
+            "missing": 0,
+            "observed": 298,
+            "paired_full": 290,
+            "paired_short": 8,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 290,
+                "partial": 0,
+                "quantity": 290.0,
+                "vwap": 0.50403448
+              },
+              "10": {
+                "full": 268,
+                "partial": 22,
+                "quantity": 2793.18,
+                "vwap": 0.50465777
+              },
+              "100": {
+                "full": 150,
+                "partial": 140,
+                "quantity": 20278.46,
+                "vwap": 0.51320662
+              }
+            },
+            "total": 298,
+            "worse_than_limit": 8
+          },
+          "fallback": {
+            "due": 149,
+            "mean_ask_change": 0.0004698,
+            "mean_later_mid_minus_debit": -0.0251049,
+            "mean_move_full": -0.0001049,
+            "mean_move_short": 0.00416667,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 96.0,
+            "missing": 0,
+            "observed": 149,
+            "paired_full": 143,
+            "paired_short": 6,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 143,
+                "partial": 0,
+                "quantity": 143.0,
+                "vwap": 0.52090909
+              },
+              "10": {
+                "full": 131,
+                "partial": 12,
+                "quantity": 1368.92,
+                "vwap": 0.52098355
+              },
+              "100": {
+                "full": 72,
+                "partial": 71,
+                "quantity": 9873.15,
+                "vwap": 0.52903964
+              }
+            },
+            "total": 149,
+            "worse_than_limit": 6
+          },
+          "fallback_flex": {
+            "due": 43,
+            "mean_ask_change": 0.00139535,
+            "mean_later_mid_minus_debit": -0.02604651,
+            "mean_move_full": 0.00034884,
+            "mean_move_short": null,
+            "mean_unit_cost_change": 0.00139535,
+            "median_best_size": 73.0,
+            "missing": 0,
+            "observed": 43,
+            "paired_full": 43,
+            "paired_short": 0,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 43,
+                "partial": 0,
+                "quantity": 43.0,
+                "vwap": 0.53651163
+              },
+              "10": {
+                "full": 41,
+                "partial": 2,
+                "quantity": 427.0,
+                "vwap": 0.53608899
+              },
+              "100": {
+                "full": 38,
+                "partial": 5,
+                "quantity": 3937.0,
+                "vwap": 0.53613533
+              }
+            },
+            "total": 43,
+            "worse_than_limit": 0
+          },
+          "fallback_selected": {
+            "due": 43,
+            "mean_ask_change": 0.00139535,
+            "mean_later_mid_minus_debit": -0.02513158,
+            "mean_move_full": -0.00013158,
+            "mean_move_short": 0.004,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 73.0,
+            "missing": 0,
+            "observed": 43,
+            "paired_full": 38,
+            "paired_short": 5,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 38,
+                "partial": 0,
+                "quantity": 38.0,
+                "vwap": 0.53131579
+              },
+              "10": {
+                "full": 35,
+                "partial": 3,
+                "quantity": 369.0,
+                "vwap": 0.52864499
+              },
+              "100": {
+                "full": 17,
+                "partial": 21,
+                "quantity": 2460.04,
+                "vwap": 0.53585243
+              }
+            },
+            "total": 43,
+            "worse_than_limit": 5
+          },
+          "independent": {
+            "due": 149,
+            "mean_ask_change": 0.0004698,
+            "mean_later_mid_minus_debit": -0.02517483,
+            "mean_move_full": -0.00017483,
+            "mean_move_short": 0.00416667,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 88.0,
+            "missing": 0,
+            "observed": 149,
+            "paired_full": 143,
+            "paired_short": 6,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 143,
+                "partial": 0,
+                "quantity": 143.0,
+                "vwap": 0.51643357
+              },
+              "10": {
+                "full": 130,
+                "partial": 13,
+                "quantity": 1371.92,
+                "vwap": 0.51511371
+              },
+              "100": {
+                "full": 69,
+                "partial": 74,
+                "quantity": 9641.15,
+                "vwap": 0.52538003
+              }
+            },
+            "total": 149,
+            "worse_than_limit": 6
+          },
+          "independent_flex": {
+            "due": 45,
+            "mean_ask_change": 0.00111111,
+            "mean_later_mid_minus_debit": -0.02590909,
+            "mean_move_full": 0.0,
+            "mean_move_short": 0.0,
+            "mean_unit_cost_change": 0.00090909,
+            "median_best_size": 88.0,
+            "missing": 0,
+            "observed": 45,
+            "paired_full": 44,
+            "paired_short": 1,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 44,
+                "partial": 0,
+                "quantity": 44.0,
+                "vwap": 0.52659091
+              },
+              "10": {
+                "full": 43,
+                "partial": 1,
+                "quantity": 438.0,
+                "vwap": 0.52630137
+              },
+              "100": {
+                "full": 39,
+                "partial": 5,
+                "quantity": 4104.0,
+                "vwap": 0.52992076
+              }
+            },
+            "total": 45,
+            "worse_than_limit": 1
+          },
+          "independent_selected": {
+            "due": 45,
+            "mean_ask_change": 0.00111111,
+            "mean_later_mid_minus_debit": -0.0252439,
+            "mean_move_full": -0.0002439,
+            "mean_move_short": 0.0025,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 88.0,
+            "missing": 0,
+            "observed": 45,
+            "paired_full": 41,
+            "paired_short": 4,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 41,
+                "partial": 0,
+                "quantity": 41.0,
+                "vwap": 0.52268293
+              },
+              "10": {
+                "full": 38,
+                "partial": 3,
+                "quantity": 396.0,
+                "vwap": 0.51929293
+              },
+              "100": {
+                "full": 19,
+                "partial": 22,
+                "quantity": 2731.04,
+                "vwap": 0.52969872
+              }
+            },
+            "total": 45,
+            "worse_than_limit": 4
+          },
+          "informed": {
+            "due": 149,
+            "mean_ask_change": 0.0004698,
+            "mean_later_mid_minus_debit": -0.02524476,
+            "mean_move_full": -0.00024476,
+            "mean_move_short": 0.00416667,
+            "mean_unit_cost_change": 0.0,
+            "median_best_size": 96.0,
+            "missing": 0,
+            "observed": 149,
+            "paired_full": 143,
+            "paired_short": 6,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 143,
+                "partial": 0,
+                "quantity": 143.0,
+                "vwap": 0.52923077
+              },
+              "10": {
+                "full": 131,
+                "partial": 12,
+                "quantity": 1380.92,
+                "vwap": 0.52774585
+              },
+              "100": {
+                "full": 72,
+                "partial": 71,
+                "quantity": 9950.15,
+                "vwap": 0.53620073
+              }
+            },
+            "total": 149,
+            "worse_than_limit": 6
+          },
+          "informed_flex": {
+            "due": 1,
+            "mean_ask_change": 0.02,
+            "mean_later_mid_minus_debit": null,
+            "mean_move_full": null,
+            "mean_move_short": 0.01,
+            "mean_unit_cost_change": null,
+            "median_best_size": 11.0,
+            "missing": 0,
+            "observed": 1,
+            "paired_full": 0,
+            "paired_short": 1,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "10": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "100": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              }
+            },
+            "total": 1,
+            "worse_than_limit": 1
+          },
+          "informed_selected": {
+            "due": 1,
+            "mean_ask_change": 0.02,
+            "mean_later_mid_minus_debit": null,
+            "mean_move_full": null,
+            "mean_move_short": 0.01,
+            "mean_unit_cost_change": null,
+            "median_best_size": 11.0,
+            "missing": 0,
+            "observed": 1,
+            "paired_full": 0,
+            "paired_short": 1,
+            "pending": 0,
+            "sizes": {
+              "1": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "10": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              },
+              "100": {
+                "full": 0,
+                "partial": 0,
+                "quantity": 0.0,
+                "vwap": null
+              }
+            },
+            "total": 1,
+            "worse_than_limit": 1
+          }
+        },
+        "latency_samples": 5,
+        "lines": {
+          "confirmed": 149
+        },
+        "max_latency_s": 122.015189,
+        "mean_latency_s": 121.46089773,
+        "mean_remaining_s": 45.48756012
+      },
+      "300": {
+        "batches": {
+          "confirmed": 5
+        },
+        "groups": {},
+        "latency_samples": 5,
+        "lines": {
+          "confirmed": 149
+        },
+        "max_latency_s": 301.5148,
+        "mean_latency_s": 301.36884179,
+        "mean_remaining_s": -134.44772376
+      }
+    },
+    "events": [
+      "0022600355",
+      "0022600356",
+      "0022600357",
+      "0022600358",
+      "0022600359"
+    ],
+    "issues": 5,
+    "lines": 149,
+    "unique": 149
+  },
+  "slots": 5,
+  "trial": "0dc92cff9b282097358db239c7eec42ed53bc3accb913ea6006afe9d17291e1e"
+}

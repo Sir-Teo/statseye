@@ -1,0 +1,150 @@
+{
+  "bars": "e9217dbcea266e1e6833c27fd18ca715041bf8b2cac62c5e61e5571d8d234a60",
+  "file": "a6aec8bc9a5ad3ffc2b14a69bf1f0e1a75a760e8c9d5bee4accb7df06160a98e",
+  "games": "05db3550bf94dc26340fd246c21334e70ad1304928ecfc75fd38a7a7feee8ac7",
+  "method": "9b1eb4240669f67856208f77983c0e220e6404ed8912d55dc2a99082aecf28cd",
+  "plan": "0c3505d23fd322b0a51b76ff539bf47658f330da8b8780954ca502c364e656b2",
+  "summary": {
+    "backwards": 3167,
+    "candles": 111055,
+    "discrepancies": {
+      "0022600005": {
+        "end_play": [
+          130,
+          105
+        ],
+        "official": [
+          127,
+          105
+        ]
+      },
+      "0022600031": {
+        "end_play": [
+          111,
+          115
+        ],
+        "official": [
+          109,
+          115
+        ]
+      },
+      "0022600045": {
+        "end_play": [
+          130,
+          119
+        ],
+        "official": [
+          128,
+          119
+        ]
+      },
+      "0022600092": {
+        "end_play": [
+          124,
+          82
+        ],
+        "official": [
+          124,
+          83
+        ]
+      },
+      "0022600120": {
+        "end_play": [
+          124,
+          125
+        ],
+        "official": [
+          127,
+          125
+        ]
+      },
+      "0022600122": {
+        "end_play": [
+          112,
+          113
+        ],
+        "official": [
+          109,
+          113
+        ]
+      },
+      "0022600124": {
+        "end_play": [
+          127,
+          114
+        ],
+        "official": [
+          125,
+          114
+        ]
+      },
+      "0022600131": {
+        "end_play": [
+          129,
+          138
+        ],
+        "official": [
+          129,
+          136
+        ]
+      },
+      "0022600232": {
+        "end_play": [
+          125,
+          117
+        ],
+        "official": [
+          127,
+          117
+        ]
+      },
+      "0022600252": {
+        "end_play": [
+          104,
+          117
+        ],
+        "official": [
+          105,
+          117
+        ]
+      },
+      "0022600272": {
+        "end_play": [
+          97,
+          102
+        ],
+        "official": [
+          99,
+          102
+        ]
+      },
+      "0022600292": {
+        "end_play": [
+          124,
+          108
+        ],
+        "official": [
+          122,
+          108
+        ]
+      },
+      "0022601203": {
+        "end_play": [
+          124,
+          129
+        ],
+        "official": [
+          122,
+          129
+        ]
+      }
+    },
+    "expired": 198,
+    "issued": 3891,
+    "matched": 355,
+    "missing_clock_suffix": 0,
+    "missing_end": 0,
+    "plays": 175637,
+    "tip_changes": 1
+  }
+}

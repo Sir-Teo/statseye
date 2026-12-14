@@ -1,0 +1,7 @@
+# W1 follow-up
+
+As a negative control, randomly reassign paired lag features among players at the same decision time and for the same stat. Refit and score 100 times with seed 427. Compare against the correctly attributed histories on the original tight sample. This is exploratory because players are not exchangeable and the design followed inspection of the scores.
+
+The first replay showed a large gain against a model with no points-scored inputs for predicting totals. Check this against an explicit rolling pace and scoring baseline using the first five price-free D1 team history columns. Include the trailing league average as a total offset and add the same lagged errors. Compare with matched closing totals and spreads only after forecasting. Also delay training labels by a further day on the H1 player prop panel. The existing archived T−30 sports features and marginal distributions remain fixed for that delay sensitivity.
+
+After seeing the W1 lag result, test its dependence on specific games, stat and exchange settlement, recompute with a 24-hour extra delay, and replay the next eight December 12 games and four December 13 games graded as of 01:45 UTC December 14. These are retrospective checks. Use zeros for unobserved December 12 report changes. Keep the final historical component correlation fixed for the extra days. Update regressions and player histories with December 12 only when both the 12-hour embargo and actual receipt are satisfied. Use the live quote timing rule for December 13. Do not alter or backfill any prospective decision.

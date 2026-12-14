@@ -1,0 +1,22 @@
+{
+  "contracts": 2088,
+  "counts": {
+    "19": 48,
+    "20": 2,
+    "21": 30,
+    "22": 1,
+    "23": 10,
+    "24": 1,
+    "25": 6,
+    "26": 1,
+    "27": 2
+  },
+  "csv": "36681cdcb339140ebf727272d69ad9507f2618c333107972b4f8c4ef7b9a15bb",
+  "extra": [
+    "26OCT19WASSF"
+  ],
+  "games": 101,
+  "panel": "0c04cfa76492d955f2bb934522ac6f0109f96c0918e7a7ae81e0b6ec1565b172",
+  "plan": "4690fe9cda9c7655e01d0b3926493cae4ccf8300ca81193e139d99de6df49e85",
+  "sources": "9b56271df96c86d9c8926cbf6b6f562e653c0c87289af01b35d8baf2911f3652"
+}

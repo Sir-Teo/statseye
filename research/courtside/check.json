@@ -1,0 +1,48 @@
+{
+  "games": {
+    "0022600349": {
+      "forecast": "3ecbfe7f2d0f5af3b790b23ee1f15c2c735f79f2d7342785cb0f8d7db19af6d0",
+      "lines": 25,
+      "n": 31,
+      "questions": "87a203a6a43916ce6886357ad7e1069508c41f9c9c253bbdccae911bb7755092",
+      "w19": "e5562e9bf36c9f53b1e861f332330c8e385431743677c6cf0c4be98bab7d8439"
+    },
+    "0022600350": {
+      "forecast": "fce95f3d698b2b031cb11428282fc5385283aec32babfe1bf49b037da59f7de8",
+      "lines": 37,
+      "n": 29,
+      "questions": "80e3c6aaa4abfccd62949cbcc5c840743f8ec731ebf53731fb1e7e1bc5ded357",
+      "w19": "cc02472ff5f3a8521f5c475d09d4083fbccbf674d0d2060e9e2e765002799c79"
+    },
+    "0022600351": {
+      "forecast": "7fc9a350b2fec122ac7fc1fa8a6dca8c13cb922e821926df66e6d56feeeeadc4",
+      "lines": 0,
+      "n": 30,
+      "questions": "6e5f88ef6d449b0b50e230437a06e832a5c991f5fea76cb4026bf344afbc8346",
+      "w19": "52464906ee9c6d56567b449ef5ac7085cf8477c7fb90891a34a7b6617fa9ff3d"
+    },
+    "0022600352": {
+      "forecast": "6d4c4254ef697f0fa52bbb2ed17ac1b5e6025bb834ee2ef1b092fccddeb340a4",
+      "lines": 0,
+      "n": 30,
+      "questions": "6e5f88ef6d449b0b50e230437a06e832a5c991f5fea76cb4026bf344afbc8346",
+      "w19": "023ac2ccd550cea27a7e445d83c56608a7a58d901b87616ef2be8c9d49bd9086"
+    },
+    "0022600353": {
+      "forecast": "958228c12675098fd17cff2699b4ff49ef85c858c1564c2fee30bd948bf39ab1",
+      "lines": 35,
+      "n": 30,
+      "questions": "ddceb6a9985750645a2a3c028e978e9de9842c21f53c95c60dd51da91e40f847",
+      "w19": "462f81dc01b6576d8192f1afca0840472df0c2c610a94791eb3e3ccfc19afd91"
+    },
+    "0022600354": {
+      "forecast": "f21d4cb2b4961c430152e4e9b9f8cdbb3b0d6c186c2472d706cfd994747b1361",
+      "lines": 39,
+      "n": 29,
+      "questions": "87cf8ee3ca8f2460c4c71af6aaaa1063b589cf451ab9fb98a2466febbc711b2d",
+      "w19": "b7453d9ca3642c5f7b5dc85fcc53f0c8c607a243e0a7ff10919389b792a8c4ab"
+    }
+  },
+  "plan": "bae613e441cc820fe5106bbac6c5afaedb91d10ed9bd0cf256c74bcc15147fcc",
+  "replay": "0c1a0376a4e3d3c0c0e5c6535177604718c74e999fa32c8899c44144d1c803c7"
+}

@@ -1,0 +1,55 @@
+{
+  "design": "ad9c04e029f6d7d76743643438a2e3c483d29e4b6801776042d8ad5549a98a00",
+  "plan": "028bb896f136511df590a1a4a88f3dbd94085e154f1bb96a7d6fb83c222c577a",
+  "sample": "5307e6457553bcb359d19e3abd430c815392dd6f8c8140b8ac5e6135c2685937",
+  "stats": {
+    "2022": {
+      "admitted": 985,
+      "exact": 985,
+      "games": 1230,
+      "max_points": 26,
+      "max_tail": 18,
+      "overtime": 49
+    },
+    "2023": {
+      "admitted": 1022,
+      "exact": 1022,
+      "games": 1230,
+      "max_points": 29,
+      "max_tail": 20,
+      "overtime": 72
+    },
+    "2024": {
+      "admitted": 1015,
+      "exact": 1015,
+      "games": 1230,
+      "max_points": 35,
+      "max_tail": 22,
+      "overtime": 45
+    },
+    "2025": {
+      "admitted": 1017,
+      "exact": 1017,
+      "games": 1230,
+      "max_points": 29,
+      "max_tail": 20,
+      "overtime": 48
+    },
+    "2026": {
+      "admitted": 993,
+      "exact": 993,
+      "games": 1230,
+      "max_points": 27,
+      "max_tail": 18,
+      "overtime": 41
+    },
+    "2027": {
+      "admitted": 292,
+      "exact": 292,
+      "games": 355,
+      "max_points": 31,
+      "max_tail": 18,
+      "overtime": 12
+    }
+  }
+}

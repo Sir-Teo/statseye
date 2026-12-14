@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StatsEye · Fourth quarter</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ed;color:#152f38;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1090px;margin:auto;padding:32px 26px}
+header,.row,.teams,.choices,.chart{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:14px;border-bottom:1px solid #9dafaa;text-transform:uppercase;letter-spacing:.12em;font-size:12px;font-weight:700}
+header strong{color:#087668}h1{font:normal clamp(33px,4vw,53px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:26px 0 10px}p{margin:8px 0 18px;max-width:820px;color:#425c62}
+button,select,input{font:inherit;accent-color:#12776a;color:inherit;cursor:pointer}button,select{border:1px solid #bdcec7;border-radius:7px;background:white;padding:7px 12px;font-size:14px;font-weight:600}
+button:hover,button[aria-pressed=true]{background:#e3f4ed;border-color:#087668;color:#006554}
+.choices{justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px}
+article,aside{padding:22px;border-radius:14px;background:white;border:1px solid #dce1d9}
+h2{font-size:19px;margin:0 0 10px}.row{margin:12px 0}label,.row{font-size:14px;font-weight:600}
+input[type=range]{width:100%;display:block;margin:7px 0 14px}
+output,b{font-variant-numeric:tabular-nums}output{float:right;color:#006658}
+.note{font-size:13px;color:#4d666b;margin:14px 0 0}
+#pitch{margin:12px 0;background:#103e3e;color:white;border-radius:9px;overflow:hidden}
+svg{width:100%;height:auto;display:block}#caption{font-weight:600;letter-spacing:.02em;font-size:15px}
+.teams{font-size:14px;font-weight:650}.teams b{font-size:34px;font-weight:600;line-height:1.3;letter-spacing:-.03em}
+.teams div:last-child{text-align:right}.home{color:#057369}.away{color:#ac4b25}
+.meter{width:100%;background:#c36538;overflow:hidden;height:11px;border-radius:6px;margin:10px 0 19px}
+#chance{background:#0c7b70;height:100%;transition:width .18s}
+.chart{display:grid;grid-template-columns:180px 1fr 60px;font-size:14px;margin:8px 0}.chart b{text-align:right}
+.track{background:#efefe8;height:9px;border-radius:2px}.track div{background:#6d888c;height:100%;border-radius:2px}
+#effect{font-size:15px;border-top:1px solid #dce1d9;margin:16px 0 0;padding-top:14px}
+@media(max-width:800px){main{padding:20px 14px}.grid{grid-template-columns:1fr}article{grid-row:1}article,aside{padding:16px}.chart{grid-template-columns:143px 1fr 50px;font-size:13px}.teams b{font-size:28px}.choices button{font-size:12px}header{font-size:10px}}
+</style>
+<main>
+<header><strong>StatsEye &nbsp; / &nbsp; Football</strong><span>Q4 &nbsp; · &nbsp; Frozen NFL model</span></header>
+<h1>Who has the advantage?</h1>
+<p>Change the clock, field position or possession. The forecast uses NFL games released before August 2024. Ties count as half a win.</p>
+<div class="choices" id="presets"><button>One last drive</button><button>Protect a lead</button><button>Tied at midfield</button><button>Fourth and short</button></div>
+<div class="grid">
+<aside>
+<h2>Game state</h2>
+<div class="row"><label for="offense">Possession</label><select id="offense"><option value="1">Home →</option><option value="-1">← Away</option></select></div>
+<div id="sliders"></div>
+<div class="row"><label for="venue">Venue</label><select id="venue"><option value="1">Home field</option><option value="0">Neutral</option></select></div>
+<p class="note">Pregame margin is the expected home lead including venue. Use +2 for otherwise equal teams at home, or zero on a neutral field.</p>
+</aside>
+<article>
+<div id="caption"></div>
+<div id="pitch"></div>
+<div class="teams" aria-live="polite"><div class="home">Home<br><b id="home"></b></div><div class="away">Away<br><b id="away"></b></div></div>
+<div class="meter"><div id="chance"></div></div>
+<h2>Home forecast by model</h2>
+<div id="models"></div>
+<div id="effect"></div>
+<p class="note">The headline uses the original field model. The clock experiment estimates how much time the offense might consume. Its improvement was uncertain. Model differences are predictive associations.</p>
+</article>
+</div>
+<p class="note">In 2,786 college games, the frozen field model reduced Brier loss by 13.2% versus the original score-only control. The flexible score control here is a stronger follow-up. The published college forecast still had lower loss. Archived states can differ from live reports. This offline tool uses no live data or orders.</p>
+</main>
+<script>
+// This is the scalar CPU implementation of W324 and W334 for offline use.
+// Arguments are always in home orientation except the yards to the target.
+function predict(state, weights) {
+  const {lead:m, seconds:t, offense:s, down:r, distance:u, yard:y,
+    homeTimeouts:h, awayTimeouts:a, power:w, venue:v} = state;
+  if (![m,t,s,r,u,y,h,a,w,v].every(Number.isFinite) ||
+      ![m,t,s,r,u,y,h,a,v].every(Number.isInteger) || Math.abs(s)!==1 ||
+      t<1 || t>900 || r<1 || r>4 || u<1 || u>100 || y<1 || y>99 ||
+      Math.min(h,a)<0 || Math.max(h,a)>3 || ![-1,0,1].includes(v)) {
+    throw new Error('Invalid football state');
+  }
+  const A=Math.abs(m), sign=Math.sign(m), diff=h-a, D=Math.log1p(u)/2;
+  const clock=t*(120/900), scale=Math.sqrt((clock+5)/30), z=m/2/scale;
+  const late=Math.sqrt(180/(t+30)), short=Number(t<=120), T=(50-y)/30;
+  const score=[Math.max(-6,Math.min(z,6)),Math.tanh(z),sign/scale,sign*(A===6),
+    sign*(A===2),sign*(A===4),sign*(clock<=15)];
+  const context=score.concat([w/16,w/16*scale,-s/scale,-s,-s*(A<=6),-s*(clock<=25)]);
+  const original=context.concat([s*T,s*T*late,s*(y<=35),s*(y<=10),s*(r===1),s*(r===3),
+    s*(r===4),s*D,s*D*(r>=3),s*T*(r===4),s*late*(r===4),
+    sign*(A===3),sign*(A===7),sign*(A===8),sign*(A>8),sign*(A>3)*late,sign*(A>8)*late,
+    s*(m*s>0)*short,s*(m*s>0)*short*(A<=8),s*(m*s<0)*short*(y<=35),s*short*(A<=3),
+    diff/2,diff*short/2,diff*late*(A<=8)/2,v*t/900,w*t/7200]);
+  const bands=[A===1||A===2,A===3,A>=4&&A<=6,A===7,A===8,A>8];
+  const extra=[900,120,60,30].flatMap(q=>bands.map(b=>sign*b*(t<=q)));
+  const field=[A===0,...bands].flatMap(b=>[1,short,T,short*T].map(f=>s*b*f));
+  const flex=original.concat(extra,field,[s*D*short,s*short*(r>=3),s*short*(r>=3)*D,
+    s*short*(r===4)*T,s*short*(A===0)*(y<=35),s*short*(r===4)*D]);
+  const b=s===1?a:h, spare=40*Math.max(4-r-b,0)-t, use=s*short*(m*s>0);
+  const cover=Number(spare>=0), soft=Math.tanh(spare/40);
+  const budget=flex.concat([use*cover,use*soft,use*b/3,use*(r===1),use*(r===4),
+    use*cover*(A<=8),use*soft*(A<=8),s*short*(m*s<=0)*b/3,s*short*(m*s<=0)*soft]);
+  const inputs={score:score.concat(extra),context,original,flex,budget};
+  return Object.fromEntries(Object.entries(inputs).map(([key,x])=>{
+    const slopes=weights[key];
+    if (x.length!==slopes.length) throw new Error('Invalid model dimensions');
+    const q=x.reduce((total,n,i)=>total+n*slopes[i],0);
+    return [key,1/(1+Math.exp(-Math.min(30,Math.max(-30,q))))];
+  }));
+}
+
+const weights={"budget": [0.8771063657343863, -0.022501429168565283, -0.29379368898276337, -0.026409408107808934, 0.1533395741451989, 0.12628587573626798, 0.25119003671764434, 0.43106291049629475, 0.45815097681138106, -0.542288687661687, -0.26055035812726823, -0.027119820226532258, -0.034987688275265154, 0.01907626105576004, 0.5865358432410007, 0.013018653928794553, -0.09978164709061337, 0.10455393215535345, -0.1271438266182255, -0.28378526816877847, -0.2135668533895485, -0.062337283008467956, -0.0563080617784905, -0.20667294136168834, 0.007409612750675165, -0.08089581384628701, 0.12869228440232214, -0.13678664223253872, -0.3008687558318383, 0.644134772802668, 0.36731599575975626, 0.21307146117433434, 0.09194127530034198, -0.03381055046397816, -0.13234738301391727, 0.1065839928139851, 0.033336544386839, -0.08515071363355295, 0.16831247956166268, 0.11300259434091044, 0.007409612750675165, 0.10477455435538262, -0.08089581384628701, 0.12869228440232214, -0.13678664223253872, 0.1511836766316186, 0.1097399711284884, 0.13269841612317623, -0.12390443380020646, -0.24998389964650783, 0.7324084131094516, 0.11448376762003235, 0.010230830008450072, -0.2058543366967187, -0.0037241068958400294, -0.14191524162230823, 0.4203318444734021, 0.14237702821432754, 0.2021674197845223, 0.11210867748756374, 0.33492998228155413, 0.06142442497739421, 0.1873641329106116, -0.10486857547088767, -0.010821341221746838, -0.04049001873285799, 0.09584285127911742, 0.04759451350171647, -0.034193701371601465, -0.013711303237099669, 0.09752189734303124, 0.038793857081116476, 0.011204492129370254, 0.1282006482111292, -0.08366820822245039, 0.04560002511458547, 0.13438897102056188, -0.02639406826998821, 0.16392151854764045, 0.05710824542420263, 0.14937710657106634, 0.016802412366191764, 0.106885425549087, 0.06654054556307065, 0.14563232356270261, -0.08364879995907974, 0.1947949688636324, 0.10978174691346829, -0.4239193439386054, 0.03831739067746518, -0.3205375306259814, 0.15741164286095846, -0.07834161882087791, 0.0201261445968461, 0.0028088867091827017, 0.1635315110263332, 0.040784621153570566, 0.31108239167292273, 0.24917617808719514, 0.10125185687890222, 0.0965088011700099, -0.14503039167930235, 0.2955377065530893, 0.3652879984015489, -0.050002511860990584, -0.07616027934954452], "context": [0.8050169469124494, -0.06855821017611081, -0.19415680269542193, -0.1341523900019988, 0.3155799492744101, -0.06664282289039504, 0.20786140479746915, 0.5160311511596577, 0.5296710331631751, -0.7083309829065708, 0.014012430433694576, 0.03583960668005692, -0.08150281996364334], "flex": [0.8747426024584986, -0.028226440069515586, -0.2870172665088913, -0.02311814178345597, 0.1504128861319072, 0.12602849828433876, 0.32750709078119766, 0.4279651680877245, 0.4585493192501665, -0.591944898797979, -0.23514675871319735, -0.020859839769290116, -0.012876545189284758, 0.022446980809338934, 0.581800555116297, 0.010335850741162115, -0.09977047890842489, 0.10051732242406668, -0.13003597523330906, -0.2877731150980273, -0.21026924059837146, -0.057699206052004695, -0.050768355910400416, -0.21779729399617725, 0.007129932155885302, -0.07891797738830202, 0.13120240250461282, -0.13329655607906077, -0.3020936472879936, 0.6503705892252498, 0.23889457184988536, 0.08701380405265326, 0.10196063369808248, -0.040940148280198256, -0.14263911867634102, 0.08945286437497833, 0.05059498927404777, -0.08493663199298161, 0.1699185408986376, 0.11023335529490615, 0.007129932155885302, 0.10711773216259714, -0.07891797738830202, 0.13120240250461282, -0.13329655607906077, 0.095664735560149, 0.05623139731289657, 0.08747823166723319, -0.16866788942654168, -0.2597940709461735, 0.7255697965127894, 0.1712502955046997, 0.0268294016092396, -0.2025096000935687, 0.001612905538451517, -0.1400159036628996, 0.4218788697284983, 0.16007225146066278, 0.22032412137074808, 0.1400033884713894, 0.3489789816666098, 0.0635030017566693, 0.19134866672301346, -0.1065348387886228, -0.01826002214240337, -0.03969251184236175, 0.09525437184078903, 0.046837229333992855, -0.023193463063864175, -0.012781221924483437, 0.09774557448979732, 0.03700128044018247, 0.0005133369260677523, 0.12877537007762924, -0.07853374441920281, 0.04355616878373601, 0.11559354786126394, -0.02556569021852808, 0.16983741433124425, 0.04858946763296253, 0.12340943475539688, 0.01706933771319124, 0.11080701332119963, 0.06081243033855442, 0.1467923474588747, -0.08387459643350215, 0.1954957460711832, 0.10488502097238768, -0.4218082609183245, 0.03851629343739009, -0.3210731372305379, 0.16201942583857798, -0.09695982516762933, 0.04061236417845646, 0.03938567648910285, 0.16413741137477217, -0.007230213408939573], "original": [0.7958571424959741, 0.0690800248812389, -0.1324008224968189, 0.05827153601404659, 0.15968405256729484, 0.1476036220487972, 0.3519718993216086, 0.43660005060487533, 0.4551378734444988, -0.5960034777896137, -0.264799223848247, 0.03254183655145309, -0.05397033170737446, 0.04004547966673303, 0.5996010710150653, -0.0013279770571356826, -0.10433169698124924, 0.1059634276534069, -0.14153464255116188, -0.2798813714891132, -0.1671208821758112, -0.056824898110735426, -0.04288382979712921, -0.2427613255274016, -0.0971317384663583, -0.15248568468049392, 0.23936945861309764, -0.4351656150801907, -0.3619120852379773, 1.3102928950174908, 0.3383338547319795, 0.17569487673421405, 0.20128876045249294, -0.05296102845919089, -0.09772779918456159, 0.13770855366880075, -0.022360923708109957, -0.08684934979148369, 0.17247199840961694], "score": [0.8431135511152474, 0.14419662992846025, -0.7340585368451442, -0.056686650559615546, 0.20175270587667207, 0.038470563607230605, 0.03641184610204978, 0.30614041607361137, 0.16569681438441547, 0.06716501213759092, -0.19976165228000284, 0.15695467513989245, 0.05431634434331037, 0.15976160269825337, 0.011159362241179782, -0.3538474064820595, -0.5705556502203442, -0.4561653953558213, 1.0155487056649104, 0.20541027373977344, -0.06259512228111774, -0.28507530379882695, -0.25986078439846483, -0.2859738802978874, 0.5959524671537029, -0.011137791768146091, 0.0859353725112217, -0.11749303341682295, 0.13916168592649203, -0.01843308335258616, 0.21889467234058999]};
+const el=k=>document.getElementById(k), signed=x=>x>0?'+'+x:String(x);
+const clock=q=>Math.floor(q/60)+':'+String(q%60).padStart(2,'0');
+const controls=[['lead','Home lead',-21,21,signed],['seconds','Clock',1,900,clock],['down','Down',1,4],['distance','Yards to first down',1,30],['yard','Yards to end zone',1,99],['homeTimeouts','Home timeouts',0,3],['awayTimeouts','Away timeouts',0,3],['power','Pregame margin',-20,20,signed]];
+const presets=[[-3,87,2,6,32,2,1,2,1,1],[4,71,1,10,68,2,0,2,1,1],[0,120,3,5,50,1,2,0,-1,0],[2,42,4,1,29,1,1,-2,-1,1]];
+const keys=controls.map(r=>r[0]).concat(['offense','venue']);
+el('sliders').innerHTML=controls.map(([key,name,min,max])=>'<label for="'+key+'">'+name+'<output id="v'+key+'"></output></label><input type="range" id="'+key+'" min="'+min+'" max="'+max+'">').join('');
+const pct=p=>p>.999?'above 99.9%':p<.001?'below 0.1%':(100*p).toFixed(1)+'%';
+function pitch(s){
+ const x=60+5*(s.offense===1?100-s.yard:s.yard),line=x+5*s.offense*s.distance;
+ let svg='<svg role="img" aria-label="Position of the ball and line to gain" viewBox="0 0 620 160"><rect x="60" width="500" height="160" fill="#145650"/>';
+ for(let i=0;i<=20;i++){
+  const at=60+25*i;
+  svg+='<path d="M'+at+' 0v160" stroke="white" opacity="'+(i%2?.16:.42)+'"/>';
+  if(i%2===0&&i>0&&i<20)for(let y of [26,145])svg+='<text x="'+at+'" y="'+y+'" fill="#b0d8ca" font-size="14" text-anchor="middle">'+5*Math.min(i,20-i)+'</text>';
+ }
+ for(let i=1;i<100;i++)svg+='<path d="M'+(60+i*5)+' 46v6m0 56v6" stroke="#b2d9cc" opacity=".7"/>';
+ svg+='<path d="M'+line+' 0v160" stroke="#ffcd58" stroke-width="3"/><path d="M'+x+' 0v160" stroke="#8acaff" stroke-width="3"/>';
+ svg+='<g transform="translate('+x+',80) scale('+s.offense+',1)"><path d="M-15 -8H4V-16L24 0 4 16V8H-15Z" fill="white"/></g>';
+ svg+='<g fill="#cfe8dc" font-size="14" letter-spacing="3" text-anchor="middle"><text transform="translate(34,80) rotate(-90)">HOME</text><text transform="translate(586,80) rotate(90)">AWAY</text></g></svg>';
+ el('pitch').innerHTML=svg;
+}
+function render(){
+ el('distance').max=Math.min(30,+el('yard').value);
+ const s=Object.fromEntries(keys.map(k=>[k,+el(k).value]));
+ controls.forEach(([k,l,a,b,fmt=String])=>el('v'+k).textContent=fmt(s[k]));
+ document.querySelectorAll('#presets button').forEach((b,i)=>b.setAttribute('aria-pressed',keys.every((k,j)=>s[k]===presets[i][j])));
+ el('caption').textContent='Q4   ·   '+clock(s.seconds)+'   ·   '+(s.offense===1?'Home':'Away')+'   ·   '+['','1st','2nd','3rd','4th'][s.down]+' and '+(s.distance===s.yard?'goal':s.distance);
+ pitch(s);
+ const p=predict(s,weights),win=p.original;
+ el('home').textContent=pct(win);el('away').textContent=pct(1-win);el('chance').style.width=100*win+'%';
+ el('models').innerHTML=[['score','Flexible score + clock'],['context','Possession + strength'],['original','Original field model'],['flex','Expanded field model'],['budget','Clock experiment']].map(([k,l])=>'<div class="chart"><span>'+l+'</span><div class="track"><div style="width:'+(100*p[k])+'%;background:'+(k==='original'?'#0c7b70':'#6d888c')+'"></div></div><b>'+pct(p[k])+'</b></div>').join('');
+ const flip=predict({...s,offense:-s.offense},weights);
+ el('effect').textContent='With possession reversed at the same distance from the opponent’s end zone, the original home forecast changes from '+pct(win)+' to '+pct(flip.original)+'.';
+}
+function apply(i){el('distance').max=30;keys.forEach((k,j)=>el(k).value=presets[i][j]);render()}
+document.querySelectorAll('#presets button').forEach((b,i)=>b.onclick=()=>apply(i));
+keys.forEach(k=>el(k).oninput=render);apply(0);
+</script>
+</html>

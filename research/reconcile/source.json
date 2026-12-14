@@ -1,0 +1,30 @@
+{
+  "panels": {
+    "atp": {
+      "file": "852446cbdddb16e9093491e34502b78fe823737f358b46e54deeeb2b19e277b6",
+      "forecast": "631412e7eea37758558a8591b2587a733926315d23fe0c16766ae5ae0af361f5"
+    },
+    "earlier": {
+      "file": "6d222c6b52c80a6e35f605acf954600d568213cdbb71d2b0a853a603650cefda",
+      "forecast": "1cc58c9c6f3be2594f4f62ed8e2319cdc14837a9d0ddd7fd50d125b9e5647675"
+    },
+    "nfl": {
+      "file": "492cc9c8d6e0d588468284d65daf813cfa3715e17f992d91768725a89647b587",
+      "forecast": "82607acb447d08f2233c0051baff19a03016ccacdded7267d2015a3951bd8506"
+    },
+    "recent": {
+      "file": "92cdd797591070e143acd2c827620248497b34d3e943aacfe63f29928a3f7b56",
+      "forecast": "1af462f8d5c269c444d94a705ad3fe1d5c4d1a0e54b60e83273c43c0c2227591"
+    },
+    "soccer": {
+      "file": "0a29dce55d82734d2a4a91f6a289465e33adf10e342ea033d91b6af752f588f1",
+      "forecast": "5891eeb1b73e631dd71a1506f6b4b2c88f3c3f529c45cb0c00bcabeba652d543"
+    },
+    "wta": {
+      "file": "ffa29233370a49412c6e0ce0ee2cf91615ff9a577a782f8ef1371e50764273e7",
+      "forecast": "99f24272afaeff7893d03376cbca6178b40ce90fc0352551a792771a515e70e1"
+    }
+  },
+  "plan": "50817a5c5c477c46f368899781d908ca21f853261849da67c1eace432d96bfc0",
+  "source": "6b6700dd966b07bd7aaa4e33c0a7a335168ad4eb698656b781b70ad857c9a348"
+}

@@ -1,0 +1,5680 @@
+{
+  "method": "9b1eb4240669f67856208f77983c0e220e6404ed8912d55dc2a99082aecf28cd",
+  "model": "d17f9279cdc88e204cb5b2ddb7f929ac051f72d76f20f8e876018c3383d38f0d",
+  "results": {
+    "0_120": {
+      "expired": 0,
+      "median_age": 9.0,
+      "median_clock": 104.0,
+      "missing_side": 332,
+      "observed": 1205,
+      "panels": {
+        "book": {
+          "brier": {
+            "means": {
+              "context": 0.11567812554348264,
+              "espn": 0.11616309792843692,
+              "full": 0.11427055829044595,
+              "market": 0.11647274011299436,
+              "normal": 0.11996171894642126,
+              "quarter": 0.11574292724486772,
+              "score": 0.11994967781678516
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 1.0999999999999996,
+                "gross": 1.1199999999999988,
+                "inactive_or_late": 10,
+                "matches": 67,
+                "missing": 7,
+                "net": 0.019999999999999907,
+                "no_volume": 0,
+                "signals": 228,
+                "without_best": -0.81,
+                "worse": 144,
+                "yes": 31
+              },
+              "3": {
+                "fees": 0.9099999999999997,
+                "gross": 1.4000000000000001,
+                "inactive_or_late": 48,
+                "matches": 55,
+                "missing": 39,
+                "net": 0.49000000000000016,
+                "no_volume": 0,
+                "signals": 228,
+                "without_best": -0.4699999999999998,
+                "worse": 86,
+                "yes": 26
+              },
+              "5": {
+                "fees": 1.0500000000000003,
+                "gross": 3.710000000000001,
+                "inactive_or_late": 45,
+                "matches": 63,
+                "missing": 41,
+                "net": 2.66,
+                "no_volume": 0,
+                "signals": 228,
+                "without_best": 1.6900000000000002,
+                "worse": 79,
+                "yes": 28
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.020000000000000018,
+                "gross": -0.41,
+                "inactive_or_late": 1,
+                "matches": 1,
+                "missing": 0,
+                "net": -0.43,
+                "no_volume": 0,
+                "signals": 7,
+                "without_best": 0.0,
+                "worse": 5,
+                "yes": 1
+              },
+              "3": {
+                "fees": 0.030000000000000027,
+                "gross": 0.36,
+                "inactive_or_late": 2,
+                "matches": 2,
+                "missing": 0,
+                "net": 0.32999999999999996,
+                "no_volume": 0,
+                "signals": 7,
+                "without_best": -0.17000000000000004,
+                "worse": 3,
+                "yes": 1
+              },
+              "5": {
+                "fees": 0.06,
+                "gross": -0.25,
+                "inactive_or_late": 0,
+                "matches": 3,
+                "missing": 0,
+                "net": -0.31,
+                "no_volume": 0,
+                "signals": 7,
+                "without_best": -0.9199999999999999,
+                "worse": 4,
+                "yes": 2
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.35658367865784074,
+              "espn": 0.36326512305898867,
+              "full": 0.35363975998930713,
+              "market": 0.36380943241322816,
+              "normal": 0.3688281817517298,
+              "quarter": 0.360596662775629,
+              "score": 0.36884823791241494
+            },
+            "tests": {}
+          },
+          "n": 531
+        },
+        "book_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.11567812554348264,
+              "espn": 0.11616309792843692,
+              "full": 0.11427055829044595,
+              "market": 0.11647274011299436,
+              "normal": 0.11996171894642126,
+              "quarter": 0.11574292724486772,
+              "score": 0.11994967781678516
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.35658367865784074,
+              "espn": 0.36326512305898867,
+              "full": 0.35363975998930713,
+              "market": 0.36380943241322816,
+              "normal": 0.3688281817517298,
+              "quarter": 0.360596662775629,
+              "score": 0.36884823791241494
+            },
+            "tests": {}
+          },
+          "n": 531
+        },
+        "clean": {
+          "brier": {
+            "means": {
+              "context": 0.11614963266731017,
+              "espn": 0.1162938409090909,
+              "full": 0.11473406787306303,
+              "market": 0.11689564393939395,
+              "normal": 0.12045276957229539,
+              "quarter": 0.11617715913838172,
+              "score": 0.1204313013112374
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3575678301682526,
+              "espn": 0.3634872713050511,
+              "full": 0.3546071846891023,
+              "market": 0.36471459101991743,
+              "normal": 0.3698452733817436,
+              "quarter": 0.36151552748838867,
+              "score": 0.3698483995031581
+            },
+            "tests": {}
+          },
+          "n": 528
+        },
+        "observed": {
+          "brier": {
+            "means": {
+              "context": 0.050978817723635765,
+              "normal": 0.05286487417500255,
+              "score": 0.052861797720772055
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.15826600941673954,
+              "normal": 0.16281819275723347,
+              "score": 0.16375556697203958
+            },
+            "tests": {}
+          },
+          "n": 1205
+        },
+        "observed_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.05102115770020101,
+              "espn": 0.051243276578073094,
+              "normal": 0.05290878187780571,
+              "score": 0.05290570034345814
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.1583964465220829,
+              "espn": 0.16144437912356088,
+              "normal": 0.1629534238143387,
+              "score": 0.16389012717444215
+            },
+            "tests": {}
+          },
+          "n": 1204
+        },
+        "tight": {
+          "brier": {
+            "means": {
+              "context": 0.07781809042839226,
+              "espn": 0.07506439032258065,
+              "full": 0.07719096200868633,
+              "market": 0.0790024193548387,
+              "normal": 0.08023629439885978,
+              "quarter": 0.07828617476586423,
+              "score": 0.07974884948726042
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.5599999999999996,
+                "gross": 2.26,
+                "inactive_or_late": 10,
+                "matches": 37,
+                "missing": 5,
+                "net": 1.7000000000000002,
+                "no_volume": 0,
+                "signals": 138,
+                "without_best": 1.08,
+                "worse": 86,
+                "yes": 20
+              },
+              "3": {
+                "fees": 0.5199999999999998,
+                "gross": 1.8099999999999998,
+                "inactive_or_late": 34,
+                "matches": 33,
+                "missing": 26,
+                "net": 1.29,
+                "no_volume": 0,
+                "signals": 138,
+                "without_best": 0.33000000000000007,
+                "worse": 45,
+                "yes": 18
+              },
+              "5": {
+                "fees": 0.5700000000000001,
+                "gross": 3.3,
+                "inactive_or_late": 28,
+                "matches": 36,
+                "missing": 30,
+                "net": 2.7299999999999995,
+                "no_volume": 0,
+                "signals": 138,
+                "without_best": 1.7599999999999996,
+                "worse": 44,
+                "yes": 19
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.0,
+                "gross": 0.0,
+                "inactive_or_late": 1,
+                "matches": 0,
+                "missing": 0,
+                "net": 0.0,
+                "no_volume": 0,
+                "signals": 3,
+                "without_best": null,
+                "worse": 2,
+                "yes": 0
+              },
+              "3": {
+                "fees": 0.0,
+                "gross": 0.0,
+                "inactive_or_late": 0,
+                "matches": 0,
+                "missing": 0,
+                "net": 0.0,
+                "no_volume": 0,
+                "signals": 3,
+                "without_best": null,
+                "worse": 3,
+                "yes": 0
+              },
+              "5": {
+                "fees": 0.0,
+                "gross": 0.0,
+                "inactive_or_late": 0,
+                "matches": 0,
+                "missing": 0,
+                "net": 0.0,
+                "no_volume": 0,
+                "signals": 3,
+                "without_best": null,
+                "worse": 3,
+                "yes": 0
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.25246346596041075,
+              "espn": 0.25446941882741264,
+              "full": 0.2515151166928244,
+              "market": 0.2643287117686583,
+              "normal": 0.2599480455649543,
+              "quarter": 0.26046999153182704,
+              "score": 0.2582065350673323
+            },
+            "tests": {}
+          },
+          "n": 310
+        },
+        "tight_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.07781809042839226,
+              "espn": 0.07506439032258065,
+              "full": 0.07719096200868633,
+              "market": 0.0790024193548387,
+              "normal": 0.08023629439885978,
+              "quarter": 0.07828617476586423,
+              "score": 0.07974884948726042
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.25246346596041075,
+              "espn": 0.25446941882741264,
+              "full": 0.2515151166928244,
+              "market": 0.2643287117686583,
+              "normal": 0.2599480455649543,
+              "quarter": 0.26046999153182704,
+              "score": 0.2582065350673323
+            },
+            "tests": {}
+          },
+          "n": 310
+        }
+      },
+      "scheduled": 1229
+    },
+    "0_30": {
+      "expired": 14,
+      "median_age": 10.0,
+      "median_clock": 20.6,
+      "missing_side": 235,
+      "observed": 962,
+      "panels": {
+        "book": {
+          "brier": {
+            "means": {
+              "context": 0.11646584306763047,
+              "espn": 0.11710204012345676,
+              "full": 0.11470847262665028,
+              "market": 0.11497152777777779,
+              "normal": 0.12666147261247798,
+              "quarter": 0.11416241441954489,
+              "score": 0.12399752733910832
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.6299999999999999,
+                "gross": -0.45999999999999974,
+                "inactive_or_late": 34,
+                "matches": 44,
+                "missing": 7,
+                "net": -1.0900000000000003,
+                "no_volume": 0,
+                "signals": 150,
+                "without_best": -1.9700000000000002,
+                "worse": 65,
+                "yes": 21
+              },
+              "3": {
+                "fees": 0.39000000000000024,
+                "gross": -1.1199999999999997,
+                "inactive_or_late": 66,
+                "matches": 27,
+                "missing": 16,
+                "net": -1.5100000000000002,
+                "no_volume": 0,
+                "signals": 150,
+                "without_best": -2.41,
+                "worse": 41,
+                "yes": 10
+              },
+              "5": {
+                "fees": 0.19999999999999984,
+                "gross": 2.05,
+                "inactive_or_late": 82,
+                "matches": 16,
+                "missing": 17,
+                "net": 1.8499999999999996,
+                "no_volume": 0,
+                "signals": 150,
+                "without_best": 0.9199999999999997,
+                "worse": 35,
+                "yes": 4
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.09000000000000007,
+                "gross": 0.05000000000000006,
+                "inactive_or_late": 3,
+                "matches": 5,
+                "missing": 0,
+                "net": -0.04000000000000001,
+                "no_volume": 0,
+                "signals": 22,
+                "without_best": -0.44000000000000006,
+                "worse": 14,
+                "yes": 4
+              },
+              "3": {
+                "fees": 0.08000000000000002,
+                "gross": -0.56,
+                "inactive_or_late": 9,
+                "matches": 4,
+                "missing": 1,
+                "net": -0.6400000000000001,
+                "no_volume": 0,
+                "signals": 22,
+                "without_best": -1.3800000000000001,
+                "worse": 8,
+                "yes": 1
+              },
+              "5": {
+                "fees": 0.029999999999999943,
+                "gross": -0.23000000000000007,
+                "inactive_or_late": 13,
+                "matches": 3,
+                "missing": 0,
+                "net": -0.26,
+                "no_volume": 0,
+                "signals": 22,
+                "without_best": -0.23,
+                "worse": 6,
+                "yes": 1
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.36928580308084236,
+              "espn": 0.3759178432239545,
+              "full": 0.3648978407504535,
+              "market": 0.3626639776510392,
+              "normal": 0.44470095476769794,
+              "quarter": 0.36010493645781944,
+              "score": 0.3987147442631407
+            },
+            "tests": {}
+          },
+          "n": 324
+        },
+        "book_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.11646584306763047,
+              "espn": 0.11710204012345676,
+              "full": 0.11470847262665028,
+              "market": 0.11497152777777779,
+              "normal": 0.12666147261247798,
+              "quarter": 0.11416241441954489,
+              "score": 0.12399752733910832
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.36928580308084236,
+              "espn": 0.3759178432239545,
+              "full": 0.3648978407504535,
+              "market": 0.3626639776510392,
+              "normal": 0.44470095476769794,
+              "quarter": 0.36010493645781944,
+              "score": 0.3987147442631407
+            },
+            "tests": {}
+          },
+          "n": 324
+        },
+        "clean": {
+          "brier": {
+            "means": {
+              "context": 0.11711488854384582,
+              "espn": 0.11775171118012422,
+              "full": 0.1153466027585117,
+              "market": 0.1156381211180124,
+              "normal": 0.12738647338799705,
+              "quarter": 0.11481808696739727,
+              "score": 0.12453521769681394
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.37101428986427337,
+              "espn": 0.3775395819066327,
+              "full": 0.36659907310947215,
+              "market": 0.3644249570805655,
+              "normal": 0.4469376758096565,
+              "quarter": 0.3618321378335507,
+              "score": 0.4001195617598029
+            },
+            "tests": {}
+          },
+          "n": 322
+        },
+        "observed": {
+          "brier": {
+            "means": {
+              "context": 0.03923562844602064,
+              "normal": 0.042660295459939275,
+              "score": 0.041771171562748725
+            },
+            "tests": {}
+          },
+          "expired": 14,
+          "log": {
+            "means": {
+              "context": 0.12646705701607627,
+              "normal": 0.1498947637970548,
+              "score": 0.13633100234139864
+            },
+            "tests": {}
+          },
+          "n": 962
+        },
+        "observed_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.03927645300772397,
+              "espn": 0.03958163059313215,
+              "normal": 0.04270468702649489,
+              "score": 0.041814626698586356
+            },
+            "tests": {}
+          },
+          "expired": 14,
+          "log": {
+            "means": {
+              "context": 0.1265967861648325,
+              "espn": 0.12982074808460203,
+              "normal": 0.15005074169902885,
+              "score": 0.13646944291309782
+            },
+            "tests": {}
+          },
+          "n": 961
+        },
+        "tight": {
+          "brier": {
+            "means": {
+              "context": 0.098234159901552,
+              "espn": 0.10397399999999998,
+              "full": 0.09471782036418525,
+              "market": 0.09625413907284766,
+              "normal": 0.10462997913337657,
+              "quarter": 0.09587759609879039,
+              "score": 0.10320176227840963
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.2299999999999997,
+                "gross": -0.3800000000000001,
+                "inactive_or_late": 18,
+                "matches": 16,
+                "missing": 2,
+                "net": -0.6099999999999999,
+                "no_volume": 0,
+                "signals": 63,
+                "without_best": -1.4499999999999997,
+                "worse": 27,
+                "yes": 6
+              },
+              "3": {
+                "fees": 0.14000000000000004,
+                "gross": -0.27,
+                "inactive_or_late": 29,
+                "matches": 10,
+                "missing": 5,
+                "net": -0.41000000000000014,
+                "no_volume": 0,
+                "signals": 63,
+                "without_best": -1.23,
+                "worse": 19,
+                "yes": 3
+              },
+              "5": {
+                "fees": 0.05999999999999994,
+                "gross": 1.5699999999999998,
+                "inactive_or_late": 33,
+                "matches": 5,
+                "missing": 9,
+                "net": 1.51,
+                "no_volume": 0,
+                "signals": 63,
+                "without_best": 0.5800000000000001,
+                "worse": 16,
+                "yes": 1
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.020000000000000018,
+                "gross": -0.32999999999999996,
+                "inactive_or_late": 2,
+                "matches": 1,
+                "missing": 0,
+                "net": -0.35,
+                "no_volume": 0,
+                "signals": 11,
+                "without_best": 0.0,
+                "worse": 8,
+                "yes": 0
+              },
+              "3": {
+                "fees": 0.020000000000000018,
+                "gross": -0.37,
+                "inactive_or_late": 6,
+                "matches": 1,
+                "missing": 0,
+                "net": -0.39,
+                "no_volume": 0,
+                "signals": 11,
+                "without_best": 0.0,
+                "worse": 4,
+                "yes": 0
+              },
+              "5": {
+                "fees": 0.009999999999999981,
+                "gross": -0.020000000000000018,
+                "inactive_or_late": 8,
+                "matches": 1,
+                "missing": 0,
+                "net": -0.03,
+                "no_volume": 0,
+                "signals": 11,
+                "without_best": 0.0,
+                "worse": 2,
+                "yes": 0
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.32560792597745,
+              "espn": 0.34393719725753213,
+              "full": 0.31640971850390115,
+              "market": 0.3114221875009674,
+              "normal": 0.4257014653475138,
+              "quarter": 0.30993941580757045,
+              "score": 0.3521579336954138
+            },
+            "tests": {}
+          },
+          "n": 151
+        },
+        "tight_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.098234159901552,
+              "espn": 0.10397399999999998,
+              "full": 0.09471782036418525,
+              "market": 0.09625413907284766,
+              "normal": 0.10462997913337657,
+              "quarter": 0.09587759609879039,
+              "score": 0.10320176227840963
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.32560792597745,
+              "espn": 0.34393719725753213,
+              "full": 0.31640971850390115,
+              "market": 0.3114221875009674,
+              "normal": 0.4257014653475138,
+              "quarter": 0.30993941580757045,
+              "score": 0.3521579336954138
+            },
+            "tests": {}
+          },
+          "n": 151
+        }
+      },
+      "scheduled": 1229
+    },
+    "0_60": {
+      "expired": 3,
+      "median_age": 9.0,
+      "median_clock": 45.8,
+      "missing_side": 329,
+      "observed": 1200,
+      "panels": {
+        "book": {
+          "brier": {
+            "means": {
+              "context": 0.11675144131296271,
+              "espn": 0.12584926419753087,
+              "full": 0.11471565570300657,
+              "market": 0.11523703703703705,
+              "normal": 0.12246076655597517,
+              "quarter": 0.11473481475789515,
+              "score": 0.12240317293002721
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.9900000000000002,
+                "gross": 2.6099999999999994,
+                "inactive_or_late": 26,
+                "matches": 64,
+                "missing": 13,
+                "net": 1.62,
+                "no_volume": 0,
+                "signals": 193,
+                "without_best": 0.8,
+                "worse": 90,
+                "yes": 24
+              },
+              "3": {
+                "fees": 0.6400000000000001,
+                "gross": -2.19,
+                "inactive_or_late": 51,
+                "matches": 41,
+                "missing": 27,
+                "net": -2.83,
+                "no_volume": 0,
+                "signals": 193,
+                "without_best": -3.7800000000000002,
+                "worse": 74,
+                "yes": 14
+              },
+              "5": {
+                "fees": 0.4899999999999999,
+                "gross": 2.4800000000000004,
+                "inactive_or_late": 77,
+                "matches": 33,
+                "missing": 26,
+                "net": 1.9900000000000004,
+                "no_volume": 0,
+                "signals": 193,
+                "without_best": 1.1600000000000006,
+                "worse": 57,
+                "yes": 13
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.11000000000000004,
+                "gross": 0.91,
+                "inactive_or_late": 2,
+                "matches": 7,
+                "missing": 1,
+                "net": 0.8,
+                "no_volume": 0,
+                "signals": 16,
+                "without_best": 0.20000000000000007,
+                "worse": 6,
+                "yes": 5
+              },
+              "3": {
+                "fees": 0.06,
+                "gross": -0.21000000000000002,
+                "inactive_or_late": 4,
+                "matches": 3,
+                "missing": 2,
+                "net": -0.27,
+                "no_volume": 0,
+                "signals": 16,
+                "without_best": -0.65,
+                "worse": 7,
+                "yes": 1
+              },
+              "5": {
+                "fees": 0.08,
+                "gross": 0.6000000000000001,
+                "inactive_or_late": 8,
+                "matches": 5,
+                "missing": 0,
+                "net": 0.52,
+                "no_volume": 0,
+                "signals": 16,
+                "without_best": -0.10999999999999999,
+                "worse": 3,
+                "yes": 4
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3735003347645881,
+              "espn": 0.39621525659196294,
+              "full": 0.3671163281444411,
+              "market": 0.3695557515048487,
+              "normal": 0.39128782176891735,
+              "quarter": 0.36749272369342806,
+              "score": 0.3891983704880414
+            },
+            "tests": {}
+          },
+          "n": 405
+        },
+        "book_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.11675144131296271,
+              "espn": 0.12584926419753087,
+              "full": 0.11471565570300657,
+              "market": 0.11523703703703705,
+              "normal": 0.12246076655597517,
+              "quarter": 0.11473481475789515,
+              "score": 0.12240317293002721
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3735003347645881,
+              "espn": 0.39621525659196294,
+              "full": 0.3671163281444411,
+              "market": 0.3695557515048487,
+              "normal": 0.39128782176891735,
+              "quarter": 0.36749272369342806,
+              "score": 0.3891983704880414
+            },
+            "tests": {}
+          },
+          "n": 405
+        },
+        "clean": {
+          "brier": {
+            "means": {
+              "context": 0.11761526904802598,
+              "espn": 0.12670887313432835,
+              "full": 0.11556429100814478,
+              "market": 0.11607182835820896,
+              "normal": 0.123369898421728,
+              "quarter": 0.11557209563017772,
+              "score": 0.12331011407529553
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3761109758928005,
+              "espn": 0.3984637853406332,
+              "full": 0.3696793274322046,
+              "market": 0.3718900079770926,
+              "normal": 0.39406359353152093,
+              "quarter": 0.3698742989785247,
+              "score": 0.39192355831766507
+            },
+            "tests": {}
+          },
+          "n": 402
+        },
+        "observed": {
+          "brier": {
+            "means": {
+              "context": 0.03941260125285007,
+              "normal": 0.04133776423166465,
+              "score": 0.04132480745118582
+            },
+            "tests": {}
+          },
+          "expired": 3,
+          "log": {
+            "means": {
+              "context": 0.12758730701239177,
+              "normal": 0.13228438417169136,
+              "score": 0.1329888284921473
+            },
+            "tests": {}
+          },
+          "n": 1200
+        },
+        "observed_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.03944546979046787,
+              "espn": 0.04259020266889074,
+              "normal": 0.041372241099247364,
+              "score": 0.04135926451659735
+            },
+            "tests": {}
+          },
+          "expired": 3,
+          "log": {
+            "means": {
+              "context": 0.12769221940768039,
+              "espn": 0.13613027183791485,
+              "normal": 0.1323947130992741,
+              "score": 0.13309700131579508
+            },
+            "tests": {}
+          },
+          "n": 1199
+        },
+        "tight": {
+          "brier": {
+            "means": {
+              "context": 0.09474682631378087,
+              "espn": 0.10646065829145729,
+              "full": 0.09512607625126603,
+              "market": 0.09810138190954774,
+              "normal": 0.10256932561207689,
+              "quarter": 0.09661378241274415,
+              "score": 0.10305010975665055
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.36,
+                "gross": 3.6899999999999995,
+                "inactive_or_late": 17,
+                "matches": 24,
+                "missing": 6,
+                "net": 3.33,
+                "no_volume": 0,
+                "signals": 95,
+                "without_best": 2.51,
+                "worse": 48,
+                "yes": 8
+              },
+              "3": {
+                "fees": 0.23,
+                "gross": 1.6600000000000001,
+                "inactive_or_late": 30,
+                "matches": 16,
+                "missing": 11,
+                "net": 1.4300000000000002,
+                "no_volume": 0,
+                "signals": 95,
+                "without_best": 0.4800000000000002,
+                "worse": 38,
+                "yes": 7
+              },
+              "5": {
+                "fees": 0.2,
+                "gross": 1.92,
+                "inactive_or_late": 35,
+                "matches": 14,
+                "missing": 7,
+                "net": 1.7200000000000002,
+                "no_volume": 0,
+                "signals": 95,
+                "without_best": 0.9800000000000002,
+                "worse": 39,
+                "yes": 5
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.019999999999999962,
+                "gross": -0.30000000000000004,
+                "inactive_or_late": 2,
+                "matches": 2,
+                "missing": 1,
+                "net": -0.32,
+                "no_volume": 0,
+                "signals": 9,
+                "without_best": -0.18,
+                "worse": 4,
+                "yes": 1
+              },
+              "3": {
+                "fees": 0.020000000000000018,
+                "gross": 0.4,
+                "inactive_or_late": 3,
+                "matches": 1,
+                "missing": 2,
+                "net": 0.38,
+                "no_volume": 0,
+                "signals": 9,
+                "without_best": 0.0,
+                "worse": 3,
+                "yes": 0
+              },
+              "5": {
+                "fees": 0.009999999999999995,
+                "gross": -0.11,
+                "inactive_or_late": 5,
+                "matches": 1,
+                "missing": 0,
+                "net": -0.12,
+                "no_volume": 0,
+                "signals": 9,
+                "without_best": 0.0,
+                "worse": 3,
+                "yes": 1
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.31120465279953163,
+              "espn": 0.3452765005187093,
+              "full": 0.31209105097806006,
+              "market": 0.3216380042741048,
+              "normal": 0.3256644103528487,
+              "quarter": 0.3168586930083676,
+              "score": 0.3277438208119423
+            },
+            "tests": {}
+          },
+          "n": 199
+        },
+        "tight_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.09474682631378087,
+              "espn": 0.10646065829145729,
+              "full": 0.09512607625126603,
+              "market": 0.09810138190954774,
+              "normal": 0.10256932561207689,
+              "quarter": 0.09661378241274415,
+              "score": 0.10305010975665055
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.31120465279953163,
+              "espn": 0.3452765005187093,
+              "full": 0.31209105097806006,
+              "market": 0.3216380042741048,
+              "normal": 0.3256644103528487,
+              "quarter": 0.3168586930083676,
+              "score": 0.3277438208119423
+            },
+            "tests": {}
+          },
+          "n": 199
+        }
+      },
+      "scheduled": 1229
+    },
+    "15_120": {
+      "expired": 0,
+      "median_age": 24.0,
+      "median_clock": 103.0,
+      "missing_side": 347,
+      "observed": 1205,
+      "panels": {
+        "book": {
+          "brier": {
+            "means": {
+              "context": 0.12042528532576198,
+              "espn": 0.11964370175438596,
+              "full": 0.11629849541545348,
+              "market": 0.11498932748538011,
+              "normal": 0.12460827253972764,
+              "quarter": 0.11550600116618569,
+              "score": 0.12511263339277032
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 1.6499999999999995,
+                "gross": -1.3000000000000014,
+                "inactive_or_late": 23,
+                "matches": 102,
+                "missing": 7,
+                "net": -2.95,
+                "no_volume": 0,
+                "signals": 252,
+                "without_best": -3.81,
+                "worse": 120,
+                "yes": 49
+              },
+              "3": {
+                "fees": 1.0600000000000003,
+                "gross": 0.40000000000000036,
+                "inactive_or_late": 70,
+                "matches": 67,
+                "missing": 28,
+                "net": -0.6599999999999994,
+                "no_volume": 0,
+                "signals": 252,
+                "without_best": -1.6199999999999992,
+                "worse": 87,
+                "yes": 30
+              },
+              "5": {
+                "fees": 0.9500000000000002,
+                "gross": -0.46000000000000035,
+                "inactive_or_late": 71,
+                "matches": 61,
+                "missing": 43,
+                "net": -1.4100000000000004,
+                "no_volume": 0,
+                "signals": 252,
+                "without_best": -2.3800000000000003,
+                "worse": 77,
+                "yes": 23
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.1499999999999999,
+                "gross": -0.93,
+                "inactive_or_late": 2,
+                "matches": 8,
+                "missing": 0,
+                "net": -1.08,
+                "no_volume": 0,
+                "signals": 23,
+                "without_best": -1.5,
+                "worse": 13,
+                "yes": 6
+              },
+              "3": {
+                "fees": 0.11000000000000011,
+                "gross": -1.3199999999999998,
+                "inactive_or_late": 5,
+                "matches": 6,
+                "missing": 0,
+                "net": -1.4300000000000002,
+                "no_volume": 0,
+                "signals": 23,
+                "without_best": -1.5900000000000003,
+                "worse": 12,
+                "yes": 3
+              },
+              "5": {
+                "fees": 0.13,
+                "gross": -0.45999999999999996,
+                "inactive_or_late": 4,
+                "matches": 7,
+                "missing": 3,
+                "net": -0.59,
+                "no_volume": 0,
+                "signals": 23,
+                "without_best": -0.97,
+                "worse": 9,
+                "yes": 2
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.37241971380005895,
+              "espn": 0.37797533606430467,
+              "full": 0.3632314969880177,
+              "market": 0.36250083910247,
+              "normal": 0.38311075545649026,
+              "quarter": 0.3626143406109193,
+              "score": 0.38374247214291934
+            },
+            "tests": {}
+          },
+          "n": 513
+        },
+        "book_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.12042528532576198,
+              "espn": 0.11964370175438596,
+              "full": 0.11629849541545348,
+              "market": 0.11498932748538011,
+              "normal": 0.12460827253972764,
+              "quarter": 0.11550600116618569,
+              "score": 0.12511263339277032
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.37241971380005895,
+              "espn": 0.37797533606430467,
+              "full": 0.3632314969880177,
+              "market": 0.36250083910247,
+              "normal": 0.38311075545649026,
+              "quarter": 0.3626143406109193,
+              "score": 0.38374247214291934
+            },
+            "tests": {}
+          },
+          "n": 513
+        },
+        "clean": {
+          "brier": {
+            "means": {
+              "context": 0.12094135834679681,
+              "espn": 0.11979953333333333,
+              "full": 0.11679029320172178,
+              "market": 0.11541843137254902,
+              "normal": 0.12514398703235793,
+              "quarter": 0.11595416520841968,
+              "score": 0.1256416256904149
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3735317532175573,
+              "espn": 0.37829185550143585,
+              "full": 0.3642894880713275,
+              "market": 0.36343024687580266,
+              "normal": 0.3842477595775913,
+              "quarter": 0.3635775045361015,
+              "score": 0.38486554669704465
+            },
+            "tests": {}
+          },
+          "n": 510
+        },
+        "observed": {
+          "brier": {
+            "means": {
+              "context": 0.051274366249058886,
+              "normal": 0.05305665341472116,
+              "score": 0.05327291036306563
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.1598086445511628,
+              "normal": 0.1635905544735336,
+              "score": 0.164794523933516
+            },
+            "tests": {}
+          },
+          "n": 1205
+        },
+        "observed_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.05131694816453369,
+              "espn": 0.05099903488372093,
+              "normal": 0.053100720402607146,
+              "score": 0.05331715413530232
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.15993938370117197,
+              "espn": 0.16252115007317336,
+              "normal": 0.16372642702708307,
+              "score": 0.16492986162521106
+            },
+            "tests": {}
+          },
+          "n": 1204
+        },
+        "tight": {
+          "brier": {
+            "means": {
+              "context": 0.09515768288402447,
+              "espn": 0.08744106574394463,
+              "full": 0.08984190669569356,
+              "market": 0.08823538062283737,
+              "normal": 0.09737603400625394,
+              "quarter": 0.08910242968013697,
+              "score": 0.09749840275234535
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.8399999999999999,
+                "gross": -1.3000000000000007,
+                "inactive_or_late": 17,
+                "matches": 51,
+                "missing": 4,
+                "net": -2.140000000000001,
+                "no_volume": 0,
+                "signals": 140,
+                "without_best": -2.790000000000001,
+                "worse": 68,
+                "yes": 26
+              },
+              "3": {
+                "fees": 0.6100000000000001,
+                "gross": 0.9600000000000001,
+                "inactive_or_late": 43,
+                "matches": 39,
+                "missing": 18,
+                "net": 0.35000000000000014,
+                "no_volume": 0,
+                "signals": 140,
+                "without_best": -0.6099999999999999,
+                "worse": 40,
+                "yes": 17
+              },
+              "5": {
+                "fees": 0.5700000000000003,
+                "gross": 0.9600000000000001,
+                "inactive_or_late": 37,
+                "matches": 37,
+                "missing": 30,
+                "net": 0.38999999999999985,
+                "no_volume": 0,
+                "signals": 140,
+                "without_best": -0.5800000000000001,
+                "worse": 36,
+                "yes": 14
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.10999999999999999,
+                "gross": -0.12,
+                "inactive_or_late": 1,
+                "matches": 6,
+                "missing": 0,
+                "net": -0.22999999999999998,
+                "no_volume": 0,
+                "signals": 16,
+                "without_best": -0.65,
+                "worse": 9,
+                "yes": 5
+              },
+              "3": {
+                "fees": 0.0900000000000001,
+                "gross": -0.8299999999999998,
+                "inactive_or_late": 3,
+                "matches": 5,
+                "missing": 0,
+                "net": -0.92,
+                "no_volume": 0,
+                "signals": 16,
+                "without_best": -1.08,
+                "worse": 8,
+                "yes": 3
+              },
+              "5": {
+                "fees": 0.07000000000000005,
+                "gross": -0.21999999999999997,
+                "inactive_or_late": 3,
+                "matches": 4,
+                "missing": 3,
+                "net": -0.29000000000000004,
+                "no_volume": 0,
+                "signals": 16,
+                "without_best": -0.52,
+                "worse": 6,
+                "yes": 1
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.2976211666544994,
+              "espn": 0.28764907086090635,
+              "full": 0.2858968011639738,
+              "market": 0.28789858645092603,
+              "normal": 0.3024043657927024,
+              "quarter": 0.28829725669931,
+              "score": 0.30191836868320554
+            },
+            "tests": {}
+          },
+          "n": 289
+        },
+        "tight_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.09515768288402447,
+              "espn": 0.08744106574394463,
+              "full": 0.08984190669569356,
+              "market": 0.08823538062283737,
+              "normal": 0.09737603400625394,
+              "quarter": 0.08910242968013697,
+              "score": 0.09749840275234535
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.2976211666544994,
+              "espn": 0.28764907086090635,
+              "full": 0.2858968011639738,
+              "market": 0.28789858645092603,
+              "normal": 0.3024043657927024,
+              "quarter": 0.28829725669931,
+              "score": 0.30191836868320554
+            },
+            "tests": {}
+          },
+          "n": 289
+        }
+      },
+      "scheduled": 1229
+    },
+    "15_30": {
+      "expired": 159,
+      "median_age": 25.0,
+      "median_clock": 20.3,
+      "missing_side": 225,
+      "observed": 953,
+      "panels": {
+        "book": {
+          "brier": {
+            "means": {
+              "context": 0.11529174713157046,
+              "espn": 0.11999918506493507,
+              "full": 0.1104754718686349,
+              "market": 0.1071542207792208,
+              "normal": 0.12355218652031277,
+              "quarter": 0.10793268451834816,
+              "score": 0.12269826611242057
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.71,
+                "gross": 0.6599999999999995,
+                "inactive_or_late": 51,
+                "matches": 51,
+                "missing": 3,
+                "net": -0.050000000000000266,
+                "no_volume": 0,
+                "signals": 141,
+                "without_best": -0.8900000000000002,
+                "worse": 36,
+                "yes": 20
+              },
+              "3": {
+                "fees": 0.38999999999999996,
+                "gross": 0.07999999999999996,
+                "inactive_or_late": 75,
+                "matches": 31,
+                "missing": 13,
+                "net": -0.3100000000000003,
+                "no_volume": 0,
+                "signals": 141,
+                "without_best": -1.1300000000000003,
+                "worse": 22,
+                "yes": 11
+              },
+              "5": {
+                "fees": 0.2199999999999999,
+                "gross": 1.5399999999999998,
+                "inactive_or_late": 88,
+                "matches": 19,
+                "missing": 11,
+                "net": 1.3199999999999998,
+                "no_volume": 0,
+                "signals": 141,
+                "without_best": 0.3899999999999999,
+                "worse": 23,
+                "yes": 5
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.18000000000000005,
+                "gross": 0.07999999999999996,
+                "inactive_or_late": 6,
+                "matches": 11,
+                "missing": 0,
+                "net": -0.10000000000000002,
+                "no_volume": 0,
+                "signals": 26,
+                "without_best": -0.84,
+                "worse": 9,
+                "yes": 8
+              },
+              "3": {
+                "fees": 0.10000000000000006,
+                "gross": 0.30000000000000004,
+                "inactive_or_late": 15,
+                "matches": 6,
+                "missing": 2,
+                "net": 0.19999999999999998,
+                "no_volume": 0,
+                "signals": 26,
+                "without_best": -0.4,
+                "worse": 3,
+                "yes": 2
+              },
+              "5": {
+                "fees": 0.04000000000000003,
+                "gross": -0.3,
+                "inactive_or_late": 19,
+                "matches": 4,
+                "missing": 0,
+                "net": -0.33999999999999997,
+                "no_volume": 0,
+                "signals": 26,
+                "without_best": -0.30999999999999994,
+                "worse": 3,
+                "yes": 2
+              }
+            }
+          },
+          "expired": 1,
+          "log": {
+            "means": {
+              "context": 0.373892571292442,
+              "espn": 0.3854311831570071,
+              "full": 0.3587214630842775,
+              "market": 0.3409993500335509,
+              "normal": 0.44456589013345715,
+              "quarter": 0.3444511810062244,
+              "score": 0.39837322830241817
+            },
+            "tests": {}
+          },
+          "n": 308
+        },
+        "book_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.11529174713157046,
+              "espn": 0.11999918506493507,
+              "full": 0.1104754718686349,
+              "market": 0.1071542207792208,
+              "normal": 0.12355218652031277,
+              "quarter": 0.10793268451834816,
+              "score": 0.12269826611242057
+            },
+            "tests": {}
+          },
+          "expired": 1,
+          "log": {
+            "means": {
+              "context": 0.373892571292442,
+              "espn": 0.3854311831570071,
+              "full": 0.3587214630842775,
+              "market": 0.3409993500335509,
+              "normal": 0.44456589013345715,
+              "quarter": 0.3444511810062244,
+              "score": 0.39837322830241817
+            },
+            "tests": {}
+          },
+          "n": 308
+        },
+        "clean": {
+          "brier": {
+            "means": {
+              "context": 0.1150330873706469,
+              "espn": 0.1199051633986928,
+              "full": 0.11000161769804062,
+              "market": 0.10636233660130719,
+              "normal": 0.12347889460207767,
+              "quarter": 0.1072769951496635,
+              "score": 0.12244094525901006
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3732887529480926,
+              "espn": 0.3852036491630703,
+              "full": 0.3576453012644545,
+              "market": 0.3392364107570808,
+              "normal": 0.4447144050190847,
+              "quarter": 0.3429820968481853,
+              "score": 0.39767309614912866
+            },
+            "tests": {}
+          },
+          "n": 306
+        },
+        "observed": {
+          "brier": {
+            "means": {
+              "context": 0.03727190199132474,
+              "normal": 0.03993221139043982,
+              "score": 0.039664918605602076
+            },
+            "tests": {}
+          },
+          "expired": 159,
+          "log": {
+            "means": {
+              "context": 0.12300524193130799,
+              "normal": 0.14383758312943187,
+              "score": 0.13091036318202726
+            },
+            "tests": {}
+          },
+          "n": 953
+        },
+        "observed_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.037311049761642186,
+              "espn": 0.03894106092436975,
+              "normal": 0.039974156990639866,
+              "score": 0.03970657210621428
+            },
+            "tests": {}
+          },
+          "expired": 159,
+          "log": {
+            "means": {
+              "context": 0.1231325611507092,
+              "espn": 0.1279865363130778,
+              "normal": 0.14398867302767707,
+              "score": 0.13104441859194693
+            },
+            "tests": {}
+          },
+          "n": 952
+        },
+        "tight": {
+          "brier": {
+            "means": {
+              "context": 0.1077032678110606,
+              "espn": 0.11653221088435374,
+              "full": 0.10277697640343865,
+              "market": 0.09966445578231292,
+              "normal": 0.11679860120731854,
+              "quarter": 0.10091907581879464,
+              "score": 0.11613152849624651
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.19999999999999984,
+                "gross": -0.2600000000000001,
+                "inactive_or_late": 26,
+                "matches": 15,
+                "missing": 1,
+                "net": -0.4599999999999998,
+                "no_volume": 0,
+                "signals": 55,
+                "without_best": -1.2999999999999998,
+                "worse": 13,
+                "yes": 6
+              },
+              "3": {
+                "fees": 0.18999999999999978,
+                "gross": 0.34999999999999987,
+                "inactive_or_late": 27,
+                "matches": 15,
+                "missing": 6,
+                "net": 0.1599999999999999,
+                "no_volume": 0,
+                "signals": 55,
+                "without_best": -0.66,
+                "worse": 7,
+                "yes": 5
+              },
+              "5": {
+                "fees": 0.049999999999999926,
+                "gross": 0.8899999999999999,
+                "inactive_or_late": 30,
+                "matches": 5,
+                "missing": 7,
+                "net": 0.84,
+                "no_volume": 0,
+                "signals": 55,
+                "without_best": -0.08999999999999997,
+                "worse": 13,
+                "yes": 2
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.030000000000000054,
+                "gross": -0.36999999999999994,
+                "inactive_or_late": 3,
+                "matches": 2,
+                "missing": 0,
+                "net": -0.4,
+                "no_volume": 0,
+                "signals": 10,
+                "without_best": -0.31000000000000005,
+                "worse": 5,
+                "yes": 1
+              },
+              "3": {
+                "fees": 0.08000000000000004,
+                "gross": -0.31999999999999995,
+                "inactive_or_late": 5,
+                "matches": 5,
+                "missing": 0,
+                "net": -0.3999999999999999,
+                "no_volume": 0,
+                "signals": 10,
+                "without_best": -0.6699999999999999,
+                "worse": 0,
+                "yes": 2
+              },
+              "5": {
+                "fees": 0.019999999999999983,
+                "gross": -0.06000000000000002,
+                "inactive_or_late": 7,
+                "matches": 2,
+                "missing": 0,
+                "net": -0.08,
+                "no_volume": 0,
+                "signals": 10,
+                "without_best": -0.05,
+                "worse": 1,
+                "yes": 1
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3622931038746339,
+              "espn": 0.37887969280911193,
+              "full": 0.3484849419472935,
+              "market": 0.32203454773799906,
+              "normal": 0.48403323828344325,
+              "quarter": 0.32737987869686724,
+              "score": 0.3963691658428345
+            },
+            "tests": {}
+          },
+          "n": 147
+        },
+        "tight_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.1077032678110606,
+              "espn": 0.11653221088435374,
+              "full": 0.10277697640343865,
+              "market": 0.09966445578231292,
+              "normal": 0.11679860120731854,
+              "quarter": 0.10091907581879464,
+              "score": 0.11613152849624651
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3622931038746339,
+              "espn": 0.37887969280911193,
+              "full": 0.3484849419472935,
+              "market": 0.32203454773799906,
+              "normal": 0.48403323828344325,
+              "quarter": 0.32737987869686724,
+              "score": 0.3963691658428345
+            },
+            "tests": {}
+          },
+          "n": 147
+        }
+      },
+      "scheduled": 1229
+    },
+    "15_60": {
+      "expired": 34,
+      "median_age": 24.0,
+      "median_clock": 44.7,
+      "missing_side": 334,
+      "observed": 1203,
+      "panels": {
+        "book": {
+          "brier": {
+            "means": {
+              "context": 0.11404370080597094,
+              "espn": 0.1284748524173028,
+              "full": 0.11064539369780776,
+              "market": 0.11136685750636133,
+              "normal": 0.11994939312314462,
+              "quarter": 0.11085086025634412,
+              "score": 0.12023077600496408
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.8700000000000001,
+                "gross": 2.36,
+                "inactive_or_late": 49,
+                "matches": 60,
+                "missing": 7,
+                "net": 1.4899999999999998,
+                "no_volume": 0,
+                "signals": 183,
+                "without_best": 0.5699999999999997,
+                "worse": 67,
+                "yes": 31
+              },
+              "3": {
+                "fees": 0.6399999999999997,
+                "gross": 0.77,
+                "inactive_or_late": 58,
+                "matches": 40,
+                "missing": 22,
+                "net": 0.12999999999999967,
+                "no_volume": 0,
+                "signals": 183,
+                "without_best": -0.8200000000000003,
+                "worse": 63,
+                "yes": 17
+              },
+              "5": {
+                "fees": 0.3899999999999999,
+                "gross": 1.44,
+                "inactive_or_late": 92,
+                "matches": 30,
+                "missing": 22,
+                "net": 1.0499999999999998,
+                "no_volume": 0,
+                "signals": 183,
+                "without_best": 0.4299999999999998,
+                "worse": 39,
+                "yes": 13
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.13999999999999996,
+                "gross": 1.94,
+                "inactive_or_late": 6,
+                "matches": 10,
+                "missing": 0,
+                "net": 1.7999999999999998,
+                "no_volume": 0,
+                "signals": 25,
+                "without_best": 0.9099999999999998,
+                "worse": 9,
+                "yes": 7
+              },
+              "3": {
+                "fees": 0.12999999999999995,
+                "gross": 0.84,
+                "inactive_or_late": 7,
+                "matches": 8,
+                "missing": 4,
+                "net": 0.7100000000000001,
+                "no_volume": 0,
+                "signals": 25,
+                "without_best": -0.23999999999999988,
+                "worse": 6,
+                "yes": 2
+              },
+              "5": {
+                "fees": 0.040000000000000056,
+                "gross": 0.53,
+                "inactive_or_late": 17,
+                "matches": 3,
+                "missing": 1,
+                "net": 0.49,
+                "no_volume": 0,
+                "signals": 25,
+                "without_best": -0.13,
+                "worse": 4,
+                "yes": 1
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3639463770546192,
+              "espn": 0.40558196196566615,
+              "full": 0.3471607008779207,
+              "market": 0.35456010270564964,
+              "normal": 0.38358134576722785,
+              "quarter": 0.3506962843520551,
+              "score": 0.378016685096053
+            },
+            "tests": {}
+          },
+          "n": 393
+        },
+        "book_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.11404370080597094,
+              "espn": 0.1284748524173028,
+              "full": 0.11064539369780776,
+              "market": 0.11136685750636133,
+              "normal": 0.11994939312314462,
+              "quarter": 0.11085086025634412,
+              "score": 0.12023077600496408
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3639463770546192,
+              "espn": 0.40558196196566615,
+              "full": 0.3471607008779207,
+              "market": 0.35456010270564964,
+              "normal": 0.38358134576722785,
+              "quarter": 0.3506962843520551,
+              "score": 0.378016685096053
+            },
+            "tests": {}
+          },
+          "n": 393
+        },
+        "clean": {
+          "brier": {
+            "means": {
+              "context": 0.11491289864531659,
+              "espn": 0.1293391358974359,
+              "full": 0.11148845071324445,
+              "market": 0.11219756410256412,
+              "normal": 0.12086751828844437,
+              "quarter": 0.11168348878663542,
+              "score": 0.12114944209802456
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.36654612265794007,
+              "espn": 0.40771006087002054,
+              "full": 0.3496313258952671,
+              "market": 0.35685083130935336,
+              "normal": 0.3863943825438462,
+              "quarter": 0.35301726670478495,
+              "score": 0.3807528491338224
+            },
+            "tests": {}
+          },
+          "n": 390
+        },
+        "observed": {
+          "brier": {
+            "means": {
+              "context": 0.03726211467454549,
+              "normal": 0.03918800760985564,
+              "score": 0.03928451430118337
+            },
+            "tests": {}
+          },
+          "expired": 34,
+          "log": {
+            "means": {
+              "context": 0.1204703112074752,
+              "normal": 0.1255253539756441,
+              "score": 0.1251378803487866
+            },
+            "tests": {}
+          },
+          "n": 1203
+        },
+        "observed_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.037293113208188254,
+              "espn": 0.04209298419301164,
+              "normal": 0.03922060994563755,
+              "score": 0.03931719342228915
+            },
+            "tests": {}
+          },
+          "expired": 34,
+          "log": {
+            "means": {
+              "context": 0.12056939544135979,
+              "espn": 0.13524586534997532,
+              "normal": 0.12562978438660552,
+              "score": 0.1252402794879439
+            },
+            "tests": {}
+          },
+          "n": 1202
+        },
+        "tight": {
+          "brier": {
+            "means": {
+              "context": 0.08551318597161582,
+              "espn": 0.10015884,
+              "full": 0.08218108281973578,
+              "market": 0.08184699999999999,
+              "normal": 0.09164647946914246,
+              "quarter": 0.08208874915273974,
+              "score": 0.09169730090433958
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.34999999999999987,
+                "gross": 0.7499999999999999,
+                "inactive_or_late": 31,
+                "matches": 25,
+                "missing": 5,
+                "net": 0.39999999999999974,
+                "no_volume": 0,
+                "signals": 93,
+                "without_best": -0.13000000000000028,
+                "worse": 32,
+                "yes": 15
+              },
+              "3": {
+                "fees": 0.2299999999999998,
+                "gross": 0.24999999999999967,
+                "inactive_or_late": 28,
+                "matches": 16,
+                "missing": 15,
+                "net": 0.019999999999999796,
+                "no_volume": 0,
+                "signals": 93,
+                "without_best": -0.9300000000000002,
+                "worse": 34,
+                "yes": 6
+              },
+              "5": {
+                "fees": 0.18000000000000002,
+                "gross": 0.9700000000000001,
+                "inactive_or_late": 39,
+                "matches": 14,
+                "missing": 13,
+                "net": 0.79,
+                "no_volume": 0,
+                "signals": 93,
+                "without_best": 0.17000000000000004,
+                "worse": 27,
+                "yes": 5
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.04000000000000002,
+                "gross": -0.42,
+                "inactive_or_late": 3,
+                "matches": 3,
+                "missing": 0,
+                "net": -0.46,
+                "no_volume": 0,
+                "signals": 10,
+                "without_best": -0.38,
+                "worse": 4,
+                "yes": 2
+              },
+              "3": {
+                "fees": 0.059999999999999956,
+                "gross": 1.1199999999999999,
+                "inactive_or_late": 3,
+                "matches": 4,
+                "missing": 2,
+                "net": 1.0599999999999998,
+                "no_volume": 0,
+                "signals": 10,
+                "without_best": 0.10999999999999988,
+                "worse": 1,
+                "yes": 1
+              },
+              "5": {
+                "fees": 0.030000000000000054,
+                "gross": 0.56,
+                "inactive_or_late": 6,
+                "matches": 2,
+                "missing": 0,
+                "net": 0.53,
+                "no_volume": 0,
+                "signals": 10,
+                "without_best": -0.08999999999999997,
+                "worse": 2,
+                "yes": 0
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.27950211126609054,
+              "espn": 0.3300254208816349,
+              "full": 0.27125609118394856,
+              "market": 0.2759965910298487,
+              "normal": 0.3074079232954791,
+              "quarter": 0.2737786054047035,
+              "score": 0.2977163194507768
+            },
+            "tests": {}
+          },
+          "n": 200
+        },
+        "tight_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.08551318597161582,
+              "espn": 0.10015884,
+              "full": 0.08218108281973578,
+              "market": 0.08184699999999999,
+              "normal": 0.09164647946914246,
+              "quarter": 0.08208874915273974,
+              "score": 0.09169730090433958
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.27950211126609054,
+              "espn": 0.3300254208816349,
+              "full": 0.27125609118394856,
+              "market": 0.2759965910298487,
+              "normal": 0.3074079232954791,
+              "quarter": 0.2737786054047035,
+              "score": 0.2977163194507768
+            },
+            "tests": {}
+          },
+          "n": 200
+        }
+      },
+      "scheduled": 1229
+    },
+    "30_120": {
+      "expired": 0,
+      "median_age": 39.0,
+      "median_clock": 104.0,
+      "missing_side": 324,
+      "observed": 1205,
+      "panels": {
+        "book": {
+          "brier": {
+            "means": {
+              "context": 0.12094157990921445,
+              "espn": 0.12381407936507938,
+              "full": 0.1153353006099025,
+              "market": 0.11411790674603176,
+              "normal": 0.12846613608434487,
+              "quarter": 0.11467990263609874,
+              "score": 0.12815578534747046
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 1.8599999999999992,
+                "gross": 3.7499999999999996,
+                "inactive_or_late": 44,
+                "matches": 114,
+                "missing": 9,
+                "net": 1.8900000000000003,
+                "no_volume": 0,
+                "signals": 279,
+                "without_best": 0.9400000000000004,
+                "worse": 112,
+                "yes": 57
+              },
+              "3": {
+                "fees": 1.06,
+                "gross": 1.9600000000000002,
+                "inactive_or_late": 102,
+                "matches": 67,
+                "missing": 25,
+                "net": 0.9,
+                "no_volume": 0,
+                "signals": 279,
+                "without_best": -0.029999999999999916,
+                "worse": 85,
+                "yes": 30
+              },
+              "5": {
+                "fees": 0.8,
+                "gross": -0.3200000000000004,
+                "inactive_or_late": 120,
+                "matches": 53,
+                "missing": 38,
+                "net": -1.12,
+                "no_volume": 0,
+                "signals": 279,
+                "without_best": -1.9100000000000001,
+                "worse": 68,
+                "yes": 21
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.28999999999999976,
+                "gross": -0.7800000000000002,
+                "inactive_or_late": 2,
+                "matches": 18,
+                "missing": 0,
+                "net": -1.0700000000000005,
+                "no_volume": 0,
+                "signals": 35,
+                "without_best": -1.8900000000000006,
+                "worse": 15,
+                "yes": 10
+              },
+              "3": {
+                "fees": 0.11999999999999994,
+                "gross": -1.23,
+                "inactive_or_late": 14,
+                "matches": 7,
+                "missing": 1,
+                "net": -1.35,
+                "no_volume": 0,
+                "signals": 35,
+                "without_best": -1.5100000000000002,
+                "worse": 13,
+                "yes": 2
+              },
+              "5": {
+                "fees": 0.15999999999999995,
+                "gross": -0.39,
+                "inactive_or_late": 16,
+                "matches": 9,
+                "missing": 5,
+                "net": -0.5499999999999998,
+                "no_volume": 0,
+                "signals": 35,
+                "without_best": -1.1199999999999999,
+                "worse": 5,
+                "yes": 3
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3740952886015653,
+              "espn": 0.387467196674061,
+              "full": 0.3620549528044997,
+              "market": 0.3626370786537837,
+              "normal": 0.3929069401958956,
+              "quarter": 0.3627023296119311,
+              "score": 0.39176305608559975
+            },
+            "tests": {}
+          },
+          "n": 504
+        },
+        "book_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.12094157990921445,
+              "espn": 0.12381407936507938,
+              "full": 0.1153353006099025,
+              "market": 0.11411790674603176,
+              "normal": 0.12846613608434487,
+              "quarter": 0.11467990263609874,
+              "score": 0.12815578534747046
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3740952886015653,
+              "espn": 0.387467196674061,
+              "full": 0.3620549528044997,
+              "market": 0.3626370786537837,
+              "normal": 0.3929069401958956,
+              "quarter": 0.3627023296119311,
+              "score": 0.39176305608559975
+            },
+            "tests": {}
+          },
+          "n": 504
+        },
+        "clean": {
+          "brier": {
+            "means": {
+              "context": 0.12146928277526516,
+              "espn": 0.12426941117764471,
+              "full": 0.1158294329412268,
+              "market": 0.114549500998004,
+              "normal": 0.12905029415311042,
+              "quarter": 0.11513183676150372,
+              "score": 0.12872826754276395
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3752678477639378,
+              "espn": 0.3884095704248551,
+              "full": 0.3631554141477282,
+              "market": 0.3635839981808368,
+              "normal": 0.39425167393192284,
+              "quarter": 0.3636914601685689,
+              "score": 0.39308592793446884
+            },
+            "tests": {}
+          },
+          "n": 501
+        },
+        "observed": {
+          "brier": {
+            "means": {
+              "context": 0.05059316256647463,
+              "normal": 0.05374545289244306,
+              "score": 0.05361647103861402
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.15786945816672363,
+              "normal": 0.1650423370203989,
+              "score": 0.16549026211428153
+            },
+            "tests": {}
+          },
+          "n": 1205
+        },
+        "observed_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.050635182203636615,
+              "espn": 0.05185888787375415,
+              "normal": 0.053790091972918515,
+              "score": 0.053661000406374094
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.1579995545528364,
+              "espn": 0.16399566407038718,
+              "normal": 0.16517941537339467,
+              "score": 0.16562624595612163
+            },
+            "tests": {}
+          },
+          "n": 1204
+        },
+        "tight": {
+          "brier": {
+            "means": {
+              "context": 0.09954423713290668,
+              "espn": 0.09676175609756096,
+              "full": 0.0946907255857172,
+              "market": 0.09373231707317074,
+              "normal": 0.10439652896465171,
+              "quarter": 0.09417957540359569,
+              "score": 0.10390655495462871
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 1.0499999999999996,
+                "gross": 3.139999999999999,
+                "inactive_or_late": 25,
+                "matches": 66,
+                "missing": 7,
+                "net": 2.0899999999999994,
+                "no_volume": 0,
+                "signals": 156,
+                "without_best": 1.2699999999999994,
+                "worse": 58,
+                "yes": 32
+              },
+              "3": {
+                "fees": 0.5700000000000002,
+                "gross": 0.2400000000000002,
+                "inactive_or_late": 67,
+                "matches": 37,
+                "missing": 16,
+                "net": -0.3299999999999999,
+                "no_volume": 0,
+                "signals": 156,
+                "without_best": -1.23,
+                "worse": 36,
+                "yes": 14
+              },
+              "5": {
+                "fees": 0.47000000000000003,
+                "gross": -0.31000000000000005,
+                "inactive_or_late": 65,
+                "matches": 30,
+                "missing": 26,
+                "net": -0.7799999999999998,
+                "no_volume": 0,
+                "signals": 156,
+                "without_best": -1.5699999999999998,
+                "worse": 35,
+                "yes": 10
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.16999999999999998,
+                "gross": 1.5099999999999998,
+                "inactive_or_late": 0,
+                "matches": 11,
+                "missing": 0,
+                "net": 1.3399999999999999,
+                "no_volume": 0,
+                "signals": 22,
+                "without_best": 0.5199999999999998,
+                "worse": 11,
+                "yes": 6
+              },
+              "3": {
+                "fees": 0.06999999999999997,
+                "gross": -0.45,
+                "inactive_or_late": 10,
+                "matches": 4,
+                "missing": 0,
+                "net": -0.52,
+                "no_volume": 0,
+                "signals": 22,
+                "without_best": -0.68,
+                "worse": 8,
+                "yes": 1
+              },
+              "5": {
+                "fees": 0.08999999999999998,
+                "gross": -0.08000000000000002,
+                "inactive_or_late": 10,
+                "matches": 5,
+                "missing": 3,
+                "net": -0.16999999999999998,
+                "no_volume": 0,
+                "signals": 22,
+                "without_best": -0.74,
+                "worse": 4,
+                "yes": 1
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3136698982330955,
+              "espn": 0.31252559099931787,
+              "full": 0.3032966850109089,
+              "market": 0.30615400747454297,
+              "normal": 0.3264986676407651,
+              "quarter": 0.3055787351325782,
+              "score": 0.32457057497689634
+            },
+            "tests": {}
+          },
+          "n": 287
+        },
+        "tight_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.09954423713290668,
+              "espn": 0.09676175609756096,
+              "full": 0.0946907255857172,
+              "market": 0.09373231707317074,
+              "normal": 0.10439652896465171,
+              "quarter": 0.09417957540359569,
+              "score": 0.10390655495462871
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3136698982330955,
+              "espn": 0.31252559099931787,
+              "full": 0.3032966850109089,
+              "market": 0.30615400747454297,
+              "normal": 0.3264986676407651,
+              "quarter": 0.3055787351325782,
+              "score": 0.32457057497689634
+            },
+            "tests": {}
+          },
+          "n": 287
+        }
+      },
+      "scheduled": 1229
+    },
+    "30_30": {
+      "expired": 297,
+      "median_age": 40.0,
+      "median_clock": 19.7,
+      "missing_side": 240,
+      "observed": 922,
+      "panels": {
+        "book": {
+          "brier": {
+            "means": {
+              "context": 0.12303934939531376,
+              "espn": 0.12510827147766324,
+              "full": 0.1171337309940866,
+              "market": 0.11239192439862544,
+              "normal": 0.1308442628103922,
+              "quarter": 0.11339756361957265,
+              "score": 0.1298457670034021
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.5899999999999997,
+                "gross": -3.0500000000000007,
+                "inactive_or_late": 65,
+                "matches": 45,
+                "missing": 6,
+                "net": -3.6400000000000006,
+                "no_volume": 0,
+                "signals": 142,
+                "without_best": -4.470000000000001,
+                "worse": 26,
+                "yes": 22
+              },
+              "3": {
+                "fees": 0.3200000000000001,
+                "gross": 0.32999999999999985,
+                "inactive_or_late": 91,
+                "matches": 23,
+                "missing": 13,
+                "net": 0.009999999999999842,
+                "no_volume": 0,
+                "signals": 142,
+                "without_best": -0.81,
+                "worse": 15,
+                "yes": 11
+              },
+              "5": {
+                "fees": 0.23999999999999985,
+                "gross": 2.7299999999999995,
+                "inactive_or_late": 102,
+                "matches": 18,
+                "missing": 5,
+                "net": 2.4899999999999998,
+                "no_volume": 0,
+                "signals": 142,
+                "without_best": 1.5599999999999998,
+                "worse": 17,
+                "yes": 8
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.18000000000000005,
+                "gross": -1.57,
+                "inactive_or_late": 12,
+                "matches": 13,
+                "missing": 0,
+                "net": -1.7500000000000004,
+                "no_volume": 0,
+                "signals": 27,
+                "without_best": -2.0900000000000003,
+                "worse": 2,
+                "yes": 6
+              },
+              "3": {
+                "fees": 0.04,
+                "gross": -0.24000000000000002,
+                "inactive_or_late": 21,
+                "matches": 3,
+                "missing": 1,
+                "net": -0.28,
+                "no_volume": 0,
+                "signals": 27,
+                "without_best": -0.25,
+                "worse": 2,
+                "yes": 2
+              },
+              "5": {
+                "fees": 0.009999999999999981,
+                "gross": -0.020000000000000018,
+                "inactive_or_late": 24,
+                "matches": 1,
+                "missing": 1,
+                "net": -0.03,
+                "no_volume": 0,
+                "signals": 27,
+                "without_best": 0.0,
+                "worse": 1,
+                "yes": 0
+              }
+            }
+          },
+          "expired": 4,
+          "log": {
+            "means": {
+              "context": 0.3942792844259939,
+              "espn": 0.39521342062514153,
+              "full": 0.3786785747217973,
+              "market": 0.35340685892030005,
+              "normal": 0.4657763150109972,
+              "quarter": 0.3579677078268553,
+              "score": 0.41808862924922924
+            },
+            "tests": {}
+          },
+          "n": 291
+        },
+        "clean": {
+          "brier": {
+            "means": {
+              "context": 0.12073870308798117,
+              "espn": 0.12356075874125874,
+              "full": 0.11386453135878476,
+              "market": 0.10864318181818182,
+              "normal": 0.1296352215200098,
+              "quarter": 0.1100568735865694,
+              "score": 0.12861784378344743
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3893800150059852,
+              "espn": 0.3915818837310197,
+              "full": 0.3717243929523375,
+              "market": 0.34495897322581504,
+              "normal": 0.4642155470775362,
+              "quarter": 0.35049340872849455,
+              "score": 0.41563155100539967
+            },
+            "tests": {}
+          },
+          "n": 286
+        },
+        "observed": {
+          "brier": {
+            "means": {
+              "context": 0.03887459929513321,
+              "espn": 0.039779715835141,
+              "normal": 0.04130415362415574,
+              "score": 0.04101187216311461
+            },
+            "tests": {}
+          },
+          "expired": 297,
+          "log": {
+            "means": {
+              "context": 0.1270290004826989,
+              "espn": 0.12935009006745463,
+              "normal": 0.14731567136575194,
+              "score": 0.134489088163001
+            },
+            "tests": {}
+          },
+          "n": 922
+        },
+        "tight": {
+          "brier": {
+            "means": {
+              "context": 0.11241996842867973,
+              "espn": 0.11626423684210528,
+              "full": 0.10989179897595379,
+              "market": 0.10786447368421054,
+              "normal": 0.12202414543620772,
+              "quarter": 0.10775137477196974,
+              "score": 0.12207950990456114
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.2399999999999997,
+                "gross": -0.6100000000000001,
+                "inactive_or_late": 32,
+                "matches": 19,
+                "missing": 4,
+                "net": -0.8499999999999996,
+                "no_volume": 0,
+                "signals": 66,
+                "without_best": -1.6799999999999997,
+                "worse": 11,
+                "yes": 9
+              },
+              "3": {
+                "fees": 0.17999999999999988,
+                "gross": 0.08999999999999997,
+                "inactive_or_late": 39,
+                "matches": 12,
+                "missing": 8,
+                "net": -0.09000000000000019,
+                "no_volume": 0,
+                "signals": 66,
+                "without_best": -0.9100000000000001,
+                "worse": 7,
+                "yes": 6
+              },
+              "5": {
+                "fees": 0.0699999999999999,
+                "gross": 0.94,
+                "inactive_or_late": 45,
+                "matches": 6,
+                "missing": 5,
+                "net": 0.8699999999999999,
+                "no_volume": 0,
+                "signals": 66,
+                "without_best": -0.06000000000000005,
+                "worse": 10,
+                "yes": 2
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.06000000000000001,
+                "gross": -0.67,
+                "inactive_or_late": 4,
+                "matches": 5,
+                "missing": 0,
+                "net": -0.7300000000000001,
+                "no_volume": 0,
+                "signals": 10,
+                "without_best": -0.68,
+                "worse": 1,
+                "yes": 1
+              },
+              "3": {
+                "fees": 0.04,
+                "gross": -0.24000000000000002,
+                "inactive_or_late": 6,
+                "matches": 3,
+                "missing": 0,
+                "net": -0.28,
+                "no_volume": 0,
+                "signals": 10,
+                "without_best": -0.25,
+                "worse": 1,
+                "yes": 2
+              },
+              "5": {
+                "fees": 0.009999999999999981,
+                "gross": -0.020000000000000018,
+                "inactive_or_late": 8,
+                "matches": 1,
+                "missing": 1,
+                "net": -0.03,
+                "no_volume": 0,
+                "signals": 10,
+                "without_best": 0.0,
+                "worse": 0,
+                "yes": 0
+              }
+            }
+          },
+          "expired": 2,
+          "log": {
+            "means": {
+              "context": 0.37898792209184695,
+              "espn": 0.3747364402575824,
+              "full": 0.372316724275473,
+              "market": 0.3406253980006735,
+              "normal": 0.49665270539404327,
+              "quarter": 0.34432200500994214,
+              "score": 0.4154541436403047
+            },
+            "tests": {}
+          },
+          "n": 152
+        }
+      },
+      "scheduled": 1229
+    },
+    "30_60": {
+      "expired": 99,
+      "median_age": 39.0,
+      "median_clock": 44.6,
+      "missing_side": 336,
+      "observed": 1197,
+      "panels": {
+        "book": {
+          "brier": {
+            "means": {
+              "context": 0.11715371717398484,
+              "espn": 0.13039609333333335,
+              "full": 0.11213736463495888,
+              "market": 0.11240073333333334,
+              "normal": 0.12138238394660149,
+              "quarter": 0.11185028164476199,
+              "score": 0.12065584057020703
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.9799999999999998,
+                "gross": 1.8699999999999992,
+                "inactive_or_late": 67,
+                "matches": 68,
+                "missing": 5,
+                "net": 0.8899999999999995,
+                "no_volume": 0,
+                "signals": 202,
+                "without_best": -0.030000000000000582,
+                "worse": 62,
+                "yes": 33
+              },
+              "3": {
+                "fees": 0.5599999999999998,
+                "gross": 0.17999999999999983,
+                "inactive_or_late": 98,
+                "matches": 37,
+                "missing": 17,
+                "net": -0.38,
+                "no_volume": 0,
+                "signals": 202,
+                "without_best": -1.22,
+                "worse": 50,
+                "yes": 12
+              },
+              "5": {
+                "fees": 0.33999999999999997,
+                "gross": 1.8399999999999996,
+                "inactive_or_late": 121,
+                "matches": 26,
+                "missing": 23,
+                "net": 1.4999999999999996,
+                "no_volume": 0,
+                "signals": 202,
+                "without_best": 0.5599999999999996,
+                "worse": 32,
+                "yes": 11
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.15999999999999986,
+                "gross": -0.7400000000000002,
+                "inactive_or_late": 15,
+                "matches": 13,
+                "missing": 1,
+                "net": -0.9000000000000001,
+                "no_volume": 0,
+                "signals": 37,
+                "without_best": -1.58,
+                "worse": 8,
+                "yes": 6
+              },
+              "3": {
+                "fees": 0.16999999999999985,
+                "gross": -0.30000000000000016,
+                "inactive_or_late": 16,
+                "matches": 12,
+                "missing": 3,
+                "net": -0.4700000000000002,
+                "no_volume": 0,
+                "signals": 37,
+                "without_best": -1.0200000000000002,
+                "worse": 6,
+                "yes": 4
+              },
+              "5": {
+                "fees": 0.049999999999999996,
+                "gross": -0.29000000000000004,
+                "inactive_or_late": 22,
+                "matches": 5,
+                "missing": 5,
+                "net": -0.33999999999999997,
+                "no_volume": 0,
+                "signals": 37,
+                "without_best": -0.3,
+                "worse": 5,
+                "yes": 1
+              }
+            }
+          },
+          "expired": 1,
+          "log": {
+            "means": {
+              "context": 0.3718068899611341,
+              "espn": 0.41151537867748317,
+              "full": 0.3576700119532382,
+              "market": 0.3568097413752707,
+              "normal": 0.3833186602635706,
+              "quarter": 0.35486197370490413,
+              "score": 0.3818709081744928
+            },
+            "tests": {}
+          },
+          "n": 375
+        },
+        "book_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.11715371717398484,
+              "espn": 0.13039609333333335,
+              "full": 0.11213736463495888,
+              "market": 0.11240073333333334,
+              "normal": 0.12138238394660149,
+              "quarter": 0.11185028164476199,
+              "score": 0.12065584057020703
+            },
+            "tests": {}
+          },
+          "expired": 1,
+          "log": {
+            "means": {
+              "context": 0.3718068899611341,
+              "espn": 0.41151537867748317,
+              "full": 0.3576700119532382,
+              "market": 0.3568097413752707,
+              "normal": 0.3833186602635706,
+              "quarter": 0.35486197370490413,
+              "score": 0.3818709081744928
+            },
+            "tests": {}
+          },
+          "n": 375
+        },
+        "clean": {
+          "brier": {
+            "means": {
+              "context": 0.11686377365145972,
+              "espn": 0.13062072311827955,
+              "full": 0.11180696665647386,
+              "market": 0.11211431451612903,
+              "normal": 0.12168909259993736,
+              "quarter": 0.11154939969724308,
+              "score": 0.12095635785190169
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3717130801821373,
+              "espn": 0.41207879975834755,
+              "full": 0.3574621950935326,
+              "market": 0.3565974496051088,
+              "normal": 0.3845194067809329,
+              "quarter": 0.3546339140248423,
+              "score": 0.38303707770126283
+            },
+            "tests": {}
+          },
+          "n": 372
+        },
+        "observed": {
+          "brier": {
+            "means": {
+              "context": 0.03671173300180685,
+              "normal": 0.03803439825399673,
+              "score": 0.03781467480875857
+            },
+            "tests": {}
+          },
+          "expired": 99,
+          "log": {
+            "means": {
+              "context": 0.11821515604428143,
+              "normal": 0.1204534272779596,
+              "score": 0.12149262495519701
+            },
+            "tests": {}
+          },
+          "n": 1197
+        },
+        "observed_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.03674242686114286,
+              "espn": 0.04098957274247492,
+              "normal": 0.0380661995903295,
+              "score": 0.03784628890915717
+            },
+            "tests": {}
+          },
+          "expired": 99,
+          "log": {
+            "means": {
+              "context": 0.11831285177502233,
+              "espn": 0.13212177077199477,
+              "normal": 0.12055414084591777,
+              "score": 0.12159248993000761
+            },
+            "tests": {}
+          },
+          "n": 1196
+        },
+        "tight": {
+          "brier": {
+            "means": {
+              "context": 0.08772122968982711,
+              "espn": 0.10485924338624338,
+              "full": 0.08348502739222827,
+              "market": 0.08397949735449736,
+              "normal": 0.09172774769803635,
+              "quarter": 0.0834646084070556,
+              "score": 0.0923990969877932
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.3599999999999999,
+                "gross": -0.5300000000000002,
+                "inactive_or_late": 39,
+                "matches": 26,
+                "missing": 2,
+                "net": -0.89,
+                "no_volume": 0,
+                "signals": 95,
+                "without_best": -1.67,
+                "worse": 28,
+                "yes": 11
+              },
+              "3": {
+                "fees": 0.19999999999999998,
+                "gross": -0.09999999999999998,
+                "inactive_or_late": 41,
+                "matches": 14,
+                "missing": 10,
+                "net": -0.30000000000000004,
+                "no_volume": 0,
+                "signals": 95,
+                "without_best": -0.78,
+                "worse": 30,
+                "yes": 1
+              },
+              "5": {
+                "fees": 0.11000000000000007,
+                "gross": -1.07,
+                "inactive_or_late": 55,
+                "matches": 9,
+                "missing": 14,
+                "net": -1.18,
+                "no_volume": 0,
+                "signals": 95,
+                "without_best": -1.35,
+                "worse": 17,
+                "yes": 2
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.039999999999999925,
+                "gross": -0.2900000000000001,
+                "inactive_or_late": 10,
+                "matches": 4,
+                "missing": 0,
+                "net": -0.33,
+                "no_volume": 0,
+                "signals": 17,
+                "without_best": -0.28,
+                "worse": 3,
+                "yes": 2
+              },
+              "3": {
+                "fees": 0.06999999999999995,
+                "gross": -5.551115123125783e-17,
+                "inactive_or_late": 8,
+                "matches": 5,
+                "missing": 1,
+                "net": -0.07,
+                "no_volume": 0,
+                "signals": 17,
+                "without_best": -0.45,
+                "worse": 3,
+                "yes": 1
+              },
+              "5": {
+                "fees": 0.03000000000000004,
+                "gross": -0.20999999999999996,
+                "inactive_or_late": 9,
+                "matches": 3,
+                "missing": 3,
+                "net": -0.24000000000000002,
+                "no_volume": 0,
+                "signals": 17,
+                "without_best": -0.17,
+                "worse": 2,
+                "yes": 0
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.29440453770992714,
+              "espn": 0.3459414115687553,
+              "full": 0.2849479781182298,
+              "market": 0.2816358840895853,
+              "normal": 0.3030160938656124,
+              "quarter": 0.28022880025453145,
+              "score": 0.306159010696214
+            },
+            "tests": {}
+          },
+          "n": 189
+        },
+        "tight_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.08772122968982711,
+              "espn": 0.10485924338624338,
+              "full": 0.08348502739222827,
+              "market": 0.08397949735449736,
+              "normal": 0.09172774769803635,
+              "quarter": 0.0834646084070556,
+              "score": 0.0923990969877932
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.29440453770992714,
+              "espn": 0.3459414115687553,
+              "full": 0.2849479781182298,
+              "market": 0.2816358840895853,
+              "normal": 0.3030160938656124,
+              "quarter": 0.28022880025453145,
+              "score": 0.306159010696214
+            },
+            "tests": {}
+          },
+          "n": 189
+        }
+      },
+      "scheduled": 1229
+    },
+    "5_120": {
+      "expired": 0,
+      "median_age": 13.0,
+      "median_clock": 104.0,
+      "missing_side": 354,
+      "observed": 1205,
+      "panels": {
+        "book": {
+          "brier": {
+            "means": {
+              "context": 0.11696792057465655,
+              "espn": 0.11555523295454545,
+              "full": 0.11480182270618032,
+              "market": 0.11530198863636365,
+              "normal": 0.11980704365253005,
+              "quarter": 0.11516979140009637,
+              "score": 0.12018229919212842
+            },
+            "tests": {
+              "context_vs_market": {
+                "base": 0.11530198863636365,
+                "by_archive": {},
+                "delta": 0.0016659319382929221,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.003706402056019215,
+                    0.00742265742697174
+                  ]
+                },
+                "model": 0.11696792057465655,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.004345496244507675,
+                    0.009084022435535863
+                  ]
+                }
+              },
+              "context_vs_score": {
+                "base": 0.12018229919212842,
+                "by_archive": {},
+                "delta": -0.0032143786174718583,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.009030312197351622,
+                    0.002630705532346453
+                  ]
+                },
+                "model": 0.11696792057465655,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.008356878010443585,
+                    0.0020750510769620987
+                  ]
+                }
+              },
+              "espn_vs_market": {
+                "base": 0.11530198863636365,
+                "by_archive": {},
+                "delta": 0.0002532443181818183,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.006614498579545457,
+                    0.006857158333333332
+                  ]
+                },
+                "model": 0.11555523295454545,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.005153815049347267,
+                    0.006316344987542627
+                  ]
+                }
+              },
+              "full_vs_market": {
+                "base": 0.11530198863636365,
+                "by_archive": {},
+                "delta": -0.0005001659301833168,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.004428531260422063,
+                    0.0035869881229685066
+                  ]
+                },
+                "model": 0.11480182270618032,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.004599083109136628,
+                    0.004305394332179778
+                  ]
+                }
+              },
+              "normal_vs_market": {
+                "base": 0.11530198863636365,
+                "by_archive": {},
+                "delta": 0.004505055016166414,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.003376411100398228,
+                    0.012899224627659044
+                  ]
+                },
+                "model": 0.11980704365253005,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.003857932891819749,
+                    0.013808605045999815
+                  ]
+                }
+              },
+              "quarter_vs_market": {
+                "base": 0.11530198863636365,
+                "by_archive": {},
+                "delta": -0.00013219723626726259,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.001465937636625641,
+                    0.0012582417552754056
+                  ]
+                },
+                "model": 0.11516979140009637,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.001612171655061644,
+                    0.0016365413939889205
+                  ]
+                }
+              },
+              "score_vs_market": {
+                "base": 0.11530198863636365,
+                "by_archive": {},
+                "delta": 0.00488031055576478,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.003148896164184256,
+                    0.01340280209107511
+                  ]
+                },
+                "model": 0.12018229919212842,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.0036236445909004957,
+                    0.014714517757613692
+                  ]
+                }
+              }
+            }
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 1.3199999999999994,
+                "gross": 1.359999999999999,
+                "inactive_or_late": 16,
+                "matches": 80,
+                "missing": 6,
+                "net": 0.0399999999999997,
+                "no_volume": 0,
+                "signals": 229,
+                "without_best": -0.7900000000000003,
+                "worse": 127,
+                "yes": 37
+              },
+              "3": {
+                "fees": 1.0099999999999998,
+                "gross": 1.0399999999999998,
+                "inactive_or_late": 54,
+                "matches": 60,
+                "missing": 34,
+                "net": 0.030000000000000006,
+                "no_volume": 0,
+                "signals": 229,
+                "without_best": -0.9299999999999999,
+                "worse": 81,
+                "yes": 28
+              },
+              "5": {
+                "fees": 1.1300000000000003,
+                "gross": 4.6,
+                "inactive_or_late": 53,
+                "matches": 70,
+                "missing": 38,
+                "net": 3.4699999999999998,
+                "no_volume": 0,
+                "signals": 229,
+                "without_best": 2.5,
+                "worse": 68,
+                "yes": 31
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.0799999999999999,
+                "gross": -1.49,
+                "inactive_or_late": 2,
+                "matches": 4,
+                "missing": 1,
+                "net": -1.5699999999999998,
+                "no_volume": 0,
+                "signals": 11,
+                "without_best": -1.3099999999999998,
+                "worse": 4,
+                "yes": 2
+              },
+              "3": {
+                "fees": 0.060000000000000026,
+                "gross": -1.1600000000000001,
+                "inactive_or_late": 4,
+                "matches": 4,
+                "missing": 0,
+                "net": -1.2200000000000002,
+                "no_volume": 0,
+                "signals": 11,
+                "without_best": -1.0700000000000003,
+                "worse": 3,
+                "yes": 2
+              },
+              "5": {
+                "fees": 0.11999999999999997,
+                "gross": -1.4900000000000002,
+                "inactive_or_late": 1,
+                "matches": 6,
+                "missing": 1,
+                "net": -1.6099999999999999,
+                "no_volume": 0,
+                "signals": 11,
+                "without_best": -1.9899999999999998,
+                "worse": 3,
+                "yes": 3
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.35895711172990025,
+              "espn": 0.3619231598000928,
+              "full": 0.3545437489624444,
+              "market": 0.36095261549815394,
+              "normal": 0.36700366425335523,
+              "quarter": 0.3590810246433722,
+              "score": 0.3677478115085956
+            },
+            "tests": {
+              "context_vs_market": {
+                "base": 0.36095261549815394,
+                "by_archive": {},
+                "delta": -0.0019955037682536543,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.015815320470717417,
+                    0.013311884525987895
+                  ]
+                },
+                "model": 0.35895711172990025,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.018036665986162402,
+                    0.016619735861380477
+                  ]
+                }
+              },
+              "context_vs_score": {
+                "base": 0.3677478115085956,
+                "by_archive": {},
+                "delta": -0.008790699778695331,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.02390442003192373,
+                    0.006116650333761656
+                  ]
+                },
+                "model": 0.35895711172990025,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.022591583460688548,
+                    0.004579546539580211
+                  ]
+                }
+              },
+              "espn_vs_market": {
+                "base": 0.36095261549815394,
+                "by_archive": {},
+                "delta": 0.0009705443019389245,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.01628338417406756,
+                    0.01741338642718382
+                  ]
+                },
+                "model": 0.3619231598000928,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.012445828247354013,
+                    0.015543652442732496
+                  ]
+                }
+              },
+              "full_vs_market": {
+                "base": 0.36095261549815394,
+                "by_archive": {},
+                "delta": -0.00640886653570956,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.01732922321308317,
+                    0.005526319759030388
+                  ]
+                },
+                "model": 0.3545437489624444,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.018306024823515097,
+                    0.0064530843656409554
+                  ]
+                }
+              },
+              "normal_vs_market": {
+                "base": 0.36095261549815394,
+                "by_archive": {},
+                "delta": 0.006051048755201327,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.013830910866307543,
+                    0.027540681616582033
+                  ]
+                },
+                "model": 0.36700366425335523,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.016220824445912514,
+                    0.031029851032539427
+                  ]
+                }
+              },
+              "quarter_vs_market": {
+                "base": 0.36095261549815394,
+                "by_archive": {},
+                "delta": -0.001871590854781693,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.005128872684060718,
+                    0.0015586448679511323
+                  ]
+                },
+                "model": 0.3590810246433722,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.005611681809351774,
+                    0.002402290672168491
+                  ]
+                }
+              },
+              "score_vs_market": {
+                "base": 0.36095261549815394,
+                "by_archive": {},
+                "delta": 0.0067951960104416795,
+                "game": {
+                  "clusters": 528,
+                  "interval": [
+                    -0.013603327364113434,
+                    0.028461257597718573
+                  ]
+                },
+                "model": 0.3677478115085956,
+                "n": 528,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.015974450658408586,
+                    0.03247974726905973
+                  ]
+                }
+              }
+            }
+          },
+          "n": 528,
+          "passed": {
+            "full": false,
+            "quarter": false
+          }
+        },
+        "book_after": {
+          "brier": {
+            "means": {
+              "context": 0.10509720818394142,
+              "espn": 0.10419174394463668,
+              "full": 0.10216905513197051,
+              "market": 0.10151280276816607,
+              "normal": 0.11034331758148237,
+              "quarter": 0.10182907758843542,
+              "score": 0.11048926105278976
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.7099999999999997,
+                "gross": 2.1399999999999997,
+                "inactive_or_late": 8,
+                "matches": 43,
+                "missing": 2,
+                "net": 1.4299999999999997,
+                "no_volume": 0,
+                "signals": 118,
+                "without_best": 0.5999999999999998,
+                "worse": 65,
+                "yes": 20
+              },
+              "3": {
+                "fees": 0.5599999999999998,
+                "gross": 2.25,
+                "inactive_or_late": 32,
+                "matches": 34,
+                "missing": 17,
+                "net": 1.69,
+                "no_volume": 0,
+                "signals": 118,
+                "without_best": 0.99,
+                "worse": 35,
+                "yes": 14
+              },
+              "5": {
+                "fees": 0.6299999999999999,
+                "gross": 1.3599999999999999,
+                "inactive_or_late": 26,
+                "matches": 38,
+                "missing": 25,
+                "net": 0.73,
+                "no_volume": 0,
+                "signals": 118,
+                "without_best": -0.030000000000000027,
+                "worse": 29,
+                "yes": 19
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.05999999999999989,
+                "gross": -1.08,
+                "inactive_or_late": 0,
+                "matches": 3,
+                "missing": 1,
+                "net": -1.14,
+                "no_volume": 0,
+                "signals": 5,
+                "without_best": -0.8799999999999999,
+                "worse": 1,
+                "yes": 1
+              },
+              "3": {
+                "fees": 0.05000000000000002,
+                "gross": -1.0,
+                "inactive_or_late": 2,
+                "matches": 3,
+                "missing": 0,
+                "net": -1.05,
+                "no_volume": 0,
+                "signals": 5,
+                "without_best": -0.9,
+                "worse": 0,
+                "yes": 1
+              },
+              "5": {
+                "fees": 0.07999999999999993,
+                "gross": -1.4700000000000002,
+                "inactive_or_late": 0,
+                "matches": 4,
+                "missing": 1,
+                "net": -1.5499999999999998,
+                "no_volume": 0,
+                "signals": 5,
+                "without_best": -1.3099999999999998,
+                "worse": 0,
+                "yes": 2
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.32810089140166193,
+              "espn": 0.3351295065159476,
+              "full": 0.32206147455416817,
+              "market": 0.326574439250937,
+              "normal": 0.3432787524041388,
+              "quarter": 0.325755244678768,
+              "score": 0.34344200369262323
+            },
+            "tests": {}
+          },
+          "n": 289
+        },
+        "book_before": {
+          "brier": {
+            "means": {
+              "context": 0.13132204559941252,
+              "espn": 0.12929602092050207,
+              "full": 0.13007742868503655,
+              "market": 0.13197594142259417,
+              "normal": 0.13125062873425716,
+              "quarter": 0.13130144952382028,
+              "score": 0.13190316957819062
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.6099999999999999,
+                "gross": -0.7800000000000008,
+                "inactive_or_late": 8,
+                "matches": 37,
+                "missing": 4,
+                "net": -1.3900000000000001,
+                "no_volume": 0,
+                "signals": 111,
+                "without_best": -2.21,
+                "worse": 62,
+                "yes": 17
+              },
+              "3": {
+                "fees": 0.4499999999999999,
+                "gross": -1.21,
+                "inactive_or_late": 22,
+                "matches": 26,
+                "missing": 17,
+                "net": -1.6600000000000001,
+                "no_volume": 0,
+                "signals": 111,
+                "without_best": -2.62,
+                "worse": 46,
+                "yes": 14
+              },
+              "5": {
+                "fees": 0.5000000000000002,
+                "gross": 3.24,
+                "inactive_or_late": 27,
+                "matches": 32,
+                "missing": 13,
+                "net": 2.74,
+                "no_volume": 0,
+                "signals": 111,
+                "without_best": 1.7700000000000002,
+                "worse": 39,
+                "yes": 12
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.020000000000000018,
+                "gross": -0.41,
+                "inactive_or_late": 2,
+                "matches": 1,
+                "missing": 0,
+                "net": -0.43,
+                "no_volume": 0,
+                "signals": 6,
+                "without_best": 0.0,
+                "worse": 3,
+                "yes": 1
+              },
+              "3": {
+                "fees": 0.010000000000000009,
+                "gross": -0.16,
+                "inactive_or_late": 2,
+                "matches": 1,
+                "missing": 0,
+                "net": -0.17,
+                "no_volume": 0,
+                "signals": 6,
+                "without_best": 0.0,
+                "worse": 3,
+                "yes": 1
+              },
+              "5": {
+                "fees": 0.040000000000000036,
+                "gross": -0.019999999999999962,
+                "inactive_or_late": 1,
+                "matches": 2,
+                "missing": 0,
+                "net": -0.06,
+                "no_volume": 0,
+                "signals": 6,
+                "without_best": -0.44,
+                "worse": 3,
+                "yes": 1
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3962686082774352,
+              "espn": 0.39432217988008433,
+              "full": 0.39382147826784936,
+              "market": 0.40252287882637855,
+              "normal": 0.395691946782324,
+              "quarter": 0.39937872510266353,
+              "score": 0.3971385163571981
+            },
+            "tests": {}
+          },
+          "n": 239
+        },
+        "book_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.11696792057465655,
+              "espn": 0.11555523295454545,
+              "full": 0.11480182270618032,
+              "market": 0.11530198863636365,
+              "normal": 0.11980704365253005,
+              "quarter": 0.11516979140009637,
+              "score": 0.12018229919212842
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.35895711172990025,
+              "espn": 0.3619231598000928,
+              "full": 0.3545437489624444,
+              "market": 0.36095261549815394,
+              "normal": 0.36700366425335523,
+              "quarter": 0.3590810246433722,
+              "score": 0.3677478115085956
+            },
+            "tests": {}
+          },
+          "n": 528
+        },
+        "clean": {
+          "brier": {
+            "means": {
+              "context": 0.11744949228222694,
+              "espn": 0.11568324952380954,
+              "full": 0.11527101671164512,
+              "market": 0.11572061904761906,
+              "normal": 0.12030001642315838,
+              "quarter": 0.11560322955674603,
+              "score": 0.12066800408583661
+            },
+            "tests": {
+              "context_vs_market": {
+                "base": 0.11572061904761906,
+                "by_archive": {},
+                "delta": 0.0017288732346078908,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.0037498280939754734,
+                    0.007376860645929506
+                  ]
+                },
+                "model": 0.11744949228222694,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.00430832265904209,
+                    0.009187861752701271
+                  ]
+                }
+              },
+              "context_vs_score": {
+                "base": 0.12066800408583661,
+                "by_archive": {},
+                "delta": -0.003218511803609684,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.00924301844380529,
+                    0.0027034506240008064
+                  ]
+                },
+                "model": 0.11744949228222694,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.008386268925762504,
+                    0.0021044282105110858
+                  ]
+                }
+              },
+              "espn_vs_market": {
+                "base": 0.11572061904761906,
+                "by_archive": {},
+                "delta": -3.736952380952328e-05,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.00682867966666667,
+                    0.006593643809523811
+                  ]
+                },
+                "model": 0.11568324952380954,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.005663615949523153,
+                    0.006176606687677216
+                  ]
+                }
+              },
+              "full_vs_market": {
+                "base": 0.11572061904761906,
+                "by_archive": {},
+                "delta": -0.00044960233597392713,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.004325840105403028,
+                    0.0036282442978331753
+                  ]
+                },
+                "model": 0.11527101671164512,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.00456193714044937,
+                    0.004355080568940707
+                  ]
+                }
+              },
+              "normal_vs_market": {
+                "base": 0.11572061904761906,
+                "by_archive": {},
+                "delta": 0.00457939737553932,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.003355478020411554,
+                    0.013105953467111912
+                  ]
+                },
+                "model": 0.12030001642315838,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.003814349772123259,
+                    0.013910747194919576
+                  ]
+                }
+              },
+              "quarter_vs_market": {
+                "base": 0.11572061904761906,
+                "by_archive": {},
+                "delta": -0.0001173894908730167,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.0014530043731365524,
+                    0.0012413120098278684
+                  ]
+                },
+                "model": 0.11560322955674603,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.0016070659697282543,
+                    0.0016622637027129076
+                  ]
+                }
+              },
+              "score_vs_market": {
+                "base": 0.11572061904761906,
+                "by_archive": {},
+                "delta": 0.004947385038217574,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.003308867375039191,
+                    0.013819288710647162
+                  ]
+                },
+                "model": 0.12066800408583661,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.003595723983430618,
+                    0.014762583926542013
+                  ]
+                }
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3599604494379262,
+              "espn": 0.36213890910322477,
+              "full": 0.3555218674546563,
+              "market": 0.3618466217716524,
+              "normal": 0.3680161420212641,
+              "quarter": 0.3599964792223061,
+              "score": 0.36874740015754975
+            },
+            "tests": {
+              "context_vs_market": {
+                "base": 0.3618466217716524,
+                "by_archive": {},
+                "delta": -0.0018861723337261814,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.01598674675829184,
+                    0.01266392675683134
+                  ]
+                },
+                "model": 0.3599604494379262,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.017884542018637633,
+                    0.016800785873182345
+                  ]
+                }
+              },
+              "context_vs_score": {
+                "base": 0.36874740015754975,
+                "by_archive": {},
+                "delta": -0.008786950719623533,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.02448634991758104,
+                    0.006486099300413011
+                  ]
+                },
+                "model": 0.3599604494379262,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.022606756615898806,
+                    0.004643705421644658
+                  ]
+                }
+              },
+              "espn_vs_market": {
+                "base": 0.3618466217716524,
+                "by_archive": {},
+                "delta": 0.00029228733157239954,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.01652280784663319,
+                    0.017020279111314696
+                  ]
+                },
+                "model": 0.36213890910322477,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.01362636739398301,
+                    0.01515776718699854
+                  ]
+                }
+              },
+              "full_vs_market": {
+                "base": 0.3618466217716524,
+                "by_archive": {},
+                "delta": -0.006324754316996121,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.017400557102033802,
+                    0.005334742999056646
+                  ]
+                },
+                "model": 0.3555218674546563,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.018134362895304554,
+                    0.00658629646089072
+                  ]
+                }
+              },
+              "normal_vs_market": {
+                "base": 0.3618466217716524,
+                "by_archive": {},
+                "delta": 0.0061695202496116494,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.013930753356675218,
+                    0.027827879564883855
+                  ]
+                },
+                "model": 0.3680161420212641,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.016324881433656683,
+                    0.031191681157391914
+                  ]
+                }
+              },
+              "quarter_vs_market": {
+                "base": 0.3618466217716524,
+                "by_archive": {},
+                "delta": -0.0018501425493463327,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.005149099931536919,
+                    0.0015111358269242127
+                  ]
+                },
+                "model": 0.3599964792223061,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.005603232658652082,
+                    0.0024348546654360858
+                  ]
+                }
+              },
+              "score_vs_market": {
+                "base": 0.3618466217716524,
+                "by_archive": {},
+                "delta": 0.006900778385897352,
+                "game": {
+                  "clusters": 525,
+                  "interval": [
+                    -0.01396004662710159,
+                    0.029476503240221375
+                  ]
+                },
+                "model": 0.36874740015754975,
+                "n": 525,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.016011556809139803,
+                    0.0327283294401074
+                  ]
+                }
+              }
+            }
+          },
+          "n": 525
+        },
+        "observed": {
+          "brier": {
+            "means": {
+              "context": 0.05125620467857052,
+              "normal": 0.052499711822638434,
+              "score": 0.052666235470485885
+            },
+            "tests": {
+              "context_vs_score": {
+                "base": 0.052666235470485885,
+                "by_archive": {},
+                "delta": -0.001410030791915355,
+                "game": {
+                  "clusters": 1205,
+                  "interval": [
+                    -0.003635807301081823,
+                    0.0007219778414367759
+                  ]
+                },
+                "model": 0.05125620467857052,
+                "n": 1205,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.003312609648112246,
+                    0.0005049958337808366
+                  ]
+                }
+              },
+              "normal_vs_score": {
+                "base": 0.052666235470485885,
+                "by_archive": {},
+                "delta": -0.00016652364784745208,
+                "game": {
+                  "clusters": 1205,
+                  "interval": [
+                    -0.0007762368315164352,
+                    0.00042420430734552416
+                  ]
+                },
+                "model": 0.052499711822638434,
+                "n": 1205,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.000807624920581203,
+                    0.00037440105674581433
+                  ]
+                }
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.15843049114045527,
+              "normal": 0.1611428152894227,
+              "score": 0.16239631241618785
+            },
+            "tests": {
+              "context_vs_score": {
+                "base": 0.16239631241618785,
+                "by_archive": {},
+                "delta": -0.003965821275732559,
+                "game": {
+                  "clusters": 1205,
+                  "interval": [
+                    -0.009681321549892727,
+                    0.0016807567402391272
+                  ]
+                },
+                "model": 0.15843049114045527,
+                "n": 1205,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.008935793790769144,
+                    0.0010049527633948887
+                  ]
+                }
+              },
+              "normal_vs_score": {
+                "base": 0.16239631241618785,
+                "by_archive": {},
+                "delta": -0.00125349712676516,
+                "game": {
+                  "clusters": 1205,
+                  "interval": [
+                    -0.002651414591628866,
+                    0.00012230382741904348
+                  ]
+                },
+                "model": 0.1611428152894227,
+                "n": 1205,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.0026730354840291915,
+                    -3.382430544720824e-05
+                  ]
+                }
+              }
+            }
+          },
+          "n": 1205
+        },
+        "observed_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.05129877414416292,
+              "espn": 0.05068915531561462,
+              "normal": 0.05254331623445126,
+              "score": 0.05270997568237799
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.15856074585374536,
+              "espn": 0.15998826288456947,
+              "normal": 0.16127665483700146,
+              "score": 0.1625297483666685
+            },
+            "tests": {}
+          },
+          "n": 1204
+        },
+        "tight": {
+          "brier": {
+            "means": {
+              "context": 0.08192039433074082,
+              "espn": 0.07918030670926518,
+              "full": 0.08038328215620849,
+              "market": 0.07994001597444089,
+              "normal": 0.08494455126730736,
+              "quarter": 0.07998430883776596,
+              "score": 0.08522412542683308
+            },
+            "tests": {
+              "context_vs_market": {
+                "base": 0.07994001597444089,
+                "by_archive": {},
+                "delta": 0.001980378356299938,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.004081396771799541,
+                    0.008351739441200193
+                  ]
+                },
+                "model": 0.08192039433074082,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.004359132761246866,
+                    0.008661031661727058
+                  ]
+                }
+              },
+              "context_vs_score": {
+                "base": 0.08522412542683308,
+                "by_archive": {},
+                "delta": -0.0033037310960922547,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.010167118066680067,
+                    0.0030413962199692043
+                  ]
+                },
+                "model": 0.08192039433074082,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.01034038353616313,
+                    0.003894088178780753
+                  ]
+                }
+              },
+              "espn_vs_market": {
+                "base": 0.07994001597444089,
+                "by_archive": {},
+                "delta": -0.0007597092651757161,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.008549480031948881,
+                    0.006567881389776368
+                  ]
+                },
+                "model": 0.07918030670926518,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.007492948530075185,
+                    0.006321252785087721
+                  ]
+                }
+              },
+              "full_vs_market": {
+                "base": 0.07994001597444089,
+                "by_archive": {},
+                "delta": 0.0004432661817675987,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.0040232844156062875,
+                    0.005099439715898009
+                  ]
+                },
+                "model": 0.08038328215620849,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.004103543273171881,
+                    0.0056463822965347795
+                  ]
+                }
+              },
+              "normal_vs_market": {
+                "base": 0.07994001597444089,
+                "by_archive": {},
+                "delta": 0.0050045352928664785,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.003974174687124702,
+                    0.015047671159678918
+                  ]
+                },
+                "model": 0.08494455126730736,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.00497628143584959,
+                    0.015428369669122033
+                  ]
+                }
+              },
+              "quarter_vs_market": {
+                "base": 0.07994001597444089,
+                "by_archive": {},
+                "delta": 4.4292863325061114e-05,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.0014655842883079626,
+                    0.0015792330199969552
+                  ]
+                },
+                "model": 0.07998430883776596,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.0015574767946126816,
+                    0.0016939985039531634
+                  ]
+                }
+              },
+              "score_vs_market": {
+                "base": 0.07994001597444089,
+                "by_archive": {},
+                "delta": 0.005284109452392193,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.004059005235111052,
+                    0.015632791027169475
+                  ]
+                },
+                "model": 0.08522412542683308,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.005010354901761797,
+                    0.016377769586497292
+                  ]
+                }
+              }
+            }
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.6999999999999995,
+                "gross": -0.11000000000000099,
+                "inactive_or_late": 13,
+                "matches": 44,
+                "missing": 5,
+                "net": -0.81,
+                "no_volume": 0,
+                "signals": 139,
+                "without_best": -1.4300000000000002,
+                "worse": 77,
+                "yes": 23
+              },
+              "3": {
+                "fees": 0.57,
+                "gross": 0.22999999999999954,
+                "inactive_or_late": 37,
+                "matches": 35,
+                "missing": 25,
+                "net": -0.3400000000000001,
+                "no_volume": 0,
+                "signals": 139,
+                "without_best": -1.3,
+                "worse": 42,
+                "yes": 18
+              },
+              "5": {
+                "fees": 0.6000000000000001,
+                "gross": 1.6199999999999999,
+                "inactive_or_late": 33,
+                "matches": 39,
+                "missing": 29,
+                "net": 1.02,
+                "no_volume": 0,
+                "signals": 139,
+                "without_best": 0.050000000000000044,
+                "worse": 38,
+                "yes": 20
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.019999999999999962,
+                "gross": -0.27,
+                "inactive_or_late": 1,
+                "matches": 1,
+                "missing": 1,
+                "net": -0.29,
+                "no_volume": 0,
+                "signals": 6,
+                "without_best": 0.0,
+                "worse": 3,
+                "yes": 0
+              },
+              "3": {
+                "fees": 0.020000000000000018,
+                "gross": -0.37,
+                "inactive_or_late": 2,
+                "matches": 1,
+                "missing": 0,
+                "net": -0.39,
+                "no_volume": 0,
+                "signals": 6,
+                "without_best": 0.0,
+                "worse": 3,
+                "yes": 0
+              },
+              "5": {
+                "fees": 0.020000000000000018,
+                "gross": -0.37,
+                "inactive_or_late": 1,
+                "matches": 1,
+                "missing": 1,
+                "net": -0.39,
+                "no_volume": 0,
+                "signals": 6,
+                "without_best": 0.0,
+                "worse": 3,
+                "yes": 0
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.26257334369187174,
+              "espn": 0.26343347122390864,
+              "full": 0.2596161611681268,
+              "market": 0.26655638987104713,
+              "normal": 0.2711062483306686,
+              "quarter": 0.2645947435909536,
+              "score": 0.2710991047757002
+            },
+            "tests": {
+              "context_vs_market": {
+                "base": 0.26655638987104713,
+                "by_archive": {},
+                "delta": -0.003983046179175335,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.019175231504899568,
+                    0.012095706867084381
+                  ]
+                },
+                "model": 0.26257334369187174,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.019456180361355505,
+                    0.01181803141021813
+                  ]
+                }
+              },
+              "context_vs_score": {
+                "base": 0.2710991047757002,
+                "by_archive": {},
+                "delta": -0.008525761083828432,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.025966891361208142,
+                    0.007466543629128995
+                  ]
+                },
+                "model": 0.26257334369187174,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.026996655439559966,
+                    0.009990886426557561
+                  ]
+                }
+              },
+              "espn_vs_market": {
+                "base": 0.26655638987104713,
+                "by_archive": {},
+                "delta": -0.0031229186471383994,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.023000306279001476,
+                    0.014993705143732473
+                  ]
+                },
+                "model": 0.26343347122390864,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.02130279664106719,
+                    0.014595795466335855
+                  ]
+                }
+              },
+              "full_vs_market": {
+                "base": 0.26655638987104713,
+                "by_archive": {},
+                "delta": -0.006940228702920304,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.019193841495016822,
+                    0.006142090992194454
+                  ]
+                },
+                "model": 0.2596161611681268,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.018326888101798375,
+                    0.005595331447956705
+                  ]
+                }
+              },
+              "normal_vs_market": {
+                "base": 0.26655638987104713,
+                "by_archive": {},
+                "delta": 0.0045498584596215304,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.017375682788008762,
+                    0.02914911061622004
+                  ]
+                },
+                "model": 0.2711062483306686,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.019468533630494157,
+                    0.030932529944505283
+                  ]
+                }
+              },
+              "quarter_vs_market": {
+                "base": 0.26655638987104713,
+                "by_archive": {},
+                "delta": -0.0019616462800934997,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.005689468163403346,
+                    0.0018629799511882847
+                  ]
+                },
+                "model": 0.2645947435909536,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.005799272740226516,
+                    0.0018585865533840475
+                  ]
+                }
+              },
+              "score_vs_market": {
+                "base": 0.26655638987104713,
+                "by_archive": {},
+                "delta": 0.0045427149046531005,
+                "game": {
+                  "clusters": 313,
+                  "interval": [
+                    -0.018084325117175414,
+                    0.02984637175825857
+                  ]
+                },
+                "model": 0.2710991047757002,
+                "n": 313,
+                "week": {
+                  "clusters": 26,
+                  "interval": [
+                    -0.020308902766094185,
+                    0.0325034816612712
+                  ]
+                }
+              }
+            }
+          },
+          "n": 313,
+          "passed": {
+            "full": false,
+            "quarter": false
+          }
+        },
+        "tight_after": {
+          "brier": {
+            "means": {
+              "context": 0.07589777843359523,
+              "espn": 0.07296525136612021,
+              "full": 0.07412990681522476,
+              "market": 0.07306653005464481,
+              "normal": 0.07849566175563961,
+              "quarter": 0.07335465489727806,
+              "score": 0.07880063890123948
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.41999999999999965,
+                "gross": 0.6499999999999997,
+                "inactive_or_late": 7,
+                "matches": 26,
+                "missing": 2,
+                "net": 0.22999999999999998,
+                "no_volume": 0,
+                "signals": 77,
+                "without_best": -0.39,
+                "worse": 42,
+                "yes": 13
+              },
+              "3": {
+                "fees": 0.3399999999999998,
+                "gross": 0.4999999999999998,
+                "inactive_or_late": 23,
+                "matches": 21,
+                "missing": 11,
+                "net": 0.16000000000000006,
+                "no_volume": 0,
+                "signals": 77,
+                "without_best": -0.5399999999999999,
+                "worse": 22,
+                "yes": 9
+              },
+              "5": {
+                "fees": 0.37000000000000005,
+                "gross": 1.02,
+                "inactive_or_late": 16,
+                "matches": 23,
+                "missing": 19,
+                "net": 0.65,
+                "no_volume": 0,
+                "signals": 77,
+                "without_best": -0.10999999999999999,
+                "worse": 19,
+                "yes": 12
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.019999999999999962,
+                "gross": -0.27,
+                "inactive_or_late": 0,
+                "matches": 1,
+                "missing": 1,
+                "net": -0.29,
+                "no_volume": 0,
+                "signals": 2,
+                "without_best": 0.0,
+                "worse": 0,
+                "yes": 0
+              },
+              "3": {
+                "fees": 0.020000000000000018,
+                "gross": -0.37,
+                "inactive_or_late": 1,
+                "matches": 1,
+                "missing": 0,
+                "net": -0.39,
+                "no_volume": 0,
+                "signals": 2,
+                "without_best": 0.0,
+                "worse": 0,
+                "yes": 0
+              },
+              "5": {
+                "fees": 0.020000000000000018,
+                "gross": -0.37,
+                "inactive_or_late": 0,
+                "matches": 1,
+                "missing": 1,
+                "net": -0.39,
+                "no_volume": 0,
+                "signals": 2,
+                "without_best": 0.0,
+                "worse": 0,
+                "yes": 0
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.24716843131786395,
+              "espn": 0.2487134067606671,
+              "full": 0.24351136163470535,
+              "market": 0.24820529390799556,
+              "normal": 0.25550895736626067,
+              "quarter": 0.24725703234950341,
+              "score": 0.25559792228178124
+            },
+            "tests": {}
+          },
+          "n": 183
+        },
+        "tight_before": {
+          "brier": {
+            "means": {
+              "context": 0.0903983844013381,
+              "espn": 0.0879291923076923,
+              "full": 0.08918611052082404,
+              "market": 0.08961576923076923,
+              "normal": 0.09402260342603969,
+              "quarter": 0.08931682169245275,
+              "score": 0.0942664179974764
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.2799999999999998,
+                "gross": -0.7600000000000003,
+                "inactive_or_late": 6,
+                "matches": 18,
+                "missing": 3,
+                "net": -1.0400000000000003,
+                "no_volume": 0,
+                "signals": 62,
+                "without_best": -1.6500000000000004,
+                "worse": 35,
+                "yes": 10
+              },
+              "3": {
+                "fees": 0.23000000000000012,
+                "gross": -0.27000000000000013,
+                "inactive_or_late": 14,
+                "matches": 14,
+                "missing": 14,
+                "net": -0.5,
+                "no_volume": 0,
+                "signals": 62,
+                "without_best": -1.46,
+                "worse": 20,
+                "yes": 9
+              },
+              "5": {
+                "fees": 0.23,
+                "gross": 0.5999999999999998,
+                "inactive_or_late": 17,
+                "matches": 16,
+                "missing": 10,
+                "net": 0.3699999999999998,
+                "no_volume": 0,
+                "signals": 62,
+                "without_best": -0.6000000000000002,
+                "worse": 19,
+                "yes": 8
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.0,
+                "gross": 0.0,
+                "inactive_or_late": 1,
+                "matches": 0,
+                "missing": 0,
+                "net": 0.0,
+                "no_volume": 0,
+                "signals": 4,
+                "without_best": null,
+                "worse": 3,
+                "yes": 0
+              },
+              "3": {
+                "fees": 0.0,
+                "gross": 0.0,
+                "inactive_or_late": 1,
+                "matches": 0,
+                "missing": 0,
+                "net": 0.0,
+                "no_volume": 0,
+                "signals": 4,
+                "without_best": null,
+                "worse": 3,
+                "yes": 0
+              },
+              "5": {
+                "fees": 0.0,
+                "gross": 0.0,
+                "inactive_or_late": 1,
+                "matches": 0,
+                "missing": 0,
+                "net": 0.0,
+                "no_volume": 0,
+                "signals": 4,
+                "without_best": null,
+                "worse": 3,
+                "yes": 0
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.28425872034143657,
+              "espn": 0.28415479273754873,
+              "full": 0.28228676358825083,
+              "market": 0.2923890864959581,
+              "normal": 0.2930624348421044,
+              "quarter": 0.2890009063385335,
+              "score": 0.2929200001325245
+            },
+            "tests": {}
+          },
+          "n": 130
+        },
+        "tight_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.08192039433074082,
+              "espn": 0.07918030670926518,
+              "full": 0.08038328215620849,
+              "market": 0.07994001597444089,
+              "normal": 0.08494455126730736,
+              "quarter": 0.07998430883776596,
+              "score": 0.08522412542683308
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.26257334369187174,
+              "espn": 0.26343347122390864,
+              "full": 0.2596161611681268,
+              "market": 0.26655638987104713,
+              "normal": 0.2711062483306686,
+              "quarter": 0.2645947435909536,
+              "score": 0.2710991047757002
+            },
+            "tests": {}
+          },
+          "n": 313
+        }
+      },
+      "scheduled": 1229
+    },
+    "5_30": {
+      "expired": 65,
+      "median_age": 16.0,
+      "median_clock": 20.3,
+      "missing_side": 239,
+      "observed": 969,
+      "panels": {
+        "book": {
+          "brier": {
+            "means": {
+              "context": 0.11802682187433138,
+              "espn": 0.11788499371069183,
+              "full": 0.11446476927272178,
+              "market": 0.11328066037735848,
+              "normal": 0.12800663185829378,
+              "quarter": 0.11324050704011786,
+              "score": 0.12561166972087365
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.6599999999999997,
+                "gross": 0.9099999999999999,
+                "inactive_or_late": 39,
+                "matches": 44,
+                "missing": 3,
+                "net": 0.25000000000000006,
+                "no_volume": 0,
+                "signals": 145,
+                "without_best": -0.6299999999999999,
+                "worse": 59,
+                "yes": 19
+              },
+              "3": {
+                "fees": 0.4000000000000002,
+                "gross": -0.05999999999999994,
+                "inactive_or_late": 68,
+                "matches": 28,
+                "missing": 14,
+                "net": -0.4599999999999999,
+                "no_volume": 0,
+                "signals": 145,
+                "without_best": -1.3599999999999999,
+                "worse": 35,
+                "yes": 11
+              },
+              "5": {
+                "fees": 0.1899999999999998,
+                "gross": 1.3799999999999997,
+                "inactive_or_late": 80,
+                "matches": 16,
+                "missing": 15,
+                "net": 1.1899999999999997,
+                "no_volume": 0,
+                "signals": 145,
+                "without_best": 0.2599999999999998,
+                "worse": 34,
+                "yes": 4
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.13999999999999996,
+                "gross": -0.6000000000000001,
+                "inactive_or_late": 4,
+                "matches": 8,
+                "missing": 0,
+                "net": -0.74,
+                "no_volume": 0,
+                "signals": 24,
+                "without_best": -1.1400000000000001,
+                "worse": 12,
+                "yes": 6
+              },
+              "3": {
+                "fees": 0.07000000000000003,
+                "gross": -0.42000000000000004,
+                "inactive_or_late": 11,
+                "matches": 4,
+                "missing": 2,
+                "net": -0.49000000000000005,
+                "no_volume": 0,
+                "signals": 24,
+                "without_best": -1.23,
+                "worse": 7,
+                "yes": 2
+              },
+              "5": {
+                "fees": 0.029999999999999943,
+                "gross": -0.23000000000000007,
+                "inactive_or_late": 14,
+                "matches": 3,
+                "missing": 0,
+                "net": -0.26,
+                "no_volume": 0,
+                "signals": 24,
+                "without_best": -0.23,
+                "worse": 7,
+                "yes": 1
+              }
+            }
+          },
+          "expired": 1,
+          "log": {
+            "means": {
+              "context": 0.3749290402684728,
+              "espn": 0.3796965293488149,
+              "full": 0.36585105031619414,
+              "market": 0.3577026974156659,
+              "normal": 0.4513014971943643,
+              "quarter": 0.3575091842252546,
+              "score": 0.4023087873663465
+            },
+            "tests": {}
+          },
+          "n": 318
+        },
+        "book_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.11802682187433138,
+              "espn": 0.11788499371069183,
+              "full": 0.11446476927272178,
+              "market": 0.11328066037735848,
+              "normal": 0.12800663185829378,
+              "quarter": 0.11324050704011786,
+              "score": 0.12561166972087365
+            },
+            "tests": {}
+          },
+          "expired": 1,
+          "log": {
+            "means": {
+              "context": 0.3749290402684728,
+              "espn": 0.3796965293488149,
+              "full": 0.36585105031619414,
+              "market": 0.3577026974156659,
+              "normal": 0.4513014971943643,
+              "quarter": 0.3575091842252546,
+              "score": 0.4023087873663465
+            },
+            "tests": {}
+          },
+          "n": 318
+        },
+        "clean": {
+          "brier": {
+            "means": {
+              "context": 0.11816692778437088,
+              "espn": 0.11813466031746031,
+              "full": 0.11439248439978285,
+              "market": 0.11290706349206349,
+              "normal": 0.12836900392199874,
+              "quarter": 0.11299457412226825,
+              "score": 0.1257766736880661
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3754925526089035,
+              "espn": 0.38038321689440524,
+              "full": 0.3659655821584171,
+              "market": 0.3571350490540638,
+              "normal": 0.4528620672800735,
+              "quarter": 0.3572157953423502,
+              "score": 0.4028443458645624
+            },
+            "tests": {}
+          },
+          "n": 315
+        },
+        "observed": {
+          "brier": {
+            "means": {
+              "context": 0.03874371269705276,
+              "normal": 0.04200970383601024,
+              "score": 0.04123234217637864
+            },
+            "tests": {}
+          },
+          "expired": 65,
+          "log": {
+            "means": {
+              "context": 0.1251646710292375,
+              "normal": 0.14825115201199746,
+              "score": 0.13412418475731075
+            },
+            "tests": {}
+          },
+          "n": 969
+        },
+        "observed_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.038783733862391534,
+              "espn": 0.038795435950413217,
+              "normal": 0.042053102290386286,
+              "score": 0.04127492642860343
+            },
+            "tests": {}
+          },
+          "expired": 65,
+          "log": {
+            "means": {
+              "context": 0.1252921166139151,
+              "espn": 0.12748123033533498,
+              "normal": 0.14840430402853877,
+              "score": 0.13425934443894177
+            },
+            "tests": {}
+          },
+          "n": 968
+        },
+        "tight": {
+          "brier": {
+            "means": {
+              "context": 0.1161674822673093,
+              "espn": 0.11794812244897958,
+              "full": 0.11005436861579486,
+              "market": 0.10797602040816325,
+              "normal": 0.12495496976730465,
+              "quarter": 0.10930966032979972,
+              "score": 0.12187832530913505
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.2499999999999996,
+                "gross": 0.11999999999999988,
+                "inactive_or_late": 20,
+                "matches": 16,
+                "missing": 1,
+                "net": -0.12999999999999978,
+                "no_volume": 0,
+                "signals": 56,
+                "without_best": -0.9699999999999998,
+                "worse": 19,
+                "yes": 6
+              },
+              "3": {
+                "fees": 0.13999999999999993,
+                "gross": 0.17999999999999994,
+                "inactive_or_late": 28,
+                "matches": 10,
+                "missing": 4,
+                "net": 0.04000000000000012,
+                "no_volume": 0,
+                "signals": 56,
+                "without_best": -0.7799999999999998,
+                "worse": 14,
+                "yes": 3
+              },
+              "5": {
+                "fees": 0.039999999999999925,
+                "gross": 0.9299999999999999,
+                "inactive_or_late": 29,
+                "matches": 4,
+                "missing": 7,
+                "net": 0.8899999999999999,
+                "no_volume": 0,
+                "signals": 56,
+                "without_best": -0.040000000000000036,
+                "worse": 16,
+                "yes": 1
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.020000000000000018,
+                "gross": -0.32999999999999996,
+                "inactive_or_late": 2,
+                "matches": 1,
+                "missing": 0,
+                "net": -0.35,
+                "no_volume": 0,
+                "signals": 9,
+                "without_best": 0.0,
+                "worse": 6,
+                "yes": 0
+              },
+              "3": {
+                "fees": 0.020000000000000018,
+                "gross": -0.37,
+                "inactive_or_late": 5,
+                "matches": 1,
+                "missing": 0,
+                "net": -0.39,
+                "no_volume": 0,
+                "signals": 9,
+                "without_best": 0.0,
+                "worse": 3,
+                "yes": 0
+              },
+              "5": {
+                "fees": 0.009999999999999981,
+                "gross": -0.020000000000000018,
+                "inactive_or_late": 6,
+                "matches": 1,
+                "missing": 0,
+                "net": -0.03,
+                "no_volume": 0,
+                "signals": 9,
+                "without_best": 0.0,
+                "worse": 2,
+                "yes": 0
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3787529360679003,
+              "espn": 0.3806412195966221,
+              "full": 0.3625403268394069,
+              "market": 0.34255972611548297,
+              "normal": 0.5025826759173248,
+              "quarter": 0.34653303724008544,
+              "score": 0.40825919138880606
+            },
+            "tests": {}
+          },
+          "n": 147
+        },
+        "tight_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.1161674822673093,
+              "espn": 0.11794812244897958,
+              "full": 0.11005436861579486,
+              "market": 0.10797602040816325,
+              "normal": 0.12495496976730465,
+              "quarter": 0.10930966032979972,
+              "score": 0.12187832530913505
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.3787529360679003,
+              "espn": 0.3806412195966221,
+              "full": 0.3625403268394069,
+              "market": 0.34255972611548297,
+              "normal": 0.5025826759173248,
+              "quarter": 0.34653303724008544,
+              "score": 0.40825919138880606
+            },
+            "tests": {}
+          },
+          "n": 147
+        }
+      },
+      "scheduled": 1229
+    },
+    "5_60": {
+      "expired": 12,
+      "median_age": 14.0,
+      "median_clock": 45.3,
+      "missing_side": 328,
+      "observed": 1202,
+      "panels": {
+        "book": {
+          "brier": {
+            "means": {
+              "context": 0.11694022255086196,
+              "espn": 0.12671244250000002,
+              "full": 0.11357639839592278,
+              "market": 0.114569625,
+              "normal": 0.12332946608032933,
+              "quarter": 0.11423501602296389,
+              "score": 0.12344351575691302
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.8600000000000003,
+                "gross": 2.2800000000000002,
+                "inactive_or_late": 33,
+                "matches": 57,
+                "missing": 10,
+                "net": 1.4199999999999995,
+                "no_volume": 0,
+                "signals": 184,
+                "without_best": 0.49999999999999944,
+                "worse": 84,
+                "yes": 25
+              },
+              "3": {
+                "fees": 0.5700000000000002,
+                "gross": -2.289999999999999,
+                "inactive_or_late": 49,
+                "matches": 39,
+                "missing": 24,
+                "net": -2.8599999999999994,
+                "no_volume": 0,
+                "signals": 184,
+                "without_best": -3.8099999999999996,
+                "worse": 72,
+                "yes": 15
+              },
+              "5": {
+                "fees": 0.3999999999999999,
+                "gross": 0.8499999999999999,
+                "inactive_or_late": 74,
+                "matches": 27,
+                "missing": 27,
+                "net": 0.4500000000000002,
+                "no_volume": 0,
+                "signals": 184,
+                "without_best": -0.17999999999999983,
+                "worse": 56,
+                "yes": 10
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.1200000000000001,
+                "gross": 0.7200000000000001,
+                "inactive_or_late": 4,
+                "matches": 7,
+                "missing": 1,
+                "net": 0.5999999999999999,
+                "no_volume": 0,
+                "signals": 20,
+                "without_best": -1.1102230246251565e-16,
+                "worse": 8,
+                "yes": 5
+              },
+              "3": {
+                "fees": 0.10000000000000009,
+                "gross": 0.030000000000000193,
+                "inactive_or_late": 2,
+                "matches": 5,
+                "missing": 3,
+                "net": -0.0699999999999999,
+                "no_volume": 0,
+                "signals": 20,
+                "without_best": -0.8099999999999998,
+                "worse": 10,
+                "yes": 1
+              },
+              "5": {
+                "fees": 0.07,
+                "gross": 0.8200000000000001,
+                "inactive_or_late": 12,
+                "matches": 4,
+                "missing": 0,
+                "net": 0.75,
+                "no_volume": 0,
+                "signals": 20,
+                "without_best": 0.12,
+                "worse": 4,
+                "yes": 2
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.36704356002017313,
+              "espn": 0.3961842979891111,
+              "full": 0.357909834751499,
+              "market": 0.3641166759283243,
+              "normal": 0.38503225515804673,
+              "quarter": 0.36168996537460857,
+              "score": 0.384497986885743
+            },
+            "tests": {}
+          },
+          "n": 400
+        },
+        "book_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.11694022255086196,
+              "espn": 0.12671244250000002,
+              "full": 0.11357639839592278,
+              "market": 0.114569625,
+              "normal": 0.12332946608032933,
+              "quarter": 0.11423501602296389,
+              "score": 0.12344351575691302
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.36704356002017313,
+              "espn": 0.3961842979891111,
+              "full": 0.357909834751499,
+              "market": 0.3641166759283243,
+              "normal": 0.38503225515804673,
+              "quarter": 0.36168996537460857,
+              "score": 0.384497986885743
+            },
+            "tests": {}
+          },
+          "n": 400
+        },
+        "clean": {
+          "brier": {
+            "means": {
+              "context": 0.11781632463176725,
+              "espn": 0.1275929546599496,
+              "full": 0.11442708115072021,
+              "market": 0.11540988664987406,
+              "normal": 0.12425660405274351,
+              "quarter": 0.11507899667413073,
+              "score": 0.12436971284169349
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.36963531642311265,
+              "espn": 0.3985055881453216,
+              "full": 0.3604325705604688,
+              "market": 0.36643922976991744,
+              "normal": 0.38779365135098615,
+              "quarter": 0.36405691066679086,
+              "score": 0.3872191726657958
+            },
+            "tests": {}
+          },
+          "n": 397
+        },
+        "observed": {
+          "brier": {
+            "means": {
+              "context": 0.038924457221756706,
+              "normal": 0.04104906736812093,
+              "score": 0.041093870472971014
+            },
+            "tests": {}
+          },
+          "expired": 12,
+          "log": {
+            "means": {
+              "context": 0.12371503164140339,
+              "normal": 0.12839375765256533,
+              "score": 0.1296425352177219
+            },
+            "tests": {}
+          },
+          "n": 1202
+        },
+        "observed_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.03895686457610528,
+              "espn": 0.04229253955037469,
+              "normal": 0.041083246441699715,
+              "score": 0.041128077870514895
+            },
+            "tests": {}
+          },
+          "expired": 12,
+          "log": {
+            "means": {
+              "context": 0.12381654511898879,
+              "espn": 0.13444539056549912,
+              "normal": 0.1285006633625175,
+              "score": 0.12974774164759637
+            },
+            "tests": {}
+          },
+          "n": 1201
+        },
+        "tight": {
+          "brier": {
+            "means": {
+              "context": 0.08850905673186359,
+              "espn": 0.10130468181818181,
+              "full": 0.0880382253153853,
+              "market": 0.08848257575757577,
+              "normal": 0.09629820966380145,
+              "quarter": 0.08792290990813723,
+              "score": 0.0967306974373185
+            },
+            "tests": {}
+          },
+          "execution": {
+            "full": {
+              "1": {
+                "fees": 0.3499999999999999,
+                "gross": 1.2699999999999996,
+                "inactive_or_late": 22,
+                "matches": 23,
+                "missing": 5,
+                "net": 0.9199999999999999,
+                "no_volume": 0,
+                "signals": 93,
+                "without_best": 0.44999999999999996,
+                "worse": 43,
+                "yes": 10
+              },
+              "3": {
+                "fees": 0.2099999999999999,
+                "gross": 0.38,
+                "inactive_or_late": 24,
+                "matches": 16,
+                "missing": 14,
+                "net": 0.16999999999999993,
+                "no_volume": 0,
+                "signals": 93,
+                "without_best": -0.78,
+                "worse": 39,
+                "yes": 7
+              },
+              "5": {
+                "fees": 0.13999999999999999,
+                "gross": 0.81,
+                "inactive_or_late": 32,
+                "matches": 10,
+                "missing": 11,
+                "net": 0.67,
+                "no_volume": 0,
+                "signals": 93,
+                "without_best": 0.050000000000000044,
+                "worse": 40,
+                "yes": 3
+              }
+            },
+            "quarter": {
+              "1": {
+                "fees": 0.010000000000000009,
+                "gross": -0.13,
+                "inactive_or_late": 3,
+                "matches": 1,
+                "missing": 1,
+                "net": -0.14,
+                "no_volume": 0,
+                "signals": 9,
+                "without_best": 0.0,
+                "worse": 4,
+                "yes": 1
+              },
+              "3": {
+                "fees": 0.020000000000000018,
+                "gross": 0.4,
+                "inactive_or_late": 1,
+                "matches": 1,
+                "missing": 2,
+                "net": 0.38,
+                "no_volume": 0,
+                "signals": 9,
+                "without_best": 0.0,
+                "worse": 5,
+                "yes": 0
+              },
+              "5": {
+                "fees": 0.020000000000000018,
+                "gross": 0.64,
+                "inactive_or_late": 6,
+                "matches": 1,
+                "missing": 0,
+                "net": 0.62,
+                "no_volume": 0,
+                "signals": 9,
+                "without_best": 0.0,
+                "worse": 2,
+                "yes": 0
+              }
+            }
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.2873446359331544,
+              "espn": 0.3300018304707701,
+              "full": 0.28701795605935104,
+              "market": 0.29389333313347527,
+              "normal": 0.3053123870078379,
+              "quarter": 0.2906468472002946,
+              "score": 0.30759073137819365
+            },
+            "tests": {}
+          },
+          "n": 198
+        },
+        "tight_vendor": {
+          "brier": {
+            "means": {
+              "context": 0.08850905673186359,
+              "espn": 0.10130468181818181,
+              "full": 0.0880382253153853,
+              "market": 0.08848257575757577,
+              "normal": 0.09629820966380145,
+              "quarter": 0.08792290990813723,
+              "score": 0.0967306974373185
+            },
+            "tests": {}
+          },
+          "expired": 0,
+          "log": {
+            "means": {
+              "context": 0.2873446359331544,
+              "espn": 0.3300018304707701,
+              "full": 0.28701795605935104,
+              "market": 0.29389333313347527,
+              "normal": 0.3053123870078379,
+              "quarter": 0.2906468472002946,
+              "score": 0.30759073137819365
+            },
+            "tests": {}
+          },
+          "n": 198
+        }
+      },
+      "scheduled": 1229
+    }
+  }
+}

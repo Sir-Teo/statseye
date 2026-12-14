@@ -1,0 +1,874 @@
+{
+  "dec12": {
+    "contracts": 343,
+    "execution": {
+      "blend": {
+        "100": {
+          "1": {
+            "at_limit": -1.5899999999999999,
+            "debit": 2.59,
+            "fees": 0.09999999999999987,
+            "games": 3,
+            "gross": -1.4900000000000002,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 5,
+            "net": -1.5899999999999999,
+            "observed": 8,
+            "per_contract": -0.31799999999999995,
+            "signals": 9,
+            "weeks": {
+              "2971": {
+                "n": 5,
+                "net": -1.5899999999999999
+              }
+            },
+            "without_best": -2.01,
+            "worse": 3,
+            "yes": 0
+          },
+          "3": {
+            "debit": 2.94,
+            "fees": 0.11999999999999972,
+            "games": 3,
+            "gross": 0.17999999999999994,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 6,
+            "net": 0.06000000000000011,
+            "observed": 9,
+            "per_contract": 0.010000000000000018,
+            "signals": 9,
+            "without_best": -0.35999999999999993,
+            "worse": 3
+          },
+          "5": {
+            "debit": 2.4499999999999997,
+            "fees": 0.0999999999999997,
+            "games": 3,
+            "gross": 0.6499999999999998,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 5,
+            "net": 0.55,
+            "observed": 8,
+            "per_contract": 0.11000000000000001,
+            "signals": 9,
+            "without_best": -1.1102230246251565e-16,
+            "worse": 3
+          }
+        },
+        "10000": {
+          "1": {
+            "at_limit": -2.0420000000000003,
+            "debit": 3.042,
+            "fees": 0.10199999999999998,
+            "games": 4,
+            "gross": -1.94,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 6,
+            "net": -2.0420000000000003,
+            "observed": 9,
+            "per_contract": -0.3403333333333334,
+            "signals": 11,
+            "weeks": {
+              "2971": {
+                "n": 6,
+                "net": -2.0420000000000003
+              }
+            },
+            "without_best": -2.4647,
+            "worse": 3,
+            "yes": 0
+          },
+          "3": {
+            "debit": 3.3897,
+            "fees": 0.11969999999999986,
+            "games": 4,
+            "gross": -0.27000000000000013,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 7,
+            "net": -0.3897000000000001,
+            "observed": 11,
+            "per_contract": -0.05567142857142859,
+            "signals": 11,
+            "without_best": -0.8124,
+            "worse": 4
+          },
+          "5": {
+            "debit": 3.4991999999999996,
+            "fees": 0.11919999999999975,
+            "games": 4,
+            "gross": -0.3800000000000002,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 7,
+            "net": -0.49920000000000003,
+            "observed": 10,
+            "per_contract": -0.07131428571428572,
+            "signals": 11,
+            "without_best": -1.0586,
+            "worse": 3
+          }
+        }
+      },
+      "lag": {
+        "100": {
+          "1": {
+            "at_limit": -3.3099999999999996,
+            "debit": 10.810000000000002,
+            "family_interval": [
+              -0.4273076923076923,
+              0.12500000000000003
+            ],
+            "fees": 0.38999999999999985,
+            "game_interval": [
+              -0.37121666666666664,
+              0.07687500000000001
+            ],
+            "games": 7,
+            "gross": -2.9200000000000004,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 20,
+            "net": -3.3099999999999996,
+            "observed": 24,
+            "per_contract": -0.16549999999999998,
+            "signals": 29,
+            "weeks": {
+              "2971": {
+                "n": 20,
+                "net": -3.3099999999999996
+              }
+            },
+            "without_best": -3.78,
+            "worse": 4,
+            "yes": 3
+          },
+          "3": {
+            "debit": 8.9,
+            "fees": 0.3399999999999997,
+            "games": 7,
+            "gross": -1.0600000000000005,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 17,
+            "net": -1.4,
+            "observed": 22,
+            "per_contract": -0.08235294117647059,
+            "signals": 29,
+            "without_best": -2.56,
+            "worse": 5
+          },
+          "5": {
+            "debit": 8.15,
+            "fees": 0.3199999999999996,
+            "games": 5,
+            "gross": -0.8300000000000005,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 16,
+            "net": -1.15,
+            "observed": 24,
+            "per_contract": -0.071875,
+            "signals": 29,
+            "without_best": -2.88,
+            "worse": 8
+          }
+        },
+        "10000": {
+          "1": {
+            "at_limit": -2.5523999999999996,
+            "debit": 14.052399999999997,
+            "family_interval": [
+              -0.37366879318394025,
+              0.23293999999999998
+            ],
+            "fees": 0.4323999999999998,
+            "game_interval": [
+              -0.31048749999999997,
+              0.1462942714285713
+            ],
+            "games": 8,
+            "gross": -2.1199999999999997,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 26,
+            "net": -2.5524000000000004,
+            "observed": 31,
+            "per_contract": -0.09816923076923079,
+            "signals": 39,
+            "weeks": {
+              "2971": {
+                "n": 26,
+                "net": -2.5524000000000004
+              }
+            },
+            "without_best": -3.6345,
+            "worse": 5,
+            "yes": 3
+          },
+          "3": {
+            "debit": 10.241599999999996,
+            "fees": 0.3415999999999995,
+            "games": 7,
+            "gross": -0.4,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 20,
+            "net": -0.7416,
+            "observed": 28,
+            "per_contract": -0.03708,
+            "signals": 39,
+            "without_best": -2.4507,
+            "worse": 8
+          },
+          "5": {
+            "debit": 11.201699999999997,
+            "fees": 0.37169999999999953,
+            "games": 6,
+            "gross": 0.16999999999999993,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 22,
+            "net": -0.20169999999999988,
+            "observed": 31,
+            "per_contract": -0.009168181818181813,
+            "signals": 39,
+            "without_best": -2.866999999999999,
+            "worse": 9
+          }
+        }
+      },
+      "midpoint": {
+        "100": {
+          "1": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "3": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "5": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          }
+        },
+        "10000": {
+          "1": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "3": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "5": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          }
+        }
+      },
+      "revision": {
+        "100": {
+          "1": {
+            "at_limit": -0.43999999999999995,
+            "debit": 1.44,
+            "fees": 0.05999999999999983,
+            "games": 3,
+            "gross": -0.3800000000000001,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 3,
+            "net": -0.43999999999999995,
+            "observed": 5,
+            "per_contract": -0.14666666666666664,
+            "signals": 6,
+            "weeks": {
+              "2971": {
+                "n": 3,
+                "net": -0.43999999999999995
+              }
+            },
+            "without_best": -0.86,
+            "worse": 2,
+            "yes": 0
+          },
+          "3": {
+            "debit": 1.8499999999999999,
+            "fees": 0.0799999999999998,
+            "games": 3,
+            "gross": 1.23,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 4,
+            "net": 1.1500000000000001,
+            "observed": 6,
+            "per_contract": 0.28750000000000003,
+            "signals": 6,
+            "without_best": -0.010000000000000009,
+            "worse": 2
+          },
+          "5": {
+            "debit": 1.8399999999999999,
+            "fees": 0.0799999999999998,
+            "games": 3,
+            "gross": 1.2400000000000002,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 4,
+            "net": 1.1600000000000001,
+            "observed": 6,
+            "per_contract": 0.29000000000000004,
+            "signals": 6,
+            "without_best": 0.0,
+            "worse": 2
+          }
+        },
+        "10000": {
+          "1": {
+            "at_limit": -0.4312,
+            "debit": 1.4312,
+            "fees": 0.05119999999999991,
+            "games": 3,
+            "gross": -0.3800000000000001,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 3,
+            "net": -0.4312,
+            "observed": 6,
+            "per_contract": -0.14373333333333335,
+            "signals": 7,
+            "weeks": {
+              "2971": {
+                "n": 3,
+                "net": -0.4312
+              }
+            },
+            "without_best": -0.8539,
+            "worse": 3,
+            "yes": 0
+          },
+          "3": {
+            "debit": 1.8379,
+            "fees": 0.0678999999999999,
+            "games": 3,
+            "gross": 1.23,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 4,
+            "net": 1.1621,
+            "observed": 7,
+            "per_contract": 0.290525,
+            "signals": 7,
+            "without_best": -0.0042999999999999705,
+            "worse": 3
+          },
+          "5": {
+            "debit": 1.8277,
+            "fees": 0.06769999999999993,
+            "games": 3,
+            "gross": 1.2400000000000002,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 4,
+            "net": 1.1723,
+            "observed": 7,
+            "per_contract": 0.293075,
+            "signals": 7,
+            "without_best": 0.005900000000000016,
+            "worse": 3
+          }
+        }
+      }
+    },
+    "scores": {
+      "brier": {
+        "blend": 0.24236694663745584,
+        "lag": 0.24244160088863073,
+        "midpoint": 0.2415634164222874,
+        "revision": 0.242214769157255
+      },
+      "equal_game": {
+        "blend": 0.24181208393652384,
+        "lag": 0.24165264849162002,
+        "midpoint": 0.2410845636578861,
+        "revision": 0.24165846571646898
+      },
+      "games": 8,
+      "log_loss": {
+        "blend": 0.6764001688799278,
+        "lag": 0.6765967364200293,
+        "midpoint": 0.6749372752595639,
+        "revision": 0.6761355645164581
+      },
+      "n": 341
+    }
+  },
+  "dec13": {
+    "contracts": 206,
+    "execution": {
+      "blend": {
+        "100": {
+          "1": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "3": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "5": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          }
+        },
+        "10000": {
+          "1": {
+            "at_limit": 0.8553999999999999,
+            "debit": 1.1446,
+            "fees": 0.034600000000000075,
+            "games": 2,
+            "gross": 0.89,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 2,
+            "net": 0.8553999999999999,
+            "observed": 2,
+            "per_contract": 0.42769999999999997,
+            "signals": 2,
+            "weeks": {
+              "2971": {
+                "n": 2,
+                "net": 0.8553999999999999
+              }
+            },
+            "without_best": 0.41279999999999994,
+            "worse": 0,
+            "yes": 1
+          },
+          "3": {
+            "debit": 1.1446,
+            "fees": 0.034600000000000075,
+            "games": 2,
+            "gross": 0.89,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 2,
+            "net": 0.8553999999999999,
+            "observed": 2,
+            "per_contract": 0.42769999999999997,
+            "signals": 2,
+            "without_best": 0.41279999999999994,
+            "worse": 0
+          },
+          "5": {
+            "debit": 0.5872,
+            "fees": 0.017200000000000104,
+            "games": 1,
+            "gross": 0.43000000000000005,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 1,
+            "net": 0.41279999999999994,
+            "observed": 2,
+            "per_contract": 0.41279999999999994,
+            "signals": 2,
+            "without_best": 0.0,
+            "worse": 1
+          }
+        }
+      },
+      "lag": {
+        "100": {
+          "1": {
+            "at_limit": 2.34,
+            "debit": 4.66,
+            "fees": 0.17999999999999994,
+            "games": 3,
+            "gross": 2.52,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 9,
+            "net": 2.34,
+            "observed": 9,
+            "per_contract": 0.26,
+            "signals": 9,
+            "weeks": {
+              "2971": {
+                "n": 9,
+                "net": 2.34
+              }
+            },
+            "without_best": 1.1199999999999997,
+            "worse": 0,
+            "yes": 3
+          },
+          "3": {
+            "debit": 3.5500000000000003,
+            "fees": 0.14000000000000007,
+            "games": 3,
+            "gross": 1.5899999999999999,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 7,
+            "net": 1.4499999999999997,
+            "observed": 9,
+            "per_contract": 0.2071428571428571,
+            "signals": 9,
+            "without_best": 0.5399999999999997,
+            "worse": 2
+          },
+          "5": {
+            "debit": 3.5500000000000003,
+            "fees": 0.14000000000000007,
+            "games": 3,
+            "gross": 1.5899999999999999,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 7,
+            "net": 1.4499999999999997,
+            "observed": 9,
+            "per_contract": 0.2071428571428571,
+            "signals": 9,
+            "without_best": 0.5399999999999997,
+            "worse": 2
+          }
+        },
+        "10000": {
+          "1": {
+            "at_limit": 2.2877999999999994,
+            "debit": 5.7122,
+            "fees": 0.18220000000000014,
+            "games": 3,
+            "gross": 2.47,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 11,
+            "net": 2.2877999999999994,
+            "observed": 11,
+            "per_contract": 0.20798181818181813,
+            "signals": 11,
+            "weeks": {
+              "2971": {
+                "n": 11,
+                "net": 2.2877999999999994
+              }
+            },
+            "without_best": 1.3629999999999995,
+            "worse": 0,
+            "yes": 4
+          },
+          "3": {
+            "debit": 4.1124,
+            "fees": 0.13240000000000018,
+            "games": 3,
+            "gross": 2.02,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 8,
+            "net": 1.8876,
+            "observed": 11,
+            "per_contract": 0.23595,
+            "signals": 11,
+            "without_best": 0.9628,
+            "worse": 3
+          },
+          "5": {
+            "debit": 4.1124,
+            "fees": 0.13240000000000018,
+            "games": 3,
+            "gross": 2.02,
+            "later_n": 0,
+            "later_net_per_contract": null,
+            "matched": 8,
+            "net": 1.8876,
+            "observed": 11,
+            "per_contract": 0.23595,
+            "signals": 11,
+            "without_best": 0.9628,
+            "worse": 3
+          }
+        }
+      },
+      "midpoint": {
+        "100": {
+          "1": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "3": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "5": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          }
+        },
+        "10000": {
+          "1": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "3": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "5": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          }
+        }
+      },
+      "revision": {
+        "100": {
+          "1": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "3": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "5": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          }
+        },
+        "10000": {
+          "1": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "3": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          },
+          "5": {
+            "matched": 0,
+            "net": 0.0,
+            "observed": 0,
+            "signals": 0,
+            "worse": 0
+          }
+        }
+      }
+    },
+    "scores": {
+      "brier": {
+        "blend": 0.23910427725398573,
+        "lag": 0.23750902427224682,
+        "midpoint": 0.2386143203883495,
+        "revision": 0.23872357573109065
+      },
+      "equal_game": {
+        "blend": 0.23863227195709208,
+        "lag": 0.23674155610382414,
+        "midpoint": 0.23815244853484627,
+        "revision": 0.23822523278273866
+      },
+      "games": 4,
+      "log_loss": {
+        "blend": 0.671051535927087,
+        "lag": 0.6678662940200182,
+        "midpoint": 0.6700295560551656,
+        "revision": 0.6702697277140713
+      },
+      "n": 206
+    }
+  },
+  "sensitivity": {
+    "by_stat": {
+      "ast": {
+        "delta": -0.000666546457243123,
+        "n": 1012
+      },
+      "fg3m": {
+        "delta": -0.0009111609078536842,
+        "n": 1063
+      },
+      "pra": {
+        "delta": -0.00011419817910246938,
+        "n": 642
+      },
+      "pts": {
+        "delta": -0.00011853845695338726,
+        "n": 1299
+      },
+      "reb": {
+        "delta": -0.00022298104971509865,
+        "n": 1193
+      }
+    },
+    "final_lag_coefficients": [
+      0.03835124222698996,
+      -0.10839319677427829
+    ],
+    "game_interval": [
+      -0.001053822475839024,
+      0.00023928231029842818
+    ],
+    "settlement_squared_error_delta": -0.00042407269401001406,
+    "shuffled_player_histories": {
+      "actual": 0.23875745879465254,
+      "as_good_or_better": 0,
+      "brier_quantiles": [
+        0.239135768835401,
+        0.23929029075064512,
+        0.2394421366241923
+      ],
+      "trials": 100
+    },
+    "without_five_best": -0.00014213770412142374
+  },
+  "trace": [
+    {
+      "last": 1797003000,
+      "rows": 74,
+      "time": 1797111000,
+      "train": 19891,
+      "weight": 0.1863884936167817
+    },
+    {
+      "last": 1797003000,
+      "rows": 60,
+      "time": 1797118200,
+      "train": 19891,
+      "weight": 0.1863884936167817
+    },
+    {
+      "last": 1797003000,
+      "rows": 66,
+      "time": 1797120000,
+      "train": 19891,
+      "weight": 0.1863884936167817
+    },
+    {
+      "last": 1797003000,
+      "rows": 57,
+      "time": 1797121800,
+      "train": 19891,
+      "weight": 0.1863884936167817
+    },
+    {
+      "last": 1797003000,
+      "rows": 69,
+      "time": 1797123600,
+      "train": 19891,
+      "weight": 0.1863884936167817
+    },
+    {
+      "last": 1797003000,
+      "rows": 58,
+      "time": 1797125400,
+      "train": 19891,
+      "weight": 0.1863884936167817
+    },
+    {
+      "last": 1797003000,
+      "rows": 56,
+      "time": 1797127200,
+      "train": 19891,
+      "weight": 0.1863884936167817
+    },
+    {
+      "last": 1797003000,
+      "rows": 73,
+      "time": 1797129000,
+      "train": 19891,
+      "weight": 0.1863884936167817
+    },
+    {
+      "last": 1797180180,
+      "rows": 55,
+      "time": 1797190200,
+      "train": 20399,
+      "weight": 0.17707050433254412
+    },
+    {
+      "last": 1797180180,
+      "rows": 58,
+      "time": 1797192000,
+      "train": 20399,
+      "weight": 0.17707050433254412
+    },
+    {
+      "last": 1797180180,
+      "rows": 51,
+      "time": 1797197400,
+      "train": 20399,
+      "weight": 0.17707050433254412
+    },
+    {
+      "last": 1797180180,
+      "rows": 73,
+      "time": 1797201000,
+      "train": 20399,
+      "weight": 0.17707050433254412
+    }
+  ]
+}

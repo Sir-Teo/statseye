@@ -1,0 +1,69 @@
+{
+  "candidates": "3b450879eed8624d3a2c37111d9e8511df1e1b97a1c51ba8a94ba2d7d66fd96a",
+  "contracts": "00161fbcb3a678b90b9893eec26807d88d02bb5128f8e6ea75b5a22b51301058",
+  "counts": {
+    "2026_matched": 67461,
+    "2026_unmatched": 322,
+    "2027_matched": 86296,
+    "2027_unmatched": 617
+  },
+  "coverage": {
+    "2026_15": {
+      "active_games": 1003,
+      "candidates": 36653,
+      "contracts": 67457,
+      "games": 1216,
+      "listed": 4831
+    },
+    "2026_30": {
+      "active_games": 1002,
+      "candidates": 36653,
+      "contracts": 66994,
+      "games": 1216,
+      "listed": 4798
+    },
+    "2026_32": {
+      "active_games": 1002,
+      "candidates": 36653,
+      "contracts": 66989,
+      "games": 1216,
+      "listed": 4798
+    },
+    "2026_90": {
+      "active_games": 1001,
+      "candidates": 36653,
+      "contracts": 66701,
+      "games": 1216,
+      "listed": 4775
+    },
+    "2027_15": {
+      "active_games": 341,
+      "candidates": 9987,
+      "contracts": 81724,
+      "games": 341,
+      "listed": 4776
+    },
+    "2027_30": {
+      "active_games": 341,
+      "candidates": 9987,
+      "contracts": 81478,
+      "games": 341,
+      "listed": 4758
+    },
+    "2027_32": {
+      "active_games": 341,
+      "candidates": 9987,
+      "contracts": 81478,
+      "games": 341,
+      "listed": 4758
+    },
+    "2027_90": {
+      "active_games": 341,
+      "candidates": 9987,
+      "contracts": 78705,
+      "games": 341,
+      "listed": 4585
+    }
+  },
+  "plan": "d85635a1bbe3669052d5951705b16a33a9b6082471d9331065e00f2bdc94586c"
+}

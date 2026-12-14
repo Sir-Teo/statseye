@@ -46,7 +46,7 @@ def after(series, at):
     return None
 
 
-def materialize(row, db, engine, lead, observed):
+def player_inputs(row, db, engine, deadline, observed):
     view = db.view(engine.scope, watermark=row["watermark"])
     cutoff = instant(row["cutoff"])
     engine.prepare(view, cutoff)
@@ -65,14 +65,13 @@ def materialize(row, db, engine, lead, observed):
     _, profiles = features.inputs(frame)
     idx = {(row["event"], p): i for i, p in enumerate(profiles)}
     if not idx:
-        return []
+        return [], {}, {}
     pmfs = predict(
         engine.artifacts["independent"], np.array([[v[k] for k in ROLE] for v in profiles.values()])
     )
     books = {
         f.data["stat"]: f for f in snap.facts if f.source == EXCHANGE and f.kind == "player_book"
     }
-    deadline = tip - timedelta(minutes=lead)
     rows = []
     for line in row["lines"]:
         if line["kind"] != "prop" or instant(line["expires"]) <= deadline:
@@ -101,6 +100,14 @@ def materialize(row, db, engine, lead, observed):
         if k in observed:
             r["y"] = observed[k]
         rows.append(r)
+    return rows, idx, pmfs
+
+
+def materialize(row, db, engine, lead, observed):
+    deadline = instant(row["starts"]) - timedelta(minutes=lead)
+    rows, idx, pmfs = player_inputs(row, db, engine, deadline, observed)
+    if not rows:
+        return []
     path = ROOT / "shadow" / (digest(canonical(row)) + ".json")
     if lead == 30 and path.exists():
         shadow = json.loads(path.read_text())

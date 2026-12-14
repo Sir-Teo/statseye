@@ -1,0 +1,39 @@
+{
+  "W4": "5fca90652c7be4f78d47e13fb2f9f8b7cad8b0631571153d3515e4dbc0a2877b",
+  "boxes": 13,
+  "games": {
+    "0022600349": {
+      "hash": "51b914e58385d90dba5d2634f45f6ae8df3312a8a7a217f9c58d0bae02ec8c1d",
+      "lines": 55,
+      "players": 31
+    },
+    "0022600350": {
+      "hash": "ae317d76c4db0b28d383cc62fe635a78f83aecd61eae3696a00699aeb21d5e93",
+      "lines": 58,
+      "players": 29
+    },
+    "0022600351": {
+      "hash": "57eaa3fc88b9e7247cc12b5ca703da12cdf770b5997cac5deb42eb5ba3671413",
+      "lines": 51,
+      "players": 30
+    },
+    "0022600352": {
+      "hash": "10ff32124ca58a3164360e61a9a9d4fa21d8e3f8f4f41f13b393c4233f6fb70e",
+      "lines": 73,
+      "players": 30
+    },
+    "0022600353": {
+      "hash": "6e8d32c0c7b34353c45fa02fa61bcb1da9e4001e5c898d96ec6b93a6acb6bbd8",
+      "lines": 61,
+      "players": 30
+    },
+    "0022600354": {
+      "hash": "43f364868fcb159d25ca84841078f65596d870d5f51ac2713c9179aa45115910",
+      "lines": 56,
+      "players": 29
+    }
+  },
+  "model": "1ea41c42ed60bc6b0471a671f6d18a273f2e1ac7786ab360c4940dfa144c815f",
+  "positive_minutes": 280,
+  "trial": "e0ed4702c897b0b17f663e7ae5a90e92458e40640dd16a708d40096a933f1397"
+}

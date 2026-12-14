@@ -53,6 +53,8 @@ These endpoints are best-effort public sources. They can change, lag or omit upd
 
 The scoreboard's current `close` fields are samples as displayed. For these quotes `published_at` is the HTTP response date, **not a sportsbook timestamp**. The collector separately records local receipt and processing time, rejects future or overly old JSON responses and expires prices at the earlier of tip and 150 seconds from the response date. Incomplete or removed offers on a returned event withdraw the slot. No market quote is guaranteed executable. This feed has no live player prop prices.
 
+When ESPN lists an unused reserve with a dash for minutes and a false did-not-play flag, the adapter requires an explicit coach's decision, a nonstarter flag and zero values for every remaining statistic, including shot attempts. Ambiguous rows still reject the final and trigger a retry. The next successful observation supplies the receipt time. Earlier forecasts remain unchanged.
+
 ### Player thresholds
 
 `--exchange` fetches the five series concurrently, paginating each independently. Each completed series replaces the corresponding `player_book` per game, including an empty book if all returned offers are ineligible. A failed series retains its last receipt until expiry. Each compressed raw page has its own hash, response and receipt timestamps. Cached market status in `status.json` describes the last request for each series. Check the receipt ages and the `seconds_since_previous_poll` field for gaps.

@@ -1,0 +1,3 @@
+# W9 · Additional basketball outcome check
+
+Added after measuring appearance and market results. Compare B1, the history model, full and weekly memory participation at T−30 with identical W4 stack conditional forecasts for each season. Repeat the W4 conditional distribution fit on preceding positive-minute player-games only, from the season ending 2018. The unconditional distribution adds the nonappearance probability to zero. Use B1 as the reference, paired weekly resampling, and equal weight per statistic on relative ranked probability scores. Report each season including the partial season. This treats a missed game as zero on-court contribution. A voided betting contract has a different target.

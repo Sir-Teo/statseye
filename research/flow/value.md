@@ -1,0 +1,5 @@
+# Price forecast value check
+
+Specified before reading the paired panel results. Even an accurate five-minute forecast may be useless at executable prices. Apply each W7 forecast of the average price five minutes later to a one-contract limit. Allow at most one signal per game per model and fee assumption, taking the first opportunity with one cent remaining after fee and spread. Freeze the contract, direction and limit at decision using the lowest current ask for the chosen side. Choose the home ticker on price ties. Test entry at the actual one- and three-minute bars. A missing, invalid or worse ask rejects the order and consumes the opportunity. No substitution on later signals.
+
+Record signed midpoint change, net change marking to the later two-price average, a hypothetical exit at the same contract's exact five-minute bid after a second fee, and net settlement if held to completion. Report lost matches and missing marks and exits explicitly. Compare 0 and 1 minute of input delay. Use the two fee scenarios and both seasons separately. These are simulations. No orders.

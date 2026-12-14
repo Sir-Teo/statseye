@@ -1,0 +1,20 @@
+{
+  "allocation": "e9bd8db7518bc5b22205c1f1f71bbad356c067421e99eed2e0e1b696b938b8a4",
+  "audit": {
+    "disagreements": 75,
+    "dnp": 3799,
+    "fractional": 3826,
+    "fractional_dnp": 3799,
+    "games": 355,
+    "known": 81478,
+    "late": 132,
+    "mate": 3428,
+    "n": 84855,
+    "own": 2176,
+    "played": 77679,
+    "verified": 20270
+  },
+  "file": "185755c82d57fffb2c3a84989faae17367bba0524f05685191f6946709f5d2ed",
+  "plan": "7ae7b8d5271b14c8043dcd4c418548693012ac908442f7b2cec253cfae1b277e",
+  "source": "a1872bd33e7765f898455fb7eee820264cb2c94799f18608ebf3e91de8fd18bb"
+}

@@ -1,0 +1,223 @@
+{
+  "events": {
+    "KXNBAGAME-26DEC13NOPSAC-SAC": {
+      "at_most": {
+        "100": 0,
+        "1000": 0,
+        "10000": 0,
+        "100000": 40
+      },
+      "bid_size": [
+        10167.85,
+        12233.85,
+        183891.45,
+        418100.871,
+        434698.16
+      ],
+      "matches": {
+        "100k": 0,
+        "10k": 0,
+        "deep": 40,
+        "display": 0,
+        "first": 77,
+        "main": 67,
+        "through": 0
+      },
+      "n": 80
+    }
+  },
+  "plan": "aae1d5261445999885398c8ca05f0c30a28e9ddf96148b1dd23833dac060f00e",
+  "pooled": {
+    "at_most": {
+      "100": 0,
+      "1000": 0,
+      "10000": 0,
+      "100000": 40
+    },
+    "bid_size": [
+      10167.85,
+      12233.85,
+      183891.45,
+      418100.871,
+      434698.16
+    ],
+    "matches": {
+      "100k": 0,
+      "10k": 0,
+      "deep": 40,
+      "display": 0,
+      "first": 77,
+      "main": 67,
+      "through": 0
+    },
+    "n": 80
+  },
+  "snapshot": "8cad2f0f854698cb5c3699fccef6819bfbe0f0167513e4802fd779586b60c469",
+  "stress": {
+    "1": {
+      "100k": {
+        "free": {
+          "cross_only": -0.48799999999999966,
+          "crossed": 16,
+          "entry": 23,
+          "games": 420,
+          "held": 0,
+          "net": -0.34579999999999983,
+          "paired": 7,
+          "paired_net": 0.020000000000000073,
+          "residual_net": -0.3657999999999999,
+          "settle_residual": -2.56
+        },
+        "main": {
+          "cross_only": -0.5736999999999997,
+          "crossed": 16,
+          "entry": 23,
+          "games": 420,
+          "held": 0,
+          "net": -0.45999999999999996,
+          "paired": 7,
+          "paired_net": -0.0370000000000002,
+          "residual_net": -0.4229999999999998,
+          "settle_residual": -2.6742
+        }
+      },
+      "10k": {
+        "free": {
+          "cross_only": -0.9620999999999995,
+          "crossed": 34,
+          "entry": 59,
+          "games": 420,
+          "held": 0,
+          "net": -0.4670999999999997,
+          "paired": 25,
+          "paired_net": 0.13999999999999996,
+          "residual_net": -0.6070999999999996,
+          "settle_residual": -2.8700000000000006
+        },
+        "main": {
+          "cross_only": -1.1741999999999992,
+          "crossed": 34,
+          "entry": 59,
+          "games": 420,
+          "held": 0,
+          "net": -0.7688999999999994,
+          "paired": 25,
+          "paired_net": -0.038999999999999826,
+          "residual_net": -0.7298999999999995,
+          "settle_residual": -3.1717999999999993
+        }
+      }
+    },
+    "3": {
+      "100k": {
+        "free": {
+          "cross_only": -0.4430999999999997,
+          "crossed": 16,
+          "entry": 24,
+          "games": 420,
+          "held": 0,
+          "net": -0.32679999999999965,
+          "paired": 8,
+          "paired_net": 2.220446049250313e-16,
+          "residual_net": -0.32679999999999987,
+          "settle_residual": -1.9599999999999997
+        },
+        "main": {
+          "cross_only": -0.5267999999999997,
+          "crossed": 16,
+          "entry": 24,
+          "games": 420,
+          "held": 0,
+          "net": -0.4423,
+          "paired": 8,
+          "paired_net": -0.06360000000000021,
+          "residual_net": -0.3786999999999998,
+          "settle_residual": -2.0755
+        }
+      },
+      "10k": {
+        "free": {
+          "cross_only": -0.8831999999999998,
+          "crossed": 39,
+          "entry": 62,
+          "games": 420,
+          "held": 0,
+          "net": -0.5106999999999996,
+          "paired": 23,
+          "paired_net": 0.1200000000000001,
+          "residual_net": -0.6306999999999997,
+          "settle_residual": -4.569999999999999
+        },
+        "main": {
+          "cross_only": -1.0979999999999994,
+          "crossed": 39,
+          "entry": 62,
+          "games": 420,
+          "held": 0,
+          "net": -0.8063999999999995,
+          "paired": 23,
+          "paired_net": -0.04199999999999984,
+          "residual_net": -0.7643999999999997,
+          "settle_residual": -4.8657
+        }
+      }
+    },
+    "5": {
+      "100k": {
+        "free": {
+          "cross_only": -0.42710000000000037,
+          "crossed": 19,
+          "entry": 23,
+          "games": 420,
+          "held": 0,
+          "net": -0.3731000000000002,
+          "paired": 4,
+          "paired_net": 0.019999999999999962,
+          "residual_net": -0.39310000000000017,
+          "settle_residual": -0.44999999999999973
+        },
+        "main": {
+          "cross_only": -0.5141000000000003,
+          "crossed": 19,
+          "entry": 23,
+          "games": 420,
+          "held": 0,
+          "net": -0.4762000000000002,
+          "paired": 4,
+          "paired_net": -0.012199999999999989,
+          "residual_net": -0.4640000000000002,
+          "settle_residual": -0.5530999999999999
+        }
+      },
+      "10k": {
+        "free": {
+          "cross_only": -0.9499000000000009,
+          "crossed": 41,
+          "entry": 65,
+          "games": 420,
+          "held": 0,
+          "net": -0.4742000000000004,
+          "paired": 24,
+          "paired_net": 0.1999999999999999,
+          "residual_net": -0.6742000000000004,
+          "settle_residual": -3.9399999999999995
+        },
+        "main": {
+          "cross_only": -1.1815000000000007,
+          "crossed": 41,
+          "entry": 65,
+          "games": 420,
+          "held": 0,
+          "net": -0.7952,
+          "paired": 24,
+          "paired_net": 0.021200000000000302,
+          "residual_net": -0.8164000000000002,
+          "settle_residual": -4.260999999999999
+        }
+      }
+    }
+  },
+  "trades": {
+    "99fdab85794d0e21ce1dfc194a7b641df4640ed296ec162d2a6109f5899d0bb7": "386b89943d1ae62406d5d78d8423cfb7d90b9a83bf6f549a2143df273fb15358"
+  }
+}

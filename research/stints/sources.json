@@ -1,0 +1,62 @@
+{
+  "game_rotations-2022.parquet": {
+    "sha": "50950c3c0027f6e05613f4d6016fe18bd3ed24d477b26b0e132abf128b3124e9",
+    "size": 529724,
+    "url": "https://basketball-data.billmill.org/nba/stats/game_rotations/season=2022/data.parquet"
+  },
+  "game_rotations-2023.parquet": {
+    "sha": "0eb303a6b90024e7224fc92f8ed1e82556bc2745795858b09d79117085befdd5",
+    "size": 528598,
+    "url": "https://basketball-data.billmill.org/nba/stats/game_rotations/season=2023/data.parquet"
+  },
+  "game_rotations-2024.parquet": {
+    "sha": "6813ca6c9a5a9a61f28f993ad29d7ab025f331684116676e22c176dfebd00a82",
+    "size": 533941,
+    "url": "https://basketball-data.billmill.org/nba/stats/game_rotations/season=2024/data.parquet"
+  },
+  "game_rotations-2025.parquet": {
+    "sha": "dc323dd498792185a9e27393e32dad36086c39bb93bb1e86869dec39ddceb9a9",
+    "size": 554348,
+    "url": "https://basketball-data.billmill.org/nba/stats/game_rotations/season=2025/data.parquet"
+  },
+  "game_rotations-2026.parquet": {
+    "sha": "8c9038a633280c072d7dfbc004f5005210811c6a0883e32e00d6a16dd4796b44",
+    "size": 591629,
+    "url": "https://basketball-data.billmill.org/nba/stats/game_rotations/season=2026/data.parquet"
+  },
+  "game_rotations-2027.parquet": {
+    "sha": "f2214872aa735636d77a0f0aec0d4389935a6ba573002c8d41676b3c9e436517",
+    "size": 202898,
+    "url": "https://basketball-data.billmill.org/nba/stats/game_rotations/season=2027/data.parquet"
+  },
+  "player_game_status-2022.parquet": {
+    "sha": "6d4c5cbe43298785cd3ecd8086f2e6dca1f0f11537d485f2e6a3385826f4d7a7",
+    "size": 59203,
+    "url": "https://basketball-data.billmill.org/nba/stats/player_game_status/season=2022/data.parquet"
+  },
+  "player_game_status-2023.parquet": {
+    "sha": "3050cfcdd54e46576aa159dd431c4aa8caa0d370d9d7c8b6a436ecdd60976fb6",
+    "size": 59353,
+    "url": "https://basketball-data.billmill.org/nba/stats/player_game_status/season=2023/data.parquet"
+  },
+  "player_game_status-2024.parquet": {
+    "sha": "d96c9607a0f0d3bc61862c2de41adb512ccce52e146179932034fdc9c30dc86d",
+    "size": 60137,
+    "url": "https://basketball-data.billmill.org/nba/stats/player_game_status/season=2024/data.parquet"
+  },
+  "player_game_status-2025.parquet": {
+    "sha": "86fee3b02c5063e04d959c41aa4dec22349756f504522b3b193fbbf0800eb7d5",
+    "size": 62092,
+    "url": "https://basketball-data.billmill.org/nba/stats/player_game_status/season=2025/data.parquet"
+  },
+  "player_game_status-2026.parquet": {
+    "sha": "7d4da8ad7858d39c8f1e0f270f09e7b78558666d432521f6a827dcf154b1867f",
+    "size": 60229,
+    "url": "https://basketball-data.billmill.org/nba/stats/player_game_status/season=2026/data.parquet"
+  },
+  "player_game_status-2027.parquet": {
+    "sha": "db30451be9b5b6cf14b588cad56fd57911dee9ecbdb584e51792dab17f54d325",
+    "size": 27915,
+    "url": "https://basketball-data.billmill.org/nba/stats/player_game_status/season=2027/data.parquet"
+  }
+}

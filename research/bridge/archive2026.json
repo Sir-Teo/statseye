@@ -1,0 +1,12 @@
+{
+  "count": {
+    "contracts": 901,
+    "observed": 896
+  },
+  "coverage": "a3884008649ed093da94914f86ba9b1f616eff7c0445f934cdb3911e062a9b7e",
+  "meta": "5abaed1d170536c2c295b922c3c24375952b8d9283512ae55a5c7775419e3a2e",
+  "panel": "81c770467985ee1093c573bda8d9d37bcd4e428a93d44ec0d9a4209974e7fd5e",
+  "plan": "eb24a284d53dccb6b8f619bbae224de21a3571e78f6476d07ab871bbfaf74419",
+  "sources": "afc40c9d002c7b4507e5037a9035a7cc19fe5da9d4a01b6b947b9f506e5d0855",
+  "winners": "0439393f6acbab0edc8ebf39d5a44366a210cc6de50d6354540b02711ac1f23d"
+}

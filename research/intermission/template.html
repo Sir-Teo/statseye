@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StatsEye · Halftime replay</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#123837;--green:#007f68;--tan:#b85a24;--soft:#eaf2ed;--rule:#d9e2df;color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0;background:#f5f6f0}
+main{max-width:1120px;padding:26px;margin:auto}
+header,section,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #bfd1c8;padding-bottom:16px}
+small,label,.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;font-weight:710}
+h1,h2,p{margin:0}
+h1{font:normal 42px/1.1 Georgia;margin:9px 0 5px;letter-spacing:-1px}
+h2{font:normal 30px/1.1 Georgia}
+p{color:#46635e}
+.filters{display:grid;grid-template-columns:1fr 1.4fr 1.4fr 1fr;gap:12px;margin:19px 0}
+select,input,button{font:inherit;color:inherit;border-radius:7px}
+select,input[type=search]{width:100%;background:white;border:1px solid #afc8c0;padding:10px;margin-top:5px;font:normal 14px system-ui}
+button{background:#edf5f1;border:1px solid #cbded4;padding:7px 13px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:var(--ink);color:white}
+.panel{background:white;border:1px solid var(--rule);border-radius:15px;overflow:hidden}
+.dark{background:var(--ink);padding:22px 26px;color:white}
+.dark p{color:#c0ded6;margin-top:6px;font-size:14px}
+.dark small{color:#a8e3c4}
+.body{display:grid;grid-template-columns:1.85fr 1fr}
+article,aside{padding:21px 26px;min-width:0}
+aside{border-left:1px solid var(--rule);background:#fbfcfa}
+svg{width:100%;display:block}
+#plot{margin:10px 0}
+#plot text{font:13px system-ui;fill:#46635e}
+strong{font-weight:650}
+.orange{color:var(--tan)}
+.green{color:var(--green)}
+#limit{font-size:30px}
+input[type=range]{accent-color:var(--green);width:100%;margin:14px 0}
+.choices{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.choices button{padding:4px 9px;font-size:13px}
+.metric{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--rule);padding:10px 0;gap:5px}
+.metric b{font-size:19px}
+#notice,footer,#note{font-size:13px;color:#49665f}
+#notice{margin:12px 0}
+#outcome{padding:15px 25px;background:var(--soft)}
+footer{padding:14px 2px}
+@media(max-width:800px){main{padding:14px}.body{display:block}.filters{grid-template-columns:1fr 1fr}aside,article,.dark{padding:16px}aside{border-left:0;border-top:1px solid var(--rule)}h1{font-size:34px}}
+</style>
+<main>
+<header><b>StatsEye &nbsp; / &nbsp; NBA</b><small>Historical replay &nbsp; · &nbsp; Oct 20 – Dec 10, 2026</small></header>
+<h1>At the half</h1>
+<p id="status">Opening the offline archive…</p>
+<div class="filters">
+<label>Find a player<input id="filter" type="search" placeholder="All players" autocomplete="off"></label>
+<label>Game<select id="game"></select></label>
+<label>Player<select id="player"></select></label>
+<label>Statistic<select id="stat"><option value="pts">Points</option><option value="reb">Rebounds</option><option value="ast">Assists</option><option value="fg3m">Made threes</option><option value="pra">Points + rebounds + assists</option></select></label>
+</div>
+<div class="panel" id="panel" hidden>
+<section class="dark"><div><small id="stamp"></small><h2 id="who"></h2><p id="context"></p></div><div><small>First half</small><h2 id="observed"></h2><p id="time"></p></div></section>
+<div class="body"><article>
+<div class="line"><strong>Chance of reaching each total</strong><span><b class="orange">┄ Pregame</b> &nbsp; <b class="green">━ Halftime</b></span></div>
+<svg id="plot" viewBox="0 0 600 248" role="img" aria-label="Pregame and halftime probabilities of reaching each count"></svg>
+<div class="line"><label for="slider">Full-game threshold</label><b id="limit"></b></div>
+<input type="range" id="slider" min="1" value="1">
+<p id="note"></p><div id="chips" class="choices"></div>
+</article>
+<aside>
+<small id="question"></small>
+<div class="metric"><span>Pregame</span><b id="pre" class="orange"></b></div>
+<div class="metric"><span>Halftime model</span><b id="half" class="green"></b></div>
+<div class="metric"><span>Market midpoint</span><b id="mid"></b></div>
+<div class="metric"><span>25% adjustment</span><b id="blend"></b></div>
+<p id="notice"></p>
+<p>Each adjustment moves the midpoint 25% toward the halftime model, capped at eight percentage points.</p>
+</aside></div>
+<section id="outcome"><strong id="result" aria-live="polite"></strong><button id="reveal">Reveal result</button></section>
+</div>
+<footer>Reconstructed play times and substitutions can be inaccurate. Prices are one-minute historical quotes. Thresholds include overtime. Each statistic is modeled separately. The adjusted probabilities improved average forecast accuracy on tight lines, but the delayed paper trades did not establish a reliable profit.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), el=(id,s)=>$(id).textContent=s;
+const pct=n=>(n/100).toFixed(1)+'%', money=n=>Number((n/100).toFixed(2))+'¢';
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+let rows,calendar,available,selected,shown=false;
+function setOptions(id,items){
+ const old=$(id).value;$(id).replaceChildren(...items.map(([k,v])=>new Option(v,k)));
+ if(items.some(([k])=>String(k)===old))$(id).value=old
+}
+function filter(){
+ const q=norm($('filter').value);available=rows.map((r,i)=>i).filter(i=>norm(rows[i].name).includes(q));
+ const games=[...new Set(available.map(i=>rows[i].game))].sort((a,b)=>calendar[b][0]-calendar[a][0]||a.localeCompare(b));
+ setOptions('game',games.map(k=>{const [d,a,h]=calendar[k];return [k,d.slice(4,6)+'/'+d.slice(6)+' · '+a+' at '+h]}));
+ el('status',available.length?available.length.toLocaleString('en-US')+' player appearances across '+games.length+' games. Pick a threshold before revealing the result.':'No matches. Try another name.');
+ $('panel').hidden=!available.length;players()
+}
+function players(){
+ const group=available.filter(i=>rows[i].game===$('game').value).sort((i,j)=>rows[j].minutes-rows[i].minutes);
+ setOptions('player',group.map(i=>[i,rows[i].team+' · '+rows[i].name]));if(group.length)select()
+}
+function select(){
+ shown=false;selected=rows[+$('player').value];const r=selected,k=$('stat').value,[count,,pre,half]=r.stats[k],quotes=r.quotes[k]||{};
+ el('stamp',calendar[r.game][3]+' · '+r.team);el('who',r.name);
+ el('context',(r.lead===0?'Tied':r.lead>0?'Ahead by '+r.lead:'Behind by '+(-r.lead))+' · '+r.fouls+(r.fouls===1?' foul · ':' fouls · ')+r.rest.toFixed(1)+' projected minutes left');
+ el('observed',count+' '+$('stat').selectedOptions[0].text.toLowerCase());el('time',r.minutes.toFixed(1)+' minutes played'+(r.flag?' · check substitutions':''));
+ const strikes=Object.keys(quotes).map(Number),median=Math.max(1,half.filter(x=>x>=5000).length);
+ $('slider').max=Math.max(6,...[pre,half].map(a=>a.filter(p=>p>50).length+2),...strikes);
+ $('slider').value=strikes.slice().sort((a,b)=>Math.abs(a-median)-Math.abs(b-median))[0]||median;
+ el('note',strikes.length?'Two-sided quotes at this minute':'No two-sided quotes for this statistic at this minute.');
+ $('chips').replaceChildren(...strikes.map(n=>{let b=document.createElement('button');b.textContent=n+'+';b.onclick=()=>{$('slider').value=n;draw()};return b}));
+ draw()
+}
+function draw(){
+ const r=selected,k=$('stat').value,[,final,pre,half]=r.stats[k],n=+$('slider').value,q=r.quotes[k]?.[n],name=$('stat').selectedOptions[0].text.toLowerCase();
+ el('limit',n+'+');el('question',n+' or more · '+name);el('pre',pct(pre[n-1]||0));el('half',pct(half[n-1]||0));
+ el('mid',q?pct((10000+q[0]-q[1])/2):'—');el('blend',q?pct(q[2]):'—');
+ el('notice',q?'Yes '+money(q[0])+' · No '+money(q[1])+' · '+money(q[0]+q[1]-10000)+' wide':'No matched quote at this threshold. Only the two sports forecasts are available.');
+ for(const b of $('chips').children)b.setAttribute('aria-pressed',b.textContent===n+'+');
+ el('result',shown?'Final total '+final+' · '+(final>=n?'Reached':'Missed')+(q?' · Yes payout '+money(q[3]):''):'Final result hidden');
+ el('reveal',shown?'Hide result':'Reveal result');
+ const max=+$('slider').max;
+ const x=t=>50+526*t/max,y=p=>213-193*p/10000,v=(a,i)=>i===0?10000:(a[i-1]||0);
+ let svg='';
+ for(let p=0;p<=10000;p+=2500)svg+='<path stroke="#dce5e1" d="M50 '+y(p)+'h526"/><text x="42" y="'+(y(p)+4)+'" text-anchor="end">'+p/100+'%</text>';
+ const step=Math.ceil(max/8);
+ for(let i=0;i<=max;i+=step)svg+='<text x="'+x(i)+'" y="235" text-anchor="middle">'+i+'</text>';
+ svg+='<path d="M'+x(n)+' 15V213" stroke="#123837" stroke-dasharray="3 3"/>';
+ for(const [a,c,dash] of [[pre,'#b85a24','5 4'],[half,'#007f68','none']]){
+ const path=Array.from({length:max+1},(_,i)=>x(i)+','+y(v(a,i))).join(' ');
+ svg+='<polyline points="'+path+'" fill="none" stroke="'+c+'" stroke-width="3" stroke-dasharray="'+dash+'"/><circle cx="'+x(n)+'" cy="'+y(v(a,n))+'" r="5" fill="'+c+'" stroke="white"/>'
+ }
+ $('plot').innerHTML=svg
+}
+async function start(){
+ const packed=Uint8Array.from(atob('__PANEL__'),s=>s.charCodeAt(0));
+ const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate'));
+ ({rows,calendar}=await new Response(stream).json());
+ $('filter').oninput=filter;$('game').onchange=players;$('stat').onchange=$('player').onchange=select;
+ $('slider').oninput=draw;$('reveal').onclick=()=>{shown=!shown;draw()};filter()
+}
+start().catch(e=>el('status','Could not open archive. Use a current browser with decompression support. '+e.message))
+</script>
+</html>

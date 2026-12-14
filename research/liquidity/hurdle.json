@@ -1,0 +1,427 @@
+{
+  "n": 21116,
+  "plan": "d3bf5ce8f44e14eb140db2ad994ab86a4d9937ada74c89de2be77970a35fa4d8",
+  "results": {
+    "both": {
+      "direction": {
+        "all/no": {
+          "actual": 0.0037288796464777754,
+          "move": 0.0010183527511316483,
+          "n": 12525,
+          "observed": 7694,
+          "settlement": 0.003297005988023954
+        },
+        "all/yes": {
+          "actual": -0.002452998218879873,
+          "move": 0.000841445923471764,
+          "n": 8545,
+          "observed": 5053,
+          "settlement": 0.005488004681100058
+        },
+        "large/no": {
+          "actual": 0.005253119429590019,
+          "move": 0.0020239308890233946,
+          "n": 4583,
+          "observed": 2805,
+          "settlement": 0.009697796203360245
+        },
+        "large/yes": {
+          "actual": -0.0026864590876176683,
+          "move": 0.0019902909690566613,
+          "n": 2385,
+          "observed": 1381,
+          "settlement": 0.004253668763102721
+        },
+        "weak/no": {
+          "actual": 0.002854366946205769,
+          "move": 0.000438075162872032,
+          "n": 7942,
+          "observed": 4889,
+          "settlement": -0.00039662553512969094
+        },
+        "weak/yes": {
+          "actual": -0.0023651960784313716,
+          "move": 0.00039664146994579315,
+          "n": 6160,
+          "observed": 3672,
+          "settlement": 0.005965909090909089
+        }
+      },
+      "margins": {
+        "cent": {
+          "best": -0.019999999999999796,
+          "positive": 0,
+          "signals": 0
+        },
+        "fractional": {
+          "best": -0.008499999999999952,
+          "positive": 0,
+          "signals": 0
+        },
+        "gross": {
+          "best": 0.002309673883991059,
+          "positive": 1,
+          "signals": 0
+        }
+      },
+      "maximum": 0.012309673883991068,
+      "median": 0.0006333114091598702,
+      "p99": 0.005190716448445768,
+      "tests": {
+        "1/exact": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        },
+        "1/volume": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        },
+        "3/exact": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        },
+        "3/volume": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        }
+      },
+      "zero": 46
+    },
+    "ladder": {
+      "direction": {
+        "all/no": {
+          "actual": 0.00317233495284367,
+          "move": 0.0006685684457041267,
+          "n": 11505,
+          "observed": 6998,
+          "settlement": -0.00607953063885267
+        },
+        "all/yes": {
+          "actual": -0.0032849191163680635,
+          "move": 0.000590341644204551,
+          "n": 9565,
+          "observed": 5749,
+          "settlement": -0.0067271301620491376
+        },
+        "large/no": {
+          "actual": 0.006003875968992249,
+          "move": 0.00208181259941458,
+          "n": 2287,
+          "observed": 1290,
+          "settlement": 0.01125710537822476
+        },
+        "large/yes": {
+          "actual": -0.005674418604651161,
+          "move": 0.0021393970700490784,
+          "n": 1601,
+          "observed": 860,
+          "settlement": -0.02230793254216116
+        },
+        "weak/no": {
+          "actual": 0.002532410651716889,
+          "move": 0.0003179403941163846,
+          "n": 9218,
+          "observed": 5708,
+          "settlement": -0.010380776741158606
+        },
+        "weak/yes": {
+          "actual": -0.0028645939865003067,
+          "move": 0.0002789355999080807,
+          "n": 7964,
+          "observed": 4889,
+          "settlement": -0.003594927172275238
+        }
+      },
+      "margins": {
+        "cent": {
+          "best": -0.019999999999999796,
+          "positive": 0,
+          "signals": 0
+        },
+        "fractional": {
+          "best": -0.008799999999999919,
+          "positive": 0,
+          "signals": 0
+        },
+        "gross": {
+          "best": -0.00127146487668095,
+          "positive": 0,
+          "signals": 0
+        }
+      },
+      "maximum": 0.008728535123319059,
+      "median": 0.00031221107929556985,
+      "p99": 0.004559540303145519,
+      "tests": {
+        "1/exact": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        },
+        "1/volume": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        },
+        "3/exact": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        },
+        "3/volume": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        }
+      },
+      "zero": 46
+    },
+    "price": {
+      "direction": {
+        "all/no": {
+          "actual": 0.003183234421364986,
+          "move": 0.0006491571513597718,
+          "n": 11105,
+          "observed": 6740,
+          "settlement": -0.0017420081044574483
+        },
+        "all/yes": {
+          "actual": -0.0032678541701348426,
+          "move": 0.0005686241752183578,
+          "n": 9965,
+          "observed": 6007,
+          "settlement": -0.0013793276467636733
+        },
+        "large/no": {
+          "actual": 0.00598421926910299,
+          "move": 0.0021155314959723052,
+          "n": 2143,
+          "observed": 1204,
+          "settlement": 0.01741250583294448
+        },
+        "large/yes": {
+          "actual": -0.005576923076923076,
+          "move": 0.002134783511678436,
+          "n": 1602,
+          "observed": 858,
+          "settlement": -0.019076154806491892
+        },
+        "weak/no": {
+          "actual": 0.002574060693641619,
+          "move": 0.00029851664472010876,
+          "n": 8962,
+          "observed": 5536,
+          "settlement": -0.006322249497879939
+        },
+        "weak/yes": {
+          "actual": -0.002883084093998835,
+          "move": 0.00026861374152123424,
+          "n": 8363,
+          "observed": 5149,
+          "settlement": 0.002010642114073899
+        }
+      },
+      "margins": {
+        "cent": {
+          "best": -0.019999999999999796,
+          "positive": 0,
+          "signals": 0
+        },
+        "fractional": {
+          "best": -0.00890000000000013,
+          "positive": 0,
+          "signals": 0
+        },
+        "gross": {
+          "best": -0.0012925252594770953,
+          "positive": 0,
+          "signals": 0
+        }
+      },
+      "maximum": 0.008707474740523025,
+      "median": 0.0002827591705363425,
+      "p99": 0.004508913971597583,
+      "tests": {
+        "1/exact": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        },
+        "1/volume": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        },
+        "3/exact": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        },
+        "3/volume": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        }
+      },
+      "zero": 46
+    },
+    "sports": {
+      "direction": {
+        "all/no": {
+          "actual": 0.0037329988115674113,
+          "move": 0.000995885066403262,
+          "n": 12353,
+          "observed": 7573,
+          "settlement": 0.005718853719744193
+        },
+        "all/yes": {
+          "actual": -0.002476807112485504,
+          "move": 0.0008430232855333207,
+          "n": 8717,
+          "observed": 5174,
+          "settlement": 0.0087467018469657
+        },
+        "large/no": {
+          "actual": 0.005223214285714287,
+          "move": 0.0020142376416041555,
+          "n": 4380,
+          "observed": 2688,
+          "settlement": 0.00857534246575343
+        },
+        "large/yes": {
+          "actual": -0.0028165007112375537,
+          "move": 0.001980997792254866,
+          "n": 2447,
+          "observed": 1406,
+          "settlement": 0.005792807519411526
+        },
+        "weak/no": {
+          "actual": 0.002912998976458547,
+          "move": 0.0004364489345357193,
+          "n": 7973,
+          "observed": 4885,
+          "settlement": 0.004149630001254235
+        },
+        "weak/yes": {
+          "actual": -0.0023500530785562626,
+          "move": 0.0003989046861796332,
+          "n": 6270,
+          "observed": 3768,
+          "settlement": 0.009899521531100478
+        }
+      },
+      "margins": {
+        "cent": {
+          "best": -0.019999999999999796,
+          "positive": 0,
+          "signals": 0
+        },
+        "fractional": {
+          "best": -0.00869999999999993,
+          "positive": 0,
+          "signals": 0
+        },
+        "gross": {
+          "best": 0.002189728503887989,
+          "positive": 2,
+          "signals": 0
+        }
+      },
+      "maximum": 0.012189728503887998,
+      "median": 0.000625689432399823,
+      "p99": 0.0051938383261232795,
+      "tests": {
+        "1/exact": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        },
+        "1/volume": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        },
+        "3/exact": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        },
+        "3/volume": {
+          "best_projected": -0.019999999999999907,
+          "exited": 0,
+          "held": 0,
+          "hold_all": 0.0,
+          "matched": 0,
+          "net": 0.0,
+          "signals": 0
+        }
+      },
+      "zero": 46
+    }
+  },
+  "source": "ff665de3d9b6c64b3f39cf5a2da630518cb512b2df62e3eb62c84d464de61f62"
+}

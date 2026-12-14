@@ -1,0 +1,5 @@
+# W15 · Later decision prices
+
+Follow-up after inspecting the movement results. Retain the original T−30 game forecasts and information. Move the decision to minutes 1, 3 or 5 after T−30 and require a fresh two-sided bar at that minute. Recompute the price inputs from that bar and the same T−90 and T−60 quotes. Train each delay separately on the released subset at that delay. Never select earlier training observations by whether a later bar exists. The T−5 target is unchanged. This isolates the value remaining after another price update. No extra news, volume or confirmed starters enter.
+
+Use the original tight-with-news subgroup, with a second tightness check at decision. Compare to the updated midpoint and the same ridge using past changes plus the W6 lagged forecast gap without W15. Report each season separately and adjust paired week intervals across four decision times for each baseline on the pooled games. Include a common observed-price subset across delays as a retrospective sensitivity only. Show predicted threshold crossings before any execution delay. These previously inspected data can identify fragility. They cannot confirm a discovery.

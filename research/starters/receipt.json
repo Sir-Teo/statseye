@@ -1,0 +1,240 @@
+{
+  "log": "81456be33e5d17d3b93a6cd8f6c34266bdefa729bc11eae2fcea98ba0dd41130",
+  "original": {
+    "confirmation": {
+      "0022600350/1610612760": {
+        "correct": true,
+        "first": "2026-12-13T20:06:31.055590Z",
+        "lead_seconds": 1408.94441,
+        "versions": 1
+      },
+      "0022600350/1610612761": {
+        "correct": true,
+        "first": "2026-12-13T20:06:31.055590Z",
+        "lead_seconds": 1408.94441,
+        "versions": 1
+      },
+      "0022600351/1610612754": {
+        "correct": true,
+        "first": "2026-12-13T21:37:47.068780Z",
+        "lead_seconds": 1332.93122,
+        "versions": 1
+      },
+      "0022600351/1610612765": {
+        "correct": true,
+        "first": "2026-12-13T21:37:47.068780Z",
+        "lead_seconds": 1332.93122,
+        "versions": 1
+      },
+      "0022600352/1610612741": {
+        "correct": true,
+        "first": "2026-12-13T22:32:56.235802Z",
+        "lead_seconds": 1623.764198,
+        "versions": 1
+      },
+      "0022600352/1610612745": {
+        "correct": true,
+        "first": "2026-12-13T22:32:56.235802Z",
+        "lead_seconds": 1623.764198,
+        "versions": 1
+      },
+      "0022600353/1610612746": {
+        "correct": true,
+        "first": "2026-12-13T23:39:06.275424Z",
+        "lead_seconds": 1253.724576,
+        "versions": 1
+      },
+      "0022600353/1610612759": {
+        "correct": true,
+        "first": "2026-12-13T23:39:06.275424Z",
+        "lead_seconds": 1253.724576,
+        "versions": 1
+      },
+      "0022600354/1610612740": {
+        "correct": true,
+        "first": "2026-12-14T01:37:27.147648Z",
+        "lead_seconds": 1352.852352,
+        "versions": 1
+      },
+      "0022600354/1610612758": {
+        "correct": true,
+        "first": "2026-12-14T01:37:27.147648Z",
+        "lead_seconds": 1352.852352,
+        "versions": 1
+      }
+    },
+    "leads": {
+      "10": {
+        "confirmed": 10,
+        "confirmed_correct": 10,
+        "confirmed_players": 50,
+        "unavailable": 2
+      },
+      "15": {
+        "confirmed": 10,
+        "confirmed_correct": 10,
+        "confirmed_players": 50,
+        "unavailable": 2
+      },
+      "20": {
+        "confirmed": 10,
+        "confirmed_correct": 10,
+        "confirmed_players": 50,
+        "unavailable": 2
+      },
+      "30": {
+        "projected": 2,
+        "projected_correct": 2,
+        "projected_players": 10,
+        "unavailable": 10
+      },
+      "45": {
+        "projected": 2,
+        "projected_correct": 2,
+        "projected_players": 10,
+        "unavailable": 10
+      },
+      "5": {
+        "confirmed": 10,
+        "confirmed_correct": 10,
+        "confirmed_players": 50,
+        "unavailable": 2
+      },
+      "60": {
+        "projected": 10,
+        "projected_correct": 8,
+        "projected_players": 47,
+        "unavailable": 2
+      },
+      "90": {
+        "projected": 8,
+        "projected_correct": 5,
+        "projected_players": 36,
+        "unavailable": 4
+      }
+    }
+  },
+  "protocol": "8e87449e71fd52a3144b15d90c9d4323440d2c6cbd7ebc3a9fe79185e0034c61",
+  "recovered": 142,
+  "reparsed": {
+    "confirmation": {
+      "0022600349/1610612738": {
+        "correct": true,
+        "first": "2026-12-13T19:36:26.383521Z",
+        "lead_seconds": 1413.616479,
+        "versions": 1
+      },
+      "0022600349/1610612751": {
+        "correct": true,
+        "first": "2026-12-13T19:36:26.383521Z",
+        "lead_seconds": 1413.616479,
+        "versions": 1
+      },
+      "0022600350/1610612760": {
+        "correct": true,
+        "first": "2026-12-13T20:06:31.055590Z",
+        "lead_seconds": 1408.94441,
+        "versions": 1
+      },
+      "0022600350/1610612761": {
+        "correct": true,
+        "first": "2026-12-13T20:06:31.055590Z",
+        "lead_seconds": 1408.94441,
+        "versions": 1
+      },
+      "0022600351/1610612754": {
+        "correct": true,
+        "first": "2026-12-13T21:37:47.068780Z",
+        "lead_seconds": 1332.93122,
+        "versions": 1
+      },
+      "0022600351/1610612765": {
+        "correct": true,
+        "first": "2026-12-13T21:37:47.068780Z",
+        "lead_seconds": 1332.93122,
+        "versions": 1
+      },
+      "0022600352/1610612741": {
+        "correct": true,
+        "first": "2026-12-13T22:32:56.235802Z",
+        "lead_seconds": 1623.764198,
+        "versions": 1
+      },
+      "0022600352/1610612745": {
+        "correct": true,
+        "first": "2026-12-13T22:32:56.235802Z",
+        "lead_seconds": 1623.764198,
+        "versions": 1
+      },
+      "0022600353/1610612746": {
+        "correct": true,
+        "first": "2026-12-13T23:39:06.275424Z",
+        "lead_seconds": 1253.724576,
+        "versions": 1
+      },
+      "0022600353/1610612759": {
+        "correct": true,
+        "first": "2026-12-13T23:36:06.683329Z",
+        "lead_seconds": 1433.316671,
+        "versions": 1
+      },
+      "0022600354/1610612740": {
+        "correct": true,
+        "first": "2026-12-14T01:37:27.147648Z",
+        "lead_seconds": 1352.852352,
+        "versions": 1
+      },
+      "0022600354/1610612758": {
+        "correct": true,
+        "first": "2026-12-14T01:37:27.147648Z",
+        "lead_seconds": 1352.852352,
+        "versions": 1
+      }
+    },
+    "leads": {
+      "10": {
+        "confirmed": 12,
+        "confirmed_correct": 12,
+        "confirmed_players": 60
+      },
+      "15": {
+        "confirmed": 12,
+        "confirmed_correct": 12,
+        "confirmed_players": 60
+      },
+      "20": {
+        "confirmed": 12,
+        "confirmed_correct": 12,
+        "confirmed_players": 60
+      },
+      "30": {
+        "projected": 12,
+        "projected_correct": 10,
+        "projected_players": 57
+      },
+      "45": {
+        "projected": 11,
+        "projected_correct": 10,
+        "projected_players": 53,
+        "unavailable": 1
+      },
+      "5": {
+        "confirmed": 12,
+        "confirmed_correct": 12,
+        "confirmed_players": 60
+      },
+      "60": {
+        "projected": 12,
+        "projected_correct": 10,
+        "projected_players": 57
+      },
+      "90": {
+        "projected": 12,
+        "projected_correct": 8,
+        "projected_players": 55
+      }
+    }
+  },
+  "responses": 629,
+  "unique": 153
+}

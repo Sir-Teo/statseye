@@ -1,0 +1,19 @@
+{
+  "earlier": {
+    "file": "8d090696643c8abc37be2047a6cf19aa530b79d842b9e8e825efb7dcb33944cc",
+    "games": 663,
+    "mae": 3.343458349867178,
+    "n": 12652,
+    "small": 583,
+    "source": "e9ae2b3e0b64066a34fe7fe85f321f60c6640421979aa2de5a7d868c2f87cc49"
+  },
+  "plan": "47bfdfc68ec576e46596bf26dc2e1b1f278befd1f14060ff5b6fece4263e1375",
+  "recent": {
+    "file": "5ac45a1a8a8967028c269855d95ee7322040d8f1447cee135e32109d0a1a7e86",
+    "games": 338,
+    "mae": 3.141888196011362,
+    "n": 6637,
+    "small": 379,
+    "source": "daad7a84c60c1237cb61ca1ea5708e3d6031c9dbb35a2780a4af70cfc11edde1"
+  }
+}

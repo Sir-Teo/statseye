@@ -267,11 +267,35 @@ def final(data, catalog, event, schedule):
         for p in stats["athletes"]:
             if p["didNotPlay"]:
                 continue
+            s = dict(zip(stats["keys"], p["stats"], strict=True))
+            if len(s) != len(stats["keys"]):
+                raise ValueError("duplicate box score column")
+            if s["minutes"] == "-":
+                # ESPN can return didNotPlay=false for unused reserves. Require
+                # affirmative corroboration before excluding an appearance.
+                required = {
+                    "points",
+                    "rebounds",
+                    "assists",
+                    "fieldGoalsMade-fieldGoalsAttempted",
+                    "threePointFieldGoalsMade-threePointFieldGoalsAttempted",
+                    "freeThrowsMade-freeThrowsAttempted",
+                }
+                if (
+                    p["didNotPlay"] is False
+                    and p.get("starter") is False
+                    and p.get("reason") == "COACH'S DECISION"
+                    and required <= s.keys()
+                    and all(
+                        v == ("0-0" if "-" in k else "0") for k, v in s.items() if k != "minutes"
+                    )
+                ):
+                    continue
+                raise ValueError("ambiguous participation in final box score")
             name = p["athlete"]["displayName"]
             key = catalog.player(name)
             if key is None or key in players or club not in teams:
                 raise ValueError(f"unresolved or duplicate final player {name}")
-            s = dict(zip(stats["keys"], p["stats"], strict=True))
             fg, three, ft = (
                 [int(n) for n in s[k].split("-")]
                 for k in (

@@ -1,0 +1,18 @@
+{
+  "activity": 3300,
+  "blocks": 0,
+  "checked": 3428,
+  "controls": 128,
+  "discrepant_bars": 0,
+  "discrepant_tickers": 0,
+  "file": "a4419eedf691f4fa13f475748a2da388f03155ff3a7aa30e2855d665c13ccc9b",
+  "inside": 18029,
+  "matched_volume": 2086246.14,
+  "minute_one_difference": 0,
+  "missing_volume": 20349,
+  "records": 67136,
+  "source": "d44ca8aa9431507a8ffc7f2250ca905cbc7eca8cfb3bd98006c0106755c789f2",
+  "unqueried": 10591,
+  "usable": 67136,
+  "valid": 14019
+}

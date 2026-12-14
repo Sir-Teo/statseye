@@ -1,0 +1,41 @@
+{
+  "file": "d413bed931e0c5e81abc15c0e92fd39d9b1a54531f56c90da1220aeda2746791",
+  "fits": {
+    "2023": {
+      "earliest": 1666130460,
+      "latest": 1649683800,
+      "model": "8e574919277f621011eec02c7beef30ee7534760e85f8b9d0e3f286b489297e2",
+      "n": 36578,
+      "test": 35484
+    },
+    "2024": {
+      "earliest": 1698184800,
+      "latest": 1681111800,
+      "model": "8058ec15b2ad937201f8ec8bbeef0f27f9a6e3ada57099799408cdca245b9575",
+      "n": 72062,
+      "test": 36816
+    },
+    "2025": {
+      "earliest": 1729634400,
+      "latest": 1713166200,
+      "model": "281dce772d6f87209bd770ff4adb229cdb9f7357a24cbe792c3caaf701fa340e",
+      "n": 108878,
+      "test": 36872
+    },
+    "2026": {
+      "earliest": 1761084000,
+      "latest": 1744615800,
+      "model": "4853b5daed53e195ce7e48a4487aef8d3c14a80de0fec13fa65a109c6ef137d5",
+      "n": 145750,
+      "test": 36653
+    },
+    "2027": {
+      "earliest": 1792517400,
+      "latest": 1776083400,
+      "model": "a07bd16af21823bf3ff1b4c11f3b0e276fd3025c80bfff70f18e1667831c70a5",
+      "n": 182403,
+      "test": 9987
+    }
+  },
+  "plan": "ea46231c02d9e9f5741ca7a0a3187e46255aab5f82dc3c6f533d00e45f0b9157"
+}

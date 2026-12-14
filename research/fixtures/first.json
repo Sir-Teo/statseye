@@ -1,0 +1,8 @@
+{
+  "chain": "19ccb0d6116a515519d139ac4a3deabdb385a024f6e17362581a8f9388e633fc",
+  "watermark": 11,
+  "model": "246b0b9cdb1410f534394692965586e0ed32eff2981d88073e6839ffa8b2ee79",
+  "source_batches": 2,
+  "predictions": 9,
+  "facts": 64
+}

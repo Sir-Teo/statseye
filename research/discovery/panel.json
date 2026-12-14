@@ -1,0 +1,422 @@
+{
+  "file": "df7bd9176ab4cb78605ff4cc9de862f086a3760d13a66ff2db1b35ac47e6cb9d",
+  "panels": {
+    "earlier": {
+      "book": {
+        "1": {
+          "active": 245,
+          "midpoint": 1576,
+          "net": 4,
+          "observed": 2212,
+          "spread": 11,
+          "tight": 80
+        },
+        "3": {
+          "active": 255,
+          "midpoint": 1439,
+          "net": 9,
+          "observed": 1930,
+          "spread": 34,
+          "tight": 83
+        },
+        "5": {
+          "active": 222,
+          "midpoint": 1425,
+          "net": 13,
+          "observed": 1780,
+          "spread": 46,
+          "tight": 64
+        },
+        "games": 539,
+        "n": 3094,
+        "people": 1912
+      },
+      "central": {
+        "1": {
+          "active": 19,
+          "midpoint": 23,
+          "net": 2,
+          "observed": 55,
+          "spread": 6,
+          "tight": 35
+        },
+        "3": {
+          "active": 20,
+          "midpoint": 31,
+          "net": 3,
+          "observed": 55,
+          "spread": 12,
+          "tight": 29
+        },
+        "5": {
+          "active": 15,
+          "midpoint": 37,
+          "net": 4,
+          "observed": 51,
+          "spread": 17,
+          "tight": 19
+        },
+        "games": 63,
+        "n": 72,
+        "people": 71
+      },
+      "comparable": {
+        "1": {
+          "active": 28,
+          "midpoint": 33,
+          "net": 3,
+          "observed": 76,
+          "spread": 9,
+          "tight": 50
+        },
+        "3": {
+          "active": 23,
+          "midpoint": 41,
+          "net": 4,
+          "observed": 72,
+          "spread": 15,
+          "tight": 41
+        },
+        "5": {
+          "active": 20,
+          "midpoint": 45,
+          "net": 5,
+          "observed": 64,
+          "spread": 19,
+          "tight": 26
+        },
+        "games": 82,
+        "n": 97,
+        "people": 96
+      },
+      "player": {
+        "1": {
+          "active": 28,
+          "midpoint": 33,
+          "net": 3,
+          "observed": 75,
+          "spread": 9,
+          "tight": 49
+        },
+        "3": {
+          "active": 22,
+          "midpoint": 40,
+          "net": 4,
+          "observed": 71,
+          "spread": 15,
+          "tight": 41
+        },
+        "5": {
+          "active": 20,
+          "midpoint": 45,
+          "net": 5,
+          "observed": 64,
+          "spread": 19,
+          "tight": 26
+        },
+        "games": 82,
+        "n": 96,
+        "people": 96
+      },
+      "quiet": {
+        "1": {
+          "active": 16,
+          "midpoint": 17,
+          "net": 1,
+          "observed": 54,
+          "spread": 3,
+          "tight": 40
+        },
+        "3": {
+          "active": 14,
+          "midpoint": 27,
+          "net": 2,
+          "observed": 52,
+          "spread": 8,
+          "tight": 31
+        },
+        "5": {
+          "active": 16,
+          "midpoint": 27,
+          "net": 3,
+          "observed": 44,
+          "spread": 13,
+          "tight": 22
+        },
+        "games": 62,
+        "n": 68,
+        "people": 67
+      },
+      "tight": {
+        "1": {
+          "active": 28,
+          "midpoint": 33,
+          "net": 3,
+          "observed": 76,
+          "spread": 9,
+          "tight": 50
+        },
+        "3": {
+          "active": 23,
+          "midpoint": 41,
+          "net": 4,
+          "observed": 72,
+          "spread": 15,
+          "tight": 41
+        },
+        "5": {
+          "active": 20,
+          "midpoint": 45,
+          "net": 5,
+          "observed": 64,
+          "spread": 19,
+          "tight": 26
+        },
+        "games": 82,
+        "n": 97,
+        "people": 96
+      },
+      "traded": {
+        "1": {
+          "active": 12,
+          "midpoint": 16,
+          "net": 2,
+          "observed": 22,
+          "spread": 6,
+          "tight": 10
+        },
+        "3": {
+          "active": 9,
+          "midpoint": 14,
+          "net": 2,
+          "observed": 20,
+          "spread": 7,
+          "tight": 10
+        },
+        "5": {
+          "active": 4,
+          "midpoint": 18,
+          "net": 2,
+          "observed": 20,
+          "spread": 6,
+          "tight": 4
+        },
+        "games": 28,
+        "n": 29,
+        "people": 29
+      }
+    },
+    "recent": {
+      "book": {
+        "1": {
+          "active": 4097,
+          "midpoint": 21169,
+          "net": 166,
+          "observed": 40509,
+          "spread": 820,
+          "tight": 11076
+        },
+        "3": {
+          "active": 3479,
+          "midpoint": 22897,
+          "net": 306,
+          "observed": 36020,
+          "spread": 1628,
+          "tight": 9986
+        },
+        "5": {
+          "active": 3181,
+          "midpoint": 23471,
+          "net": 372,
+          "observed": 34442,
+          "spread": 1960,
+          "tight": 9222
+        },
+        "games": 338,
+        "n": 50080,
+        "people": 4503
+      },
+      "central": {
+        "1": {
+          "active": 1112,
+          "midpoint": 1419,
+          "net": 51,
+          "observed": 4756,
+          "spread": 368,
+          "tight": 3942
+        },
+        "3": {
+          "active": 970,
+          "midpoint": 1986,
+          "net": 79,
+          "observed": 4283,
+          "spread": 681,
+          "tight": 3310
+        },
+        "5": {
+          "active": 867,
+          "midpoint": 2242,
+          "net": 111,
+          "observed": 4114,
+          "spread": 813,
+          "tight": 2980
+        },
+        "games": 322,
+        "n": 5588,
+        "people": 2670
+      },
+      "comparable": {
+        "1": {
+          "active": 660,
+          "midpoint": 870,
+          "net": 31,
+          "observed": 3306,
+          "spread": 196,
+          "tight": 2766
+        },
+        "3": {
+          "active": 553,
+          "midpoint": 1253,
+          "net": 42,
+          "observed": 2962,
+          "spread": 375,
+          "tight": 2294
+        },
+        "5": {
+          "active": 489,
+          "midpoint": 1404,
+          "net": 69,
+          "observed": 2814,
+          "spread": 437,
+          "tight": 2058
+        },
+        "games": 327,
+        "n": 3978,
+        "people": 2451
+      },
+      "player": {
+        "1": {
+          "active": 624,
+          "midpoint": 875,
+          "net": 29,
+          "observed": 2817,
+          "spread": 201,
+          "tight": 2252
+        },
+        "3": {
+          "active": 503,
+          "midpoint": 1159,
+          "net": 49,
+          "observed": 2520,
+          "spread": 361,
+          "tight": 1862
+        },
+        "5": {
+          "active": 474,
+          "midpoint": 1302,
+          "net": 64,
+          "observed": 2430,
+          "spread": 446,
+          "tight": 1714
+        },
+        "games": 332,
+        "n": 3417,
+        "people": 3417
+      },
+      "quiet": {
+        "1": {
+          "active": 1060,
+          "midpoint": 2198,
+          "net": 61,
+          "observed": 8750,
+          "spread": 387,
+          "tight": 7275
+        },
+        "3": {
+          "active": 937,
+          "midpoint": 3052,
+          "net": 110,
+          "observed": 7814,
+          "spread": 763,
+          "tight": 6024
+        },
+        "5": {
+          "active": 842,
+          "midpoint": 3446,
+          "net": 131,
+          "observed": 7480,
+          "spread": 889,
+          "tight": 5379
+        },
+        "games": 331,
+        "n": 11398,
+        "people": 3252
+      },
+      "tight": {
+        "1": {
+          "active": 1838,
+          "midpoint": 2795,
+          "net": 96,
+          "observed": 10738,
+          "spread": 556,
+          "tight": 8947
+        },
+        "3": {
+          "active": 1529,
+          "midpoint": 3879,
+          "net": 151,
+          "observed": 9612,
+          "spread": 1039,
+          "tight": 7435
+        },
+        "5": {
+          "active": 1407,
+          "midpoint": 4349,
+          "net": 192,
+          "observed": 9182,
+          "spread": 1222,
+          "tight": 6657
+        },
+        "games": 332,
+        "n": 13697,
+        "people": 3417
+      },
+      "traded": {
+        "1": {
+          "active": 778,
+          "midpoint": 597,
+          "net": 35,
+          "observed": 1988,
+          "spread": 169,
+          "tight": 1672
+        },
+        "3": {
+          "active": 592,
+          "midpoint": 827,
+          "net": 41,
+          "observed": 1798,
+          "spread": 276,
+          "tight": 1411
+        },
+        "5": {
+          "active": 565,
+          "midpoint": 903,
+          "net": 61,
+          "observed": 1702,
+          "spread": 333,
+          "tight": 1278
+        },
+        "games": 294,
+        "n": 2299,
+        "people": 1374
+      }
+    }
+  },
+  "plan": "adf298e99083f2f25e90bc54a08c05ee111910b939ae534c44ab92a9b7b962c6",
+  "sources": [
+    "10d2fc9134871fa6def478607d6ffc434614c4ce7abf833558f43f28e4002862",
+    "8126b62f9e958f62d7c9b7dc93873edbcf5d0f86fd08afeb85987cd17114b189",
+    "528a8c9e41b16d0bbaced4efd64a5de1790483142926b0944d5964234dee932c",
+    "6094b477a12666bc849858d159e597a18101a5d620a5cc9cb6119ec0e6d2507e"
+  ]
+}

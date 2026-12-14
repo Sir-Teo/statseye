@@ -1,0 +1,14 @@
+{
+  "books": 8423,
+  "checks": 151614,
+  "events": [
+    "0022600354"
+  ],
+  "fractional": 64481,
+  "instruments": 64,
+  "levels": 517567,
+  "missing": 0,
+  "responses": 151,
+  "tape": "8cad2f0f854698cb5c3699fccef6819bfbe0f0167513e4802fd779586b60c469",
+  "two_sided": 8423
+}

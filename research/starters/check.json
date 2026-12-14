@@ -1,0 +1,35 @@
+{
+  "model": "713a07d52dbdfd0fabee689a5183339cc6d6134e910a9f25abffec544dfc253f",
+  "protocol": "8e87449e71fd52a3144b15d90c9d4323440d2c6cbd7ebc3a9fe79185e0034c61",
+  "replay": {
+    "candidates": 179,
+    "games": 6,
+    "outside": 2,
+    "scores": {
+      "W12": {
+        "accuracy": 0.9273743016759777,
+        "brier": 0.05381698670041011,
+        "calibration_gap": 0.026088901939196288,
+        "log_loss": 0.19769188499462642
+      },
+      "calibrated": {
+        "accuracy": 0.9385474860335196,
+        "brier": 0.05254225866270547,
+        "calibration_gap": 0.030343876841859022,
+        "log_loss": 0.18570993251574888
+      },
+      "fixed": {
+        "accuracy": 0.9329608938547486,
+        "brier": 0.05176372449382741,
+        "calibration_gap": 0.025542845638103686,
+        "log_loss": 0.1864805655053864
+      },
+      "lineup": {
+        "accuracy": 0.9385474860335196,
+        "brier": 0.04907594514728096,
+        "calibration_gap": 0.019898401059374578,
+        "log_loss": 0.176069432541474
+      }
+    }
+  }
+}

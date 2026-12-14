@@ -1,0 +1,7 @@
+# W7 paired-book holdout · December 14 Eastern
+
+Registered December 13 after the historical convergence analysis. Use the existing W7 player recorder's simultaneous game books. This is a frozen rule evaluated on prospectively collected prices. No new in-play predictions or orders will be written. Run only after the recorder completes. This is a replication on one date. No economic conclusion from one slate.
+
+Use the zero-intercept regression of the future home-minus-inverted-away gap on its starting value over all paired five-minute historical rows available by Monday December 14 UTC. Keep the starting mean fixed. Freeze coefficient and source hashes before collecting prices.
+
+For each game with any attempted paired batch, evaluate the W7 leads from T−75 through T−10 in steps of five minutes. Use the first attempted paired polling slot at or after each grid point, within 45 seconds. Require both sides of both contracts. Use the first paired slot five minutes after the starting receipt, within 45 seconds. Require HTTP date and receipt at or after the target, inside the tolerance and before scheduled tip. An invalid, late or missing response ends the comparison. Never replace an attempt with a better price. Report all misses including missing slots, changes to the schedule, error by game and overall, and the one-cent subset. A game never seen by the recorder has no denominator here and must be counted separately in a coverage audit.

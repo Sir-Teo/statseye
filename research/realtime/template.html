@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StatsEye · NBA latency lab</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f5f4ed;color:#142e36;margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:auto;padding:34px 30px}
+header,.split,.controls,.bar{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{border-bottom:1px solid #8c9e9c;padding-bottom:16px;font-weight:700;letter-spacing:.11em;font-size:12px}
+header b{color:#006c60}h1{font:normal clamp(32px,4vw,52px)/1.09 Georgia,serif;letter-spacing:-.03em;margin:30px 0 12px}
+p{max-width:830px;margin:10px 0;color:#415961}h2{font-size:20px;margin:0 0 8px}
+.controls{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 1fr;gap:12px;margin:24px 0}
+label{font-size:13px;font-weight:600}
+select{font:inherit;font-size:15px;background:white;color:inherit;border-radius:6px;border:1px solid #9fafaa;width:100%;padding:8px 6px;display:block;margin-top:4px}
+.split{align-items:stretch;flex-wrap:wrap;margin:16px 0}
+article{background:#fff;border:1px solid #dce1d9;flex:1 1 380px;min-width:0;padding:22px;border-radius:12px}
+small,.note{display:block;font-size:14px;color:#52666c;line-height:1.5}
+.note{margin-top:18px}
+#counts{font-size:18px;font-weight:600;color:#006c60}
+.bar{display:grid;grid-template-columns:112px minmax(0,1fr) 62px;gap:12px;font-size:14px;margin-top:14px}
+.track{width:100%;background:#eff1eb;border-radius:2px;height:12px}
+.track div{background:#197c73;height:100%;border-radius:2px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+td,th{text-align:right;border-bottom:1px solid #e1e6de;padding:9px 3px;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+td,.bar b{font-variant-numeric:tabular-nums}.bad{color:#ae4021}.good{color:#006559}
+#net{overflow:auto}
+@media(max-width:750px){main{padding:20px 14px}.controls{grid-template-columns:1fr 1fr}article{padding:15px}header{letter-spacing:.04em}.bar{grid-template-columns:98px minmax(0,1fr) 62px;gap:7px}}
+</style>
+<main>
+<header><b>STATSEYE &nbsp; / &nbsp; NBA</b><span>HISTORICAL REPLAY &nbsp; · &nbsp; 14 DEC 2026</span></header>
+<h1>How much does a late score cost?</h1>
+<p>Explore two seasons of fourth-quarter winner forecasts. Start with the first observed state inside a clock window. Each game gets one decision, even when its price is missing.</p>
+<div class="controls">
+<label>Season<select id="season"><option value="previous">2025–26</option><option value="current">2026–27 partial</option></select></label>
+<label>Game clock<select id="window"><option value="120">Last 2 min</option><option value="60">Last 60 sec</option><option value="30">Last 30 sec</option></select></label>
+<label>Added feed lag<select id="lag"><option value="0">0 seconds</option><option value="5" selected>5 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option></select></label>
+<label>Quote width<select id="group"><option value="book">All two-sided</option><option value="tight">Up to 1¢</option></select></label>
+<label>Forecast loss<select id="metric"><option value="brier">Brier score</option><option value="log">Log loss</option></select></label>
+</div>
+<div id="counts" aria-live="polite"></div>
+<div class="split">
+<article><h2>Forecasts at the decision</h2>
+<small>Lower loss is better. All rows use the same quoted games.</small>
+<div id="bars"></div>
+<div id="diff" class="note"></div>
+</article>
+<article><h2>After the decision</h2>
+<small>One contract per signal. Net in dollars after simulated fees. Each delay is a separate replay.</small>
+<label id="assumption">Pricing assumption<select id="price"><option value="close">Delayed minute close</option><option value="limit">Original limit on every match</option><option value="worst">Worst offer in delayed minute</option></select></label><div id="net"></div>
+<div class="note">The two-minute window with five seconds of lag also tests alternative prices. A match requires a still-live clock, positive minute volume and a later price at the limit or better. Minute bars cannot prove a fill.</div>
+</article>
+</div>
+<article><h2>Hold the decision minute fixed</h2>
+<small id="sample"></small>
+<div id="same" style="overflow:auto"></div>
+<div class="note">Only season, game clock and forecast loss affect this comparison. “Side stale” keeps the fresh score and clock while delaying only the previous offense estimate.</div></article>
+<p class="note">Weekly model fits use previously released games. Quarter and full revisions move the midpoint toward the contextual forecast by 25% and 100%, capped at eight cents. Historical timestamps can include corrections. These overlapping comparisons are exploratory. None of the primary strategies met all promotion criteria.</p>
+</main>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id), v=id=>el(id).value;
+const table=(labels,rows)=>'<table><thead><tr>'+labels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+function render(){
+ const s=data[v("season")], w=v("window"), m=v("metric"), r=s.panels[v("lag")+"_"+w][v("group")], f=r[m];
+ el("counts").textContent=r.scheduled+" scheduled  →  "+r.observed+" observed  →  "+r.n+" quoted games";
+ const rows=[["market","Midpoint"],["score","Score + clock"],["context","+ Context"],["quarter","¼ revision"],["full","Full revision"]];
+ const mx=Math.max(...rows.map(([k])=>f[k]));
+ el("bars").innerHTML=rows.map(([k,label])=>'<div class="bar"><span>'+label+'</span><div class="track"><div style="width:'+100*f[k]/mx+'%;background:'+(k==="market"?"#193944":"#197c73")+'"></div></div><b>'+f[k].toFixed(5)+'</b></div>').join('');
+ const d=100*(f.quarter/f.market-1);
+ el("diff").textContent="Quarter revision loss is "+Math.abs(d).toFixed(2)+"% "+(d<0?"lower":"higher")+" than midpoint. Changing feed lag can change which games have a quote.";
+ const primary=v("lag")==="5" && w==="120";
+ el("assumption").hidden=!primary;
+ const paths=[];
+ for(const [key,label] of [["quarter","¼"],["full","Full"]]) for(const h of [1,3,5]){
+ const signal=r.execution[key][h];
+ const t=primary?s.stress[v("group")][key][h][v("price")]:signal;
+ paths.push([label,h+" min",signal.signals,t.matches,'<b class="'+(t.net<0?'bad':'good')+'">'+t.net.toFixed(2)+'</b>',t.without_best==null?'—':t.without_best.toFixed(2)]);
+ }
+ el("net").innerHTML=table(["Move","Wait","Signals","Matches","Net","Ex best"],paths);
+ const a=s.timing[w], b=a[m];
+ el("sample").textContent="Same "+a.n+" of "+a.anchors+" games at all four delays, including unquoted games. Anchor at zero added delay.";
+ el("same").innerHTML=table(["Feed lag","Available","Lead changed","Side changed","All delayed","Side stale"],[0,5,15,30].map(j=>[j+" sec",a.changes[j].available,a.changes[j].lead,a.changes[j].side,b[j?"both_"+j:"fresh"].toFixed(5),b[j?"side_"+j:"fresh"].toFixed(5)]));
+}
+document.querySelectorAll('select').forEach(x=>x.onchange=render);render();
+</script>
+</html>

@@ -1,0 +1,13 @@
+{
+  "issued": 16,
+  "paired": 4,
+  "resolved": 16,
+  "summary": "1c51d94875c28a8af5235d2e0328306084a92f604225585424c0f7bc55775ea3",
+  "synthetic_game_quotes": true,
+  "volume": {
+    "candidates": 120,
+    "lines": 62,
+    "played": 79,
+    "void": 0
+  }
+}

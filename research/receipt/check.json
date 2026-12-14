@@ -1,0 +1,50 @@
+{
+  "engine": "26811b3c811a69263216536cc852a084ca8b727872932cc56d390cb63a5dd4b8",
+  "summary": {
+    "5": {
+      "games": 6,
+      "hash": "fb513ec143301b5d9621d783b81ebee66695ca3e3f54ee0f4b91fb531fe4d6cf",
+      "lag_seconds": 90.3070525,
+      "listed": 61,
+      "median_reports": 30.0,
+      "pdf_errors": [],
+      "players": 179,
+      "recovered": 60,
+      "reports": 6
+    },
+    "15": {
+      "games": 6,
+      "hash": "836a24c6a5e619090b5c7403164f06ea432e937c91a5803f96ca8664186999ab",
+      "lag_seconds": 88.914929,
+      "listed": 61,
+      "median_reports": 29.0,
+      "pdf_errors": [],
+      "players": 179,
+      "recovered": 60,
+      "reports": 6
+    },
+    "30": {
+      "games": 6,
+      "hash": "1fa6d3d959141914de982b1e1a71580d9a09b49d000e124f73a8ecbbf7f89285",
+      "lag_seconds": 86.22518199999999,
+      "listed": 61,
+      "median_reports": 28.0,
+      "pdf_errors": [],
+      "players": 179,
+      "recovered": 60,
+      "reports": 6
+    },
+    "90": {
+      "games": 6,
+      "hash": "1dc7b5c051d47f0677cd6977d2cef9727e72289884a788b79598faafbb3928c4",
+      "lag_seconds": 97.93136100000001,
+      "listed": 60,
+      "median_reports": 24.0,
+      "pdf_errors": [],
+      "players": 179,
+      "recovered": 59,
+      "reports": 6
+    }
+  },
+  "trial": "e0ed4702c897b0b17f663e7ae5a90e92458e40640dd16a708d40096a933f1397"
+}

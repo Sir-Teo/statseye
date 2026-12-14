@@ -1,0 +1,513 @@
+{
+  "check": 5.935589797445573e-10,
+  "gate": {
+    "game": {
+      "all": false,
+      "tight": false
+    },
+    "props": {
+      "all": false,
+      "tight": false
+    }
+  },
+  "plan": "1623eb2be9fc52bf339e0d556a5ee5c8e497b66766c47016cef25f7c43a20821",
+  "reference": "d5401672573098cf4a462c2075f7613d2874ad6ebc5eaa133adcfe7a4c1cb02f",
+  "results": {
+    "game": {
+      "0": {
+        "all": {
+          "carry": {
+            "bounds": [
+              -0.020434246403193076,
+              0.0004192978321139299
+            ],
+            "delta": -0.00965096508938177,
+            "improved": 5
+          },
+          "missing": 12330,
+          "mse": {
+            "carry": 0.2653474615588547,
+            "delayed": 0.257599665891782,
+            "group": 0.2556964964694729,
+            "native": 0.25255032128846766,
+            "pooled": 0.2555075637006155,
+            "transfer": 0.28393623312762456
+          },
+          "n": 60352,
+          "native": {
+            "bounds": [
+              -0.003837377479319258,
+              0.022756757962343437
+            ],
+            "delta": 0.003146175181005272,
+            "improved": 4
+          },
+          "weeks": 5,
+          "weights": [
+            0.7883355192611043,
+            0.046764187252740695
+          ]
+        },
+        "changed": 36725,
+        "execution": {
+          "best": 0.014491446594993046,
+          "scenarios": {
+            "lag1_volume0": {
+              "absent": 0,
+              "exit_net": -0.030000000000000054,
+              "exited": 1,
+              "mark_net": -0.014999999999999986,
+              "marked": 1,
+              "matched": 2,
+              "missing_exit": 1,
+              "no_volume": 0,
+              "signals": 2,
+              "worse": 0
+            },
+            "lag1_volume1": {
+              "absent": 0,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 2,
+              "signals": 2,
+              "worse": 0
+            },
+            "lag3_volume0": {
+              "absent": 0,
+              "exit_net": -0.030000000000000054,
+              "exited": 1,
+              "mark_net": -0.014999999999999986,
+              "marked": 1,
+              "matched": 2,
+              "missing_exit": 1,
+              "no_volume": 0,
+              "signals": 2,
+              "worse": 0
+            },
+            "lag3_volume1": {
+              "absent": 0,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 2,
+              "signals": 2,
+              "worse": 0
+            }
+          }
+        },
+        "prior": 35525,
+        "tight": {
+          "carry": {
+            "bounds": [
+              -0.02498841921510846,
+              0.001977627495141208
+            ],
+            "delta": -0.010505122699830434,
+            "improved": 5
+          },
+          "missing": 6399,
+          "mse": {
+            "carry": 0.3015277178269717,
+            "delayed": 0.2933840906834074,
+            "group": 0.2910225951271412,
+            "native": 0.28706864517478675,
+            "pooled": 0.29062445295118805,
+            "transfer": 0.32098905663091754
+          },
+          "n": 32434,
+          "native": {
+            "bounds": [
+              -0.004500429674776756,
+              0.02732956930892519
+            ],
+            "delta": 0.003953949952354442,
+            "improved": 4
+          },
+          "weeks": 5,
+          "weights": [
+            0.7945697640393737,
+            0.025539038182265248
+          ]
+        }
+      },
+      "1": {
+        "all": {
+          "carry": {
+            "bounds": [
+              -0.02627864826909351,
+              -0.004754912459094717
+            ],
+            "delta": -0.013212447481668317,
+            "improved": 5
+          },
+          "missing": 12562,
+          "mse": {
+            "carry": 0.3068794326241135,
+            "delayed": 0.294401108159217,
+            "group": 0.29366698514244516,
+            "native": 0.29199732846491655,
+            "pooled": 0.2943152144947319,
+            "transfer": 0.3286735339465104
+          },
+          "n": 59925,
+          "native": {
+            "bounds": [
+              -0.0002869343786317288,
+              0.004045766328332577
+            ],
+            "delta": 0.0016696566775286257,
+            "improved": 2
+          },
+          "weeks": 5,
+          "weights": [
+            0.7652071259137132,
+            0.06567611936178239
+          ]
+        },
+        "changed": 36451,
+        "execution": {
+          "best": 0.005240601220844798,
+          "scenarios": {
+            "lag1_volume0": {
+              "absent": 0,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 0,
+              "signals": 0,
+              "worse": 0
+            },
+            "lag1_volume1": {
+              "absent": 0,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 0,
+              "signals": 0,
+              "worse": 0
+            },
+            "lag3_volume0": {
+              "absent": 0,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 0,
+              "signals": 0,
+              "worse": 0
+            },
+            "lag3_volume1": {
+              "absent": 0,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 0,
+              "signals": 0,
+              "worse": 0
+            }
+          }
+        },
+        "prior": 35601,
+        "tight": {
+          "carry": {
+            "bounds": [
+              -0.035901443589343295,
+              -0.004259420217557723
+            ],
+            "delta": -0.016236767885857217,
+            "improved": 5
+          },
+          "missing": 6594,
+          "mse": {
+            "carry": 0.3499369967422706,
+            "delayed": 0.3345440168073149,
+            "group": 0.3337002288564134,
+            "native": 0.3315989604895083,
+            "pooled": 0.3345686730470235,
+            "transfer": 0.37237100602600726
+          },
+          "n": 32538,
+          "native": {
+            "bounds": [
+              -0.0005307868344089747,
+              0.005661112142677327
+            ],
+            "delta": 0.002101268366905064,
+            "improved": 1
+          },
+          "weeks": 5,
+          "weights": [
+            0.8005063748343395,
+            0.04609869827361897
+          ]
+        }
+      }
+    },
+    "props": {
+      "0": {
+        "all": {
+          "carry": {
+            "bounds": [
+              -0.16422549329068262,
+              0.007900230195810078
+            ],
+            "delta": -0.06981331002814815,
+            "improved": 5
+          },
+          "missing": 8356,
+          "mse": {
+            "carry": 1.3887172023287344,
+            "delayed": 1.3301706875662034,
+            "group": 1.318903892300586,
+            "native": 1.3198745124812215,
+            "pooled": 1.3248732999764161,
+            "transfer": 1.6390721736961145
+          },
+          "n": 25078,
+          "native": {
+            "bounds": [
+              -0.04357181050461381,
+              0.04076783306839584
+            ],
+            "delta": -0.0009706201806352576,
+            "improved": 3
+          },
+          "weeks": 5,
+          "weights": [
+            0.6491765660629035,
+            0.07244957373714661
+          ]
+        },
+        "changed": 16487,
+        "execution": {
+          "best": -0.0023238932280244123,
+          "scenarios": {
+            "lag1_volume0": {
+              "absent": 0,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 0,
+              "signals": 0,
+              "worse": 0
+            },
+            "lag1_volume1": {
+              "absent": 0,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 0,
+              "signals": 0,
+              "worse": 0
+            },
+            "lag3_volume0": {
+              "absent": 0,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 0,
+              "signals": 0,
+              "worse": 0
+            },
+            "lag3_volume1": {
+              "absent": 0,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 0,
+              "signals": 0,
+              "worse": 0
+            }
+          }
+        },
+        "prior": 16794,
+        "tight": {
+          "carry": {
+            "bounds": [
+              -0.009199719333899996,
+              0.004799778772071222
+            ],
+            "delta": -0.001614000972955134,
+            "improved": 3
+          },
+          "missing": 4810,
+          "mse": {
+            "carry": 0.5116722350723892,
+            "delayed": 0.5120809796438187,
+            "group": 0.5100582340994342,
+            "native": 0.5175911130373347,
+            "pooled": 0.5105692653580175,
+            "transfer": 0.7164636075270103
+          },
+          "n": 11673,
+          "native": {
+            "bounds": [
+              -0.017745923499918038,
+              0.0006643116587959459
+            ],
+            "delta": -0.007532878937900652,
+            "improved": 4
+          },
+          "weeks": 5,
+          "weights": [
+            0.6167679950024996,
+            0.0762993844024253
+          ]
+        }
+      },
+      "1": {
+        "all": {
+          "carry": {
+            "bounds": [
+              -0.09196496250508303,
+              0.02635011098076098
+            ],
+            "delta": -0.03794524168410728,
+            "improved": 5
+          },
+          "missing": 8698,
+          "mse": {
+            "carry": 1.5480042607926683,
+            "delayed": 1.5299530863579052,
+            "group": 1.510059019108561,
+            "native": 1.5036387226513306,
+            "pooled": 1.5142437390244432,
+            "transfer": 1.7026502277514373
+          },
+          "n": 24878,
+          "native": {
+            "bounds": [
+              -0.032903144741254116,
+              0.08901713702758113
+            ],
+            "delta": 0.006420296457230275,
+            "improved": 4
+          },
+          "weeks": 5,
+          "weights": [
+            0.7061824236252314,
+            0.08330380110617386
+          ]
+        },
+        "changed": 16478,
+        "execution": {
+          "best": 0.02499999999999998,
+          "scenarios": {
+            "lag1_volume0": {
+              "absent": 0,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 0,
+              "signals": 5,
+              "worse": 5
+            },
+            "lag1_volume1": {
+              "absent": 0,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 0,
+              "signals": 5,
+              "worse": 5
+            },
+            "lag3_volume0": {
+              "absent": 1,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 0,
+              "signals": 5,
+              "worse": 4
+            },
+            "lag3_volume1": {
+              "absent": 1,
+              "exit_net": 0.0,
+              "exited": 0,
+              "mark_net": 0.0,
+              "marked": 0,
+              "matched": 0,
+              "missing_exit": 0,
+              "no_volume": 0,
+              "signals": 5,
+              "worse": 4
+            }
+          }
+        },
+        "prior": 17006,
+        "tight": {
+          "carry": {
+            "bounds": [
+              -0.007247078655022234,
+              0.004682655466726727
+            ],
+            "delta": -0.0011880500452308847,
+            "improved": 4
+          },
+          "missing": 4933,
+          "mse": {
+            "carry": 0.5394529884655714,
+            "delayed": 0.5393809482923526,
+            "group": 0.5382649384203406,
+            "native": 0.543176140771448,
+            "pooled": 0.538320636669415,
+            "transfer": 0.7175293764372411
+          },
+          "n": 11444,
+          "native": {
+            "bounds": [
+              -0.014341642598320324,
+              0.0016103977998456582
+            ],
+            "delta": -0.004911202351107527,
+            "improved": 4
+          },
+          "weeks": 5,
+          "weights": [
+            0.6883015376193293,
+            0.0726045742212733
+          ]
+        }
+      }
+    }
+  }
+}

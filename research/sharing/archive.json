@@ -1,0 +1,28 @@
+{
+  "bars": "e0a18fa53b8c97af764dedc4a748576c7cd593a75dc12a4944dc03630ef6baa1",
+  "frozen": "4e1716ac459bd0d437ce6ee764a36b7dd84569ebc5bb51744eb4ba2513119f94",
+  "panels": {
+    "nba": {
+      "games": 15,
+      "lines": 455,
+      "sha": "9c47ca5fd9f458db19fc96883773ef16bed98c5cd16b5f0583442f33607815cc"
+    },
+    "nfl": {
+      "games": 13,
+      "lines": 269,
+      "sha": "e054928966686569089b838d02ddc7d86a178b73261c631c37f551a9db525f4e"
+    },
+    "nhl": {
+      "games": 21,
+      "lines": 221,
+      "sha": "371d4e3a45d76bcc5119194cfd9b8000b2c5e6195e7db61e5325b69301a19f2a"
+    }
+  },
+  "scores": {
+    "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261211": "3accf12fa42e0173c1d06712155e19a6c73813b734ad4909e7cd3f8ccae01f8e",
+    "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261212": "88136b86c282bece81635b66268e5adbf41d6bb5adee1d6d438047be61dd35ce",
+    "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261213": "a7af95b2453b2248da5de73983cf6d04393733acc8f9f4cebc1a077b36ffce1d",
+    "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261213": "f90a0bdff87ceadd9973964c78e00a23b01a61b743aa02a45592b03348b34366",
+    "nhl": "a38e32e7efd055cca9361c2377edba0eb0cef3d30a404a04bd1b22d0a8efcdce"
+  }
+}

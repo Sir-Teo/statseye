@@ -1,0 +1,118 @@
+{
+  "coverage": {
+    "0022600349": {
+      "finished": "2026-12-13T19:29:25.745516Z",
+      "hashes": [
+        "333c4d8572528a84f7c1eeb9e71b7120b0b0e9508506b50ed9641073b5afdfd5",
+        "f7565fdacc684c2cfea07b7ddffa424e75d6bd20e48d725cce6a19b2e6aaf2a0",
+        "f172a90a987e4ae9ea3a7744d17ec0b1c4554a12d87c6aa2189534bfd630df93",
+        "1451988d0de85584dcec33e43935a88628f9b84caa13730c1a550852fd5e8c56",
+        "4bcde4da8440702f795065803b12fb4bc6d49a2182d59e9d142a1617a2eb74e8"
+      ],
+      "reason": null
+    },
+    "0022600350": {
+      "finished": "2026-12-13T19:59:31.037735Z",
+      "hashes": [
+        "fade1e4c91c033f06d6c11400d86e452173c5a4ac3ec3a11a072ae80042dfbad",
+        "cabac5358aa2c6b60f865b672807994aad484f252999e957a73e0aa76e699ab7",
+        "3d2318a123ec79468fac93dde55001e63fac5f7255de113fe9f303238cfd687d",
+        "d4bf31d4529dd847824488dd8797ade735ef4398a0393a78103ae9e2ce93c71b",
+        "1593cb1d7f6571e59de82d674bf39df31273d464b37813dc52a78cadb625f328"
+      ],
+      "reason": null
+    },
+    "0022600351": {
+      "finished": "2026-12-13T21:29:45.860559Z",
+      "hashes": [
+        "aee926cdb0734a02bf8657cc4e63e7917a5778b54f6a402e823e385b3846b55b",
+        "deb7cb8e9e13281b36bd7ea780e185a949123f04b33df455c9a77ccb6fbedfaf",
+        "b8c5a4256211face15fc9abebbd55813255ef2f6fd2d7d000091aa84670818a4",
+        "d7c7949c36b6528a23c7a26df3a0fe0e0674c55eaf5bd2b9fc4917e78e33ed8e",
+        "a25a589efb670fe1d733509b90dbd49482b9e21cc141cf73502e28e5097970b1"
+      ],
+      "reason": null
+    },
+    "0022600352": {
+      "finished": "2026-12-13T22:29:55.809356Z",
+      "hashes": [
+        "df7c1420a0c7281cee2506b168552c6db7759201534dd0f270d3b44f16e259f1",
+        "e643731d08e07e99964ade337e039034c8e7f7348d6b69c2b397138e078067c1",
+        "d6af2447cc9698dcc45a309855fb0a036d8c374cb8858579519498822ead1f06",
+        "95688e180d10c26ec8a21789c13c581960fe1eea3575a23e290770ab516f3bb8",
+        "9864ce3aa18511a9101ae86df523b2866c378f9a3eee1b92107332e10351d2f8"
+      ],
+      "reason": null
+    },
+    "0022600353": {
+      "finished": "2026-12-13T23:28:05.022444Z",
+      "hashes": [
+        "fc432fd0e8eb1fc03eff557d19322b0d07a0386b85c4a27eb11bed911e88533a",
+        "313ef47b6e8614cc7d02f6770693825ecb61e5e6511927304400043b40377aa8",
+        "44f8103eb8efd9cda1667446488ab75465469a47c290f7fe35f0e3fc78fc6c00",
+        "a593fc08416edba4d503850e2b35489a880fa8374fdd0eb207d1c82b1b198104",
+        "8d5b0e6d9e10d190d73d6a37bb1aa3bc5d1d9629d08b1da9190e840b5b2f9617"
+      ],
+      "reason": null
+    },
+    "0022600354": {
+      "finished": "2026-12-14T01:29:27.067955Z",
+      "hashes": [
+        "44f4328211131508760fd34c93c61f1cbaaf81e927657e40c3d240701fdc51c4",
+        "b5b824f48efa90ca7adf40a9772df0bcf93d48a25f18554e36f038c20d4fc498",
+        "fb4f3eb593093549f1a30bc33da64c7fbf0aac7c526b1038657a6ed53aed1aba",
+        "e4a36149e8d71291519980138aca321fb5310614a949fd77e892394c7feb8816",
+        "1a91af46e51238ec5850c8cbc28a8a386819bfd6844498139456cd4764e952bb"
+      ],
+      "reason": null
+    }
+  },
+  "engine": "26811b3c811a69263216536cc852a084ca8b727872932cc56d390cb63a5dd4b8",
+  "forecasts": "6effcc84cf41bb5a60030e6519efdc2835d134d76e4a2c71904e8ef4c4027e31",
+  "model": "c9d02f2521a549167f9857e691cf24ffa8219a86324b43439028c57bc752ae8a",
+  "reference": "1fa6d3d959141914de982b1e1a71580d9a09b49d000e124f73a8ecbbf7f89285",
+  "source": "e0ed4702c897b0b17f663e7ae5a90e92458e40640dd16a708d40096a933f1397",
+  "summary": {
+    "listed": 78,
+    "n": 179,
+    "played": 120,
+    "scores": {
+      "30": {
+        "W9": {
+          "brier": 0.06297592279836584,
+          "log": 0.2088792302359906
+        },
+        "combined": {
+          "brier": 0.0635894107914767,
+          "log": 0.20507755926790547
+        },
+        "listed": {
+          "brier": 0.06280706895213965,
+          "log": 0.20628366814103272
+        },
+        "sports": {
+          "brier": 0.06359100630714704,
+          "log": 0.20976881525273866
+        }
+      },
+      "blind": {
+        "W9": {
+          "brier": 0.1428885182954887,
+          "log": 0.46242756661183615
+        },
+        "combined": {
+          "brier": 0.13743796442033993,
+          "log": 0.42518458120091085
+        },
+        "listed": {
+          "brier": 0.14006216687968134,
+          "log": 0.4432475882149333
+        },
+        "sports": {
+          "brier": 0.14260436916204752,
+          "log": 0.46112121146719276
+        }
+      }
+    }
+  }
+}

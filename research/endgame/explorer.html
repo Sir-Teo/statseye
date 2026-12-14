@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StatsEye · NBA final minutes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f4f0;color:#142e38;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1040px;margin:auto;padding:26px}
+header{background:#102e39;color:white;border-radius:18px;padding:28px 32px}
+small,legend,h2{font:650 12px/1.6 system-ui;text-transform:uppercase;letter-spacing:.09em}
+header small{color:#82ddc6} h1{font-size:clamp(30px,4.5vw,44px);letter-spacing:-.04em;line-height:1.15;margin:10px 0}
+header p{color:#d6e7eb;margin:0;max-width:68ch}
+.grid{display:grid;grid-template-columns:1fr 1.65fr;gap:16px;margin:16px 0}
+article{background:white;border:1px solid #d9e2df;border-radius:16px;padding:22px;min-width:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}fieldset+fieldset{margin-top:24px}legend,h2{color:#47606a;margin:0 0 8px;padding:0}
+.options{display:flex;gap:5px;background:#edf2f1;padding:4px;border-radius:10px}
+.options input{position:absolute;opacity:0}
+label{flex:1;text-align:center;font-size:15px;font-weight:600;padding:8px 3px;border-radius:7px;cursor:pointer}
+input:checked+label{color:white;background:#123d49}
+input:focus-visible+label,button:focus-visible{outline:3px solid #e0ab32}
+button{font:600 22px system-ui;border:none;padding:4px;background:#ecf1f1;color:#143642;border-radius:10px;width:44px;cursor:pointer}
+button:disabled{opacity:.4}#lead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+output{font-size:19px;font-weight:650;letter-spacing:-.025em}
+input[type=range]{width:100%;margin:14px 0 0;accent-color:#077f73}
+p,footer{font-size:14px;color:#48606b}p{margin:8px 0 0}
+#states{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#states b{display:block;font-size:clamp(24px,3.4vw,38px);letter-spacing:-.04em}
+#states div:nth-child(1){color:#007566}#states div:nth-child(3){color:#4c549d}
+#prob{display:flex;overflow:hidden;border-radius:5px;margin:10px 0 23px;height:11px}
+#prob i{height:100%;background:#007f71}#prob i:nth-child(2){background:#d4a042}#prob i:last-child{background:#5961ad}
+#numbers{display:flex;gap:20px;padding:15px 0;margin:8px 0 18px;border-top:1px solid #deebe7;border-bottom:1px solid #deebe7}
+#numbers b{font-size:24px;display:block}
+#bins{height:154px;display:grid;grid-template-columns:repeat(13,1fr);gap:4px}
+.bin{display:flex;flex-direction:column;justify-content:flex-end;text-align:center;min-width:0;font-size:11px;color:#385664}
+.bin i{display:block;background:#5961ad;border-radius:4px 4px 0 0;min-height:1px}
+.bin:nth-child(7) i{background:#d4a042}.bin:nth-child(n+8) i{background:#007f71}
+footer{padding:0 6px}details{margin-top:12px}summary{font-weight:650;cursor:pointer}
+@media(max-width:740px){main{padding:12px}header,article{padding:18px}.grid{grid-template-columns:1fr}fieldset+fieldset{margin-top:15px}}
+#states div{display:flex;flex-direction:column;justify-content:space-between}
+@media(max-width:460px){#states{font-size:14px;gap:6px}#states b{font-size:21px}#bins{gap:2px}.bin{font-size:10px}#numbers{font-size:14px;gap:14px}small{font-size:10px}}
+</style>
+<main>
+<header><small>StatsEye / NBA / Scenario explorer</small>
+<h1>The final two minutes</h1>
+<p>Change the score, clock and last completed possession to see how the forecast shifts before overtime.</p></header>
+<div class="grid">
+<article>
+<fieldset><legend>Time left in regulation</legend>
+<div class="options">
+<input id="two" name="clock" type="radio" value="120"><label for="two">2:00</label>
+<input id="one" name="clock" type="radio" value="60" checked><label for="one">1:00</label>
+<input id="half" name="clock" type="radio" value="30"><label for="half">0:30</label>
+</div></fieldset>
+<fieldset><legend>Current score difference</legend>
+<div id="lead"><button id="minus" aria-label="Decrease Team A lead">−</button><output id="label" for="gap"></output><button id="plus" aria-label="Increase Team A lead">+</button></div>
+<input type="range" id="gap" min="-20" max="20" value="2" aria-label="Team A lead">
+</fieldset>
+<fieldset><legend>Last completed possession</legend>
+<div class="options">
+<input id="a" name="side" type="radio" value="1"><label for="a">Team A</label>
+<input id="none" name="side" type="radio" value="0" checked><label for="none">Unknown</label>
+<input id="b" name="side" type="radio" value="-1"><label for="b">Team B</label>
+</div>
+<p>Pick the team that just finished its possession, even if it missed. Choose Unknown if the sequence is unclear.</p></fieldset>
+<p id="support"></p>
+</article>
+<article aria-live="polite">
+<h2>At the end of regulation</h2>
+<div id="states"><div>Team A ahead<b></b></div><div>Overtime<b></b></div><div>Team B ahead<b></b></div></div>
+<div id="prob"><i></i><i></i><i></i></div>
+<div id="numbers"><div>Points remaining<b id="points"></b></div><div>Expected A margin<b id="margin"></b></div></div>
+<h2>Final point difference · Team A minus Team B</h2>
+<div id="bins"></div>
+<p>The outer bars include all leads of six or more. Hover for probabilities.</p>
+</article>
+</div>
+<footer>
+<strong>Historical estimates, December 14, 2026.</strong> The model treats teams symmetrically. It omits player identities, fouls, timeouts, team strength and the shot clock. Rounded percentages may differ from 100%.
+<details><summary>What went into this estimate?</summary>
+<p id="sample"></p>
+<p>Earlier outcomes are grouped by lead, with leads of 12 or more pooled. The model combines each group with the overall scoring distribution. When possession is known, a smaller group adjusts that forecast. Scores use points from completed possessions only. Changes exactly at the selected clock are still ahead.</p>
+<p>These are research estimates from historical records. The current season has limited data. No live feed, market quotes or wagering decisions are included.</p></details>
+</footer>
+</main>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id);
+const selected=name=>document.querySelector('input[name="'+name+'"]:checked').value;
+const pct=p=>p>0&&p<.0005?'<0.1%':p<1&&p>.9995?'>99.9%':(p*100).toFixed(1)+'%';
+function update(){
+ const gap=+el('gap').value, clock=selected('clock'), side=selected('side');
+ const v=data.rows[[clock,gap,side].join('/')];
+ el('label').textContent=gap===0?'Tied':'Team '+(gap>0?'A':'B')+' by '+Math.abs(gap);
+ el('minus').disabled=gap===-20;el('plus').disabled=gap===20;
+ el('support').textContent=v.support.toLocaleString('en-US')+' earlier games in this group. Small groups borrow information from broader averages.';
+ el('sample').textContent='Based on '+data.games.toLocaleString('en-US')+' checked NBA games. The latest modeled release was '+data.release.slice(0,10)+'.';
+ el('points').textContent=v.points.toFixed(2);
+ el('margin').textContent=(v.margin>.005?'+':'')+(Math.abs(v.margin)<.005?0:v.margin).toFixed(2);
+ document.querySelectorAll('#states b').forEach((b,i)=>b.textContent=pct(v.state[i]));
+ document.querySelectorAll('#prob i').forEach((b,i)=>b.style.width=v.state[i]*100+'%');
+ const bins=el('bins');bins.replaceChildren();
+ v.hist.forEach((p,i)=>{
+   const box=document.createElement('div'),bar=document.createElement('i'),label=document.createElement('span');
+   box.className='bin';
+   label.textContent=i>6?'+'+(i-6):String(i-6);
+   box.title=label.textContent+' · '+pct(p);
+   box.setAttribute('aria-label',box.title);
+   bar.style.height=(126*p/Math.max(...v.hist))+'px';
+   box.append(bar,label);bins.append(box);
+ });
+}
+el('minus').onclick=()=>{el('gap').stepDown();update()};
+el('plus').onclick=()=>{el('gap').stepUp();update()};
+document.addEventListener('input',update);update();
+</script>
+</html>

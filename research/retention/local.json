@@ -1,0 +1,296 @@
+{
+  "coverage": [
+    {
+      "event": "0022600349",
+      "inputs": 5,
+      "lead": 90,
+      "n": 107,
+      "seen": 106,
+      "series": 5
+    },
+    {
+      "event": "0022600349",
+      "inputs": 5,
+      "lead": 75,
+      "n": 125,
+      "seen": 123,
+      "series": 5
+    },
+    {
+      "event": "0022600349",
+      "inputs": 5,
+      "lead": 60,
+      "n": 125,
+      "seen": 124,
+      "series": 5
+    },
+    {
+      "event": "0022600349",
+      "inputs": 5,
+      "lead": 45,
+      "n": 147,
+      "seen": 147,
+      "series": 5
+    },
+    {
+      "event": "0022600349",
+      "inputs": 5,
+      "lead": 30,
+      "n": 171,
+      "seen": 170,
+      "series": 5
+    },
+    {
+      "event": "0022600349",
+      "inputs": 5,
+      "lead": 15,
+      "n": 135,
+      "seen": 134,
+      "series": 5
+    },
+    {
+      "event": "0022600350",
+      "inputs": 5,
+      "lead": 90,
+      "n": 153,
+      "seen": 153,
+      "series": 5
+    },
+    {
+      "event": "0022600350",
+      "inputs": 5,
+      "lead": 75,
+      "n": 142,
+      "seen": 142,
+      "series": 5
+    },
+    {
+      "event": "0022600350",
+      "inputs": 5,
+      "lead": 60,
+      "n": 178,
+      "seen": 178,
+      "series": 5
+    },
+    {
+      "event": "0022600350",
+      "inputs": 5,
+      "lead": 45,
+      "n": 165,
+      "seen": 165,
+      "series": 5
+    },
+    {
+      "event": "0022600350",
+      "inputs": 5,
+      "lead": 30,
+      "n": 168,
+      "seen": 167,
+      "series": 5
+    },
+    {
+      "event": "0022600350",
+      "inputs": 5,
+      "lead": 15,
+      "n": 187,
+      "seen": 0,
+      "series": 0
+    },
+    {
+      "event": "0022600351",
+      "inputs": 5,
+      "lead": 90,
+      "n": 115,
+      "seen": 115,
+      "series": 5
+    },
+    {
+      "event": "0022600351",
+      "inputs": 5,
+      "lead": 75,
+      "n": 94,
+      "seen": 0,
+      "series": 0
+    },
+    {
+      "event": "0022600351",
+      "inputs": 5,
+      "lead": 60,
+      "n": 132,
+      "seen": 132,
+      "series": 5
+    },
+    {
+      "event": "0022600351",
+      "inputs": 5,
+      "lead": 45,
+      "n": 172,
+      "seen": 0,
+      "series": 0
+    },
+    {
+      "event": "0022600351",
+      "inputs": 5,
+      "lead": 30,
+      "n": 0,
+      "seen": 0,
+      "series": 5
+    },
+    {
+      "event": "0022600351",
+      "inputs": 5,
+      "lead": 15,
+      "n": 142,
+      "seen": 0,
+      "series": 0
+    },
+    {
+      "event": "0022600352",
+      "inputs": 5,
+      "lead": 90,
+      "n": 0,
+      "seen": 0,
+      "series": 5
+    },
+    {
+      "event": "0022600352",
+      "inputs": 5,
+      "lead": 75,
+      "n": 211,
+      "seen": 0,
+      "series": 0
+    },
+    {
+      "event": "0022600352",
+      "inputs": 5,
+      "lead": 60,
+      "n": 0,
+      "seen": 0,
+      "series": 5
+    },
+    {
+      "event": "0022600352",
+      "inputs": 5,
+      "lead": 45,
+      "n": 231,
+      "seen": 0,
+      "series": 0
+    },
+    {
+      "event": "0022600352",
+      "inputs": 5,
+      "lead": 30,
+      "n": 0,
+      "seen": 0,
+      "series": 5
+    },
+    {
+      "event": "0022600352",
+      "inputs": 5,
+      "lead": 15,
+      "n": 228,
+      "seen": 0,
+      "series": 0
+    },
+    {
+      "event": "0022600353",
+      "inputs": 5,
+      "lead": 90,
+      "n": 0,
+      "seen": 0,
+      "series": 5
+    },
+    {
+      "event": "0022600353",
+      "inputs": 5,
+      "lead": 75,
+      "n": 143,
+      "seen": 0,
+      "series": 0
+    },
+    {
+      "event": "0022600353",
+      "inputs": 5,
+      "lead": 60,
+      "n": 0,
+      "seen": 0,
+      "series": 5
+    },
+    {
+      "event": "0022600353",
+      "inputs": 5,
+      "lead": 45,
+      "n": 72,
+      "seen": 72,
+      "series": 5
+    },
+    {
+      "event": "0022600353",
+      "inputs": 5,
+      "lead": 30,
+      "n": 116,
+      "seen": 115,
+      "series": 5
+    },
+    {
+      "event": "0022600353",
+      "inputs": 5,
+      "lead": 15,
+      "n": 140,
+      "seen": 140,
+      "series": 5
+    },
+    {
+      "event": "0022600354",
+      "inputs": 5,
+      "lead": 90,
+      "n": 0,
+      "seen": 0,
+      "series": 5
+    },
+    {
+      "event": "0022600354",
+      "inputs": 5,
+      "lead": 75,
+      "n": 182,
+      "seen": 182,
+      "series": 5
+    },
+    {
+      "event": "0022600354",
+      "inputs": 5,
+      "lead": 60,
+      "n": 180,
+      "seen": 179,
+      "series": 5
+    },
+    {
+      "event": "0022600354",
+      "inputs": 5,
+      "lead": 45,
+      "n": 146,
+      "seen": 146,
+      "series": 5
+    },
+    {
+      "event": "0022600354",
+      "inputs": 5,
+      "lead": 30,
+      "n": 188,
+      "seen": 186,
+      "series": 5
+    },
+    {
+      "event": "0022600354",
+      "inputs": 5,
+      "lead": 15,
+      "n": 182,
+      "seen": 180,
+      "series": 5
+    }
+  ],
+  "file": "29f58a54a42ad77b16d59ce2106857c7aea65b3126c40657328906b3f09585b9",
+  "n": 4477,
+  "observed": 3056,
+  "plan": "c2181fa0621f2e6944d7b4c60ea3e71803d8a55d8b3e47bfabe4ff0f3d9d1e90"
+}

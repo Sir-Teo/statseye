@@ -1,0 +1,42 @@
+{
+  "audit": {
+    "2022": {
+      "finished": 7822,
+      "held": 5996,
+      "missing_market": 1,
+      "train": 1825
+    },
+    "2023": {
+      "finished": 7830,
+      "held": 5974,
+      "missing_market": 30,
+      "train": 1826
+    },
+    "2024": {
+      "finished": 7800,
+      "held": 6046,
+      "missing_market": 2,
+      "train": 1752
+    },
+    "2025": {
+      "finished": 7681,
+      "held": 5929,
+      "train": 1752
+    },
+    "2026": {
+      "finished": 7646,
+      "held": 5882,
+      "missing_market": 12,
+      "train": 1752,
+      "unfinished": 1
+    },
+    "2027": {
+      "finished": 3097,
+      "held": 2440,
+      "train": 657
+    }
+  },
+  "file": "9e8bd04c2eda73ee9e82c4f97534bd1823ae84532dbd2dcc3a53d7d772854ca8",
+  "plan": "86e249ac4338bf767ed9158b058f98d1a84b5934cbc293cd7b9642e33449f670",
+  "sources": "e7578dd8c0c443f5f16e7ae34d688a44f88be40c61696d7e269c531a8b7d0101"
+}

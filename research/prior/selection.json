@@ -1,0 +1,20 @@
+{
+  "by_stat": {
+    "ast": 2953,
+    "fg3m": 2746,
+    "pts": 4733,
+    "reb": 3780
+  },
+  "counts": {
+    "eligible": 66994,
+    "late": 471,
+    "missing_profile": 318,
+    "outside": 12823
+  },
+  "games": 1002,
+  "metadata": "06c4f984b3437505764ebdc5a9ded1c001b9c347732e8c1765709d10f0f84cc4",
+  "model": "combined",
+  "plan": "8fe0da6156dfb4516fb0c6eecfbefee4f5a6111d963987fd6cf97d0c7af626cf",
+  "selected": 14212,
+  "strikes": "b32d9d549dfafed7feae16e904b20950ba41c91c5545a6b5737fcf36a9d9c9f3"
+}

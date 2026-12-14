@@ -1,0 +1,49 @@
+{
+  "audit": {
+    "current": {
+      "bad_clock": 3,
+      "broken": 29,
+      "eligible": 338,
+      "games": 355,
+      "minutes_conflict": 2,
+      "minutes_less": 0,
+      "missing_pregame": 14,
+      "negative_ast": 3,
+      "negative_fg3m": 0,
+      "negative_pra": 0,
+      "negative_pts": 0,
+      "negative_reb": 3,
+      "no_final_minutes": 0,
+      "outside": 94,
+      "participants": 6732,
+      "score_conflict": 10,
+      "selected": 6637,
+      "unmapped": 1
+    },
+    "previous_": {
+      "bad_clock": 106,
+      "bad_substitution": 3,
+      "broken": 45,
+      "club_mismatch": 3,
+      "eligible": 1110,
+      "games": 1229,
+      "minutes_conflict": 2,
+      "minutes_less": 0,
+      "missing_pregame": 13,
+      "negative_ast": 8,
+      "negative_fg3m": 0,
+      "negative_pra": 3,
+      "negative_pts": 0,
+      "negative_reb": 5,
+      "no_final_minutes": 0,
+      "outside": 318,
+      "participants": 21693,
+      "score_conflict": 9,
+      "selected": 21370,
+      "unmapped": 2
+    }
+  },
+  "cuts": "d70a3d4e235ac6dab61cee5fa7c55084b82be16b3db6cc93384905ee69fa924f",
+  "design": "bff0a35f93350183dface0503f33f6ee1f86570a3d8218fcda7e4053b0566bbf",
+  "file": "97f6c668df75c9671cbf2d6942b457cc15aa131fee4f2ac1328fd9051c5e41bb"
+}

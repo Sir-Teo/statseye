@@ -1,0 +1,42 @@
+{
+  "export": "f6da5864d510b45eb2d944c6e0a6cfc6351a9a83a978ce21f9358a65f2e7ba67",
+  "games": {
+    "0022600349": {
+      "labels": "c81fa17cb15dae7a42bf73f8f0e7453a340ef208925eabebc51a907f52ad2aa8",
+      "n": 41,
+      "observed": 41,
+      "predictions": "dc9eee9c634ee4234a84548e9cb4f94914cbd84156c8b7619754f62070aeee3f"
+    },
+    "0022600350": {
+      "labels": "f08784343e90fce070e1966f5b00c761498d19a56e1de3fd2fe3ca50ab7a822c",
+      "n": 51,
+      "observed": 51,
+      "predictions": "4e1229006596772811e6fc5552a8b6af2b0781102db6cab0536013be4eeca048"
+    },
+    "0022600351": {
+      "labels": "c2d898218fad8e64c7534e079d13575bad170933e7fbc982a10c81d8a4daff12",
+      "n": 48,
+      "observed": 47,
+      "predictions": "64d2d8fd95d07147bdab91d3595ecd6be1b2b40c49caa5169a9c3878a3b83d88"
+    },
+    "0022600352": {
+      "labels": "b24e3c4eaacb781ca9c4b0121dc0e09b6cd02141660e8303509a76df04711c2c",
+      "n": 66,
+      "observed": 65,
+      "predictions": "bf1d7f0159f5b5f055dd1e9332e1330029ce169c4355e409b3615ede2362a413"
+    },
+    "0022600353": {
+      "labels": "d914cf2d5edcc2d4d7743b9c79962034abeb0c2b3b2f06ce4a31cae6a2db2cfb",
+      "n": 40,
+      "observed": 40,
+      "predictions": "6de91ad5c0bd76cbe1d45a9e911d9e2affb933116783c62138c428dd7522792c"
+    },
+    "0022600354": {
+      "labels": "8e81493ddc58175b99617a0a981182e80acdc59b43a58d6bdeebbb16866a10ea",
+      "n": 52,
+      "observed": 51,
+      "predictions": "a988a6166383937e553628f458d4a891d0088262a084ca4de42d6583e6a91f94"
+    }
+  },
+  "parent": "492b1dc2b753a39f130f5dec8adee56402dd22c73965858183b4cb312b84313e"
+}

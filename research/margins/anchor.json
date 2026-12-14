@@ -1,0 +1,1803 @@
+{
+  "plan": "6100ce79b10b6a0f9048332273afd75de09c6c998c61e446d52c966f09df6708",
+  "protocol": "bafa5e7ab3601b715e6a5e392885934f715478afd652c8361439f3e2139f0d2c",
+  "reports": {
+    "0": {
+      "anchor_all": {
+        "dates": {
+          "2026-10-20": {
+            "excluding_best": 0,
+            "net": 10,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-21": {
+            "excluding_best": -56,
+            "net": -33,
+            "observed": 4,
+            "signals": 6,
+            "winners": 0
+          },
+          "2026-10-23": {
+            "excluding_best": -86,
+            "net": -86,
+            "observed": 1,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-10-24": {
+            "excluding_best": 0,
+            "net": 12,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-10-25": {
+            "excluding_best": -85,
+            "net": -85,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-10-26": {
+            "excluding_best": 0,
+            "net": 14,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-10-27": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-10-28": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-29": {
+            "excluding_best": 0,
+            "net": 16,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-30": {
+            "excluding_best": -42,
+            "net": -32,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-10-31": {
+            "excluding_best": 0,
+            "net": 14,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-02": {
+            "excluding_best": -43,
+            "net": 10,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-04": {
+            "excluding_best": 0,
+            "net": 55,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-06": {
+            "excluding_best": 0,
+            "net": 56,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-08": {
+            "excluding_best": -59,
+            "net": -59,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-09": {
+            "excluding_best": 0,
+            "net": 54,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-11": {
+            "excluding_best": -14,
+            "net": -14,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-13": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-14": {
+            "excluding_best": 0,
+            "net": 54,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-15": {
+            "excluding_best": -66,
+            "net": -10,
+            "observed": 3,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-11-16": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-17": {
+            "excluding_best": 0,
+            "net": 13,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-18": {
+            "excluding_best": -43,
+            "net": -43,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-19": {
+            "excluding_best": -84,
+            "net": -84,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-21": {
+            "excluding_best": -85,
+            "net": -85,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-11-22": {
+            "excluding_best": 9,
+            "net": 63,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-23": {
+            "excluding_best": 0,
+            "net": 15,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-24": {
+            "excluding_best": -46,
+            "net": -46,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-25": {
+            "excluding_best": 0,
+            "net": 11,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-27": {
+            "excluding_best": -32,
+            "net": -19,
+            "observed": 3,
+            "signals": 4,
+            "winners": 0
+          },
+          "2026-11-28": {
+            "excluding_best": 0,
+            "net": 9,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-29": {
+            "excluding_best": 73,
+            "net": 132,
+            "observed": 3,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-11-30": {
+            "excluding_best": 13,
+            "net": 27,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-12-01": {
+            "excluding_best": 0,
+            "net": 13,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-12-02": {
+            "excluding_best": 50,
+            "net": 101,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-12-04": {
+            "excluding_best": 0,
+            "net": 14,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-12-07": {
+            "excluding_best": 0,
+            "net": 15,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-12-10": {
+            "excluding_best": 0,
+            "net": 11,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-12-12": {
+            "excluding_best": 23,
+            "net": 36,
+            "observed": 3,
+            "signals": 4,
+            "winners": 0
+          }
+        },
+        "replay": {
+          "1m_vol0": {
+            "excluding_best": 100,
+            "net": 159,
+            "observed": 53,
+            "signals": 74,
+            "winners": 0
+          },
+          "1m_vol1": {
+            "excluding_best": 14,
+            "net": 67,
+            "observed": 9,
+            "signals": 74,
+            "winners": 0
+          },
+          "3m_vol0": {
+            "excluding_best": -157,
+            "net": -101,
+            "observed": 33,
+            "signals": 74,
+            "winners": 0
+          },
+          "3m_vol1": {
+            "excluding_best": -176,
+            "net": -125,
+            "observed": 5,
+            "signals": 74,
+            "winners": 0
+          },
+          "5m_vol0": {
+            "excluding_best": 73,
+            "net": 129,
+            "observed": 29,
+            "signals": 74,
+            "winners": 0
+          },
+          "5m_vol1": {
+            "excluding_best": 7,
+            "net": 58,
+            "observed": 3,
+            "signals": 74,
+            "winners": 0
+          }
+        },
+        "score": {
+          "books": 9073,
+          "brier": {
+            "base": 0.16620462303736203,
+            "clusters": 51,
+            "delta": -0.0001402803697492121,
+            "games": 369,
+            "interval": [
+              -0.0008199264334858479,
+              0.0005751712174435041
+            ],
+            "model": 0.16606434266761283
+          },
+          "log": 0.4994877417435038,
+          "raw_log": 0.4996790678608856
+        }
+      },
+      "anchor_cent": {
+        "dates": {
+          "2026-10-20": {
+            "excluding_best": 0,
+            "net": 10,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-21": {
+            "excluding_best": -56,
+            "net": -33,
+            "observed": 4,
+            "signals": 6,
+            "winners": 0
+          },
+          "2026-10-23": {
+            "excluding_best": -86,
+            "net": -86,
+            "observed": 1,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-10-24": {
+            "excluding_best": 0,
+            "net": 12,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-10-25": {
+            "excluding_best": -85,
+            "net": -85,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-10-26": {
+            "excluding_best": 0,
+            "net": 14,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-10-27": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-28": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-29": {
+            "excluding_best": 0,
+            "net": 16,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-30": {
+            "excluding_best": -42,
+            "net": -32,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-10-31": {
+            "excluding_best": 0,
+            "net": 14,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-02": {
+            "excluding_best": -43,
+            "net": 10,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-04": {
+            "excluding_best": 0,
+            "net": 55,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-06": {
+            "excluding_best": 0,
+            "net": 56,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-08": {
+            "excluding_best": -59,
+            "net": -59,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-09": {
+            "excluding_best": 0,
+            "net": 54,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-11": {
+            "excluding_best": -14,
+            "net": -14,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-13": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-14": {
+            "excluding_best": 0,
+            "net": 54,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-15": {
+            "excluding_best": -66,
+            "net": -10,
+            "observed": 3,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-11-16": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-17": {
+            "excluding_best": 0,
+            "net": 13,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-18": {
+            "excluding_best": -43,
+            "net": -43,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-19": {
+            "excluding_best": -84,
+            "net": -84,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-21": {
+            "excluding_best": -85,
+            "net": -85,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-11-22": {
+            "excluding_best": 9,
+            "net": 63,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-23": {
+            "excluding_best": 0,
+            "net": 15,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-24": {
+            "excluding_best": -46,
+            "net": -46,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-25": {
+            "excluding_best": 0,
+            "net": 11,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-27": {
+            "excluding_best": -32,
+            "net": -19,
+            "observed": 3,
+            "signals": 4,
+            "winners": 0
+          },
+          "2026-11-28": {
+            "excluding_best": 0,
+            "net": 9,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-29": {
+            "excluding_best": 73,
+            "net": 132,
+            "observed": 3,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-11-30": {
+            "excluding_best": 13,
+            "net": 27,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-12-01": {
+            "excluding_best": 0,
+            "net": 13,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-12-02": {
+            "excluding_best": 47,
+            "net": 97,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-12-04": {
+            "excluding_best": 0,
+            "net": 14,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-12-07": {
+            "excluding_best": 0,
+            "net": 15,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-12-10": {
+            "excluding_best": 0,
+            "net": 11,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-12-12": {
+            "excluding_best": 23,
+            "net": 36,
+            "observed": 3,
+            "signals": 4,
+            "winners": 0
+          }
+        },
+        "replay": {
+          "1m_vol0": {
+            "excluding_best": 96,
+            "net": 155,
+            "observed": 53,
+            "signals": 73,
+            "winners": 0
+          },
+          "1m_vol1": {
+            "excluding_best": 10,
+            "net": 63,
+            "observed": 9,
+            "signals": 73,
+            "winners": 0
+          },
+          "3m_vol0": {
+            "excluding_best": -174,
+            "net": -118,
+            "observed": 32,
+            "signals": 73,
+            "winners": 0
+          },
+          "3m_vol1": {
+            "excluding_best": -176,
+            "net": -129,
+            "observed": 5,
+            "signals": 73,
+            "winners": 0
+          },
+          "5m_vol0": {
+            "excluding_best": 69,
+            "net": 125,
+            "observed": 29,
+            "signals": 73,
+            "winners": 0
+          },
+          "5m_vol1": {
+            "excluding_best": 4,
+            "net": 54,
+            "observed": 3,
+            "signals": 73,
+            "winners": 0
+          }
+        },
+        "score": {
+          "books": 5126,
+          "brier": {
+            "base": 0.1960068573656986,
+            "clusters": 51,
+            "delta": -0.00041426535151931195,
+            "games": 369,
+            "interval": [
+              -0.0012551877775181432,
+              0.0004341219127806106
+            ],
+            "model": 0.19559259201417928
+          },
+          "log": 0.571619937577848,
+          "raw_log": 0.5723131097164482
+        }
+      },
+      "blend_all": {
+        "dates": {
+          "2026-11-06": {
+            "excluding_best": 0,
+            "net": 56,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-13": {
+            "excluding_best": -12,
+            "net": -12,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-28": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          }
+        },
+        "replay": {
+          "1m_vol0": {
+            "excluding_best": -12,
+            "net": 44,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "1m_vol1": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 3,
+            "winners": 0
+          },
+          "3m_vol0": {
+            "excluding_best": -45,
+            "net": 11,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "3m_vol1": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 3,
+            "winners": 0
+          },
+          "5m_vol0": {
+            "excluding_best": -12,
+            "net": 44,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "5m_vol1": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 3,
+            "winners": 0
+          }
+        },
+        "score": {
+          "books": 9073,
+          "brier": {
+            "base": 0.16620462303736203,
+            "clusters": 51,
+            "delta": -0.00011766861446109983,
+            "games": 369,
+            "interval": [
+              -0.00045489852850549877,
+              0.00024085320580040487
+            ],
+            "model": 0.16608695442290092
+          },
+          "log": 0.49939679202197196,
+          "raw_log": 0.4996790678608856
+        }
+      },
+      "blend_cent": {
+        "dates": {
+          "2026-11-06": {
+            "excluding_best": 0,
+            "net": 56,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-13": {
+            "excluding_best": -12,
+            "net": -12,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-28": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          }
+        },
+        "replay": {
+          "1m_vol0": {
+            "excluding_best": -12,
+            "net": 44,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "1m_vol1": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 3,
+            "winners": 0
+          },
+          "3m_vol0": {
+            "excluding_best": -45,
+            "net": 11,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "3m_vol1": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 3,
+            "winners": 0
+          },
+          "5m_vol0": {
+            "excluding_best": -12,
+            "net": 44,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "5m_vol1": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 3,
+            "winners": 0
+          }
+        },
+        "score": {
+          "books": 5126,
+          "brier": {
+            "base": 0.1960068573656986,
+            "clusters": 51,
+            "delta": -0.00026220485043103916,
+            "games": 369,
+            "interval": [
+              -0.0006818320781455925,
+              0.00015925793404185742
+            ],
+            "model": 0.19574465251526754
+          },
+          "log": 0.571804525276316,
+          "raw_log": 0.5723131097164482
+        }
+      }
+    },
+    "1": {
+      "anchor_all": {
+        "dates": {
+          "2026-10-20": {
+            "excluding_best": 0,
+            "net": 10,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-21": {
+            "excluding_best": -56,
+            "net": -33,
+            "observed": 4,
+            "signals": 5,
+            "winners": 0
+          },
+          "2026-10-23": {
+            "excluding_best": -78,
+            "net": -78,
+            "observed": 1,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-10-24": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-25": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-26": {
+            "excluding_best": 0,
+            "net": 14,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-10-27": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-10-28": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-29": {
+            "excluding_best": 0,
+            "net": 16,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-30": {
+            "excluding_best": -112,
+            "net": -102,
+            "observed": 3,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-10-31": {
+            "excluding_best": 0,
+            "net": 14,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-02": {
+            "excluding_best": -50,
+            "net": 3,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-04": {
+            "excluding_best": 0,
+            "net": 55,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-06": {
+            "excluding_best": 0,
+            "net": 56,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-08": {
+            "excluding_best": -59,
+            "net": -59,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-09": {
+            "excluding_best": 0,
+            "net": 54,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-10": {
+            "excluding_best": -8,
+            "net": -8,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-11": {
+            "excluding_best": -18,
+            "net": -18,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-12": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-13": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-14": {
+            "excluding_best": 0,
+            "net": 57,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-15": {
+            "excluding_best": -41,
+            "net": 15,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-11-16": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-17": {
+            "excluding_best": 0,
+            "net": 13,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-18": {
+            "excluding_best": -43,
+            "net": -43,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-19": {
+            "excluding_best": -84,
+            "net": -84,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-21": {
+            "excluding_best": -85,
+            "net": -85,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-22": {
+            "excluding_best": 9,
+            "net": 63,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-23": {
+            "excluding_best": 0,
+            "net": 15,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-24": {
+            "excluding_best": -46,
+            "net": -46,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-25": {
+            "excluding_best": 0,
+            "net": 11,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-27": {
+            "excluding_best": -42,
+            "net": -29,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-11-28": {
+            "excluding_best": 0,
+            "net": 9,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-29": {
+            "excluding_best": 73,
+            "net": 132,
+            "observed": 3,
+            "signals": 4,
+            "winners": 0
+          },
+          "2026-11-30": {
+            "excluding_best": 13,
+            "net": 27,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-12-01": {
+            "excluding_best": 0,
+            "net": 13,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-12-02": {
+            "excluding_best": 50,
+            "net": 101,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-12-07": {
+            "excluding_best": 0,
+            "net": 15,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-12-10": {
+            "excluding_best": 13,
+            "net": 27,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-12-12": {
+            "excluding_best": 49,
+            "net": 63,
+            "observed": 5,
+            "signals": 5,
+            "winners": 0
+          }
+        },
+        "replay": {
+          "1m_vol0": {
+            "excluding_best": 139,
+            "net": 198,
+            "observed": 53,
+            "signals": 74,
+            "winners": 0
+          },
+          "1m_vol1": {
+            "excluding_best": 14,
+            "net": 67,
+            "observed": 9,
+            "signals": 74,
+            "winners": 0
+          },
+          "3m_vol0": {
+            "excluding_best": -75,
+            "net": -18,
+            "observed": 37,
+            "signals": 74,
+            "winners": 0
+          },
+          "3m_vol1": {
+            "excluding_best": -203,
+            "net": -151,
+            "observed": 7,
+            "signals": 74,
+            "winners": 0
+          },
+          "5m_vol0": {
+            "excluding_best": 98,
+            "net": 155,
+            "observed": 31,
+            "signals": 74,
+            "winners": 0
+          },
+          "5m_vol1": {
+            "excluding_best": -71,
+            "net": -20,
+            "observed": 4,
+            "signals": 74,
+            "winners": 0
+          }
+        },
+        "score": {
+          "books": 8672,
+          "brier": {
+            "base": 0.16755781980904044,
+            "clusters": 51,
+            "delta": -0.0003302176784378813,
+            "games": 369,
+            "interval": [
+              -0.001095977917756603,
+              0.0004215266921871861
+            ],
+            "model": 0.16722760213060256
+          },
+          "log": 0.5024236169137862,
+          "raw_log": 0.5031647653099355
+        }
+      },
+      "anchor_cent": {
+        "dates": {
+          "2026-10-20": {
+            "excluding_best": 0,
+            "net": 10,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-21": {
+            "excluding_best": -70,
+            "net": -47,
+            "observed": 3,
+            "signals": 4,
+            "winners": 0
+          },
+          "2026-10-23": {
+            "excluding_best": -78,
+            "net": -78,
+            "observed": 1,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-10-24": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-25": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-26": {
+            "excluding_best": 0,
+            "net": 14,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-10-27": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-28": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-29": {
+            "excluding_best": 0,
+            "net": 16,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-10-30": {
+            "excluding_best": -112,
+            "net": -102,
+            "observed": 3,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-10-31": {
+            "excluding_best": 0,
+            "net": 14,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-02": {
+            "excluding_best": -50,
+            "net": 3,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-04": {
+            "excluding_best": 0,
+            "net": 55,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-06": {
+            "excluding_best": 0,
+            "net": 56,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-08": {
+            "excluding_best": -59,
+            "net": -59,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-09": {
+            "excluding_best": 0,
+            "net": 54,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-10": {
+            "excluding_best": -8,
+            "net": -8,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-11": {
+            "excluding_best": -18,
+            "net": -18,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-12": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-13": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-14": {
+            "excluding_best": 0,
+            "net": 57,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-15": {
+            "excluding_best": -41,
+            "net": 15,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-11-16": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-17": {
+            "excluding_best": 0,
+            "net": 13,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-18": {
+            "excluding_best": -43,
+            "net": -43,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-19": {
+            "excluding_best": -84,
+            "net": -84,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-21": {
+            "excluding_best": -85,
+            "net": -85,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-22": {
+            "excluding_best": 9,
+            "net": 63,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-23": {
+            "excluding_best": 0,
+            "net": 15,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-24": {
+            "excluding_best": -46,
+            "net": -46,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-25": {
+            "excluding_best": 0,
+            "net": 11,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-27": {
+            "excluding_best": -42,
+            "net": -29,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "2026-11-28": {
+            "excluding_best": 0,
+            "net": 9,
+            "observed": 1,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-11-29": {
+            "excluding_best": 73,
+            "net": 132,
+            "observed": 3,
+            "signals": 4,
+            "winners": 0
+          },
+          "2026-11-30": {
+            "excluding_best": 13,
+            "net": 27,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-12-01": {
+            "excluding_best": 0,
+            "net": 13,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-12-02": {
+            "excluding_best": 47,
+            "net": 97,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-12-07": {
+            "excluding_best": 0,
+            "net": 15,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-12-10": {
+            "excluding_best": 13,
+            "net": 27,
+            "observed": 2,
+            "signals": 2,
+            "winners": 0
+          },
+          "2026-12-12": {
+            "excluding_best": 49,
+            "net": 63,
+            "observed": 5,
+            "signals": 5,
+            "winners": 0
+          }
+        },
+        "replay": {
+          "1m_vol0": {
+            "excluding_best": 121,
+            "net": 180,
+            "observed": 52,
+            "signals": 72,
+            "winners": 0
+          },
+          "1m_vol1": {
+            "excluding_best": 10,
+            "net": 63,
+            "observed": 9,
+            "signals": 72,
+            "winners": 0
+          },
+          "3m_vol0": {
+            "excluding_best": -92,
+            "net": -35,
+            "observed": 36,
+            "signals": 72,
+            "winners": 0
+          },
+          "3m_vol1": {
+            "excluding_best": -207,
+            "net": -155,
+            "observed": 7,
+            "signals": 72,
+            "winners": 0
+          },
+          "5m_vol0": {
+            "excluding_best": 80,
+            "net": 137,
+            "observed": 30,
+            "signals": 72,
+            "winners": 0
+          },
+          "5m_vol1": {
+            "excluding_best": -74,
+            "net": -24,
+            "observed": 4,
+            "signals": 72,
+            "winners": 0
+          }
+        },
+        "score": {
+          "books": 4955,
+          "brier": {
+            "base": 0.1981412322350412,
+            "clusters": 51,
+            "delta": -0.0005446255140091454,
+            "games": 369,
+            "interval": [
+              -0.0015085869628651055,
+              0.00036645386768360035
+            ],
+            "model": 0.19759660672103208
+          },
+          "log": 0.576285428704346,
+          "raw_log": 0.5774427891103912
+        }
+      },
+      "blend_all": {
+        "dates": {
+          "2026-11-06": {
+            "excluding_best": 0,
+            "net": 56,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-13": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-28": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          }
+        },
+        "replay": {
+          "1m_vol0": {
+            "excluding_best": 0,
+            "net": 56,
+            "observed": 1,
+            "signals": 3,
+            "winners": 0
+          },
+          "1m_vol1": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 3,
+            "winners": 0
+          },
+          "3m_vol0": {
+            "excluding_best": -45,
+            "net": 11,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "3m_vol1": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 3,
+            "winners": 0
+          },
+          "5m_vol0": {
+            "excluding_best": -15,
+            "net": 41,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "5m_vol1": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 3,
+            "winners": 0
+          }
+        },
+        "score": {
+          "books": 8672,
+          "brier": {
+            "base": 0.16755781980904044,
+            "clusters": 51,
+            "delta": -0.00021347962771562897,
+            "games": 369,
+            "interval": [
+              -0.0005963509734937191,
+              0.00015901265133144913
+            ],
+            "model": 0.1673443401813248
+          },
+          "log": 0.5026153408673797,
+          "raw_log": 0.5031647653099355
+        }
+      },
+      "blend_cent": {
+        "dates": {
+          "2026-11-06": {
+            "excluding_best": 0,
+            "net": 56,
+            "observed": 1,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-13": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          },
+          "2026-11-28": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 1,
+            "winners": 0
+          }
+        },
+        "replay": {
+          "1m_vol0": {
+            "excluding_best": 0,
+            "net": 56,
+            "observed": 1,
+            "signals": 3,
+            "winners": 0
+          },
+          "1m_vol1": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 3,
+            "winners": 0
+          },
+          "3m_vol0": {
+            "excluding_best": -45,
+            "net": 11,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "3m_vol1": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 3,
+            "winners": 0
+          },
+          "5m_vol0": {
+            "excluding_best": -15,
+            "net": 41,
+            "observed": 2,
+            "signals": 3,
+            "winners": 0
+          },
+          "5m_vol1": {
+            "excluding_best": 0,
+            "net": 0,
+            "observed": 0,
+            "signals": 3,
+            "winners": 0
+          }
+        },
+        "score": {
+          "books": 4955,
+          "brier": {
+            "base": 0.1981412322350412,
+            "clusters": 51,
+            "delta": -0.00032810107009933624,
+            "games": 369,
+            "interval": [
+              -0.000808498275200887,
+              0.00012270097755396865
+            ],
+            "model": 0.19781313116494187
+          },
+          "log": 0.5767049317946058,
+          "raw_log": 0.5774427891103912
+        }
+      }
+    }
+  },
+  "wide": {
+    "available": 1584,
+    "comparisons": {
+      "learned": {
+        "exact": {
+          "base": 4.0299166567505225,
+          "clusters": 34,
+          "delta": 0.0018557296740434096,
+          "games": 1584,
+          "interval": [
+            -0.00933348219655209,
+            0.013583413896865251
+          ],
+          "model": 4.031772386424565
+        },
+        "rps": {
+          "base": 7.766379818415576,
+          "clusters": 34,
+          "delta": 0.003031706260221654,
+          "games": 1584,
+          "interval": [
+            -0.010416167887637834,
+            0.016764399230969878
+          ],
+          "model": 7.769411524675799
+        }
+      },
+      "smooth": {
+        "exact": {
+          "base": 4.0299166567505225,
+          "clusters": 34,
+          "delta": 0.0007597816750135356,
+          "games": 1584,
+          "interval": [
+            -0.007563520681304409,
+            0.009268508345266461
+          ],
+          "model": 4.030676438425536
+        },
+        "rps": {
+          "base": 7.766379818415576,
+          "clusters": 34,
+          "delta": 0.0020189162168408317,
+          "games": 1584,
+          "interval": [
+            -0.01146033360112739,
+            0.015316568110774035
+          ],
+          "model": 7.768398734632419
+        }
+      }
+    },
+    "seasons": {
+      "2026": {
+        "flat": {
+          "brier": 0.19445591944670462,
+          "exact": 4.02944300060785,
+          "rps": 7.758937952772694
+        },
+        "learned": {
+          "brier": 0.19445591944670465,
+          "exact": 4.035691968697953,
+          "rps": 7.765257343967188
+        },
+        "smooth": {
+          "brier": 0.19445591944670465,
+          "exact": 4.032870328540821,
+          "rps": 7.763869331301141
+        }
+      },
+      "2027": {
+        "flat": {
+          "brier": 0.20689264084507042,
+          "exact": 4.031556440974024,
+          "rps": 7.7921433476412245
+        },
+        "learned": {
+          "brier": 0.20689264084507042,
+          "exact": 4.018202903004864,
+          "rps": 7.783793181269833
+        },
+        "smooth": {
+          "brier": 0.20689264084507042,
+          "exact": 4.023081252646139,
+          "rps": 7.7840794013764745
+        }
+      }
+    },
+    "training": 10747,
+    "used": 1584
+  }
+}

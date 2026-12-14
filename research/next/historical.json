@@ -1,0 +1,76 @@
+{
+  "by_age": {
+    "120": {
+      "30": {
+        "n": 0
+      },
+      "5": {
+        "n": 0
+      },
+      "90": {
+        "n": 0
+      }
+    },
+    "3600": {
+      "30": {
+        "blend": 0.19051859481246322,
+        "consensus": 0.19161611258900796,
+        "exchange": 0.18955988372093022,
+        "n": 43
+      },
+      "5": {
+        "blend": 0.1912850883560639,
+        "consensus": 0.19200280050561483,
+        "exchange": 0.19074127906976743,
+        "n": 43
+      },
+      "90": {
+        "blend": 0.191240343984432,
+        "consensus": 0.1923606110663228,
+        "exchange": 0.1901598837209302,
+        "n": 43
+      }
+    },
+    "900": {
+      "30": {
+        "n": 0
+      },
+      "5": {
+        "n": 0
+      },
+      "90": {
+        "n": 0
+      }
+    }
+  },
+  "five_minute_price": {
+    "blend": 0.00011457597959729568,
+    "consensus": 0.0001546762858285525,
+    "exchange": 9.999999999999994e-05,
+    "games": 43,
+    "n": 86
+  },
+  "source": {
+    "matched": 43,
+    "pregame_pairs": 21575,
+    "providers": [
+      "ballybet",
+      "betmgm",
+      "betonlineag",
+      "betparx",
+      "betrivers",
+      "bovada",
+      "draftkings",
+      "espnbet",
+      "fanatics",
+      "fanduel",
+      "fliff",
+      "hardrockbet",
+      "lowvig",
+      "mybookieag",
+      "pinnacle",
+      "williamhill_us"
+    ],
+    "summary": 43
+  }
+}

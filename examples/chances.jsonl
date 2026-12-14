@@ -1,0 +1,7 @@
+{"event":"one","entity":"A","opponent":"B","context":{"home":1},"at":0,"released":2,"chances":5,"successes":2}
+{"event":"one","entity":"B","opponent":"A","context":{"home":0},"at":0,"released":2,"chances":3,"successes":1}
+{"event":"two","entity":"B","opponent":"A","context":{"home":1},"at":3,"released":9,"chances":4,"successes":3}
+{"event":"two","entity":"A","opponent":"B","context":{"home":0},"at":3,"released":9,"chances":3,"successes":2}
+{"event":"three","entity":"A","opponent":"C","context":{"home":1},"at":6,"released":8,"chances":2,"successes":1}
+{"event":"three","entity":"C","opponent":"A","context":{"home":0},"at":6,"released":8,"chances":4,"successes":2}
+{"event":"four","entity":"A","opponent":"B","context":{"home":0},"at":9,"released":12,"chances":3,"successes":0}

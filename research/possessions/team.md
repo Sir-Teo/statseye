@@ -1,0 +1,5 @@
+# W17 · Do we need player identities to model the opponent?
+
+Exploratory comparison after seeing that most of the gain came from the opponent. Create a cheaper aggregate alternative from the same verified games, ignoring player identities for estimation. On each Monday take each team's last 30 released games. Sum the same four offensive and four defensive outcomes divided by possessions. Subtract the fixed baselines and home allowance. Give each team 10 neutral games of prior weight (1,000 possessions per side). Use the same W13 distribution adjustment, the same paired resampling and W17 score checks.
+
+Compare opponent team only to opponent rotation only. Also compare both teams' aggregate rates and pace, and the full W17 features with the opposing team's aggregates added. Evaluate the extra W17 signal beyond recent team rates. Report standalone W13-relative changes on the same games and an adjusted interval for each comparison to the simple opponent model. Keep the earlier primary model unchanged.

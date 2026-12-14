@@ -1,0 +1,101 @@
+{
+  "protocol": "6e1bb90837534d88a7b9baaafb558ee08433c8d6a2ed2dfeab79d65571c21b6e",
+  "tests": {
+    "100/1": {
+      "at_limit": 2.6300000000000003,
+      "extra_cent": 2.2200000000000006,
+      "games": 160,
+      "n": 44,
+      "net": 2.6600000000000006,
+      "net_per_scheduled_game": 0.016625,
+      "one_per_game": 1.0099999999999998,
+      "one_per_game_n": 23,
+      "remove_best_tenth": -0.0799999999999994,
+      "simultaneous_per_game": [
+        -0.0401875,
+        0.07627213541666675
+      ],
+      "without_best_five": -2.04
+    },
+    "100/3": {
+      "at_limit": 3.29,
+      "extra_cent": 2.9400000000000013,
+      "games": 160,
+      "n": 38,
+      "net": 3.320000000000001,
+      "net_per_scheduled_game": 0.02075,
+      "one_per_game": 2.05,
+      "one_per_game_n": 25,
+      "remove_best_tenth": 1.0300000000000002,
+      "simultaneous_per_game": [
+        -0.032729427083333325,
+        0.07522942708333334
+      ],
+      "without_best_five": -0.40999999999999837
+    },
+    "100/5": {
+      "at_limit": 2.4499999999999997,
+      "extra_cent": 2.1199999999999997,
+      "games": 160,
+      "n": 37,
+      "net": 2.4899999999999998,
+      "net_per_scheduled_game": 0.015562500000000007,
+      "one_per_game": 2.11,
+      "one_per_game_n": 19,
+      "remove_best_tenth": 0.060000000000000386,
+      "simultaneous_per_game": [
+        -0.032521354166666655,
+        0.0648963541666667
+      ],
+      "without_best_five": -1.25
+    },
+    "10000/1": {
+      "at_limit": 5.9258999999999995,
+      "extra_cent": 5.245500000000001,
+      "games": 160,
+      "n": 72,
+      "net": 5.9655000000000005,
+      "net_per_scheduled_game": 0.037284375,
+      "one_per_game": 2.6221000000000005,
+      "one_per_game_n": 42,
+      "remove_best_tenth": 1.4216000000000002,
+      "simultaneous_per_game": [
+        -0.03426036979166667,
+        0.11720749218750003
+      ],
+      "without_best_five": -0.6549999999999994
+    },
+    "10000/3": {
+      "at_limit": 3.9451,
+      "extra_cent": 3.405099999999999,
+      "games": 160,
+      "n": 58,
+      "net": 3.985099999999999,
+      "net_per_scheduled_game": 0.024906875000000002,
+      "one_per_game": 1.4945999999999997,
+      "one_per_game_n": 39,
+      "remove_best_tenth": 0.5063,
+      "simultaneous_per_game": [
+        -0.040381351562499994,
+        0.09453897395833336
+      ],
+      "without_best_five": -0.7715999999999994
+    },
+    "10000/5": {
+      "at_limit": 3.276699999999999,
+      "extra_cent": 2.7767999999999997,
+      "games": 160,
+      "n": 57,
+      "net": 3.3467999999999996,
+      "net_per_scheduled_game": 0.020917499999999995,
+      "one_per_game": 1.8516999999999992,
+      "one_per_game_n": 33,
+      "remove_best_tenth": -0.28610000000000024,
+      "simultaneous_per_game": [
+        -0.04156561197916667,
+        0.0861675546875
+      ],
+      "without_best_five": -1.7668
+    }
+  }
+}

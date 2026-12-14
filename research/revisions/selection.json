@@ -1,0 +1,24 @@
+{
+  "2026": {
+    "common": 965,
+    "games": 487,
+    "n": 965,
+    "reports": 599,
+    "tickers": 938
+  },
+  "2027": {
+    "common": 410,
+    "games": 167,
+    "n": 4953,
+    "reports": 205,
+    "tickers": 4858
+  },
+  "counts": {
+    "large_enough": 1045,
+    "no_candidate": 241,
+    "outside_frozen_schedule": 52,
+    "team_changes": 1779
+  },
+  "plan": "9b38ffd17ad5cf7fa9a7a22c281851c793caa6bdd45741d132002b8d1f6a97ca",
+  "selections": "92f90a95feb45e2f2503cd5ce34a3d606623585dd646de727350489031bad0e8"
+}

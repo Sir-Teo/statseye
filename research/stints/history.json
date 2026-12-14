@@ -1,0 +1,75 @@
+{
+  "audit": {
+    "2023": {
+      "additional_box_mismatch": 0,
+      "appearance_discrepancies": 0,
+      "delayed_empty": 24,
+      "missing_starters": 47,
+      "no_stints": 8,
+      "profiled_teams": 2430,
+      "regulation_exceeds_box_30s": 0,
+      "source_flags": 4,
+      "status_discrepancies": 2,
+      "teams": 2460
+    },
+    "2024": {
+      "additional_box_mismatch": 0,
+      "appearance_discrepancies": 0,
+      "delayed_empty": 23,
+      "missing_starters": 43,
+      "no_stints": 8,
+      "profiled_teams": 2430,
+      "regulation_exceeds_box_30s": 0,
+      "source_flags": 4,
+      "status_discrepancies": 3,
+      "teams": 2460
+    },
+    "2025": {
+      "additional_box_mismatch": 0,
+      "appearance_discrepancies": 0,
+      "delayed_empty": 26,
+      "missing_starters": 59,
+      "no_stints": 6,
+      "profiled_teams": 2430,
+      "regulation_exceeds_box_30s": 0,
+      "source_flags": 3,
+      "status_discrepancies": 3,
+      "teams": 2460
+    },
+    "2026": {
+      "additional_box_mismatch": 0,
+      "appearance_discrepancies": 0,
+      "delayed_empty": 25,
+      "missing_starters": 68,
+      "no_stints": 0,
+      "profiled_teams": 2430,
+      "regulation_exceeds_box_30s": 0,
+      "source_flags": 0,
+      "status_discrepancies": 2,
+      "teams": 2460
+    },
+    "2027": {
+      "additional_box_mismatch": 1,
+      "appearance_discrepancies": 0,
+      "delayed_empty": 24,
+      "missing_starters": 14,
+      "no_stints": 14,
+      "profiled_teams": 680,
+      "regulation_exceeds_box_30s": 0,
+      "source_flags": 6,
+      "status_discrepancies": 1,
+      "teams": 710
+    }
+  },
+  "boxes": {
+    "2023": "5f378f06b35f36bf2aa928d2fb77c4d14ed87a4f43161f43b4e4de30c601638e",
+    "2024": "73ad4a13099b63e3ba4d3bc3d8b2da0b400aea556b265af5004fc1a17452e851",
+    "2025": "e974d0e94025b1bbb00af90441f943938230122304c9677c850dc134cff1d3bb",
+    "2026": "df9cd24ad752c306a08ef2dbd7bd9160335db507b96efa9ce1650d951392f801",
+    "2027": "c225f0ec92f2ef069de606c89270f88cbe47ed18f0cea8070cfa90fd43151d1a"
+  },
+  "design": "ddd72bea71992fa3644784803fd6187bf98a25001c8212491fef2dbafddf97bd",
+  "file": "99907e8822bcccadbfa54709cc872538bd352073002cffe81c1c8d69a13db66d",
+  "plan": "992e26fbf8d6757716bbade3656d38160aba8d97dd650001408c80fd099497a1",
+  "sources": "aac8bc930d92ef535930ceb4470dccfed820178f478a8f047b280aadf43ba212"
+}

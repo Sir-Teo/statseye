@@ -1,0 +1,1062 @@
+{
+  "plan": "34e37717894f008b6d5e84c7429164d2f047ccae74b73b104f21a6b3b4209a3d",
+  "results": {
+    "earlier": {
+      "delays": {
+        "1": {
+          "additional": 1,
+          "flexible": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                -1.84,
+                3.88
+              ],
+              "n": 23
+            },
+            "last": 0.7000000000000002,
+            "net": 0.7,
+            "passed": false,
+            "week": {
+              "interval": [
+                -1.84,
+                3.8
+              ],
+              "n": 10
+            },
+            "without_best": -0.06000000000000005
+          },
+          "groups": {
+            "absent": {
+              "immediate": 3.8299999999999996,
+              "n": 20
+            },
+            "expensive": {
+              "immediate": 0.86,
+              "n": 1
+            },
+            "matched": {
+              "immediate": 0.71,
+              "n": 3
+            },
+            "small": {
+              "immediate": 0.0,
+              "n": 0
+            }
+          },
+          "increment": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                0.0,
+                2.0
+              ],
+              "n": 23
+            },
+            "last": 0.4,
+            "net": 0.4,
+            "passed": false,
+            "week": {
+              "interval": [
+                0.0,
+                2.0
+              ],
+              "n": 10
+            },
+            "without_best": 0.0
+          },
+          "maximum": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                -1.84,
+                3.71
+              ],
+              "n": 23
+            },
+            "last": 0.6499999999999999,
+            "net": 0.6499999999999999,
+            "passed": false,
+            "week": {
+              "interval": [
+                -1.84,
+                3.65
+              ],
+              "n": 10
+            },
+            "without_best": -0.08000000000000007
+          },
+          "original": 0.3,
+          "prior_count": 2,
+          "spent": 0.010000000000000009
+        },
+        "15": {
+          "additional": 0,
+          "flexible": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                -1.84,
+                3.34
+              ],
+              "n": 23
+            },
+            "last": 0.3,
+            "net": 0.3,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.3000000000000003,
+                3.04
+              ],
+              "n": 10
+            },
+            "without_best": -0.46
+          },
+          "groups": {
+            "absent": {
+              "immediate": 4.239999999999999,
+              "n": 21
+            },
+            "expensive": {
+              "immediate": 0.86,
+              "n": 1
+            },
+            "matched": {
+              "immediate": 0.3,
+              "n": 2
+            },
+            "small": {
+              "immediate": 0.0,
+              "n": 0
+            }
+          },
+          "increment": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "n": 23
+            },
+            "last": 0.0,
+            "net": 0.0,
+            "passed": false,
+            "week": {
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "n": 10
+            },
+            "without_best": 0.0
+          },
+          "maximum": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                -1.84,
+                3.19
+              ],
+              "n": 23
+            },
+            "last": 0.26999999999999996,
+            "net": 0.26999999999999996,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.3000000000000003,
+                2.92
+              ],
+              "n": 10
+            },
+            "without_best": -0.46
+          },
+          "original": 0.3,
+          "prior_count": 2,
+          "spent": 0.0
+        },
+        "180": {
+          "additional": 0,
+          "flexible": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                -1.84,
+                4.3
+              ],
+              "n": 23
+            },
+            "last": 0.39999999999999997,
+            "net": 0.39999999999999997,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.3000000000000003,
+                3.84
+              ],
+              "n": 10
+            },
+            "without_best": -0.46
+          },
+          "groups": {
+            "absent": {
+              "immediate": 5.0,
+              "n": 22
+            },
+            "expensive": {
+              "immediate": 0.0,
+              "n": 0
+            },
+            "matched": {
+              "immediate": 0.39999999999999997,
+              "n": 2
+            },
+            "small": {
+              "immediate": 0.0,
+              "n": 0
+            }
+          },
+          "increment": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "n": 23
+            },
+            "last": 0.0,
+            "net": 0.0,
+            "passed": false,
+            "week": {
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "n": 10
+            },
+            "without_best": 0.0
+          },
+          "maximum": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                -1.84,
+                4.25
+              ],
+              "n": 23
+            },
+            "last": 0.39000000000000007,
+            "net": 0.39000000000000007,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.3000000000000003,
+                3.79
+              ],
+              "n": 10
+            },
+            "without_best": -0.46
+          },
+          "original": 0.39999999999999997,
+          "prior_count": 2,
+          "spent": 0.0
+        },
+        "30": {
+          "additional": 0,
+          "flexible": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                -1.84,
+                3.34
+              ],
+              "n": 23
+            },
+            "last": 0.3,
+            "net": 0.3,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.3000000000000003,
+                3.04
+              ],
+              "n": 10
+            },
+            "without_best": -0.46
+          },
+          "groups": {
+            "absent": {
+              "immediate": 4.49,
+              "n": 21
+            },
+            "expensive": {
+              "immediate": 0.61,
+              "n": 1
+            },
+            "matched": {
+              "immediate": 0.3,
+              "n": 2
+            },
+            "small": {
+              "immediate": 0.0,
+              "n": 0
+            }
+          },
+          "increment": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "n": 23
+            },
+            "last": 0.0,
+            "net": 0.0,
+            "passed": false,
+            "week": {
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "n": 10
+            },
+            "without_best": 0.0
+          },
+          "maximum": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                -1.84,
+                3.19
+              ],
+              "n": 23
+            },
+            "last": 0.26999999999999996,
+            "net": 0.26999999999999996,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.3000000000000003,
+                2.92
+              ],
+              "n": 10
+            },
+            "without_best": -0.46
+          },
+          "original": 0.3,
+          "prior_count": 2,
+          "spent": 0.0
+        },
+        "5": {
+          "additional": 0,
+          "flexible": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                -1.84,
+                3.34
+              ],
+              "n": 23
+            },
+            "last": 0.3,
+            "net": 0.3,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.3000000000000003,
+                3.04
+              ],
+              "n": 10
+            },
+            "without_best": -0.46
+          },
+          "groups": {
+            "absent": {
+              "immediate": 4.239999999999999,
+              "n": 21
+            },
+            "expensive": {
+              "immediate": 0.86,
+              "n": 1
+            },
+            "matched": {
+              "immediate": 0.3,
+              "n": 2
+            },
+            "small": {
+              "immediate": 0.0,
+              "n": 0
+            }
+          },
+          "increment": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "n": 23
+            },
+            "last": 0.0,
+            "net": 0.0,
+            "passed": false,
+            "week": {
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "n": 10
+            },
+            "without_best": 0.0
+          },
+          "maximum": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                -1.84,
+                3.19
+              ],
+              "n": 23
+            },
+            "last": 0.26999999999999996,
+            "net": 0.26999999999999996,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.3000000000000003,
+                2.92
+              ],
+              "n": 10
+            },
+            "without_best": -0.46
+          },
+          "original": 0.3,
+          "prior_count": 2,
+          "spent": 0.0
+        },
+        "60": {
+          "additional": 0,
+          "flexible": {
+            "first": -0.44,
+            "game": {
+              "interval": [
+                -3.14,
+                1.3199999999999998
+              ],
+              "n": 23
+            },
+            "last": -0.13000000000000006,
+            "net": -0.5700000000000001,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.74,
+                1.3199999999999998
+              ],
+              "n": 10
+            },
+            "without_best": -0.9
+          },
+          "groups": {
+            "absent": {
+              "immediate": 4.6,
+              "n": 19
+            },
+            "expensive": {
+              "immediate": 1.37,
+              "n": 2
+            },
+            "matched": {
+              "immediate": -0.5700000000000001,
+              "n": 3
+            },
+            "small": {
+              "immediate": 0.0,
+              "n": 0
+            }
+          },
+          "increment": {
+            "first": 0.0,
+            "game": {
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "n": 23
+            },
+            "last": 0.0,
+            "net": 0.0,
+            "passed": false,
+            "week": {
+              "interval": [
+                0.0,
+                0.0
+              ],
+              "n": 10
+            },
+            "without_best": 0.0
+          },
+          "maximum": {
+            "first": -0.44,
+            "game": {
+              "interval": [
+                -3.14,
+                1.3199999999999998
+              ],
+              "n": 23
+            },
+            "last": -0.13000000000000006,
+            "net": -0.5700000000000001,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.74,
+                1.3199999999999998
+              ],
+              "n": 10
+            },
+            "without_best": -0.9
+          },
+          "original": -0.5700000000000001,
+          "prior_count": 3,
+          "spent": 0.0
+        }
+      },
+      "signals": 24,
+      "source": "9aa5e53ec1b77db086a14a1872312e300a47380fde4c73fa3f1e9776f790f515"
+    },
+    "recent": {
+      "delays": {
+        "1": {
+          "additional": 4,
+          "flexible": {
+            "first": 0.23999999999999988,
+            "game": {
+              "interval": [
+                -6.018944444444444,
+                12.874472222222249
+              ],
+              "n": 204
+            },
+            "last": 2.69,
+            "net": 2.93,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.3499999999999996,
+                11.51
+              ],
+              "n": 8
+            },
+            "without_best": 1.56
+          },
+          "groups": {
+            "absent": {
+              "immediate": 15.41,
+              "n": 282
+            },
+            "expensive": {
+              "immediate": 3.71,
+              "n": 16
+            },
+            "matched": {
+              "immediate": 2.99,
+              "n": 55
+            },
+            "small": {
+              "immediate": -1.02,
+              "n": 14
+            }
+          },
+          "increment": {
+            "first": 0.09999999999999998,
+            "game": {
+              "interval": [
+                -0.8600000000000001,
+                4.524472222222248
+              ],
+              "n": 204
+            },
+            "last": 1.1199999999999999,
+            "net": 1.2199999999999998,
+            "passed": false,
+            "week": {
+              "interval": [
+                -1.04,
+                5.199999999999999
+              ],
+              "n": 8
+            },
+            "without_best": 0.5399999999999998
+          },
+          "maximum": {
+            "first": 0.04999999999999971,
+            "game": {
+              "interval": [
+                -6.432236111111112,
+                12.152236111111128
+              ],
+              "n": 204
+            },
+            "last": 2.380000000000001,
+            "net": 2.4299999999999997,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.7322361111111113,
+                10.952236111111125
+              ],
+              "n": 8
+            },
+            "without_best": 1.1199999999999997
+          },
+          "original": 1.7099999999999995,
+          "prior_count": 51,
+          "spent": 0.06000000000000005
+        },
+        "15": {
+          "additional": 3,
+          "flexible": {
+            "first": 1.2300000000000004,
+            "game": {
+              "interval": [
+                -6.331180555555555,
+                10.632236111111125
+              ],
+              "n": 204
+            },
+            "last": 0.6500000000000001,
+            "net": 1.8800000000000006,
+            "passed": false,
+            "week": {
+              "interval": [
+                -7.28,
+                10.936708333333371
+              ],
+              "n": 8
+            },
+            "without_best": 0.9700000000000005
+          },
+          "groups": {
+            "absent": {
+              "immediate": 15.92,
+              "n": 285
+            },
+            "expensive": {
+              "immediate": 3.25,
+              "n": 17
+            },
+            "matched": {
+              "immediate": 1.9200000000000002,
+              "n": 53
+            },
+            "small": {
+              "immediate": -1.1102230246251565e-16,
+              "n": 12
+            }
+          },
+          "increment": {
+            "first": 0.09999999999999998,
+            "game": {
+              "interval": [
+                -1.04,
+                2.76
+              ],
+              "n": 204
+            },
+            "last": 0.43999999999999995,
+            "net": 0.5399999999999999,
+            "passed": false,
+            "week": {
+              "interval": [
+                -1.04,
+                2.4799999999999995
+              ],
+              "n": 8
+            },
+            "without_best": 0.09999999999999998
+          },
+          "maximum": {
+            "first": 0.9999999999999998,
+            "game": {
+              "interval": [
+                -6.786708333333333,
+                10.002236111111126
+              ],
+              "n": 204
+            },
+            "last": 0.3700000000000001,
+            "net": 1.37,
+            "passed": false,
+            "week": {
+              "interval": [
+                -7.720000000000001,
+                10.31670833333337
+              ],
+              "n": 8
+            },
+            "without_best": 0.4700000000000001
+          },
+          "original": 1.3399999999999999,
+          "prior_count": 50,
+          "spent": 0.03999999999999959
+        },
+        "180": {
+          "additional": 6,
+          "flexible": {
+            "first": 1.4600000000000004,
+            "game": {
+              "interval": [
+                -5.443416666666668,
+                11.388944444444498
+              ],
+              "n": 204
+            },
+            "last": 1.2999999999999998,
+            "net": 2.76,
+            "passed": false,
+            "week": {
+              "interval": [
+                -3.24,
+                9.651180555555621
+              ],
+              "n": 8
+            },
+            "without_best": 1.8499999999999996
+          },
+          "groups": {
+            "absent": {
+              "immediate": 17.31,
+              "n": 309
+            },
+            "expensive": {
+              "immediate": 1.8499999999999999,
+              "n": 18
+            },
+            "matched": {
+              "immediate": 2.8499999999999996,
+              "n": 34
+            },
+            "small": {
+              "immediate": -0.92,
+              "n": 6
+            }
+          },
+          "increment": {
+            "first": -0.75,
+            "game": {
+              "interval": [
+                -2.82,
+                5.16
+              ],
+              "n": 204
+            },
+            "last": 1.46,
+            "net": 0.71,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.86,
+                5.76
+              ],
+              "n": 8
+            },
+            "without_best": 0.030000000000000027
+          },
+          "maximum": {
+            "first": 1.3400000000000003,
+            "game": {
+              "interval": [
+                -5.764472222222223,
+                11.022236111111125
+              ],
+              "n": 204
+            },
+            "last": 1.12,
+            "net": 2.4600000000000004,
+            "passed": false,
+            "week": {
+              "interval": [
+                -3.54,
+                9.315652777777867
+              ],
+              "n": 8
+            },
+            "without_best": 1.5600000000000005
+          },
+          "original": 2.0499999999999994,
+          "prior_count": 28,
+          "spent": 0.08999999999999986
+        },
+        "30": {
+          "additional": 1,
+          "flexible": {
+            "first": -0.12999999999999956,
+            "game": {
+              "interval": [
+                -10.323416666666667,
+                8.581180555555623
+              ],
+              "n": 204
+            },
+            "last": -1.0300000000000002,
+            "net": -1.1599999999999997,
+            "passed": false,
+            "week": {
+              "interval": [
+                -12.970000000000002,
+                8.899999999999999
+              ],
+              "n": 8
+            },
+            "without_best": -2.07
+          },
+          "groups": {
+            "absent": {
+              "immediate": 19.58,
+              "n": 283
+            },
+            "expensive": {
+              "immediate": 3.4699999999999998,
+              "n": 21
+            },
+            "matched": {
+              "immediate": -1.15,
+              "n": 58
+            },
+            "small": {
+              "immediate": -0.81,
+              "n": 5
+            }
+          },
+          "increment": {
+            "first": -0.26,
+            "game": {
+              "interval": [
+                -1.3,
+                0.0
+              ],
+              "n": 204
+            },
+            "last": 0.0,
+            "net": -0.26,
+            "passed": false,
+            "week": {
+              "interval": [
+                -1.3,
+                0.0
+              ],
+              "n": 8
+            },
+            "without_best": -0.26
+          },
+          "maximum": {
+            "first": -0.32999999999999985,
+            "game": {
+              "interval": [
+                -10.853416666666666,
+                7.917888888888992
+              ],
+              "n": 204
+            },
+            "last": -1.4,
+            "net": -1.7299999999999998,
+            "passed": false,
+            "week": {
+              "interval": [
+                -13.64,
+                8.360000000000001
+              ],
+              "n": 8
+            },
+            "without_best": -2.63
+          },
+          "original": -0.9000000000000005,
+          "prior_count": 57,
+          "spent": 0.009999999999999787
+        },
+        "5": {
+          "additional": 3,
+          "flexible": {
+            "first": -0.33999999999999997,
+            "game": {
+              "interval": [
+                -8.779069444444444,
+                9.473416666666743
+              ],
+              "n": 204
+            },
+            "last": 0.26000000000000023,
+            "net": -0.07999999999999963,
+            "passed": false,
+            "week": {
+              "interval": [
+                -7.902236111111111,
+                8.059999999999999
+              ],
+              "n": 8
+            },
+            "without_best": -1.4499999999999997
+          },
+          "groups": {
+            "absent": {
+              "immediate": 18.61,
+              "n": 283
+            },
+            "expensive": {
+              "immediate": 3.05,
+              "n": 17
+            },
+            "matched": {
+              "immediate": -0.0399999999999997,
+              "n": 55
+            },
+            "small": {
+              "immediate": -0.5299999999999998,
+              "n": 12
+            }
+          },
+          "increment": {
+            "first": 0.09999999999999998,
+            "game": {
+              "interval": [
+                -1.04,
+                2.76
+              ],
+              "n": 204
+            },
+            "last": 0.43999999999999995,
+            "net": 0.5399999999999999,
+            "passed": false,
+            "week": {
+              "interval": [
+                -1.04,
+                2.4799999999999995
+              ],
+              "n": 8
+            },
+            "without_best": 0.09999999999999998
+          },
+          "maximum": {
+            "first": -0.5100000000000002,
+            "game": {
+              "interval": [
+                -9.242236111111112,
+                8.894472222222248
+              ],
+              "n": 204
+            },
+            "last": -0.04999999999999938,
+            "net": -0.5600000000000004,
+            "passed": false,
+            "week": {
+              "interval": [
+                -8.438944444444447,
+                7.550000000000001
+              ],
+              "n": 8
+            },
+            "without_best": -1.8700000000000006
+          },
+          "original": -0.6199999999999998,
+          "prior_count": 52,
+          "spent": 0.039999999999999925
+        },
+        "60": {
+          "additional": 2,
+          "flexible": {
+            "first": 0.68,
+            "game": {
+              "interval": [
+                -8.096708333333332,
+                9.735652777777869
+              ],
+              "n": 204
+            },
+            "last": -0.050000000000000266,
+            "net": 0.6300000000000003,
+            "passed": false,
+            "week": {
+              "interval": [
+                -8.91,
+                10.234472222222248
+              ],
+              "n": 8
+            },
+            "without_best": -0.2799999999999997
+          },
+          "groups": {
+            "absent": {
+              "immediate": 17.13,
+              "n": 289
+            },
+            "expensive": {
+              "immediate": 3.339999999999999,
+              "n": 23
+            },
+            "matched": {
+              "immediate": 0.6599999999999998,
+              "n": 50
+            },
+            "small": {
+              "immediate": -0.03999999999999998,
+              "n": 5
+            }
+          },
+          "increment": {
+            "first": -0.5,
+            "game": {
+              "interval": [
+                -3.2,
+                0.0
+              ],
+              "n": 204
+            },
+            "last": -0.35,
+            "net": -0.85,
+            "passed": false,
+            "week": {
+              "interval": [
+                -2.7,
+                0.0
+              ],
+              "n": 8
+            },
+            "without_best": -0.85
+          },
+          "maximum": {
+            "first": 0.4800000000000001,
+            "game": {
+              "interval": [
+                -8.552236111111112,
+                9.113416666666748
+              ],
+              "n": 204
+            },
+            "last": -0.3400000000000001,
+            "net": 0.14000000000000012,
+            "passed": false,
+            "week": {
+              "interval": [
+                -9.321180555555555,
+                9.678944444444495
+              ],
+              "n": 8
+            },
+            "without_best": -0.7599999999999999
+          },
+          "original": 1.48,
+          "prior_count": 48,
+          "spent": 0.02999999999999947
+        }
+      },
+      "signals": 367,
+      "source": "e2231cdc55ebc46600441a79a455aa9a77e4040e81e7c41fe32d99b0170518aa"
+    }
+  },
+  "source": "a63adc3684c885974db569c29d9f132900fd20d22a438f5373c6f4e7539b872a"
+}

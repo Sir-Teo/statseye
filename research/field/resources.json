@@ -1,0 +1,15 @@
+{
+  "design": "8d317b04c755c4c0fa413dc0b85d6e9a182da296d1b7b93ccd90267b9dd230e5",
+  "results": {
+    "college": {
+      "file": "7f8f26da1d011784cf61870a14d60b10be6816efc925c8d14f99ac6aeb06b898",
+      "missing": 27,
+      "test_missing": 7
+    },
+    "nfl": {
+      "file": "2a9a1a02662e02d4fbb01d1480546fe8f612699f750b43e404ea3eb63fb66105",
+      "missing": 0,
+      "test_missing": 0
+    }
+  }
+}

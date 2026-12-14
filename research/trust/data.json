@@ -1,0 +1,15 @@
+{
+  "market": "df495f58ec455b2be6addfe345a7db5f90859ec0cebd92620c26114d8ae6dd57",
+  "plan": "9496ad97febc4a895d51983488f101423b78f68347ae08dce1370fb12d681720",
+  "prior": {
+    "file": "87f33f154ea7aaac8c9b0002a325f268e6e166b94294f700e2b30fcceefce15c",
+    "n": 7718,
+    "test": 1213
+  },
+  "recent": {
+    "file": "ed05bc51321d79a024310bcf59bf9b8750143ad1c633238326d987df990bd7ce",
+    "n": 20270,
+    "test": 5253
+  },
+  "state": "bad88f1663dad203021a6ae16789af7db2222864c1471eb2633d28e5ce630260"
+}

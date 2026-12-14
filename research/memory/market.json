@@ -1,0 +1,6480 @@
+{
+  "fit": "82bb2f94247c31adfb51956051eb7a36594834f108e23ca3015ed68b155abf92",
+  "passed": {
+    "W166": false,
+    "context": false,
+    "errors": false,
+    "full": false,
+    "revision": false
+  },
+  "results": {
+    "10": {
+      "audit": {
+        "W166": {
+          "changed": 11820,
+          "delayed_mse": 0.1944932003916043,
+          "early": 7815,
+          "mean_weight": 0.04854560887606389
+        },
+        "context": {
+          "changed": 11820,
+          "delayed_mse": 0.19449723896306295,
+          "early": 7815,
+          "mean_weight": 0.05072694154379915
+        },
+        "errors": {
+          "changed": 11820,
+          "delayed_mse": 0.19449307676354377,
+          "early": 7815,
+          "mean_weight": 0.04549695835242343
+        },
+        "full": {
+          "changed": 11820,
+          "delayed_mse": 0.19447981337803458,
+          "early": 7815,
+          "mean_weight": 0.04266346750610903
+        }
+      },
+      "conditional": {
+        "all": {
+          "games": 355,
+          "mse": {
+            "W166": 0.19836003358023774,
+            "context": 0.1983000160576825,
+            "errors": 0.19838076237779706,
+            "full": 0.1982371183766672,
+            "midpoint": 0.19532047617802414
+          },
+          "n": 19963,
+          "played": 19121
+        },
+        "ast": {
+          "games": 352,
+          "mse": {
+            "W166": 0.1996381642205223,
+            "context": 0.1995574029512281,
+            "errors": 0.19965370134590799,
+            "full": 0.19989982589379918,
+            "midpoint": 0.19641771659324522
+          },
+          "n": 3558,
+          "played": 3405
+        },
+        "carried": {
+          "games": 355,
+          "mse": {
+            "W166": 0.1926830842663733,
+            "context": 0.1926728402590311,
+            "errors": 0.19272297073609765,
+            "full": 0.1924235020476496,
+            "midpoint": 0.18959328104669654
+          },
+          "n": 7247,
+          "played": 6917
+        },
+        "fg3m": {
+          "games": 354,
+          "mse": {
+            "W166": 0.1976835959473307,
+            "context": 0.19773447837943076,
+            "errors": 0.19773159188200762,
+            "full": 0.19758737954856045,
+            "midpoint": 0.19621624767225326
+          },
+          "n": 4481,
+          "played": 4296
+        },
+        "fresh": {
+          "games": 355,
+          "mse": {
+            "W166": 0.20157762276443972,
+            "context": 0.2014893945400876,
+            "errors": 0.2015874933500713,
+            "full": 0.20153216788074899,
+            "midpoint": 0.19856654375614552
+          },
+          "n": 12716,
+          "played": 12204
+        },
+        "mate": {
+          "games": 38,
+          "mse": {
+            "W166": 0.21110927861571693,
+            "context": 0.20912977178561415,
+            "errors": 0.20940211288612234,
+            "full": 0.20914146392921382,
+            "midpoint": 0.2029336801426873
+          },
+          "n": 841,
+          "played": 841
+        },
+        "other": {
+          "games": 341,
+          "mse": {
+            "W166": 0.19759635677861648,
+            "context": 0.1976676846634894,
+            "errors": 0.1977442735209214,
+            "full": 0.19761124763477025,
+            "midpoint": 0.19484683313879161
+          },
+          "n": 18028,
+          "played": 17991
+        },
+        "own": {
+          "games": 61,
+          "mse": {
+            "W166": 0.20880015213778355,
+            "context": 0.2061493224443165,
+            "errors": 0.2059313341651645,
+            "full": 0.2054671734208744,
+            "midpoint": 0.2026512975778547
+          },
+          "n": 308,
+          "played": 289
+        },
+        "pra": {
+          "games": 297,
+          "mse": {
+            "W166": 0.2205092413381551,
+            "context": 0.22007211813941935,
+            "errors": 0.22037531017444673,
+            "full": 0.21971710570348532,
+            "midpoint": 0.21570877164849264
+          },
+          "n": 1587,
+          "played": 1559
+        },
+        "pts": {
+          "games": 355,
+          "mse": {
+            "W166": 0.19093127780294003,
+            "context": 0.19083261382291927,
+            "errors": 0.19086633528788696,
+            "full": 0.19075270150986814,
+            "midpoint": 0.1881697054698457
+          },
+          "n": 5992,
+          "played": 5704
+        },
+        "reb": {
+          "games": 354,
+          "mse": {
+            "W166": 0.19989887151622834,
+            "context": 0.19993569147142037,
+            "errors": 0.20007122938991273,
+            "full": 0.19976071050450556,
+            "midpoint": 0.19566166105364446
+          },
+          "n": 4345,
+          "played": 4157
+        },
+        "unknown": {
+          "games": 32,
+          "mse": {
+            "W166": null,
+            "context": null,
+            "errors": null,
+            "full": null,
+            "midpoint": null
+          },
+          "n": 786,
+          "played": 0
+        }
+      },
+      "conditional_tests": {
+        "W166_vs_midpoint": {
+          "base": 0.19532047617802414,
+          "by_archive": {},
+          "delta": 0.0030395574022136045,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              0.0016113717097088883,
+              0.004495002515572673
+            ]
+          },
+          "model": 0.19836003358023774,
+          "n": 19121,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              0.0018189919786128323,
+              0.004514698220216667
+            ]
+          }
+        },
+        "context_vs_W166": {
+          "base": 0.19836003358023774,
+          "by_archive": {},
+          "delta": -6.001752255527339e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.0002944610805100834,
+              0.00014843204541852218
+            ]
+          },
+          "model": 0.1983000160576825,
+          "n": 19121,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.00018791678310995722,
+              9.287859351065382e-05
+            ]
+          }
+        },
+        "context_vs_midpoint": {
+          "base": 0.19532047617802414,
+          "by_archive": {},
+          "delta": 0.0029795398796583317,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              0.0015525819629583144,
+              0.004425443798691978
+            ]
+          },
+          "model": 0.1983000160576825,
+          "n": 19121,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              0.001808348648865844,
+              0.004374996192911419
+            ]
+          }
+        },
+        "errors_vs_W166": {
+          "base": 0.19836003358023774,
+          "by_archive": {},
+          "delta": 2.0728797559312815e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.0002282535444038788,
+              0.000258814297721204
+            ]
+          },
+          "model": 0.19838076237779706,
+          "n": 19121,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.00017012215667646491,
+              0.00021878735048444376
+            ]
+          }
+        },
+        "errors_vs_midpoint": {
+          "base": 0.19532047617802414,
+          "by_archive": {},
+          "delta": 0.0030602861997729184,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              0.001647096637272891,
+              0.0044992633479835386
+            ]
+          },
+          "model": 0.19838076237779706,
+          "n": 19121,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              0.001851527921663464,
+              0.004477345405497654
+            ]
+          }
+        },
+        "full_vs_W166": {
+          "base": 0.19836003358023774,
+          "by_archive": {},
+          "delta": -0.00012291520357058478,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.0004913583579256478,
+              0.0002373538080631429
+            ]
+          },
+          "model": 0.1982371183766672,
+          "n": 19121,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.0003699118232737508,
+              6.630321613147732e-05
+            ]
+          }
+        },
+        "full_vs_midpoint": {
+          "base": 0.19532047617802414,
+          "by_archive": {},
+          "delta": 0.00291664219864302,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              0.0015097339903754,
+              0.004345742478420358
+            ]
+          },
+          "model": 0.1982371183766672,
+          "n": 19121,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              0.0016655960850413597,
+              0.004386502648483051
+            ]
+          }
+        }
+      },
+      "execution": {
+        "family": 15,
+        "n": 19963,
+        "outcomes": {
+          "W166/1": {
+            "exact": {
+              "fees": 1.9900000000000004,
+              "games": 38,
+              "gross": 0.47,
+              "inactive": 0,
+              "marks": 71,
+              "matched": 104,
+              "mean_mark": -0.024154929577464786,
+              "missing": 66,
+              "net": -1.5200000000000005,
+              "sides": {
+                "no": {
+                  "matched": 63,
+                  "net": 1.5200000000000005,
+                  "signals": 106
+                },
+                "yes": {
+                  "matched": 41,
+                  "net": -3.0400000000000005,
+                  "signals": 76
+                }
+              },
+              "signals": 182,
+              "without_best": -2.5400000000000005,
+              "worse": 12
+            },
+            "one": {
+              "fees": 0.040000000000000036,
+              "games": 2,
+              "gross": -0.79,
+              "inactive": 28,
+              "marks": 1,
+              "matched": 2,
+              "mean_mark": -0.029999999999999916,
+              "missing": 16,
+              "net": -0.8300000000000001,
+              "sides": {
+                "no": {
+                  "matched": 1,
+                  "net": -0.37,
+                  "signals": 28
+                },
+                "yes": {
+                  "matched": 1,
+                  "net": -0.46,
+                  "signals": 21
+                }
+              },
+              "signals": 49,
+              "without_best": -0.4600000000000001,
+              "worse": 3
+            },
+            "volume": {
+              "fees": 0.22000000000000042,
+              "game": [
+                -8.17,
+                2.543366666666625
+              ],
+              "games": 8,
+              "gross": -1.8599999999999999,
+              "inactive": 93,
+              "marks": 6,
+              "matched": 11,
+              "mean_mark": -0.02916666666666669,
+              "missing": 66,
+              "net": -2.08,
+              "sides": {
+                "no": {
+                  "matched": 8,
+                  "net": -1.65,
+                  "signals": 106
+                },
+                "yes": {
+                  "matched": 3,
+                  "net": -0.43000000000000005,
+                  "signals": 76
+                }
+              },
+              "signals": 182,
+              "week": [
+                -7.38,
+                0.0
+              ],
+              "without_best": -2.55,
+              "worse": 12
+            }
+          },
+          "W166/3": {
+            "exact": {
+              "fees": 1.6700000000000002,
+              "games": 37,
+              "gross": 1.5199999999999998,
+              "inactive": 0,
+              "marks": 62,
+              "matched": 91,
+              "mean_mark": -0.023951612903225804,
+              "missing": 76,
+              "net": -0.14999999999999947,
+              "sides": {
+                "no": {
+                  "matched": 54,
+                  "net": 1.2799999999999996,
+                  "signals": 106
+                },
+                "yes": {
+                  "matched": 37,
+                  "net": -1.4300000000000002,
+                  "signals": 76
+                }
+              },
+              "signals": 182,
+              "without_best": -1.7899999999999994,
+              "worse": 15
+            },
+            "one": {
+              "fees": 0.07999999999999993,
+              "games": 5,
+              "gross": 0.18999999999999997,
+              "inactive": 23,
+              "marks": 4,
+              "matched": 5,
+              "mean_mark": -0.025,
+              "missing": 18,
+              "net": 0.11000000000000013,
+              "sides": {
+                "no": {
+                  "matched": 3,
+                  "net": 0.45000000000000007,
+                  "signals": 28
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.33999999999999997,
+                  "signals": 21
+                }
+              },
+              "signals": 49,
+              "without_best": -0.3899999999999999,
+              "worse": 3
+            },
+            "volume": {
+              "fees": 0.18999999999999997,
+              "game": [
+                -2.61,
+                7.093366666666625
+              ],
+              "games": 9,
+              "gross": 1.7300000000000002,
+              "inactive": 80,
+              "marks": 7,
+              "matched": 11,
+              "mean_mark": -0.02285714285714285,
+              "missing": 76,
+              "net": 1.5400000000000005,
+              "sides": {
+                "no": {
+                  "matched": 6,
+                  "net": 1.02,
+                  "signals": 106
+                },
+                "yes": {
+                  "matched": 5,
+                  "net": 0.5199999999999999,
+                  "signals": 76
+                }
+              },
+              "signals": 182,
+              "week": [
+                0.0,
+                5.680000000000001
+              ],
+              "without_best": 0.5000000000000004,
+              "worse": 15
+            }
+          },
+          "W166/5": {
+            "exact": {
+              "fees": 1.67,
+              "games": 36,
+              "gross": -0.1900000000000004,
+              "inactive": 0,
+              "marks": 88,
+              "matched": 88,
+              "mean_mark": -0.024829545454545455,
+              "missing": 74,
+              "net": -1.8600000000000003,
+              "sides": {
+                "no": {
+                  "matched": 51,
+                  "net": 0.45000000000000034,
+                  "signals": 106
+                },
+                "yes": {
+                  "matched": 37,
+                  "net": -2.3099999999999996,
+                  "signals": 76
+                }
+              },
+              "signals": 182,
+              "without_best": -3.6800000000000006,
+              "worse": 20
+            },
+            "one": {
+              "fees": 0.06000000000000005,
+              "games": 3,
+              "gross": 1.4100000000000001,
+              "inactive": 24,
+              "marks": 3,
+              "matched": 3,
+              "mean_mark": -0.02833333333333336,
+              "missing": 17,
+              "net": 1.35,
+              "sides": {
+                "no": {
+                  "matched": 1,
+                  "net": 0.5,
+                  "signals": 28
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": 0.85,
+                  "signals": 21
+                }
+              },
+              "signals": 49,
+              "without_best": 0.8500000000000001,
+              "worse": 5
+            },
+            "volume": {
+              "fees": 0.24,
+              "game": [
+                -2.45005,
+                6.403366666666625
+              ],
+              "games": 11,
+              "gross": 1.98,
+              "inactive": 76,
+              "marks": 12,
+              "matched": 12,
+              "mean_mark": -0.02625000000000001,
+              "missing": 74,
+              "net": 1.7400000000000002,
+              "sides": {
+                "no": {
+                  "matched": 5,
+                  "net": 1.33,
+                  "signals": 106
+                },
+                "yes": {
+                  "matched": 7,
+                  "net": 0.41000000000000003,
+                  "signals": 76
+                }
+              },
+              "signals": 182,
+              "week": [
+                0.0,
+                6.800000000000001
+              ],
+              "without_best": 1.1800000000000002,
+              "worse": 20
+            }
+          },
+          "context/1": {
+            "exact": {
+              "fees": 2.2,
+              "games": 40,
+              "gross": 2.639999999999999,
+              "inactive": 0,
+              "marks": 83,
+              "matched": 115,
+              "mean_mark": -0.02379518072289156,
+              "missing": 64,
+              "net": 0.4399999999999996,
+              "sides": {
+                "no": {
+                  "matched": 74,
+                  "net": 2.95,
+                  "signals": 116
+                },
+                "yes": {
+                  "matched": 41,
+                  "net": -2.5100000000000002,
+                  "signals": 74
+                }
+              },
+              "signals": 190,
+              "without_best": -1.0500000000000003,
+              "worse": 11
+            },
+            "one": {
+              "fees": 0.020000000000000018,
+              "games": 1,
+              "gross": -0.35,
+              "inactive": 28,
+              "marks": 1,
+              "matched": 1,
+              "mean_mark": -0.029999999999999916,
+              "missing": 16,
+              "net": -0.37,
+              "sides": {
+                "no": {
+                  "matched": 1,
+                  "net": -0.37,
+                  "signals": 29
+                },
+                "yes": {
+                  "matched": 0,
+                  "net": 0.0,
+                  "signals": 18
+                }
+              },
+              "signals": 47,
+              "without_best": 0.0,
+              "worse": 2
+            },
+            "volume": {
+              "fees": 0.34000000000000036,
+              "game": [
+                -7.8100000000000005,
+                4.163366666666625
+              ],
+              "games": 11,
+              "gross": -0.89,
+              "inactive": 98,
+              "marks": 11,
+              "matched": 17,
+              "mean_mark": -0.027727272727272725,
+              "missing": 64,
+              "net": -1.2300000000000002,
+              "sides": {
+                "no": {
+                  "matched": 14,
+                  "net": -0.8000000000000002,
+                  "signals": 116
+                },
+                "yes": {
+                  "matched": 3,
+                  "net": -0.43000000000000005,
+                  "signals": 74
+                }
+              },
+              "signals": 190,
+              "week": [
+                -5.079999999999999,
+                0.15999999999999925
+              ],
+              "without_best": -1.8000000000000003,
+              "worse": 11
+            }
+          },
+          "context/3": {
+            "exact": {
+              "fees": 1.77,
+              "games": 38,
+              "gross": 1.9900000000000002,
+              "inactive": 0,
+              "marks": 68,
+              "matched": 96,
+              "mean_mark": -0.024117647058823518,
+              "missing": 77,
+              "net": 0.21999999999999975,
+              "sides": {
+                "no": {
+                  "matched": 60,
+                  "net": 2.03,
+                  "signals": 116
+                },
+                "yes": {
+                  "matched": 36,
+                  "net": -1.81,
+                  "signals": 74
+                }
+              },
+              "signals": 190,
+              "without_best": -1.6400000000000003,
+              "worse": 17
+            },
+            "one": {
+              "fees": 0.07999999999999993,
+              "games": 5,
+              "gross": 0.18999999999999997,
+              "inactive": 23,
+              "marks": 4,
+              "matched": 5,
+              "mean_mark": -0.025,
+              "missing": 17,
+              "net": 0.11000000000000013,
+              "sides": {
+                "no": {
+                  "matched": 3,
+                  "net": 0.45000000000000007,
+                  "signals": 29
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.33999999999999997,
+                  "signals": 18
+                }
+              },
+              "signals": 47,
+              "without_best": -0.3899999999999999,
+              "worse": 2
+            },
+            "volume": {
+              "fees": 0.22999999999999995,
+              "game": [
+                -3.3233666666666664,
+                7.330049999999938
+              ],
+              "games": 11,
+              "gross": 1.78,
+              "inactive": 83,
+              "marks": 9,
+              "matched": 13,
+              "mean_mark": -0.02388888888888887,
+              "missing": 77,
+              "net": 1.5500000000000003,
+              "sides": {
+                "no": {
+                  "matched": 8,
+                  "net": 1.03,
+                  "signals": 116
+                },
+                "yes": {
+                  "matched": 5,
+                  "net": 0.5199999999999999,
+                  "signals": 74
+                }
+              },
+              "signals": 190,
+              "week": [
+                0.0,
+                5.7
+              ],
+              "without_best": 0.5100000000000002,
+              "worse": 17
+            }
+          },
+          "context/5": {
+            "exact": {
+              "fees": 1.8099999999999998,
+              "games": 37,
+              "gross": 0.11999999999999922,
+              "inactive": 0,
+              "marks": 95,
+              "matched": 95,
+              "mean_mark": -0.024894736842105258,
+              "missing": 72,
+              "net": -1.6900000000000002,
+              "sides": {
+                "no": {
+                  "matched": 57,
+                  "net": 0.8999999999999999,
+                  "signals": 116
+                },
+                "yes": {
+                  "matched": 38,
+                  "net": -2.59,
+                  "signals": 74
+                }
+              },
+              "signals": 190,
+              "without_best": -3.9799999999999995,
+              "worse": 23
+            },
+            "one": {
+              "fees": 0.08000000000000007,
+              "games": 4,
+              "gross": 1.8800000000000001,
+              "inactive": 23,
+              "marks": 4,
+              "matched": 4,
+              "mean_mark": -0.028750000000000026,
+              "missing": 16,
+              "net": 1.8,
+              "sides": {
+                "no": {
+                  "matched": 2,
+                  "net": 0.95,
+                  "signals": 29
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": 0.85,
+                  "signals": 18
+                }
+              },
+              "signals": 47,
+              "without_best": 1.3,
+              "worse": 4
+            },
+            "volume": {
+              "fees": 0.2999999999999999,
+              "game": [
+                -5.130000000000002,
+                6.9733666666666245
+              ],
+              "games": 13,
+              "gross": 1.4700000000000002,
+              "inactive": 80,
+              "marks": 15,
+              "matched": 15,
+              "mean_mark": -0.026333333333333327,
+              "missing": 72,
+              "net": 1.17,
+              "sides": {
+                "no": {
+                  "matched": 8,
+                  "net": 0.76,
+                  "signals": 116
+                },
+                "yes": {
+                  "matched": 7,
+                  "net": 0.41000000000000003,
+                  "signals": 74
+                }
+              },
+              "signals": 190,
+              "week": [
+                0.0,
+                4.5200000000000005
+              ],
+              "without_best": 0.5999999999999999,
+              "worse": 23
+            }
+          },
+          "errors/1": {
+            "exact": {
+              "fees": 2.1100000000000008,
+              "games": 40,
+              "gross": -1.3800000000000003,
+              "inactive": 0,
+              "marks": 79,
+              "matched": 109,
+              "mean_mark": -0.02424050632911392,
+              "missing": 62,
+              "net": -3.4900000000000007,
+              "sides": {
+                "no": {
+                  "matched": 70,
+                  "net": 1.0999999999999994,
+                  "signals": 110
+                },
+                "yes": {
+                  "matched": 39,
+                  "net": -4.59,
+                  "signals": 72
+                }
+              },
+              "signals": 182,
+              "without_best": -4.6000000000000005,
+              "worse": 11
+            },
+            "one": {
+              "fees": 0.020000000000000018,
+              "games": 1,
+              "gross": -0.35,
+              "inactive": 29,
+              "marks": 1,
+              "matched": 1,
+              "mean_mark": -0.029999999999999916,
+              "missing": 15,
+              "net": -0.37,
+              "sides": {
+                "no": {
+                  "matched": 1,
+                  "net": -0.37,
+                  "signals": 28
+                },
+                "yes": {
+                  "matched": 0,
+                  "net": 0.0,
+                  "signals": 19
+                }
+              },
+              "signals": 47,
+              "without_best": 0.0,
+              "worse": 2
+            },
+            "volume": {
+              "fees": 0.32000000000000034,
+              "game": [
+                -9.576683333333333,
+                2.9334166666665626
+              ],
+              "games": 11,
+              "gross": -2.42,
+              "inactive": 93,
+              "marks": 12,
+              "matched": 16,
+              "mean_mark": -0.0275,
+              "missing": 62,
+              "net": -2.74,
+              "sides": {
+                "no": {
+                  "matched": 14,
+                  "net": -1.84,
+                  "signals": 110
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.9,
+                  "signals": 72
+                }
+              },
+              "signals": 182,
+              "week": [
+                -8.42,
+                0.0
+              ],
+              "without_best": -3.3100000000000005,
+              "worse": 11
+            }
+          },
+          "errors/3": {
+            "exact": {
+              "fees": 1.71,
+              "games": 39,
+              "gross": -0.24999999999999917,
+              "inactive": 0,
+              "marks": 67,
+              "matched": 92,
+              "mean_mark": -0.024253731343283576,
+              "missing": 74,
+              "net": -1.96,
+              "sides": {
+                "no": {
+                  "matched": 57,
+                  "net": 0.9399999999999997,
+                  "signals": 110
+                },
+                "yes": {
+                  "matched": 35,
+                  "net": -2.8999999999999995,
+                  "signals": 72
+                }
+              },
+              "signals": 182,
+              "without_best": -3.62,
+              "worse": 16
+            },
+            "one": {
+              "fees": 0.07999999999999993,
+              "games": 5,
+              "gross": 0.18999999999999997,
+              "inactive": 23,
+              "marks": 4,
+              "matched": 5,
+              "mean_mark": -0.025,
+              "missing": 17,
+              "net": 0.11000000000000013,
+              "sides": {
+                "no": {
+                  "matched": 3,
+                  "net": 0.45000000000000007,
+                  "signals": 28
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.33999999999999997,
+                  "signals": 19
+                }
+              },
+              "signals": 47,
+              "without_best": -0.3899999999999999,
+              "worse": 2
+            },
+            "volume": {
+              "fees": 0.20999999999999994,
+              "game": [
+                -3.686683333333333,
+                6.573366666666625
+              ],
+              "games": 10,
+              "gross": 1.29,
+              "inactive": 80,
+              "marks": 9,
+              "matched": 12,
+              "mean_mark": -0.02388888888888887,
+              "missing": 74,
+              "net": 1.0800000000000003,
+              "sides": {
+                "no": {
+                  "matched": 8,
+                  "net": 1.03,
+                  "signals": 110
+                },
+                "yes": {
+                  "matched": 4,
+                  "net": 0.05000000000000002,
+                  "signals": 72
+                }
+              },
+              "signals": 182,
+              "week": [
+                0.0,
+                3.8200000000000003
+              ],
+              "without_best": 0.04000000000000026,
+              "worse": 16
+            }
+          },
+          "errors/5": {
+            "exact": {
+              "fees": 1.7799999999999998,
+              "games": 37,
+              "gross": -1.100000000000001,
+              "inactive": 0,
+              "marks": 92,
+              "matched": 92,
+              "mean_mark": -0.025163043478260864,
+              "missing": 68,
+              "net": -2.880000000000001,
+              "sides": {
+                "no": {
+                  "matched": 55,
+                  "net": 0.3199999999999994,
+                  "signals": 110
+                },
+                "yes": {
+                  "matched": 37,
+                  "net": -3.1999999999999997,
+                  "signals": 72
+                }
+              },
+              "signals": 182,
+              "without_best": -5.48,
+              "worse": 22
+            },
+            "one": {
+              "fees": 0.06000000000000005,
+              "games": 3,
+              "gross": 1.4100000000000001,
+              "inactive": 24,
+              "marks": 3,
+              "matched": 3,
+              "mean_mark": -0.02833333333333336,
+              "missing": 16,
+              "net": 1.35,
+              "sides": {
+                "no": {
+                  "matched": 1,
+                  "net": 0.5,
+                  "signals": 28
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": 0.85,
+                  "signals": 19
+                }
+              },
+              "signals": 47,
+              "without_best": 0.8500000000000001,
+              "worse": 4
+            },
+            "volume": {
+              "fees": 0.3399999999999998,
+              "game": [
+                -6.733366666666667,
+                6.09
+              ],
+              "games": 15,
+              "gross": 0.4099999999999999,
+              "inactive": 75,
+              "marks": 17,
+              "matched": 17,
+              "mean_mark": -0.026176470588235284,
+              "missing": 68,
+              "net": 0.06999999999999995,
+              "sides": {
+                "no": {
+                  "matched": 9,
+                  "net": 0.22999999999999998,
+                  "signals": 110
+                },
+                "yes": {
+                  "matched": 8,
+                  "net": -0.15999999999999998,
+                  "signals": 72
+                }
+              },
+              "signals": 182,
+              "week": [
+                -1.8000000000000003,
+                2.080000000000001
+              ],
+              "without_best": -0.5000000000000001,
+              "worse": 22
+            }
+          },
+          "full/1": {
+            "exact": {
+              "fees": 1.4700000000000004,
+              "games": 33,
+              "gross": 7.240000000000001,
+              "inactive": 0,
+              "marks": 58,
+              "matched": 76,
+              "mean_mark": -0.02431034482758621,
+              "missing": 45,
+              "net": 5.769999999999999,
+              "sides": {
+                "no": {
+                  "matched": 49,
+                  "net": 5.140000000000001,
+                  "signals": 77
+                },
+                "yes": {
+                  "matched": 27,
+                  "net": 0.6300000000000001,
+                  "signals": 52
+                }
+              },
+              "signals": 129,
+              "without_best": 4.249999999999998,
+              "worse": 8
+            },
+            "one": {
+              "fees": 0.020000000000000018,
+              "games": 1,
+              "gross": -0.35,
+              "inactive": 28,
+              "marks": 1,
+              "matched": 1,
+              "mean_mark": -0.029999999999999916,
+              "missing": 9,
+              "net": -0.37,
+              "sides": {
+                "no": {
+                  "matched": 1,
+                  "net": -0.37,
+                  "signals": 25
+                },
+                "yes": {
+                  "matched": 0,
+                  "net": 0.0,
+                  "signals": 15
+                }
+              },
+              "signals": 40,
+              "without_best": 0.0,
+              "worse": 2
+            },
+            "volume": {
+              "fees": 0.22000000000000036,
+              "game": [
+                -8.206683333333332,
+                2.8466833333333126
+              ],
+              "games": 8,
+              "gross": -1.8599999999999994,
+              "inactive": 65,
+              "marks": 7,
+              "matched": 11,
+              "mean_mark": -0.029285714285714286,
+              "missing": 45,
+              "net": -2.08,
+              "sides": {
+                "no": {
+                  "matched": 9,
+                  "net": -2.1100000000000003,
+                  "signals": 77
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": 0.02999999999999997,
+                  "signals": 52
+                }
+              },
+              "signals": 129,
+              "week": [
+                -8.299999999999997,
+                0.0
+              ],
+              "without_best": -2.6500000000000004,
+              "worse": 8
+            }
+          },
+          "full/3": {
+            "exact": {
+              "fees": 1.21,
+              "games": 32,
+              "gross": 2.36,
+              "inactive": 0,
+              "marks": 51,
+              "matched": 66,
+              "mean_mark": -0.02401960784313725,
+              "missing": 50,
+              "net": 1.1499999999999995,
+              "sides": {
+                "no": {
+                  "matched": 39,
+                  "net": 2.7899999999999996,
+                  "signals": 77
+                },
+                "yes": {
+                  "matched": 27,
+                  "net": -1.6400000000000001,
+                  "signals": 52
+                }
+              },
+              "signals": 129,
+              "without_best": 0.14999999999999947,
+              "worse": 13
+            },
+            "one": {
+              "fees": 0.06999999999999995,
+              "games": 4,
+              "gross": 0.31999999999999995,
+              "inactive": 20,
+              "marks": 3,
+              "matched": 4,
+              "mean_mark": -0.024999999999999994,
+              "missing": 14,
+              "net": 0.25,
+              "sides": {
+                "no": {
+                  "matched": 3,
+                  "net": 0.41000000000000003,
+                  "signals": 25
+                },
+                "yes": {
+                  "matched": 1,
+                  "net": -0.16,
+                  "signals": 15
+                }
+              },
+              "signals": 40,
+              "without_best": -0.20999999999999996,
+              "worse": 2
+            },
+            "volume": {
+              "fees": 0.20999999999999988,
+              "game": [
+                -3.4166833333333337,
+                5.89
+              ],
+              "games": 11,
+              "gross": 1.2199999999999998,
+              "inactive": 54,
+              "marks": 9,
+              "matched": 12,
+              "mean_mark": -0.02388888888888887,
+              "missing": 50,
+              "net": 1.0099999999999998,
+              "sides": {
+                "no": {
+                  "matched": 7,
+                  "net": 0.4900000000000001,
+                  "signals": 77
+                },
+                "yes": {
+                  "matched": 5,
+                  "net": 0.5199999999999999,
+                  "signals": 52
+                }
+              },
+              "signals": 129,
+              "week": [
+                -1.1599999999999997,
+                5.2
+              ],
+              "without_best": 0.4399999999999997,
+              "worse": 13
+            }
+          },
+          "full/5": {
+            "exact": {
+              "fees": 1.3099999999999998,
+              "games": 31,
+              "gross": 0.9000000000000006,
+              "inactive": 0,
+              "marks": 68,
+              "matched": 68,
+              "mean_mark": -0.02529411764705882,
+              "missing": 43,
+              "net": -0.4099999999999999,
+              "sides": {
+                "no": {
+                  "matched": 38,
+                  "net": 2.7099999999999995,
+                  "signals": 77
+                },
+                "yes": {
+                  "matched": 30,
+                  "net": -3.1199999999999997,
+                  "signals": 52
+                }
+              },
+              "signals": 129,
+              "without_best": -1.93,
+              "worse": 18
+            },
+            "one": {
+              "fees": 0.040000000000000036,
+              "games": 2,
+              "gross": 0.89,
+              "inactive": 23,
+              "marks": 2,
+              "matched": 2,
+              "mean_mark": -0.030000000000000027,
+              "missing": 12,
+              "net": 0.85,
+              "sides": {
+                "no": {
+                  "matched": 0,
+                  "net": 0.0,
+                  "signals": 25
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": 0.85,
+                  "signals": 15
+                }
+              },
+              "signals": 40,
+              "without_best": 0.38,
+              "worse": 3
+            },
+            "volume": {
+              "fees": 0.25999999999999995,
+              "game": [
+                -3.45,
+                6.05
+              ],
+              "games": 12,
+              "gross": 1.4500000000000002,
+              "inactive": 55,
+              "marks": 13,
+              "matched": 13,
+              "mean_mark": -0.02653846153846153,
+              "missing": 43,
+              "net": 1.19,
+              "sides": {
+                "no": {
+                  "matched": 7,
+                  "net": 1.34,
+                  "signals": 77
+                },
+                "yes": {
+                  "matched": 6,
+                  "net": -0.15000000000000002,
+                  "signals": 52
+                }
+              },
+              "signals": 129,
+              "week": [
+                0.0,
+                4.6000000000000005
+              ],
+              "without_best": 0.6199999999999999,
+              "worse": 18
+            }
+          },
+          "revision/1": {
+            "exact": {
+              "fees": 6.799999999999999,
+              "games": 174,
+              "gross": 5.539999999999997,
+              "inactive": 0,
+              "marks": 237,
+              "matched": 359,
+              "mean_mark": -0.022953586497890293,
+              "missing": 190,
+              "net": -1.2600000000000002,
+              "sides": {
+                "no": {
+                  "matched": 207,
+                  "net": -5.6,
+                  "signals": 349
+                },
+                "yes": {
+                  "matched": 152,
+                  "net": 4.34,
+                  "signals": 238
+                }
+              },
+              "signals": 587,
+              "without_best": -3.8600000000000003,
+              "worse": 38
+            },
+            "one": {
+              "fees": 0.37999999999999945,
+              "games": 19,
+              "gross": -0.9100000000000005,
+              "inactive": 117,
+              "marks": 14,
+              "matched": 19,
+              "mean_mark": -0.026785714285714253,
+              "missing": 74,
+              "net": -1.29,
+              "sides": {
+                "no": {
+                  "matched": 13,
+                  "net": -0.24,
+                  "signals": 148
+                },
+                "yes": {
+                  "matched": 6,
+                  "net": -1.0499999999999998,
+                  "signals": 69
+                }
+              },
+              "signals": 217,
+              "without_best": -1.8900000000000001,
+              "worse": 7
+            },
+            "volume": {
+              "fees": 0.9899999999999994,
+              "game": [
+                -11.420050000000002,
+                11.710199999999748
+              ],
+              "games": 42,
+              "gross": 1.0299999999999998,
+              "inactive": 309,
+              "marks": 40,
+              "matched": 50,
+              "mean_mark": -0.023,
+              "missing": 190,
+              "net": 0.040000000000000036,
+              "sides": {
+                "no": {
+                  "matched": 33,
+                  "net": -0.52,
+                  "signals": 349
+                },
+                "yes": {
+                  "matched": 17,
+                  "net": 0.56,
+                  "signals": 238
+                }
+              },
+              "signals": 587,
+              "week": [
+                -8.683366666666668,
+                6.040000000000001
+              ],
+              "without_best": -1.56,
+              "worse": 38
+            }
+          },
+          "revision/3": {
+            "exact": {
+              "fees": 5.369999999999998,
+              "games": 147,
+              "gross": 7.099999999999997,
+              "inactive": 0,
+              "marks": 199,
+              "matched": 284,
+              "mean_mark": -0.023341708542713564,
+              "missing": 247,
+              "net": 1.7300000000000009,
+              "sides": {
+                "no": {
+                  "matched": 171,
+                  "net": -2.9799999999999973,
+                  "signals": 349
+                },
+                "yes": {
+                  "matched": 113,
+                  "net": 4.709999999999999,
+                  "signals": 238
+                }
+              },
+              "signals": 587,
+              "without_best": -0.859999999999999,
+              "worse": 56
+            },
+            "one": {
+              "fees": 0.28999999999999954,
+              "games": 15,
+              "gross": 0.9599999999999997,
+              "inactive": 90,
+              "marks": 11,
+              "matched": 15,
+              "mean_mark": -0.026818181818181793,
+              "missing": 98,
+              "net": 0.6700000000000003,
+              "sides": {
+                "no": {
+                  "matched": 11,
+                  "net": 1.8800000000000006,
+                  "signals": 148
+                },
+                "yes": {
+                  "matched": 4,
+                  "net": -1.21,
+                  "signals": 69
+                }
+              },
+              "signals": 217,
+              "without_best": 0.09000000000000019,
+              "worse": 14
+            },
+            "volume": {
+              "fees": 0.8799999999999996,
+              "game": [
+                -8.4001,
+                12.610049999999937
+              ],
+              "games": 37,
+              "gross": 3.119999999999999,
+              "inactive": 238,
+              "marks": 33,
+              "matched": 46,
+              "mean_mark": -0.02530303030303029,
+              "missing": 247,
+              "net": 2.2399999999999993,
+              "sides": {
+                "no": {
+                  "matched": 21,
+                  "net": 4.250000000000001,
+                  "signals": 349
+                },
+                "yes": {
+                  "matched": 25,
+                  "net": -2.0100000000000007,
+                  "signals": 238
+                }
+              },
+              "signals": 587,
+              "week": [
+                -10.46,
+                15.959999999999999
+              ],
+              "without_best": 1.0199999999999994,
+              "worse": 56
+            }
+          },
+          "revision/5": {
+            "exact": {
+              "fees": 5.3599999999999985,
+              "games": 164,
+              "gross": 6.040000000000001,
+              "inactive": 0,
+              "marks": 284,
+              "matched": 284,
+              "mean_mark": -0.024454225352112675,
+              "missing": 229,
+              "net": 0.6800000000000006,
+              "sides": {
+                "no": {
+                  "matched": 170,
+                  "net": -1.2499999999999982,
+                  "signals": 349
+                },
+                "yes": {
+                  "matched": 114,
+                  "net": 1.9300000000000002,
+                  "signals": 238
+                }
+              },
+              "signals": 587,
+              "without_best": -2.4299999999999993,
+              "worse": 74
+            },
+            "one": {
+              "fees": 0.2799999999999997,
+              "games": 14,
+              "gross": 1.8399999999999999,
+              "inactive": 102,
+              "marks": 14,
+              "matched": 14,
+              "mean_mark": -0.025714285714285693,
+              "missing": 87,
+              "net": 1.56,
+              "sides": {
+                "no": {
+                  "matched": 12,
+                  "net": 1.5700000000000003,
+                  "signals": 148
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.009999999999999898,
+                  "signals": 69
+                }
+              },
+              "signals": 217,
+              "without_best": 0.99,
+              "worse": 14
+            },
+            "volume": {
+              "fees": 0.8299999999999996,
+              "game": [
+                -10.34025,
+                11.073366666666626
+              ],
+              "games": 34,
+              "gross": 1.7399999999999998,
+              "inactive": 240,
+              "marks": 44,
+              "matched": 44,
+              "mean_mark": -0.024090909090909083,
+              "missing": 229,
+              "net": 0.9100000000000001,
+              "sides": {
+                "no": {
+                  "matched": 24,
+                  "net": 0.7400000000000002,
+                  "signals": 349
+                },
+                "yes": {
+                  "matched": 20,
+                  "net": 0.17000000000000015,
+                  "signals": 238
+                }
+              },
+              "signals": 587,
+              "week": [
+                -13.660000000000002,
+                11.24
+              ],
+              "without_best": -0.1299999999999999,
+              "worse": 74
+            }
+          }
+        },
+        "passed": {
+          "W166": false,
+          "context": false,
+          "errors": false,
+          "full": false,
+          "revision": false
+        }
+      },
+      "n": 19963,
+      "payout": {
+        "all": {
+          "games": 355,
+          "mse": {
+            "W166": 0.19447196078344853,
+            "context": 0.19447348120124128,
+            "errors": 0.19447124177640995,
+            "full": 0.19446178382316112,
+            "midpoint": 0.19443715248209187,
+            "revision": 0.19457893155800668
+          },
+          "n": 19963,
+          "played": 19121
+        },
+        "ast": {
+          "games": 352,
+          "mse": {
+            "W166": 0.19584187039987594,
+            "context": 0.19582357781645116,
+            "errors": 0.1958127703445554,
+            "full": 0.19580048932817096,
+            "midpoint": 0.19579655705452503,
+            "revision": 0.19628053653487754
+          },
+          "n": 3558,
+          "played": 3405
+        },
+        "carried": {
+          "games": 355,
+          "mse": {
+            "W166": 0.1887679092524479,
+            "context": 0.18875921578386254,
+            "errors": 0.188749743787415,
+            "full": 0.18874032869671242,
+            "midpoint": 0.18871118738788464,
+            "revision": 0.1887034549821136
+          },
+          "n": 7247,
+          "played": 6917
+        },
+        "fg3m": {
+          "games": 354,
+          "mse": {
+            "W166": 0.1949318343929577,
+            "context": 0.19494551498102997,
+            "errors": 0.19494719460037022,
+            "full": 0.19496640435437237,
+            "midpoint": 0.1950183050658335,
+            "revision": 0.19528891833835868
+          },
+          "n": 4481,
+          "played": 4296
+        },
+        "fresh": {
+          "games": 355,
+          "mse": {
+            "W166": 0.1977227677545999,
+            "context": 0.1977301091880094,
+            "errors": 0.19773199169196884,
+            "full": 0.1977225093108439,
+            "midpoint": 0.197700448254168,
+            "revision": 0.19792743570596966
+          },
+          "n": 12716,
+          "played": 12204
+        },
+        "mate": {
+          "games": 38,
+          "mse": {
+            "W166": 0.2030703361249855,
+            "context": 0.20311398412657883,
+            "errors": 0.20308868462252042,
+            "full": 0.20312403498540407,
+            "midpoint": 0.20308825802615937,
+            "revision": 0.20217205030144925
+          },
+          "n": 841,
+          "played": 841
+        },
+        "other": {
+          "games": 341,
+          "mse": {
+            "W166": 0.19442879845537756,
+            "context": 0.1944278362131626,
+            "errors": 0.19442724977223527,
+            "full": 0.19441744743069062,
+            "midpoint": 0.1943872476148214,
+            "revision": 0.19462110559085874
+          },
+          "n": 18028,
+          "played": 17991
+        },
+        "own": {
+          "games": 61,
+          "mse": {
+            "W166": 0.19009081780949158,
+            "context": 0.1901265042825716,
+            "errors": 0.19008476273076277,
+            "full": 0.1899489764888012,
+            "midpoint": 0.19021785714285716,
+            "revision": 0.18822069739275019
+          },
+          "n": 308,
+          "played": 289
+        },
+        "pra": {
+          "games": 297,
+          "mse": {
+            "W166": 0.21564137665835012,
+            "context": 0.21562835337254727,
+            "errors": 0.2156403470315557,
+            "full": 0.21562953301444296,
+            "midpoint": 0.2156940611216131,
+            "revision": 0.21522191230202026
+          },
+          "n": 1587,
+          "played": 1559
+        },
+        "pts": {
+          "games": 355,
+          "mse": {
+            "W166": 0.18732609069553005,
+            "context": 0.18733052740243314,
+            "errors": 0.1873267937957123,
+            "full": 0.18732086116907948,
+            "midpoint": 0.18733017356475298,
+            "revision": 0.18745469076462096
+          },
+          "n": 5992,
+          "played": 5704
+        },
+        "reb": {
+          "games": 354,
+          "mse": {
+            "W166": 0.19499839542415723,
+            "context": 0.1950048896943243,
+            "errors": 0.19500248665806624,
+            "full": 0.19496140909117282,
+            "midpoint": 0.1947615247410817,
+            "revision": 0.19473825931928496
+          },
+          "n": 4345,
+          "played": 4157
+        },
+        "unknown": {
+          "games": 32,
+          "mse": {
+            "W166": 0.18797868956743002,
+            "context": 0.18797868956743002,
+            "errors": 0.18797868956743002,
+            "full": 0.18797868956743002,
+            "midpoint": 0.18797868956743002,
+            "revision": 0.18797868956743002
+          },
+          "n": 786,
+          "played": 0
+        }
+      },
+      "played": 19121,
+      "tests": {
+        "W166_vs_midpoint": {
+          "base": 0.19443715248209187,
+          "by_archive": {},
+          "delta": 3.4808301356649415e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.0001064122130982343,
+              0.00018116692791575098
+            ]
+          },
+          "model": 0.19447196078344853,
+          "n": 19963,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -2.372115879703115e-05,
+              0.00012569102003238126
+            ]
+          }
+        },
+        "context_vs_W166": {
+          "base": 0.19447196078344853,
+          "by_archive": {},
+          "delta": 1.5204177927615544e-06,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -1.5554641409972445e-05,
+              1.9850671184516048e-05
+            ]
+          },
+          "model": 0.19447348120124128,
+          "n": 19963,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -1.5318591732645147e-05,
+              2.4056608135744797e-05
+            ]
+          }
+        },
+        "context_vs_midpoint": {
+          "base": 0.19443715248209187,
+          "by_archive": {},
+          "delta": 3.632871914941099e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00010244642163230268,
+              0.0001828399505518483
+            ]
+          },
+          "model": 0.19447348120124128,
+          "n": 19963,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -2.9357968267868754e-05,
+              0.00013595654225721798
+            ]
+          }
+        },
+        "errors_vs_W166": {
+          "base": 0.19447196078344853,
+          "by_archive": {},
+          "delta": -7.190070385605624e-07,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -1.906553039261135e-05,
+              1.8370941362979035e-05
+            ]
+          },
+          "model": 0.19447124177640995,
+          "n": 19963,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -2.5205432048317556e-05,
+              2.7250720560502167e-05
+            ]
+          }
+        },
+        "errors_vs_midpoint": {
+          "base": 0.19443715248209187,
+          "by_archive": {},
+          "delta": 3.408929431808886e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.0001003593369246127,
+              0.0001766021924492174
+            ]
+          },
+          "model": 0.19447124177640995,
+          "n": 19963,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -2.942081667610563e-05,
+              0.00013266719595417245
+            ]
+          }
+        },
+        "full_vs_W166": {
+          "base": 0.19447196078344853,
+          "by_archive": {},
+          "delta": -1.01769602873729e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -5.076450931821078e-05,
+              2.7805731989525067e-05
+            ]
+          },
+          "model": 0.19446178382316112,
+          "n": 19963,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -4.0414065586526854e-05,
+              1.1319588306141722e-05
+            ]
+          }
+        },
+        "full_vs_midpoint": {
+          "base": 0.19443715248209187,
+          "by_archive": {},
+          "delta": 2.4631341069276522e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00010239794655284376,
+              0.0001583348834523827
+            ]
+          },
+          "model": 0.19446178382316112,
+          "n": 19963,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -4.19672650166172e-05,
+              0.00011612382519634646
+            ]
+          }
+        },
+        "revision_vs_midpoint": {
+          "base": 0.19443715248209187,
+          "by_archive": {},
+          "delta": 0.0001417790759148143,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00020241854259109407,
+              0.00047640777463491213
+            ]
+          },
+          "model": 0.19457893155800668,
+          "n": 19963,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.00014257099912268073,
+              0.00037580056574337497
+            ]
+          }
+        }
+      }
+    },
+    "12": {
+      "audit": {
+        "W166": {
+          "changed": 12839,
+          "delayed_mse": 0.19561187976547395,
+          "early": 7863,
+          "mean_weight": 0.10574887952336977
+        },
+        "context": {
+          "changed": 12839,
+          "delayed_mse": 0.19561451122154982,
+          "early": 7863,
+          "mean_weight": 0.10512724759903763
+        },
+        "errors": {
+          "changed": 12839,
+          "delayed_mse": 0.19561467485951461,
+          "early": 7863,
+          "mean_weight": 0.10148167320526205
+        },
+        "full": {
+          "changed": 12839,
+          "delayed_mse": 0.19559644955311137,
+          "early": 7863,
+          "mean_weight": 0.09661428796642381
+        }
+      },
+      "conditional": {
+        "all": {
+          "games": 355,
+          "mse": {
+            "W166": 0.19896151490896827,
+            "context": 0.1989386081081544,
+            "errors": 0.19897198353997403,
+            "full": 0.19884760338404942,
+            "midpoint": 0.19639096837944664
+          },
+          "n": 21070,
+          "played": 20240
+        },
+        "ast": {
+          "games": 354,
+          "mse": {
+            "W166": 0.19750133369338183,
+            "context": 0.19735889264183054,
+            "errors": 0.19737964215563805,
+            "full": 0.19766235266826732,
+            "midpoint": 0.19504393587994545
+          },
+          "n": 3804,
+          "played": 3665
+        },
+        "carried": {
+          "games": 355,
+          "mse": {
+            "W166": 0.1935079696544397,
+            "context": 0.1934687021513134,
+            "errors": 0.19347038367174133,
+            "full": 0.19323676580779836,
+            "midpoint": 0.19063337392716306
+          },
+          "n": 8983,
+          "played": 8622
+        },
+        "fg3m": {
+          "games": 354,
+          "mse": {
+            "W166": 0.2023280195050273,
+            "context": 0.20244773391382778,
+            "errors": 0.20249571058853819,
+            "full": 0.20222205259942053,
+            "midpoint": 0.20094485688729874
+          },
+          "n": 4652,
+          "played": 4472
+        },
+        "fresh": {
+          "games": 355,
+          "mse": {
+            "W166": 0.20300872330839553,
+            "context": 0.20299795818216734,
+            "errors": 0.20305485443547264,
+            "full": 0.20301154223604084,
+            "midpoint": 0.20066381907385092
+          },
+          "n": 12087,
+          "played": 11618
+        },
+        "mate": {
+          "games": 38,
+          "mse": {
+            "W166": 0.21421502779135687,
+            "context": 0.21268428844918374,
+            "errors": 0.21277750311895074,
+            "full": 0.2126572513991898,
+            "midpoint": 0.20691031139835486
+          },
+          "n": 851,
+          "played": 851
+        },
+        "other": {
+          "games": 341,
+          "mse": {
+            "W166": 0.19827931306781582,
+            "context": 0.19836022486399332,
+            "errors": 0.19839913551081667,
+            "full": 0.19827010093614592,
+            "midpoint": 0.19600331691469292
+          },
+          "n": 19123,
+          "played": 19084
+        },
+        "own": {
+          "games": 65,
+          "mse": {
+            "W166": 0.1990874181012351,
+            "context": 0.196775630604394,
+            "errors": 0.19629570362761267,
+            "full": 0.19645103372800538,
+            "midpoint": 0.19129581967213113
+          },
+          "n": 327,
+          "played": 305
+        },
+        "pra": {
+          "games": 303,
+          "mse": {
+            "W166": 0.22656024417793832,
+            "context": 0.22647224550162756,
+            "errors": 0.22647463537947055,
+            "full": 0.226267502613229,
+            "midpoint": 0.2225116507747318
+          },
+          "n": 1710,
+          "played": 1678
+        },
+        "pts": {
+          "games": 355,
+          "mse": {
+            "W166": 0.19027021674475908,
+            "context": 0.1901973425853899,
+            "errors": 0.19024247601542854,
+            "full": 0.19019358190088242,
+            "midpoint": 0.18809230350259762
+          },
+          "n": 6252,
+          "played": 5967
+        },
+        "reb": {
+          "games": 354,
+          "mse": {
+            "W166": 0.1980299007398461,
+            "context": 0.198053577692989,
+            "errors": 0.19807861104663624,
+            "full": 0.1976994118779247,
+            "midpoint": 0.19420602288021535
+          },
+          "n": 4652,
+          "played": 4458
+        },
+        "unknown": {
+          "games": 31,
+          "mse": {
+            "W166": null,
+            "context": null,
+            "errors": null,
+            "full": null,
+            "midpoint": null
+          },
+          "n": 769,
+          "played": 0
+        }
+      },
+      "conditional_tests": {
+        "W166_vs_midpoint": {
+          "base": 0.19639096837944664,
+          "by_archive": {},
+          "delta": 0.002570546529521656,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              0.0012498843388604392,
+              0.003914243543479727
+            ]
+          },
+          "model": 0.19896151490896827,
+          "n": 20240,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              0.0013063372283846186,
+              0.0037062842359283127
+            ]
+          }
+        },
+        "context_vs_W166": {
+          "base": 0.19896151490896827,
+          "by_archive": {},
+          "delta": -2.2906800813925295e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00022793027524129614,
+              0.00016278803390318733
+            ]
+          },
+          "model": 0.1989386081081544,
+          "n": 20240,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -9.70922000986816e-05,
+              9.186702110564934e-05
+            ]
+          }
+        },
+        "context_vs_midpoint": {
+          "base": 0.19639096837944664,
+          "by_archive": {},
+          "delta": 0.002547639728707731,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              0.0012264838777642259,
+              0.0038852519327807426
+            ]
+          },
+          "model": 0.1989386081081544,
+          "n": 20240,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              0.001316781178405665,
+              0.0036949789150364414
+            ]
+          }
+        },
+        "errors_vs_W166": {
+          "base": 0.19896151490896827,
+          "by_archive": {},
+          "delta": 1.0468631005743264e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00020899576918978287,
+              0.00021890881796093878
+            ]
+          },
+          "model": 0.19897198353997403,
+          "n": 20240,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.00012614475658307838,
+              0.00016154508116782124
+            ]
+          }
+        },
+        "errors_vs_midpoint": {
+          "base": 0.19639096837944664,
+          "by_archive": {},
+          "delta": 0.0025810151605273994,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              0.0012532246074798527,
+              0.003909211478687134
+            ]
+          },
+          "model": 0.19897198353997403,
+          "n": 20240,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              0.0013509097452322437,
+              0.0037596143383698427
+            ]
+          }
+        },
+        "full_vs_W166": {
+          "base": 0.19896151490896827,
+          "by_archive": {},
+          "delta": -0.00011391152491887089,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00045653000396658186,
+              0.00021977659516133824
+            ]
+          },
+          "model": 0.19884760338404942,
+          "n": 20240,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.0003310487774068498,
+              8.991925467850115e-05
+            ]
+          }
+        },
+        "full_vs_midpoint": {
+          "base": 0.19639096837944664,
+          "by_archive": {},
+          "delta": 0.002456635004602785,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              0.0011148246484219261,
+              0.0038080901417498346
+            ]
+          },
+          "model": 0.19884760338404942,
+          "n": 20240,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              0.0012476374359805,
+              0.0036289959226116016
+            ]
+          }
+        }
+      },
+      "execution": {
+        "family": 15,
+        "n": 21070,
+        "outcomes": {
+          "W166/1": {
+            "exact": {
+              "fees": 3.2300000000000004,
+              "games": 52,
+              "gross": 1.189999999999999,
+              "inactive": 0,
+              "marks": 118,
+              "matched": 170,
+              "mean_mark": -0.023644067796610175,
+              "missing": 135,
+              "net": -2.0400000000000005,
+              "sides": {
+                "no": {
+                  "matched": 96,
+                  "net": 1.389999999999998,
+                  "signals": 167
+                },
+                "yes": {
+                  "matched": 74,
+                  "net": -3.43,
+                  "signals": 145
+                }
+              },
+              "signals": 312,
+              "without_best": -4.73,
+              "worse": 7
+            },
+            "one": {
+              "fees": 0.14000000000000018,
+              "games": 7,
+              "gross": 2.57,
+              "inactive": 30,
+              "marks": 5,
+              "matched": 7,
+              "mean_mark": -0.03700000000000002,
+              "missing": 24,
+              "net": 2.4299999999999997,
+              "sides": {
+                "no": {
+                  "matched": 6,
+                  "net": 2.9299999999999997,
+                  "signals": 34
+                },
+                "yes": {
+                  "matched": 1,
+                  "net": -0.5,
+                  "signals": 29
+                }
+              },
+              "signals": 63,
+              "without_best": 1.8899999999999997,
+              "worse": 2
+            },
+            "volume": {
+              "fees": 0.5000000000000002,
+              "game": [
+                -2.6233666666666666,
+                11.036683333333311
+              ],
+              "games": 17,
+              "gross": 4.49,
+              "inactive": 145,
+              "marks": 19,
+              "matched": 25,
+              "mean_mark": -0.026842105263157896,
+              "missing": 135,
+              "net": 3.99,
+              "sides": {
+                "no": {
+                  "matched": 22,
+                  "net": 5.22,
+                  "signals": 167
+                },
+                "yes": {
+                  "matched": 3,
+                  "net": -1.23,
+                  "signals": 145
+                }
+              },
+              "signals": 312,
+              "week": [
+                0.0,
+                11.36
+              ],
+              "without_best": 2.95,
+              "worse": 7
+            }
+          },
+          "W166/3": {
+            "exact": {
+              "fees": 3.330000000000001,
+              "games": 54,
+              "gross": -2.42,
+              "inactive": 0,
+              "marks": 119,
+              "matched": 174,
+              "mean_mark": -0.02525210084033614,
+              "missing": 117,
+              "net": -5.750000000000002,
+              "sides": {
+                "no": {
+                  "matched": 92,
+                  "net": 1.1900000000000013,
+                  "signals": 167
+                },
+                "yes": {
+                  "matched": 82,
+                  "net": -6.94,
+                  "signals": 145
+                }
+              },
+              "signals": 312,
+              "without_best": -7.6800000000000015,
+              "worse": 21
+            },
+            "one": {
+              "fees": 0.060000000000000164,
+              "games": 3,
+              "gross": -1.54,
+              "inactive": 35,
+              "marks": 1,
+              "matched": 3,
+              "mean_mark": -0.03500000000000014,
+              "missing": 21,
+              "net": -1.6,
+              "sides": {
+                "no": {
+                  "matched": 1,
+                  "net": -0.68,
+                  "signals": 34
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.92,
+                  "signals": 29
+                }
+              },
+              "signals": 63,
+              "without_best": -1.1400000000000001,
+              "worse": 4
+            },
+            "volume": {
+              "fees": 0.4800000000000003,
+              "game": [
+                -14.5101,
+                1.6199999999999997
+              ],
+              "games": 17,
+              "gross": -4.7700000000000005,
+              "inactive": 150,
+              "marks": 11,
+              "matched": 24,
+              "mean_mark": -0.027727272727272757,
+              "missing": 117,
+              "net": -5.25,
+              "sides": {
+                "no": {
+                  "matched": 15,
+                  "net": -3.4800000000000004,
+                  "signals": 167
+                },
+                "yes": {
+                  "matched": 9,
+                  "net": -1.7700000000000002,
+                  "signals": 145
+                }
+              },
+              "signals": 312,
+              "week": [
+                -16.96,
+                0.0
+              ],
+              "without_best": -5.72,
+              "worse": 21
+            }
+          },
+          "W166/5": {
+            "exact": {
+              "fees": 2.8400000000000007,
+              "games": 51,
+              "gross": 1.63,
+              "inactive": 0,
+              "marks": 102,
+              "matched": 153,
+              "mean_mark": -0.02470588235294118,
+              "missing": 130,
+              "net": -1.2100000000000013,
+              "sides": {
+                "no": {
+                  "matched": 84,
+                  "net": 2.2099999999999995,
+                  "signals": 167
+                },
+                "yes": {
+                  "matched": 69,
+                  "net": -3.419999999999999,
+                  "signals": 145
+                }
+              },
+              "signals": 312,
+              "without_best": -3.5900000000000007,
+              "worse": 29
+            },
+            "one": {
+              "fees": 0.09000000000000005,
+              "games": 6,
+              "gross": 0.1,
+              "inactive": 30,
+              "marks": 4,
+              "matched": 6,
+              "mean_mark": -0.01875000000000001,
+              "missing": 21,
+              "net": 0.010000000000000009,
+              "sides": {
+                "no": {
+                  "matched": 3,
+                  "net": 0.49,
+                  "signals": 34
+                },
+                "yes": {
+                  "matched": 3,
+                  "net": -0.48,
+                  "signals": 29
+                }
+              },
+              "signals": 63,
+              "without_best": -0.49,
+              "worse": 6
+            },
+            "volume": {
+              "fees": 0.3700000000000001,
+              "game": [
+                -7.726683333333333,
+                5.920049999999938
+              ],
+              "games": 18,
+              "gross": -0.6600000000000001,
+              "inactive": 132,
+              "marks": 14,
+              "matched": 21,
+              "mean_mark": -0.02357142857142858,
+              "missing": 130,
+              "net": -1.0300000000000005,
+              "sides": {
+                "no": {
+                  "matched": 13,
+                  "net": -0.7500000000000002,
+                  "signals": 167
+                },
+                "yes": {
+                  "matched": 8,
+                  "net": -0.2800000000000001,
+                  "signals": 145
+                }
+              },
+              "signals": 312,
+              "week": [
+                -8.16,
+                4.039999999999999
+              ],
+              "without_best": -2.0700000000000003,
+              "worse": 29
+            }
+          },
+          "context/1": {
+            "exact": {
+              "fees": 3.3400000000000003,
+              "games": 49,
+              "gross": 0.28000000000000025,
+              "inactive": 0,
+              "marks": 121,
+              "matched": 175,
+              "mean_mark": -0.02326446280991736,
+              "missing": 129,
+              "net": -3.0600000000000023,
+              "sides": {
+                "no": {
+                  "matched": 100,
+                  "net": -1.1500000000000008,
+                  "signals": 172
+                },
+                "yes": {
+                  "matched": 75,
+                  "net": -1.9099999999999997,
+                  "signals": 139
+                }
+              },
+              "signals": 311,
+              "without_best": -5.380000000000003,
+              "worse": 7
+            },
+            "one": {
+              "fees": 0.14000000000000018,
+              "games": 7,
+              "gross": 1.44,
+              "inactive": 27,
+              "marks": 4,
+              "matched": 7,
+              "mean_mark": -0.04000000000000002,
+              "missing": 24,
+              "net": 1.2999999999999998,
+              "sides": {
+                "no": {
+                  "matched": 6,
+                  "net": 1.7999999999999998,
+                  "signals": 37
+                },
+                "yes": {
+                  "matched": 1,
+                  "net": -0.5,
+                  "signals": 23
+                }
+              },
+              "signals": 60,
+              "without_best": 0.7599999999999998,
+              "worse": 2
+            },
+            "volume": {
+              "fees": 0.49000000000000027,
+              "game": [
+                -4.63005,
+                9.520049999999937
+              ],
+              "games": 17,
+              "gross": 3.23,
+              "inactive": 150,
+              "marks": 18,
+              "matched": 25,
+              "mean_mark": -0.026388888888888892,
+              "missing": 129,
+              "net": 2.74,
+              "sides": {
+                "no": {
+                  "matched": 21,
+                  "net": 3.4,
+                  "signals": 172
+                },
+                "yes": {
+                  "matched": 4,
+                  "net": -0.6599999999999999,
+                  "signals": 139
+                }
+              },
+              "signals": 311,
+              "week": [
+                0.0,
+                8.4
+              ],
+              "without_best": 1.7000000000000002,
+              "worse": 7
+            }
+          },
+          "context/3": {
+            "exact": {
+              "fees": 3.2900000000000005,
+              "games": 52,
+              "gross": 0.9600000000000013,
+              "inactive": 0,
+              "marks": 117,
+              "matched": 171,
+              "mean_mark": -0.025170940170940174,
+              "missing": 116,
+              "net": -2.330000000000001,
+              "sides": {
+                "no": {
+                  "matched": 96,
+                  "net": 1.77,
+                  "signals": 172
+                },
+                "yes": {
+                  "matched": 75,
+                  "net": -4.1000000000000005,
+                  "signals": 139
+                }
+              },
+              "signals": 311,
+              "without_best": -4.260000000000002,
+              "worse": 24
+            },
+            "one": {
+              "fees": 0.08000000000000007,
+              "games": 4,
+              "gross": -2.13,
+              "inactive": 32,
+              "marks": 1,
+              "matched": 4,
+              "mean_mark": -0.03500000000000014,
+              "missing": 21,
+              "net": -2.21,
+              "sides": {
+                "no": {
+                  "matched": 2,
+                  "net": -1.29,
+                  "signals": 37
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.92,
+                  "signals": 23
+                }
+              },
+              "signals": 60,
+              "without_best": -1.75,
+              "worse": 3
+            },
+            "volume": {
+              "fees": 0.4800000000000002,
+              "game": [
+                -13.323416666666665,
+                3.1200499999999365
+              ],
+              "games": 16,
+              "gross": -3.8200000000000003,
+              "inactive": 147,
+              "marks": 11,
+              "matched": 24,
+              "mean_mark": -0.027727272727272746,
+              "missing": 116,
+              "net": -4.300000000000001,
+              "sides": {
+                "no": {
+                  "matched": 16,
+                  "net": -3.0500000000000003,
+                  "signals": 172
+                },
+                "yes": {
+                  "matched": 8,
+                  "net": -1.2500000000000002,
+                  "signals": 139
+                }
+              },
+              "signals": 311,
+              "week": [
+                -14.200000000000001,
+                0.0
+              ],
+              "without_best": -5.170000000000001,
+              "worse": 24
+            }
+          },
+          "context/5": {
+            "exact": {
+              "fees": 2.74,
+              "games": 48,
+              "gross": 3.900000000000001,
+              "inactive": 0,
+              "marks": 97,
+              "matched": 147,
+              "mean_mark": -0.02505154639175258,
+              "missing": 133,
+              "net": 1.1600000000000001,
+              "sides": {
+                "no": {
+                  "matched": 85,
+                  "net": 2.63,
+                  "signals": 172
+                },
+                "yes": {
+                  "matched": 62,
+                  "net": -1.4699999999999998,
+                  "signals": 139
+                }
+              },
+              "signals": 311,
+              "without_best": -0.8499999999999996,
+              "worse": 31
+            },
+            "one": {
+              "fees": 0.11000000000000001,
+              "games": 7,
+              "gross": 0.83,
+              "inactive": 28,
+              "marks": 4,
+              "matched": 7,
+              "mean_mark": -0.01875000000000001,
+              "missing": 20,
+              "net": 0.72,
+              "sides": {
+                "no": {
+                  "matched": 3,
+                  "net": 0.49,
+                  "signals": 37
+                },
+                "yes": {
+                  "matched": 4,
+                  "net": 0.22999999999999998,
+                  "signals": 23
+                }
+              },
+              "signals": 60,
+              "without_best": 0.010000000000000009,
+              "worse": 5
+            },
+            "volume": {
+              "fees": 0.35000000000000003,
+              "game": [
+                -5.9466833333333335,
+                7.9399999999999995
+              ],
+              "games": 17,
+              "gross": 0.98,
+              "inactive": 127,
+              "marks": 13,
+              "matched": 20,
+              "mean_mark": -0.02346153846153847,
+              "missing": 133,
+              "net": 0.6300000000000001,
+              "sides": {
+                "no": {
+                  "matched": 12,
+                  "net": -0.32000000000000006,
+                  "signals": 172
+                },
+                "yes": {
+                  "matched": 8,
+                  "net": 0.95,
+                  "signals": 139
+                }
+              },
+              "signals": 311,
+              "week": [
+                -6.44,
+                6.829999999999999
+              ],
+              "without_best": -0.4099999999999999,
+              "worse": 31
+            }
+          },
+          "errors/1": {
+            "exact": {
+              "fees": 3.1100000000000003,
+              "games": 48,
+              "gross": -2.549999999999999,
+              "inactive": 0,
+              "marks": 114,
+              "matched": 164,
+              "mean_mark": -0.023333333333333334,
+              "missing": 130,
+              "net": -5.659999999999999,
+              "sides": {
+                "no": {
+                  "matched": 93,
+                  "net": -1.3399999999999999,
+                  "signals": 165
+                },
+                "yes": {
+                  "matched": 71,
+                  "net": -4.32,
+                  "signals": 136
+                }
+              },
+              "signals": 301,
+              "without_best": -7.869999999999999,
+              "worse": 7
+            },
+            "one": {
+              "fees": 0.14000000000000018,
+              "games": 7,
+              "gross": 1.44,
+              "inactive": 26,
+              "marks": 4,
+              "matched": 7,
+              "mean_mark": -0.04000000000000002,
+              "missing": 24,
+              "net": 1.2999999999999998,
+              "sides": {
+                "no": {
+                  "matched": 6,
+                  "net": 1.7999999999999998,
+                  "signals": 36
+                },
+                "yes": {
+                  "matched": 1,
+                  "net": -0.5,
+                  "signals": 23
+                }
+              },
+              "signals": 59,
+              "without_best": 0.7599999999999998,
+              "worse": 2
+            },
+            "volume": {
+              "fees": 0.46000000000000013,
+              "game": [
+                -3.116683333333334,
+                9.046683333333313
+              ],
+              "games": 16,
+              "gross": 3.44,
+              "inactive": 141,
+              "marks": 17,
+              "matched": 23,
+              "mean_mark": -0.02705882352941176,
+              "missing": 130,
+              "net": 2.98,
+              "sides": {
+                "no": {
+                  "matched": 20,
+                  "net": 4.210000000000001,
+                  "signals": 165
+                },
+                "yes": {
+                  "matched": 3,
+                  "net": -1.23,
+                  "signals": 136
+                }
+              },
+              "signals": 301,
+              "week": [
+                0.0,
+                7.479999999999999
+              ],
+              "without_best": 1.94,
+              "worse": 7
+            }
+          },
+          "errors/3": {
+            "exact": {
+              "fees": 3.2000000000000006,
+              "games": 51,
+              "gross": -0.03000000000000025,
+              "inactive": 0,
+              "marks": 116,
+              "matched": 168,
+              "mean_mark": -0.024913793103448278,
+              "missing": 112,
+              "net": -3.2300000000000004,
+              "sides": {
+                "no": {
+                  "matched": 92,
+                  "net": 2.0100000000000002,
+                  "signals": 165
+                },
+                "yes": {
+                  "matched": 76,
+                  "net": -5.24,
+                  "signals": 136
+                }
+              },
+              "signals": 301,
+              "without_best": -5.16,
+              "worse": 21
+            },
+            "one": {
+              "fees": 0.060000000000000164,
+              "games": 3,
+              "gross": -1.54,
+              "inactive": 31,
+              "marks": 1,
+              "matched": 3,
+              "mean_mark": -0.03500000000000014,
+              "missing": 21,
+              "net": -1.6,
+              "sides": {
+                "no": {
+                  "matched": 1,
+                  "net": -0.68,
+                  "signals": 36
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.92,
+                  "signals": 23
+                }
+              },
+              "signals": 59,
+              "without_best": -1.1400000000000001,
+              "worse": 4
+            },
+            "volume": {
+              "fees": 0.42000000000000026,
+              "game": [
+                -12.70336666666667,
+                1.4566833333333122
+              ],
+              "games": 15,
+              "gross": -4.11,
+              "inactive": 147,
+              "marks": 10,
+              "matched": 21,
+              "mean_mark": -0.026500000000000006,
+              "missing": 112,
+              "net": -4.53,
+              "sides": {
+                "no": {
+                  "matched": 15,
+                  "net": -2.4800000000000004,
+                  "signals": 165
+                },
+                "yes": {
+                  "matched": 6,
+                  "net": -2.0500000000000003,
+                  "signals": 136
+                }
+              },
+              "signals": 301,
+              "week": [
+                -14.18,
+                0.0
+              ],
+              "without_best": -4.970000000000001,
+              "worse": 21
+            }
+          },
+          "errors/5": {
+            "exact": {
+              "fees": 2.68,
+              "games": 49,
+              "gross": 2.1099999999999994,
+              "inactive": 0,
+              "marks": 96,
+              "matched": 145,
+              "mean_mark": -0.02463541666666667,
+              "missing": 127,
+              "net": -0.5700000000000003,
+              "sides": {
+                "no": {
+                  "matched": 84,
+                  "net": 1.3699999999999997,
+                  "signals": 165
+                },
+                "yes": {
+                  "matched": 61,
+                  "net": -1.939999999999999,
+                  "signals": 136
+                }
+              },
+              "signals": 301,
+              "without_best": -2.5000000000000004,
+              "worse": 29
+            },
+            "one": {
+              "fees": 0.09000000000000005,
+              "games": 6,
+              "gross": 0.1,
+              "inactive": 29,
+              "marks": 4,
+              "matched": 6,
+              "mean_mark": -0.01875000000000001,
+              "missing": 18,
+              "net": 0.010000000000000009,
+              "sides": {
+                "no": {
+                  "matched": 3,
+                  "net": 0.49,
+                  "signals": 36
+                },
+                "yes": {
+                  "matched": 3,
+                  "net": -0.48,
+                  "signals": 23
+                }
+              },
+              "signals": 59,
+              "without_best": -0.49,
+              "worse": 6
+            },
+            "volume": {
+              "fees": 0.37000000000000005,
+              "game": [
+                -7.040050000000001,
+                7.5166833333333125
+              ],
+              "games": 16,
+              "gross": 0.26,
+              "inactive": 124,
+              "marks": 15,
+              "matched": 21,
+              "mean_mark": -0.023666666666666676,
+              "missing": 127,
+              "net": -0.11000000000000076,
+              "sides": {
+                "no": {
+                  "matched": 14,
+                  "net": -0.41000000000000036,
+                  "signals": 165
+                },
+                "yes": {
+                  "matched": 7,
+                  "net": 0.30000000000000004,
+                  "signals": 136
+                }
+              },
+              "signals": 301,
+              "week": [
+                -8.16,
+                7.719999999999999
+              ],
+              "without_best": -1.1700000000000008,
+              "worse": 29
+            }
+          },
+          "full/1": {
+            "exact": {
+              "fees": 2.68,
+              "games": 47,
+              "gross": -0.3400000000000003,
+              "inactive": 0,
+              "marks": 97,
+              "matched": 141,
+              "mean_mark": -0.02371134020618557,
+              "missing": 104,
+              "net": -3.0200000000000005,
+              "sides": {
+                "no": {
+                  "matched": 86,
+                  "net": 2.1399999999999997,
+                  "signals": 139
+                },
+                "yes": {
+                  "matched": 55,
+                  "net": -5.159999999999999,
+                  "signals": 114
+                }
+              },
+              "signals": 253,
+              "without_best": -4.950000000000001,
+              "worse": 8
+            },
+            "one": {
+              "fees": 0.14000000000000018,
+              "games": 7,
+              "gross": 1.44,
+              "inactive": 28,
+              "marks": 4,
+              "matched": 7,
+              "mean_mark": -0.04000000000000002,
+              "missing": 16,
+              "net": 1.2999999999999998,
+              "sides": {
+                "no": {
+                  "matched": 6,
+                  "net": 1.7999999999999998,
+                  "signals": 33
+                },
+                "yes": {
+                  "matched": 1,
+                  "net": -0.5,
+                  "signals": 20
+                }
+              },
+              "signals": 53,
+              "without_best": 0.7599999999999998,
+              "worse": 2
+            },
+            "volume": {
+              "fees": 0.4600000000000001,
+              "game": [
+                -2.506733333333333,
+                9.950049999999939
+              ],
+              "games": 16,
+              "gross": 4.12,
+              "inactive": 118,
+              "marks": 17,
+              "matched": 23,
+              "mean_mark": -0.028823529411764706,
+              "missing": 104,
+              "net": 3.66,
+              "sides": {
+                "no": {
+                  "matched": 20,
+                  "net": 4.89,
+                  "signals": 139
+                },
+                "yes": {
+                  "matched": 3,
+                  "net": -1.23,
+                  "signals": 114
+                }
+              },
+              "signals": 253,
+              "week": [
+                0.0,
+                9.959999999999999
+              ],
+              "without_best": 2.62,
+              "worse": 8
+            }
+          },
+          "full/3": {
+            "exact": {
+              "fees": 2.6700000000000004,
+              "games": 48,
+              "gross": 2.0900000000000007,
+              "inactive": 0,
+              "marks": 92,
+              "matched": 140,
+              "mean_mark": -0.025597826086956522,
+              "missing": 94,
+              "net": -0.5800000000000007,
+              "sides": {
+                "no": {
+                  "matched": 77,
+                  "net": 4.38,
+                  "signals": 139
+                },
+                "yes": {
+                  "matched": 63,
+                  "net": -4.96,
+                  "signals": 114
+                }
+              },
+              "signals": 253,
+              "without_best": -2.5100000000000007,
+              "worse": 19
+            },
+            "one": {
+              "fees": 0.060000000000000164,
+              "games": 3,
+              "gross": -0.5699999999999998,
+              "inactive": 32,
+              "marks": 1,
+              "matched": 3,
+              "mean_mark": -0.03500000000000014,
+              "missing": 16,
+              "net": -0.6300000000000001,
+              "sides": {
+                "no": {
+                  "matched": 2,
+                  "net": -0.17000000000000004,
+                  "signals": 33
+                },
+                "yes": {
+                  "matched": 1,
+                  "net": -0.46,
+                  "signals": 20
+                }
+              },
+              "signals": 53,
+              "without_best": -1.1400000000000001,
+              "worse": 2
+            },
+            "volume": {
+              "fees": 0.3400000000000003,
+              "game": [
+                -10.33005,
+                1.9799999999999998
+              ],
+              "games": 13,
+              "gross": -3.05,
+              "inactive": 123,
+              "marks": 7,
+              "matched": 17,
+              "mean_mark": -0.026428571428571437,
+              "missing": 94,
+              "net": -3.3900000000000006,
+              "sides": {
+                "no": {
+                  "matched": 12,
+                  "net": -2.7800000000000002,
+                  "signals": 139
+                },
+                "yes": {
+                  "matched": 5,
+                  "net": -0.6100000000000001,
+                  "signals": 114
+                }
+              },
+              "signals": 253,
+              "week": [
+                -11.779999999999998,
+                0.0
+              ],
+              "without_best": -3.8600000000000003,
+              "worse": 19
+            }
+          },
+          "full/5": {
+            "exact": {
+              "fees": 2.3200000000000003,
+              "games": 45,
+              "gross": 4.490000000000001,
+              "inactive": 0,
+              "marks": 84,
+              "matched": 126,
+              "mean_mark": -0.024821428571428567,
+              "missing": 105,
+              "net": 2.1699999999999995,
+              "sides": {
+                "no": {
+                  "matched": 75,
+                  "net": 3.88,
+                  "signals": 139
+                },
+                "yes": {
+                  "matched": 51,
+                  "net": -1.7100000000000004,
+                  "signals": 114
+                }
+              },
+              "signals": 253,
+              "without_best": 0.23999999999999932,
+              "worse": 22
+            },
+            "one": {
+              "fees": 0.09000000000000002,
+              "games": 5,
+              "gross": 1.13,
+              "inactive": 25,
+              "marks": 3,
+              "matched": 5,
+              "mean_mark": -0.023333333333333362,
+              "missing": 18,
+              "net": 1.04,
+              "sides": {
+                "no": {
+                  "matched": 3,
+                  "net": 0.49,
+                  "signals": 33
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": 0.5499999999999999,
+                  "signals": 20
+                }
+              },
+              "signals": 53,
+              "without_best": 0.33000000000000007,
+              "worse": 5
+            },
+            "volume": {
+              "fees": 0.34,
+              "game": [
+                -6.220000000000001,
+                7.336683333333312
+              ],
+              "games": 15,
+              "gross": 0.64,
+              "inactive": 107,
+              "marks": 12,
+              "matched": 19,
+              "mean_mark": -0.025000000000000012,
+              "missing": 105,
+              "net": 0.2999999999999997,
+              "sides": {
+                "no": {
+                  "matched": 12,
+                  "net": -0.79,
+                  "signals": 139
+                },
+                "yes": {
+                  "matched": 7,
+                  "net": 1.0899999999999999,
+                  "signals": 114
+                }
+              },
+              "signals": 253,
+              "week": [
+                -6.2,
+                5.55
+              ],
+              "without_best": -0.7400000000000003,
+              "worse": 22
+            }
+          },
+          "revision/1": {
+            "exact": {
+              "fees": 5.589999999999998,
+              "games": 146,
+              "gross": 6.479999999999999,
+              "inactive": 0,
+              "marks": 196,
+              "matched": 296,
+              "mean_mark": -0.022704081632653056,
+              "missing": 304,
+              "net": 0.8899999999999992,
+              "sides": {
+                "no": {
+                  "matched": 182,
+                  "net": -0.019999999999999574,
+                  "signals": 386
+                },
+                "yes": {
+                  "matched": 114,
+                  "net": 0.9099999999999998,
+                  "signals": 237
+                }
+              },
+              "signals": 623,
+              "without_best": -1.3800000000000008,
+              "worse": 23
+            },
+            "one": {
+              "fees": 0.3499999999999998,
+              "games": 18,
+              "gross": -0.9100000000000003,
+              "inactive": 78,
+              "marks": 10,
+              "matched": 18,
+              "mean_mark": -0.02899999999999998,
+              "missing": 124,
+              "net": -1.2600000000000002,
+              "sides": {
+                "no": {
+                  "matched": 11,
+                  "net": 0.56,
+                  "signals": 154
+                },
+                "yes": {
+                  "matched": 7,
+                  "net": -1.8199999999999998,
+                  "signals": 71
+                }
+              },
+              "signals": 225,
+              "without_best": -1.7600000000000002,
+              "worse": 5
+            },
+            "volume": {
+              "fees": 0.9399999999999995,
+              "game": [
+                -9.309999999999999,
+                11.120049999999939
+              ],
+              "games": 38,
+              "gross": 1.6399999999999997,
+              "inactive": 248,
+              "marks": 34,
+              "matched": 48,
+              "mean_mark": -0.02338235294117645,
+              "missing": 304,
+              "net": 0.7000000000000002,
+              "sides": {
+                "no": {
+                  "matched": 23,
+                  "net": 1.7800000000000005,
+                  "signals": 386
+                },
+                "yes": {
+                  "matched": 25,
+                  "net": -1.0799999999999996,
+                  "signals": 237
+                }
+              },
+              "signals": 623,
+              "week": [
+                -8.286683333333334,
+                11.020000000000001
+              ],
+              "without_best": -0.6000000000000001,
+              "worse": 23
+            }
+          },
+          "revision/3": {
+            "exact": {
+              "fees": 6.759999999999999,
+              "games": 178,
+              "gross": 1.609999999999999,
+              "inactive": 0,
+              "marks": 234,
+              "matched": 357,
+              "mean_mark": -0.02386752136752137,
+              "missing": 224,
+              "net": -5.149999999999999,
+              "sides": {
+                "no": {
+                  "matched": 222,
+                  "net": -7.930000000000001,
+                  "signals": 386
+                },
+                "yes": {
+                  "matched": 135,
+                  "net": 2.7799999999999985,
+                  "signals": 237
+                }
+              },
+              "signals": 623,
+              "without_best": -7.889999999999999,
+              "worse": 42
+            },
+            "one": {
+              "fees": 0.3999999999999994,
+              "games": 20,
+              "gross": -1.5300000000000002,
+              "inactive": 103,
+              "marks": 12,
+              "matched": 20,
+              "mean_mark": -0.026666666666666648,
+              "missing": 92,
+              "net": -1.9299999999999997,
+              "sides": {
+                "no": {
+                  "matched": 14,
+                  "net": -1.8899999999999992,
+                  "signals": 154
+                },
+                "yes": {
+                  "matched": 6,
+                  "net": -0.039999999999999925,
+                  "signals": 71
+                }
+              },
+              "signals": 225,
+              "without_best": -2.53,
+              "worse": 10
+            },
+            "volume": {
+              "fees": 1.0399999999999996,
+              "game": [
+                -12.740100000000004,
+                11.023416666666563
+              ],
+              "games": 43,
+              "gross": 0.0899999999999988,
+              "inactive": 304,
+              "marks": 38,
+              "matched": 53,
+              "mean_mark": -0.024342105263157898,
+              "missing": 224,
+              "net": -0.9500000000000001,
+              "sides": {
+                "no": {
+                  "matched": 35,
+                  "net": -1.1999999999999988,
+                  "signals": 386
+                },
+                "yes": {
+                  "matched": 18,
+                  "net": 0.25,
+                  "signals": 237
+                }
+              },
+              "signals": 623,
+              "week": [
+                -7.126683333333334,
+                6.516683333333315
+              ],
+              "without_best": -2.5500000000000003,
+              "worse": 42
+            }
+          },
+          "revision/5": {
+            "exact": {
+              "fees": 5.329999999999998,
+              "games": 151,
+              "gross": -2.9800000000000018,
+              "inactive": 0,
+              "marks": 195,
+              "matched": 280,
+              "mean_mark": -0.023846153846153847,
+              "missing": 284,
+              "net": -8.31,
+              "sides": {
+                "no": {
+                  "matched": 180,
+                  "net": -9.059999999999999,
+                  "signals": 386
+                },
+                "yes": {
+                  "matched": 100,
+                  "net": 0.75,
+                  "signals": 237
+                }
+              },
+              "signals": 623,
+              "without_best": -10.41,
+              "worse": 59
+            },
+            "one": {
+              "fees": 0.3099999999999997,
+              "games": 16,
+              "gross": 1.15,
+              "inactive": 85,
+              "marks": 12,
+              "matched": 16,
+              "mean_mark": -0.02791666666666667,
+              "missing": 110,
+              "net": 0.8400000000000003,
+              "sides": {
+                "no": {
+                  "matched": 11,
+                  "net": 1.5000000000000002,
+                  "signals": 154
+                },
+                "yes": {
+                  "matched": 5,
+                  "net": -0.6599999999999999,
+                  "signals": 71
+                }
+              },
+              "signals": 225,
+              "without_best": 0.26000000000000023,
+              "worse": 14
+            },
+            "volume": {
+              "fees": 0.9299999999999996,
+              "game": [
+                -7.4466833333333335,
+                12.626683333333313
+              ],
+              "games": 40,
+              "gross": 3.5999999999999996,
+              "inactive": 232,
+              "marks": 39,
+              "matched": 48,
+              "mean_mark": -0.026025641025641016,
+              "missing": 284,
+              "net": 2.670000000000001,
+              "sides": {
+                "no": {
+                  "matched": 24,
+                  "net": 2.4000000000000012,
+                  "signals": 386
+                },
+                "yes": {
+                  "matched": 24,
+                  "net": 0.2699999999999996,
+                  "signals": 237
+                }
+              },
+              "signals": 623,
+              "week": [
+                -7.2433666666666685,
+                15.71
+              ],
+              "without_best": 1.560000000000001,
+              "worse": 59
+            }
+          }
+        },
+        "passed": {
+          "W166": false,
+          "context": false,
+          "errors": false,
+          "full": false,
+          "revision": false
+        }
+      },
+      "n": 21070,
+      "payout": {
+        "all": {
+          "games": 355,
+          "mse": {
+            "W166": 0.19558787105776548,
+            "context": 0.1955887976255876,
+            "errors": 0.1955903120536076,
+            "full": 0.19557889448443577,
+            "midpoint": 0.1955579473184623,
+            "revision": 0.19568889273582943
+          },
+          "n": 21070,
+          "played": 20240
+        },
+        "ast": {
+          "games": 354,
+          "mse": {
+            "W166": 0.19443984168756764,
+            "context": 0.19441052566707234,
+            "errors": 0.19440426223505725,
+            "full": 0.1943999974035293,
+            "midpoint": 0.1945218454258675,
+            "revision": 0.19491179782103937
+          },
+          "n": 3804,
+          "played": 3665
+        },
+        "carried": {
+          "games": 355,
+          "mse": {
+            "W166": 0.18946200980579253,
+            "context": 0.18946889424217475,
+            "errors": 0.1894592422876122,
+            "full": 0.18943085864469775,
+            "midpoint": 0.1893557803629077,
+            "revision": 0.18928365845631437
+          },
+          "n": 8983,
+          "played": 8622
+        },
+        "fg3m": {
+          "games": 354,
+          "mse": {
+            "W166": 0.19966412716843882,
+            "context": 0.19969267181037598,
+            "errors": 0.19970212441831484,
+            "full": 0.19970884353264315,
+            "midpoint": 0.19978144883920892,
+            "revision": 0.20000528010595525
+          },
+          "n": 4652,
+          "played": 4472
+        },
+        "fresh": {
+          "games": 355,
+          "mse": {
+            "W166": 0.200140581542292,
+            "context": 0.20013708025098667,
+            "errors": 0.20014689348059003,
+            "full": 0.2001480850154498,
+            "midpoint": 0.20016736783320926,
+            "revision": 0.20044923190459618
+          },
+          "n": 12087,
+          "played": 11618
+        },
+        "mate": {
+          "games": 38,
+          "mse": {
+            "W166": 0.20719191198499143,
+            "context": 0.20716034160204555,
+            "errors": 0.20715893324692675,
+            "full": 0.20717571325331954,
+            "midpoint": 0.20706307285546416,
+            "revision": 0.20652273193220091
+          },
+          "n": 851,
+          "played": 851
+        },
+        "other": {
+          "games": 341,
+          "mse": {
+            "W166": 0.19557636317113186,
+            "context": 0.1955800378014573,
+            "errors": 0.19558244087388796,
+            "full": 0.19557000833912475,
+            "midpoint": 0.19555276238037966,
+            "revision": 0.19574767619557848
+          },
+          "n": 19123,
+          "played": 19084
+        },
+        "own": {
+          "games": 65,
+          "mse": {
+            "W166": 0.178747731395522,
+            "context": 0.1786747015000692,
+            "errors": 0.17863541573399805,
+            "full": 0.17858312030398849,
+            "midpoint": 0.17853509174311927,
+            "revision": 0.1769800861821883
+          },
+          "n": 327,
+          "played": 305
+        },
+        "pra": {
+          "games": 303,
+          "mse": {
+            "W166": 0.22270349195022576,
+            "context": 0.2226962640742043,
+            "errors": 0.2227029611135276,
+            "full": 0.22265538546412736,
+            "midpoint": 0.22263622807017544,
+            "revision": 0.22257436838371414
+          },
+          "n": 1710,
+          "played": 1678
+        },
+        "pts": {
+          "games": 355,
+          "mse": {
+            "W166": 0.18712271155337848,
+            "context": 0.1871253998225117,
+            "errors": 0.18713006267247853,
+            "full": 0.18713252992112933,
+            "midpoint": 0.18712327255278313,
+            "revision": 0.1873459204360595
+          },
+          "n": 6252,
+          "played": 5967
+        },
+        "reb": {
+          "games": 354,
+          "mse": {
+            "W166": 0.193859759663247,
+            "context": 0.1938584277331226,
+            "errors": 0.1938522277087028,
+            "full": 0.19381145536105376,
+            "midpoint": 0.19356382201203784,
+            "revision": 0.19333771785842502
+          },
+          "n": 4652,
+          "played": 4458
+        },
+        "unknown": {
+          "games": 31,
+          "mse": {
+            "W166": 0.19019353055916774,
+            "context": 0.19019353055916774,
+            "errors": 0.19019353055916774,
+            "full": 0.19019353055916774,
+            "midpoint": 0.19019353055916774,
+            "revision": 0.19019353055916774
+          },
+          "n": 769,
+          "played": 0
+        }
+      },
+      "played": 20240,
+      "tests": {
+        "W166_vs_midpoint": {
+          "base": 0.1955579473184623,
+          "by_archive": {},
+          "delta": 2.992373930318278e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.0001780922965225349,
+              0.00023693291015725317
+            ]
+          },
+          "model": 0.19558787105776548,
+          "n": 21070,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.00010336641651387257,
+              0.00017208958188036466
+            ]
+          }
+        },
+        "context_vs_W166": {
+          "base": 0.19558787105776548,
+          "by_archive": {},
+          "delta": 9.265678221762068e-07,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -2.2117456860378662e-05,
+              2.4508609669812075e-05
+            ]
+          },
+          "model": 0.1955887976255876,
+          "n": 21070,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -1.4969910500311797e-05,
+              2.695963619979648e-05
+            ]
+          }
+        },
+        "context_vs_midpoint": {
+          "base": 0.1955579473184623,
+          "by_archive": {},
+          "delta": 3.085030712535898e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00018011344253881573,
+              0.00023739649330808862
+            ]
+          },
+          "model": 0.1955887976255876,
+          "n": 21070,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.00010564475839095971,
+              0.00018281320738919622
+            ]
+          }
+        },
+        "errors_vs_W166": {
+          "base": 0.19558787105776548,
+          "by_archive": {},
+          "delta": 2.440995842144171e-06,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -2.3471571498664164e-05,
+              2.8722991585985932e-05
+            ]
+          },
+          "model": 0.1955903120536076,
+          "n": 21070,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -1.4652476357595772e-05,
+              3.231803295307548e-05
+            ]
+          }
+        },
+        "errors_vs_midpoint": {
+          "base": 0.1955579473184623,
+          "by_archive": {},
+          "delta": 3.236473514532695e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.0001733225746387802,
+              0.00023531811902154236
+            ]
+          },
+          "model": 0.1955903120536076,
+          "n": 21070,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.00010076907713442687,
+              0.00018273987689515232
+            ]
+          }
+        },
+        "full_vs_W166": {
+          "base": 0.19558787105776548,
+          "by_archive": {},
+          "delta": -8.976573329669781e-06,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -6.020295036352748e-05,
+              4.0580261650005394e-05
+            ]
+          },
+          "model": 0.19557889448443577,
+          "n": 21070,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -3.643603397908381e-05,
+              2.8308595168242602e-05
+            ]
+          }
+        },
+        "full_vs_midpoint": {
+          "base": 0.1955579473184623,
+          "by_archive": {},
+          "delta": 2.0947165973512994e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.0001715913308064439,
+              0.00021423896735834285
+            ]
+          },
+          "model": 0.19557889448443577,
+          "n": 21070,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.00011583574292830417,
+              0.0001683354047461723
+            ]
+          }
+        },
+        "revision_vs_midpoint": {
+          "base": 0.1955579473184623,
+          "by_archive": {},
+          "delta": 0.00013094541736716694,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00018926058409533708,
+              0.0004462834783005386
+            ]
+          },
+          "model": 0.19568889273582943,
+          "n": 21070,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.00012973566155057036,
+              0.00040093779209953486
+            ]
+          }
+        }
+      }
+    },
+    "14": {
+      "audit": {
+        "W166": {
+          "changed": 12657,
+          "delayed_mse": 0.1947429873275245,
+          "early": 7859,
+          "mean_weight": 0.0676885181536731
+        },
+        "context": {
+          "changed": 12657,
+          "delayed_mse": 0.19474553838843367,
+          "early": 7859,
+          "mean_weight": 0.0703589974950059
+        },
+        "errors": {
+          "changed": 12657,
+          "delayed_mse": 0.19474534652338263,
+          "early": 7859,
+          "mean_weight": 0.06712714474252136
+        },
+        "full": {
+          "changed": 12657,
+          "delayed_mse": 0.19472987459758562,
+          "early": 7859,
+          "mean_weight": 0.060688061113941455
+        }
+      },
+      "conditional": {
+        "all": {
+          "games": 355,
+          "mse": {
+            "W166": 0.19878869012315614,
+            "context": 0.198729084311931,
+            "errors": 0.1987650789713162,
+            "full": 0.19863993157296095,
+            "midpoint": 0.1958869837202291
+          },
+          "n": 20839,
+          "played": 19902
+        },
+        "ast": {
+          "games": 355,
+          "mse": {
+            "W166": 0.19434386570800133,
+            "context": 0.19415532299545626,
+            "errors": 0.19415468734052987,
+            "full": 0.19453818884756247,
+            "midpoint": 0.19064556022408963
+          },
+          "n": 3722,
+          "played": 3570
+        },
+        "carried": {
+          "games": 355,
+          "mse": {
+            "W166": 0.20112197917998517,
+            "context": 0.20094647802942867,
+            "errors": 0.20091895890336953,
+            "full": 0.2010564879858273,
+            "midpoint": 0.19714081600504096
+          },
+          "n": 5148,
+          "played": 4761
+        },
+        "fg3m": {
+          "games": 354,
+          "mse": {
+            "W166": 0.20035820306133204,
+            "context": 0.20049799654228279,
+            "errors": 0.2005363458792507,
+            "full": 0.20024089659342437,
+            "midpoint": 0.19899293417834113
+          },
+          "n": 4707,
+          "played": 4497
+        },
+        "fresh": {
+          "games": 355,
+          "mse": {
+            "W166": 0.19805500085563332,
+            "context": 0.19803183766448326,
+            "errors": 0.19808780386686434,
+            "full": 0.19788005936626019,
+            "midpoint": 0.19549272340003962
+          },
+          "n": 15691,
+          "played": 15141
+        },
+        "mate": {
+          "games": 38,
+          "mse": {
+            "W166": 0.20886876922180442,
+            "context": 0.20705199048353837,
+            "errors": 0.20711988521215394,
+            "full": 0.2069891019939853,
+            "midpoint": 0.2018822133168927
+          },
+          "n": 811,
+          "played": 811
+        },
+        "other": {
+          "games": 341,
+          "mse": {
+            "W166": 0.19841431624774133,
+            "context": 0.19846063026355132,
+            "errors": 0.19850106712501872,
+            "full": 0.1983816282377462,
+            "midpoint": 0.19572922475258062
+          },
+          "n": 18835,
+          "played": 18794
+        },
+        "own": {
+          "games": 63,
+          "mse": {
+            "W166": 0.19495380280174748,
+            "context": 0.19298985360511015,
+            "errors": 0.19265764051339065,
+            "full": 0.1921866510025096,
+            "midpoint": 0.18949907407407404
+          },
+          "n": 315,
+          "played": 297
+        },
+        "pra": {
+          "games": 305,
+          "mse": {
+            "W166": 0.22503174990539143,
+            "context": 0.22475863333342294,
+            "errors": 0.22465364347407407,
+            "full": 0.22423309477574016,
+            "midpoint": 0.22194740638428484
+          },
+          "n": 1664,
+          "played": 1629
+        },
+        "pts": {
+          "games": 355,
+          "mse": {
+            "W166": 0.1923091456729156,
+            "context": 0.19218564980528996,
+            "errors": 0.19222883682620803,
+            "full": 0.19218155982619772,
+            "midpoint": 0.1895971162111054
+          },
+          "n": 6148,
+          "played": 5817
+        },
+        "reb": {
+          "games": 354,
+          "mse": {
+            "W166": 0.1996434381661987,
+            "context": 0.1996483262278671,
+            "errors": 0.1997544979323614,
+            "full": 0.19939654297105688,
+            "midpoint": 0.19563183526999314
+          },
+          "n": 4598,
+          "played": 4389
+        },
+        "unknown": {
+          "games": 32,
+          "mse": {
+            "W166": null,
+            "context": null,
+            "errors": null,
+            "full": null,
+            "midpoint": null
+          },
+          "n": 878,
+          "played": 0
+        }
+      },
+      "conditional_tests": {
+        "W166_vs_midpoint": {
+          "base": 0.1958869837202291,
+          "by_archive": {},
+          "delta": 0.002901706402927018,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              0.0016001788798028671,
+              0.004298181498780444
+            ]
+          },
+          "model": 0.19878869012315614,
+          "n": 19902,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              0.0016688561916961156,
+              0.004230783130565606
+            ]
+          }
+        },
+        "context_vs_W166": {
+          "base": 0.19878869012315614,
+          "by_archive": {},
+          "delta": -5.9605811225129866e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.0002457926099935068,
+              0.00011046203757779656
+            ]
+          },
+          "model": 0.198729084311931,
+          "n": 19902,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.00013880639730227463,
+              5.89918886938527e-05
+            ]
+          }
+        },
+        "context_vs_midpoint": {
+          "base": 0.1958869837202291,
+          "by_archive": {},
+          "delta": 0.0028421005917018886,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              0.0015251607595637329,
+              0.004235032616608373
+            ]
+          },
+          "model": 0.198729084311931,
+          "n": 19902,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              0.001639907630302641,
+              0.004152984387848012
+            ]
+          }
+        },
+        "errors_vs_W166": {
+          "base": 0.19878869012315614,
+          "by_archive": {},
+          "delta": -2.3611151839927653e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00023380843718248375,
+              0.00018331855238711733
+            ]
+          },
+          "model": 0.1987650789713162,
+          "n": 19902,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.00013225506580954462,
+              0.0001389722689807335
+            ]
+          }
+        },
+        "errors_vs_midpoint": {
+          "base": 0.1958869837202291,
+          "by_archive": {},
+          "delta": 0.00287809525108709,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              0.001563791067943712,
+              0.004264783943374428
+            ]
+          },
+          "model": 0.1987650789713162,
+          "n": 19902,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              0.001659022334710823,
+              0.00418484876723831
+            ]
+          }
+        },
+        "full_vs_W166": {
+          "base": 0.19878869012315614,
+          "by_archive": {},
+          "delta": -0.00014875855019518556,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00048539828301175764,
+              0.00018088816460635424
+            ]
+          },
+          "model": 0.19863993157296095,
+          "n": 19902,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.000325623311621367,
+              0.00014913976171242535
+            ]
+          }
+        },
+        "full_vs_midpoint": {
+          "base": 0.1958869837202291,
+          "by_archive": {},
+          "delta": 0.0027529478527318326,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              0.0014276049536599742,
+              0.004125711883843003
+            ]
+          },
+          "model": 0.19863993157296095,
+          "n": 19902,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              0.0015527095029016292,
+              0.004089126307594863
+            ]
+          }
+        }
+      },
+      "execution": {
+        "family": 15,
+        "n": 20839,
+        "outcomes": {
+          "W166/1": {
+            "exact": {
+              "fees": 1.9600000000000002,
+              "games": 45,
+              "gross": 4.6,
+              "inactive": 0,
+              "marks": 66,
+              "matched": 103,
+              "mean_mark": -0.023106060606060613,
+              "missing": 83,
+              "net": 2.6399999999999997,
+              "sides": {
+                "no": {
+                  "matched": 58,
+                  "net": 5.7700000000000005,
+                  "signals": 101
+                },
+                "yes": {
+                  "matched": 45,
+                  "net": -3.1299999999999994,
+                  "signals": 92
+                }
+              },
+              "signals": 193,
+              "without_best": 0.6599999999999999,
+              "worse": 7
+            },
+            "one": {
+              "fees": 0.07000000000000012,
+              "games": 4,
+              "gross": -0.26999999999999996,
+              "inactive": 27,
+              "marks": 4,
+              "matched": 4,
+              "mean_mark": -0.0062500000000000125,
+              "missing": 25,
+              "net": -0.34000000000000014,
+              "sides": {
+                "no": {
+                  "matched": 2,
+                  "net": -0.8700000000000001,
+                  "signals": 33
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": 0.53,
+                  "signals": 24
+                }
+              },
+              "signals": 57,
+              "without_best": -1.1800000000000002,
+              "worse": 1
+            },
+            "volume": {
+              "fees": 0.27000000000000035,
+              "game": [
+                -4.546733333333333,
+                6.486683333333312
+              ],
+              "games": 12,
+              "gross": 0.9899999999999998,
+              "inactive": 89,
+              "marks": 11,
+              "matched": 14,
+              "mean_mark": -0.017727272727272748,
+              "missing": 83,
+              "net": 0.72,
+              "sides": {
+                "no": {
+                  "matched": 7,
+                  "net": 0.31999999999999984,
+                  "signals": 101
+                },
+                "yes": {
+                  "matched": 7,
+                  "net": 0.3999999999999999,
+                  "signals": 92
+                }
+              },
+              "signals": 193,
+              "week": [
+                -3.3200000000000003,
+                6.1999999999999975
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": -0.00048794826572604353,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": 0.0008192389006342495,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": 0.0,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.0,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": 0.0,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0,
+                  "n": 1927
+                }
+              },
+              "without_best": -0.12,
+              "worse": 7
+            }
+          },
+          "W166/3": {
+            "exact": {
+              "fees": 1.9200000000000004,
+              "games": 46,
+              "gross": -2.0900000000000007,
+              "inactive": 0,
+              "marks": 71,
+              "matched": 101,
+              "mean_mark": -0.02295774647887323,
+              "missing": 81,
+              "net": -4.010000000000001,
+              "sides": {
+                "no": {
+                  "matched": 61,
+                  "net": -0.030000000000000027,
+                  "signals": 101
+                },
+                "yes": {
+                  "matched": 40,
+                  "net": -3.9799999999999995,
+                  "signals": 92
+                }
+              },
+              "signals": 193,
+              "without_best": -5.3500000000000005,
+              "worse": 11
+            },
+            "one": {
+              "fees": 0.10000000000000009,
+              "games": 5,
+              "gross": 1.53,
+              "inactive": 27,
+              "marks": 5,
+              "matched": 5,
+              "mean_mark": -0.025000000000000022,
+              "missing": 22,
+              "net": 1.43,
+              "sides": {
+                "no": {
+                  "matched": 5,
+                  "net": 1.43,
+                  "signals": 33
+                },
+                "yes": {
+                  "matched": 0,
+                  "net": 0.0,
+                  "signals": 24
+                }
+              },
+              "signals": 57,
+              "without_best": 0.9199999999999999,
+              "worse": 3
+            },
+            "volume": {
+              "fees": 0.3600000000000001,
+              "game": [
+                -2.91,
+                9.5
+              ],
+              "games": 14,
+              "gross": 3.18,
+              "inactive": 83,
+              "marks": 13,
+              "matched": 18,
+              "mean_mark": -0.02538461538461538,
+              "missing": 81,
+              "net": 2.8200000000000003,
+              "sides": {
+                "no": {
+                  "matched": 16,
+                  "net": 3.55,
+                  "signals": 101
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.73,
+                  "signals": 92
+                }
+              },
+              "signals": 193,
+              "week": [
+                0.0,
+                8.820000000000004
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": 0.0009347442680776016,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": 0.0006501057082452432,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": 0.0,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.0,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": 0.0,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0,
+                  "n": 1927
+                }
+              },
+              "without_best": 1.7800000000000002,
+              "worse": 11
+            }
+          },
+          "W166/5": {
+            "exact": {
+              "fees": 1.9000000000000001,
+              "games": 42,
+              "gross": -0.8599999999999999,
+              "inactive": 0,
+              "marks": 66,
+              "matched": 97,
+              "mean_mark": -0.02484848484848485,
+              "missing": 71,
+              "net": -2.76,
+              "sides": {
+                "no": {
+                  "matched": 55,
+                  "net": 4.199999999999999,
+                  "signals": 101
+                },
+                "yes": {
+                  "matched": 42,
+                  "net": -6.960000000000002,
+                  "signals": 92
+                }
+              },
+              "signals": 193,
+              "without_best": -4.02,
+              "worse": 25
+            },
+            "one": {
+              "fees": 0.06000000000000005,
+              "games": 3,
+              "gross": -1.3900000000000001,
+              "inactive": 27,
+              "marks": 1,
+              "matched": 3,
+              "mean_mark": -0.025000000000000022,
+              "missing": 20,
+              "net": -1.4500000000000002,
+              "sides": {
+                "no": {
+                  "matched": 1,
+                  "net": -0.53,
+                  "signals": 33
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.92,
+                  "signals": 24
+                }
+              },
+              "signals": 57,
+              "without_best": -0.9900000000000002,
+              "worse": 7
+            },
+            "volume": {
+              "fees": 0.2800000000000004,
+              "game": [
+                -8.760000000000002,
+                1.4
+              ],
+              "games": 10,
+              "gross": -2.5300000000000002,
+              "inactive": 83,
+              "marks": 6,
+              "matched": 14,
+              "mean_mark": -0.027500000000000014,
+              "missing": 71,
+              "net": -2.8100000000000005,
+              "sides": {
+                "no": {
+                  "matched": 9,
+                  "net": -1.2,
+                  "signals": 101
+                },
+                "yes": {
+                  "matched": 5,
+                  "net": -1.61,
+                  "signals": 92
+                }
+              },
+              "signals": 193,
+              "week": [
+                -9.960000000000003,
+                0.0
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": -0.0012757201646090535,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": -0.0003382663847780129,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": 0.0,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.0,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": 0.0,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0,
+                  "n": 1927
+                }
+              },
+              "without_best": -3.2800000000000002,
+              "worse": 25
+            }
+          },
+          "context/1": {
+            "exact": {
+              "fees": 1.8800000000000003,
+              "games": 43,
+              "gross": 4.6899999999999995,
+              "inactive": 0,
+              "marks": 62,
+              "matched": 98,
+              "mean_mark": -0.0232258064516129,
+              "missing": 86,
+              "net": 2.8099999999999987,
+              "sides": {
+                "no": {
+                  "matched": 59,
+                  "net": 5.11,
+                  "signals": 105
+                },
+                "yes": {
+                  "matched": 39,
+                  "net": -2.3000000000000003,
+                  "signals": 86
+                }
+              },
+              "signals": 191,
+              "without_best": 0.6499999999999986,
+              "worse": 7
+            },
+            "one": {
+              "fees": 0.06,
+              "games": 3,
+              "gross": -1.42,
+              "inactive": 26,
+              "marks": 2,
+              "matched": 3,
+              "mean_mark": 0.004999999999999977,
+              "missing": 22,
+              "net": -1.48,
+              "sides": {
+                "no": {
+                  "matched": 3,
+                  "net": -1.48,
+                  "signals": 33
+                },
+                "yes": {
+                  "matched": 0,
+                  "net": 0.0,
+                  "signals": 19
+                }
+              },
+              "signals": 52,
+              "without_best": -1.14,
+              "worse": 1
+            },
+            "volume": {
+              "fees": 0.3100000000000003,
+              "game": [
+                -5.273366666666667,
+                6.383366666666625
+              ],
+              "games": 14,
+              "gross": 0.8400000000000001,
+              "inactive": 82,
+              "marks": 11,
+              "matched": 16,
+              "mean_mark": -0.018181818181818202,
+              "missing": 86,
+              "net": 0.5299999999999998,
+              "sides": {
+                "no": {
+                  "matched": 11,
+                  "net": 0.3399999999999999,
+                  "signals": 105
+                },
+                "yes": {
+                  "matched": 5,
+                  "net": 0.1900000000000001,
+                  "signals": 86
+                }
+              },
+              "signals": 191,
+              "week": [
+                -1.4400000000000002,
+                3.5599999999999996
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": -0.0002116402116402117,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": 0.00047040169133192396,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": 0.0,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.0,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": 0.0,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0,
+                  "n": 1927
+                }
+              },
+              "without_best": -0.2500000000000002,
+              "worse": 7
+            }
+          },
+          "context/3": {
+            "exact": {
+              "fees": 1.9200000000000004,
+              "games": 43,
+              "gross": -2.4400000000000004,
+              "inactive": 0,
+              "marks": 71,
+              "matched": 100,
+              "mean_mark": -0.02267605633802816,
+              "missing": 80,
+              "net": -4.360000000000001,
+              "sides": {
+                "no": {
+                  "matched": 62,
+                  "net": 0.5399999999999998,
+                  "signals": 105
+                },
+                "yes": {
+                  "matched": 38,
+                  "net": -4.9,
+                  "signals": 86
+                }
+              },
+              "signals": 191,
+              "without_best": -5.760000000000002,
+              "worse": 11
+            },
+            "one": {
+              "fees": 0.10000000000000009,
+              "games": 5,
+              "gross": 0.4,
+              "inactive": 25,
+              "marks": 4,
+              "matched": 5,
+              "mean_mark": -0.025000000000000022,
+              "missing": 19,
+              "net": 0.29999999999999993,
+              "sides": {
+                "no": {
+                  "matched": 5,
+                  "net": 0.29999999999999993,
+                  "signals": 33
+                },
+                "yes": {
+                  "matched": 0,
+                  "net": 0.0,
+                  "signals": 19
+                }
+              },
+              "signals": 52,
+              "without_best": -0.21000000000000008,
+              "worse": 3
+            },
+            "volume": {
+              "fees": 0.3800000000000001,
+              "game": [
+                -1.9800499999999996,
+                9.850000000000001
+              ],
+              "games": 14,
+              "gross": 3.7700000000000005,
+              "inactive": 81,
+              "marks": 13,
+              "matched": 19,
+              "mean_mark": -0.025769230769230766,
+              "missing": 80,
+              "net": 3.3900000000000006,
+              "sides": {
+                "no": {
+                  "matched": 16,
+                  "net": 3.5500000000000003,
+                  "signals": 105
+                },
+                "yes": {
+                  "matched": 3,
+                  "net": -0.15999999999999992,
+                  "signals": 86
+                }
+              },
+              "signals": 191,
+              "week": [
+                0.0,
+                10.900000000000002
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": 0.0012110523221634333,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": 0.0007029598308668076,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": 0.0,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.0,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": 0.0,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0,
+                  "n": 1927
+                }
+              },
+              "without_best": 2.3500000000000005,
+              "worse": 11
+            }
+          },
+          "context/5": {
+            "exact": {
+              "fees": 1.9200000000000004,
+              "games": 43,
+              "gross": -0.19999999999999996,
+              "inactive": 0,
+              "marks": 66,
+              "matched": 98,
+              "mean_mark": -0.024469696969696975,
+              "missing": 67,
+              "net": -2.12,
+              "sides": {
+                "no": {
+                  "matched": 58,
+                  "net": 4.109999999999999,
+                  "signals": 105
+                },
+                "yes": {
+                  "matched": 40,
+                  "net": -6.23,
+                  "signals": 86
+                }
+              },
+              "signals": 191,
+              "without_best": -3.38,
+              "worse": 26
+            },
+            "one": {
+              "fees": 0.07999999999999996,
+              "games": 4,
+              "gross": -1.9800000000000002,
+              "inactive": 24,
+              "marks": 1,
+              "matched": 4,
+              "mean_mark": -0.025000000000000022,
+              "missing": 18,
+              "net": -2.06,
+              "sides": {
+                "no": {
+                  "matched": 2,
+                  "net": -1.1400000000000001,
+                  "signals": 33
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.92,
+                  "signals": 19
+                }
+              },
+              "signals": 52,
+              "without_best": -1.6,
+              "worse": 6
+            },
+            "volume": {
+              "fees": 0.32000000000000034,
+              "game": [
+                -9.376683333333334,
+                1.9066833333333122
+              ],
+              "games": 12,
+              "gross": -2.63,
+              "inactive": 82,
+              "marks": 6,
+              "matched": 16,
+              "mean_mark": -0.027500000000000014,
+              "missing": 67,
+              "net": -2.95,
+              "sides": {
+                "no": {
+                  "matched": 12,
+                  "net": -1.8599999999999999,
+                  "signals": 105
+                },
+                "yes": {
+                  "matched": 4,
+                  "net": -1.09,
+                  "signals": 86
+                }
+              },
+              "signals": 191,
+              "week": [
+                -9.3,
+                0.0
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": -0.0009994121105232217,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": -0.000660676532769556,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": 0.0,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.0,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": 0.0,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0,
+                  "n": 1927
+                }
+              },
+              "without_best": -3.42,
+              "worse": 26
+            }
+          },
+          "errors/1": {
+            "exact": {
+              "fees": 1.7600000000000002,
+              "games": 42,
+              "gross": 3.910000000000001,
+              "inactive": 0,
+              "marks": 61,
+              "matched": 92,
+              "mean_mark": -0.023114754098360658,
+              "missing": 78,
+              "net": 2.1499999999999995,
+              "sides": {
+                "no": {
+                  "matched": 56,
+                  "net": 4.989999999999999,
+                  "signals": 100
+                },
+                "yes": {
+                  "matched": 36,
+                  "net": -2.8400000000000003,
+                  "signals": 78
+                }
+              },
+              "signals": 178,
+              "without_best": -0.010000000000000675,
+              "worse": 8
+            },
+            "one": {
+              "fees": 0.07000000000000012,
+              "games": 4,
+              "gross": -0.26999999999999996,
+              "inactive": 26,
+              "marks": 4,
+              "matched": 4,
+              "mean_mark": -0.0062500000000000125,
+              "missing": 21,
+              "net": -0.34000000000000014,
+              "sides": {
+                "no": {
+                  "matched": 2,
+                  "net": -0.8700000000000001,
+                  "signals": 31
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": 0.53,
+                  "signals": 21
+                }
+              },
+              "signals": 52,
+              "without_best": -1.1800000000000002,
+              "worse": 1
+            },
+            "volume": {
+              "fees": 0.2900000000000004,
+              "game": [
+                -6.246683333333333,
+                6.606683333333312
+              ],
+              "games": 14,
+              "gross": 0.41000000000000003,
+              "inactive": 77,
+              "marks": 11,
+              "matched": 15,
+              "mean_mark": -0.017727272727272748,
+              "missing": 78,
+              "net": 0.1200000000000001,
+              "sides": {
+                "no": {
+                  "matched": 9,
+                  "net": 0.4499999999999998,
+                  "signals": 100
+                },
+                "yes": {
+                  "matched": 6,
+                  "net": -0.3299999999999999,
+                  "signals": 78
+                }
+              },
+              "signals": 178,
+              "week": [
+                -1.4400000000000002,
+                1.9199999999999973
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": -0.0002116402116402117,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": 0.0002536997885835095,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": 0.0,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.0,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": 0.0,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0,
+                  "n": 1927
+                }
+              },
+              "without_best": -0.7199999999999999,
+              "worse": 8
+            }
+          },
+          "errors/3": {
+            "exact": {
+              "fees": 1.8199999999999998,
+              "games": 41,
+              "gross": -2.8600000000000003,
+              "inactive": 0,
+              "marks": 67,
+              "matched": 95,
+              "mean_mark": -0.022761194029850745,
+              "missing": 73,
+              "net": -4.6800000000000015,
+              "sides": {
+                "no": {
+                  "matched": 60,
+                  "net": 0.73,
+                  "signals": 100
+                },
+                "yes": {
+                  "matched": 35,
+                  "net": -5.410000000000001,
+                  "signals": 78
+                }
+              },
+              "signals": 178,
+              "without_best": -6.080000000000002,
+              "worse": 10
+            },
+            "one": {
+              "fees": 0.10000000000000009,
+              "games": 5,
+              "gross": 0.4,
+              "inactive": 26,
+              "marks": 4,
+              "matched": 5,
+              "mean_mark": -0.025000000000000022,
+              "missing": 18,
+              "net": 0.29999999999999993,
+              "sides": {
+                "no": {
+                  "matched": 5,
+                  "net": 0.29999999999999993,
+                  "signals": 31
+                },
+                "yes": {
+                  "matched": 0,
+                  "net": 0.0,
+                  "signals": 21
+                }
+              },
+              "signals": 52,
+              "without_best": -0.21000000000000008,
+              "worse": 3
+            },
+            "volume": {
+              "fees": 0.3400000000000001,
+              "game": [
+                -3.18,
+                8.733416666666562
+              ],
+              "games": 13,
+              "gross": 2.66,
+              "inactive": 78,
+              "marks": 12,
+              "matched": 17,
+              "mean_mark": -0.02541666666666666,
+              "missing": 73,
+              "net": 2.3200000000000003,
+              "sides": {
+                "no": {
+                  "matched": 15,
+                  "net": 3.0500000000000003,
+                  "signals": 100
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.73,
+                  "signals": 78
+                }
+              },
+              "signals": 178,
+              "week": [
+                0.0,
+                8.760000000000002
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": 0.0012110523221634333,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": 0.0001374207188160676,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": 0.0,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.0,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": 0.0,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0,
+                  "n": 1927
+                }
+              },
+              "without_best": 1.2800000000000002,
+              "worse": 10
+            }
+          },
+          "errors/5": {
+            "exact": {
+              "fees": 1.7300000000000002,
+              "games": 39,
+              "gross": -0.4,
+              "inactive": 0,
+              "marks": 61,
+              "matched": 88,
+              "mean_mark": -0.024999999999999998,
+              "missing": 62,
+              "net": -2.1299999999999994,
+              "sides": {
+                "no": {
+                  "matched": 53,
+                  "net": 5.169999999999998,
+                  "signals": 100
+                },
+                "yes": {
+                  "matched": 35,
+                  "net": -7.300000000000001,
+                  "signals": 78
+                }
+              },
+              "signals": 178,
+              "without_best": -3.3899999999999997,
+              "worse": 28
+            },
+            "one": {
+              "fees": 0.040000000000000036,
+              "games": 2,
+              "gross": -0.95,
+              "inactive": 24,
+              "marks": 1,
+              "matched": 2,
+              "mean_mark": -0.025000000000000022,
+              "missing": 19,
+              "net": -0.99,
+              "sides": {
+                "no": {
+                  "matched": 1,
+                  "net": -0.53,
+                  "signals": 31
+                },
+                "yes": {
+                  "matched": 1,
+                  "net": -0.46,
+                  "signals": 21
+                }
+              },
+              "signals": 52,
+              "without_best": -0.53,
+              "worse": 7
+            },
+            "volume": {
+              "fees": 0.30000000000000043,
+              "game": [
+                -9.466683333333332,
+                1.0633666666666248
+              ],
+              "games": 11,
+              "gross": -3.0299999999999994,
+              "inactive": 73,
+              "marks": 7,
+              "matched": 15,
+              "mean_mark": -0.02714285714285716,
+              "missing": 62,
+              "net": -3.33,
+              "sides": {
+                "no": {
+                  "matched": 11,
+                  "net": -1.25,
+                  "signals": 100
+                },
+                "yes": {
+                  "matched": 4,
+                  "net": -2.08,
+                  "signals": 78
+                }
+              },
+              "signals": 178,
+              "week": [
+                -10.06,
+                0.0
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": -0.0009994121105232217,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": -0.0008615221987315011,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": 0.0,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.0,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": 0.0,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0,
+                  "n": 1927
+                }
+              },
+              "without_best": -3.8,
+              "worse": 28
+            }
+          },
+          "full/1": {
+            "exact": {
+              "fees": 1.27,
+              "games": 37,
+              "gross": 3.1100000000000003,
+              "inactive": 0,
+              "marks": 48,
+              "matched": 65,
+              "mean_mark": -0.023124999999999996,
+              "missing": 52,
+              "net": 1.8399999999999999,
+              "sides": {
+                "no": {
+                  "matched": 42,
+                  "net": 3.490000000000001,
+                  "signals": 72
+                },
+                "yes": {
+                  "matched": 23,
+                  "net": -1.6500000000000001,
+                  "signals": 51
+                }
+              },
+              "signals": 123,
+              "without_best": 0.5599999999999998,
+              "worse": 6
+            },
+            "one": {
+              "fees": 0.08000000000000013,
+              "games": 4,
+              "gross": -0.6399999999999999,
+              "inactive": 22,
+              "marks": 3,
+              "matched": 4,
+              "mean_mark": -0.0050000000000000044,
+              "missing": 14,
+              "net": -0.7200000000000002,
+              "sides": {
+                "no": {
+                  "matched": 3,
+                  "net": -0.4100000000000001,
+                  "signals": 27
+                },
+                "yes": {
+                  "matched": 1,
+                  "net": -0.31,
+                  "signals": 15
+                }
+              },
+              "signals": 42,
+              "without_best": -1.1800000000000002,
+              "worse": 2
+            },
+            "volume": {
+              "fees": 0.20000000000000015,
+              "game": [
+                -4.093416666666667,
+                4.94
+              ],
+              "games": 10,
+              "gross": 0.5099999999999999,
+              "inactive": 55,
+              "marks": 8,
+              "matched": 10,
+              "mean_mark": -0.016875000000000005,
+              "missing": 52,
+              "net": 0.30999999999999983,
+              "sides": {
+                "no": {
+                  "matched": 8,
+                  "net": -0.16000000000000025,
+                  "signals": 72
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": 0.47000000000000003,
+                  "signals": 51
+                }
+              },
+              "signals": 123,
+              "week": [
+                -1.8800000000000003,
+                3.119999999999999
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": -0.0002763080540858319,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": 0.00041226215644820285,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": 0.0,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.0,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": 0.0,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0,
+                  "n": 1927
+                }
+              },
+              "without_best": -0.4700000000000002,
+              "worse": 6
+            }
+          },
+          "full/3": {
+            "exact": {
+              "fees": 1.2899999999999998,
+              "games": 36,
+              "gross": -4.000000000000001,
+              "inactive": 0,
+              "marks": 53,
+              "matched": 68,
+              "mean_mark": -0.022452830188679235,
+              "missing": 47,
+              "net": -5.290000000000001,
+              "sides": {
+                "no": {
+                  "matched": 45,
+                  "net": -0.24999999999999972,
+                  "signals": 72
+                },
+                "yes": {
+                  "matched": 23,
+                  "net": -5.040000000000001,
+                  "signals": 51
+                }
+              },
+              "signals": 123,
+              "without_best": -6.240000000000001,
+              "worse": 8
+            },
+            "one": {
+              "fees": 0.08000000000000007,
+              "games": 4,
+              "gross": -0.09999999999999998,
+              "inactive": 25,
+              "marks": 2,
+              "matched": 4,
+              "mean_mark": -0.025000000000000022,
+              "missing": 10,
+              "net": -0.18000000000000005,
+              "sides": {
+                "no": {
+                  "matched": 4,
+                  "net": -0.18000000000000005,
+                  "signals": 27
+                },
+                "yes": {
+                  "matched": 0,
+                  "net": 0.0,
+                  "signals": 15
+                }
+              },
+              "signals": 42,
+              "without_best": -0.6900000000000001,
+              "worse": 3
+            },
+            "volume": {
+              "fees": 0.27999999999999986,
+              "game": [
+                -4.126683333333333,
+                5.903366666666625
+              ],
+              "games": 12,
+              "gross": 1.2800000000000002,
+              "inactive": 54,
+              "marks": 11,
+              "matched": 14,
+              "mean_mark": -0.025454545454545438,
+              "missing": 47,
+              "net": 1.0,
+              "sides": {
+                "no": {
+                  "matched": 12,
+                  "net": 1.7300000000000004,
+                  "signals": 72
+                },
+                "yes": {
+                  "matched": 2,
+                  "net": -0.73,
+                  "signals": 51
+                }
+              },
+              "signals": 123,
+              "week": [
+                -0.7200000000000002,
+                4.720000000000001
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": 0.0006937095825984716,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": -9.513742071881609e-05,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": 0.0,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.0,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": 0.0,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0,
+                  "n": 1927
+                }
+              },
+              "without_best": 0.43999999999999995,
+              "worse": 8
+            }
+          },
+          "full/5": {
+            "exact": {
+              "fees": 1.1900000000000002,
+              "games": 33,
+              "gross": 0.8299999999999998,
+              "inactive": 0,
+              "marks": 47,
+              "matched": 61,
+              "mean_mark": -0.02446808510638297,
+              "missing": 41,
+              "net": -0.3599999999999999,
+              "sides": {
+                "no": {
+                  "matched": 38,
+                  "net": 3.6600000000000006,
+                  "signals": 72
+                },
+                "yes": {
+                  "matched": 23,
+                  "net": -4.0200000000000005,
+                  "signals": 51
+                }
+              },
+              "signals": 123,
+              "without_best": -1.6199999999999999,
+              "worse": 21
+            },
+            "one": {
+              "fees": 0.040000000000000036,
+              "games": 2,
+              "gross": -0.95,
+              "inactive": 22,
+              "marks": 1,
+              "matched": 2,
+              "mean_mark": -0.025000000000000022,
+              "missing": 13,
+              "net": -0.99,
+              "sides": {
+                "no": {
+                  "matched": 1,
+                  "net": -0.53,
+                  "signals": 27
+                },
+                "yes": {
+                  "matched": 1,
+                  "net": -0.46,
+                  "signals": 15
+                }
+              },
+              "signals": 42,
+              "without_best": -0.53,
+              "worse": 5
+            },
+            "volume": {
+              "fees": 0.20000000000000023,
+              "game": [
+                -6.629999999999999,
+                2.530049999999938
+              ],
+              "games": 9,
+              "gross": -1.5799999999999998,
+              "inactive": 51,
+              "marks": 6,
+              "matched": 10,
+              "mean_mark": -0.027499999999999997,
+              "missing": 41,
+              "net": -1.7800000000000002,
+              "sides": {
+                "no": {
+                  "matched": 9,
+                  "net": -1.3199999999999998,
+                  "signals": 72
+                },
+                "yes": {
+                  "matched": 1,
+                  "net": -0.46,
+                  "signals": 51
+                }
+              },
+              "signals": 123,
+              "week": [
+                -5.840000000000001,
+                0.0
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": -0.0006701940035273369,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": -0.0003382663847780128,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": 0.0,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.0,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": 0.0,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0,
+                  "n": 1927
+                }
+              },
+              "without_best": -2.3500000000000005,
+              "worse": 21
+            }
+          },
+          "revision/1": {
+            "exact": {
+              "fees": 5.919999999999999,
+              "games": 164,
+              "gross": 0.08999999999999875,
+              "inactive": 0,
+              "marks": 212,
+              "matched": 313,
+              "mean_mark": -0.023443396226415093,
+              "missing": 253,
+              "net": -5.829999999999998,
+              "sides": {
+                "no": {
+                  "matched": 185,
+                  "net": -4.349999999999999,
+                  "signals": 363
+                },
+                "yes": {
+                  "matched": 128,
+                  "net": -1.4800000000000004,
+                  "signals": 224
+                }
+              },
+              "signals": 587,
+              "without_best": -7.849999999999998,
+              "worse": 21
+            },
+            "one": {
+              "fees": 0.3399999999999996,
+              "games": 17,
+              "gross": -2.4800000000000004,
+              "inactive": 99,
+              "marks": 14,
+              "matched": 17,
+              "mean_mark": -0.022857142857142857,
+              "missing": 99,
+              "net": -2.8199999999999994,
+              "sides": {
+                "no": {
+                  "matched": 6,
+                  "net": -1.1599999999999995,
+                  "signals": 152
+                },
+                "yes": {
+                  "matched": 11,
+                  "net": -1.6600000000000001,
+                  "signals": 71
+                }
+              },
+              "signals": 223,
+              "without_best": -3.3799999999999994,
+              "worse": 8
+            },
+            "volume": {
+              "fees": 0.8399999999999994,
+              "game": [
+                -9.753366666666665,
+                8.816733333333248
+              ],
+              "games": 35,
+              "gross": 0.7399999999999995,
+              "inactive": 270,
+              "marks": 31,
+              "matched": 43,
+              "mean_mark": -0.02064516129032257,
+              "missing": 253,
+              "net": -0.0999999999999992,
+              "sides": {
+                "no": {
+                  "matched": 18,
+                  "net": 0.02000000000000024,
+                  "signals": 363
+                },
+                "yes": {
+                  "matched": 25,
+                  "net": -0.11999999999999966,
+                  "signals": 224
+                }
+              },
+              "signals": 587,
+              "week": [
+                -10.989999999999998,
+                9.116783333333188
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": -0.00040564373897707226,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": 0.0005021141649048626,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": -0.0007566089334548768,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0002465483234714004,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 1.5147689977278451e-05,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": -0.0007469879518072289,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.000525334162262978,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": 0.0005033731188375714,
+                  "n": 1927
+                }
+              },
+              "without_best": -0.9699999999999992,
+              "worse": 21
+            }
+          },
+          "revision/3": {
+            "exact": {
+              "fees": 5.389999999999997,
+              "games": 149,
+              "gross": 8.169999999999996,
+              "inactive": 0,
+              "marks": 190,
+              "matched": 283,
+              "mean_mark": -0.023921052631578937,
+              "missing": 270,
+              "net": 2.7800000000000007,
+              "sides": {
+                "no": {
+                  "matched": 176,
+                  "net": 3.72,
+                  "signals": 363
+                },
+                "yes": {
+                  "matched": 107,
+                  "net": -0.940000000000001,
+                  "signals": 224
+                }
+              },
+              "signals": 587,
+              "without_best": 0.8800000000000006,
+              "worse": 34
+            },
+            "one": {
+              "fees": 0.4299999999999999,
+              "games": 22,
+              "gross": -0.19000000000000006,
+              "inactive": 73,
+              "marks": 13,
+              "matched": 22,
+              "mean_mark": -0.02923076923076921,
+              "missing": 115,
+              "net": -0.62,
+              "sides": {
+                "no": {
+                  "matched": 13,
+                  "net": 1.38,
+                  "signals": 152
+                },
+                "yes": {
+                  "matched": 9,
+                  "net": -2.0,
+                  "signals": 71
+                }
+              },
+              "signals": 223,
+              "without_best": -1.19,
+              "worse": 13
+            },
+            "volume": {
+              "fees": 0.9799999999999995,
+              "game": [
+                -7.72,
+                13.643366666666624
+              ],
+              "games": 40,
+              "gross": 3.16,
+              "inactive": 233,
+              "marks": 34,
+              "matched": 50,
+              "mean_mark": -0.023529411764705865,
+              "missing": 270,
+              "net": 2.1800000000000006,
+              "sides": {
+                "no": {
+                  "matched": 25,
+                  "net": 1.6800000000000004,
+                  "signals": 363
+                },
+                "yes": {
+                  "matched": 25,
+                  "net": 0.5000000000000002,
+                  "signals": 224
+                }
+              },
+              "signals": 587,
+              "week": [
+                -10.923466666666668,
+                15.470000000000002
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": 0.00021164021164021162,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": -0.0013636363636363637,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": -0.00020054694621695525,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.0008251150558842866,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": 0.00030800302953799553,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": -0.000306368330464716,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.0007926639726453217,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": -0.0002854177477944992,
+                  "n": 1927
+                }
+              },
+              "without_best": 0.5100000000000005,
+              "worse": 34
+            }
+          },
+          "revision/5": {
+            "exact": {
+              "fees": 6.519999999999999,
+              "games": 174,
+              "gross": 5.800000000000004,
+              "inactive": 0,
+              "marks": 226,
+              "matched": 343,
+              "mean_mark": -0.02402654867256637,
+              "missing": 200,
+              "net": -0.7200000000000002,
+              "sides": {
+                "no": {
+                  "matched": 210,
+                  "net": -2.2600000000000002,
+                  "signals": 363
+                },
+                "yes": {
+                  "matched": 133,
+                  "net": 1.5399999999999996,
+                  "signals": 224
+                }
+              },
+              "signals": 587,
+              "without_best": -3.33,
+              "worse": 44
+            },
+            "one": {
+              "fees": 0.35999999999999943,
+              "games": 18,
+              "gross": -2.7,
+              "inactive": 104,
+              "marks": 12,
+              "matched": 18,
+              "mean_mark": -0.02624999999999997,
+              "missing": 83,
+              "net": -3.0599999999999996,
+              "sides": {
+                "no": {
+                  "matched": 13,
+                  "net": -3.2999999999999994,
+                  "signals": 152
+                },
+                "yes": {
+                  "matched": 5,
+                  "net": 0.24000000000000005,
+                  "signals": 71
+                }
+              },
+              "signals": 223,
+              "without_best": -3.6599999999999997,
+              "worse": 18
+            },
+            "volume": {
+              "fees": 0.9799999999999995,
+              "game": [
+                -14.43341666666667,
+                9.963416666666562
+              ],
+              "games": 41,
+              "gross": -1.3500000000000003,
+              "inactive": 293,
+              "marks": 40,
+              "matched": 50,
+              "mean_mark": -0.024124999999999997,
+              "missing": 200,
+              "net": -2.33,
+              "sides": {
+                "no": {
+                  "matched": 33,
+                  "net": -1.0099999999999998,
+                  "signals": 363
+                },
+                "yes": {
+                  "matched": 17,
+                  "net": -1.32,
+                  "signals": 224
+                }
+              },
+              "signals": 587,
+              "week": [
+                -8.086733333333335,
+                2.676683333333312
+              ],
+              "weekly": {
+                "1792368000": {
+                  "delta": 5.878894767783649e-05,
+                  "n": 1701
+                },
+                "1792972800": {
+                  "delta": -0.00025898520084566593,
+                  "n": 1892
+                },
+                "1793577600": {
+                  "delta": -0.0006563354603463992,
+                  "n": 2194
+                },
+                "1794182400": {
+                  "delta": 0.00015450361604207766,
+                  "n": 3042
+                },
+                "1794787200": {
+                  "delta": -0.00028528149457207787,
+                  "n": 3961
+                },
+                "1795392000": {
+                  "delta": -0.00010671256454388983,
+                  "n": 2905
+                },
+                "1795996800": {
+                  "delta": 0.00018650917003419336,
+                  "n": 3217
+                },
+                "1796601600": {
+                  "delta": -6.746237675142709e-05,
+                  "n": 1927
+                }
+              },
+              "without_best": -3.93,
+              "worse": 44
+            }
+          }
+        },
+        "passed": {
+          "W166": false,
+          "context": false,
+          "errors": false,
+          "full": false,
+          "revision": false
+        }
+      },
+      "n": 20839,
+      "payout": {
+        "all": {
+          "games": 355,
+          "mse": {
+            "W166": 0.194725562346443,
+            "context": 0.19472686653987376,
+            "errors": 0.19472805376600674,
+            "full": 0.19471708765158485,
+            "midpoint": 0.19468422549066652,
+            "revision": 0.194782666630444
+          },
+          "n": 20839,
+          "played": 19902
+        },
+        "ast": {
+          "games": 355,
+          "mse": {
+            "W166": 0.1901060300710799,
+            "context": 0.19008803599504548,
+            "errors": 0.19007524772030604,
+            "full": 0.190065599800271,
+            "midpoint": 0.19006691295002687,
+            "revision": 0.19047772839185118
+          },
+          "n": 3722,
+          "played": 3570
+        },
+        "carried": {
+          "games": 355,
+          "mse": {
+            "W166": 0.1950003180463162,
+            "context": 0.19499010781324816,
+            "errors": 0.1949866051893148,
+            "full": 0.19498704477515835,
+            "midpoint": 0.19491035353535355,
+            "revision": 0.19510703922628703
+          },
+          "n": 5148,
+          "played": 4761
+        },
+        "fg3m": {
+          "games": 354,
+          "mse": {
+            "W166": 0.19717949565106224,
+            "context": 0.19720236399015756,
+            "errors": 0.19721604895995343,
+            "full": 0.1972239735394626,
+            "midpoint": 0.19731983747609944,
+            "revision": 0.19754924763987788
+          },
+          "n": 4707,
+          "played": 4497
+        },
+        "fresh": {
+          "games": 355,
+          "mse": {
+            "W166": 0.1946354188028226,
+            "context": 0.19464050072027453,
+            "errors": 0.19464322662132577,
+            "full": 0.19462851845445553,
+            "midpoint": 0.19461003600790264,
+            "revision": 0.19467624446975318
+          },
+          "n": 15691,
+          "played": 15141
+        },
+        "mate": {
+          "games": 38,
+          "mse": {
+            "W166": 0.20207907867948383,
+            "context": 0.2020762673265703,
+            "errors": 0.20208242958595987,
+            "full": 0.202080316268307,
+            "midpoint": 0.20204250924784214,
+            "revision": 0.2012327893951651
+          },
+          "n": 811,
+          "played": 811
+        },
+        "other": {
+          "games": 341,
+          "mse": {
+            "W166": 0.19524371358617987,
+            "context": 0.19524502239401498,
+            "errors": 0.195247042813259,
+            "full": 0.19523753419346765,
+            "midpoint": 0.1951986129546058,
+            "revision": 0.19536929453998975
+          },
+          "n": 18835,
+          "played": 18794
+        },
+        "own": {
+          "games": 63,
+          "mse": {
+            "W166": 0.1787262397865599,
+            "context": 0.17874149914701132,
+            "errors": 0.17868336713608876,
+            "full": 0.1785318937898939,
+            "midpoint": 0.1787824603174603,
+            "revision": 0.17717392079884778
+          },
+          "n": 315,
+          "played": 297
+        },
+        "pra": {
+          "games": 305,
+          "mse": {
+            "W166": 0.22242203268140395,
+            "context": 0.22240776728464823,
+            "errors": 0.22238970931604157,
+            "full": 0.22235943563198873,
+            "midpoint": 0.22229290865384616,
+            "revision": 0.2218080801209676
+          },
+          "n": 1664,
+          "played": 1629
+        },
+        "pts": {
+          "games": 355,
+          "mse": {
+            "W166": 0.1882747334128884,
+            "context": 0.18827275422409195,
+            "errors": 0.18827333709892616,
+            "full": 0.1882717452310453,
+            "midpoint": 0.1882602635003253,
+            "revision": 0.1884204440909687
+          },
+          "n": 6148,
+          "played": 5817
+        },
+        "reb": {
+          "games": 354,
+          "mse": {
+            "W166": 0.19455505445391952,
+            "context": 0.19455992971244593,
+            "errors": 0.19456740869383288,
+            "full": 0.19453049001575062,
+            "midpoint": 0.1943217812092214,
+            "revision": 0.19416181831315396
+          },
+          "n": 4598,
+          "played": 4389
+        },
+        "unknown": {
+          "games": 32,
+          "mse": {
+            "W166": 0.18255780182232348,
+            "context": 0.18255780182232348,
+            "errors": 0.18255780182232348,
+            "full": 0.18255780182232348,
+            "midpoint": 0.18255780182232348,
+            "revision": 0.18255780182232348
+          },
+          "n": 878,
+          "played": 0
+        }
+      },
+      "played": 19902,
+      "tests": {
+        "W166_vs_midpoint": {
+          "base": 0.19468422549066652,
+          "by_archive": {},
+          "delta": 4.133685577644415e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00011530242225769135,
+              0.00020241646719834587
+            ]
+          },
+          "model": 0.194725562346443,
+          "n": 20839,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -3.477995365460632e-05,
+              0.00016436748235552895
+            ]
+          }
+        },
+        "context_vs_W166": {
+          "base": 0.194725562346443,
+          "by_archive": {},
+          "delta": 1.3041934307784549e-06,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -1.663639562586734e-05,
+              1.8942622276578427e-05
+            ]
+          },
+          "model": 0.19472686653987376,
+          "n": 20839,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -1.3670427973948562e-05,
+              1.774856159988651e-05
+            ]
+          }
+        },
+        "context_vs_midpoint": {
+          "base": 0.19468422549066652,
+          "by_archive": {},
+          "delta": 4.2641049207222614e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00011520759445821994,
+              0.00020349165846489725
+            ]
+          },
+          "model": 0.19472686653987376,
+          "n": 20839,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -3.9162431146403697e-05,
+              0.00015877696751550642
+            ]
+          }
+        },
+        "errors_vs_W166": {
+          "base": 0.194725562346443,
+          "by_archive": {},
+          "delta": 2.4914195637691893e-06,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -1.794937580040964e-05,
+              2.4419594321396863e-05
+            ]
+          },
+          "model": 0.19472805376600674,
+          "n": 20839,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -1.676797236257411e-05,
+              2.4479559759105144e-05
+            ]
+          }
+        },
+        "errors_vs_midpoint": {
+          "base": 0.19468422549066652,
+          "by_archive": {},
+          "delta": 4.382827534021333e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00011041262698518291,
+              0.00020181935516725785
+            ]
+          },
+          "model": 0.19472805376600674,
+          "n": 20839,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -3.296421723910083e-05,
+              0.00015520419040121532
+            ]
+          }
+        },
+        "full_vs_W166": {
+          "base": 0.194725562346443,
+          "by_archive": {},
+          "delta": -8.474694858142932e-06,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -5.052979376321215e-05,
+              3.1799421213630955e-05
+            ]
+          },
+          "model": 0.19471708765158485,
+          "n": 20839,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -4.9618405387802725e-05,
+              2.9267798240967547e-05
+            ]
+          }
+        },
+        "full_vs_midpoint": {
+          "base": 0.19468422549066652,
+          "by_archive": {},
+          "delta": 3.286216091830121e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.00010500264073837139,
+              0.000174780391185528
+            ]
+          },
+          "model": 0.19471708765158485,
+          "n": 20839,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -4.574431121383962e-05,
+              0.00013124906447602755
+            ]
+          }
+        },
+        "revision_vs_midpoint": {
+          "base": 0.19468422549066652,
+          "by_archive": {},
+          "delta": 9.844113977747544e-05,
+          "game": {
+            "clusters": 355,
+            "interval": [
+              -0.0002249098950132135,
+              0.000411414047307663
+            ]
+          },
+          "model": 0.194782666630444,
+          "n": 20839,
+          "week": {
+            "clusters": 8,
+            "interval": [
+              -0.0001117114096845344,
+              0.00042053399255661373
+            ]
+          }
+        }
+      }
+    }
+  }
+}

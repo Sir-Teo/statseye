@@ -1,0 +1,581 @@
+{
+  "code": {
+    "research/crossclock/totals.py": "5a3cab56077852eb851abd9827d0d9177f55f7f47627650060908d11aa453c4a",
+    "research/sharing/walk.py": "96adb069aea9ec838fd39da6dfc7236a8d1ddfb35d76aed31cfa5131bcbc581c",
+    "src/statseye/sharing.py": "42511068851ebfe4094b67426e8f54d6cfd0d6d356ca98edc39f989379b8980d"
+  },
+  "coefficients": "eec346d035cc2ac06ee6347df6e33ef7a9756bfbd09a8d9cd5cd2e25581f52d6",
+  "controls": {
+    "0_nba_full": {
+      "audit": {
+        "1794182400": {
+          "counts": {
+            "nba": 28003,
+            "nfl": 4913,
+            "nhl": 7098
+          },
+          "games": 139
+        },
+        "1794787200": {
+          "counts": {
+            "nba": 37683,
+            "nfl": 7279,
+            "nhl": 10450
+          },
+          "games": 188
+        },
+        "1795392000": {
+          "counts": {
+            "nba": 49841,
+            "nfl": 9849,
+            "nhl": 13462
+          },
+          "games": 241
+        },
+        "1795996800": {
+          "counts": {
+            "nba": 60105,
+            "nfl": 12895,
+            "nhl": 17810
+          },
+          "games": 286
+        },
+        "1796601600": {
+          "counts": {
+            "nba": 71008,
+            "nfl": 15158,
+            "nhl": 21311
+          },
+          "games": 329
+        }
+      },
+      "pivot": 1794705750.0,
+      "predictions": "bb3cbca43a1af1d571ce3dba48a69971e32f9889908996f64a3bd38cae061584",
+      "unchanged": 11988
+    },
+    "0_nba_limited": {
+      "audit": {
+        "1794182400": {
+          "counts": {
+            "nba": 2607,
+            "nfl": 4913,
+            "nhl": 7098
+          },
+          "games": 13
+        },
+        "1794787200": {
+          "counts": {
+            "nba": 3159,
+            "nfl": 7279,
+            "nhl": 10450
+          },
+          "games": 16
+        },
+        "1795392000": {
+          "counts": {
+            "nba": 4847,
+            "nfl": 9849,
+            "nhl": 13462
+          },
+          "games": 24
+        },
+        "1795996800": {
+          "counts": {
+            "nba": 6008,
+            "nfl": 12895,
+            "nhl": 17810
+          },
+          "games": 28
+        },
+        "1796601600": {
+          "counts": {
+            "nba": 6265,
+            "nfl": 15158,
+            "nhl": 21311
+          },
+          "games": 29
+        }
+      },
+      "pivot": 1794705750.0,
+      "predictions": "08bbb6bc56523c0c42fd3287fecdc0820aa6331abb072501ce1d89229996ef0b",
+      "unchanged": 11988
+    },
+    "0_nfl_full": {
+      "audit": {
+        "1794182400": {
+          "counts": {
+            "nba": 28003,
+            "nfl": 4913,
+            "nhl": 7098
+          },
+          "games": 29
+        },
+        "1794787200": {
+          "counts": {
+            "nba": 37683,
+            "nfl": 7279,
+            "nhl": 10450
+          },
+          "games": 44
+        },
+        "1795392000": {
+          "counts": {
+            "nba": 49841,
+            "nfl": 9849,
+            "nhl": 13462
+          },
+          "games": 58
+        },
+        "1795996800": {
+          "counts": {
+            "nba": 60105,
+            "nfl": 12895,
+            "nhl": 17810
+          },
+          "games": 75
+        },
+        "1796601600": {
+          "counts": {
+            "nba": 71008,
+            "nfl": 15158,
+            "nhl": 21311
+          },
+          "games": 87
+        }
+      },
+      "pivot": 1794705750.0,
+      "predictions": "ca93992ee6c14ae62d073b0fa488966f3cebe1660b21de39ec3b905e807d4ff6",
+      "unchanged": 729
+    },
+    "0_nfl_limited": {
+      "audit": {
+        "1794182400": {
+          "counts": {
+            "nba": 28003,
+            "nfl": 218,
+            "nhl": 7098
+          },
+          "games": 1
+        },
+        "1794787200": {
+          "counts": {
+            "nba": 37683,
+            "nfl": 341,
+            "nhl": 10450
+          },
+          "games": 2
+        },
+        "1795392000": {
+          "counts": {
+            "nba": 49841,
+            "nfl": 528,
+            "nhl": 13462
+          },
+          "games": 3
+        },
+        "1795996800": {
+          "counts": {
+            "nba": 60105,
+            "nfl": 528,
+            "nhl": 17810
+          },
+          "games": 3
+        },
+        "1796601600": {
+          "counts": {
+            "nba": 71008,
+            "nfl": 844,
+            "nhl": 21311
+          },
+          "games": 5
+        }
+      },
+      "pivot": 1794705750.0,
+      "predictions": "504f7b15a564f8d247c19413e70230dc2fca5f776ef05b8db21b01fcd8872d29",
+      "unchanged": 729
+    },
+    "0_nhl_full": {
+      "audit": {
+        "1794182400": {
+          "counts": {
+            "nba": 28003,
+            "nfl": 4913,
+            "nhl": 7098
+          },
+          "games": 136
+        },
+        "1794787200": {
+          "counts": {
+            "nba": 37683,
+            "nfl": 7279,
+            "nhl": 10450
+          },
+          "games": 185
+        },
+        "1795392000": {
+          "counts": {
+            "nba": 49841,
+            "nfl": 9849,
+            "nhl": 13462
+          },
+          "games": 232
+        },
+        "1795996800": {
+          "counts": {
+            "nba": 60105,
+            "nfl": 12895,
+            "nhl": 17810
+          },
+          "games": 287
+        },
+        "1796601600": {
+          "counts": {
+            "nba": 71008,
+            "nfl": 15158,
+            "nhl": 21311
+          },
+          "games": 335
+        }
+      },
+      "pivot": 1794705750.0,
+      "predictions": "a92b42ef7a4f2ef7735ee7ebc6e07edd0f8f40f71821d1574821380aa381679c",
+      "unchanged": 3409
+    },
+    "0_nhl_limited": {
+      "audit": {
+        "1794182400": {
+          "counts": {
+            "nba": 28003,
+            "nfl": 4913,
+            "nhl": 607
+          },
+          "games": 11
+        },
+        "1794787200": {
+          "counts": {
+            "nba": 37683,
+            "nfl": 7279,
+            "nhl": 981
+          },
+          "games": 17
+        },
+        "1795392000": {
+          "counts": {
+            "nba": 49841,
+            "nfl": 9849,
+            "nhl": 1236
+          },
+          "games": 21
+        },
+        "1795996800": {
+          "counts": {
+            "nba": 60105,
+            "nfl": 12895,
+            "nhl": 1622
+          },
+          "games": 26
+        },
+        "1796601600": {
+          "counts": {
+            "nba": 71008,
+            "nfl": 15158,
+            "nhl": 1766
+          },
+          "games": 28
+        }
+      },
+      "pivot": 1794705750.0,
+      "predictions": "4a6b22c6f4c9fa56fd637ad944798c17ee73ec70788d157f1aae7a0e5265b2bf",
+      "unchanged": 3409
+    },
+    "1_nba_full": {
+      "audit": {
+        "1794182400": {
+          "counts": {
+            "nba": 27796,
+            "nfl": 4862,
+            "nhl": 7025
+          },
+          "games": 139
+        },
+        "1794787200": {
+          "counts": {
+            "nba": 37416,
+            "nfl": 7232,
+            "nhl": 10315
+          },
+          "games": 188
+        },
+        "1795392000": {
+          "counts": {
+            "nba": 49465,
+            "nfl": 9790,
+            "nhl": 13298
+          },
+          "games": 241
+        },
+        "1795996800": {
+          "counts": {
+            "nba": 59604,
+            "nfl": 12860,
+            "nhl": 17650
+          },
+          "games": 286
+        },
+        "1796601600": {
+          "counts": {
+            "nba": 70415,
+            "nfl": 15156,
+            "nhl": 21187
+          },
+          "games": 329
+        }
+      },
+      "pivot": 1794705750.0,
+      "predictions": "1bb805e26cf72ced834374a4da9c46aed4a8c91bee317caac88c862b73177486",
+      "unchanged": 11893
+    },
+    "1_nba_limited": {
+      "audit": {
+        "1794182400": {
+          "counts": {
+            "nba": 2618,
+            "nfl": 4862,
+            "nhl": 7025
+          },
+          "games": 13
+        },
+        "1794787200": {
+          "counts": {
+            "nba": 3174,
+            "nfl": 7232,
+            "nhl": 10315
+          },
+          "games": 16
+        },
+        "1795392000": {
+          "counts": {
+            "nba": 4806,
+            "nfl": 9790,
+            "nhl": 13298
+          },
+          "games": 24
+        },
+        "1795996800": {
+          "counts": {
+            "nba": 5925,
+            "nfl": 12860,
+            "nhl": 17650
+          },
+          "games": 28
+        },
+        "1796601600": {
+          "counts": {
+            "nba": 6159,
+            "nfl": 15156,
+            "nhl": 21187
+          },
+          "games": 29
+        }
+      },
+      "pivot": 1794705750.0,
+      "predictions": "bdb95f15a5ad085716cf260af225fa5db3534e1a26f59f623b41e296cb582a59",
+      "unchanged": 11893
+    },
+    "1_nfl_full": {
+      "audit": {
+        "1794182400": {
+          "counts": {
+            "nba": 27796,
+            "nfl": 4862,
+            "nhl": 7025
+          },
+          "games": 29
+        },
+        "1794787200": {
+          "counts": {
+            "nba": 37416,
+            "nfl": 7232,
+            "nhl": 10315
+          },
+          "games": 44
+        },
+        "1795392000": {
+          "counts": {
+            "nba": 49465,
+            "nfl": 9790,
+            "nhl": 13298
+          },
+          "games": 58
+        },
+        "1795996800": {
+          "counts": {
+            "nba": 59604,
+            "nfl": 12860,
+            "nhl": 17650
+          },
+          "games": 75
+        },
+        "1796601600": {
+          "counts": {
+            "nba": 70415,
+            "nfl": 15156,
+            "nhl": 21187
+          },
+          "games": 87
+        }
+      },
+      "pivot": 1794705750.0,
+      "predictions": "d401f4536139b16051f9d98a080c1e3f5413e246cadc0e7c131697ac3b328945",
+      "unchanged": 723
+    },
+    "1_nfl_limited": {
+      "audit": {
+        "1794182400": {
+          "counts": {
+            "nba": 27796,
+            "nfl": 218,
+            "nhl": 7025
+          },
+          "games": 1
+        },
+        "1794787200": {
+          "counts": {
+            "nba": 37416,
+            "nfl": 343,
+            "nhl": 10315
+          },
+          "games": 2
+        },
+        "1795392000": {
+          "counts": {
+            "nba": 49465,
+            "nfl": 536,
+            "nhl": 13298
+          },
+          "games": 3
+        },
+        "1795996800": {
+          "counts": {
+            "nba": 59604,
+            "nfl": 536,
+            "nhl": 17650
+          },
+          "games": 3
+        },
+        "1796601600": {
+          "counts": {
+            "nba": 70415,
+            "nfl": 866,
+            "nhl": 21187
+          },
+          "games": 5
+        }
+      },
+      "pivot": 1794705750.0,
+      "predictions": "535b5fbd74bce8d1dede0df9511ed6ffc0099be000c33f3dbf42b1913f5b0320",
+      "unchanged": 723
+    },
+    "1_nhl_full": {
+      "audit": {
+        "1794182400": {
+          "counts": {
+            "nba": 27796,
+            "nfl": 4862,
+            "nhl": 7025
+          },
+          "games": 136
+        },
+        "1794787200": {
+          "counts": {
+            "nba": 37416,
+            "nfl": 7232,
+            "nhl": 10315
+          },
+          "games": 185
+        },
+        "1795392000": {
+          "counts": {
+            "nba": 49465,
+            "nfl": 9790,
+            "nhl": 13298
+          },
+          "games": 232
+        },
+        "1795996800": {
+          "counts": {
+            "nba": 59604,
+            "nfl": 12860,
+            "nhl": 17650
+          },
+          "games": 287
+        },
+        "1796601600": {
+          "counts": {
+            "nba": 70415,
+            "nfl": 15156,
+            "nhl": 21187
+          },
+          "games": 335
+        }
+      },
+      "pivot": 1794705750.0,
+      "predictions": "ba4a5e3d1a8c281e3c65a20dce3add7f6109ec902873e374d76edd951e3583d7",
+      "unchanged": 3390
+    },
+    "1_nhl_limited": {
+      "audit": {
+        "1794182400": {
+          "counts": {
+            "nba": 27796,
+            "nfl": 4862,
+            "nhl": 611
+          },
+          "games": 11
+        },
+        "1794787200": {
+          "counts": {
+            "nba": 37416,
+            "nfl": 7232,
+            "nhl": 974
+          },
+          "games": 17
+        },
+        "1795392000": {
+          "counts": {
+            "nba": 49465,
+            "nfl": 9790,
+            "nhl": 1220
+          },
+          "games": 21
+        },
+        "1795996800": {
+          "counts": {
+            "nba": 59604,
+            "nfl": 12860,
+            "nhl": 1608
+          },
+          "games": 26
+        },
+        "1796601600": {
+          "counts": {
+            "nba": 70415,
+            "nfl": 15156,
+            "nhl": 1761
+          },
+          "games": 28
+        }
+      },
+      "pivot": 1794705750.0,
+      "predictions": "8d4b7e7303dd1de53bcba52660680152f025ed34985e17e1760aa2ab0f1c30c6",
+      "unchanged": 3390
+    }
+  },
+  "plan": "157dad0e3e7bcc67094ef7065b5b5bd2fb53f7e960011b16e14aec61ce334a44",
+  "source": {
+    "archive": "91bd49ca1b22f8d06ae67930e0e07d15aee85def5d4778932b9d3fd9ba8392c8",
+    "football": "fd9161bc35081dbe68659a5614f301fe6d0255c1b6db5180fd709fe1a4929a95",
+    "hockey": "3021f521b9feb61a50b8398593997a29335e4c3d5c959ea2e56ee4c2b261c79b",
+    "replication": "ed96f11dd8d20db37da620f676bf20b1c25972aa70d57329cc383a7bc265ff2c"
+  }
+}

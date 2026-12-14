@@ -1,0 +1,684 @@
+{
+  "events": 355,
+  "passed": false,
+  "plan": "2d126b10835c2c5c1ef781e76ff7d4362df7c460e02c923fc9f4ba015ccdaa0a",
+  "protocol": "f018506dcdae4262d7d6983820dc4e84439852d6f8b5e3cac392af55c26fd4b3",
+  "results": {
+    "0": {
+      "pnl": {
+        "common": {
+          "n": 41,
+          "net_cents": 565
+        },
+        "delays": {
+          "1": {
+            "adverse_cents": 409.0,
+            "bootstrap": {
+              "excluding_best_day": 491.0,
+              "interval": [
+                -2.039874188311688,
+                11.008894146126758
+              ],
+              "mean": 4.235668789808917,
+              "negative_days": 20,
+              "positive_days": 18
+            },
+            "groups": {
+              "cent": {
+                "n": 78,
+                "net_cents": 450
+              },
+              "high": {
+                "n": 0,
+                "net_cents": 0
+              },
+              "low": {
+                "n": 55,
+                "net_cents": -4
+              },
+              "middle": {
+                "n": 38,
+                "net_cents": 669
+              },
+              "over": {
+                "n": 56,
+                "net_cents": 621
+              },
+              "under": {
+                "n": 37,
+                "net_cents": 44
+              }
+            },
+            "missed": {
+              "n": 64,
+              "net_cents": -133
+            },
+            "observed": {
+              "n": 93,
+              "net_cents": 665
+            },
+            "volume": {
+              "n": 12,
+              "net_cents": 31
+            },
+            "weeks": {
+              "1792368000": {
+                "n": 9,
+                "net_cents": 161
+              },
+              "1792972800": {
+                "n": 8,
+                "net_cents": 346
+              },
+              "1793577600": {
+                "n": 14,
+                "net_cents": 49
+              },
+              "1794182400": {
+                "n": 20,
+                "net_cents": 383
+              },
+              "1794787200": {
+                "n": 14,
+                "net_cents": -128
+              },
+              "1795392000": {
+                "n": 18,
+                "net_cents": -146
+              },
+              "1795996800": {
+                "n": 8,
+                "net_cents": 55
+              },
+              "1796601600": {
+                "n": 2,
+                "net_cents": -55
+              }
+            }
+          },
+          "3": {
+            "adverse_cents": 313.25,
+            "bootstrap": {
+              "excluding_best_day": 443.0,
+              "interval": [
+                -2.519410073196236,
+                10.275199044585985
+              ],
+              "mean": 3.7770700636942673,
+              "negative_days": 17,
+              "positive_days": 19
+            },
+            "groups": {
+              "cent": {
+                "n": 69,
+                "net_cents": 420
+              },
+              "high": {
+                "n": 0,
+                "net_cents": 0
+              },
+              "low": {
+                "n": 46,
+                "net_cents": 101
+              },
+              "middle": {
+                "n": 33,
+                "net_cents": 492
+              },
+              "over": {
+                "n": 48,
+                "net_cents": 448
+              },
+              "under": {
+                "n": 31,
+                "net_cents": 145
+              }
+            },
+            "missed": {
+              "n": 78,
+              "net_cents": -61
+            },
+            "observed": {
+              "n": 79,
+              "net_cents": 593
+            },
+            "volume": {
+              "n": 11,
+              "net_cents": 238
+            },
+            "weeks": {
+              "1792368000": {
+                "n": 8,
+                "net_cents": 136
+              },
+              "1792972800": {
+                "n": 11,
+                "net_cents": 185
+              },
+              "1793577600": {
+                "n": 8,
+                "net_cents": 212
+              },
+              "1794182400": {
+                "n": 15,
+                "net_cents": 410
+              },
+              "1794787200": {
+                "n": 12,
+                "net_cents": -204
+              },
+              "1795392000": {
+                "n": 15,
+                "net_cents": -138
+              },
+              "1795996800": {
+                "n": 8,
+                "net_cents": 47
+              },
+              "1796601600": {
+                "n": 2,
+                "net_cents": -55
+              }
+            }
+          },
+          "5": {
+            "adverse_cents": 292.25,
+            "bootstrap": {
+              "excluding_best_day": 374.0,
+              "interval": [
+                -2.256405426356589,
+                9.875707053072626
+              ],
+              "mean": 3.7579617834394905,
+              "negative_days": 21,
+              "positive_days": 17
+            },
+            "groups": {
+              "cent": {
+                "n": 59,
+                "net_cents": 374
+              },
+              "high": {
+                "n": 0,
+                "net_cents": 0
+              },
+              "low": {
+                "n": 45,
+                "net_cents": 248
+              },
+              "middle": {
+                "n": 29,
+                "net_cents": 342
+              },
+              "over": {
+                "n": 49,
+                "net_cents": 498
+              },
+              "under": {
+                "n": 25,
+                "net_cents": 92
+              }
+            },
+            "missed": {
+              "n": 83,
+              "net_cents": -58
+            },
+            "observed": {
+              "n": 74,
+              "net_cents": 590
+            },
+            "volume": {
+              "n": 11,
+              "net_cents": 67
+            },
+            "weeks": {
+              "1792368000": {
+                "n": 7,
+                "net_cents": 147
+              },
+              "1792972800": {
+                "n": 10,
+                "net_cents": 184
+              },
+              "1793577600": {
+                "n": 8,
+                "net_cents": 109
+              },
+              "1794182400": {
+                "n": 15,
+                "net_cents": 434
+              },
+              "1794787200": {
+                "n": 12,
+                "net_cents": -183
+              },
+              "1795392000": {
+                "n": 15,
+                "net_cents": -101
+              },
+              "1795996800": {
+                "n": 5,
+                "net_cents": 55
+              },
+              "1796601600": {
+                "n": 2,
+                "net_cents": -55
+              }
+            }
+          }
+        },
+        "passed": false,
+        "signals": {
+          "n": 157,
+          "net_cents": 532
+        }
+      },
+      "scores": {
+        "all": {
+          "books": 8675,
+          "brier": {
+            "anchor": 0.16654115814424184,
+            "full": 0.16696172577196794,
+            "midpoint": 0.1666467208334602
+          },
+          "games": 355,
+          "pairs": {
+            "anchor": {
+              "base": 0.16654115814424184,
+              "clusters": 49,
+              "delta": 0.00042056762772607316,
+              "games": 355,
+              "interval": [
+                -0.0008861574420524681,
+                0.0016073922317646808
+              ],
+              "model": 0.16696172577196794
+            },
+            "midpoint": {
+              "base": 0.1666467208334602,
+              "clusters": 49,
+              "delta": 0.0003150049385077298,
+              "games": 355,
+              "interval": [
+                -0.0008536117897871684,
+                0.0014250195863898534
+              ],
+              "model": 0.16696172577196794
+            }
+          }
+        },
+        "cent": {
+          "books": 4829,
+          "brier": {
+            "anchor": 0.1969842431631867,
+            "full": 0.19740583565968745,
+            "midpoint": 0.19736515335731003
+          },
+          "games": 355,
+          "pairs": {
+            "anchor": {
+              "base": 0.1969842431631867,
+              "clusters": 49,
+              "delta": 0.0004215924965007676,
+              "games": 355,
+              "interval": [
+                -0.0010243305185348895,
+                0.0017563120078680978
+              ],
+              "model": 0.19740583565968745
+            },
+            "midpoint": {
+              "base": 0.19736515335731003,
+              "clusters": 49,
+              "delta": 4.068230237738661e-05,
+              "games": 355,
+              "interval": [
+                -0.0012918682092618995,
+                0.0013425162790000737
+              ],
+              "model": 0.19740583565968745
+            }
+          }
+        }
+      }
+    },
+    "1": {
+      "pnl": {
+        "common": {
+          "n": 40,
+          "net_cents": 641
+        },
+        "delays": {
+          "1": {
+            "adverse_cents": 500.0,
+            "bootstrap": {
+              "excluding_best_day": 633.0,
+              "interval": [
+                -0.8528486394557823,
+                11.340928277785924
+              ],
+              "mean": 5.04375,
+              "negative_days": 16,
+              "positive_days": 20
+            },
+            "groups": {
+              "cent": {
+                "n": 76,
+                "net_cents": 631
+              },
+              "high": {
+                "n": 0,
+                "net_cents": 0
+              },
+              "low": {
+                "n": 52,
+                "net_cents": -33
+              },
+              "middle": {
+                "n": 36,
+                "net_cents": 840
+              },
+              "over": {
+                "n": 53,
+                "net_cents": 679
+              },
+              "under": {
+                "n": 35,
+                "net_cents": 128
+              }
+            },
+            "missed": {
+              "n": 72,
+              "net_cents": -213
+            },
+            "observed": {
+              "n": 88,
+              "net_cents": 807
+            },
+            "volume": {
+              "n": 11,
+              "net_cents": 166
+            },
+            "weeks": {
+              "1792368000": {
+                "n": 9,
+                "net_cents": 166
+              },
+              "1792972800": {
+                "n": 7,
+                "net_cents": 354
+              },
+              "1793577600": {
+                "n": 14,
+                "net_cents": 50
+              },
+              "1794182400": {
+                "n": 17,
+                "net_cents": 377
+              },
+              "1794787200": {
+                "n": 11,
+                "net_cents": -84
+              },
+              "1795392000": {
+                "n": 20,
+                "net_cents": -113
+              },
+              "1795996800": {
+                "n": 8,
+                "net_cents": 77
+              },
+              "1796601600": {
+                "n": 2,
+                "net_cents": -20
+              }
+            }
+          },
+          "3": {
+            "adverse_cents": 172.25,
+            "bootstrap": {
+              "excluding_best_day": 280.0,
+              "interval": [
+                -2.3953293169972243,
+                7.767878787878767
+              ],
+              "mean": 2.6125,
+              "negative_days": 15,
+              "positive_days": 18
+            },
+            "groups": {
+              "cent": {
+                "n": 60,
+                "net_cents": 305
+              },
+              "high": {
+                "n": 0,
+                "net_cents": 0
+              },
+              "low": {
+                "n": 38,
+                "net_cents": -84
+              },
+              "middle": {
+                "n": 30,
+                "net_cents": 502
+              },
+              "over": {
+                "n": 41,
+                "net_cents": 369
+              },
+              "under": {
+                "n": 27,
+                "net_cents": 49
+              }
+            },
+            "missed": {
+              "n": 92,
+              "net_cents": 176
+            },
+            "observed": {
+              "n": 68,
+              "net_cents": 418
+            },
+            "volume": {
+              "n": 9,
+              "net_cents": 193
+            },
+            "weeks": {
+              "1792368000": {
+                "n": 7,
+                "net_cents": 46
+              },
+              "1792972800": {
+                "n": 7,
+                "net_cents": 57
+              },
+              "1793577600": {
+                "n": 7,
+                "net_cents": 156
+              },
+              "1794182400": {
+                "n": 15,
+                "net_cents": 336
+              },
+              "1794787200": {
+                "n": 8,
+                "net_cents": -151
+              },
+              "1795392000": {
+                "n": 15,
+                "net_cents": -83
+              },
+              "1795996800": {
+                "n": 8,
+                "net_cents": 69
+              },
+              "1796601600": {
+                "n": 1,
+                "net_cents": -12
+              }
+            }
+          },
+          "5": {
+            "adverse_cents": 371.75,
+            "bootstrap": {
+              "excluding_best_day": 515.0,
+              "interval": [
+                -1.0716947115384614,
+                9.661971229777604
+              ],
+              "mean": 4.21875,
+              "negative_days": 17,
+              "positive_days": 18
+            },
+            "groups": {
+              "cent": {
+                "n": 64,
+                "net_cents": 512
+              },
+              "high": {
+                "n": 0,
+                "net_cents": 0
+              },
+              "low": {
+                "n": 49,
+                "net_cents": 190
+              },
+              "middle": {
+                "n": 28,
+                "net_cents": 485
+              },
+              "over": {
+                "n": 49,
+                "net_cents": 710
+              },
+              "under": {
+                "n": 28,
+                "net_cents": -35
+              }
+            },
+            "missed": {
+              "n": 83,
+              "net_cents": -81
+            },
+            "observed": {
+              "n": 77,
+              "net_cents": 675
+            },
+            "volume": {
+              "n": 9,
+              "net_cents": 50
+            },
+            "weeks": {
+              "1792368000": {
+                "n": 7,
+                "net_cents": 137
+              },
+              "1792972800": {
+                "n": 7,
+                "net_cents": 152
+              },
+              "1793577600": {
+                "n": 8,
+                "net_cents": 105
+              },
+              "1794182400": {
+                "n": 17,
+                "net_cents": 501
+              },
+              "1794787200": {
+                "n": 13,
+                "net_cents": -182
+              },
+              "1795392000": {
+                "n": 18,
+                "net_cents": -69
+              },
+              "1795996800": {
+                "n": 5,
+                "net_cents": 55
+              },
+              "1796601600": {
+                "n": 2,
+                "net_cents": -24
+              }
+            }
+          }
+        },
+        "passed": false,
+        "signals": {
+          "n": 160,
+          "net_cents": 594
+        }
+      },
+      "scores": {
+        "all": {
+          "books": 8345,
+          "brier": {
+            "anchor": 0.16717029450254323,
+            "full": 0.1676147356334357,
+            "midpoint": 0.16748265188632447
+          },
+          "games": 355,
+          "pairs": {
+            "anchor": {
+              "base": 0.16717029450254323,
+              "clusters": 49,
+              "delta": 0.00044444113089248805,
+              "games": 355,
+              "interval": [
+                -0.0008258536537325314,
+                0.0016243586575572476
+              ],
+              "model": 0.1676147356334357
+            },
+            "midpoint": {
+              "base": 0.16748265188632447,
+              "clusters": 49,
+              "delta": 0.00013208374711128933,
+              "games": 355,
+              "interval": [
+                -0.0010334406907712302,
+                0.0012855947845690418
+              ],
+              "model": 0.1676147356334357
+            }
+          }
+        },
+        "cent": {
+          "books": 4691,
+          "brier": {
+            "anchor": 0.19886613242828563,
+            "full": 0.19918276123023304,
+            "midpoint": 0.19939611585724393
+          },
+          "games": 355,
+          "pairs": {
+            "anchor": {
+              "base": 0.19886613242828563,
+              "clusters": 49,
+              "delta": 0.00031662880194740844,
+              "games": 355,
+              "interval": [
+                -0.0010831827794707716,
+                0.0016706165083449145
+              ],
+              "model": 0.19918276123023304
+            },
+            "midpoint": {
+              "base": 0.19939611585724393,
+              "clusters": 49,
+              "delta": -0.00021335462701091334,
+              "games": 355,
+              "interval": [
+                -0.0015841898616222626,
+                0.001188456406458229
+              ],
+              "model": 0.19918276123023304
+            }
+          }
+        }
+      }
+    }
+  }
+}

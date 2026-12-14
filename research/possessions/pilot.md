@@ -1,0 +1,7 @@
+# W17 · December 14 prospective player trial
+
+Local paper measurement on one Eastern NBA slate. The full W17 model passed the historical player distribution gate. Compare W13 full, W17 full and the exploratory opponent-only model using the identical W11 roster, W12 expected minutes, W9 appearance probabilities and pregame information as the W14 trial at 30 minutes before tip. Freeze all numerical parameters and possession histories at December 14 00:00 UTC. New players with no possession history receive a neutral rating. No lineup confirmations or market inputs enter these distributions. Record distributions for all pregame candidates even if there are no quotes.
+
+Issue inside the three minutes before the deadline. Select the last paired E1, W11 and W17 decisions that meet the deadline and match the event, teams, tip, snapshot, watermark, roster and source hashes. Preserve missed handoffs. Score the five conditional distributions on positive minutes after official box receipt and at least twelve hours after tip. Report matched one-cent threshold Brier separately using only original W11 contracts open through the deadline. This trial evaluates probabilities. It sends no orders and has no execution or profit claim.
+
+Keep this in an isolated append-only local ledger, use read-only inputs and stop by 2 p.m. Eastern December 15. The worker requires a logged-in, awake machine and its upstream collectors. Archived handoff checks are integration tests only. One slate cannot validate a lasting edge.

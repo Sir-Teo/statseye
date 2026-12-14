@@ -1,0 +1,14 @@
+{
+  "batches": 1050,
+  "markets": 84855,
+  "overlap": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "panel": "eadfb279981224a8fbce8ba7c4c85748887f39eed159ca96186879a6aef192b4",
+  "sources": "167502c93e87535f8cc0e499e8609725008d1ebf16daf8378254b61565b0b3f2",
+  "upstream": "a1872bd33e7765f898455fb7eee820264cb2c94799f18608ebf3e91de8fd18bb"
+}

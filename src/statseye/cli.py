@@ -11,7 +11,7 @@ from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from . import nba, nba_commands
+from . import duel, nba, nba_commands
 from .core import Fact, Scope, canonical, instant, parse_json
 from .ledger import Ledger
 from .replay import Deadline, timeline
@@ -67,6 +67,25 @@ def _parser():
             cmd.add_argument(
                 "--leads", type=int, nargs="+", default=[1440, 30, 5], help="minutes before start"
             )
+    pair = cmds.add_parser("duel-backtest", help="walk forward on ordered two-participant contests")
+    pair.add_argument("--scope", nargs=3, metavar=("SPORT", "COMPETITION", "SEASON"), required=True)
+    pair.add_argument("--source", required=True, help="trusted schedule and result source")
+    pair.add_argument(
+        "--scale", type=float, required=True, help="margin noise scale in score units"
+    )
+    pair.add_argument(
+        "--home", type=float, default=0.0, help="first participant advantage in score units"
+    )
+    pair.add_argument(
+        "--draw-band", type=float, default=0.0, help="half-width for ties in noise units"
+    )
+    pair.add_argument("--lead", type=int, default=30, help="minutes before scheduled start")
+    pair.add_argument("--mode", choices=["recorded", "historical"], default="recorded")
+    pair.add_argument("--watermark", type=int)
+    pair.add_argument("--since", type=instant, help="first scored cutoff, keeping earlier warm-up")
+    pair.add_argument("--until", type=instant, required=True)
+    pair.add_argument("--predictions", action="store_true", help="also emit each issued prediction")
+    pair.add_argument("--output", type=Path)
     nba_commands.configure(cmds)
     return root
 
@@ -115,6 +134,8 @@ def _rows(db, args):
                     manifest=args.manifest,
                 )
             )
+        case "duel-backtest":
+            yield from duel.rows(db, args)
         case action if action in nba_commands.COMMANDS:
             yield from nba_commands.rows(db, args)
         case _:

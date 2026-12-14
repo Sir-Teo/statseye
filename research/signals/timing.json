@@ -1,0 +1,943 @@
+{
+  "dates": 49,
+  "passed": {
+    "W24": false,
+    "both": false,
+    "combined": false,
+    "history": false,
+    "ladder": false
+  },
+  "scores": {
+    "W24_vs_carry": {
+      "dates": 49,
+      "delta": -9.756621595013394e-05,
+      "interval": [
+        -0.00026541419701286214,
+        6.291766089876086e-05
+      ],
+      "n": 21116
+    },
+    "both_vs_carry": {
+      "dates": 49,
+      "delta": 0.00017391597916201863,
+      "interval": [
+        -2.1767740808898407e-05,
+        0.0003540314488188008
+      ],
+      "n": 21116
+    },
+    "combined_vs_carry": {
+      "dates": 49,
+      "delta": 8.135295213335018e-05,
+      "interval": [
+        -0.00011585012203456313,
+        0.0002875362480766621
+      ],
+      "n": 21116
+    },
+    "history_vs_carry": {
+      "dates": 49,
+      "delta": 4.567675631531195e-06,
+      "interval": [
+        -0.00017114185536583036,
+        0.0001630852613463649
+      ],
+      "n": 21116
+    },
+    "ladder_vs_carry": {
+      "dates": 49,
+      "delta": 0.00017016597272855502,
+      "interval": [
+        5.250709460436727e-05,
+        0.0003053214510194884
+      ],
+      "n": 21116
+    }
+  },
+  "simulation": {
+    "W24/1/exact": {
+      "eligible": 21116,
+      "gross": 1.1900000000000004,
+      "interval": [
+        -9.143366666666665,
+        8.797838888888945
+      ],
+      "matched": 89,
+      "net": -0.5099999999999998,
+      "outside": {
+        "eligible": 15863,
+        "gross": 1.63,
+        "matched": 35,
+        "net": 1.0099999999999998,
+        "signals": 74
+      },
+      "signals": 169
+    },
+    "W24/1/volume": {
+      "eligible": 21116,
+      "gross": -2.01,
+      "interval": [
+        -7.927788888888888,
+        2.4011555555555972
+      ],
+      "matched": 13,
+      "net": -2.26,
+      "outside": {
+        "eligible": 15863,
+        "gross": -0.8999999999999999,
+        "matched": 4,
+        "net": -0.9700000000000001,
+        "signals": 74
+      },
+      "signals": 169
+    },
+    "W24/1/worst": {
+      "eligible": 21116,
+      "gross": 2.270000000000001,
+      "interval": [
+        -8.141155555555557,
+        9.68668333333335
+      ],
+      "matched": 84,
+      "net": 0.6700000000000007,
+      "outside": {
+        "eligible": 15863,
+        "gross": 1.7999999999999994,
+        "matched": 32,
+        "net": 1.2399999999999993,
+        "signals": 74
+      },
+      "signals": 169
+    },
+    "W24/3/exact": {
+      "eligible": 21116,
+      "gross": 1.9000000000000004,
+      "interval": [
+        -7.915577777777777,
+        9.831155555555599
+      ],
+      "matched": 66,
+      "net": 0.6000000000000005,
+      "outside": {
+        "eligible": 15863,
+        "gross": 2.57,
+        "matched": 26,
+        "net": 2.07,
+        "signals": 74
+      },
+      "signals": 169
+    },
+    "W24/3/volume": {
+      "eligible": 21116,
+      "gross": -2.5500000000000003,
+      "interval": [
+        -8.13778888888889,
+        0.0
+      ],
+      "matched": 7,
+      "net": -2.69,
+      "outside": {
+        "eligible": 15863,
+        "gross": -0.48,
+        "matched": 1,
+        "net": -0.5,
+        "signals": 74
+      },
+      "signals": 169
+    },
+    "W24/3/worst": {
+      "eligible": 21116,
+      "gross": 0.8900000000000003,
+      "interval": [
+        -10.518994444444443,
+        9.586833333333487
+      ],
+      "matched": 60,
+      "net": -0.28999999999999937,
+      "outside": {
+        "eligible": 15863,
+        "gross": 1.08,
+        "matched": 21,
+        "net": 0.6800000000000002,
+        "signals": 74
+      },
+      "signals": 169
+    },
+    "W24/5/exact": {
+      "eligible": 21116,
+      "gross": -0.3899999999999988,
+      "interval": [
+        -15.209094444444444,
+        9.468944444444498
+      ],
+      "matched": 60,
+      "net": -1.5699999999999992,
+      "outside": {
+        "eligible": 15863,
+        "gross": 0.3600000000000002,
+        "matched": 20,
+        "net": -0.020000000000000018,
+        "signals": 74
+      },
+      "signals": 169
+    },
+    "W24/5/volume": {
+      "eligible": 21116,
+      "gross": -1.38,
+      "interval": [
+        -7.5600000000000005,
+        4.195577777777799
+      ],
+      "matched": 11,
+      "net": -1.5999999999999999,
+      "outside": {
+        "eligible": 15863,
+        "gross": -0.12,
+        "matched": 2,
+        "net": -0.16000000000000003,
+        "signals": 74
+      },
+      "signals": 169
+    },
+    "W24/5/worst": {
+      "eligible": 21116,
+      "gross": -0.3199999999999992,
+      "interval": [
+        -14.546783333333334,
+        8.954522222222295
+      ],
+      "matched": 56,
+      "net": -1.4199999999999993,
+      "outside": {
+        "eligible": 15863,
+        "gross": 0.02000000000000024,
+        "matched": 19,
+        "net": -0.33999999999999986,
+        "signals": 74
+      },
+      "signals": 169
+    },
+    "both/1/exact": {
+      "eligible": 21116,
+      "gross": -4.8199999999999985,
+      "interval": [
+        -32.37125555555556,
+        10.206683333333347
+      ],
+      "matched": 498,
+      "net": -11.559999999999999,
+      "outside": {
+        "eligible": 15863,
+        "gross": -5.4399999999999995,
+        "matched": 479,
+        "net": -11.8,
+        "signals": 982
+      },
+      "signals": 1021
+    },
+    "both/1/volume": {
+      "eligible": 21116,
+      "gross": -0.7400000000000002,
+      "interval": [
+        -9.714472222222224,
+        4.8188944444444495
+      ],
+      "matched": 53,
+      "net": -1.59,
+      "outside": {
+        "eligible": 15863,
+        "gross": -0.8000000000000003,
+        "matched": 51,
+        "net": -1.61,
+        "signals": 982
+      },
+      "signals": 1021
+    },
+    "both/1/worst": {
+      "eligible": 21116,
+      "gross": -5.85,
+      "interval": [
+        -30.482411111111112,
+        6.0424611111113355
+      ],
+      "matched": 478,
+      "net": -12.34,
+      "outside": {
+        "eligible": 15863,
+        "gross": -6.4700000000000015,
+        "matched": 459,
+        "net": -12.580000000000002,
+        "signals": 982
+      },
+      "signals": 1021
+    },
+    "both/3/exact": {
+      "eligible": 21116,
+      "gross": -10.680000000000001,
+      "interval": [
+        -31.853416666666664,
+        -2.107688888888806
+      ],
+      "matched": 373,
+      "net": -15.930000000000001,
+      "outside": {
+        "eligible": 15863,
+        "gross": -9.32,
+        "matched": 353,
+        "net": -14.170000000000002,
+        "signals": 982
+      },
+      "signals": 1021
+    },
+    "both/3/volume": {
+      "eligible": 21116,
+      "gross": -0.99,
+      "interval": [
+        -6.280050000000001,
+        3.5800000000000005
+      ],
+      "matched": 25,
+      "net": -1.3900000000000003,
+      "outside": {
+        "eligible": 15863,
+        "gross": -0.46999999999999975,
+        "matched": 24,
+        "net": -0.8500000000000001,
+        "signals": 982
+      },
+      "signals": 1021
+    },
+    "both/3/worst": {
+      "eligible": 21116,
+      "gross": -10.3,
+      "interval": [
+        -28.662261111111114,
+        -2.7000000000000006
+      ],
+      "matched": 340,
+      "net": -15.120000000000001,
+      "outside": {
+        "eligible": 15863,
+        "gross": -9.429999999999998,
+        "matched": 321,
+        "net": -13.87,
+        "signals": 982
+      },
+      "signals": 1021
+    },
+    "both/5/exact": {
+      "eligible": 21116,
+      "gross": -8.16,
+      "interval": [
+        -39.22120555555555,
+        7.152311111111196
+      ],
+      "matched": 337,
+      "net": -12.93,
+      "outside": {
+        "eligible": 15863,
+        "gross": -10.360000000000001,
+        "matched": 319,
+        "net": -14.770000000000001,
+        "signals": 982
+      },
+      "signals": 1021
+    },
+    "both/5/volume": {
+      "eligible": 21116,
+      "gross": -2.0799999999999996,
+      "interval": [
+        -9.428894444444444,
+        2.5166833333333494
+      ],
+      "matched": 18,
+      "net": -2.38,
+      "outside": {
+        "eligible": 15863,
+        "gross": -1.6600000000000001,
+        "matched": 15,
+        "net": -1.9000000000000004,
+        "signals": 982
+      },
+      "signals": 1021
+    },
+    "both/5/worst": {
+      "eligible": 21116,
+      "gross": -5.949999999999998,
+      "interval": [
+        -28.756683333333335,
+        7.168994444444542
+      ],
+      "matched": 305,
+      "net": -10.329999999999998,
+      "outside": {
+        "eligible": 15863,
+        "gross": -7.050000000000001,
+        "matched": 289,
+        "net": -11.110000000000001,
+        "signals": 982
+      },
+      "signals": 1021
+    },
+    "combined/1/exact": {
+      "eligible": 21116,
+      "gross": 3.080000000000002,
+      "interval": [
+        -31.52251111111111,
+        20.596933333333574
+      ],
+      "matched": 573,
+      "net": -5.049999999999999,
+      "outside": {
+        "eligible": 15863,
+        "gross": 1.0200000000000014,
+        "matched": 518,
+        "net": -6.01,
+        "signals": 1077
+      },
+      "signals": 1186
+    },
+    "combined/1/volume": {
+      "eligible": 21116,
+      "gross": -2.1,
+      "interval": [
+        -12.972261111111111,
+        5.147838888888946
+      ],
+      "matched": 63,
+      "net": -3.15,
+      "outside": {
+        "eligible": 15863,
+        "gross": -2.12,
+        "matched": 54,
+        "net": -2.99,
+        "signals": 1077
+      },
+      "signals": 1186
+    },
+    "combined/1/worst": {
+      "eligible": 21116,
+      "gross": 2.2200000000000033,
+      "interval": [
+        -30.23336666666666,
+        19.515577777777796
+      ],
+      "matched": 546,
+      "net": -5.539999999999998,
+      "outside": {
+        "eligible": 15863,
+        "gross": -0.7499999999999982,
+        "matched": 493,
+        "net": -7.449999999999999,
+        "signals": 1077
+      },
+      "signals": 1186
+    },
+    "combined/3/exact": {
+      "eligible": 21116,
+      "gross": -4.15,
+      "interval": [
+        -35.8801,
+        9.94462222222239
+      ],
+      "matched": 420,
+      "net": -10.260000000000002,
+      "outside": {
+        "eligible": 15863,
+        "gross": -6.170000000000001,
+        "matched": 377,
+        "net": -11.420000000000002,
+        "signals": 1077
+      },
+      "signals": 1186
+    },
+    "combined/3/volume": {
+      "eligible": 21116,
+      "gross": -2.11,
+      "interval": [
+        -10.088894444444444,
+        3.9733666666666974
+      ],
+      "matched": 31,
+      "net": -2.59,
+      "outside": {
+        "eligible": 15863,
+        "gross": -0.029999999999999694,
+        "matched": 26,
+        "net": -0.4099999999999999,
+        "signals": 1077
+      },
+      "signals": 1186
+    },
+    "combined/3/worst": {
+      "eligible": 21116,
+      "gross": -3.3000000000000007,
+      "interval": [
+        -28.490000000000002,
+        11.373516666666834
+      ],
+      "matched": 375,
+      "net": -8.780000000000001,
+      "outside": {
+        "eligible": 15863,
+        "gross": -6.240000000000002,
+        "matched": 334,
+        "net": -10.900000000000002,
+        "signals": 1077
+      },
+      "signals": 1186
+    },
+    "combined/5/exact": {
+      "eligible": 21116,
+      "gross": -0.08999999999999897,
+      "interval": [
+        -33.01668333333333,
+        17.61452222222229
+      ],
+      "matched": 386,
+      "net": -5.76,
+      "outside": {
+        "eligible": 15863,
+        "gross": -1.2100000000000009,
+        "matched": 339,
+        "net": -5.940000000000001,
+        "signals": 1077
+      },
+      "signals": 1186
+    },
+    "combined/5/volume": {
+      "eligible": 21116,
+      "gross": -3.6100000000000003,
+      "interval": [
+        -13.19,
+        4.478994444444543
+      ],
+      "matched": 34,
+      "net": -4.220000000000001,
+      "outside": {
+        "eligible": 15863,
+        "gross": -2.1599999999999993,
+        "matched": 22,
+        "net": -2.53,
+        "signals": 1077
+      },
+      "signals": 1186
+    },
+    "combined/5/worst": {
+      "eligible": 21116,
+      "gross": 2.780000000000003,
+      "interval": [
+        -23.033516666666667,
+        17.931205555555643
+      ],
+      "matched": 349,
+      "net": -2.429999999999998,
+      "outside": {
+        "eligible": 15863,
+        "gross": 1.3299999999999983,
+        "matched": 305,
+        "net": -3.0000000000000018,
+        "signals": 1077
+      },
+      "signals": 1186
+    },
+    "history/1/exact": {
+      "eligible": 21116,
+      "gross": -1.8599999999999999,
+      "interval": [
+        -12.777838888888889,
+        6.927788888888899
+      ],
+      "matched": 39,
+      "net": -2.59,
+      "outside": {
+        "eligible": 15863,
+        "gross": -2.7400000000000007,
+        "matched": 23,
+        "net": -3.1500000000000004,
+        "signals": 46
+      },
+      "signals": 72
+    },
+    "history/1/volume": {
+      "eligible": 21116,
+      "gross": -0.61,
+      "interval": [
+        -4.601205555555555,
+        2.1177888888888994
+      ],
+      "matched": 3,
+      "net": -0.6699999999999999,
+      "outside": {
+        "eligible": 15863,
+        "gross": -0.67,
+        "matched": 1,
+        "net": -0.69,
+        "signals": 46
+      },
+      "signals": 72
+    },
+    "history/1/worst": {
+      "eligible": 21116,
+      "gross": -1.87,
+      "interval": [
+        -12.807838888888888,
+        6.9177888888889
+      ],
+      "matched": 39,
+      "net": -2.6,
+      "outside": {
+        "eligible": 15863,
+        "gross": -2.7500000000000004,
+        "matched": 23,
+        "net": -3.16,
+        "signals": 46
+      },
+      "signals": 72
+    },
+    "history/3/exact": {
+      "eligible": 21116,
+      "gross": -6.78,
+      "interval": [
+        -17.870050000000003,
+        0.7400000000000004
+      ],
+      "matched": 32,
+      "net": -7.41,
+      "outside": {
+        "eligible": 15863,
+        "gross": -5.220000000000001,
+        "matched": 17,
+        "net": -5.550000000000001,
+        "signals": 46
+      },
+      "signals": 72
+    },
+    "history/3/volume": {
+      "eligible": 21116,
+      "gross": -2.46,
+      "interval": [
+        -6.717788888888888,
+        0.0
+      ],
+      "matched": 6,
+      "net": -2.58,
+      "outside": {
+        "eligible": 15863,
+        "gross": -1.94,
+        "matched": 5,
+        "net": -2.04,
+        "signals": 46
+      },
+      "signals": 72
+    },
+    "history/3/worst": {
+      "eligible": 21116,
+      "gross": -6.319999999999999,
+      "interval": [
+        -17.621155555555553,
+        1.3366833333333492
+      ],
+      "matched": 31,
+      "net": -6.93,
+      "outside": {
+        "eligible": 15863,
+        "gross": -5.250000000000001,
+        "matched": 17,
+        "net": -5.580000000000001,
+        "signals": 46
+      },
+      "signals": 72
+    },
+    "history/5/exact": {
+      "eligible": 21116,
+      "gross": -0.28000000000000025,
+      "interval": [
+        -8.977788888888888,
+        10.596783333333443
+      ],
+      "matched": 29,
+      "net": -0.81,
+      "outside": {
+        "eligible": 15863,
+        "gross": -1.78,
+        "matched": 18,
+        "net": -2.09,
+        "signals": 46
+      },
+      "signals": 72
+    },
+    "history/5/volume": {
+      "eligible": 21116,
+      "gross": -0.02999999999999997,
+      "interval": [
+        -3.1,
+        2.75
+      ],
+      "matched": 2,
+      "net": -0.06999999999999995,
+      "outside": {
+        "eligible": 15863,
+        "gross": 0.0,
+        "matched": 0,
+        "net": 0.0,
+        "signals": 46
+      },
+      "signals": 72
+    },
+    "history/5/worst": {
+      "eligible": 21116,
+      "gross": -1.5600000000000003,
+      "interval": [
+        -9.405577777777777,
+        5.904472222222248
+      ],
+      "matched": 26,
+      "net": -2.04,
+      "outside": {
+        "eligible": 15863,
+        "gross": -1.9600000000000004,
+        "matched": 17,
+        "net": -2.2600000000000002,
+        "signals": 46
+      },
+      "signals": 72
+    },
+    "ladder/1/exact": {
+      "eligible": 21116,
+      "gross": 1.4699999999999998,
+      "interval": [
+        -27.863616666666665,
+        15.334772222222528
+      ],
+      "matched": 432,
+      "net": -4.260000000000002,
+      "outside": {
+        "eligible": 15863,
+        "gross": 1.339999999999999,
+        "matched": 431,
+        "net": -4.380000000000002,
+        "signals": 921
+      },
+      "signals": 928
+    },
+    "ladder/1/volume": {
+      "eligible": 21116,
+      "gross": -0.33000000000000007,
+      "interval": [
+        -9.06,
+        4.836683333333348
+      ],
+      "matched": 46,
+      "net": -1.08,
+      "outside": {
+        "eligible": 15863,
+        "gross": -0.33000000000000007,
+        "matched": 46,
+        "net": -1.08,
+        "signals": 921
+      },
+      "signals": 928
+    },
+    "ladder/1/worst": {
+      "eligible": 21116,
+      "gross": 0.16000000000000103,
+      "interval": [
+        -25.084622222222226,
+        12.582261111111146
+      ],
+      "matched": 411,
+      "net": -5.3,
+      "outside": {
+        "eligible": 15863,
+        "gross": 0.03000000000000025,
+        "matched": 410,
+        "net": -5.420000000000001,
+        "signals": 921
+      },
+      "signals": 928
+    },
+    "ladder/3/exact": {
+      "eligible": 21116,
+      "gross": -7.84,
+      "interval": [
+        -35.06115555555556,
+        2.481155555555596
+      ],
+      "matched": 334,
+      "net": -12.42,
+      "outside": {
+        "eligible": 15863,
+        "gross": -8.190000000000001,
+        "matched": 330,
+        "net": -12.700000000000001,
+        "signals": 921
+      },
+      "signals": 928
+    },
+    "ladder/3/volume": {
+      "eligible": 21116,
+      "gross": 0.7900000000000001,
+      "interval": [
+        -2.627788888888889,
+        4.37889444444445
+      ],
+      "matched": 17,
+      "net": 0.55,
+      "outside": {
+        "eligible": 15863,
+        "gross": 0.7900000000000001,
+        "matched": 17,
+        "net": 0.55,
+        "signals": 921
+      },
+      "signals": 928
+    },
+    "ladder/3/worst": {
+      "eligible": 21116,
+      "gross": -7.58,
+      "interval": [
+        -26.678944444444443,
+        0.7000500000000451
+      ],
+      "matched": 301,
+      "net": -11.75,
+      "outside": {
+        "eligible": 15863,
+        "gross": -7.930000000000002,
+        "matched": 297,
+        "net": -12.030000000000003,
+        "signals": 921
+      },
+      "signals": 928
+    },
+    "ladder/5/exact": {
+      "eligible": 21116,
+      "gross": -3.6400000000000006,
+      "interval": [
+        -35.148088888888886,
+        9.134472222222247
+      ],
+      "matched": 293,
+      "net": -7.690000000000001,
+      "outside": {
+        "eligible": 15863,
+        "gross": -4.419999999999998,
+        "matched": 291,
+        "net": -8.44,
+        "signals": 921
+      },
+      "signals": 928
+    },
+    "ladder/5/volume": {
+      "eligible": 21116,
+      "gross": -2.36,
+      "interval": [
+        -8.498894444444444,
+        0.7777888888888994
+      ],
+      "matched": 16,
+      "net": -2.63,
+      "outside": {
+        "eligible": 15863,
+        "gross": -2.3600000000000003,
+        "matched": 16,
+        "net": -2.6300000000000003,
+        "signals": 921
+      },
+      "signals": 928
+    },
+    "ladder/5/worst": {
+      "eligible": 21116,
+      "gross": -0.5199999999999987,
+      "interval": [
+        -19.83241111111111,
+        10.717838888888945
+      ],
+      "matched": 261,
+      "net": -4.199999999999999,
+      "outside": {
+        "eligible": 15863,
+        "gross": -1.3000000000000007,
+        "matched": 259,
+        "net": -4.950000000000001,
+        "signals": 921
+      },
+      "signals": 928
+    }
+  },
+  "source": "ff665de3d9b6c64b3f39cf5a2da630518cb512b2df62e3eb62c84d464de61f62",
+  "timing": {
+    "exact": {
+      "comparisons": {
+        "1": {
+          "interval": [
+            -0.9199999999999999,
+            0.0
+          ],
+          "net_change": -0.22999999999999998
+        },
+        "3": {
+          "interval": [
+            -9.313416666666667,
+            6.286708333333337
+          ],
+          "net_change": -1.3400000000000003
+        }
+      },
+      "interval": [
+        -7.080000000000001,
+        6.059999999999999
+      ],
+      "net": -0.7399999999999998
+    },
+    "volume": {
+      "comparisons": {
+        "1": {
+          "interval": [
+            0.0,
+            0.0
+          ],
+          "net_change": 0.0
+        },
+        "3": {
+          "interval": [
+            -4.566708333333334,
+            6.576708333333336
+          ],
+          "net_change": 0.42999999999999994
+        }
+      },
+      "interval": [
+        -6.226833333333333,
+        1.1300000000000001
+      ],
+      "net": -2.26
+    },
+    "worst": {
+      "comparisons": {
+        "1": {
+          "interval": [
+            -0.9199999999999999,
+            0.0
+          ],
+          "net_change": -0.22999999999999998
+        },
+        "3": {
+          "interval": [
+            -6.653416666666668,
+            8.163416666666672
+          ],
+          "net_change": 0.7299999999999998
+        }
+      },
+      "interval": [
+        -5.853416666666667,
+        7.213416666666673
+      ],
+      "net": 0.4400000000000007
+    }
+  },
+  "timing_passed": false,
+  "waited": 2
+}

@@ -1,0 +1,141 @@
+{
+  "comparisons": 20,
+  "maximum_absolute_error": 3.6415315207705135e-14,
+  "reference": "c723744931ff5e162f8ed250ae5701c5de628394721efcbb67ae693ec4e92143",
+  "results": {
+    "later": {
+      "ast": {
+        "paired": 25775,
+        "questions": 36653,
+        "rps": {
+          "W17": 0.8890899020017076,
+          "W19": 0.8879419728021365
+        },
+        "withdrawn": 10878,
+        "zero_probability": {
+          "W17": 1,
+          "W19": 1
+        }
+      },
+      "fg3m": {
+        "paired": 25775,
+        "questions": 36653,
+        "rps": {
+          "W17": 0.5783435989281155,
+          "W19": 0.5772597054174582
+        },
+        "withdrawn": 10878,
+        "zero_probability": {
+          "W17": 2,
+          "W19": 2
+        }
+      },
+      "pra": {
+        "paired": 25775,
+        "questions": 36653,
+        "rps": {
+          "W17": 4.020672603102958,
+          "W19": 4.016272199442152
+        },
+        "withdrawn": 10878,
+        "zero_probability": {
+          "W17": 12,
+          "W19": 12
+        }
+      },
+      "pts": {
+        "paired": 25775,
+        "questions": 36653,
+        "rps": {
+          "W17": 3.087112760880747,
+          "W19": 3.083248401393985
+        },
+        "withdrawn": 10878,
+        "zero_probability": {
+          "W17": 5,
+          "W19": 5
+        }
+      },
+      "reb": {
+        "paired": 25775,
+        "questions": 36653,
+        "rps": {
+          "W17": 1.2679009623072222,
+          "W19": 1.2665447823090645
+        },
+        "withdrawn": 10878,
+        "zero_probability": {
+          "W17": 1,
+          "W19": 1
+        }
+      }
+    },
+    "partial": {
+      "ast": {
+        "paired": 7328,
+        "questions": 9987,
+        "rps": {
+          "W17": 0.8702173420128859,
+          "W19": 0.8701961476737201
+        },
+        "withdrawn": 2659,
+        "zero_probability": {
+          "W17": 2,
+          "W19": 2
+        }
+      },
+      "fg3m": {
+        "paired": 7328,
+        "questions": 9987,
+        "rps": {
+          "W17": 0.573404497512258,
+          "W19": 0.5727579374143388
+        },
+        "withdrawn": 2659,
+        "zero_probability": {
+          "W17": 2,
+          "W19": 2
+        }
+      },
+      "pra": {
+        "paired": 7328,
+        "questions": 9987,
+        "rps": {
+          "W17": 3.924759629680494,
+          "W19": 3.9262809856401275
+        },
+        "withdrawn": 2659,
+        "zero_probability": {
+          "W17": 6,
+          "W19": 6
+        }
+      },
+      "pts": {
+        "paired": 7328,
+        "questions": 9987,
+        "rps": {
+          "W17": 3.0119560018960216,
+          "W19": 3.0113470121281427
+        },
+        "withdrawn": 2659,
+        "zero_probability": {
+          "W17": 2,
+          "W19": 2
+        }
+      },
+      "reb": {
+        "paired": 7328,
+        "questions": 9987,
+        "rps": {
+          "W17": 1.2464075817234592,
+          "W19": 1.245794109846878
+        },
+        "withdrawn": 2659,
+        "zero_probability": {
+          "W17": 0,
+          "W19": 0
+        }
+      }
+    }
+  }
+}

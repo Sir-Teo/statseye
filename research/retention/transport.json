@@ -1,0 +1,613 @@
+{
+  "aligned": {
+    "0/all": {
+      "actual": 0.5961407103825137,
+      "brier": {
+        "carry_global": 0.28452049590848993,
+        "carry_recent": 0.2878588098722582,
+        "carry_static": 0.28336131270227777,
+        "conditional": 0.27707060292482144,
+        "exact_global": 0.263940331926874,
+        "exact_recent": 0.2740210986322298,
+        "exact_static": 0.2729990847068779,
+        "unchanged": 0.40385928961748635
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7852705266148327,
+        "carry_static": 0.7782042452677461,
+        "conditional": 0.7304326433265814,
+        "exact_global": 0.45127840909090905,
+        "exact_recent": 0.4379597001834955,
+        "exact_static": 0.4349797641704702,
+        "unchanged": 1.0
+      },
+      "games": 6,
+      "n": 2928
+    },
+    "0/series": {
+      "actual": 0.8666832174776564,
+      "brier": {
+        "carry_global": 0.12571402952069066,
+        "carry_recent": 0.13075313426612994,
+        "carry_static": 0.1314508368315257,
+        "conditional": 0.15006267248964203,
+        "exact_global": 0.2895889783045526,
+        "exact_recent": 0.3067175067501757,
+        "exact_static": 0.3067451533068007,
+        "unchanged": 0.1333167825223436
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7847155445564026,
+        "carry_static": 0.7786276300056195,
+        "conditional": 0.730661999382566,
+        "exact_global": 0.451278409090909,
+        "exact_recent": 0.4402849879625198,
+        "exact_static": 0.43514794965867987,
+        "unchanged": 1.0
+      },
+      "games": 5,
+      "n": 2014
+    },
+    "15/all": {
+      "actual": 0.4166666666666667,
+      "brier": {
+        "carry_global": 0.38845534351407834,
+        "carry_recent": 0.3915500617186064,
+        "carry_static": 0.38310454490255563,
+        "conditional": 0.3619057887284209,
+        "exact_global": 0.24594310902930983,
+        "exact_recent": 0.24898335170332617,
+        "exact_static": 0.2488330294349767,
+        "unchanged": 0.5833333333333334
+      },
+      "estimated": {
+        "carry_global": 0.7915956439393939,
+        "carry_recent": 0.7871493178258256,
+        "carry_static": 0.7794734392544654,
+        "conditional": 0.7358420122918309,
+        "exact_global": 0.45127840909090905,
+        "exact_recent": 0.4516317289256108,
+        "exact_static": 0.4372388787114146,
+        "unchanged": 1.0
+      },
+      "games": 6,
+      "n": 708
+    },
+    "15/series": {
+      "actual": 0.8651026392961877,
+      "brier": {
+        "carry_global": 0.12370372309716253,
+        "carry_recent": 0.12764859654881455,
+        "carry_static": 0.12769987630642665,
+        "conditional": 0.1437163399991129,
+        "exact_global": 0.2873996845922106,
+        "exact_recent": 0.28718182546996374,
+        "exact_static": 0.3011716835567492,
+        "unchanged": 0.1348973607038123
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7858895687954947,
+        "carry_static": 0.7803051717242231,
+        "conditional": 0.7360849439446145,
+        "exact_global": 0.45127840909090894,
+        "exact_recent": 0.4590975635199804,
+        "exact_static": 0.4382798383823857,
+        "unchanged": 1.0
+      },
+      "games": 3,
+      "n": 341
+    },
+    "30/all": {
+      "actual": 0.8222811671087533,
+      "brier": {
+        "carry_global": 0.14598604006138613,
+        "carry_recent": 0.15376354833921074,
+        "carry_static": 0.15291823814512845,
+        "conditional": 0.16740070787972328,
+        "exact_global": 0.2813592382013749,
+        "exact_recent": 0.30488297358138483,
+        "exact_static": 0.298286248121961,
+        "unchanged": 0.17771883289124668
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7898918234857156,
+        "carry_static": 0.7803936372301676,
+        "conditional": 0.7351241047316148,
+        "exact_global": 0.451278409090909,
+        "exact_recent": 0.43645001874443506,
+        "exact_static": 0.4366630816298714,
+        "unchanged": 1.0
+      },
+      "games": 4,
+      "n": 377
+    },
+    "30/series": {
+      "actual": 0.8222811671087533,
+      "brier": {
+        "carry_global": 0.14598604006138613,
+        "carry_recent": 0.15376354833921074,
+        "carry_static": 0.15291823814512845,
+        "conditional": 0.16740070787972328,
+        "exact_global": 0.2813592382013749,
+        "exact_recent": 0.30488297358138483,
+        "exact_static": 0.298286248121961,
+        "unchanged": 0.17771883289124668
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7898918234857156,
+        "carry_static": 0.7803936372301676,
+        "conditional": 0.7351241047316148,
+        "exact_global": 0.451278409090909,
+        "exact_recent": 0.43645001874443506,
+        "exact_static": 0.4366630816298714,
+        "unchanged": 1.0
+      },
+      "games": 4,
+      "n": 377
+    },
+    "45/all": {
+      "actual": 0.5585106382978723,
+      "brier": {
+        "carry_global": 0.30886663376610396,
+        "carry_recent": 0.30973032669395234,
+        "carry_static": 0.30359213221939907,
+        "conditional": 0.2938525516084017,
+        "exact_global": 0.2619398950109385,
+        "exact_recent": 0.2679618607915945,
+        "exact_static": 0.2679293151578179,
+        "unchanged": 0.44148936170212766
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7847623690474782,
+        "carry_static": 0.7760626361159171,
+        "conditional": 0.7278058565760793,
+        "exact_global": 0.451278409090909,
+        "exact_recent": 0.4308689467072115,
+        "exact_static": 0.43272729029928053,
+        "unchanged": 1.0
+      },
+      "games": 6,
+      "n": 658
+    },
+    "45/series": {
+      "actual": 0.9351145038167938,
+      "brier": {
+        "carry_global": 0.08932520269016447,
+        "carry_recent": 0.09451897953127593,
+        "carry_static": 0.09692168190849267,
+        "conditional": 0.12255041540279193,
+        "exact_global": 0.29870030623588195,
+        "exact_recent": 0.3210911788240395,
+        "exact_static": 0.3182033576105054,
+        "unchanged": 0.0648854961832061
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7860305044712181,
+        "carry_static": 0.7790360260053114,
+        "conditional": 0.7309078544057303,
+        "exact_global": 0.451278409090909,
+        "exact_recent": 0.43910130997761787,
+        "exact_static": 0.43579858995777215,
+        "unchanged": 1.0
+      },
+      "games": 4,
+      "n": 393
+    },
+    "60/all": {
+      "actual": 0.8940217391304348,
+      "brier": {
+        "carry_global": 0.1096992978883293,
+        "carry_recent": 0.11608324025098465,
+        "carry_static": 0.11721821194821457,
+        "conditional": 0.14015488105904397,
+        "exact_global": 0.29220354698011486,
+        "exact_recent": 0.3213289957025035,
+        "exact_static": 0.3129743912060023,
+        "unchanged": 0.10597826086956522
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7812894104977096,
+        "carry_static": 0.7755479744764664,
+        "conditional": 0.7245018989996934,
+        "exact_global": 0.451278409090909,
+        "exact_recent": 0.4252265637091005,
+        "exact_static": 0.43170807806589667,
+        "unchanged": 1.0
+      },
+      "games": 4,
+      "n": 368
+    },
+    "60/series": {
+      "actual": 0.8940217391304348,
+      "brier": {
+        "carry_global": 0.1096992978883293,
+        "carry_recent": 0.11608324025098465,
+        "carry_static": 0.11721821194821457,
+        "conditional": 0.14015488105904397,
+        "exact_global": 0.29220354698011486,
+        "exact_recent": 0.3213289957025035,
+        "exact_static": 0.3129743912060023,
+        "unchanged": 0.10597826086956522
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7812894104977096,
+        "carry_static": 0.7755479744764664,
+        "conditional": 0.7245018989996934,
+        "exact_global": 0.451278409090909,
+        "exact_recent": 0.4252265637091005,
+        "exact_static": 0.43170807806589667,
+        "unchanged": 1.0
+      },
+      "games": 4,
+      "n": 368
+    },
+    "75/all": {
+      "actual": 0.44623655913978494,
+      "brier": {
+        "carry_global": 0.37674623737730506,
+        "carry_recent": 0.3803023504911118,
+        "carry_static": 0.37514602331643443,
+        "conditional": 0.3534791817984069,
+        "exact_global": 0.25266711019229743,
+        "exact_recent": 0.2603225629352082,
+        "exact_static": 0.26023152756164036,
+        "unchanged": 0.553763440860215
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7841682468555109,
+        "carry_static": 0.7790566207780044,
+        "conditional": 0.727598367664839,
+        "exact_global": 0.451278409090909,
+        "exact_recent": 0.43371588192293153,
+        "exact_static": 0.4362567069592267,
+        "unchanged": 1.0
+      },
+      "games": 6,
+      "n": 558
+    },
+    "75/series": {
+      "actual": 0.9021739130434783,
+      "brier": {
+        "carry_global": 0.11343948508639694,
+        "carry_recent": 0.11971303247286516,
+        "carry_static": 0.12230907528202442,
+        "conditional": 0.14717236470590048,
+        "exact_global": 0.29889426530466473,
+        "exact_recent": 0.3229585273958338,
+        "exact_static": 0.32018268731007643,
+        "unchanged": 0.09782608695652174
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7807533014174385,
+        "carry_static": 0.7773869523908356,
+        "conditional": 0.7263297895519888,
+        "exact_global": 0.451278409090909,
+        "exact_recent": 0.4367730897224507,
+        "exact_static": 0.43397056524457683,
+        "unchanged": 1.0
+      },
+      "games": 3,
+      "n": 276
+    },
+    "90/all": {
+      "actual": 0.752895752895753,
+      "brier": {
+        "carry_global": 0.18990310660776305,
+        "carry_recent": 0.18893588777719275,
+        "carry_static": 0.1874993205122336,
+        "conditional": 0.19208494765224685,
+        "exact_global": 0.2769943405175116,
+        "exact_recent": 0.2752305707019118,
+        "exact_static": 0.2858392352229626,
+        "unchanged": 0.2471042471042471
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7827302849870947,
+        "carry_static": 0.7789265264489842,
+        "conditional": 0.7300231886404163,
+        "exact_global": 0.451278409090909,
+        "exact_recent": 0.44803272779922904,
+        "exact_static": 0.4339740129751684,
+        "unchanged": 1.0
+      },
+      "games": 3,
+      "n": 259
+    },
+    "90/series": {
+      "actual": 0.752895752895753,
+      "brier": {
+        "carry_global": 0.18990310660776305,
+        "carry_recent": 0.18893588777719275,
+        "carry_static": 0.1874993205122336,
+        "conditional": 0.19208494765224685,
+        "exact_global": 0.2769943405175116,
+        "exact_recent": 0.2752305707019118,
+        "exact_static": 0.2858392352229626,
+        "unchanged": 0.2471042471042471
+      },
+      "estimated": {
+        "carry_global": 0.791595643939394,
+        "carry_recent": 0.7827302849870947,
+        "carry_static": 0.7789265264489842,
+        "conditional": 0.7300231886404163,
+        "exact_global": 0.451278409090909,
+        "exact_recent": 0.44803272779922904,
+        "exact_static": 0.4339740129751684,
+        "unchanged": 1.0
+      },
+      "games": 3,
+      "n": 259
+    }
+  },
+  "full": {
+    "0/all": {
+      "actual": 0.5772838954657137,
+      "brier": {
+        "unchanged": 0.4227161045342864
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 6,
+      "n": 4477
+    },
+    "0/series": {
+      "actual": 0.8421309872922776,
+      "brier": {
+        "unchanged": 0.15786901270772238
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 5,
+      "n": 3069
+    },
+    "15/all": {
+      "actual": 0.3826429980276134,
+      "brier": {
+        "unchanged": 0.6173570019723866
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 6,
+      "n": 1014
+    },
+    "15/series": {
+      "actual": 0.849015317286652,
+      "brier": {
+        "unchanged": 0.15098468271334792
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 3,
+      "n": 457
+    },
+    "30/all": {
+      "actual": 0.8040435458786936,
+      "brier": {
+        "unchanged": 0.19595645412130638
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 4,
+      "n": 643
+    },
+    "30/series": {
+      "actual": 0.8040435458786936,
+      "brier": {
+        "unchanged": 0.19595645412130638
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 4,
+      "n": 643
+    },
+    "45/all": {
+      "actual": 0.5230439442658092,
+      "brier": {
+        "unchanged": 0.4769560557341908
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 6,
+      "n": 933
+    },
+    "45/series": {
+      "actual": 0.9207547169811321,
+      "brier": {
+        "unchanged": 0.07924528301886792
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 4,
+      "n": 530
+    },
+    "60/all": {
+      "actual": 0.8642276422764228,
+      "brier": {
+        "unchanged": 0.13577235772357724
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 4,
+      "n": 615
+    },
+    "60/series": {
+      "actual": 0.8642276422764228,
+      "brier": {
+        "unchanged": 0.13577235772357724
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 4,
+      "n": 615
+    },
+    "75/all": {
+      "actual": 0.43924191750278707,
+      "brier": {
+        "unchanged": 0.5607580824972129
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 6,
+      "n": 897
+    },
+    "75/series": {
+      "actual": 0.8775055679287305,
+      "brier": {
+        "unchanged": 0.12249443207126949
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 3,
+      "n": 449
+    },
+    "90/all": {
+      "actual": 0.7093333333333334,
+      "brier": {
+        "unchanged": 0.2906666666666667
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 3,
+      "n": 375
+    },
+    "90/series": {
+      "actual": 0.7093333333333334,
+      "brier": {
+        "unchanged": 0.2906666666666667
+      },
+      "estimated": {
+        "unchanged": 1.0
+      },
+      "games": 3,
+      "n": 375
+    }
+  },
+  "history": {
+    "no": {
+      "carry": {
+        "brier": {
+          "global": 0.2096506411729114,
+          "recent": 0.19972102373862446,
+          "static": 0.2007811314372811
+        },
+        "match": 0.7031634779314264,
+        "missing": 51,
+        "tests": {
+          "recent_vs_global": {
+            "dates": 49,
+            "delta": -0.009929617434286917,
+            "interval": [
+              -0.013191888712490258,
+              -0.006550122036539894
+            ],
+            "n": 21116
+          },
+          "recent_vs_static": {
+            "dates": 49,
+            "delta": -0.0010601076986566172,
+            "interval": [
+              -0.001952168599606869,
+              -0.0001944838848228488
+            ],
+            "n": 21116
+          },
+          "static_vs_global": {
+            "dates": 49,
+            "delta": -0.008869509735630299,
+            "interval": [
+              -0.012238903997435557,
+              -0.005330687174636129
+            ],
+            "n": 21116
+          }
+        }
+      },
+      "exact": {
+        "brier": {
+          "global": 0.2383557710587602,
+          "recent": 0.22671820698609194,
+          "static": 0.22961307574618078
+        },
+        "match": 0.389846561848835,
+        "missing": 8344
+      }
+    },
+    "yes": {
+      "carry": {
+        "brier": {
+          "global": 0.10598849467824899,
+          "recent": 0.10561511781818278,
+          "static": 0.10555946880151261
+        },
+        "match": 0.8801382837658648,
+        "missing": 51,
+        "tests": {
+          "recent_vs_global": {
+            "dates": 49,
+            "delta": -0.00037337686006619,
+            "interval": [
+              -0.0010053496934814882,
+              0.000224881660068115
+            ],
+            "n": 21116
+          },
+          "recent_vs_static": {
+            "dates": 49,
+            "delta": 5.564901667017632e-05,
+            "interval": [
+              -0.00036084405430334196,
+              0.00048072156857235216
+            ],
+            "n": 21116
+          },
+          "static_vs_global": {
+            "dates": 49,
+            "delta": -0.0004290258767363663,
+            "interval": [
+              -0.0010457369440061517,
+              0.00012991200398829197
+            ],
+            "n": 21116
+          }
+        }
+      },
+      "exact": {
+        "brier": {
+          "global": 0.2503448274817781,
+          "recent": 0.24653470960184767,
+          "static": 0.24825239142296995
+        },
+        "match": 0.5126917976889562,
+        "missing": 8344
+      }
+    }
+  },
+  "model": "3cb8565ba8f9959b96db87827a2ddcfa05fa0716eae4e0fc029dbedd5d32f35f",
+  "plan": "c2181fa0621f2e6944d7b4c60ea3e71803d8a55d8b3e47bfabe4ff0f3d9d1e90",
+  "source": "ea15f9693a866c37bf2ec6fb21f547a15888bcaddf03264c59bf7d34a30f7a3e"
+}

@@ -1,0 +1,11 @@
+{
+  "W4": "5fca90652c7be4f78d47e13fb2f9f8b7cad8b0631571153d3515e4dbc0a2877b",
+  "artifact": "024970f867240fa7f4e8746381e50a3211cb1429ba492e6a241843c4af2c18b8",
+  "candidates": 9987,
+  "checks": 99870,
+  "fit": 84027,
+  "freeze": 1797206400,
+  "pilot": "b333a6a84ac1908a25086b82f8c46b9319f41bc21cd45fdd73db02bbb5a806f3",
+  "reference": "304f7cefa502348cb213cf0a8becb7a99bece59d9a01bd86fb724abf32b4b35c",
+  "trees": "edd849761b74e141dffa18e46366b7c9dc1647dc2ff84aa2279028b16d854fdc"
+}

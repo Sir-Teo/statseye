@@ -1,0 +1,12 @@
+{
+  "coverage": {
+    "games": 338,
+    "handoffs": 338,
+    "issued_players": 6637,
+    "players": 6637
+  },
+  "export": "c34a64c4a02196a61d0e47f7482a25a954b19e0f12088f8359e2d60f00fbeff9",
+  "issues": {
+    "missing_candidate": 95
+  }
+}

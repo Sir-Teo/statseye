@@ -1,0 +1,71 @@
+{
+  "anchor": "025af8bf64f61c6a3ded82beecf175f304d7dae06eb22026ea89cb760485ace1",
+  "coverage": {
+    "15": {
+      "matched": 8,
+      "teams": 10,
+      "verified": 8
+    },
+    "30": {
+      "matched": 0,
+      "teams": 0,
+      "verified": 0
+    },
+    "5": {
+      "matched": 8,
+      "teams": 10,
+      "verified": 8
+    },
+    "90": {
+      "matched": 0,
+      "teams": 0,
+      "verified": 0
+    }
+  },
+  "games": {
+    "0022600349": {
+      "hash": "c1ceb5059d0f66c7ce2b8f4063b62f43e5341de539b62ce83f99f454e7705e4a",
+      "lines": 55,
+      "players": 31,
+      "teams": 0,
+      "tight": 37
+    },
+    "0022600350": {
+      "hash": "5d329a8dfaea2ad951f37a8ee1f906ed9da1a7275a14e1dc5ccc7856b6d317c5",
+      "lines": 58,
+      "players": 29,
+      "teams": 2,
+      "tight": 47
+    },
+    "0022600351": {
+      "hash": "ca20930b39ef03401bf27ad11a3c446a8092ac946d64903fc53669f1b2f49b53",
+      "lines": 51,
+      "players": 30,
+      "teams": 2,
+      "tight": 42
+    },
+    "0022600352": {
+      "hash": "894d3c9e6fa067d46f4c1a3eb2be9964c1e097364e49551add9465a0569fa3c3",
+      "lines": 73,
+      "players": 30,
+      "teams": 2,
+      "tight": 64
+    },
+    "0022600353": {
+      "hash": "eed8c956e1e07f60b949d74711bc86195715ce95f259f6960f93174560015c62",
+      "lines": 56,
+      "players": 30,
+      "teams": 2,
+      "tight": 44
+    },
+    "0022600354": {
+      "hash": "a15bf6edc026e3b4f515a8018b1d8f9e2afadf3840b8ccde91b2b6d555dc7f0b",
+      "lines": 56,
+      "players": 29,
+      "teams": 2,
+      "tight": 51
+    }
+  },
+  "history": "ecba40da7e4af4caf0288cdc5dc781ab5687de28dda1050885611c8736e8d359",
+  "trial": "e0ed4702c897b0b17f663e7ae5a90e92458e40640dd16a708d40096a933f1397"
+}

@@ -1,0 +1,15 @@
+{
+  "contracts": 1584,
+  "current": {
+    "2027": 355,
+    "other": 369
+  },
+  "earlier": {
+    "2026": 1229,
+    "other": 1751
+  },
+  "inputs": "3b5458583244d999af4abe34a927a8b11d5d8242cfce960b67560d07d2bd8021",
+  "plan": "b9f9a4ec44581aa210d8ade3f0a045c08bb6cdd4b9f6f987fc2ae386a3c3f5b3",
+  "quotes": "f90ed37aa56ebbdd936449d3513e8744c26a70d432e51cc3895cb70d02b1465b",
+  "usable": 1584
+}

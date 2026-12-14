@@ -1,0 +1,8 @@
+# W16 · Can a later exit realize the gain?
+
+Follow-up chosen after the preliminary 420-game entry comparison showed a gain when marked to midpoint, losses at settlement and sensitivity to trades strictly through the limit. The full control archive is still downloading. Keep the model direction, games, first entry bid, queue assumptions and per-game weighting fixed. Evaluate the following alternatives separately.
+
+* Cross the spread at T−5, using the exact opposite ask. Pay a taker fee of 0.07 × price × (1 − price), with total debit rounded upward to $0.0001. Missing quotes leave the entry exposed to settlement.
+* At T−15, after all five-minute entry windows have closed, join the opposite bid for five minutes at the same assumed queue depth. Require an exact two-sided quote up to one cent wide. If the second order matches, buying the opposite side completes a pair worth one dollar. For residual positions cross at T−5 as above. Also show settling residual positions. Report the contribution of paired and unpaired positions separately to avoid crediting only successful exits.
+* Use the main maker fee scenario for both passive legs. Repeat with no maker fees, whole-cent debit rounding and 1 or 5 seconds of extra delay to begin tracking trades. All bids remain frozen. This delay drops early prints without modeling any new queue priority, order rejection or intervening changes to the book.
+* Summarize the 420 games by season and compare to opposite direction and the other tight lines. Test uncertainty across delays for the main passive exit with crossing fallback. Keep the same week resampling and 100-contract queue. Include all games, even when neither order could be placed.

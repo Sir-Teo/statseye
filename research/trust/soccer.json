@@ -1,0 +1,18 @@
+{
+  "anchor": "Avg",
+  "classes": [
+    "away",
+    "draw",
+    "home"
+  ],
+  "format": "consensus-v1",
+  "source_id": "3bf46c8899d1d2067521e6f8240f1ee486d8b6f6bb3faf95b749d4ffa3a2309d",
+  "sport": "soccer",
+  "trained_through": "2026-05-25T07:00:00.000000Z",
+  "weights": {
+    "B365": 0.06909041285271406,
+    "BW": -0.14329449439291242,
+    "Max": -0.04409451922597607,
+    "PS": 0.1986714854313304
+  }
+}

@@ -1,0 +1,9 @@
+# W4 · Can the roster explain the remaining error?
+
+December 13, 2026. A follow-up to W2 on the same historical player populations. Leave W3 older exchange prices sealed until its selected sample has been retrieved in full. Leave E1, G4 and H1 untouched.
+
+Use only pregame player profiles and W2 expanding forecasts. Estimate minutes pressure from the fraction of recent appearances and injury status of other players, prior scoring and rebounding, the depth of the remaining rotation, and expected total minutes relative to 240. Use the same team and event only. Never infer the lineup from the list of players who took part.
+
+Fit small histogram gradient boosting regressors to earlier out-of-sample W2 errors, once per season from the year ending 2019. Keep W2 as a fallback on rows without a forecast. Compare (1) carrying the minutes correction through to production at a shrunk per-minute rate, (2) a separately learned residual for each outcome, and (3) a bounded linear blend of those adjustments, trained on previous seasons' out-of-sample errors with W2 as the anchor. Clip implausible means at zero. No random folds or tuning on the forecast season. Use 110 iterations, learning rate 0.06, 15 leaves, minimum 100 examples and L2 penalty 20.
+
+Apply W2's prequential annual threshold mapping to each alternative. Keep the original 2018 means on all branches so training populations match. Compare on all five D1 seasons, with the W2 combined model and annual D1 opportunity model as references. Primary measure is pooled equal-stat relative RPS vs W2, paired weekly uncertainty adjusted over three alternatives. Report individual seasons, changes in role, conditional minutes MAE and raw tight-line Brier on the W2 exchange sample. A conditional distribution gain does not establish favorable market returns.

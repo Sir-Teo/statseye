@@ -1,0 +1,5955 @@
+{
+  "candles": {
+    "all": {
+      "both": 43,
+      "first_after_one": 65,
+      "first_minute": {
+        "any": {
+          "all": 151,
+          "minute": 77
+        },
+        "chosen": {
+          "all": 110,
+          "minute": 46
+        },
+        "within": {
+          "all": 85,
+          "minute": 45
+        }
+      },
+      "minute": 77,
+      "signals": 510
+    },
+    "player": {
+      "both": 35,
+      "first_after_one": 51,
+      "first_minute": {
+        "any": {
+          "all": 107,
+          "minute": 56
+        },
+        "chosen": {
+          "all": 84,
+          "minute": 38
+        },
+        "within": {
+          "all": 65,
+          "minute": 37
+        }
+      },
+      "minute": 56,
+      "signals": 367
+    }
+  },
+  "cases": {
+    "1": {
+      "adverse0": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.5599999999999996,
+          "first": -0.33999999999999997,
+          "games": 57,
+          "gross": 5.020000000000001,
+          "last": 3.799999999999999,
+          "matches": 86,
+          "net": 3.459999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.66,
+            "first": -7.680000000000001,
+            "games": 99,
+            "gross": -16.51,
+            "last": -11.489999999999997,
+            "matches": 145,
+            "net": -19.17,
+            "signals": 510,
+            "without_best": -20.180000000000003
+          },
+          "signals": 510,
+          "vs_random": 11.315,
+          "without_best": 1.6100000000000017
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 1.0499999999999998,
+          "first": -0.11999999999999994,
+          "games": 49,
+          "gross": 1.2199999999999998,
+          "last": 0.2899999999999997,
+          "matches": 58,
+          "net": 0.16999999999999982,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.98,
+            "first": -7.130000000000001,
+            "games": 90,
+            "gross": -8.469999999999999,
+            "last": -3.3200000000000003,
+            "matches": 108,
+            "net": -10.450000000000001,
+            "signals": 367,
+            "without_best": -11.28
+          },
+          "signals": 367,
+          "vs_random": 5.3100000000000005,
+          "without_best": -0.7699999999999998
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.5599999999999996,
+          "first": -0.33999999999999997,
+          "games": 57,
+          "gross": 5.020000000000001,
+          "last": 3.799999999999999,
+          "matches": 86,
+          "net": 3.459999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.66,
+            "first": -7.680000000000001,
+            "games": 99,
+            "gross": -16.51,
+            "last": -11.489999999999997,
+            "matches": 145,
+            "net": -19.17,
+            "signals": 510,
+            "without_best": -20.180000000000003
+          },
+          "signals": 510,
+          "vs_random": 11.315,
+          "without_best": 1.6100000000000017
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 1.0499999999999998,
+          "first": -0.11999999999999994,
+          "games": 49,
+          "gross": 1.2199999999999998,
+          "last": 0.2899999999999997,
+          "matches": 58,
+          "net": 0.16999999999999982,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.98,
+            "first": -7.130000000000001,
+            "games": 90,
+            "gross": -8.469999999999999,
+            "last": -3.3200000000000003,
+            "matches": 108,
+            "net": -10.450000000000001,
+            "signals": 367,
+            "without_best": -11.28
+          },
+          "signals": 367,
+          "vs_random": 5.3100000000000005,
+          "without_best": -0.7699999999999998
+        }
+      },
+      "adverse10": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.4,
+          "first": -1.2800000000000002,
+          "games": 52,
+          "gross": 4.9399999999999995,
+          "last": 4.8199999999999985,
+          "matches": 75,
+          "net": 3.540000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.1500000000000004,
+            "first": -5.4399999999999995,
+            "games": 85,
+            "gross": -12.429999999999998,
+            "last": -9.14,
+            "matches": 116,
+            "net": -14.579999999999998,
+            "signals": 510,
+            "without_best": -15.57
+          },
+          "signals": 510,
+          "vs_random": 9.06,
+          "without_best": 1.810000000000001
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.9499999999999997,
+          "first": -1.06,
+          "games": 43,
+          "gross": 1.52,
+          "last": 1.63,
+          "matches": 51,
+          "net": 0.5699999999999997,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.6600000000000001,
+            "first": -5.5600000000000005,
+            "games": 76,
+            "gross": -7.55,
+            "last": -3.6500000000000004,
+            "matches": 89,
+            "net": -9.210000000000003,
+            "signals": 367,
+            "without_best": -10.04
+          },
+          "signals": 367,
+          "vs_random": 4.890000000000001,
+          "without_best": -0.26
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.4,
+          "first": -1.2800000000000002,
+          "games": 52,
+          "gross": 4.9399999999999995,
+          "last": 4.8199999999999985,
+          "matches": 75,
+          "net": 3.540000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.1500000000000004,
+            "first": -5.4399999999999995,
+            "games": 85,
+            "gross": -12.429999999999998,
+            "last": -9.14,
+            "matches": 116,
+            "net": -14.579999999999998,
+            "signals": 510,
+            "without_best": -15.57
+          },
+          "signals": 510,
+          "vs_random": 9.06,
+          "without_best": 1.810000000000001
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.9499999999999997,
+          "first": -1.06,
+          "games": 43,
+          "gross": 1.52,
+          "last": 1.63,
+          "matches": 51,
+          "net": 0.5699999999999997,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.6600000000000001,
+            "first": -5.5600000000000005,
+            "games": 76,
+            "gross": -7.55,
+            "last": -3.6500000000000004,
+            "matches": 89,
+            "net": -9.210000000000003,
+            "signals": 367,
+            "without_best": -10.04
+          },
+          "signals": 367,
+          "vs_random": 4.890000000000001,
+          "without_best": -0.26
+        }
+      },
+      "adverse100": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.8799999999999997,
+          "first": -1.4299999999999997,
+          "games": 35,
+          "gross": 5.2,
+          "last": 5.75,
+          "matches": 45,
+          "net": 4.319999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.5700000000000003,
+            "first": -5.26,
+            "games": 66,
+            "gross": -12.249999999999998,
+            "last": -8.560000000000002,
+            "matches": 84,
+            "net": -13.820000000000002,
+            "signals": 510,
+            "without_best": -14.44
+          },
+          "signals": 510,
+          "vs_random": 9.07,
+          "without_best": 2.5900000000000003
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.6099999999999997,
+          "first": -0.8699999999999998,
+          "games": 27,
+          "gross": 2.9699999999999998,
+          "last": 3.2300000000000004,
+          "matches": 31,
+          "net": 2.3600000000000003,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.2000000000000002,
+            "first": -5.49,
+            "games": 59,
+            "gross": -9.450000000000001,
+            "last": -5.16,
+            "matches": 64,
+            "net": -10.65,
+            "signals": 367,
+            "without_best": -11.27
+          },
+          "signals": 367,
+          "vs_random": 6.505,
+          "without_best": 1.7200000000000002
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.8799999999999997,
+          "first": -1.4299999999999997,
+          "games": 35,
+          "gross": 5.2,
+          "last": 5.75,
+          "matches": 45,
+          "net": 4.319999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.5700000000000003,
+            "first": -5.26,
+            "games": 66,
+            "gross": -12.249999999999998,
+            "last": -8.560000000000002,
+            "matches": 84,
+            "net": -13.820000000000002,
+            "signals": 510,
+            "without_best": -14.44
+          },
+          "signals": 510,
+          "vs_random": 9.07,
+          "without_best": 2.5900000000000003
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.6099999999999997,
+          "first": -0.8699999999999998,
+          "games": 27,
+          "gross": 2.9699999999999998,
+          "last": 3.2300000000000004,
+          "matches": 31,
+          "net": 2.3600000000000003,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.2000000000000002,
+            "first": -5.49,
+            "games": 59,
+            "gross": -9.450000000000001,
+            "last": -5.16,
+            "matches": 64,
+            "net": -10.65,
+            "signals": 367,
+            "without_best": -11.27
+          },
+          "signals": 367,
+          "vs_random": 6.505,
+          "without_best": 1.7200000000000002
+        }
+      },
+      "adversethrough": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.43999999999999984,
+          "first": 1.4700000000000002,
+          "games": 21,
+          "gross": 4.28,
+          "last": 2.37,
+          "matches": 22,
+          "net": 3.84,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1500000000000001,
+            "first": -5.630000000000001,
+            "games": 51,
+            "gross": -9.92,
+            "last": -5.44,
+            "matches": 60,
+            "net": -11.07,
+            "signals": 510,
+            "without_best": -11.69
+          },
+          "signals": 510,
+          "vs_random": 7.454999999999999,
+          "without_best": 3.13
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.33999999999999975,
+          "first": 0.7599999999999999,
+          "games": 16,
+          "gross": 3.3999999999999995,
+          "last": 2.3000000000000003,
+          "matches": 17,
+          "net": 3.0599999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.9099999999999999,
+            "first": -5.65,
+            "games": 46,
+            "gross": -8.16,
+            "last": -3.42,
+            "matches": 47,
+            "net": -9.07,
+            "signals": 367,
+            "without_best": -9.69
+          },
+          "signals": 367,
+          "vs_random": 6.065000000000001,
+          "without_best": 2.5100000000000007
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.43999999999999984,
+          "first": 1.4700000000000002,
+          "games": 21,
+          "gross": 4.28,
+          "last": 2.37,
+          "matches": 22,
+          "net": 3.84,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1500000000000001,
+            "first": -5.630000000000001,
+            "games": 51,
+            "gross": -9.92,
+            "last": -5.44,
+            "matches": 60,
+            "net": -11.07,
+            "signals": 510,
+            "without_best": -11.69
+          },
+          "signals": 510,
+          "vs_random": 7.454999999999999,
+          "without_best": 3.13
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.33999999999999975,
+          "first": 0.7599999999999999,
+          "games": 16,
+          "gross": 3.3999999999999995,
+          "last": 2.3000000000000003,
+          "matches": 17,
+          "net": 3.0599999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.9099999999999999,
+            "first": -5.65,
+            "games": 46,
+            "gross": -8.16,
+            "last": -3.42,
+            "matches": 47,
+            "net": -9.07,
+            "signals": 367,
+            "without_best": -9.69
+          },
+          "signals": 367,
+          "vs_random": 6.065000000000001,
+          "without_best": 2.5100000000000007
+        }
+      },
+      "first": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.1600000000000001,
+          "first": -0.53,
+          "games": 48,
+          "gross": 5.629999999999999,
+          "last": 4.999999999999999,
+          "matches": 65,
+          "net": 4.47,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.9700000000000004,
+            "first": -0.44999999999999984,
+            "games": 37,
+            "gross": -5.359999999999999,
+            "last": -5.88,
+            "matches": 52,
+            "net": -6.330000000000001,
+            "signals": 510,
+            "without_best": -7.309999999999999
+          },
+          "signals": 510,
+          "vs_random": 5.3999999999999995,
+          "without_best": 1.54
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.9,
+          "first": 0.1399999999999999,
+          "games": 46,
+          "gross": 2.6100000000000003,
+          "last": 1.5700000000000003,
+          "matches": 51,
+          "net": 1.7099999999999995,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.6400000000000003,
+            "first": -0.5499999999999999,
+            "games": 31,
+            "gross": -2.2599999999999993,
+            "last": -2.35,
+            "matches": 34,
+            "net": -2.8999999999999995,
+            "signals": 367,
+            "without_best": -3.439999999999999
+          },
+          "signals": 367,
+          "vs_random": 2.3049999999999997,
+          "without_best": 0.3400000000000003
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.1600000000000001,
+          "first": -0.53,
+          "games": 48,
+          "gross": 5.629999999999999,
+          "last": 4.999999999999999,
+          "matches": 65,
+          "net": 4.47,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.9700000000000004,
+            "first": -0.44999999999999984,
+            "games": 37,
+            "gross": -5.359999999999999,
+            "last": -5.88,
+            "matches": 52,
+            "net": -6.330000000000001,
+            "signals": 510,
+            "without_best": -7.309999999999999
+          },
+          "signals": 510,
+          "vs_random": 5.3999999999999995,
+          "without_best": 1.54
+        },
+        "player": {
+          "conflicts": 0,
+          "direction_bounds": {
+            "game": {
+              "interval": [
+                -4.176677083333334,
+                9.491677083333347
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -2.381708333333333,
+                7.345000000000001
+              ],
+              "n": 8
+            }
+          },
+          "fees": 0.9,
+          "first": 0.1399999999999999,
+          "games": 46,
+          "gross": 2.6100000000000003,
+          "last": 1.5700000000000003,
+          "matches": 51,
+          "net": 1.7099999999999995,
+          "net_bounds": {
+            "game": {
+              "interval": [
+                -6.39,
+                10.85006250000006
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -2.8999999999999995,
+                6.95
+              ],
+              "n": 8
+            }
+          },
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.6400000000000003,
+            "first": -0.5499999999999999,
+            "games": 31,
+            "gross": -2.2599999999999993,
+            "last": -2.35,
+            "matches": 34,
+            "net": -2.8999999999999995,
+            "signals": 367,
+            "without_best": -3.439999999999999
+          },
+          "signals": 367,
+          "vs_random": 2.3049999999999997,
+          "without_best": 0.3400000000000003
+        }
+      },
+      "maker0": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.8599999999999998,
+          "first": -0.08000000000000002,
+          "games": 57,
+          "gross": 5.020000000000001,
+          "last": 4.24,
+          "matches": 86,
+          "net": 4.159999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.4500000000000002,
+            "first": -7.09,
+            "games": 99,
+            "gross": -16.51,
+            "last": -10.869999999999997,
+            "matches": 145,
+            "net": -17.959999999999997,
+            "signals": 510,
+            "without_best": -18.990000000000002
+          },
+          "signals": 510,
+          "vs_random": 11.06,
+          "without_best": 2.290000000000001
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.5799999999999997,
+          "first": 0.050000000000000044,
+          "games": 49,
+          "gross": 1.2199999999999998,
+          "last": 0.59,
+          "matches": 58,
+          "net": 0.6399999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.08,
+            "first": -6.64,
+            "games": 90,
+            "gross": -8.469999999999999,
+            "last": -2.91,
+            "matches": 108,
+            "net": -9.55,
+            "signals": 367,
+            "without_best": -10.4
+          },
+          "signals": 367,
+          "vs_random": 5.094999999999999,
+          "without_best": -0.30000000000000027
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.8599999999999998,
+          "first": -0.08000000000000002,
+          "games": 57,
+          "gross": 5.020000000000001,
+          "last": 4.24,
+          "matches": 86,
+          "net": 4.159999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.4500000000000002,
+            "first": -7.09,
+            "games": 99,
+            "gross": -16.51,
+            "last": -10.869999999999997,
+            "matches": 145,
+            "net": -17.959999999999997,
+            "signals": 510,
+            "without_best": -18.990000000000002
+          },
+          "signals": 510,
+          "vs_random": 11.06,
+          "without_best": 2.290000000000001
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.5799999999999997,
+          "first": 0.050000000000000044,
+          "games": 49,
+          "gross": 1.2199999999999998,
+          "last": 0.59,
+          "matches": 58,
+          "net": 0.6399999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.08,
+            "first": -6.64,
+            "games": 90,
+            "gross": -8.469999999999999,
+            "last": -2.91,
+            "matches": 108,
+            "net": -9.55,
+            "signals": 367,
+            "without_best": -10.4
+          },
+          "signals": 367,
+          "vs_random": 5.094999999999999,
+          "without_best": -0.30000000000000027
+        }
+      },
+      "maker10": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.7499999999999997,
+          "first": -1.02,
+          "games": 52,
+          "gross": 4.9399999999999995,
+          "last": 5.209999999999998,
+          "matches": 75,
+          "net": 4.19,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1600000000000001,
+            "first": -4.9799999999999995,
+            "games": 85,
+            "gross": -12.429999999999998,
+            "last": -8.61,
+            "matches": 116,
+            "net": -13.590000000000003,
+            "signals": 510,
+            "without_best": -14.599999999999998
+          },
+          "signals": 510,
+          "vs_random": 8.889999999999999,
+          "without_best": 2.4300000000000015
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.5099999999999998,
+          "first": -0.8900000000000001,
+          "games": 43,
+          "gross": 1.52,
+          "last": 1.8999999999999995,
+          "matches": 51,
+          "net": 1.0100000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8900000000000001,
+            "first": -5.160000000000001,
+            "games": 76,
+            "gross": -7.55,
+            "last": -3.2800000000000007,
+            "matches": 89,
+            "net": -8.440000000000001,
+            "signals": 367,
+            "without_best": -9.29
+          },
+          "signals": 367,
+          "vs_random": 4.725,
+          "without_best": 0.17999999999999983
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.7499999999999997,
+          "first": -1.02,
+          "games": 52,
+          "gross": 4.9399999999999995,
+          "last": 5.209999999999998,
+          "matches": 75,
+          "net": 4.19,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1600000000000001,
+            "first": -4.9799999999999995,
+            "games": 85,
+            "gross": -12.429999999999998,
+            "last": -8.61,
+            "matches": 116,
+            "net": -13.590000000000003,
+            "signals": 510,
+            "without_best": -14.599999999999998
+          },
+          "signals": 510,
+          "vs_random": 8.889999999999999,
+          "without_best": 2.4300000000000015
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.5099999999999998,
+          "first": -0.8900000000000001,
+          "games": 43,
+          "gross": 1.52,
+          "last": 1.8999999999999995,
+          "matches": 51,
+          "net": 1.0100000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8900000000000001,
+            "first": -5.160000000000001,
+            "games": 76,
+            "gross": -7.55,
+            "last": -3.2800000000000007,
+            "matches": 89,
+            "net": -8.440000000000001,
+            "signals": 367,
+            "without_best": -9.29
+          },
+          "signals": 367,
+          "vs_random": 4.725,
+          "without_best": 0.17999999999999983
+        }
+      },
+      "maker100": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.44999999999999973,
+          "first": -1.2199999999999998,
+          "games": 35,
+          "gross": 5.2,
+          "last": 5.97,
+          "matches": 45,
+          "net": 4.75,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8400000000000001,
+            "first": -4.89,
+            "games": 66,
+            "gross": -12.249999999999998,
+            "last": -8.2,
+            "matches": 84,
+            "net": -13.089999999999996,
+            "signals": 510,
+            "without_best": -13.72
+          },
+          "signals": 510,
+          "vs_random": 8.920000000000002,
+          "without_best": 2.99
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.30999999999999983,
+          "first": -0.7199999999999998,
+          "games": 27,
+          "gross": 2.9699999999999998,
+          "last": 3.3799999999999994,
+          "matches": 31,
+          "net": 2.6599999999999993,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.6400000000000001,
+            "first": -5.160000000000001,
+            "games": 59,
+            "gross": -9.450000000000001,
+            "last": -4.930000000000001,
+            "matches": 64,
+            "net": -10.09,
+            "signals": 367,
+            "without_best": -10.72
+          },
+          "signals": 367,
+          "vs_random": 6.375,
+          "without_best": 2.0100000000000007
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.44999999999999973,
+          "first": -1.2199999999999998,
+          "games": 35,
+          "gross": 5.2,
+          "last": 5.97,
+          "matches": 45,
+          "net": 4.75,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8400000000000001,
+            "first": -4.89,
+            "games": 66,
+            "gross": -12.249999999999998,
+            "last": -8.2,
+            "matches": 84,
+            "net": -13.089999999999996,
+            "signals": 510,
+            "without_best": -13.72
+          },
+          "signals": 510,
+          "vs_random": 8.920000000000002,
+          "without_best": 2.99
+        },
+        "player": {
+          "conflicts": 0,
+          "direction_bounds": {
+            "game": {
+              "interval": [
+                -0.035062500000000454,
+                13.363354166666683
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                1.155000000000001,
+                10.48
+              ],
+              "n": 8
+            }
+          },
+          "fees": 0.30999999999999983,
+          "first": -0.7199999999999998,
+          "games": 27,
+          "gross": 2.9699999999999998,
+          "last": 3.3799999999999994,
+          "matches": 31,
+          "net": 2.6599999999999993,
+          "net_bounds": {
+            "game": {
+              "interval": [
+                -3.793354166666666,
+                9.540062500000056
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -3.1467083333333328,
+                7.950000000000001
+              ],
+              "n": 8
+            }
+          },
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.6400000000000001,
+            "first": -5.160000000000001,
+            "games": 59,
+            "gross": -9.450000000000001,
+            "last": -4.930000000000001,
+            "matches": 64,
+            "net": -10.09,
+            "signals": 367,
+            "without_best": -10.72
+          },
+          "signals": 367,
+          "vs_random": 6.375,
+          "without_best": 2.0100000000000007
+        }
+      },
+      "makerthrough": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.21999999999999997,
+          "first": 1.57,
+          "games": 21,
+          "gross": 4.28,
+          "last": 2.49,
+          "matches": 22,
+          "net": 4.06,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5999999999999996,
+            "first": -5.319999999999999,
+            "games": 51,
+            "gross": -9.92,
+            "last": -5.199999999999999,
+            "matches": 60,
+            "net": -10.52,
+            "signals": 510,
+            "without_best": -11.149999999999999
+          },
+          "signals": 510,
+          "vs_random": 7.289999999999999,
+          "without_best": 3.34
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.16999999999999993,
+          "first": 0.8300000000000001,
+          "games": 16,
+          "gross": 3.3999999999999995,
+          "last": 2.4,
+          "matches": 17,
+          "net": 3.23,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.46999999999999975,
+            "first": -5.37,
+            "games": 46,
+            "gross": -8.16,
+            "last": -3.26,
+            "matches": 47,
+            "net": -8.630000000000003,
+            "signals": 367,
+            "without_best": -9.260000000000002
+          },
+          "signals": 367,
+          "vs_random": 5.93,
+          "without_best": 2.67
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.21999999999999997,
+          "first": 1.57,
+          "games": 21,
+          "gross": 4.28,
+          "last": 2.49,
+          "matches": 22,
+          "net": 4.06,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5999999999999996,
+            "first": -5.319999999999999,
+            "games": 51,
+            "gross": -9.92,
+            "last": -5.199999999999999,
+            "matches": 60,
+            "net": -10.52,
+            "signals": 510,
+            "without_best": -11.149999999999999
+          },
+          "signals": 510,
+          "vs_random": 7.289999999999999,
+          "without_best": 3.34
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.16999999999999993,
+          "first": 0.8300000000000001,
+          "games": 16,
+          "gross": 3.3999999999999995,
+          "last": 2.4,
+          "matches": 17,
+          "net": 3.23,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.46999999999999975,
+            "first": -5.37,
+            "games": 46,
+            "gross": -8.16,
+            "last": -3.26,
+            "matches": 47,
+            "net": -8.630000000000003,
+            "signals": 367,
+            "without_best": -9.260000000000002
+          },
+          "signals": 367,
+          "vs_random": 5.93,
+          "without_best": 2.67
+        }
+      }
+    },
+    "15": {
+      "adverse0": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.4499999999999997,
+          "first": -0.7099999999999997,
+          "games": 54,
+          "gross": 3.1400000000000006,
+          "last": 2.4,
+          "matches": 80,
+          "net": 1.69,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.6300000000000003,
+            "first": -8.21,
+            "games": 99,
+            "gross": -16.090000000000003,
+            "last": -10.51,
+            "matches": 143,
+            "net": -18.72,
+            "signals": 510,
+            "without_best": -19.97
+          },
+          "signals": 510,
+          "vs_random": 10.205,
+          "without_best": -0.15999999999999992
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.9999999999999997,
+          "first": -0.12999999999999973,
+          "games": 46,
+          "gross": 0.22999999999999954,
+          "last": -0.6400000000000001,
+          "matches": 55,
+          "net": -0.770000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.93,
+            "first": -8.3,
+            "games": 89,
+            "gross": -8.709999999999999,
+            "last": -2.3400000000000007,
+            "matches": 105,
+            "net": -10.64,
+            "signals": 367,
+            "without_best": -11.729999999999999
+          },
+          "signals": 367,
+          "vs_random": 4.935,
+          "without_best": -1.7099999999999997
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.4499999999999997,
+          "first": -0.7099999999999997,
+          "games": 54,
+          "gross": 3.1400000000000006,
+          "last": 2.4,
+          "matches": 80,
+          "net": 1.69,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.6300000000000003,
+            "first": -8.21,
+            "games": 99,
+            "gross": -16.090000000000003,
+            "last": -10.51,
+            "matches": 143,
+            "net": -18.72,
+            "signals": 510,
+            "without_best": -19.97
+          },
+          "signals": 510,
+          "vs_random": 10.205,
+          "without_best": -0.15999999999999992
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.9999999999999997,
+          "first": -0.12999999999999973,
+          "games": 46,
+          "gross": 0.22999999999999954,
+          "last": -0.6400000000000001,
+          "matches": 55,
+          "net": -0.770000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.93,
+            "first": -8.3,
+            "games": 89,
+            "gross": -8.709999999999999,
+            "last": -2.3400000000000007,
+            "matches": 105,
+            "net": -10.64,
+            "signals": 367,
+            "without_best": -11.729999999999999
+          },
+          "signals": 367,
+          "vs_random": 4.935,
+          "without_best": -1.7099999999999997
+        }
+      },
+      "adverse10": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.2999999999999998,
+          "first": -0.7099999999999997,
+          "games": 49,
+          "gross": 2.9900000000000007,
+          "last": 2.3999999999999995,
+          "matches": 70,
+          "net": 1.6900000000000004,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.1600000000000006,
+            "first": -6.140000000000001,
+            "games": 85,
+            "gross": -14.409999999999998,
+            "last": -10.43,
+            "matches": 117,
+            "net": -16.57,
+            "signals": 510,
+            "without_best": -17.820000000000004
+          },
+          "signals": 510,
+          "vs_random": 9.129999999999999,
+          "without_best": 0.04000000000000026
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.9099999999999997,
+          "first": -0.12999999999999973,
+          "games": 41,
+          "gross": 0.45999999999999974,
+          "last": -0.31999999999999973,
+          "matches": 49,
+          "net": -0.4500000000000004,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.61,
+            "first": -6.9,
+            "games": 74,
+            "gross": -9.289999999999997,
+            "last": -4.0,
+            "matches": 87,
+            "net": -10.9,
+            "signals": 367,
+            "without_best": -11.989999999999997
+          },
+          "signals": 367,
+          "vs_random": 5.2250000000000005,
+          "without_best": -1.39
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.2999999999999998,
+          "first": -0.7099999999999997,
+          "games": 49,
+          "gross": 2.9900000000000007,
+          "last": 2.3999999999999995,
+          "matches": 70,
+          "net": 1.6900000000000004,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.1600000000000006,
+            "first": -6.140000000000001,
+            "games": 85,
+            "gross": -14.409999999999998,
+            "last": -10.43,
+            "matches": 117,
+            "net": -16.57,
+            "signals": 510,
+            "without_best": -17.820000000000004
+          },
+          "signals": 510,
+          "vs_random": 9.129999999999999,
+          "without_best": 0.04000000000000026
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.9099999999999997,
+          "first": -0.12999999999999973,
+          "games": 41,
+          "gross": 0.45999999999999974,
+          "last": -0.31999999999999973,
+          "matches": 49,
+          "net": -0.4500000000000004,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.61,
+            "first": -6.9,
+            "games": 74,
+            "gross": -9.289999999999997,
+            "last": -4.0,
+            "matches": 87,
+            "net": -10.9,
+            "signals": 367,
+            "without_best": -11.989999999999997
+          },
+          "signals": 367,
+          "vs_random": 5.2250000000000005,
+          "without_best": -1.39
+        }
+      },
+      "adverse100": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.8299999999999996,
+          "first": -1.6999999999999997,
+          "games": 34,
+          "gross": 3.34,
+          "last": 4.21,
+          "matches": 42,
+          "net": 2.5100000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.5300000000000002,
+            "first": -6.290000000000001,
+            "games": 65,
+            "gross": -12.969999999999999,
+            "last": -8.210000000000003,
+            "matches": 82,
+            "net": -14.5,
+            "signals": 510,
+            "without_best": -15.12
+          },
+          "signals": 510,
+          "vs_random": 8.504999999999999,
+          "without_best": 1.4499999999999997
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.5899999999999996,
+          "first": -1.14,
+          "games": 26,
+          "gross": 1.64,
+          "last": 2.19,
+          "matches": 30,
+          "net": 1.05,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.19,
+            "first": -6.520000000000001,
+            "games": 58,
+            "gross": -10.560000000000002,
+            "last": -5.23,
+            "matches": 64,
+            "net": -11.75,
+            "signals": 367,
+            "without_best": -12.37
+          },
+          "signals": 367,
+          "vs_random": 6.3999999999999995,
+          "without_best": 0.4099999999999998
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.8299999999999996,
+          "first": -1.6999999999999997,
+          "games": 34,
+          "gross": 3.34,
+          "last": 4.21,
+          "matches": 42,
+          "net": 2.5100000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.5300000000000002,
+            "first": -6.290000000000001,
+            "games": 65,
+            "gross": -12.969999999999999,
+            "last": -8.210000000000003,
+            "matches": 82,
+            "net": -14.5,
+            "signals": 510,
+            "without_best": -15.12
+          },
+          "signals": 510,
+          "vs_random": 8.504999999999999,
+          "without_best": 1.4499999999999997
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.5899999999999996,
+          "first": -1.14,
+          "games": 26,
+          "gross": 1.64,
+          "last": 2.19,
+          "matches": 30,
+          "net": 1.05,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.19,
+            "first": -6.520000000000001,
+            "games": 58,
+            "gross": -10.560000000000002,
+            "last": -5.23,
+            "matches": 64,
+            "net": -11.75,
+            "signals": 367,
+            "without_best": -12.37
+          },
+          "signals": 367,
+          "vs_random": 6.3999999999999995,
+          "without_best": 0.4099999999999998
+        }
+      },
+      "adversethrough": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.43999999999999984,
+          "first": 1.2000000000000002,
+          "games": 21,
+          "gross": 3.49,
+          "last": 1.85,
+          "matches": 22,
+          "net": 3.05,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.13,
+            "first": -6.23,
+            "games": 51,
+            "gross": -10.29,
+            "last": -5.1899999999999995,
+            "matches": 59,
+            "net": -11.420000000000002,
+            "signals": 510,
+            "without_best": -12.040000000000001
+          },
+          "signals": 510,
+          "vs_random": 7.234999999999999,
+          "without_best": 2.34
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.33999999999999975,
+          "first": 0.49,
+          "games": 16,
+          "gross": 2.6099999999999994,
+          "last": 1.78,
+          "matches": 17,
+          "net": 2.2700000000000005,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8999999999999999,
+            "first": -6.25,
+            "games": 46,
+            "gross": -8.469999999999999,
+            "last": -3.12,
+            "matches": 47,
+            "net": -9.370000000000001,
+            "signals": 367,
+            "without_best": -9.99
+          },
+          "signals": 367,
+          "vs_random": 5.82,
+          "without_best": 1.72
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.43999999999999984,
+          "first": 1.2000000000000002,
+          "games": 21,
+          "gross": 3.49,
+          "last": 1.85,
+          "matches": 22,
+          "net": 3.05,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.13,
+            "first": -6.23,
+            "games": 51,
+            "gross": -10.29,
+            "last": -5.1899999999999995,
+            "matches": 59,
+            "net": -11.420000000000002,
+            "signals": 510,
+            "without_best": -12.040000000000001
+          },
+          "signals": 510,
+          "vs_random": 7.234999999999999,
+          "without_best": 2.34
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.33999999999999975,
+          "first": 0.49,
+          "games": 16,
+          "gross": 2.6099999999999994,
+          "last": 1.78,
+          "matches": 17,
+          "net": 2.2700000000000005,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8999999999999999,
+            "first": -6.25,
+            "games": 46,
+            "gross": -8.469999999999999,
+            "last": -3.12,
+            "matches": 47,
+            "net": -9.370000000000001,
+            "signals": 367,
+            "without_best": -9.99
+          },
+          "signals": 367,
+          "vs_random": 5.82,
+          "without_best": 1.72
+        }
+      },
+      "first": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.2099999999999997,
+          "first": 0.8099999999999996,
+          "games": 49,
+          "gross": 5.290000000000002,
+          "last": 3.2700000000000005,
+          "matches": 68,
+          "net": 4.080000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.0300000000000002,
+            "first": 0.42000000000000004,
+            "games": 36,
+            "gross": -2.8000000000000003,
+            "last": -4.25,
+            "matches": 55,
+            "net": -3.830000000000001,
+            "signals": 510,
+            "without_best": -4.93
+          },
+          "signals": 510,
+          "vs_random": 3.955000000000001,
+          "without_best": 1.8099999999999996
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.8699999999999999,
+          "first": 1.13,
+          "games": 45,
+          "gross": 2.2100000000000004,
+          "last": 0.21000000000000046,
+          "matches": 50,
+          "net": 1.3399999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.7100000000000001,
+            "first": 0.03000000000000025,
+            "games": 31,
+            "gross": -0.12999999999999945,
+            "last": -0.8700000000000001,
+            "matches": 38,
+            "net": -0.8399999999999999,
+            "signals": 367,
+            "without_best": -1.44
+          },
+          "signals": 367,
+          "vs_random": 1.09,
+          "without_best": 0.4299999999999998
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.2099999999999997,
+          "first": 0.8099999999999996,
+          "games": 49,
+          "gross": 5.290000000000002,
+          "last": 3.2700000000000005,
+          "matches": 68,
+          "net": 4.080000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.0300000000000002,
+            "first": 0.42000000000000004,
+            "games": 36,
+            "gross": -2.8000000000000003,
+            "last": -4.25,
+            "matches": 55,
+            "net": -3.830000000000001,
+            "signals": 510,
+            "without_best": -4.93
+          },
+          "signals": 510,
+          "vs_random": 3.955000000000001,
+          "without_best": 1.8099999999999996
+        },
+        "player": {
+          "conflicts": 0,
+          "direction_bounds": {
+            "game": {
+              "interval": [
+                -4.926677083333333,
+                7.238385416666717
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -3.6150312500000004,
+                6.176677083333343
+              ],
+              "n": 8
+            }
+          },
+          "fees": 0.8699999999999999,
+          "first": 1.13,
+          "games": 45,
+          "gross": 2.2100000000000004,
+          "last": 0.21000000000000046,
+          "matches": 50,
+          "net": 1.3399999999999999,
+          "net_bounds": {
+            "game": {
+              "interval": [
+                -6.460062499999999,
+                9.500062500000059
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -7.073416666666667,
+                10.069999999999999
+              ],
+              "n": 8
+            }
+          },
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.7100000000000001,
+            "first": 0.03000000000000025,
+            "games": 31,
+            "gross": -0.12999999999999945,
+            "last": -0.8700000000000001,
+            "matches": 38,
+            "net": -0.8399999999999999,
+            "signals": 367,
+            "without_best": -1.44
+          },
+          "signals": 367,
+          "vs_random": 1.09,
+          "without_best": 0.4299999999999998
+        }
+      },
+      "maker0": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.7999999999999998,
+          "first": -0.4599999999999998,
+          "games": 54,
+          "gross": 3.1400000000000006,
+          "last": 2.8000000000000003,
+          "matches": 80,
+          "net": 2.3400000000000003,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.4300000000000002,
+            "first": -7.64,
+            "games": 99,
+            "gross": -16.090000000000003,
+            "last": -9.879999999999999,
+            "matches": 143,
+            "net": -17.52,
+            "signals": 510,
+            "without_best": -18.800000000000004
+          },
+          "signals": 510,
+          "vs_random": 9.93,
+          "without_best": 0.4700000000000002
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.5499999999999998,
+          "first": 0.039999999999999813,
+          "games": 46,
+          "gross": 0.22999999999999954,
+          "last": -0.36000000000000043,
+          "matches": 55,
+          "net": -0.3200000000000006,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.05,
+            "first": -7.840000000000001,
+            "games": 89,
+            "gross": -8.709999999999999,
+            "last": -1.92,
+            "matches": 105,
+            "net": -9.760000000000002,
+            "signals": 367,
+            "without_best": -10.879999999999999
+          },
+          "signals": 367,
+          "vs_random": 4.719999999999999,
+          "without_best": -1.2599999999999993
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.7999999999999998,
+          "first": -0.4599999999999998,
+          "games": 54,
+          "gross": 3.1400000000000006,
+          "last": 2.8000000000000003,
+          "matches": 80,
+          "net": 2.3400000000000003,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.4300000000000002,
+            "first": -7.64,
+            "games": 99,
+            "gross": -16.090000000000003,
+            "last": -9.879999999999999,
+            "matches": 143,
+            "net": -17.52,
+            "signals": 510,
+            "without_best": -18.800000000000004
+          },
+          "signals": 510,
+          "vs_random": 9.93,
+          "without_best": 0.4700000000000002
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.5499999999999998,
+          "first": 0.039999999999999813,
+          "games": 46,
+          "gross": 0.22999999999999954,
+          "last": -0.36000000000000043,
+          "matches": 55,
+          "net": -0.3200000000000006,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.05,
+            "first": -7.840000000000001,
+            "games": 89,
+            "gross": -8.709999999999999,
+            "last": -1.92,
+            "matches": 105,
+            "net": -9.760000000000002,
+            "signals": 367,
+            "without_best": -10.879999999999999
+          },
+          "signals": 367,
+          "vs_random": 4.719999999999999,
+          "without_best": -1.2599999999999993
+        }
+      },
+      "maker10": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.6999999999999997,
+          "first": -0.4599999999999998,
+          "games": 49,
+          "gross": 2.9900000000000007,
+          "last": 2.7499999999999996,
+          "matches": 70,
+          "net": 2.2899999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1700000000000002,
+            "first": -5.699999999999999,
+            "games": 85,
+            "gross": -14.409999999999998,
+            "last": -9.879999999999999,
+            "matches": 117,
+            "net": -15.579999999999998,
+            "signals": 510,
+            "without_best": -16.86
+          },
+          "signals": 510,
+          "vs_random": 8.934999999999999,
+          "without_best": 0.6300000000000001
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.48999999999999977,
+          "first": 0.039999999999999813,
+          "games": 41,
+          "gross": 0.45999999999999974,
+          "last": -0.06999999999999995,
+          "matches": 49,
+          "net": -0.03000000000000047,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8700000000000002,
+            "first": -6.53,
+            "games": 74,
+            "gross": -9.289999999999997,
+            "last": -3.6300000000000017,
+            "matches": 87,
+            "net": -10.159999999999997,
+            "signals": 367,
+            "without_best": -11.280000000000001
+          },
+          "signals": 367,
+          "vs_random": 5.065,
+          "without_best": -0.9699999999999998
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.6999999999999997,
+          "first": -0.4599999999999998,
+          "games": 49,
+          "gross": 2.9900000000000007,
+          "last": 2.7499999999999996,
+          "matches": 70,
+          "net": 2.2899999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1700000000000002,
+            "first": -5.699999999999999,
+            "games": 85,
+            "gross": -14.409999999999998,
+            "last": -9.879999999999999,
+            "matches": 117,
+            "net": -15.579999999999998,
+            "signals": 510,
+            "without_best": -16.86
+          },
+          "signals": 510,
+          "vs_random": 8.934999999999999,
+          "without_best": 0.6300000000000001
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.48999999999999977,
+          "first": 0.039999999999999813,
+          "games": 41,
+          "gross": 0.45999999999999974,
+          "last": -0.06999999999999995,
+          "matches": 49,
+          "net": -0.03000000000000047,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8700000000000002,
+            "first": -6.53,
+            "games": 74,
+            "gross": -9.289999999999997,
+            "last": -3.6300000000000017,
+            "matches": 87,
+            "net": -10.159999999999997,
+            "signals": 367,
+            "without_best": -11.280000000000001
+          },
+          "signals": 367,
+          "vs_random": 5.065,
+          "without_best": -0.9699999999999998
+        }
+      },
+      "maker100": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.41999999999999976,
+          "first": -1.4799999999999998,
+          "games": 34,
+          "gross": 3.34,
+          "last": 4.4,
+          "matches": 42,
+          "net": 2.9200000000000004,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8200000000000001,
+            "first": -5.94,
+            "games": 65,
+            "gross": -12.969999999999999,
+            "last": -7.8500000000000005,
+            "matches": 82,
+            "net": -13.79,
+            "signals": 510,
+            "without_best": -14.42
+          },
+          "signals": 510,
+          "vs_random": 8.355000000000002,
+          "without_best": 1.8399999999999999
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.2999999999999998,
+          "first": -0.9800000000000002,
+          "games": 26,
+          "gross": 1.64,
+          "last": 2.32,
+          "matches": 30,
+          "net": 1.3399999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.6400000000000001,
+            "first": -6.21,
+            "games": 58,
+            "gross": -10.560000000000002,
+            "last": -4.990000000000001,
+            "matches": 64,
+            "net": -11.2,
+            "signals": 367,
+            "without_best": -11.83
+          },
+          "signals": 367,
+          "vs_random": 6.2700000000000005,
+          "without_best": 0.6900000000000001
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.41999999999999976,
+          "first": -1.4799999999999998,
+          "games": 34,
+          "gross": 3.34,
+          "last": 4.4,
+          "matches": 42,
+          "net": 2.9200000000000004,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8200000000000001,
+            "first": -5.94,
+            "games": 65,
+            "gross": -12.969999999999999,
+            "last": -7.8500000000000005,
+            "matches": 82,
+            "net": -13.79,
+            "signals": 510,
+            "without_best": -14.42
+          },
+          "signals": 510,
+          "vs_random": 8.355000000000002,
+          "without_best": 1.8399999999999999
+        },
+        "player": {
+          "conflicts": 0,
+          "direction_bounds": {
+            "game": {
+              "interval": [
+                0.2950000000000001,
+                13.04667708333334
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                1.8465833333333337,
+                10.268354166666686
+              ],
+              "n": 8
+            }
+          },
+          "fees": 0.2999999999999998,
+          "first": -0.9800000000000002,
+          "games": 26,
+          "gross": 1.64,
+          "last": 2.32,
+          "matches": 30,
+          "net": 1.3399999999999996,
+          "net_bounds": {
+            "game": {
+              "interval": [
+                -5.013354166666668,
+                7.873416666666744
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -4.139999999999999,
+                5.443354166666686
+              ],
+              "n": 8
+            }
+          },
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.6400000000000001,
+            "first": -6.21,
+            "games": 58,
+            "gross": -10.560000000000002,
+            "last": -4.990000000000001,
+            "matches": 64,
+            "net": -11.2,
+            "signals": 367,
+            "without_best": -11.83
+          },
+          "signals": 367,
+          "vs_random": 6.2700000000000005,
+          "without_best": 0.6900000000000001
+        }
+      },
+      "makerthrough": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.21999999999999997,
+          "first": 1.31,
+          "games": 21,
+          "gross": 3.49,
+          "last": 1.96,
+          "matches": 22,
+          "net": 3.2699999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5899999999999996,
+            "first": -5.93,
+            "games": 51,
+            "gross": -10.29,
+            "last": -4.949999999999999,
+            "matches": 59,
+            "net": -10.880000000000003,
+            "signals": 510,
+            "without_best": -11.510000000000002
+          },
+          "signals": 510,
+          "vs_random": 7.075,
+          "without_best": 2.55
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.16999999999999993,
+          "first": 0.5699999999999998,
+          "games": 16,
+          "gross": 2.6099999999999994,
+          "last": 1.8699999999999999,
+          "matches": 17,
+          "net": 2.44,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.4699999999999997,
+            "first": -5.98,
+            "games": 46,
+            "gross": -8.469999999999999,
+            "last": -2.96,
+            "matches": 47,
+            "net": -8.940000000000001,
+            "signals": 367,
+            "without_best": -9.57
+          },
+          "signals": 367,
+          "vs_random": 5.6899999999999995,
+          "without_best": 1.88
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.21999999999999997,
+          "first": 1.31,
+          "games": 21,
+          "gross": 3.49,
+          "last": 1.96,
+          "matches": 22,
+          "net": 3.2699999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5899999999999996,
+            "first": -5.93,
+            "games": 51,
+            "gross": -10.29,
+            "last": -4.949999999999999,
+            "matches": 59,
+            "net": -10.880000000000003,
+            "signals": 510,
+            "without_best": -11.510000000000002
+          },
+          "signals": 510,
+          "vs_random": 7.075,
+          "without_best": 2.55
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.16999999999999993,
+          "first": 0.5699999999999998,
+          "games": 16,
+          "gross": 2.6099999999999994,
+          "last": 1.8699999999999999,
+          "matches": 17,
+          "net": 2.44,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.4699999999999997,
+            "first": -5.98,
+            "games": 46,
+            "gross": -8.469999999999999,
+            "last": -2.96,
+            "matches": 47,
+            "net": -8.940000000000001,
+            "signals": 367,
+            "without_best": -9.57
+          },
+          "signals": 367,
+          "vs_random": 5.6899999999999995,
+          "without_best": 1.88
+        }
+      }
+    },
+    "180": {
+      "adverse0": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.0599999999999998,
+          "first": 0.4500000000000003,
+          "games": 42,
+          "gross": 0.6699999999999988,
+          "last": -0.8400000000000005,
+          "matches": 59,
+          "net": -0.3899999999999988,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.0700000000000003,
+            "first": -3.1900000000000004,
+            "games": 76,
+            "gross": -11.62,
+            "last": -10.5,
+            "matches": 112,
+            "net": -13.690000000000001,
+            "signals": 510,
+            "without_best": -15.02
+          },
+          "signals": 510,
+          "vs_random": 6.65,
+          "without_best": -2.04
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.6599999999999997,
+          "first": 2.34,
+          "games": 31,
+          "gross": 1.9899999999999998,
+          "last": -1.0099999999999998,
+          "matches": 36,
+          "net": 1.3300000000000003,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.51,
+            "first": -2.390000000000001,
+            "games": 69,
+            "gross": -5.570000000000001,
+            "last": -4.69,
+            "matches": 81,
+            "net": -7.079999999999999,
+            "signals": 367,
+            "without_best": -7.92
+          },
+          "signals": 367,
+          "vs_random": 4.205,
+          "without_best": 0.31000000000000005
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.0599999999999998,
+          "first": 0.4500000000000003,
+          "games": 42,
+          "gross": 0.6699999999999988,
+          "last": -0.8400000000000005,
+          "matches": 59,
+          "net": -0.3899999999999988,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.0700000000000003,
+            "first": -3.1900000000000004,
+            "games": 76,
+            "gross": -11.62,
+            "last": -10.5,
+            "matches": 112,
+            "net": -13.690000000000001,
+            "signals": 510,
+            "without_best": -15.02
+          },
+          "signals": 510,
+          "vs_random": 6.65,
+          "without_best": -2.04
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.6599999999999997,
+          "first": 2.34,
+          "games": 31,
+          "gross": 1.9899999999999998,
+          "last": -1.0099999999999998,
+          "matches": 36,
+          "net": 1.3300000000000003,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.51,
+            "first": -2.390000000000001,
+            "games": 69,
+            "gross": -5.570000000000001,
+            "last": -4.69,
+            "matches": 81,
+            "net": -7.079999999999999,
+            "signals": 367,
+            "without_best": -7.92
+          },
+          "signals": 367,
+          "vs_random": 4.205,
+          "without_best": 0.31000000000000005
+        }
+      },
+      "adverse10": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.84,
+          "first": -0.49,
+          "games": 34,
+          "gross": 1.02,
+          "last": 0.6699999999999998,
+          "matches": 45,
+          "net": 0.17999999999999963,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.7900000000000005,
+            "first": -5.6499999999999995,
+            "games": 68,
+            "gross": -12.580000000000002,
+            "last": -8.720000000000002,
+            "matches": 97,
+            "net": -14.370000000000001,
+            "signals": 510,
+            "without_best": -15.110000000000001
+          },
+          "signals": 510,
+          "vs_random": 7.275,
+          "without_best": -1.4700000000000006
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.4599999999999998,
+          "first": 1.4000000000000001,
+          "games": 22,
+          "gross": 2.16,
+          "last": 0.30000000000000004,
+          "matches": 24,
+          "net": 1.7000000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.32,
+            "first": -4.21,
+            "games": 62,
+            "gross": -7.180000000000001,
+            "last": -4.289999999999999,
+            "matches": 71,
+            "net": -8.500000000000002,
+            "signals": 367,
+            "without_best": -9.19
+          },
+          "signals": 367,
+          "vs_random": 5.1,
+          "without_best": 1.0799999999999996
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.84,
+          "first": -0.49,
+          "games": 34,
+          "gross": 1.02,
+          "last": 0.6699999999999998,
+          "matches": 45,
+          "net": 0.17999999999999963,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.7900000000000005,
+            "first": -5.6499999999999995,
+            "games": 68,
+            "gross": -12.580000000000002,
+            "last": -8.720000000000002,
+            "matches": 97,
+            "net": -14.370000000000001,
+            "signals": 510,
+            "without_best": -15.110000000000001
+          },
+          "signals": 510,
+          "vs_random": 7.275,
+          "without_best": -1.4700000000000006
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.4599999999999998,
+          "first": 1.4000000000000001,
+          "games": 22,
+          "gross": 2.16,
+          "last": 0.30000000000000004,
+          "matches": 24,
+          "net": 1.7000000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.32,
+            "first": -4.21,
+            "games": 62,
+            "gross": -7.180000000000001,
+            "last": -4.289999999999999,
+            "matches": 71,
+            "net": -8.500000000000002,
+            "signals": 367,
+            "without_best": -9.19
+          },
+          "signals": 367,
+          "vs_random": 5.1,
+          "without_best": 1.0799999999999996
+        }
+      },
+      "adverse100": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.6199999999999999,
+          "first": -1.21,
+          "games": 28,
+          "gross": -0.7000000000000004,
+          "last": -0.1100000000000003,
+          "matches": 33,
+          "net": -1.3200000000000003,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.37,
+            "first": -4.86,
+            "games": 55,
+            "gross": -8.57,
+            "last": -5.08,
+            "matches": 74,
+            "net": -9.940000000000001,
+            "signals": 510,
+            "without_best": -10.680000000000001
+          },
+          "signals": 510,
+          "vs_random": 4.3100000000000005,
+          "without_best": -2.29
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.3599999999999998,
+          "first": 0.6700000000000002,
+          "games": 18,
+          "gross": 1.9799999999999998,
+          "last": 0.9500000000000001,
+          "matches": 19,
+          "net": 1.6199999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.99,
+            "first": -3.5500000000000003,
+            "games": 48,
+            "gross": -4.920000000000002,
+            "last": -2.3600000000000003,
+            "matches": 53,
+            "net": -5.910000000000001,
+            "signals": 367,
+            "without_best": -6.549999999999999
+          },
+          "signals": 367,
+          "vs_random": 3.7650000000000006,
+          "without_best": 1.0
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.6199999999999999,
+          "first": -1.21,
+          "games": 28,
+          "gross": -0.7000000000000004,
+          "last": -0.1100000000000003,
+          "matches": 33,
+          "net": -1.3200000000000003,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.37,
+            "first": -4.86,
+            "games": 55,
+            "gross": -8.57,
+            "last": -5.08,
+            "matches": 74,
+            "net": -9.940000000000001,
+            "signals": 510,
+            "without_best": -10.680000000000001
+          },
+          "signals": 510,
+          "vs_random": 4.3100000000000005,
+          "without_best": -2.29
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.3599999999999998,
+          "first": 0.6700000000000002,
+          "games": 18,
+          "gross": 1.9799999999999998,
+          "last": 0.9500000000000001,
+          "matches": 19,
+          "net": 1.6199999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.99,
+            "first": -3.5500000000000003,
+            "games": 48,
+            "gross": -4.920000000000002,
+            "last": -2.3600000000000003,
+            "matches": 53,
+            "net": -5.910000000000001,
+            "signals": 367,
+            "without_best": -6.549999999999999
+          },
+          "signals": 367,
+          "vs_random": 3.7650000000000006,
+          "without_best": 1.0
+        }
+      },
+      "adversethrough": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.32999999999999985,
+          "first": -0.02999999999999997,
+          "games": 17,
+          "gross": 2.25,
+          "last": 1.95,
+          "matches": 17,
+          "net": 1.92,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.0700000000000003,
+            "first": -5.26,
+            "games": 46,
+            "gross": -9.75,
+            "last": -5.56,
+            "matches": 57,
+            "net": -10.82,
+            "signals": 510,
+            "without_best": -11.270000000000003
+          },
+          "signals": 510,
+          "vs_random": 6.370000000000001,
+          "without_best": 1.2999999999999998
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.21999999999999992,
+          "first": 0.8300000000000001,
+          "games": 11,
+          "gross": 2.66,
+          "last": 1.61,
+          "matches": 11,
+          "net": 2.4400000000000004,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8000000000000003,
+            "first": -3.9500000000000006,
+            "games": 41,
+            "gross": -7.190000000000001,
+            "last": -4.039999999999999,
+            "matches": 42,
+            "net": -7.990000000000001,
+            "signals": 367,
+            "without_best": -8.530000000000001
+          },
+          "signals": 367,
+          "vs_random": 5.215,
+          "without_best": 1.8200000000000003
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.32999999999999985,
+          "first": -0.02999999999999997,
+          "games": 17,
+          "gross": 2.25,
+          "last": 1.95,
+          "matches": 17,
+          "net": 1.92,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.0700000000000003,
+            "first": -5.26,
+            "games": 46,
+            "gross": -9.75,
+            "last": -5.56,
+            "matches": 57,
+            "net": -10.82,
+            "signals": 510,
+            "without_best": -11.270000000000003
+          },
+          "signals": 510,
+          "vs_random": 6.370000000000001,
+          "without_best": 1.2999999999999998
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.21999999999999992,
+          "first": 0.8300000000000001,
+          "games": 11,
+          "gross": 2.66,
+          "last": 1.61,
+          "matches": 11,
+          "net": 2.4400000000000004,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8000000000000003,
+            "first": -3.9500000000000006,
+            "games": 41,
+            "gross": -7.190000000000001,
+            "last": -4.039999999999999,
+            "matches": 42,
+            "net": -7.990000000000001,
+            "signals": 367,
+            "without_best": -8.530000000000001
+          },
+          "signals": 367,
+          "vs_random": 5.215,
+          "without_best": 1.8200000000000003
+        }
+      },
+      "first": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.79,
+          "first": 2.67,
+          "games": 36,
+          "gross": 7.83,
+          "last": 4.369999999999999,
+          "matches": 43,
+          "net": 7.040000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.0700000000000003,
+            "first": -2.78,
+            "games": 40,
+            "gross": -5.290000000000001,
+            "last": -3.5800000000000005,
+            "matches": 59,
+            "net": -6.359999999999999,
+            "signals": 510,
+            "without_best": -7.469999999999999
+          },
+          "signals": 510,
+          "vs_random": 6.7,
+          "without_best": 5.76
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.5,
+          "first": 2.21,
+          "games": 27,
+          "gross": 2.55,
+          "last": -0.15999999999999986,
+          "matches": 28,
+          "net": 2.0499999999999994,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.6699999999999999,
+            "first": -2.19,
+            "games": 33,
+            "gross": -3.740000000000001,
+            "last": -2.2200000000000006,
+            "matches": 36,
+            "net": -4.409999999999998,
+            "signals": 367,
+            "without_best": -5.01
+          },
+          "signals": 367,
+          "vs_random": 3.2300000000000004,
+          "without_best": 1.1400000000000001
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.79,
+          "first": 2.67,
+          "games": 36,
+          "gross": 7.83,
+          "last": 4.369999999999999,
+          "matches": 43,
+          "net": 7.040000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.0700000000000003,
+            "first": -2.78,
+            "games": 40,
+            "gross": -5.290000000000001,
+            "last": -3.5800000000000005,
+            "matches": 59,
+            "net": -6.359999999999999,
+            "signals": 510,
+            "without_best": -7.469999999999999
+          },
+          "signals": 510,
+          "vs_random": 6.7,
+          "without_best": 5.76
+        },
+        "player": {
+          "conflicts": 0,
+          "direction_bounds": {
+            "game": {
+              "interval": [
+                -2.193385416666668,
+                9.103354166666687
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -1.3467083333333332,
+                7.785031250000029
+              ],
+              "n": 8
+            }
+          },
+          "fees": 0.5,
+          "first": 2.21,
+          "games": 27,
+          "gross": 2.55,
+          "last": -0.15999999999999986,
+          "matches": 28,
+          "net": 2.0499999999999994,
+          "net_bounds": {
+            "game": {
+              "interval": [
+                -5.060062500000001,
+                9.546770833333431
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -5.55,
+                9.7
+              ],
+              "n": 8
+            }
+          },
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.6699999999999999,
+            "first": -2.19,
+            "games": 33,
+            "gross": -3.740000000000001,
+            "last": -2.2200000000000006,
+            "matches": 36,
+            "net": -4.409999999999998,
+            "signals": 367,
+            "without_best": -5.01
+          },
+          "signals": 367,
+          "vs_random": 3.2300000000000004,
+          "without_best": 1.1400000000000001
+        }
+      },
+      "maker0": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.5899999999999996,
+          "first": 0.6299999999999998,
+          "games": 42,
+          "gross": 0.6699999999999988,
+          "last": -0.5500000000000009,
+          "matches": 59,
+          "net": 0.08000000000000053,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1200000000000003,
+            "first": -2.8199999999999994,
+            "games": 76,
+            "gross": -11.62,
+            "last": -9.920000000000002,
+            "matches": 112,
+            "net": -12.74,
+            "signals": 510,
+            "without_best": -14.100000000000001
+          },
+          "signals": 510,
+          "vs_random": 6.41,
+          "without_best": -1.6000000000000012
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.35999999999999965,
+          "first": 2.45,
+          "games": 31,
+          "gross": 1.9899999999999998,
+          "last": -0.8200000000000001,
+          "matches": 36,
+          "net": 1.63,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.81,
+            "first": -2.0800000000000005,
+            "games": 69,
+            "gross": -5.570000000000001,
+            "last": -4.300000000000002,
+            "matches": 81,
+            "net": -6.380000000000001,
+            "signals": 367,
+            "without_best": -7.220000000000001
+          },
+          "signals": 367,
+          "vs_random": 4.005,
+          "without_best": 0.5899999999999996
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.5899999999999996,
+          "first": 0.6299999999999998,
+          "games": 42,
+          "gross": 0.6699999999999988,
+          "last": -0.5500000000000009,
+          "matches": 59,
+          "net": 0.08000000000000053,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1200000000000003,
+            "first": -2.8199999999999994,
+            "games": 76,
+            "gross": -11.62,
+            "last": -9.920000000000002,
+            "matches": 112,
+            "net": -12.74,
+            "signals": 510,
+            "without_best": -14.100000000000001
+          },
+          "signals": 510,
+          "vs_random": 6.41,
+          "without_best": -1.6000000000000012
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.35999999999999965,
+          "first": 2.45,
+          "games": 31,
+          "gross": 1.9899999999999998,
+          "last": -0.8200000000000001,
+          "matches": 36,
+          "net": 1.63,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.81,
+            "first": -2.0800000000000005,
+            "games": 69,
+            "gross": -5.570000000000001,
+            "last": -4.300000000000002,
+            "matches": 81,
+            "net": -6.380000000000001,
+            "signals": 367,
+            "without_best": -7.220000000000001
+          },
+          "signals": 367,
+          "vs_random": 4.005,
+          "without_best": 0.5899999999999996
+        }
+      },
+      "maker10": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.44999999999999984,
+          "first": -0.3400000000000001,
+          "games": 34,
+          "gross": 1.02,
+          "last": 0.9099999999999999,
+          "matches": 45,
+          "net": 0.5700000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.9700000000000003,
+            "first": -5.33,
+            "games": 68,
+            "gross": -12.580000000000002,
+            "last": -8.219999999999999,
+            "matches": 97,
+            "net": -13.550000000000004,
+            "signals": 510,
+            "without_best": -14.3
+          },
+          "signals": 510,
+          "vs_random": 7.0600000000000005,
+          "without_best": -1.1099999999999999
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.23999999999999977,
+          "first": 1.48,
+          "games": 22,
+          "gross": 2.16,
+          "last": 0.44000000000000006,
+          "matches": 24,
+          "net": 1.92,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.7100000000000001,
+            "first": -3.9400000000000004,
+            "games": 62,
+            "gross": -7.180000000000001,
+            "last": -3.95,
+            "matches": 71,
+            "net": -7.8900000000000015,
+            "signals": 367,
+            "without_best": -8.600000000000001
+          },
+          "signals": 367,
+          "vs_random": 4.904999999999999,
+          "without_best": 1.2900000000000005
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.44999999999999984,
+          "first": -0.3400000000000001,
+          "games": 34,
+          "gross": 1.02,
+          "last": 0.9099999999999999,
+          "matches": 45,
+          "net": 0.5700000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.9700000000000003,
+            "first": -5.33,
+            "games": 68,
+            "gross": -12.580000000000002,
+            "last": -8.219999999999999,
+            "matches": 97,
+            "net": -13.550000000000004,
+            "signals": 510,
+            "without_best": -14.3
+          },
+          "signals": 510,
+          "vs_random": 7.0600000000000005,
+          "without_best": -1.1099999999999999
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.23999999999999977,
+          "first": 1.48,
+          "games": 22,
+          "gross": 2.16,
+          "last": 0.44000000000000006,
+          "matches": 24,
+          "net": 1.92,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.7100000000000001,
+            "first": -3.9400000000000004,
+            "games": 62,
+            "gross": -7.180000000000001,
+            "last": -3.95,
+            "matches": 71,
+            "net": -7.8900000000000015,
+            "signals": 367,
+            "without_best": -8.600000000000001
+          },
+          "signals": 367,
+          "vs_random": 4.904999999999999,
+          "without_best": 1.2900000000000005
+        }
+      },
+      "maker100": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.3299999999999999,
+          "first": -1.1099999999999999,
+          "games": 28,
+          "gross": -0.7000000000000004,
+          "last": 0.07999999999999964,
+          "matches": 33,
+          "net": -1.0300000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.7400000000000001,
+            "first": -4.58,
+            "games": 55,
+            "gross": -8.57,
+            "last": -4.730000000000001,
+            "matches": 74,
+            "net": -9.309999999999999,
+            "signals": 510,
+            "without_best": -10.059999999999999
+          },
+          "signals": 510,
+          "vs_random": 4.140000000000001,
+          "without_best": -2.0199999999999996
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.18999999999999984,
+          "first": 0.73,
+          "games": 18,
+          "gross": 1.9799999999999998,
+          "last": 1.06,
+          "matches": 19,
+          "net": 1.79,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5299999999999999,
+            "first": -3.31,
+            "games": 48,
+            "gross": -4.920000000000002,
+            "last": -2.1400000000000006,
+            "matches": 53,
+            "net": -5.45,
+            "signals": 367,
+            "without_best": -6.1
+          },
+          "signals": 367,
+          "vs_random": 3.62,
+          "without_best": 1.1599999999999997
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.3299999999999999,
+          "first": -1.1099999999999999,
+          "games": 28,
+          "gross": -0.7000000000000004,
+          "last": 0.07999999999999964,
+          "matches": 33,
+          "net": -1.0300000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.7400000000000001,
+            "first": -4.58,
+            "games": 55,
+            "gross": -8.57,
+            "last": -4.730000000000001,
+            "matches": 74,
+            "net": -9.309999999999999,
+            "signals": 510,
+            "without_best": -10.059999999999999
+          },
+          "signals": 510,
+          "vs_random": 4.140000000000001,
+          "without_best": -2.0199999999999996
+        },
+        "player": {
+          "conflicts": 0,
+          "direction_bounds": {
+            "game": {
+              "interval": [
+                -1.7133541666666667,
+                9.411802083333457
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -2.1633541666666667,
+                10.025
+              ],
+              "n": 8
+            }
+          },
+          "fees": 0.18999999999999984,
+          "first": 0.73,
+          "games": 18,
+          "gross": 1.9799999999999998,
+          "last": 1.06,
+          "matches": 19,
+          "net": 1.79,
+          "net_bounds": {
+            "game": {
+              "interval": [
+                -3.35,
+                7.313354166666686
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -3.0,
+                6.93
+              ],
+              "n": 8
+            }
+          },
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5299999999999999,
+            "first": -3.31,
+            "games": 48,
+            "gross": -4.920000000000002,
+            "last": -2.1400000000000006,
+            "matches": 53,
+            "net": -5.45,
+            "signals": 367,
+            "without_best": -6.1
+          },
+          "signals": 367,
+          "vs_random": 3.62,
+          "without_best": 1.1599999999999997
+        }
+      },
+      "makerthrough": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.16999999999999982,
+          "first": 0.030000000000000082,
+          "games": 17,
+          "gross": 2.25,
+          "last": 2.05,
+          "matches": 17,
+          "net": 2.08,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5700000000000003,
+            "first": -5.01,
+            "games": 46,
+            "gross": -9.75,
+            "last": -5.31,
+            "matches": 57,
+            "net": -10.32,
+            "signals": 510,
+            "without_best": -10.780000000000001
+          },
+          "signals": 510,
+          "vs_random": 6.2,
+          "without_best": 1.4500000000000002
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.10999999999999988,
+          "first": 0.8700000000000001,
+          "games": 11,
+          "gross": 2.66,
+          "last": 1.6800000000000002,
+          "matches": 11,
+          "net": 2.5500000000000003,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.42000000000000015,
+            "first": -3.74,
+            "games": 41,
+            "gross": -7.190000000000001,
+            "last": -3.87,
+            "matches": 42,
+            "net": -7.61,
+            "signals": 367,
+            "without_best": -8.16
+          },
+          "signals": 367,
+          "vs_random": 5.08,
+          "without_best": 1.9200000000000004
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.16999999999999982,
+          "first": 0.030000000000000082,
+          "games": 17,
+          "gross": 2.25,
+          "last": 2.05,
+          "matches": 17,
+          "net": 2.08,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5700000000000003,
+            "first": -5.01,
+            "games": 46,
+            "gross": -9.75,
+            "last": -5.31,
+            "matches": 57,
+            "net": -10.32,
+            "signals": 510,
+            "without_best": -10.780000000000001
+          },
+          "signals": 510,
+          "vs_random": 6.2,
+          "without_best": 1.4500000000000002
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.10999999999999988,
+          "first": 0.8700000000000001,
+          "games": 11,
+          "gross": 2.66,
+          "last": 1.6800000000000002,
+          "matches": 11,
+          "net": 2.5500000000000003,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.42000000000000015,
+            "first": -3.74,
+            "games": 41,
+            "gross": -7.190000000000001,
+            "last": -3.87,
+            "matches": 42,
+            "net": -7.61,
+            "signals": 367,
+            "without_best": -8.16
+          },
+          "signals": 367,
+          "vs_random": 5.08,
+          "without_best": 1.9200000000000004
+        }
+      }
+    },
+    "30": {
+      "adverse0": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.36,
+          "first": 0.36,
+          "games": 51,
+          "gross": 5.239999999999999,
+          "last": 3.5199999999999996,
+          "matches": 75,
+          "net": 3.880000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.7199999999999998,
+            "first": -9.260000000000002,
+            "games": 100,
+            "gross": -18.04,
+            "last": -11.5,
+            "matches": 147,
+            "net": -20.76,
+            "signals": 510,
+            "without_best": -22.01
+          },
+          "signals": 510,
+          "vs_random": 12.32,
+          "without_best": 2.2299999999999995
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.8999999999999999,
+          "first": 0.29999999999999993,
+          "games": 42,
+          "gross": 0.47999999999999976,
+          "last": -0.72,
+          "matches": 50,
+          "net": -0.42000000000000015,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.91,
+            "first": -8.57,
+            "games": 88,
+            "gross": -9.389999999999997,
+            "last": -2.7299999999999995,
+            "matches": 103,
+            "net": -11.299999999999999,
+            "signals": 367,
+            "without_best": -12.389999999999997
+          },
+          "signals": 367,
+          "vs_random": 5.4399999999999995,
+          "without_best": -1.3600000000000003
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.36,
+          "first": 0.36,
+          "games": 51,
+          "gross": 5.239999999999999,
+          "last": 3.5199999999999996,
+          "matches": 75,
+          "net": 3.880000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.7199999999999998,
+            "first": -9.260000000000002,
+            "games": 100,
+            "gross": -18.04,
+            "last": -11.5,
+            "matches": 147,
+            "net": -20.76,
+            "signals": 510,
+            "without_best": -22.01
+          },
+          "signals": 510,
+          "vs_random": 12.32,
+          "without_best": 2.2299999999999995
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.8999999999999999,
+          "first": 0.29999999999999993,
+          "games": 42,
+          "gross": 0.47999999999999976,
+          "last": -0.72,
+          "matches": 50,
+          "net": -0.42000000000000015,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.91,
+            "first": -8.57,
+            "games": 88,
+            "gross": -9.389999999999997,
+            "last": -2.7299999999999995,
+            "matches": 103,
+            "net": -11.299999999999999,
+            "signals": 367,
+            "without_best": -12.389999999999997
+          },
+          "signals": 367,
+          "vs_random": 5.4399999999999995,
+          "without_best": -1.3600000000000003
+        }
+      },
+      "adverse10": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.22,
+          "first": 0.36,
+          "games": 45,
+          "gross": 3.7799999999999994,
+          "last": 2.1999999999999997,
+          "matches": 66,
+          "net": 2.560000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.26,
+            "first": -8.18,
+            "games": 87,
+            "gross": -16.490000000000002,
+            "last": -10.57,
+            "matches": 122,
+            "net": -18.75,
+            "signals": 510,
+            "without_best": -20.0
+          },
+          "signals": 510,
+          "vs_random": 10.655000000000001,
+          "without_best": 0.9099999999999997
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.7899999999999998,
+          "first": 0.29999999999999993,
+          "games": 36,
+          "gross": 0.2300000000000002,
+          "last": -0.86,
+          "matches": 43,
+          "net": -0.5600000000000005,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.6199999999999999,
+            "first": -7.49,
+            "games": 74,
+            "gross": -9.409999999999998,
+            "last": -3.54,
+            "matches": 87,
+            "net": -11.03,
+            "signals": 367,
+            "without_best": -12.12
+          },
+          "signals": 367,
+          "vs_random": 5.235,
+          "without_best": -1.5
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.22,
+          "first": 0.36,
+          "games": 45,
+          "gross": 3.7799999999999994,
+          "last": 2.1999999999999997,
+          "matches": 66,
+          "net": 2.560000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.26,
+            "first": -8.18,
+            "games": 87,
+            "gross": -16.490000000000002,
+            "last": -10.57,
+            "matches": 122,
+            "net": -18.75,
+            "signals": 510,
+            "without_best": -20.0
+          },
+          "signals": 510,
+          "vs_random": 10.655000000000001,
+          "without_best": 0.9099999999999997
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.7899999999999998,
+          "first": 0.29999999999999993,
+          "games": 36,
+          "gross": 0.2300000000000002,
+          "last": -0.86,
+          "matches": 43,
+          "net": -0.5600000000000005,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.6199999999999999,
+            "first": -7.49,
+            "games": 74,
+            "gross": -9.409999999999998,
+            "last": -3.54,
+            "matches": 87,
+            "net": -11.03,
+            "signals": 367,
+            "without_best": -12.12
+          },
+          "signals": 367,
+          "vs_random": 5.235,
+          "without_best": -1.5
+        }
+      },
+      "adverse100": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.7899999999999998,
+          "first": -1.0099999999999998,
+          "games": 33,
+          "gross": 3.8200000000000003,
+          "last": 4.04,
+          "matches": 40,
+          "net": 3.0300000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.52,
+            "first": -6.3,
+            "games": 67,
+            "gross": -11.399999999999999,
+            "last": -6.62,
+            "matches": 82,
+            "net": -12.920000000000002,
+            "signals": 510,
+            "without_best": -13.540000000000001
+          },
+          "signals": 510,
+          "vs_random": 7.975,
+          "without_best": 1.9700000000000002
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.5499999999999996,
+          "first": -0.75,
+          "games": 25,
+          "gross": 1.4799999999999995,
+          "last": 1.6800000000000002,
+          "matches": 28,
+          "net": 0.9299999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1500000000000001,
+            "first": -6.140000000000001,
+            "games": 58,
+            "gross": -8.85,
+            "last": -3.8600000000000003,
+            "matches": 62,
+            "net": -10.000000000000002,
+            "signals": 367,
+            "without_best": -10.62
+          },
+          "signals": 367,
+          "vs_random": 5.465,
+          "without_best": 0.22000000000000008
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.7899999999999998,
+          "first": -1.0099999999999998,
+          "games": 33,
+          "gross": 3.8200000000000003,
+          "last": 4.04,
+          "matches": 40,
+          "net": 3.0300000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.52,
+            "first": -6.3,
+            "games": 67,
+            "gross": -11.399999999999999,
+            "last": -6.62,
+            "matches": 82,
+            "net": -12.920000000000002,
+            "signals": 510,
+            "without_best": -13.540000000000001
+          },
+          "signals": 510,
+          "vs_random": 7.975,
+          "without_best": 1.9700000000000002
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.5499999999999996,
+          "first": -0.75,
+          "games": 25,
+          "gross": 1.4799999999999995,
+          "last": 1.6800000000000002,
+          "matches": 28,
+          "net": 0.9299999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1500000000000001,
+            "first": -6.140000000000001,
+            "games": 58,
+            "gross": -8.85,
+            "last": -3.8600000000000003,
+            "matches": 62,
+            "net": -10.000000000000002,
+            "signals": 367,
+            "without_best": -10.62
+          },
+          "signals": 367,
+          "vs_random": 5.465,
+          "without_best": 0.22000000000000008
+        }
+      },
+      "adversethrough": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.41999999999999993,
+          "first": 1.5899999999999999,
+          "games": 19,
+          "gross": 3.6899999999999995,
+          "last": 1.68,
+          "matches": 21,
+          "net": 3.2699999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1099999999999999,
+            "first": -6.620000000000001,
+            "games": 50,
+            "gross": -9.91,
+            "last": -4.3999999999999995,
+            "matches": 58,
+            "net": -11.02,
+            "signals": 510,
+            "without_best": -11.639999999999999
+          },
+          "signals": 510,
+          "vs_random": 7.145,
+          "without_best": 2.4999999999999996
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.2999999999999998,
+          "first": 0.88,
+          "games": 14,
+          "gross": 2.45,
+          "last": 1.27,
+          "matches": 15,
+          "net": 2.1500000000000004,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8799999999999999,
+            "first": -6.25,
+            "games": 45,
+            "gross": -8.079999999999998,
+            "last": -2.71,
+            "matches": 46,
+            "net": -8.96,
+            "signals": 367,
+            "without_best": -9.58
+          },
+          "signals": 367,
+          "vs_random": 5.555,
+          "without_best": 1.4399999999999995
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.41999999999999993,
+          "first": 1.5899999999999999,
+          "games": 19,
+          "gross": 3.6899999999999995,
+          "last": 1.68,
+          "matches": 21,
+          "net": 3.2699999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1099999999999999,
+            "first": -6.620000000000001,
+            "games": 50,
+            "gross": -9.91,
+            "last": -4.3999999999999995,
+            "matches": 58,
+            "net": -11.02,
+            "signals": 510,
+            "without_best": -11.639999999999999
+          },
+          "signals": 510,
+          "vs_random": 7.145,
+          "without_best": 2.4999999999999996
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.2999999999999998,
+          "first": 0.88,
+          "games": 14,
+          "gross": 2.45,
+          "last": 1.27,
+          "matches": 15,
+          "net": 2.1500000000000004,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8799999999999999,
+            "first": -6.25,
+            "games": 45,
+            "gross": -8.079999999999998,
+            "last": -2.71,
+            "matches": 46,
+            "net": -8.96,
+            "signals": 367,
+            "without_best": -9.58
+          },
+          "signals": 367,
+          "vs_random": 5.555,
+          "without_best": 1.4399999999999995
+        }
+      },
+      "first": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.3699999999999997,
+          "first": -1.2999999999999998,
+          "games": 59,
+          "gross": 2.7700000000000005,
+          "last": 2.7,
+          "matches": 76,
+          "net": 1.4,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.0800000000000003,
+            "first": 0.15000000000000036,
+            "games": 40,
+            "gross": -3.0600000000000005,
+            "last": -4.290000000000001,
+            "matches": 60,
+            "net": -4.140000000000001,
+            "signals": 510,
+            "without_best": -5.24
+          },
+          "signals": 510,
+          "vs_random": 2.77,
+          "without_best": -0.8700000000000001
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 1.02,
+          "first": 0.13000000000000012,
+          "games": 52,
+          "gross": 0.12000000000000033,
+          "last": -1.0299999999999998,
+          "matches": 57,
+          "net": -0.9000000000000005,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.75,
+            "first": -0.34999999999999976,
+            "games": 35,
+            "gross": -0.1899999999999996,
+            "last": -0.5900000000000001,
+            "matches": 42,
+            "net": -0.9399999999999997,
+            "signals": 367,
+            "without_best": -1.54
+          },
+          "signals": 367,
+          "vs_random": 0.02000000000000024,
+          "without_best": -1.8099999999999996
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.3699999999999997,
+          "first": -1.2999999999999998,
+          "games": 59,
+          "gross": 2.7700000000000005,
+          "last": 2.7,
+          "matches": 76,
+          "net": 1.4,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.0800000000000003,
+            "first": 0.15000000000000036,
+            "games": 40,
+            "gross": -3.0600000000000005,
+            "last": -4.290000000000001,
+            "matches": 60,
+            "net": -4.140000000000001,
+            "signals": 510,
+            "without_best": -5.24
+          },
+          "signals": 510,
+          "vs_random": 2.77,
+          "without_best": -0.8700000000000001
+        },
+        "player": {
+          "conflicts": 0,
+          "direction_bounds": {
+            "game": {
+              "interval": [
+                -6.233385416666667,
+                6.638354166666686
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -6.250000000000002,
+                5.901677083333344
+              ],
+              "n": 8
+            }
+          },
+          "fees": 1.02,
+          "first": 0.13000000000000012,
+          "games": 52,
+          "gross": 0.12000000000000033,
+          "last": -1.0299999999999998,
+          "matches": 57,
+          "net": -0.9000000000000005,
+          "net_bounds": {
+            "game": {
+              "interval": [
+                -9.536770833333334,
+                8.160000000000002
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -12.540000000000003,
+                9.183354166666687
+              ],
+              "n": 8
+            }
+          },
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.75,
+            "first": -0.34999999999999976,
+            "games": 35,
+            "gross": -0.1899999999999996,
+            "last": -0.5900000000000001,
+            "matches": 42,
+            "net": -0.9399999999999997,
+            "signals": 367,
+            "without_best": -1.54
+          },
+          "signals": 367,
+          "vs_random": 0.02000000000000024,
+          "without_best": -1.8099999999999996
+        }
+      },
+      "maker0": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.75,
+          "first": 0.6100000000000005,
+          "games": 51,
+          "gross": 5.239999999999999,
+          "last": 3.88,
+          "matches": 75,
+          "net": 4.489999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.4700000000000002,
+            "first": -8.67,
+            "games": 100,
+            "gross": -18.04,
+            "last": -10.84,
+            "matches": 147,
+            "net": -19.509999999999998,
+            "signals": 510,
+            "without_best": -20.790000000000003
+          },
+          "signals": 510,
+          "vs_random": 12.0,
+          "without_best": 2.83
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.5,
+          "first": 0.46000000000000024,
+          "games": 42,
+          "gross": 0.47999999999999976,
+          "last": -0.4800000000000002,
+          "matches": 50,
+          "net": -0.02000000000000013,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.03,
+            "first": -8.13,
+            "games": 88,
+            "gross": -9.389999999999997,
+            "last": -2.29,
+            "matches": 103,
+            "net": -10.419999999999998,
+            "signals": 367,
+            "without_best": -11.540000000000003
+          },
+          "signals": 367,
+          "vs_random": 5.200000000000001,
+          "without_best": -0.9600000000000005
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.75,
+          "first": 0.6100000000000005,
+          "games": 51,
+          "gross": 5.239999999999999,
+          "last": 3.88,
+          "matches": 75,
+          "net": 4.489999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.4700000000000002,
+            "first": -8.67,
+            "games": 100,
+            "gross": -18.04,
+            "last": -10.84,
+            "matches": 147,
+            "net": -19.509999999999998,
+            "signals": 510,
+            "without_best": -20.790000000000003
+          },
+          "signals": 510,
+          "vs_random": 12.0,
+          "without_best": 2.83
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.5,
+          "first": 0.46000000000000024,
+          "games": 42,
+          "gross": 0.47999999999999976,
+          "last": -0.4800000000000002,
+          "matches": 50,
+          "net": -0.02000000000000013,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.03,
+            "first": -8.13,
+            "games": 88,
+            "gross": -9.389999999999997,
+            "last": -2.29,
+            "matches": 103,
+            "net": -10.419999999999998,
+            "signals": 367,
+            "without_best": -11.540000000000003
+          },
+          "signals": 367,
+          "vs_random": 5.200000000000001,
+          "without_best": -0.9600000000000005
+        }
+      },
+      "maker10": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.6599999999999999,
+          "first": 0.6100000000000005,
+          "games": 45,
+          "gross": 3.7799999999999994,
+          "last": 2.51,
+          "matches": 66,
+          "net": 3.12,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.2200000000000002,
+            "first": -7.709999999999999,
+            "games": 87,
+            "gross": -16.490000000000002,
+            "last": -10.0,
+            "matches": 122,
+            "net": -17.71,
+            "signals": 510,
+            "without_best": -18.990000000000002
+          },
+          "signals": 510,
+          "vs_random": 10.415,
+          "without_best": 1.4599999999999997
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.42999999999999994,
+          "first": 0.46000000000000024,
+          "games": 36,
+          "gross": 0.2300000000000002,
+          "last": -0.6600000000000001,
+          "matches": 43,
+          "net": -0.20000000000000018,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8700000000000001,
+            "first": -7.12,
+            "games": 74,
+            "gross": -9.409999999999998,
+            "last": -3.1600000000000006,
+            "matches": 87,
+            "net": -10.279999999999998,
+            "signals": 367,
+            "without_best": -11.399999999999999
+          },
+          "signals": 367,
+          "vs_random": 5.04,
+          "without_best": -1.14
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.6599999999999999,
+          "first": 0.6100000000000005,
+          "games": 45,
+          "gross": 3.7799999999999994,
+          "last": 2.51,
+          "matches": 66,
+          "net": 3.12,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.2200000000000002,
+            "first": -7.709999999999999,
+            "games": 87,
+            "gross": -16.490000000000002,
+            "last": -10.0,
+            "matches": 122,
+            "net": -17.71,
+            "signals": 510,
+            "without_best": -18.990000000000002
+          },
+          "signals": 510,
+          "vs_random": 10.415,
+          "without_best": 1.4599999999999997
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.42999999999999994,
+          "first": 0.46000000000000024,
+          "games": 36,
+          "gross": 0.2300000000000002,
+          "last": -0.6600000000000001,
+          "matches": 43,
+          "net": -0.20000000000000018,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8700000000000001,
+            "first": -7.12,
+            "games": 74,
+            "gross": -9.409999999999998,
+            "last": -3.1600000000000006,
+            "matches": 87,
+            "net": -10.279999999999998,
+            "signals": 367,
+            "without_best": -11.399999999999999
+          },
+          "signals": 367,
+          "vs_random": 5.04,
+          "without_best": -1.14
+        }
+      },
+      "maker100": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.39999999999999986,
+          "first": -0.8100000000000002,
+          "games": 33,
+          "gross": 3.8200000000000003,
+          "last": 4.2299999999999995,
+          "matches": 40,
+          "net": 3.4199999999999995,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8199999999999998,
+            "first": -5.950000000000001,
+            "games": 67,
+            "gross": -11.399999999999999,
+            "last": -6.2700000000000005,
+            "matches": 82,
+            "net": -12.219999999999999,
+            "signals": 510,
+            "without_best": -12.85
+          },
+          "signals": 510,
+          "vs_random": 7.82,
+          "without_best": 2.34
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.2799999999999999,
+          "first": -0.5999999999999999,
+          "games": 25,
+          "gross": 1.4799999999999995,
+          "last": 1.7999999999999998,
+          "matches": 28,
+          "net": 1.1999999999999997,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.6199999999999999,
+            "first": -5.84,
+            "games": 58,
+            "gross": -8.85,
+            "last": -3.63,
+            "matches": 62,
+            "net": -9.469999999999999,
+            "signals": 367,
+            "without_best": -10.1
+          },
+          "signals": 367,
+          "vs_random": 5.335000000000001,
+          "without_best": 0.48
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.39999999999999986,
+          "first": -0.8100000000000002,
+          "games": 33,
+          "gross": 3.8200000000000003,
+          "last": 4.2299999999999995,
+          "matches": 40,
+          "net": 3.4199999999999995,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8199999999999998,
+            "first": -5.950000000000001,
+            "games": 67,
+            "gross": -11.399999999999999,
+            "last": -6.2700000000000005,
+            "matches": 82,
+            "net": -12.219999999999999,
+            "signals": 510,
+            "without_best": -12.85
+          },
+          "signals": 510,
+          "vs_random": 7.82,
+          "without_best": 2.34
+        },
+        "player": {
+          "conflicts": 0,
+          "direction_bounds": {
+            "game": {
+              "interval": [
+                -0.44667708333333317,
+                11.711708333333371
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                1.413322916666667,
+                9.71
+              ],
+              "n": 8
+            }
+          },
+          "fees": 0.2799999999999999,
+          "first": -0.5999999999999999,
+          "games": 25,
+          "gross": 1.4799999999999995,
+          "last": 1.7999999999999998,
+          "matches": 28,
+          "net": 1.1999999999999997,
+          "net_bounds": {
+            "game": {
+              "interval": [
+                -4.99,
+                7.746708333333372
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -3.8999999999999995,
+                5.6
+              ],
+              "n": 8
+            }
+          },
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.6199999999999999,
+            "first": -5.84,
+            "games": 58,
+            "gross": -8.85,
+            "last": -3.63,
+            "matches": 62,
+            "net": -9.469999999999999,
+            "signals": 367,
+            "without_best": -10.1
+          },
+          "signals": 367,
+          "vs_random": 5.335000000000001,
+          "without_best": 0.48
+        }
+      },
+      "makerthrough": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.21000000000000005,
+          "first": 1.6900000000000002,
+          "games": 19,
+          "gross": 3.6899999999999995,
+          "last": 1.7899999999999996,
+          "matches": 21,
+          "net": 3.479999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5799999999999996,
+            "first": -6.3100000000000005,
+            "games": 50,
+            "gross": -9.91,
+            "last": -4.18,
+            "matches": 58,
+            "net": -10.489999999999998,
+            "signals": 510,
+            "without_best": -11.120000000000001
+          },
+          "signals": 510,
+          "vs_random": 6.984999999999999,
+          "without_best": 2.689999999999999
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.15,
+          "first": 0.95,
+          "games": 14,
+          "gross": 2.45,
+          "last": 1.3499999999999999,
+          "matches": 15,
+          "net": 2.2999999999999994,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.4599999999999997,
+            "first": -5.98,
+            "games": 45,
+            "gross": -8.079999999999998,
+            "last": -2.5599999999999996,
+            "matches": 46,
+            "net": -8.54,
+            "signals": 367,
+            "without_best": -9.169999999999998
+          },
+          "signals": 367,
+          "vs_random": 5.42,
+          "without_best": 1.5799999999999994
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.21000000000000005,
+          "first": 1.6900000000000002,
+          "games": 19,
+          "gross": 3.6899999999999995,
+          "last": 1.7899999999999996,
+          "matches": 21,
+          "net": 3.479999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5799999999999996,
+            "first": -6.3100000000000005,
+            "games": 50,
+            "gross": -9.91,
+            "last": -4.18,
+            "matches": 58,
+            "net": -10.489999999999998,
+            "signals": 510,
+            "without_best": -11.120000000000001
+          },
+          "signals": 510,
+          "vs_random": 6.984999999999999,
+          "without_best": 2.689999999999999
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.15,
+          "first": 0.95,
+          "games": 14,
+          "gross": 2.45,
+          "last": 1.3499999999999999,
+          "matches": 15,
+          "net": 2.2999999999999994,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.4599999999999997,
+            "first": -5.98,
+            "games": 45,
+            "gross": -8.079999999999998,
+            "last": -2.5599999999999996,
+            "matches": 46,
+            "net": -8.54,
+            "signals": 367,
+            "without_best": -9.169999999999998
+          },
+          "signals": 367,
+          "vs_random": 5.42,
+          "without_best": 1.5799999999999994
+        }
+      }
+    },
+    "5": {
+      "adverse0": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.5,
+          "first": -0.7,
+          "games": 56,
+          "gross": 4.350000000000001,
+          "last": 3.549999999999999,
+          "matches": 83,
+          "net": 2.85,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.68,
+            "first": -7.2700000000000005,
+            "games": 98,
+            "gross": -14.830000000000002,
+            "last": -10.239999999999997,
+            "matches": 146,
+            "net": -17.509999999999998,
+            "signals": 510,
+            "without_best": -18.94
+          },
+          "signals": 510,
+          "vs_random": 10.18,
+          "without_best": 1.0
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 1.0299999999999998,
+          "first": -0.11999999999999994,
+          "games": 48,
+          "gross": 1.6199999999999997,
+          "last": 0.7099999999999999,
+          "matches": 57,
+          "net": 0.59,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.9500000000000002,
+            "first": -7.360000000000001,
+            "games": 88,
+            "gross": -7.1499999999999995,
+            "last": -1.7399999999999995,
+            "matches": 106,
+            "net": -9.099999999999998,
+            "signals": 367,
+            "without_best": -9.93
+          },
+          "signals": 367,
+          "vs_random": 4.845000000000001,
+          "without_best": -0.34999999999999987
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.5,
+          "first": -0.7,
+          "games": 56,
+          "gross": 4.350000000000001,
+          "last": 3.549999999999999,
+          "matches": 83,
+          "net": 2.85,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.68,
+            "first": -7.2700000000000005,
+            "games": 98,
+            "gross": -14.830000000000002,
+            "last": -10.239999999999997,
+            "matches": 146,
+            "net": -17.509999999999998,
+            "signals": 510,
+            "without_best": -18.94
+          },
+          "signals": 510,
+          "vs_random": 10.18,
+          "without_best": 1.0
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 1.0299999999999998,
+          "first": -0.11999999999999994,
+          "games": 48,
+          "gross": 1.6199999999999997,
+          "last": 0.7099999999999999,
+          "matches": 57,
+          "net": 0.59,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.9500000000000002,
+            "first": -7.360000000000001,
+            "games": 88,
+            "gross": -7.1499999999999995,
+            "last": -1.7399999999999995,
+            "matches": 106,
+            "net": -9.099999999999998,
+            "signals": 367,
+            "without_best": -9.93
+          },
+          "signals": 367,
+          "vs_random": 4.845000000000001,
+          "without_best": -0.34999999999999987
+        }
+      },
+      "adverse10": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.3599999999999999,
+          "first": -1.6400000000000001,
+          "games": 52,
+          "gross": 3.8700000000000006,
+          "last": 4.149999999999999,
+          "matches": 73,
+          "net": 2.5100000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.1900000000000004,
+            "first": -5.200000000000001,
+            "games": 85,
+            "gross": -11.739999999999998,
+            "last": -8.73,
+            "matches": 119,
+            "net": -13.929999999999998,
+            "signals": 510,
+            "without_best": -15.36
+          },
+          "signals": 510,
+          "vs_random": 8.22,
+          "without_best": 1.4500000000000006
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.9499999999999997,
+          "first": -1.06,
+          "games": 43,
+          "gross": 1.52,
+          "last": 1.63,
+          "matches": 51,
+          "net": 0.5699999999999997,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.6500000000000001,
+            "first": -5.959999999999999,
+            "games": 75,
+            "gross": -7.22,
+            "last": -2.91,
+            "matches": 89,
+            "net": -8.870000000000001,
+            "signals": 367,
+            "without_best": -9.7
+          },
+          "signals": 367,
+          "vs_random": 4.720000000000001,
+          "without_best": -0.26
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.3599999999999999,
+          "first": -1.6400000000000001,
+          "games": 52,
+          "gross": 3.8700000000000006,
+          "last": 4.149999999999999,
+          "matches": 73,
+          "net": 2.5100000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.1900000000000004,
+            "first": -5.200000000000001,
+            "games": 85,
+            "gross": -11.739999999999998,
+            "last": -8.73,
+            "matches": 119,
+            "net": -13.929999999999998,
+            "signals": 510,
+            "without_best": -15.36
+          },
+          "signals": 510,
+          "vs_random": 8.22,
+          "without_best": 1.4500000000000006
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.9499999999999997,
+          "first": -1.06,
+          "games": 43,
+          "gross": 1.52,
+          "last": 1.63,
+          "matches": 51,
+          "net": 0.5699999999999997,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.6500000000000001,
+            "first": -5.959999999999999,
+            "games": 75,
+            "gross": -7.22,
+            "last": -2.91,
+            "matches": 89,
+            "net": -8.870000000000001,
+            "signals": 367,
+            "without_best": -9.7
+          },
+          "signals": 367,
+          "vs_random": 4.720000000000001,
+          "without_best": -0.26
+        }
+      },
+      "adverse100": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.8399999999999996,
+          "first": -1.4299999999999997,
+          "games": 34,
+          "gross": 3.9700000000000006,
+          "last": 4.56,
+          "matches": 43,
+          "net": 3.1299999999999994,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.5200000000000002,
+            "first": -5.380000000000001,
+            "games": 63,
+            "gross": -11.68,
+            "last": -7.819999999999999,
+            "matches": 82,
+            "net": -13.200000000000003,
+            "signals": 510,
+            "without_best": -13.82
+          },
+          "signals": 510,
+          "vs_random": 8.165,
+          "without_best": 2.07
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.5899999999999996,
+          "first": -0.8699999999999998,
+          "games": 26,
+          "gross": 2.4299999999999997,
+          "last": 2.7099999999999995,
+          "matches": 30,
+          "net": 1.8400000000000003,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1500000000000001,
+            "first": -5.610000000000001,
+            "games": 56,
+            "gross": -8.879999999999997,
+            "last": -4.42,
+            "matches": 62,
+            "net": -10.030000000000003,
+            "signals": 367,
+            "without_best": -10.649999999999999
+          },
+          "signals": 367,
+          "vs_random": 5.935,
+          "without_best": 1.2000000000000002
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.8399999999999996,
+          "first": -1.4299999999999997,
+          "games": 34,
+          "gross": 3.9700000000000006,
+          "last": 4.56,
+          "matches": 43,
+          "net": 3.1299999999999994,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.5200000000000002,
+            "first": -5.380000000000001,
+            "games": 63,
+            "gross": -11.68,
+            "last": -7.819999999999999,
+            "matches": 82,
+            "net": -13.200000000000003,
+            "signals": 510,
+            "without_best": -13.82
+          },
+          "signals": 510,
+          "vs_random": 8.165,
+          "without_best": 2.07
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.5899999999999996,
+          "first": -0.8699999999999998,
+          "games": 26,
+          "gross": 2.4299999999999997,
+          "last": 2.7099999999999995,
+          "matches": 30,
+          "net": 1.8400000000000003,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1500000000000001,
+            "first": -5.610000000000001,
+            "games": 56,
+            "gross": -8.879999999999997,
+            "last": -4.42,
+            "matches": 62,
+            "net": -10.030000000000003,
+            "signals": 367,
+            "without_best": -10.649999999999999
+          },
+          "signals": 367,
+          "vs_random": 5.935,
+          "without_best": 1.2000000000000002
+        }
+      },
+      "adversethrough": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.43999999999999984,
+          "first": 1.4700000000000002,
+          "games": 21,
+          "gross": 4.28,
+          "last": 2.37,
+          "matches": 22,
+          "net": 3.84,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.12,
+            "first": -5.32,
+            "games": 50,
+            "gross": -8.899999999999999,
+            "last": -4.7,
+            "matches": 59,
+            "net": -10.020000000000003,
+            "signals": 510,
+            "without_best": -10.639999999999999
+          },
+          "signals": 510,
+          "vs_random": 6.93,
+          "without_best": 3.13
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.33999999999999975,
+          "first": 0.7599999999999999,
+          "games": 16,
+          "gross": 3.3999999999999995,
+          "last": 2.3000000000000003,
+          "matches": 17,
+          "net": 3.0599999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8799999999999999,
+            "first": -5.34,
+            "games": 45,
+            "gross": -7.14,
+            "last": -2.6799999999999997,
+            "matches": 46,
+            "net": -8.020000000000001,
+            "signals": 367,
+            "without_best": -8.639999999999999
+          },
+          "signals": 367,
+          "vs_random": 5.540000000000001,
+          "without_best": 2.5100000000000007
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.43999999999999984,
+          "first": 1.4700000000000002,
+          "games": 21,
+          "gross": 4.28,
+          "last": 2.37,
+          "matches": 22,
+          "net": 3.84,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.12,
+            "first": -5.32,
+            "games": 50,
+            "gross": -8.899999999999999,
+            "last": -4.7,
+            "matches": 59,
+            "net": -10.020000000000003,
+            "signals": 510,
+            "without_best": -10.639999999999999
+          },
+          "signals": 510,
+          "vs_random": 6.93,
+          "without_best": 3.13
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.33999999999999975,
+          "first": 0.7599999999999999,
+          "games": 16,
+          "gross": 3.3999999999999995,
+          "last": 2.3000000000000003,
+          "matches": 17,
+          "net": 3.0599999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8799999999999999,
+            "first": -5.34,
+            "games": 45,
+            "gross": -7.14,
+            "last": -2.6799999999999997,
+            "matches": 46,
+            "net": -8.020000000000001,
+            "signals": 367,
+            "without_best": -8.639999999999999
+          },
+          "signals": 367,
+          "vs_random": 5.540000000000001,
+          "without_best": 2.5100000000000007
+        }
+      },
+      "first": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.15,
+          "first": -1.11,
+          "games": 46,
+          "gross": 3.02,
+          "last": 2.9800000000000004,
+          "matches": 64,
+          "net": 1.87,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.9900000000000003,
+            "first": 0.17000000000000037,
+            "games": 39,
+            "gross": -3.7400000000000007,
+            "last": -4.8999999999999995,
+            "matches": 53,
+            "net": -4.7299999999999995,
+            "signals": 510,
+            "without_best": -5.83
+          },
+          "signals": 510,
+          "vs_random": 3.3,
+          "without_best": -1.0600000000000005
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.92,
+          "first": -0.44000000000000017,
+          "games": 46,
+          "gross": 0.30000000000000004,
+          "last": -0.17999999999999994,
+          "matches": 52,
+          "net": -0.6199999999999998,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.7000000000000002,
+            "first": -0.1299999999999999,
+            "games": 34,
+            "gross": -2.11,
+            "last": -2.6800000000000006,
+            "matches": 37,
+            "net": -2.809999999999999,
+            "signals": 367,
+            "without_best": -3.3499999999999996
+          },
+          "signals": 367,
+          "vs_random": 1.0949999999999998,
+          "without_best": -1.9900000000000002
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.15,
+          "first": -1.11,
+          "games": 46,
+          "gross": 3.02,
+          "last": 2.9800000000000004,
+          "matches": 64,
+          "net": 1.87,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.9900000000000003,
+            "first": 0.17000000000000037,
+            "games": 39,
+            "gross": -3.7400000000000007,
+            "last": -4.8999999999999995,
+            "matches": 53,
+            "net": -4.7299999999999995,
+            "signals": 510,
+            "without_best": -5.83
+          },
+          "signals": 510,
+          "vs_random": 3.3,
+          "without_best": -1.0600000000000005
+        },
+        "player": {
+          "conflicts": 0,
+          "direction_bounds": {
+            "game": {
+              "interval": [
+                -5.515125000000001,
+                8.38006250000006
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -2.7516770833333335,
+                5.553385416666715
+              ],
+              "n": 8
+            }
+          },
+          "fees": 0.92,
+          "first": -0.44000000000000017,
+          "games": 46,
+          "gross": 0.30000000000000004,
+          "last": -0.17999999999999994,
+          "matches": 52,
+          "net": -0.6199999999999998,
+          "net_bounds": {
+            "game": {
+              "interval": [
+                -8.7500625,
+                8.103354166666687
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -7.713354166666667,
+                6.449999999999999
+              ],
+              "n": 8
+            }
+          },
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.7000000000000002,
+            "first": -0.1299999999999999,
+            "games": 34,
+            "gross": -2.11,
+            "last": -2.6800000000000006,
+            "matches": 37,
+            "net": -2.809999999999999,
+            "signals": 367,
+            "without_best": -3.3499999999999996
+          },
+          "signals": 367,
+          "vs_random": 1.0949999999999998,
+          "without_best": -1.9900000000000002
+        }
+      },
+      "maker0": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.8299999999999998,
+          "first": -0.45,
+          "games": 56,
+          "gross": 4.350000000000001,
+          "last": 3.97,
+          "matches": 83,
+          "net": 3.52,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.4600000000000004,
+            "first": -6.67,
+            "games": 98,
+            "gross": -14.830000000000002,
+            "last": -9.619999999999997,
+            "matches": 146,
+            "net": -16.29,
+            "signals": 510,
+            "without_best": -17.759999999999998
+          },
+          "signals": 510,
+          "vs_random": 9.905,
+          "without_best": 1.6500000000000004
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.5699999999999998,
+          "first": 0.050000000000000044,
+          "games": 48,
+          "gross": 1.6199999999999997,
+          "last": 0.9999999999999997,
+          "matches": 57,
+          "net": 1.0499999999999998,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.06,
+            "first": -6.87,
+            "games": 88,
+            "gross": -7.1499999999999995,
+            "last": -1.3400000000000003,
+            "matches": 106,
+            "net": -8.21,
+            "signals": 367,
+            "without_best": -9.06
+          },
+          "signals": 367,
+          "vs_random": 4.629999999999999,
+          "without_best": 0.10999999999999988
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.8299999999999998,
+          "first": -0.45,
+          "games": 56,
+          "gross": 4.350000000000001,
+          "last": 3.97,
+          "matches": 83,
+          "net": 3.52,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.4600000000000004,
+            "first": -6.67,
+            "games": 98,
+            "gross": -14.830000000000002,
+            "last": -9.619999999999997,
+            "matches": 146,
+            "net": -16.29,
+            "signals": 510,
+            "without_best": -17.759999999999998
+          },
+          "signals": 510,
+          "vs_random": 9.905,
+          "without_best": 1.6500000000000004
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.5699999999999998,
+          "first": 0.050000000000000044,
+          "games": 48,
+          "gross": 1.6199999999999997,
+          "last": 0.9999999999999997,
+          "matches": 57,
+          "net": 1.0499999999999998,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.06,
+            "first": -6.87,
+            "games": 88,
+            "gross": -7.1499999999999995,
+            "last": -1.3400000000000003,
+            "matches": 106,
+            "net": -8.21,
+            "signals": 367,
+            "without_best": -9.06
+          },
+          "signals": 367,
+          "vs_random": 4.629999999999999,
+          "without_best": 0.10999999999999988
+        }
+      },
+      "maker10": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.7299999999999996,
+          "first": -1.39,
+          "games": 52,
+          "gross": 3.8700000000000006,
+          "last": 4.5299999999999985,
+          "matches": 73,
+          "net": 3.1400000000000006,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1900000000000002,
+            "first": -4.73,
+            "games": 85,
+            "gross": -11.739999999999998,
+            "last": -8.2,
+            "matches": 119,
+            "net": -12.93,
+            "signals": 510,
+            "without_best": -14.399999999999999
+          },
+          "signals": 510,
+          "vs_random": 8.035,
+          "without_best": 2.060000000000001
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.5099999999999998,
+          "first": -0.8900000000000001,
+          "games": 43,
+          "gross": 1.52,
+          "last": 1.8999999999999995,
+          "matches": 51,
+          "net": 1.0100000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8900000000000003,
+            "first": -5.560000000000001,
+            "games": 75,
+            "gross": -7.22,
+            "last": -2.55,
+            "matches": 89,
+            "net": -8.11,
+            "signals": 367,
+            "without_best": -8.959999999999999
+          },
+          "signals": 367,
+          "vs_random": 4.5600000000000005,
+          "without_best": 0.17999999999999983
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.7299999999999996,
+          "first": -1.39,
+          "games": 52,
+          "gross": 3.8700000000000006,
+          "last": 4.5299999999999985,
+          "matches": 73,
+          "net": 3.1400000000000006,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1900000000000002,
+            "first": -4.73,
+            "games": 85,
+            "gross": -11.739999999999998,
+            "last": -8.2,
+            "matches": 119,
+            "net": -12.93,
+            "signals": 510,
+            "without_best": -14.399999999999999
+          },
+          "signals": 510,
+          "vs_random": 8.035,
+          "without_best": 2.060000000000001
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.5099999999999998,
+          "first": -0.8900000000000001,
+          "games": 43,
+          "gross": 1.52,
+          "last": 1.8999999999999995,
+          "matches": 51,
+          "net": 1.0100000000000002,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8900000000000003,
+            "first": -5.560000000000001,
+            "games": 75,
+            "gross": -7.22,
+            "last": -2.55,
+            "matches": 89,
+            "net": -8.11,
+            "signals": 367,
+            "without_best": -8.959999999999999
+          },
+          "signals": 367,
+          "vs_random": 4.5600000000000005,
+          "without_best": 0.17999999999999983
+        }
+      },
+      "maker100": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.4299999999999997,
+          "first": -1.2199999999999998,
+          "games": 34,
+          "gross": 3.9700000000000006,
+          "last": 4.76,
+          "matches": 43,
+          "net": 3.5399999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8200000000000001,
+            "first": -5.03,
+            "games": 63,
+            "gross": -11.68,
+            "last": -7.470000000000001,
+            "matches": 82,
+            "net": -12.5,
+            "signals": 510,
+            "without_best": -13.13
+          },
+          "signals": 510,
+          "vs_random": 8.02,
+          "without_best": 2.4600000000000004
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.2999999999999998,
+          "first": -0.7199999999999998,
+          "games": 26,
+          "gross": 2.4299999999999997,
+          "last": 2.85,
+          "matches": 30,
+          "net": 2.1299999999999994,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.6200000000000001,
+            "first": -5.3,
+            "games": 56,
+            "gross": -8.879999999999997,
+            "last": -4.2,
+            "matches": 62,
+            "net": -9.5,
+            "signals": 367,
+            "without_best": -10.13
+          },
+          "signals": 367,
+          "vs_random": 5.8149999999999995,
+          "without_best": 1.4800000000000009
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.4299999999999997,
+          "first": -1.2199999999999998,
+          "games": 34,
+          "gross": 3.9700000000000006,
+          "last": 4.76,
+          "matches": 43,
+          "net": 3.5399999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8200000000000001,
+            "first": -5.03,
+            "games": 63,
+            "gross": -11.68,
+            "last": -7.470000000000001,
+            "matches": 82,
+            "net": -12.5,
+            "signals": 510,
+            "without_best": -13.13
+          },
+          "signals": 510,
+          "vs_random": 8.02,
+          "without_best": 2.4600000000000004
+        },
+        "player": {
+          "conflicts": 0,
+          "direction_bounds": {
+            "game": {
+              "interval": [
+                -0.23167708333333317,
+                12.69
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                0.7966458333333337,
+                10.605000000000004
+              ],
+              "n": 8
+            }
+          },
+          "fees": 0.2999999999999998,
+          "first": -0.7199999999999998,
+          "games": 26,
+          "gross": 2.4299999999999997,
+          "last": 2.85,
+          "matches": 30,
+          "net": 2.1299999999999994,
+          "net_bounds": {
+            "game": {
+              "interval": [
+                -4.333354166666665,
+                8.740125000000116
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -3.2533541666666657,
+                6.76
+              ],
+              "n": 8
+            }
+          },
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.6200000000000001,
+            "first": -5.3,
+            "games": 56,
+            "gross": -8.879999999999997,
+            "last": -4.2,
+            "matches": 62,
+            "net": -9.5,
+            "signals": 367,
+            "without_best": -10.13
+          },
+          "signals": 367,
+          "vs_random": 5.8149999999999995,
+          "without_best": 1.4800000000000009
+        }
+      },
+      "makerthrough": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.21999999999999997,
+          "first": 1.57,
+          "games": 21,
+          "gross": 4.28,
+          "last": 2.49,
+          "matches": 22,
+          "net": 4.06,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5899999999999996,
+            "first": -5.019999999999999,
+            "games": 50,
+            "gross": -8.899999999999999,
+            "last": -4.470000000000001,
+            "matches": 59,
+            "net": -9.490000000000002,
+            "signals": 510,
+            "without_best": -10.119999999999997
+          },
+          "signals": 510,
+          "vs_random": 6.7749999999999995,
+          "without_best": 3.34
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.16999999999999993,
+          "first": 0.8300000000000001,
+          "games": 16,
+          "gross": 3.3999999999999995,
+          "last": 2.4,
+          "matches": 17,
+          "net": 3.23,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.45999999999999974,
+            "first": -5.069999999999999,
+            "games": 45,
+            "gross": -7.14,
+            "last": -2.5300000000000002,
+            "matches": 46,
+            "net": -7.599999999999999,
+            "signals": 367,
+            "without_best": -8.23
+          },
+          "signals": 367,
+          "vs_random": 5.414999999999999,
+          "without_best": 2.67
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.21999999999999997,
+          "first": 1.57,
+          "games": 21,
+          "gross": 4.28,
+          "last": 2.49,
+          "matches": 22,
+          "net": 4.06,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5899999999999996,
+            "first": -5.019999999999999,
+            "games": 50,
+            "gross": -8.899999999999999,
+            "last": -4.470000000000001,
+            "matches": 59,
+            "net": -9.490000000000002,
+            "signals": 510,
+            "without_best": -10.119999999999997
+          },
+          "signals": 510,
+          "vs_random": 6.7749999999999995,
+          "without_best": 3.34
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.16999999999999993,
+          "first": 0.8300000000000001,
+          "games": 16,
+          "gross": 3.3999999999999995,
+          "last": 2.4,
+          "matches": 17,
+          "net": 3.23,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.45999999999999974,
+            "first": -5.069999999999999,
+            "games": 45,
+            "gross": -7.14,
+            "last": -2.5300000000000002,
+            "matches": 46,
+            "net": -7.599999999999999,
+            "signals": 367,
+            "without_best": -8.23
+          },
+          "signals": 367,
+          "vs_random": 5.414999999999999,
+          "without_best": 2.67
+        }
+      }
+    },
+    "60": {
+      "adverse0": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.3900000000000006,
+          "first": -0.7299999999999999,
+          "games": 55,
+          "gross": 4.69,
+          "last": 4.029999999999999,
+          "matches": 77,
+          "net": 3.3,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.3900000000000006,
+            "first": -9.870000000000001,
+            "games": 93,
+            "gross": -16.15,
+            "last": -8.67,
+            "matches": 132,
+            "net": -18.54,
+            "signals": 510,
+            "without_best": -19.980000000000004
+          },
+          "signals": 510,
+          "vs_random": 10.919999999999998,
+          "without_best": 1.65
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.92,
+          "first": -0.3100000000000001,
+          "games": 43,
+          "gross": 0.8800000000000004,
+          "last": 0.2699999999999999,
+          "matches": 51,
+          "net": -0.039999999999999925,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.7000000000000004,
+            "first": -7.920000000000002,
+            "games": 79,
+            "gross": -6.59,
+            "last": -0.3700000000000001,
+            "matches": 93,
+            "net": -8.290000000000001,
+            "signals": 367,
+            "without_best": -9.570000000000002
+          },
+          "signals": 367,
+          "vs_random": 4.125,
+          "without_best": -0.9800000000000002
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.3900000000000006,
+          "first": -0.7299999999999999,
+          "games": 55,
+          "gross": 4.69,
+          "last": 4.029999999999999,
+          "matches": 77,
+          "net": 3.3,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.3900000000000006,
+            "first": -9.870000000000001,
+            "games": 93,
+            "gross": -16.15,
+            "last": -8.67,
+            "matches": 132,
+            "net": -18.54,
+            "signals": 510,
+            "without_best": -19.980000000000004
+          },
+          "signals": 510,
+          "vs_random": 10.919999999999998,
+          "without_best": 1.65
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.92,
+          "first": -0.3100000000000001,
+          "games": 43,
+          "gross": 0.8800000000000004,
+          "last": 0.2699999999999999,
+          "matches": 51,
+          "net": -0.039999999999999925,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.7000000000000004,
+            "first": -7.920000000000002,
+            "games": 79,
+            "gross": -6.59,
+            "last": -0.3700000000000001,
+            "matches": 93,
+            "net": -8.290000000000001,
+            "signals": 367,
+            "without_best": -9.570000000000002
+          },
+          "signals": 367,
+          "vs_random": 4.125,
+          "without_best": -0.9800000000000002
+        }
+      },
+      "adverse10": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.1900000000000002,
+          "first": -0.49999999999999944,
+          "games": 47,
+          "gross": 3.03,
+          "last": 2.34,
+          "matches": 65,
+          "net": 1.8399999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.0300000000000002,
+            "first": -8.920000000000002,
+            "games": 78,
+            "gross": -15.180000000000001,
+            "last": -8.290000000000001,
+            "matches": 112,
+            "net": -17.21,
+            "signals": 510,
+            "without_best": -18.650000000000002
+          },
+          "signals": 510,
+          "vs_random": 9.525,
+          "without_best": 0.1900000000000004
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.75,
+          "first": -0.08000000000000013,
+          "games": 36,
+          "gross": 0.4299999999999997,
+          "last": -0.24,
+          "matches": 41,
+          "net": -0.32000000000000006,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.4600000000000002,
+            "first": -7.529999999999999,
+            "games": 67,
+            "gross": -6.589999999999998,
+            "last": -0.52,
+            "matches": 80,
+            "net": -8.05,
+            "signals": 367,
+            "without_best": -9.329999999999998
+          },
+          "signals": 367,
+          "vs_random": 3.865,
+          "without_best": -1.2599999999999998
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.1900000000000002,
+          "first": -0.49999999999999944,
+          "games": 47,
+          "gross": 3.03,
+          "last": 2.34,
+          "matches": 65,
+          "net": 1.8399999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 2.0300000000000002,
+            "first": -8.920000000000002,
+            "games": 78,
+            "gross": -15.180000000000001,
+            "last": -8.290000000000001,
+            "matches": 112,
+            "net": -17.21,
+            "signals": 510,
+            "without_best": -18.650000000000002
+          },
+          "signals": 510,
+          "vs_random": 9.525,
+          "without_best": 0.1900000000000004
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.75,
+          "first": -0.08000000000000013,
+          "games": 36,
+          "gross": 0.4299999999999997,
+          "last": -0.24,
+          "matches": 41,
+          "net": -0.32000000000000006,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.4600000000000002,
+            "first": -7.529999999999999,
+            "games": 67,
+            "gross": -6.589999999999998,
+            "last": -0.52,
+            "matches": 80,
+            "net": -8.05,
+            "signals": 367,
+            "without_best": -9.329999999999998
+          },
+          "signals": 367,
+          "vs_random": 3.865,
+          "without_best": -1.2599999999999998
+        }
+      },
+      "adverse100": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.76,
+          "first": -0.9300000000000003,
+          "games": 32,
+          "gross": 2.3400000000000007,
+          "last": 2.5100000000000002,
+          "matches": 39,
+          "net": 1.5799999999999994,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.3900000000000003,
+            "first": -6.18,
+            "games": 63,
+            "gross": -11.369999999999997,
+            "last": -6.579999999999999,
+            "matches": 77,
+            "net": -12.76,
+            "signals": 510,
+            "without_best": -13.38
+          },
+          "signals": 510,
+          "vs_random": 7.17,
+          "without_best": -0.07000000000000006
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.5199999999999998,
+          "first": -0.1900000000000004,
+          "games": 25,
+          "gross": 1.0800000000000005,
+          "last": 0.7500000000000002,
+          "matches": 27,
+          "net": 0.5599999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.0500000000000003,
+            "first": -5.640000000000001,
+            "games": 55,
+            "gross": -7.000000000000001,
+            "last": -2.41,
+            "matches": 58,
+            "net": -8.05,
+            "signals": 367,
+            "without_best": -8.67
+          },
+          "signals": 367,
+          "vs_random": 4.305,
+          "without_best": -0.37999999999999967
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.76,
+          "first": -0.9300000000000003,
+          "games": 32,
+          "gross": 2.3400000000000007,
+          "last": 2.5100000000000002,
+          "matches": 39,
+          "net": 1.5799999999999994,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.3900000000000003,
+            "first": -6.18,
+            "games": 63,
+            "gross": -11.369999999999997,
+            "last": -6.579999999999999,
+            "matches": 77,
+            "net": -12.76,
+            "signals": 510,
+            "without_best": -13.38
+          },
+          "signals": 510,
+          "vs_random": 7.17,
+          "without_best": -0.07000000000000006
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.5199999999999998,
+          "first": -0.1900000000000004,
+          "games": 25,
+          "gross": 1.0800000000000005,
+          "last": 0.7500000000000002,
+          "matches": 27,
+          "net": 0.5599999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.0500000000000003,
+            "first": -5.640000000000001,
+            "games": 55,
+            "gross": -7.000000000000001,
+            "last": -2.41,
+            "matches": 58,
+            "net": -8.05,
+            "signals": 367,
+            "without_best": -8.67
+          },
+          "signals": 367,
+          "vs_random": 4.305,
+          "without_best": -0.37999999999999967
+        }
+      },
+      "adversethrough": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.3999999999999999,
+          "first": 0.8799999999999999,
+          "games": 18,
+          "gross": 2.7399999999999998,
+          "last": 1.46,
+          "matches": 20,
+          "net": 2.34,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.9600000000000002,
+            "first": -6.3,
+            "games": 45,
+            "gross": -8.939999999999998,
+            "last": -3.6000000000000005,
+            "matches": 52,
+            "net": -9.900000000000002,
+            "signals": 510,
+            "without_best": -10.520000000000001
+          },
+          "signals": 510,
+          "vs_random": 6.12,
+          "without_best": 1.5700000000000003
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.2999999999999998,
+          "first": 0.65,
+          "games": 14,
+          "gross": 2.0,
+          "last": 1.05,
+          "matches": 15,
+          "net": 1.7,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.78,
+            "first": -5.550000000000001,
+            "games": 41,
+            "gross": -5.830000000000001,
+            "last": -1.0600000000000003,
+            "matches": 42,
+            "net": -6.61,
+            "signals": 367,
+            "without_best": -7.23
+          },
+          "signals": 367,
+          "vs_random": 4.155,
+          "without_best": 0.9900000000000004
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.3999999999999999,
+          "first": 0.8799999999999999,
+          "games": 18,
+          "gross": 2.7399999999999998,
+          "last": 1.46,
+          "matches": 20,
+          "net": 2.34,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.9600000000000002,
+            "first": -6.3,
+            "games": 45,
+            "gross": -8.939999999999998,
+            "last": -3.6000000000000005,
+            "matches": 52,
+            "net": -9.900000000000002,
+            "signals": 510,
+            "without_best": -10.520000000000001
+          },
+          "signals": 510,
+          "vs_random": 6.12,
+          "without_best": 1.5700000000000003
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.2999999999999998,
+          "first": 0.65,
+          "games": 14,
+          "gross": 2.0,
+          "last": 1.05,
+          "matches": 15,
+          "net": 1.7,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.78,
+            "first": -5.550000000000001,
+            "games": 41,
+            "gross": -5.830000000000001,
+            "last": -1.0600000000000003,
+            "matches": 42,
+            "net": -6.61,
+            "signals": 367,
+            "without_best": -7.23
+          },
+          "signals": 367,
+          "vs_random": 4.155,
+          "without_best": 0.9900000000000004
+        }
+      },
+      "first": {
+        "all": {
+          "conflicts": 0,
+          "fees": 1.2599999999999998,
+          "first": 1.44,
+          "games": 54,
+          "gross": 6.94,
+          "last": 4.24,
+          "matches": 70,
+          "net": 5.679999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1000000000000005,
+            "first": -2.1599999999999997,
+            "games": 46,
+            "gross": -5.919999999999999,
+            "last": -4.86,
+            "matches": 61,
+            "net": -7.02,
+            "signals": 510,
+            "without_best": -8.120000000000001
+          },
+          "signals": 510,
+          "vs_random": 6.3500000000000005,
+          "without_best": 3.7799999999999994
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.8599999999999998,
+          "first": 1.1800000000000002,
+          "games": 42,
+          "gross": 2.3399999999999994,
+          "last": 0.2999999999999995,
+          "matches": 48,
+          "net": 1.48,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.68,
+            "first": -1.3499999999999996,
+            "games": 36,
+            "gross": -1.9000000000000001,
+            "last": -1.23,
+            "matches": 38,
+            "net": -2.5800000000000005,
+            "signals": 367,
+            "without_best": -3.18
+          },
+          "signals": 367,
+          "vs_random": 2.03,
+          "without_best": 0.5700000000000004
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 1.2599999999999998,
+          "first": 1.44,
+          "games": 54,
+          "gross": 6.94,
+          "last": 4.24,
+          "matches": 70,
+          "net": 5.679999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1000000000000005,
+            "first": -2.1599999999999997,
+            "games": 46,
+            "gross": -5.919999999999999,
+            "last": -4.86,
+            "matches": 61,
+            "net": -7.02,
+            "signals": 510,
+            "without_best": -8.120000000000001
+          },
+          "signals": 510,
+          "vs_random": 6.3500000000000005,
+          "without_best": 3.7799999999999994
+        },
+        "player": {
+          "conflicts": 0,
+          "direction_bounds": {
+            "game": {
+              "interval": [
+                -3.83,
+                8.186739583333402
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -1.2983541666666667,
+                5.674999999999999
+              ],
+              "n": 8
+            }
+          },
+          "fees": 0.8599999999999998,
+          "first": 1.1800000000000002,
+          "games": 42,
+          "gross": 2.3399999999999994,
+          "last": 0.2999999999999995,
+          "matches": 48,
+          "net": 1.48,
+          "net_bounds": {
+            "game": {
+              "interval": [
+                -6.7800625,
+                9.950062500000056
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -6.699999999999999,
+                9.873541666666862
+              ],
+              "n": 8
+            }
+          },
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.68,
+            "first": -1.3499999999999996,
+            "games": 36,
+            "gross": -1.9000000000000001,
+            "last": -1.23,
+            "matches": 38,
+            "net": -2.5800000000000005,
+            "signals": 367,
+            "without_best": -3.18
+          },
+          "signals": 367,
+          "vs_random": 2.03,
+          "without_best": 0.5700000000000004
+        }
+      },
+      "maker0": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.7700000000000002,
+          "first": -0.4799999999999997,
+          "games": 55,
+          "gross": 4.69,
+          "last": 4.3999999999999995,
+          "matches": 77,
+          "net": 3.920000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.3200000000000005,
+            "first": -9.399999999999999,
+            "games": 93,
+            "gross": -16.15,
+            "last": -8.07,
+            "matches": 132,
+            "net": -17.47,
+            "signals": 510,
+            "without_best": -18.95
+          },
+          "signals": 510,
+          "vs_random": 10.695,
+          "without_best": 2.26
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.5100000000000001,
+          "first": -0.14,
+          "games": 43,
+          "gross": 0.8800000000000004,
+          "last": 0.5099999999999998,
+          "matches": 51,
+          "net": 0.36999999999999944,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.9300000000000004,
+            "first": -7.57,
+            "games": 79,
+            "gross": -6.59,
+            "last": 0.050000000000000155,
+            "matches": 93,
+            "net": -7.519999999999999,
+            "signals": 367,
+            "without_best": -8.840000000000002
+          },
+          "signals": 367,
+          "vs_random": 3.9450000000000003,
+          "without_best": -0.5700000000000003
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.7700000000000002,
+          "first": -0.4799999999999997,
+          "games": 55,
+          "gross": 4.69,
+          "last": 4.3999999999999995,
+          "matches": 77,
+          "net": 3.920000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.3200000000000005,
+            "first": -9.399999999999999,
+            "games": 93,
+            "gross": -16.15,
+            "last": -8.07,
+            "matches": 132,
+            "net": -17.47,
+            "signals": 510,
+            "without_best": -18.95
+          },
+          "signals": 510,
+          "vs_random": 10.695,
+          "without_best": 2.26
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.5100000000000001,
+          "first": -0.14,
+          "games": 43,
+          "gross": 0.8800000000000004,
+          "last": 0.5099999999999998,
+          "matches": 51,
+          "net": 0.36999999999999944,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.9300000000000004,
+            "first": -7.57,
+            "games": 79,
+            "gross": -6.59,
+            "last": 0.050000000000000155,
+            "matches": 93,
+            "net": -7.519999999999999,
+            "signals": 367,
+            "without_best": -8.840000000000002
+          },
+          "signals": 367,
+          "vs_random": 3.9450000000000003,
+          "without_best": -0.5700000000000003
+        }
+      },
+      "maker10": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.6500000000000001,
+          "first": -0.25999999999999973,
+          "games": 47,
+          "gross": 3.03,
+          "last": 2.6400000000000006,
+          "matches": 65,
+          "net": 2.380000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1200000000000006,
+            "first": -8.550000000000002,
+            "games": 78,
+            "gross": -15.180000000000001,
+            "last": -7.750000000000001,
+            "matches": 112,
+            "net": -16.299999999999997,
+            "signals": 510,
+            "without_best": -17.779999999999998
+          },
+          "signals": 510,
+          "vs_random": 9.34,
+          "without_best": 0.7199999999999995
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.4100000000000001,
+          "first": 0.08000000000000007,
+          "games": 36,
+          "gross": 0.4299999999999997,
+          "last": -0.06000000000000005,
+          "matches": 41,
+          "net": 0.019999999999999796,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8000000000000005,
+            "first": -7.239999999999999,
+            "games": 67,
+            "gross": -6.589999999999998,
+            "last": -0.1499999999999999,
+            "matches": 80,
+            "net": -7.390000000000001,
+            "signals": 367,
+            "without_best": -8.71
+          },
+          "signals": 367,
+          "vs_random": 3.7050000000000005,
+          "without_best": -0.9200000000000004
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.6500000000000001,
+          "first": -0.25999999999999973,
+          "games": 47,
+          "gross": 3.03,
+          "last": 2.6400000000000006,
+          "matches": 65,
+          "net": 2.380000000000001,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 1.1200000000000006,
+            "first": -8.550000000000002,
+            "games": 78,
+            "gross": -15.180000000000001,
+            "last": -7.750000000000001,
+            "matches": 112,
+            "net": -16.299999999999997,
+            "signals": 510,
+            "without_best": -17.779999999999998
+          },
+          "signals": 510,
+          "vs_random": 9.34,
+          "without_best": 0.7199999999999995
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.4100000000000001,
+          "first": 0.08000000000000007,
+          "games": 36,
+          "gross": 0.4299999999999997,
+          "last": -0.06000000000000005,
+          "matches": 41,
+          "net": 0.019999999999999796,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.8000000000000005,
+            "first": -7.239999999999999,
+            "games": 67,
+            "gross": -6.589999999999998,
+            "last": -0.1499999999999999,
+            "matches": 80,
+            "net": -7.390000000000001,
+            "signals": 367,
+            "without_best": -8.71
+          },
+          "signals": 367,
+          "vs_random": 3.7050000000000005,
+          "without_best": -0.9200000000000004
+        }
+      },
+      "maker100": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.39,
+          "first": -0.7400000000000002,
+          "games": 32,
+          "gross": 2.3400000000000007,
+          "last": 2.6900000000000004,
+          "matches": 39,
+          "net": 1.9499999999999993,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.7700000000000002,
+            "first": -5.909999999999999,
+            "games": 63,
+            "gross": -11.369999999999997,
+            "last": -6.2299999999999995,
+            "matches": 77,
+            "net": -12.14,
+            "signals": 510,
+            "without_best": -12.770000000000001
+          },
+          "signals": 510,
+          "vs_random": 7.045000000000002,
+          "without_best": 0.29000000000000026
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.2699999999999999,
+          "first": -0.04000000000000048,
+          "games": 25,
+          "gross": 1.0800000000000005,
+          "last": 0.8499999999999996,
+          "matches": 27,
+          "net": 0.8099999999999996,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5800000000000001,
+            "first": -5.409999999999999,
+            "games": 55,
+            "gross": -7.000000000000001,
+            "last": -2.170000000000001,
+            "matches": 58,
+            "net": -7.579999999999999,
+            "signals": 367,
+            "without_best": -8.21
+          },
+          "signals": 367,
+          "vs_random": 4.195,
+          "without_best": -0.13000000000000012
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.39,
+          "first": -0.7400000000000002,
+          "games": 32,
+          "gross": 2.3400000000000007,
+          "last": 2.6900000000000004,
+          "matches": 39,
+          "net": 1.9499999999999993,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.7700000000000002,
+            "first": -5.909999999999999,
+            "games": 63,
+            "gross": -11.369999999999997,
+            "last": -6.2299999999999995,
+            "matches": 77,
+            "net": -12.14,
+            "signals": 510,
+            "without_best": -12.770000000000001
+          },
+          "signals": 510,
+          "vs_random": 7.045000000000002,
+          "without_best": 0.29000000000000026
+        },
+        "player": {
+          "conflicts": 0,
+          "direction_bounds": {
+            "game": {
+              "interval": [
+                -1.9616770833333332,
+                10.870000000000001
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -1.0116770833333333,
+                10.74003125000003
+              ],
+              "n": 8
+            }
+          },
+          "fees": 0.2699999999999999,
+          "first": -0.04000000000000048,
+          "games": 25,
+          "gross": 1.0800000000000005,
+          "last": 0.8499999999999996,
+          "matches": 27,
+          "net": 0.8099999999999996,
+          "net_bounds": {
+            "game": {
+              "interval": [
+                -5.749999999999999,
+                7.813354166666685
+              ],
+              "n": 204
+            },
+            "week": {
+              "interval": [
+                -5.133354166666666,
+                5.739999999999999
+              ],
+              "n": 8
+            }
+          },
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5800000000000001,
+            "first": -5.409999999999999,
+            "games": 55,
+            "gross": -7.000000000000001,
+            "last": -2.170000000000001,
+            "matches": 58,
+            "net": -7.579999999999999,
+            "signals": 367,
+            "without_best": -8.21
+          },
+          "signals": 367,
+          "vs_random": 4.195,
+          "without_best": -0.13000000000000012
+        }
+      },
+      "makerthrough": {
+        "all": {
+          "conflicts": 0,
+          "fees": 0.19999999999999996,
+          "first": 0.99,
+          "games": 18,
+          "gross": 2.7399999999999998,
+          "last": 1.5499999999999998,
+          "matches": 20,
+          "net": 2.54,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5200000000000001,
+            "first": -6.059999999999999,
+            "games": 45,
+            "gross": -8.939999999999998,
+            "last": -3.4000000000000004,
+            "matches": 52,
+            "net": -9.46,
+            "signals": 510,
+            "without_best": -10.09
+          },
+          "signals": 510,
+          "vs_random": 6.0,
+          "without_best": 1.75
+        },
+        "clean": {
+          "conflicts": 0,
+          "fees": 0.1499999999999999,
+          "first": 0.74,
+          "games": 14,
+          "gross": 2.0,
+          "last": 1.1099999999999999,
+          "matches": 15,
+          "net": 1.8499999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.42000000000000004,
+            "first": -5.34,
+            "games": 41,
+            "gross": -5.830000000000001,
+            "last": -0.9100000000000001,
+            "matches": 42,
+            "net": -6.250000000000001,
+            "signals": 367,
+            "without_best": -6.880000000000001
+          },
+          "signals": 367,
+          "vs_random": 4.05,
+          "without_best": 1.13
+        },
+        "clean_all": {
+          "conflicts": 0,
+          "fees": 0.19999999999999996,
+          "first": 0.99,
+          "games": 18,
+          "gross": 2.7399999999999998,
+          "last": 1.5499999999999998,
+          "matches": 20,
+          "net": 2.54,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.5200000000000001,
+            "first": -6.059999999999999,
+            "games": 45,
+            "gross": -8.939999999999998,
+            "last": -3.4000000000000004,
+            "matches": 52,
+            "net": -9.46,
+            "signals": 510,
+            "without_best": -10.09
+          },
+          "signals": 510,
+          "vs_random": 6.0,
+          "without_best": 1.75
+        },
+        "player": {
+          "conflicts": 0,
+          "fees": 0.1499999999999999,
+          "first": 0.74,
+          "games": 14,
+          "gross": 2.0,
+          "last": 1.1099999999999999,
+          "matches": 15,
+          "net": 1.8499999999999999,
+          "opposite": {
+            "conflicts": 0,
+            "fees": 0.42000000000000004,
+            "first": -5.34,
+            "games": 41,
+            "gross": -5.830000000000001,
+            "last": -0.9100000000000001,
+            "matches": 42,
+            "net": -6.250000000000001,
+            "signals": 367,
+            "without_best": -6.880000000000001
+          },
+          "signals": 367,
+          "vs_random": 4.05,
+          "without_best": 1.13
+        }
+      }
+    }
+  },
+  "intervals_pass": false,
+  "passed": false,
+  "plan": "7a25ebb8068cc23b9f89583b3e9f52e2410b5466322890717af1c59e70ecae58",
+  "source": "f771e593224d19d454b3d317bf11dbed7c84e7844e39015342759a0d4e3fc35b",
+  "stable": false
+}

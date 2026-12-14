@@ -1,0 +1,20 @@
+{
+  "W12": "30aa31aed801846c60ca3568bd211cf21d66f499237f27485e8467c5321e2afa",
+  "W9": "e284e7191a36e22a3da424f8f2c8a54bdc4efe2791c54b6ab7adffe7b75b4ce4",
+  "audit": {
+    "15": {
+      "n": 155812,
+      "reproduced": 83512
+    },
+    "30": {
+      "n": 155812,
+      "reproduced": 155812
+    },
+    "5": {
+      "n": 155812,
+      "reproduced": 83512
+    }
+  },
+  "file": "a7bf6e5a44903557f6645e839d51607439572cd749e079105210a552f2120817",
+  "plan": "f6802b25f2ecbae8acc1ea7f703ca0dd92cafd70402e7641ce55c55eb883bdd0"
+}

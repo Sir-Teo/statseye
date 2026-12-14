@@ -1,8 +1,8 @@
 # StatsEye
 
-StatsEye replays sports data as it became available and forecasts NBA outcomes, player appearances, minutes and box scores. It runs locally on CPU. The core uses Python and SQLite. DuckDB reads NBA archives and NumPy fits compact models. Inference with a saved model uses only the standard library.
+StatsEye replays sports data as it became available and forecasts NBA outcomes, player appearances, minutes and box scores. It runs locally on CPU. The core uses Python and SQLite. DuckDB reads NBA archives and NumPy fits compact models. The saved pregame model uses only the standard library for inference. The halftime models use NumPy.
 
-[Live collector and evaluation](docs/live.md) · [Player distributions, outages and matched exchange prices](research/frontier/README.md) · [Starting lineup trial](research/lineup-report.md) · [Architecture comparison and late injury tests](research/arena/README.md) · [Forecast and injury scenarios](docs/forecast.md) · [Backtest and market results](research/engine.md) · [Data and replay contract](docs/engine.md)
+[Cross-sport forecasting guide](docs/online.md) · [Four-sport replay and NBA prop audit](research/universal/README.md) · [Live collector and evaluation](docs/live.md) · [Player distributions, outages and matched exchange prices](research/frontier/README.md) · [Starting lineup trial](research/lineup-report.md) · [Architecture comparison and late injury tests](research/arena/README.md) · [Forecast and injury scenarios](docs/forecast.md) · [Backtest and market results](research/engine.md) · [Data and replay contract](docs/engine.md)
 
 ## Start with the NBA
 
@@ -55,6 +55,8 @@ The [forecast guide](docs/forecast.md) includes a one-game example, multi-player
 statseye --db demo.sqlite ingest examples/tennis.jsonl
 statseye --db demo.sqlite replay --scope tennis demo 2026 --source organizer \
   --until 2026-06-01T16:00:00Z --leads 30 5
+statseye --db demo.sqlite duel-backtest --scope tennis demo 2026 --source organizer \
+  --scale 1 --until 2026-06-01T16:00:00Z --predictions
 ```
 
 In this synthetic match, a fitness update published at 12:29 arrives at 12:31 UTC. The 12:30 snapshot still says `uncertain` and the 12:55 snapshot says `cleared`.
@@ -67,6 +69,67 @@ Read the [engine guide](docs/engine.md) for custom feeds, replay rules, reproduc
 
 The [experiment guide](research/decisions.md#6-reproduce-and-audit) includes setup and verification commands.
 
+- [Link forecasts for opponents and teammates](docs/opponents.md) · [Four-sport tests and historical replication](research/opponents/README.md)
+- [Calibrate opportunity counts and vary success dispersion](docs/count-tilt.md) · [Cross-sport backtests and NBA prices](research/pairs/README.md)
+- [Read displayed order-book depth](docs/depth.md) · [Forecast delays and quantity checks](research/capacity/README.md)
+- [Reconcile related forecasts and measure costs](docs/reconcile.md) · [16-division replication and NBA execution tests](research/reconcile/README.md)
+- [Forecast successive events and workload](docs/stages.md) · [Market behavior and conversion tests across five sports](research/stages/README.md)
+- [Measure price changes after spreads and fees](docs/discovery.md) · [NBA halftime replay and live paper trial](research/discovery/README.md)
+- [Forecast attempts and successes in any sport](docs/chances.md) · [NBA, NFL, soccer and tennis results](research/conversion/README.md)
+- [Try the NBA Minutes lab](research/workload/scenario.html) · [Changing workload](docs/exposure.md) · [Two-season tests](research/workload/README.md)
+- [Serving count models on CPU](docs/count-forest.md) · [Live halftime trial](research/halftime/README.md) · [Prior-season replication](research/replication/README.md) · [Individual trade checks](research/halftape/README.md)
+- [Updating counts during play](docs/remainder.md) · [NBA and NFL halftime tests](research/intermission/README.md) · [Explore NBA player forecasts](research/intermission/explorer.html)
+- [Training on uneven game snapshots](docs/checkpoints.md) · [NFL and college football transfer](research/field/README.md) · [Fourth-quarter scenario tool](research/field/scenario.html)
+- [Replaying ordered updates across sports](docs/feedclock.md) · [In-game NBA forecasts, feed delays and market tests](research/realtime/README.md)
+- [Forecasting the rest of a game](docs/finish.md) · [NBA final minutes, overtime and soccer halftime tests](research/endgame/README.md)
+- [Paired forecasts and NBA injury scenarios](docs/paths.md) · [NBA simulations and joint forecasts across three sports](research/paths/README.md)
+- [Lineup changes and variable choices](docs/substitutions.md) · [NBA replacements, shot attempts and the first substitution](research/replacements/README.md)
+- [Teammate workloads and injury scenarios](docs/peers.md) · [NBA player, game and market tests and NFL snap forecasts](research/ripple/README.md)
+- [Updating player availability forecasts](docs/odds-update.md) · [Injury-feed outages and market listings](research/availability/README.md)
+- [Partial pooling and safe extrapolation](docs/sharing.md) · [NBA, NFL and NHL totals and later dates](research/sharing/README.md)
+- [Cross-sport replay and forecast attribution](docs/transfer.md) · [NBA, NFL and NHL results](research/crossclock/README.md)
+- [Forward comparison of game prices, score distributions and player points](research/courtside/README.md) · [Live protocol](research/courtside/pilot.md)
+- [Reconciling overlapping forecasts](docs/evidence.md) · [NBA game and player prices, soccer scores and draws](research/teammates/README.md)
+- [Learning from delayed player statistics](docs/memory.md) · [NBA player roles and NFL snap forecasts](research/memory/README.md)
+- [Allocating totals across players or periods](docs/sums.md) · [NBA injury scenarios and soccer goals by half](research/teamplay/README.md)
+- [Consistent count forecasts and simulations](docs/counts.md) · [NBA joint box scores and prospective test](research/coherent/README.md)
+- [Forecasting missing statistics](docs/conditioning.md) · [NBA player totals and team scores across three sports](research/conditional/README.md)
+- [Delayed paper execution](docs/execution.md) · [Late reports and NBA player contract replay](research/lateprops/README.md)
+- [Adjusting player workloads](docs/allocation.md) · [NBA availability and NFL snap forecasts](research/allocation/README.md)
+- [Coverage and price forecasts](docs/observation.md) · [Local quote validation and forward test](research/retention/README.md)
+- [Comparing forecasts with delayed results](docs/sequence.md) · [NBA price, queue and coverage experiments](research/liquidity/README.md) · [Five-minute live price trial](research/price_trial/README.md)
+- [NBA, soccer and tennis price forecasts and execution tests](research/signals/README.md) · [Delayed residual replay](docs/residual.md)
+- [Actual NBA combination trades and local receipt audit](research/combinations/README.md) · [Learning dependence between outcomes](docs/dependence.md)
+- [Whole-player NBA outcomes, price movement and settlement replay](research/linked/README.md) · [Related outcomes and threshold API](docs/events.md)
+- [Joint NBA and NFL scores, overtime and paired player props](research/joint/README.md) · [Joint probability APIs](docs/joint.md)
+- [Rank calibration across game margins, NBA props and 22 soccer divisions](research/calibration/README.md) · [Calibration API](docs/calibration.md)
+- [Forecast uncertainty and NBA execution tests](research/uncertainty/README.md) · [Online error model](docs/uncertainty.md)
+- [NBA starter forecasts, receipt audit and paper comparison](research/starters/README.md) · [Roster probabilities and injury scenarios](docs/roster.md)
+- [Integer score margins across NBA, NFL and soccer](research/margins/README.md) · [CPU fitting and forecast API](docs/margins.md)
+- [NBA spread price discovery, player transfer and live paper test](research/bridge/README.md) · [Streaming threshold and blend API](docs/ladder.md)
+- [Price movements across soccer, tennis and NBA, with a recorded soccer trial](research/fixtures/README.md)
+- [Pricing across providers, 17 held-out soccer divisions and NBA prop tests](research/trust/README.md) · [Offline price forecast](docs/consensus.md)
+- [Cross-sport walk-forward models, player distributions and one-cent quotes](research/universal/README.md)
+- [Opponent matchups, player roles and the paired forecast trial](research/matchups/README.md)
+- [Updating from the latest player, team and opponent forecast errors](research/feedback/README.md)
+- [Possession ratings, opponent rotations and a prospective player comparison](research/possessions/README.md)
+- [Passive orders, trade records, exit costs and queue depth](research/passive/README.md)
+- [Expected rotations, game winners and price movement after availability changes](research/impact/README.md)
+- [Missing quotes, visible quantity and paired pregame measurements](research/visibility/README.md)
+- [Minutes uncertainty and player prop calibration across 22 weeks](research/dispersion/README.md)
+- [Starting lineups, substitution history and the 15-minute paper trial](research/stints/README.md)
+- [Teammate absences, shot attempts and player roles](research/redistribution/README.md)
+- [Live participation trial and sensitivity to repeated injury reports](research/receipt/README.md)
+- [Player participation, weekly error updates and report delays](research/participation/README.md)
+- [Injury reports, teammate forecasts and delayed player quotes](research/revisions/README.md)
+- [Paired winner prices, volume and order-book imbalance](research/flow/README.md)
+- [NBA game winners, historical spreads and same-time prices](research/winners/README.md)
+- [Execution delays, missing minute bars and visible depth](research/execution/README.md)
+- [Roster-aware forecasts and December 14 paper pilot](research/rotation/README.md)
+- [Player roles, team forecasts and nested cost tests](research/dynamic/README.md)
+- [Prior-season exchange replication](research/prior/README.md)
+- [Autoregressive NBA backtests and delayed execution](research/walkforward/README.md)
+- [Market depth, independent prices and joint player forecasts](research/next/README.md)
 - [NBA market timing, joint player forecasts and simulated returns after costs](research/edge/README.md)
 - [Fresh one-cent NBA lines, price movement and live scoring](research/tight/README.md)
 - [NBA and NFL results, including player forecasts](research/trial-results.txt)

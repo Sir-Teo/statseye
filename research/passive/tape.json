@@ -1,0 +1,30 @@
+{
+  "archive": "02aae38f004defa10f6bafaef1a5bd139267dcd9b998c07be300d2fedad03e8e",
+  "bars": "c073f660c21fd1491653f539ca56867b7450269d6d93309e5f4f599653c3dac5",
+  "blocks": 0,
+  "contracts": 104942638.3,
+  "file": "df870ebfe41acceb7c5052debe70dd9dedde7400ceee08fd967c25b1eaa47a4e",
+  "trades": 354074,
+  "years": {
+    "2026": {
+      "absent_bars": 131,
+      "absolute_contracts": 0.0,
+      "discrepancies": 0,
+      "discrepant_games": 0,
+      "empty": 0,
+      "games": 1042,
+      "minutes": 26050,
+      "trades": 213608
+    },
+    "2027": {
+      "absent_bars": 8,
+      "absolute_contracts": 0.0,
+      "discrepancies": 0,
+      "discrepant_games": 0,
+      "empty": 0,
+      "games": 351,
+      "minutes": 8775,
+      "trades": 140466
+    }
+  }
+}

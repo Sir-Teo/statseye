@@ -1,0 +1,64 @@
+{
+  "audit": {
+    "changed": 28535,
+    "delay_changes": 147787,
+    "early": 127159,
+    "first_fit": {
+      "latest": 1669557600,
+      "rows": 1571,
+      "train": 5724,
+      "week": 1669593600
+    },
+    "last_fit": {
+      "latest": 1796569200,
+      "rows": 607,
+      "train": 108519,
+      "week": 1796601600
+    },
+    "other_team": [
+      [
+        "0022300768",
+        "1626158"
+      ],
+      [
+        "0022400799",
+        "203114"
+      ],
+      [
+        "0022500623",
+        "1631132"
+      ],
+      [
+        "0022500836",
+        "1629632"
+      ],
+      [
+        "0022500890",
+        "203937"
+      ]
+    ],
+    "overlapping_markets": [],
+    "pending": 233,
+    "pivot": 1768700700,
+    "positive": 109085,
+    "windows": 109
+  },
+  "file": "8700cd1926fe895fb8d493b505f1435682859a9ffa63b57a225b32141f71064d",
+  "models": [
+    "W166",
+    "context",
+    "errors",
+    "full",
+    "attempts",
+    "conversion",
+    "delayed"
+  ],
+  "versions": {
+    "../src/statseye/memory.py": "7d00a029eff9898e6c821227704f1c47cddd679eabe9d329001ad9f8751aa741",
+    "allocation/regulars.json": "e9bd8db7518bc5b22205c1f1f71bbad356c067421e99eed2e0e1b696b938b8a4",
+    "allocation/snap_models.json": "3d1c700c801f15e9d5551ca073ec8cb1b599edb977f30e53b082f17781e05e29",
+    "lateprops/sports.json": "c77e097db37ba867f43350d2154525296f5bd98ce630081f9feb54fb3e22a109",
+    "memory/plan.md": "4b9066edc8e3b52e58d51b8214665548d3ad21e75a89ff62e343fb6412d5a48c",
+    "memory/sources.sha256": "d0f531216a442c4577119ca1f87e0f1fbd319262b8880bc0f5d7bf6bc74bbc1a"
+  }
+}

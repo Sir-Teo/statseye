@@ -1,0 +1,46 @@
+{
+  "2024": {
+    "max_error": 2.220446049250313e-16,
+    "missing": {
+      "B365": 6,
+      "BW": 155,
+      "Max": 0,
+      "PS": 19
+    },
+    "questions": 6046,
+    "version": "8e46fb725afdc0eefe467ef589744de3a611886a77dcc071c035a17af8200ba5"
+  },
+  "2025": {
+    "max_error": 2.220446049250313e-16,
+    "missing": {
+      "B365": 3,
+      "BW": 2159,
+      "Max": 0,
+      "PS": 11
+    },
+    "questions": 5929,
+    "version": "60a07dc3cd1708844d301c379f38da01ab1c5f4448c18a1891cc4202532aafa0"
+  },
+  "2026": {
+    "max_error": 2.220446049250313e-16,
+    "missing": {
+      "B365": 12,
+      "BW": 49,
+      "Max": 0,
+      "PS": 3853
+    },
+    "questions": 5882,
+    "version": "16d44f69a68c1358397450e7f02e7045ba20b5ce88c617797a0f6ca32751df22"
+  },
+  "2027": {
+    "max_error": 2.220446049250313e-16,
+    "missing": {
+      "B365": 2,
+      "BW": 9,
+      "Max": 0,
+      "PS": 2440
+    },
+    "questions": 2440,
+    "version": "f4510a95dabffed11a4cebd3b447a20854cb361769d25378e90932c826cd4b39"
+  }
+}

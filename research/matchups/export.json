@@ -1,0 +1,10 @@
+{
+  "artifact": "88f644869e4e78ec9bdf15f5c627145d4023815db163e76e5e9eaad83f5b5dbc",
+  "checks": 49935,
+  "freeze": 1797206400,
+  "histories": 9987,
+  "latest": 1797003000,
+  "observations": 84027,
+  "pilot": "26f4ffc24faf88ebe3675470b325b1e1dd0ba90e95416fbc49650b2d07142ca2",
+  "replay": "c723744931ff5e162f8ed250ae5701c5de628394721efcbb67ae693ec4e92143"
+}

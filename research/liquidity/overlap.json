@@ -1,0 +1,129 @@
+{
+  "cross": "da832bd0ccf2fc6f2a0611c6c5c685586ebc2d32535c624f4b6d4b40edac8f2d",
+  "games": {
+    "atp/close": {
+      "blocks": 2511,
+      "lower": -0.02869453999832323,
+      "mean_gain": 1.991464823694479e-05,
+      "missing": 21,
+      "pending_blocks": 0,
+      "resolved_rows": 2825,
+      "streams": 139,
+      "upper": 0.02873436929479712
+    },
+    "atp/target": {
+      "blocks": 2511,
+      "lower": -0.005499866526424902,
+      "mean_gain": 0.00011074811904147358,
+      "missing": 21,
+      "pending_blocks": 0,
+      "resolved_rows": 2825,
+      "streams": 29,
+      "upper": 0.005721362764507848
+    },
+    "nba/close": {
+      "blocks": 627,
+      "lower": -0.03029828635203791,
+      "mean_gain": 2.6089477699856265e-05,
+      "missing": 0,
+      "pending_blocks": 0,
+      "resolved_rows": 973,
+      "streams": 41,
+      "upper": 0.03035046530743762
+    },
+    "nba/target": {
+      "blocks": 627,
+      "lower": -0.005891084956813437,
+      "mean_gain": 9.193238489848197e-06,
+      "missing": 0,
+      "pending_blocks": 0,
+      "resolved_rows": 973,
+      "streams": 9,
+      "upper": 0.005909471433793134
+    },
+    "soccer/close": {
+      "blocks": 3188,
+      "lower": -0.00615196731270831,
+      "mean_gain": -6.090273182728401e-07,
+      "missing": 0,
+      "pending_blocks": 0,
+      "resolved_rows": 5256,
+      "streams": 42,
+      "upper": 0.006150749258071764
+    },
+    "soccer/target": {
+      "blocks": 3188,
+      "lower": -0.001971034185875828,
+      "mean_gain": 6.673315127110107e-05,
+      "missing": 0,
+      "pending_blocks": 0,
+      "resolved_rows": 5256,
+      "streams": 15,
+      "upper": 0.0021045004884180304
+    },
+    "wta/close": {
+      "blocks": 2340,
+      "lower": -0.02421573558330173,
+      "mean_gain": 7.35990104096908e-05,
+      "missing": 22,
+      "pending_blocks": 0,
+      "resolved_rows": 2721,
+      "streams": 110,
+      "upper": 0.024362933604121114
+    },
+    "wta/target": {
+      "blocks": 2340,
+      "lower": -0.007209194903031743,
+      "mean_gain": 0.0002353411157970815,
+      "missing": 22,
+      "pending_blocks": 0,
+      "resolved_rows": 2721,
+      "streams": 35,
+      "upper": 0.007679877134625907
+    }
+  },
+  "plan": "4eb075e0f038a76a2c52203bbf05e1f57cfaeed06c6a61e61eccf5b1d2b58cd9",
+  "props": {
+    "all/carry": {
+      "blocks": 222,
+      "lower": -0.0007577667874667028,
+      "mean_gain": 1.2554298479062049e-05,
+      "missing": 0,
+      "pending_blocks": 0,
+      "resolved_rows": 21116,
+      "streams": 8,
+      "upper": 0.000782875384424827
+    },
+    "all/price": {
+      "blocks": 222,
+      "lower": -0.0005744302213111828,
+      "mean_gain": 1.537557931310506e-05,
+      "missing": 0,
+      "pending_blocks": 0,
+      "resolved_rows": 21116,
+      "streams": 8,
+      "upper": 0.000605181379937393
+    },
+    "outside/carry": {
+      "blocks": 222,
+      "lower": -0.0007793198723467883,
+      "mean_gain": 1.0287865535899388e-05,
+      "missing": 0,
+      "pending_blocks": 0,
+      "resolved_rows": 15863,
+      "streams": 8,
+      "upper": 0.000799895603418587
+    },
+    "outside/price": {
+      "blocks": 222,
+      "lower": -0.0005387614761415325,
+      "mean_gain": 1.4777315451738298e-05,
+      "missing": 0,
+      "pending_blocks": 0,
+      "resolved_rows": 15863,
+      "streams": 8,
+      "upper": 0.0005683161070450092
+    }
+  },
+  "source": "7972a6f7eff0845ee6fe3fc9c1ed583d6842694a78a802e271035600ab16c959"
+}

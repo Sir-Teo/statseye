@@ -1,0 +1,39 @@
+{
+  "files": {
+    "games": "6be0e5673fd7630b420d8293023a4f58a166a24f891f5fe1b0289f511ccb3575",
+    "players": "a9b5a214d26a9a9201f3e41691bc3dfe9f73f6b67396650487d0b20007015bab",
+    "teams": "d1a131424b8d8c4e9675623759417c55b70e04e49b79341863a22b6848afbea5"
+  },
+  "report": {
+    "all_candidates": 46640,
+    "all_teams": 3110,
+    "candidates": 46596,
+    "changed": 1544,
+    "delayed_tv": 0.000431935162072837,
+    "earlier": 8848,
+    "games": 1553,
+    "gap_max": 63,
+    "gap_mean": 1.1929260450160772,
+    "short": 411,
+    "teams": 3106,
+    "unpaired_games": 4,
+    "years": {
+      "2026": {
+        "games": 1214,
+        "players": 36631
+      },
+      "2027": {
+        "games": 339,
+        "players": 9965
+      }
+    }
+  },
+  "versions": {
+    "allocation/minutes.json": "2eaebaa745315c01e1f58bc83e61696354086e9089135c39589d0faa45c42226",
+    "allocation/regulars.json": "e9bd8db7518bc5b22205c1f1f71bbad356c067421e99eed2e0e1b696b938b8a4",
+    "joint/overtime.json": "72f06f0818dc6dc45be0e714d2fa6c7d555d4d40a59263dc9884a2fa21e7bdef",
+    "joint/report.json": "57a1ee31694aeb75b3aff2e0c233f716cca170c7bb8335283825db37f48b0ca1",
+    "teamplay/plan.md": "1496086c15d0a1e4e090be036171d0e31c1bc599f8f157454cf2daf37270e05c",
+    "universal/tails.json": "b47fa2a9aac7698e209ad936473cb4854f5f412ca4d357a13d38a264b2c6fe4f"
+  }
+}

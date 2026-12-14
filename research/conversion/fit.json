@@ -1,0 +1,27 @@
+{
+  "earlier": {
+    "early": 5794,
+    "file": "1cc58c9c6f3be2594f4f62ed8e2319cdc14837a9d0ddd7fd50d125b9e5647675",
+    "pending": 6954,
+    "pivot": 1771804800
+  },
+  "nfl": {
+    "early": 1884,
+    "file": "82607acb447d08f2233c0051baff19a03016ccacdded7267d2015a3951bd8506",
+    "pending": 1910,
+    "pivot": 1698019200
+  },
+  "recent": {
+    "early": 3422,
+    "file": "1af462f8d5c269c444d94a705ad3fe1d5c4d1a0e54b60e83273c43c0c2227591",
+    "pending": 3294,
+    "pivot": 1794787200
+  },
+  "soccer": {
+    "early": 5128,
+    "file": "5891eeb1b73e631dd71a1506f6b4b2c88f3c3f529c45cb0c00bcabeba652d543",
+    "pending": 5400,
+    "pivot": 1735516800
+  },
+  "source": "e0401e506d6693ccc55354e49c379c799fb2bf2c565a4be2120f51afc1f981eb"
+}

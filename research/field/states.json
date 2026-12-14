@@ -1,0 +1,171 @@
+{
+  "counts": {
+    "missing_timeout": 0,
+    "outside_schedule": 538
+  },
+  "file": "3f4e40ede2f9ba05f55e21c2efe65406a36e3e0a24c18acb84907a38643d55e0",
+  "method": "3ce4b7691f2b51480df867fbbc99e8f05d6514e29b34031765d63d6e471ff913",
+  "source": "cbd3daee5d0f66b91448813b9f33315673d3f143adeec7c8b361ed5e37687c32",
+  "years": {
+    "2010": {
+      "clock_reversals": 1,
+      "games": 267,
+      "id_reversals": 8,
+      "states": 10735,
+      "ties": 0,
+      "time_reversals": 2,
+      "untimed": 287
+    },
+    "2011": {
+      "clock_reversals": 0,
+      "games": 267,
+      "id_reversals": 4,
+      "states": 10870,
+      "ties": 0,
+      "time_reversals": 5,
+      "untimed": 330
+    },
+    "2012": {
+      "clock_reversals": 0,
+      "games": 267,
+      "id_reversals": 7,
+      "states": 10786,
+      "ties": 1,
+      "time_reversals": 0,
+      "untimed": 399
+    },
+    "2013": {
+      "clock_reversals": 0,
+      "games": 267,
+      "id_reversals": 8,
+      "states": 10874,
+      "ties": 1,
+      "time_reversals": 11,
+      "untimed": 236
+    },
+    "2014": {
+      "clock_reversals": 0,
+      "games": 267,
+      "id_reversals": 7,
+      "states": 10740,
+      "ties": 1,
+      "time_reversals": 31,
+      "untimed": 196
+    },
+    "2015": {
+      "clock_reversals": 0,
+      "games": 267,
+      "id_reversals": 10,
+      "states": 11020,
+      "ties": 0,
+      "time_reversals": 48,
+      "untimed": 129
+    },
+    "2016": {
+      "clock_reversals": 0,
+      "games": 267,
+      "id_reversals": 6,
+      "states": 10904,
+      "ties": 2,
+      "time_reversals": 64,
+      "untimed": 134
+    },
+    "2017": {
+      "clock_reversals": 0,
+      "games": 267,
+      "id_reversals": 14,
+      "states": 10751,
+      "ties": 0,
+      "time_reversals": 1,
+      "untimed": 161
+    },
+    "2018": {
+      "clock_reversals": 0,
+      "games": 267,
+      "id_reversals": 5,
+      "states": 10622,
+      "ties": 2,
+      "time_reversals": 0,
+      "untimed": 103
+    },
+    "2019": {
+      "clock_reversals": 0,
+      "games": 267,
+      "id_reversals": 11,
+      "states": 10804,
+      "ties": 1,
+      "time_reversals": 0,
+      "untimed": 70
+    },
+    "2020": {
+      "blocked_suffix": 400,
+      "clock_reversals": 0,
+      "games": 269,
+      "id_reversals": 5,
+      "states": 10804,
+      "ties": 1,
+      "time_reversals": 0,
+      "untimed": 25
+    },
+    "2021": {
+      "blocked_suffix": 0,
+      "clock_reversals": 0,
+      "games": 285,
+      "id_reversals": 10,
+      "states": 11325,
+      "ties": 1,
+      "time_reversals": 0,
+      "untimed": 0
+    },
+    "2022": {
+      "blocked_suffix": 1,
+      "clock_reversals": 0,
+      "games": 284,
+      "id_reversals": 4,
+      "states": 11317,
+      "ties": 2,
+      "time_reversals": 6,
+      "untimed": 1
+    },
+    "2023": {
+      "blocked_suffix": 0,
+      "clock_reversals": 0,
+      "games": 285,
+      "id_reversals": 3,
+      "states": 11377,
+      "ties": 0,
+      "time_reversals": 12,
+      "untimed": 0
+    },
+    "2024": {
+      "blocked_suffix": 0,
+      "clock_reversals": 0,
+      "games": 285,
+      "id_reversals": 4,
+      "states": 11366,
+      "ties": 0,
+      "time_reversals": 5,
+      "untimed": 0
+    },
+    "2025": {
+      "blocked_suffix": 0,
+      "clock_reversals": 1,
+      "games": 285,
+      "id_reversals": 0,
+      "states": 11239,
+      "ties": 1,
+      "time_reversals": 7,
+      "untimed": 0
+    },
+    "2026": {
+      "blocked_suffix": 0,
+      "clock_reversals": 0,
+      "games": 194,
+      "id_reversals": 3,
+      "states": 7604,
+      "ties": 1,
+      "time_reversals": 3,
+      "untimed": 0
+    }
+  }
+}

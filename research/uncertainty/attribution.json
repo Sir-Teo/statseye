@@ -1,0 +1,376 @@
+{
+  "plan": "2d126b10835c2c5c1ef781e76ff7d4362df7c460e02c923fc9f4ba015ccdaa0a",
+  "protocol": "3edd185a0a489462e981d10da22cffa6976810775379547a64611bc811804d22",
+  "results": {
+    "0": {
+      "1": {
+        "controls": {
+          "anchor": {
+            "different_control_cents": 55,
+            "different_full_cents": 597,
+            "matches": 50,
+            "net_cents": 123,
+            "paired": {
+              "base": 0.3464788732394366,
+              "clusters": 49,
+              "delta": 1.5267605633802817,
+              "games": 355,
+              "interval": [
+                -2.096441620879121,
+                5.492342669704631
+              ],
+              "model": 1.8732394366197183
+            },
+            "shared_matches": 13,
+            "shared_net_cents": 68,
+            "shared_signals": 17,
+            "signals": 70
+          },
+          "recent": {
+            "different_control_cents": -287,
+            "different_full_cents": 364,
+            "matches": 87,
+            "net_cents": 14,
+            "paired": {
+              "base": 0.03943661971830986,
+              "clusters": 49,
+              "delta": 1.8338028169014085,
+              "games": 355,
+              "interval": [
+                -0.5488805178268251,
+                4.397062902208991
+              ],
+              "model": 1.8732394366197183
+            },
+            "shared_matches": 63,
+            "shared_net_cents": 301,
+            "shared_signals": 111,
+            "signals": 154
+          }
+        },
+        "mark": {
+          "mark_cents": -131.0,
+          "marked": 83,
+          "matched": 93,
+          "movement_cents": 41.0,
+          "settled_cents": 790
+        },
+        "net_cents": 665,
+        "volume": {
+          "mark_cents": -17.0,
+          "marked": 12,
+          "matched": 12,
+          "movement_cents": 13.0,
+          "settled_cents": 31
+        }
+      },
+      "3": {
+        "controls": {
+          "anchor": {
+            "different_control_cents": -108,
+            "different_full_cents": 611,
+            "matches": 31,
+            "net_cents": -126,
+            "paired": {
+              "base": -0.35492957746478876,
+              "clusters": 49,
+              "delta": 2.0253521126760563,
+              "games": 355,
+              "interval": [
+                -0.7838783339422726,
+                5.092280010101601
+              ],
+              "model": 1.6704225352112676
+            },
+            "shared_matches": 12,
+            "shared_net_cents": -18,
+            "shared_signals": 17,
+            "signals": 70
+          },
+          "recent": {
+            "different_control_cents": -144,
+            "different_full_cents": 279,
+            "matches": 77,
+            "net_cents": 170,
+            "paired": {
+              "base": 0.4788732394366197,
+              "clusters": 49,
+              "delta": 1.1915492957746479,
+              "games": 355,
+              "interval": [
+                -0.8226424808429118,
+                3.2971686781858884
+              ],
+              "model": 1.6704225352112676
+            },
+            "shared_matches": 55,
+            "shared_net_cents": 314,
+            "shared_signals": 111,
+            "signals": 154
+          }
+        },
+        "mark": {
+          "mark_cents": -124.0,
+          "marked": 74,
+          "matched": 79,
+          "movement_cents": 28.5,
+          "settled_cents": 656
+        },
+        "net_cents": 593,
+        "volume": {
+          "mark_cents": -24.0,
+          "marked": 10,
+          "matched": 11,
+          "movement_cents": 2.0,
+          "settled_cents": 254
+        }
+      },
+      "5": {
+        "controls": {
+          "anchor": {
+            "different_control_cents": 155,
+            "different_full_cents": 616,
+            "matches": 29,
+            "net_cents": 129,
+            "paired": {
+              "base": 0.36338028169014086,
+              "clusters": 49,
+              "delta": 1.2985915492957747,
+              "games": 355,
+              "interval": [
+                -1.3393590236578041,
+                4.167432053995469
+              ],
+              "model": 1.6619718309859155
+            },
+            "shared_matches": 10,
+            "shared_net_cents": -26,
+            "shared_signals": 17,
+            "signals": 70
+          },
+          "recent": {
+            "different_control_cents": -177,
+            "different_full_cents": 207,
+            "matches": 73,
+            "net_cents": 206,
+            "paired": {
+              "base": 0.5802816901408451,
+              "clusters": 49,
+              "delta": 1.0816901408450703,
+              "games": 355,
+              "interval": [
+                -1.0419416953130776,
+                3.1818805655551525
+              ],
+              "model": 1.6619718309859155
+            },
+            "shared_matches": 54,
+            "shared_net_cents": 383,
+            "shared_signals": 111,
+            "signals": 154
+          }
+        },
+        "mark": {
+          "mark_cents": -120.5,
+          "marked": 69,
+          "matched": 74,
+          "movement_cents": 21.5,
+          "settled_cents": 642
+        },
+        "net_cents": 590,
+        "volume": {
+          "mark_cents": -26.0,
+          "marked": 11,
+          "matched": 11,
+          "movement_cents": 1.0,
+          "settled_cents": 67
+        }
+      }
+    },
+    "1": {
+      "1": {
+        "controls": {
+          "anchor": {
+            "different_control_cents": 65,
+            "different_full_cents": 737,
+            "matches": 48,
+            "net_cents": 135,
+            "paired": {
+              "base": 0.38028169014084506,
+              "clusters": 49,
+              "delta": 1.8929577464788732,
+              "games": 355,
+              "interval": [
+                -1.2876527626901046,
+                5.346691924833727
+              ],
+              "model": 2.2732394366197184
+            },
+            "shared_matches": 14,
+            "shared_net_cents": 70,
+            "shared_signals": 20,
+            "signals": 69
+          },
+          "recent": {
+            "different_control_cents": 37,
+            "different_full_cents": 366,
+            "matches": 87,
+            "net_cents": 478,
+            "paired": {
+              "base": 1.3464788732394366,
+              "clusters": 49,
+              "delta": 0.9267605633802817,
+              "games": 355,
+              "interval": [
+                -1.6933344071649246,
+                3.6851561000575854
+              ],
+              "model": 2.2732394366197184
+            },
+            "shared_matches": 65,
+            "shared_net_cents": 441,
+            "shared_signals": 119,
+            "signals": 156
+          }
+        },
+        "mark": {
+          "mark_cents": -126.0,
+          "marked": 80,
+          "matched": 88,
+          "movement_cents": 36.5,
+          "settled_cents": 803
+        },
+        "net_cents": 807,
+        "volume": {
+          "mark_cents": -15.5,
+          "marked": 11,
+          "matched": 11,
+          "movement_cents": 12.0,
+          "settled_cents": 166
+        }
+      },
+      "3": {
+        "controls": {
+          "anchor": {
+            "different_control_cents": -25,
+            "different_full_cents": 450,
+            "matches": 34,
+            "net_cents": -57,
+            "paired": {
+              "base": -0.16056338028169015,
+              "clusters": 49,
+              "delta": 1.3380281690140845,
+              "games": 355,
+              "interval": [
+                -0.8111169160646715,
+                3.6053443211488254
+              ],
+              "model": 1.1774647887323944
+            },
+            "shared_matches": 14,
+            "shared_net_cents": -32,
+            "shared_signals": 20,
+            "signals": 69
+          },
+          "recent": {
+            "different_control_cents": 29,
+            "different_full_cents": 200,
+            "matches": 70,
+            "net_cents": 247,
+            "paired": {
+              "base": 0.6957746478873239,
+              "clusters": 49,
+              "delta": 0.48169014084507045,
+              "games": 355,
+              "interval": [
+                -1.3547772733721095,
+                2.348976263544104
+              ],
+              "model": 1.1774647887323944
+            },
+            "shared_matches": 50,
+            "shared_net_cents": 218,
+            "shared_signals": 119,
+            "signals": 156
+          }
+        },
+        "mark": {
+          "mark_cents": -106.5,
+          "marked": 64,
+          "matched": 68,
+          "movement_cents": 25.5,
+          "settled_cents": 479
+        },
+        "net_cents": 418,
+        "volume": {
+          "mark_cents": -19.5,
+          "marked": 9,
+          "matched": 9,
+          "movement_cents": 3.5,
+          "settled_cents": 193
+        }
+      },
+      "5": {
+        "controls": {
+          "anchor": {
+            "different_control_cents": 101,
+            "different_full_cents": 635,
+            "matches": 30,
+            "net_cents": 141,
+            "paired": {
+              "base": 0.3971830985915493,
+              "clusters": 49,
+              "delta": 1.504225352112676,
+              "games": 355,
+              "interval": [
+                -0.8619153854169627,
+                4.084764489923454
+              ],
+              "model": 1.9014084507042253
+            },
+            "shared_matches": 11,
+            "shared_net_cents": 40,
+            "shared_signals": 20,
+            "signals": 69
+          },
+          "recent": {
+            "different_control_cents": 9,
+            "different_full_cents": 121,
+            "matches": 74,
+            "net_cents": 563,
+            "paired": {
+              "base": 1.5859154929577466,
+              "clusters": 49,
+              "delta": 0.3154929577464789,
+              "games": 355,
+              "interval": [
+                -1.5474378407988492,
+                2.1427884615384802
+              ],
+              "model": 1.9014084507042253
+            },
+            "shared_matches": 58,
+            "shared_net_cents": 554,
+            "shared_signals": 119,
+            "signals": 156
+          }
+        },
+        "mark": {
+          "mark_cents": -116.5,
+          "marked": 70,
+          "matched": 77,
+          "movement_cents": 23.5,
+          "settled_cents": 754
+        },
+        "net_cents": 675,
+        "volume": {
+          "mark_cents": -20.0,
+          "marked": 9,
+          "matched": 9,
+          "movement_cents": 1.5,
+          "settled_cents": 50
+        }
+      }
+    }
+  }
+}

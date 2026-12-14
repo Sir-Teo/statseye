@@ -1,0 +1,5 @@
+# December 14 prospective comparison
+
+Record W19 against the matching W17 full distribution for each candidate 30 minutes before tip. The historical W19 distribution gate passed narrowly and the one-cent pricing test did not establish an improvement. Preserve all earlier decisions and scoring. Make no order or profit inference.
+
+Lock the W17 input versions, W19 weekly ridge coefficients, and released matchup history as of December 14 at midnight UTC. Age those histories to the recorded decision cutoff. Read the latest W17 pregame decision, its exact W11 and E1 sources, and the same snapshot and projected minutes. Use only parent records within the three-minute issue window. Store immutable decisions in a separate local database. Require the final records at each stage to agree on source and finish by the deadline. Report misses, pending and incomplete labels separately. Grade conditional ranked probability scores and Brier at eligible one-cent thresholds on positive minutes after both official box receipt and tip plus twelve hours. End by December 15 at 2 p.m. Eastern. Leave existing workers unchanged.

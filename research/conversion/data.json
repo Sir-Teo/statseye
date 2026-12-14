@@ -1,0 +1,51 @@
+{
+  "earlier": {
+    "all_skipped": {},
+    "file": "26918763b03ab104e865dbe4324285cab912a52b520f8e6d710c96ce447a2e3f",
+    "games": 663,
+    "official_conflicts": 2,
+    "size": 32,
+    "source": "6094b477a12666bc849858d159e597a18101a5d620a5cc9cb6119ec0e6d2507e",
+    "test": 12652,
+    "warm": 8365,
+    "weeks": 15,
+    "zeros": 3674
+  },
+  "nfl": {
+    "file": "bd61264d249b43cc13f4be4cef5a0a1d9c886c3e559434c5dd566b06d7d7caae",
+    "games": 1887,
+    "size": 64,
+    "source": "cbd3daee5d0f66b91448813b9f33315673d3f143adeec7c8b361ed5e37687c32",
+    "test": 3774,
+    "warm": 5340,
+    "weeks": 145,
+    "zeros": 0
+  },
+  "plan": "aad90cb54ab0c8a97640402ca05e279e89a6a0d610f8151a170f374c726fe820",
+  "recent": {
+    "all_skipped": {},
+    "file": "22ec3644e7f089ebf050c117914ba830ed3fd13b548b2647e9a2fb8fbc111425",
+    "games": 338,
+    "official_conflicts": 2,
+    "size": 32,
+    "source": "6094b477a12666bc849858d159e597a18101a5d620a5cc9cb6119ec0e6d2507e",
+    "test": 6637,
+    "warm": 21370,
+    "weeks": 8,
+    "zeros": 2006
+  },
+  "soccer": {
+    "dropped": [
+      "2425-D1_Union Berlin-D1_Bochum",
+      "2122-E0_Newcastle-E0_West Ham"
+    ],
+    "file": "6860341732e723e8547c254bb289e4fbde03763038fd81da5d0a8609a718506b",
+    "games": 5255,
+    "size": 64,
+    "source": "2725507943bd7e6706ada8007fe24ce27a1883e3c30f30c37ddd4bbcbac5ce8e",
+    "test": 10510,
+    "warm": 14404,
+    "weeks": 113,
+    "zeros": 3
+  }
+}

@@ -1,0 +1,236 @@
+{
+  "games": {
+    "0022600349": {
+      "15": {
+        "hash": "26631a5c62eceab7c3c5b14a8b4428394f4c82e23f54ecdd12cc00f2500a5b13",
+        "n": 55,
+        "tight": 37,
+        "updated": 0
+      },
+      "30": {
+        "hash": "fd623cee27ce9f1bcdca6be0aa88da411c30d16f600d324b7b056d4072503a2b",
+        "n": 55,
+        "tight": 41,
+        "updated": 0
+      }
+    },
+    "0022600350": {
+      "15": {
+        "hash": "dcd10570c63950d7fd2ec04f993e79840ab4275730ad44052ac569e4634228df",
+        "n": 58,
+        "tight": 47,
+        "updated": 47
+      },
+      "30": {
+        "hash": "c36a9b64038e8e6ad1bb7b0d3d892c0c4e56c30d21a93141c870cb2c829278e6",
+        "n": 58,
+        "tight": 51,
+        "updated": 0
+      }
+    },
+    "0022600351": {
+      "15": {
+        "hash": "c262d4a8c5d138c326c330d0d1fa195dcae6a05d81ebd811e05ceac818905820",
+        "n": 51,
+        "tight": 42,
+        "updated": 42
+      },
+      "30": {
+        "hash": "50200d99e88074a444342f9b0259cbd99b19114f7cc7f3671676f94ee235ee49",
+        "n": 51,
+        "tight": 48,
+        "updated": 0
+      }
+    },
+    "0022600352": {
+      "15": {
+        "hash": "f986f4c34f309c07b6ce36f1f3fb41f134ce91b4154b4e8172535620ff7772bc",
+        "n": 73,
+        "tight": 64,
+        "updated": 64
+      },
+      "30": {
+        "hash": "62c1e3e06222c4b1eaa42ba64232074bb960922ba331339d25e651a2d97d0666",
+        "n": 73,
+        "tight": 66,
+        "updated": 0
+      }
+    },
+    "0022600353": {
+      "15": {
+        "hash": "5d3bfae61f21f6e9ddfc1778d9f889163dbbb9e14585413f61202e8a9fc4ac20",
+        "n": 56,
+        "tight": 44,
+        "updated": 44
+      },
+      "30": {
+        "hash": "53a162ed2937be91e7c7211d9aa980163a1028d679436b716d0467513a41e14b",
+        "n": 61,
+        "tight": 40,
+        "updated": 0
+      }
+    },
+    "0022600354": {
+      "15": {
+        "hash": "2dc772d82040744ca1f9b0829a497ee2c5caf76f6a8c603e9b75d6ca62ccb82e",
+        "n": 56,
+        "observed": {
+          "60": {
+            "books": 51,
+            "models": {
+              "W12": {
+                "matched": 4,
+                "signals": 5,
+                "visible_10": 3,
+                "visible_100": 3
+              },
+              "confirmed": {
+                "matched": 6,
+                "signals": 7,
+                "visible_10": 5,
+                "visible_100": 5
+              }
+            }
+          },
+          "180": {
+            "books": 51,
+            "models": {
+              "W12": {
+                "matched": 4,
+                "signals": 5,
+                "visible_10": 3,
+                "visible_100": 3
+              },
+              "confirmed": {
+                "matched": 5,
+                "signals": 7,
+                "visible_10": 4,
+                "visible_100": 4
+              }
+            }
+          },
+          "300": {
+            "books": 50,
+            "models": {
+              "W12": {
+                "matched": 3,
+                "signals": 5,
+                "visible_10": 2,
+                "visible_100": 2
+              },
+              "confirmed": {
+                "matched": 5,
+                "signals": 7,
+                "visible_10": 4,
+                "visible_100": 4
+              }
+            }
+          }
+        },
+        "tight": 51,
+        "updated": 51
+      },
+      "30": {
+        "hash": "ff0a9db48e1a6217d4697eaae1186d6b505018773a33cc0b2a5388fb09e8f2dc",
+        "n": 56,
+        "observed": {
+          "60": {
+            "books": 52,
+            "models": {
+              "W12": {
+                "matched": 5,
+                "signals": 5,
+                "visible_10": 4,
+                "visible_100": 4
+              },
+              "W4": {
+                "matched": 6,
+                "signals": 6,
+                "visible_10": 6,
+                "visible_100": 6
+              },
+              "full": {
+                "matched": 5,
+                "signals": 5,
+                "visible_10": 4,
+                "visible_100": 4
+              },
+              "risk": {
+                "matched": 4,
+                "signals": 4,
+                "visible_10": 3,
+                "visible_100": 3
+              }
+            }
+          },
+          "180": {
+            "books": 52,
+            "models": {
+              "W12": {
+                "matched": 5,
+                "signals": 5,
+                "visible_10": 4,
+                "visible_100": 4
+              },
+              "W4": {
+                "matched": 6,
+                "signals": 6,
+                "visible_10": 6,
+                "visible_100": 6
+              },
+              "full": {
+                "matched": 5,
+                "signals": 5,
+                "visible_10": 4,
+                "visible_100": 4
+              },
+              "risk": {
+                "matched": 4,
+                "signals": 4,
+                "visible_10": 3,
+                "visible_100": 3
+              }
+            }
+          },
+          "300": {
+            "books": 52,
+            "models": {
+              "W12": {
+                "matched": 3,
+                "signals": 5,
+                "visible_10": 2,
+                "visible_100": 2
+              },
+              "W4": {
+                "matched": 4,
+                "signals": 6,
+                "visible_10": 4,
+                "visible_100": 4
+              },
+              "full": {
+                "matched": 3,
+                "signals": 5,
+                "visible_10": 2,
+                "visible_100": 2
+              },
+              "risk": {
+                "matched": 2,
+                "signals": 4,
+                "visible_10": 1,
+                "visible_100": 1
+              }
+            }
+          }
+        },
+        "tight": 52,
+        "updated": 0
+      }
+    }
+  },
+  "versions": {
+    "W11": "025af8bf64f61c6a3ded82beecf175f304d7dae06eb22026ea89cb760485ace1",
+    "W12": "dc76e65cd8a783f24ee52f827d6d718c556186989d2502b194df35eed66bbbbd",
+    "W4": "5fca90652c7be4f78d47e13fb2f9f8b7cad8b0631571153d3515e4dbc0a2877b",
+    "source": "e0ed4702c897b0b17f663e7ae5a90e92458e40640dd16a708d40096a933f1397"
+  }
+}

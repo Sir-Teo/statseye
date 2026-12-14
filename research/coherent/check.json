@@ -1,0 +1,71 @@
+{
+  "appearances": 120,
+  "export": "f6da5864d510b45eb2d944c6e0a6cfc6351a9a83a978ce21f9358a65f2e7ba67",
+  "games": {
+    "0022600349": {
+      "books": 5,
+      "candidates": 31,
+      "forecast": "8525ab81af461617e63e476854e6fb1d44f14f53853e46aba00e83cc5210a3eb",
+      "inputs": "2f978399faa9139b539cc970bbb20ffe24592514dad130bb438355755f86f334",
+      "lines": 220,
+      "pra": 31,
+      "score": "ed5080e2aca88edf09371ab900272c8f9087aadacb7d38490241140f6accb007"
+    },
+    "0022600350": {
+      "books": 5,
+      "candidates": 29,
+      "forecast": "800fc9056ede37687f8f5d65d1cadb158f29e8b44d625698da08a53aa7b7a9f7",
+      "inputs": "52929300f4fd7889ced06d435c9840342a32fd5f91e8cd1dee877c8bbeddb4cd",
+      "lines": 224,
+      "pra": 38,
+      "score": "071c435e462cc5209a80caed643b1e38eced4bca11c1822ab0c707f524c181da"
+    },
+    "0022600351": {
+      "books": 5,
+      "candidates": 30,
+      "forecast": "dc3e02f5a601d2bd41a07ef37f6a0c07a9ca44322c9dc67713f6a198acb8acc3",
+      "inputs": "08296e2a43ed4c5e1ca4cc6a4107a075069355b2b916bde4fc435aab16a82803",
+      "lines": 0,
+      "pra": 0,
+      "score": "c73efe4b681bd4c45976f76ee58b1719159969f2849ba57a49d60185caa12239"
+    },
+    "0022600352": {
+      "books": 5,
+      "candidates": 30,
+      "forecast": "d7c79af0f3c8a1a7961a85d382f28dd03650c9fa2b945bdd1f9cb02dccdc414c",
+      "inputs": "8540fb9e36d1351f8dcbcc59ed0511a05e15636f22d18159cf26b9ced16ea534",
+      "lines": 0,
+      "pra": 0,
+      "score": "0caffee7eecfbcee0821e4d66591d6723b239f0f69ab9536bfe12460dc0512a3"
+    },
+    "0022600353": {
+      "books": 5,
+      "candidates": 30,
+      "forecast": "b2ced0d0147d733d6d876b613bc727580750fae22b2e342fc3e1cf36710d7aa4",
+      "inputs": "701c7679673d7d2d07d17ff20d2822cd9aa03c8a8943b6ebf7ffd9b93ea18383",
+      "lines": 214,
+      "pra": 27,
+      "score": "df81dd33ec75cc2a7a3fc4b64958e870ebcf8492572bf1099930fe6bbcfabd5c"
+    },
+    "0022600354": {
+      "books": 5,
+      "candidates": 29,
+      "forecast": "81a7059180440b3dba3fe893ac14167fd2f6b98ba7655037df53b976bc903e90",
+      "inputs": "2aff15a716dfb468bb7643d113da6fa6a222a96f982a2d25beea6ff1ce827b23",
+      "lines": 230,
+      "pra": 38,
+      "score": "341cc9464c82470f9208186c2f14cad702923113098fb91777c55e8b893507af"
+    }
+  },
+  "parent": "492b1dc2b753a39f130f5dec8adee56402dd22c73965858183b4cb312b84313e",
+  "plan": "394c0dec19a8566273c3b4da453cbcf4912a112f4aab1d68f35ca4681ef6cbb8",
+  "sizes": {
+    "all": 120,
+    "context": 50,
+    "missing": 10,
+    "no_context": 70,
+    "quoted": 40
+  },
+  "tight": 94,
+  "withdrawn": 59
+}

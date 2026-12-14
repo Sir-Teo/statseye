@@ -1,0 +1,5 @@
+# W16 · Compare the assumed queues with recorded size
+
+Added after seeing the queue sensitivity of longer exits and checking the first existing December 13 winner snapshot. The first book had more than 20,000 units at each best price. Use all fresh top-of-book observations on that separate game from T−30 to T−10 inclusive, both directions, at positive widths up to one cent. Replay public transactions from actual receipt for five minutes, ending by T−5. Compare 0, 100, 1,000, 10,000 and 100,000 ahead, the displayed same-side bid quantity assuming no cancellations, and strict trades through. Count matches and summarize displayed bid quantities. One game and repeated overlapping observations cannot recover the distribution of queues in W15. Repeat on December 14 after the existing paired book recorder finishes, without changing its schedule or touching the live ledger.
+
+Separately stress the early resting exit on the original 420 games under 10,000 and 100,000 assumed ahead on both legs. Repeat at zero maker fees. These are scenarios, not reconstructed order books.

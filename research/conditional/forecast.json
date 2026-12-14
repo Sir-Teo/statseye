@@ -1,0 +1,81 @@
+{
+  "plan": "2d271ad4ebc9ef3cfce4effb15c54aa1f5dc58f688cc00d92ef912d1251381b4",
+  "results": {
+    "10": {
+      "audit": {
+        "direct_checks": 0,
+        "known": 19177,
+        "n": 19963,
+        "psd": {
+          "binary": {
+            "affected": 0,
+            "max": -0.0,
+            "players": 4186
+          },
+          "normal": {
+            "affected": 0,
+            "max": 6.349600027859741e-16,
+            "players": 4186
+          }
+        },
+        "references": {
+          "all": 19170,
+          "cross": 19142,
+          "sibling": 18266
+        }
+      },
+      "file": "68457070306fa5d3eba400aedc7211f43c19ce06a734a30281dc061e8f0a1d12"
+    },
+    "12": {
+      "audit": {
+        "direct_checks": 0,
+        "known": 20301,
+        "n": 21070,
+        "psd": {
+          "binary": {
+            "affected": 0,
+            "max": -0.0,
+            "players": 4240
+          },
+          "normal": {
+            "affected": 0,
+            "max": 6.349600027859741e-16,
+            "players": 4240
+          }
+        },
+        "references": {
+          "all": 20295,
+          "cross": 20262,
+          "sibling": 19612
+        }
+      },
+      "file": "803873e7ac7debc04e71c1782a33860bc86ac50614276901c728cd40530bb42f"
+    },
+    "14": {
+      "audit": {
+        "direct_checks": 119766,
+        "known": 19961,
+        "n": 20839,
+        "psd": {
+          "binary": {
+            "affected": 0,
+            "max": -0.0,
+            "players": 4206
+          },
+          "normal": {
+            "affected": 0,
+            "max": 6.349600027859741e-16,
+            "players": 4206
+          }
+        },
+        "references": {
+          "all": 19952,
+          "cross": 19914,
+          "sibling": 19279
+        }
+      },
+      "file": "4c6edc298ffaea63440b00800b7c08e0845d9cb8657519aee20114eaad36d947"
+    }
+  },
+  "source": "fb8b996715ff74d3e7d7850c6d58eb52df89bcaeeb548d744bd646357f95bbb2"
+}

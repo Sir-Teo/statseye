@@ -1,0 +1,4257 @@
+{
+  "passed": {
+    "external": false,
+    "local": false,
+    "pooled": false
+  },
+  "plan": "44268156a2dfb810ef4aafc4adb7242fdbedea25eabb92d01e1aadacb04e80a8",
+  "results": {
+    "0": {
+      "nba": {
+        "all": {
+          "mse": {
+            "carry": 0.2320139115535248,
+            "external": 0.22563438161073873,
+            "linked": 0.2158966803968403,
+            "local": 0.2205461400849953,
+            "own": 0.23128760810549226,
+            "pooled": 0.22047612462365113,
+            "solo": 0.2308923557871744
+          },
+          "n": 49024,
+          "tests": {
+            "external_vs_carry": {
+              "base": 0.2320139115535248,
+              "by_archive": {},
+              "delta": -0.006379529942786056,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.00886224931073165,
+                  -0.004175316874288907
+                ]
+              },
+              "model": 0.22563438161073873,
+              "n": 49024,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.00971203342289001,
+                  -0.0024229521601020244
+                ]
+              }
+            },
+            "external_vs_linked": {
+              "base": 0.2158966803968403,
+              "by_archive": {},
+              "delta": 0.009737701213898399,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  0.004088344718894724,
+                  0.015541272835538734
+                ]
+              },
+              "model": 0.22563438161073873,
+              "n": 49024,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.003860398250185841,
+                  0.012607916334384772
+                ]
+              }
+            },
+            "external_vs_own": {
+              "base": 0.23128760810549226,
+              "by_archive": {},
+              "delta": -0.005653226494753508,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.008305968692359755,
+                  -0.0032866164851254394
+                ]
+              },
+              "model": 0.22563438161073873,
+              "n": 49024,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.008778627126713413,
+                  -0.002054892295572929
+                ]
+              }
+            },
+            "external_vs_solo": {
+              "base": 0.2308923557871744,
+              "by_archive": {},
+              "delta": -0.005257974176435707,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.007552270325040686,
+                  -0.00327625213738497
+                ]
+              },
+              "model": 0.22563438161073873,
+              "n": 49024,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.00818044475676533,
+                  -0.002227762382294712
+                ]
+              }
+            },
+            "local_vs_carry": {
+              "base": 0.2320139115535248,
+              "by_archive": {},
+              "delta": -0.011467771468529443,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.017117947498190598,
+                  -0.006454792592016168
+                ]
+              },
+              "model": 0.2205461400849953,
+              "n": 49024,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.015650993506511834,
+                  -0.007195516451069947
+                ]
+              }
+            },
+            "local_vs_linked": {
+              "base": 0.2158966803968403,
+              "by_archive": {},
+              "delta": 0.004649459688155011,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  0.0016880376575958967,
+                  0.006920347754975458
+                ]
+              },
+              "model": 0.2205461400849953,
+              "n": 49024,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.00042277927477545345,
+                  0.007298019118948622
+                ]
+              }
+            },
+            "local_vs_own": {
+              "base": 0.23128760810549226,
+              "by_archive": {},
+              "delta": -0.010741468020496891,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.01677590188184898,
+                  -0.005451343457881595
+                ]
+              },
+              "model": 0.2205461400849953,
+              "n": 49024,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.014717587210335269,
+                  -0.006850737490891028
+                ]
+              }
+            },
+            "local_vs_solo": {
+              "base": 0.2308923557871744,
+              "by_archive": {},
+              "delta": -0.010346215702179093,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.016185887500932524,
+                  -0.005258790592977434
+                ]
+              },
+              "model": 0.2205461400849953,
+              "n": 49024,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.014119404840387179,
+                  -0.00715391537269114
+                ]
+              }
+            },
+            "pooled_vs_carry": {
+              "base": 0.2320139115535248,
+              "by_archive": {},
+              "delta": -0.011537786929873659,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.016695438806575532,
+                  -0.007062362492357433
+                ]
+              },
+              "model": 0.22047612462365113,
+              "n": 49024,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.01530455838810263,
+                  -0.007536655994527622
+                ]
+              }
+            },
+            "pooled_vs_linked": {
+              "base": 0.2158966803968403,
+              "by_archive": {},
+              "delta": 0.004579444226810796,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  0.0012012424809836836,
+                  0.007289140546476302
+                ]
+              },
+              "model": 0.22047612462365113,
+              "n": 49024,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.0001890166675398036,
+                  0.007312992963660757
+                ]
+              }
+            },
+            "pooled_vs_own": {
+              "base": 0.23128760810549226,
+              "by_archive": {},
+              "delta": -0.010811483481841109,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.01626350756347142,
+                  -0.006027752741433829
+                ]
+              },
+              "model": 0.22047612462365113,
+              "n": 49024,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.01437115209192604,
+                  -0.007191877034348669
+                ]
+              }
+            },
+            "pooled_vs_solo": {
+              "base": 0.2308923557871744,
+              "by_archive": {},
+              "delta": -0.01041623116352331,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.015753732668592486,
+                  -0.00584166124039349
+                ]
+              },
+              "model": 0.22047612462365113,
+              "n": 49024,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.01377296972197794,
+                  -0.007495054916148817
+                ]
+              }
+            }
+          }
+        },
+        "execution": {
+          "external": {
+            "best": -0.009403702734709224,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          },
+          "local": {
+            "best": -0.002008833423326112,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          },
+          "pooled": {
+            "best": -0.00429166533474809,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          }
+        },
+        "tight": {
+          "mse": {
+            "carry": 0.28351355546357615,
+            "external": 0.27214435138655907,
+            "linked": 0.2633734659230192,
+            "local": 0.2694203193936647,
+            "own": 0.283178868041147,
+            "pooled": 0.2693088526624634,
+            "solo": 0.28277401843479927
+          },
+          "n": 19328,
+          "tests": {
+            "external_vs_carry": {
+              "base": 0.28351355546357615,
+              "by_archive": {},
+              "delta": -0.011369204077017124,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.01669119432309344,
+                  -0.006843806347551229
+                ]
+              },
+              "model": 0.27214435138655907,
+              "n": 19328,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.01499348055184641,
+                  -0.007440335976283781
+                ]
+              }
+            },
+            "external_vs_linked": {
+              "base": 0.2633734659230192,
+              "by_archive": {},
+              "delta": 0.008770885463539827,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.00028324867126222776,
+                  0.016625384718932743
+                ]
+              },
+              "model": 0.27214435138655907,
+              "n": 19328,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.00014054945221712988,
+                  0.01677437887182599
+                ]
+              }
+            },
+            "external_vs_own": {
+              "base": 0.283178868041147,
+              "by_archive": {},
+              "delta": -0.011034516654587932,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.017046882149684615,
+                  -0.006049488238819997
+                ]
+              },
+              "model": 0.27214435138655907,
+              "n": 19328,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.014624179165479442,
+                  -0.007356445919786907
+                ]
+              }
+            },
+            "external_vs_solo": {
+              "base": 0.28277401843479927,
+              "by_archive": {},
+              "delta": -0.01062966704824022,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.015258783212438258,
+                  -0.006747602197040594
+                ]
+              },
+              "model": 0.27214435138655907,
+              "n": 19328,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.01350895221630088,
+                  -0.0075837754006623775
+                ]
+              }
+            },
+            "local_vs_carry": {
+              "base": 0.28351355546357615,
+              "by_archive": {},
+              "delta": -0.014093236069911521,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.02367356719808823,
+                  -0.005633445242697962
+                ]
+              },
+              "model": 0.2694203193936647,
+              "n": 19328,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.01988774242699995,
+                  -0.00770786310027501
+                ]
+              }
+            },
+            "local_vs_linked": {
+              "base": 0.2633734659230192,
+              "by_archive": {},
+              "delta": 0.0060468534706454285,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  0.000812392444478529,
+                  0.010066274194504567
+                ]
+              },
+              "model": 0.2694203193936647,
+              "n": 19328,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.00026345023606127944,
+                  0.011522613913999055
+                ]
+              }
+            },
+            "local_vs_own": {
+              "base": 0.283178868041147,
+              "by_archive": {},
+              "delta": -0.01375854864748233,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.023842729838508023,
+                  -0.004844687291589672
+                ]
+              },
+              "model": 0.2694203193936647,
+              "n": 19328,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.019833929545965315,
+                  -0.007542164724046798
+                ]
+              }
+            },
+            "local_vs_solo": {
+              "base": 0.28277401843479927,
+              "by_archive": {},
+              "delta": -0.013353699041134618,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.02230214451434673,
+                  -0.005536437314079389
+                ]
+              },
+              "model": 0.2694203193936647,
+              "n": 19328,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.018789104713102796,
+                  -0.007670892719232169
+                ]
+              }
+            },
+            "pooled_vs_carry": {
+              "base": 0.28351355546357615,
+              "by_archive": {},
+              "delta": -0.014204702801112799,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.022801638164830374,
+                  -0.006726481262742574
+                ]
+              },
+              "model": 0.2693088526624634,
+              "n": 19328,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.019231216468049015,
+                  -0.008634582705117598
+                ]
+              }
+            },
+            "pooled_vs_linked": {
+              "base": 0.2633734659230192,
+              "by_archive": {},
+              "delta": 0.005935386739444154,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.00028302453944383313,
+                  0.010849228175586126
+                ]
+              },
+              "model": 0.2693088526624634,
+              "n": 19328,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0008520659868216613,
+                  0.01212674107039117
+                ]
+              }
+            },
+            "pooled_vs_own": {
+              "base": 0.283178868041147,
+              "by_archive": {},
+              "delta": -0.013870015378683605,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.022970784430421318,
+                  -0.005877578961906783
+                ]
+              },
+              "model": 0.2693088526624634,
+              "n": 19328,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.018979091974626248,
+                  -0.008468884328889403
+                ]
+              }
+            },
+            "pooled_vs_solo": {
+              "base": 0.28277401843479927,
+              "by_archive": {},
+              "delta": -0.013465165772335893,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.021363528159682427,
+                  -0.006763617259437323
+                ]
+              },
+              "model": 0.2693088526624634,
+              "n": 19328,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.01786480120957601,
+                  -0.00859761232407475
+                ]
+              }
+            }
+          }
+        }
+      },
+      "nfl": {
+        "all": {
+          "mse": {
+            "carry": 0.05149547242293977,
+            "external": 0.05070868043913912,
+            "linked": 0.05000480264982544,
+            "local": 0.05053319639983856,
+            "own": 0.05122543142356442,
+            "pooled": 0.050686948901004475,
+            "solo": 0.05126072585487123
+          },
+          "n": 10933,
+          "tests": {
+            "external_vs_carry": {
+              "base": 0.05149547242293977,
+              "by_archive": {},
+              "delta": -0.0007867919838006504,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0018642979620681404,
+                  0.00017364142006200266
+                ]
+              },
+              "model": 0.05070868043913912,
+              "n": 10933,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0014852926164144232,
+                  -0.0005623202219853541
+                ]
+              }
+            },
+            "external_vs_linked": {
+              "base": 0.05000480264982544,
+              "by_archive": {},
+              "delta": 0.0007038777893136783,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  1.7781366413937597e-05,
+                  0.001409804901276728
+                ]
+              },
+              "model": 0.05070868043913912,
+              "n": 10933,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  5.019291047449981e-05,
+                  0.0012518533844940078
+                ]
+              }
+            },
+            "external_vs_own": {
+              "base": 0.05122543142356442,
+              "by_archive": {},
+              "delta": -0.0005167509844253137,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0017721204632588526,
+                  0.0005115636316681343
+                ]
+              },
+              "model": 0.05070868043913912,
+              "n": 10933,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0015616676739158369,
+                  3.325328769547209e-05
+                ]
+              }
+            },
+            "external_vs_solo": {
+              "base": 0.05126072585487123,
+              "by_archive": {},
+              "delta": -0.0005520454157321182,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0016738294763096544,
+                  0.00035898930536115866
+                ]
+              },
+              "model": 0.05070868043913912,
+              "n": 10933,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0009752791570787643,
+                  -0.0002994777558978577
+                ]
+              }
+            },
+            "local_vs_carry": {
+              "base": 0.05149547242293977,
+              "by_archive": {},
+              "delta": -0.0009622760231011974,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.001868445938618943,
+                  -0.0001697593259318336
+                ]
+              },
+              "model": 0.05053319639983856,
+              "n": 10933,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.001383548800587822,
+                  -0.0007069205770560436
+                ]
+              }
+            },
+            "local_vs_linked": {
+              "base": 0.05000480264982544,
+              "by_archive": {},
+              "delta": 0.0005283937500131314,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -6.496410512144575e-05,
+                  0.001108455106399374
+                ]
+              },
+              "model": 0.05053319639983856,
+              "n": 10933,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.0001466509574355989,
+                  0.0008382210422483605
+                ]
+              }
+            },
+            "local_vs_own": {
+              "base": 0.05122543142356442,
+              "by_archive": {},
+              "delta": -0.0006922350237258605,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0017339356716214518,
+                  0.00013846827040864628
+                ]
+              },
+              "model": 0.05053319639983856,
+              "n": 10933,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0014652096269547386,
+                  -0.00024729811580662185
+                ]
+              }
+            },
+            "local_vs_solo": {
+              "base": 0.05126072585487123,
+              "by_archive": {},
+              "delta": -0.0007275294550326651,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0016341485943607115,
+                  6.406251014694643e-06
+                ]
+              },
+              "model": 0.05053319639983856,
+              "n": 10933,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0008788211101176649,
+                  -0.0005396257532295815
+                ]
+              }
+            },
+            "pooled_vs_carry": {
+              "base": 0.05149547242293977,
+              "by_archive": {},
+              "delta": -0.0008085235219352783,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0018832719145660496,
+                  0.00014192535051380154
+                ]
+              },
+              "model": 0.050686948901004475,
+              "n": 10933,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0014814583317821388,
+                  -0.0005906016289661565
+                ]
+              }
+            },
+            "pooled_vs_linked": {
+              "base": 0.05000480264982544,
+              "by_archive": {},
+              "delta": 0.0006821462511790502,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  2.3175698386557303e-06,
+                  0.0013797979903277208
+                ]
+              },
+              "model": 0.050686948901004475,
+              "n": 10933,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  4.8741426241283696e-05,
+                  0.0011967906395683712
+                ]
+              }
+            },
+            "pooled_vs_own": {
+              "base": 0.05122543142356442,
+              "by_archive": {},
+              "delta": -0.0005384825225599418,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0017845806119126436,
+                  0.00047369072541396194
+                ]
+              },
+              "model": 0.050686948901004475,
+              "n": 10933,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0015631191581490578,
+                  -9.561646276086977e-06
+                ]
+              }
+            },
+            "pooled_vs_solo": {
+              "base": 0.05126072585487123,
+              "by_archive": {},
+              "delta": -0.0005737769538667461,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0016836948759438003,
+                  0.00032593704554211543
+                ]
+              },
+              "model": 0.050686948901004475,
+              "n": 10933,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.00097673064131198,
+                  -0.0003422926898694176
+                ]
+              }
+            }
+          }
+        },
+        "execution": {
+          "external": {
+            "best": -0.011131671633815773,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          },
+          "local": {
+            "best": -0.012442113513060016,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          },
+          "pooled": {
+            "best": -0.011211068958377104,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          }
+        },
+        "tight": {
+          "mse": {
+            "carry": 0.04822503315311643,
+            "external": 0.04739170386199465,
+            "linked": 0.04671802585067053,
+            "local": 0.047174304471889396,
+            "own": 0.04793467642066521,
+            "pooled": 0.047368697560382075,
+            "solo": 0.04785714442367127
+          },
+          "n": 9803,
+          "tests": {
+            "external_vs_carry": {
+              "base": 0.04822503315311643,
+              "by_archive": {},
+              "delta": -0.0008333292911217798,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0018988849756258158,
+                  0.00012762958014727357
+                ]
+              },
+              "model": 0.04739170386199465,
+              "n": 9803,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0014565081252590052,
+                  -0.0006428270895192292
+                ]
+              }
+            },
+            "external_vs_linked": {
+              "base": 0.04671802585067053,
+              "by_archive": {},
+              "delta": 0.0006736780113241187,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  8.622330803677436e-05,
+                  0.0012927610527109922
+                ]
+              },
+              "model": 0.04739170386199465,
+              "n": 9803,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  5.29670747773838e-05,
+                  0.0011353419519694592
+                ]
+              }
+            },
+            "external_vs_own": {
+              "base": 0.04793467642066521,
+              "by_archive": {},
+              "delta": -0.0005429725586705647,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0017254002074086434,
+                  0.0005003235317917551
+                ]
+              },
+              "model": 0.04739170386199465,
+              "n": 9803,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.001118088065387051,
+                  -0.00014796714687791
+                ]
+              }
+            },
+            "external_vs_solo": {
+              "base": 0.04785714442367127,
+              "by_archive": {},
+              "delta": -0.00046544056167661956,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0016290233186636862,
+                  0.000496826512901947
+                ]
+              },
+              "model": 0.04739170386199465,
+              "n": 9803,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0007625848217913109,
+                  -0.00016152769521892397
+                ]
+              }
+            },
+            "local_vs_carry": {
+              "base": 0.04822503315311643,
+              "by_archive": {},
+              "delta": -0.0010507286812270348,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.001965785522439493,
+                  -0.00027485530984744513
+                ]
+              },
+              "model": 0.047174304471889396,
+              "n": 9803,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0013178472195196252,
+                  -0.0009277530644520385
+                ]
+              }
+            },
+            "local_vs_linked": {
+              "base": 0.04671802585067053,
+              "by_archive": {},
+              "delta": 0.0004562786212188641,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -5.677457402769526e-05,
+                  0.0009604999542397944
+                ]
+              },
+              "model": 0.047174304471889396,
+              "n": 9803,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.00022115607663506862,
+                  0.0005898957662367382
+                ]
+              }
+            },
+            "local_vs_own": {
+              "base": 0.04793467642066521,
+              "by_archive": {},
+              "delta": -0.0007603719487758195,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0018080236067247527,
+                  9.347724351088745e-05
+                ]
+              },
+              "model": 0.047174304471889396,
+              "n": 9803,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0010771514263660934,
+                  -0.00027641293355594004
+                ]
+              }
+            },
+            "local_vs_solo": {
+              "base": 0.04785714442367127,
+              "by_archive": {},
+              "delta": -0.0006828399517818742,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0016440245492226216,
+                  8.66601771790268e-05
+                ]
+              },
+              "model": 0.047174304471889396,
+              "n": 9803,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0007720733107271982,
+                  -0.0005055462621349457
+                ]
+              }
+            },
+            "pooled_vs_carry": {
+              "base": 0.04822503315311643,
+              "by_archive": {},
+              "delta": -0.0008563355927343561,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0019150242845137155,
+                  9.710598869205904e-05
+                ]
+              },
+              "model": 0.047368697560382075,
+              "n": 9803,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0014513806002789354,
+                  -0.0006889861640410845
+                ]
+              }
+            },
+            "pooled_vs_linked": {
+              "base": 0.04671802585067053,
+              "by_archive": {},
+              "delta": 0.0006506717097115424,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  7.678039582833367e-05,
+                  0.001260671743539051
+                ]
+              },
+              "model": 0.047368697560382075,
+              "n": 9803,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  5.809459975745546e-05,
+                  0.0010757449220308245
+                ]
+              }
+            },
+            "pooled_vs_own": {
+              "base": 0.04793467642066521,
+              "by_archive": {},
+              "delta": -0.0005659788602831411,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0017409693568799212,
+                  0.00046403071272367607
+                ]
+              },
+              "model": 0.047368697560382075,
+              "n": 9803,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0011205617776105436,
+                  -0.00019152302231725316
+                ]
+              }
+            },
+            "pooled_vs_solo": {
+              "base": 0.04785714442367127,
+              "by_archive": {},
+              "delta": -0.000488446863289196,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0016382710515869244,
+                  0.0004641194757057691
+                ]
+              },
+              "model": 0.047368697560382075,
+              "n": 9803,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0007539873257318702,
+                  -0.00021731592446287465
+                ]
+              }
+            }
+          }
+        }
+      },
+      "nhl": {
+        "all": {
+          "mse": {
+            "carry": 0.07527221319858031,
+            "external": 0.07552914279122423,
+            "linked": 0.07454218886461499,
+            "local": 0.07402085777365147,
+            "own": 0.07615627295377785,
+            "pooled": 0.07471526930248928,
+            "solo": 0.0753417317832858
+          },
+          "n": 16623,
+          "tests": {
+            "external_vs_carry": {
+              "base": 0.07527221319858031,
+              "by_archive": {},
+              "delta": 0.0002569295926439217,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0018517368990669525,
+                  0.0021393762222786726
+                ]
+              },
+              "model": 0.07552914279122423,
+              "n": 16623,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0008754447657627163,
+                  0.0012330105591487818
+                ]
+              }
+            },
+            "external_vs_linked": {
+              "base": 0.07454218886461499,
+              "by_archive": {},
+              "delta": 0.0009869539266092384,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.000949791632307058,
+                  0.0025708615784300393
+                ]
+              },
+              "model": 0.07552914279122423,
+              "n": 16623,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.0002835049461087232,
+                  0.0015550005909918986
+                ]
+              }
+            },
+            "external_vs_own": {
+              "base": 0.07615627295377785,
+              "by_archive": {},
+              "delta": -0.0006271301625536193,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0034982064512817145,
+                  0.00156120703776129
+                ]
+              },
+              "model": 0.07552914279122423,
+              "n": 16623,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0022565836154565225,
+                  0.0007602180209942777
+                ]
+              }
+            },
+            "external_vs_solo": {
+              "base": 0.0753417317832858,
+              "by_archive": {},
+              "delta": 0.0001874110079384335,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.002211435247469167,
+                  0.0021907127041413776
+                ]
+              },
+              "model": 0.07552914279122423,
+              "n": 16623,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0009803729819665994,
+                  0.0010488664586908174
+                ]
+              }
+            },
+            "local_vs_carry": {
+              "base": 0.07527221319858031,
+              "by_archive": {},
+              "delta": -0.0012513554249288237,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.002226119925476825,
+                  -0.0004597476975984412
+                ]
+              },
+              "model": 0.07402085777365147,
+              "n": 16623,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0017176235718926753,
+                  -0.0005461249053758966
+                ]
+              }
+            },
+            "local_vs_linked": {
+              "base": 0.07454218886461499,
+              "by_archive": {},
+              "delta": -0.0005213310909635074,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0013969461354222943,
+                  0.0002510501008115305
+                ]
+              },
+              "model": 0.07402085777365147,
+              "n": 16623,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0007360166531859701,
+                  1.1622319820543051e-05
+                ]
+              }
+            },
+            "local_vs_own": {
+              "base": 0.07615627295377785,
+              "by_archive": {},
+              "delta": -0.002135415180126365,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0037808312996566304,
+                  -0.000834892099645255
+                ]
+              },
+              "model": 0.07402085777365147,
+              "n": 16623,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0032062943897003065,
+                  -0.0008678132750897352
+                ]
+              }
+            },
+            "local_vs_solo": {
+              "base": 0.0753417317832858,
+              "by_archive": {},
+              "delta": -0.0013208740096343123,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0024531331122858895,
+                  -0.00046412840114585233
+                ]
+              },
+              "model": 0.07402085777365147,
+              "n": 16623,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0019075480444080322,
+                  -0.00051049788033355
+                ]
+              }
+            },
+            "pooled_vs_carry": {
+              "base": 0.07527221319858031,
+              "by_archive": {},
+              "delta": -0.0005569438960910265,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.002431837008572793,
+                  0.0010665811473273084
+                ]
+              },
+              "model": 0.07471526930248928,
+              "n": 16623,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0014523965303411053,
+                  0.0003329016203501309
+                ]
+              }
+            },
+            "pooled_vs_linked": {
+              "base": 0.07454218886461499,
+              "by_archive": {},
+              "delta": 0.0001730804378742897,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0015499893818178736,
+                  0.0014980630702926495
+                ]
+              },
+              "model": 0.07471526930248928,
+              "n": 16623,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0003657445445165951,
+                  0.0009317435153512979
+                ]
+              }
+            },
+            "pooled_vs_own": {
+              "base": 0.07615627295377785,
+              "by_archive": {},
+              "delta": -0.001441003651288568,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.004125478957814091,
+                  0.0005535328390377477
+                ]
+              },
+              "model": 0.07471526930248928,
+              "n": 16623,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.002919219417395741,
+                  0.0001369609453536802
+                ]
+              }
+            },
+            "pooled_vs_solo": {
+              "base": 0.0753417317832858,
+              "by_archive": {},
+              "delta": -0.0006264624807965151,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0028122345176355224,
+                  0.0011092731740255837
+                ]
+              },
+              "model": 0.07471526930248928,
+              "n": 16623,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0016303347030941883,
+                  0.0004256093830502186
+                ]
+              }
+            }
+          }
+        },
+        "execution": {
+          "external": {
+            "best": -0.004170796158150969,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          },
+          "local": {
+            "best": -0.010341435849415603,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          },
+          "pooled": {
+            "best": -0.0055059901462539695,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          }
+        },
+        "tight": {
+          "mse": {
+            "carry": 0.08059745637385392,
+            "external": 0.0809104033767924,
+            "linked": 0.0799144348109512,
+            "local": 0.07918919157685084,
+            "own": 0.08173373105083452,
+            "pooled": 0.07998743748712225,
+            "solo": 0.08070794842010241
+          },
+          "n": 13524,
+          "tests": {
+            "external_vs_carry": {
+              "base": 0.08059745637385392,
+              "by_archive": {},
+              "delta": 0.00031294700293847433,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0020929583497218715,
+                  0.002480393577976475
+                ]
+              },
+              "model": 0.0809104033767924,
+              "n": 13524,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0010405570949190278,
+                  0.0015259200590137846
+                ]
+              }
+            },
+            "external_vs_linked": {
+              "base": 0.0799144348109512,
+              "by_archive": {},
+              "delta": 0.0009959685658412175,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0012110195826387725,
+                  0.00278059012717003
+                ]
+              },
+              "model": 0.0809104033767924,
+              "n": 13524,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.00024261286069045599,
+                  0.0017500517323366703
+                ]
+              }
+            },
+            "external_vs_own": {
+              "base": 0.08173373105083452,
+              "by_archive": {},
+              "delta": -0.0008233276740421318,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.004051571483844558,
+                  0.0016805065665920064
+                ]
+              },
+              "model": 0.0809104033767924,
+              "n": 13524,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0027567471451645053,
+                  0.0009979205056403425
+                ]
+              }
+            },
+            "external_vs_solo": {
+              "base": 0.08070794842010241,
+              "by_archive": {},
+              "delta": 0.00020245495668997802,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.002514860288262848,
+                  0.0025152168292717856
+                ]
+              },
+              "model": 0.0809104033767924,
+              "n": 13524,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0012141627211771492,
+                  0.0012861049734042241
+                ]
+              }
+            },
+            "local_vs_carry": {
+              "base": 0.08059745637385392,
+              "by_archive": {},
+              "delta": -0.00140826479700309,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0025462844087309287,
+                  -0.0004933011546745215
+                ]
+              },
+              "model": 0.07918919157685084,
+              "n": 13524,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0022638813262595456,
+                  -0.0004031568748237885
+                ]
+              }
+            },
+            "local_vs_linked": {
+              "base": 0.0799144348109512,
+              "by_archive": {},
+              "delta": -0.0007252432341003472,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0018543317499575458,
+                  0.0001679557585247574
+                ]
+              },
+              "model": 0.07918919157685084,
+              "n": 13524,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0016908520118879345,
+                  0.0002130339961799851
+                ]
+              }
+            },
+            "local_vs_own": {
+              "base": 0.08173373105083452,
+              "by_archive": {},
+              "delta": -0.0025445394739836962,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.004535643631983397,
+                  -0.0010049187321411733
+                ]
+              },
+              "model": 0.07918919157685084,
+              "n": 13524,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.004131229515225207,
+                  -0.0004905543555962432
+                ]
+              }
+            },
+            "local_vs_solo": {
+              "base": 0.08070794842010241,
+              "by_archive": {},
+              "delta": -0.0015187568432515868,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0027371426352114725,
+                  -0.0005473016517491193
+                ]
+              },
+              "model": 0.07918919157685084,
+              "n": 13524,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0022626177919721096,
+                  -0.0006014250530332019
+                ]
+              }
+            },
+            "pooled_vs_carry": {
+              "base": 0.08059745637385392,
+              "by_archive": {},
+              "delta": -0.0006100188867316609,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.002737109039459147,
+                  0.0012226943596049008
+                ]
+              },
+              "model": 0.07998743748712225,
+              "n": 13524,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.001781159161264266,
+                  0.0004768414653590679
+                ]
+              }
+            },
+            "pooled_vs_linked": {
+              "base": 0.0799144348109512,
+              "by_archive": {},
+              "delta": 7.300267617108176e-05,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.001905361810580058,
+                  0.0015680785320134158
+                ]
+              },
+              "model": 0.07998743748712225,
+              "n": 13524,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0006431200063671465,
+                  0.0010466271685503133
+                ]
+              }
+            },
+            "pooled_vs_own": {
+              "base": 0.08173373105083452,
+              "by_archive": {},
+              "delta": -0.0017462935637122673,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.004818849125113974,
+                  0.0005735624576070827
+                ]
+              },
+              "model": 0.07998743748712225,
+              "n": 13524,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0038226035014069077,
+                  0.00029449594185398893
+                ]
+              }
+            },
+            "pooled_vs_solo": {
+              "base": 0.08070794842010241,
+              "by_archive": {},
+              "delta": -0.0007205109329801577,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0031597983583539543,
+                  0.0012749402510920773
+                ]
+              },
+              "model": 0.07998743748712225,
+              "n": 13524,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0019539917781538105,
+                  0.000582680409617871
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "1": {
+      "nba": {
+        "all": {
+          "mse": {
+            "carry": 0.26036942360023085,
+            "external": 0.25257003439926085,
+            "linked": 0.2378497793721629,
+            "local": 0.24469943481039572,
+            "own": 0.26050189241400273,
+            "pooled": 0.2452491803650986,
+            "solo": 0.2601192023700809
+          },
+          "n": 48508,
+          "tests": {
+            "external_vs_carry": {
+              "base": 0.26036942360023085,
+              "by_archive": {},
+              "delta": -0.007799389200970067,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.010979894793259028,
+                  -0.0048489340899864255
+                ]
+              },
+              "model": 0.25257003439926085,
+              "n": 48508,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.01153891281342098,
+                  -0.003050151278533565
+                ]
+              }
+            },
+            "external_vs_linked": {
+              "base": 0.2378497793721629,
+              "by_archive": {},
+              "delta": 0.014720255027097898,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  0.008125245884001271,
+                  0.022568513536152794
+                ]
+              },
+              "model": 0.25257003439926085,
+              "n": 48508,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.010395081764787796,
+                  0.017404668725414994
+                ]
+              }
+            },
+            "external_vs_own": {
+              "base": 0.26050189241400273,
+              "by_archive": {},
+              "delta": -0.007931858014741952,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.011067228925027515,
+                  -0.005025636137135451
+                ]
+              },
+              "model": 0.25257003439926085,
+              "n": 48508,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.011570761357785925,
+                  -0.003435800498695588
+                ]
+              }
+            },
+            "external_vs_solo": {
+              "base": 0.2601192023700809,
+              "by_archive": {},
+              "delta": -0.007549167970820138,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.01050098581108674,
+                  -0.004841676545426429
+                ]
+              },
+              "model": 0.25257003439926085,
+              "n": 48508,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.010440544938323361,
+                  -0.003118202449595566
+                ]
+              }
+            },
+            "local_vs_carry": {
+              "base": 0.26036942360023085,
+              "by_archive": {},
+              "delta": -0.01566998878983515,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.022697094762986474,
+                  -0.009591651084751854
+                ]
+              },
+              "model": 0.24469943481039572,
+              "n": 48508,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.019141736583216065,
+                  -0.011787128824707439
+                ]
+              }
+            },
+            "local_vs_linked": {
+              "base": 0.2378497793721629,
+              "by_archive": {},
+              "delta": 0.006849655438232814,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  0.0049512300577054386,
+                  0.009086817534269372
+                ]
+              },
+              "model": 0.24469943481039572,
+              "n": 48508,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.0062954219366844226,
+                  0.007925090177904407
+                ]
+              }
+            },
+            "local_vs_own": {
+              "base": 0.26050189241400273,
+              "by_archive": {},
+              "delta": -0.015802457603607035,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.023346595632716537,
+                  -0.009245476903067618
+                ]
+              },
+              "model": 0.24469943481039572,
+              "n": 48508,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.019316115905409086,
+                  -0.01188961861982623
+                ]
+              }
+            },
+            "local_vs_solo": {
+              "base": 0.2601192023700809,
+              "by_archive": {},
+              "delta": -0.01541976755968522,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.02317461003186289,
+                  -0.008727552449044986
+                ]
+              },
+              "model": 0.24469943481039572,
+              "n": 48508,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.01932034566195337,
+                  -0.01161076901161972
+                ]
+              }
+            },
+            "pooled_vs_carry": {
+              "base": 0.26036942360023085,
+              "by_archive": {},
+              "delta": -0.015120243235132233,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.02141530644916724,
+                  -0.009629307989441215
+                ]
+              },
+              "model": 0.2452491803650986,
+              "n": 48508,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.018396794066943643,
+                  -0.01155024804523836
+                ]
+              }
+            },
+            "pooled_vs_linked": {
+              "base": 0.2378497793721629,
+              "by_archive": {},
+              "delta": 0.007399400992935733,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  0.005001199003630285,
+                  0.01019081280584355
+                ]
+              },
+              "model": 0.2452491803650986,
+              "n": 48508,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.00653454519727707,
+                  0.008430777149675949
+                ]
+              }
+            },
+            "pooled_vs_own": {
+              "base": 0.26050189241400273,
+              "by_archive": {},
+              "delta": -0.015252712048904117,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.022098406937073697,
+                  -0.009307828523312134
+                ]
+              },
+              "model": 0.2452491803650986,
+              "n": 48508,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.018645335809985886,
+                  -0.011652737840357141
+                ]
+              }
+            },
+            "pooled_vs_solo": {
+              "base": 0.2601192023700809,
+              "by_archive": {},
+              "delta": -0.014870022004982301,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.021900450617515194,
+                  -0.008798963463687338
+                ]
+              },
+              "model": 0.2452491803650986,
+              "n": 48508,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.018437094362986985,
+                  -0.011373888232150652
+                ]
+              }
+            }
+          }
+        },
+        "execution": {
+          "external": {
+            "best": -0.009076862772432637,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          },
+          "local": {
+            "best": -0.0027012844480511777,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          },
+          "pooled": {
+            "best": -0.004803482443979323,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          }
+        },
+        "tight": {
+          "mse": {
+            "carry": 0.32722377549963755,
+            "external": 0.3113208865341564,
+            "linked": 0.2945545392377529,
+            "local": 0.30458347985394546,
+            "own": 0.32763751638966127,
+            "pooled": 0.3055224601852545,
+            "solo": 0.3270727985763251
+          },
+          "n": 19314,
+          "tests": {
+            "external_vs_carry": {
+              "base": 0.32722377549963755,
+              "by_archive": {},
+              "delta": -0.0159028889654812,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.022857874817588556,
+                  -0.00991907937655403
+                ]
+              },
+              "model": 0.3113208865341564,
+              "n": 19314,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.021864385535562372,
+                  -0.00998540441182127
+                ]
+              }
+            },
+            "external_vs_linked": {
+              "base": 0.2945545392377529,
+              "by_archive": {},
+              "delta": 0.01676634729640356,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  0.009367396814821505,
+                  0.025883076141568703
+                ]
+              },
+              "model": 0.3113208865341564,
+              "n": 19314,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.011652905201017912,
+                  0.022775743122105167
+                ]
+              }
+            },
+            "external_vs_own": {
+              "base": 0.32763751638966127,
+              "by_archive": {},
+              "delta": -0.016316629855504885,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.023998918067110082,
+                  -0.009782309223484309
+                ]
+              },
+              "model": 0.3113208865341564,
+              "n": 19314,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.023594793619356656,
+                  -0.010347984564284126
+                ]
+              }
+            },
+            "external_vs_solo": {
+              "base": 0.3270727985763251,
+              "by_archive": {},
+              "delta": -0.015751912042168716,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.02256427421139993,
+                  -0.009886878121127077
+                ]
+              },
+              "model": 0.3113208865341564,
+              "n": 19314,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.02191410341333357,
+                  -0.009853826976935254
+                ]
+              }
+            },
+            "local_vs_carry": {
+              "base": 0.32722377549963755,
+              "by_archive": {},
+              "delta": -0.022640295645692143,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.03551787027514557,
+                  -0.011901669358876734
+                ]
+              },
+              "model": 0.30458347985394546,
+              "n": 19314,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.03151985957441394,
+                  -0.015157450182804077
+                ]
+              }
+            },
+            "local_vs_linked": {
+              "base": 0.2945545392377529,
+              "by_archive": {},
+              "delta": 0.010028940616192613,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  0.0061833405344938735,
+                  0.014495239687550558
+                ]
+              },
+              "model": 0.30458347985394546,
+              "n": 19314,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.006440743748942875,
+                  0.013090603589316609
+                ]
+              }
+            },
+            "local_vs_own": {
+              "base": 0.32763751638966127,
+              "by_archive": {},
+              "delta": -0.02305403653571583,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.03684236494712912,
+                  -0.011803681936945493
+                ]
+              },
+              "model": 0.30458347985394546,
+              "n": 19314,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.03317909411849943,
+                  -0.01557090505076532
+                ]
+              }
+            },
+            "local_vs_solo": {
+              "base": 0.3270727985763251,
+              "by_archive": {},
+              "delta": -0.02248931872237966,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.035342165595151555,
+                  -0.011927120347917389
+                ]
+              },
+              "model": 0.30458347985394546,
+              "n": 19314,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.03149840391247633,
+                  -0.015028913598180616
+                ]
+              }
+            },
+            "pooled_vs_carry": {
+              "base": 0.32722377549963755,
+              "by_archive": {},
+              "delta": -0.021701315314383057,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.03314208042710605,
+                  -0.012123990924312378
+                ]
+              },
+              "model": 0.3055224601852545,
+              "n": 19314,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.029990859573583436,
+                  -0.014699484566398023
+                ]
+              }
+            },
+            "pooled_vs_linked": {
+              "base": 0.2945545392377529,
+              "by_archive": {},
+              "delta": 0.010967920947501698,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  0.006428951348119966,
+                  0.016179811090930238
+                ]
+              },
+              "model": 0.3055224601852545,
+              "n": 19314,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.006898709365348989,
+                  0.01461960359014723
+                ]
+              }
+            },
+            "pooled_vs_own": {
+              "base": 0.32763751638966127,
+              "by_archive": {},
+              "delta": -0.022115056204406743,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.03427920690559316,
+                  -0.011875321154211024
+                ]
+              },
+              "model": 0.3055224601852545,
+              "n": 19314,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.03169643007044401,
+                  -0.015112939434359264
+                ]
+              }
+            },
+            "pooled_vs_solo": {
+              "base": 0.3270727985763251,
+              "by_archive": {},
+              "delta": -0.021550338391070577,
+              "game": {
+                "clusters": 213,
+                "interval": [
+                  -0.03295962183552722,
+                  -0.012038981464184927
+                ]
+              },
+              "model": 0.3055224601852545,
+              "n": 19314,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.03001573986442102,
+                  -0.014570947981774534
+                ]
+              }
+            }
+          }
+        }
+      },
+      "nfl": {
+        "all": {
+          "mse": {
+            "carry": 0.06097172984274162,
+            "external": 0.059762086175877124,
+            "linked": 0.05868980999663141,
+            "local": 0.059442038031256104,
+            "own": 0.060499447673017875,
+            "pooled": 0.05971820912588331,
+            "solo": 0.06044028200875485
+          },
+          "n": 11001,
+          "tests": {
+            "external_vs_carry": {
+              "base": 0.06097172984274162,
+              "by_archive": {},
+              "delta": -0.0012096436668644996,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.002466108231783032,
+                  -9.608806639365235e-05
+                ]
+              },
+              "model": 0.059762086175877124,
+              "n": 11001,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.002096258412690504,
+                  0.0003306847446869616
+                ]
+              }
+            },
+            "external_vs_linked": {
+              "base": 0.05868980999663141,
+              "by_archive": {},
+              "delta": 0.0010722761792457103,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  0.00022775714224428052,
+                  0.0019354463435258473
+                ]
+              },
+              "model": 0.059762086175877124,
+              "n": 11001,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.0008011516581908077,
+                  0.0015795158207894111
+                ]
+              }
+            },
+            "external_vs_own": {
+              "base": 0.060499447673017875,
+              "by_archive": {},
+              "delta": -0.0007373614971407476,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.002042456720554424,
+                  0.0003818348215382752
+                ]
+              },
+              "model": 0.059762086175877124,
+              "n": 11001,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0016608289964116412,
+                  0.0010068148154126386
+                ]
+              }
+            },
+            "external_vs_solo": {
+              "base": 0.06044028200875485,
+              "by_archive": {},
+              "delta": -0.000678195832877731,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0019207773363303516,
+                  0.00035384131920399573
+                ]
+              },
+              "model": 0.059762086175877124,
+              "n": 11001,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0015214123911384005,
+                  0.0006984292875941531
+                ]
+              }
+            },
+            "local_vs_carry": {
+              "base": 0.06097172984274162,
+              "by_archive": {},
+              "delta": -0.0015296918114855083,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.002660764152038578,
+                  -0.0005119090771461336
+                ]
+              },
+              "model": 0.059442038031256104,
+              "n": 11001,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.00236223652895414,
+                  -0.00041541384259728866
+                ]
+              }
+            },
+            "local_vs_linked": {
+              "base": 0.05868980999663141,
+              "by_archive": {},
+              "delta": 0.0007522280346247017,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -3.713378494624199e-05,
+                  0.001523455747485387
+                ]
+              },
+              "model": 0.059442038031256104,
+              "n": 11001,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.00046647177439245287,
+                  0.0008590199049971365
+                ]
+              }
+            },
+            "local_vs_own": {
+              "base": 0.060499447673017875,
+              "by_archive": {},
+              "delta": -0.0010574096417617562,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0022849963471110396,
+                  -8.705502793043742e-06
+                ]
+              },
+              "model": 0.059442038031256104,
+              "n": 11001,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.001954208749637856,
+                  0.0002607162281283877
+                ]
+              }
+            },
+            "local_vs_solo": {
+              "base": 0.06044028200875485,
+              "by_archive": {},
+              "delta": -0.0009982439774987397,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0021233013849194884,
+                  -8.099900850270066e-05
+                ]
+              },
+              "model": 0.059442038031256104,
+              "n": 11001,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0017009257804981802,
+                  -4.766929969009754e-05
+                ]
+              }
+            },
+            "pooled_vs_carry": {
+              "base": 0.06097172984274162,
+              "by_archive": {},
+              "delta": -0.0012535207168583166,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.002503405610571612,
+                  -0.00014855839231437553
+                ]
+              },
+              "model": 0.05971820912588331,
+              "n": 11001,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.002123952493335391,
+                  0.00026292707796696593
+                ]
+              }
+            },
+            "pooled_vs_linked": {
+              "base": 0.05868980999663141,
+              "by_archive": {},
+              "delta": 0.001028399129251893,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  0.0001871223265672427,
+                  0.0018856959463964046
+                ]
+              },
+              "model": 0.05971820912588331,
+              "n": 11001,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.0007810150340957541,
+                  0.001511758154069415
+                ]
+              }
+            },
+            "pooled_vs_own": {
+              "base": 0.060499447673017875,
+              "by_archive": {},
+              "delta": -0.0007812385471345649,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0020798789015395716,
+                  0.0003257899155002744
+                ]
+              },
+              "model": 0.05971820912588331,
+              "n": 11001,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0016809656205066927,
+                  0.0009390571486926426
+                ]
+              }
+            },
+            "pooled_vs_solo": {
+              "base": 0.06044028200875485,
+              "by_archive": {},
+              "delta": -0.0007220728828715487,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0019524932660001217,
+                  0.0002971131534618143
+                ]
+              },
+              "model": 0.05971820912588331,
+              "n": 11001,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0015523663451789385,
+                  0.000630671620874157
+                ]
+              }
+            }
+          }
+        },
+        "execution": {
+          "external": {
+            "best": -0.010952961343124401,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          },
+          "local": {
+            "best": -0.012886794254655665,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          },
+          "pooled": {
+            "best": -0.011130549835268955,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          }
+        },
+        "tight": {
+          "mse": {
+            "carry": 0.05802801177306409,
+            "external": 0.056854478295879474,
+            "linked": 0.05566638984818764,
+            "local": 0.05656541790509274,
+            "own": 0.05756299831586546,
+            "pooled": 0.056809767752379926,
+            "solo": 0.05757676542129611
+          },
+          "n": 9853,
+          "tests": {
+            "external_vs_carry": {
+              "base": 0.05802801177306409,
+              "by_archive": {},
+              "delta": -0.0011735334771846154,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.002505656682859628,
+                  -4.5514842120568135e-05
+                ]
+              },
+              "model": 0.056854478295879474,
+              "n": 9853,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0021510280033843147,
+                  0.0002633857780962883
+                ]
+              }
+            },
+            "external_vs_linked": {
+              "base": 0.05566638984818764,
+              "by_archive": {},
+              "delta": 0.0011880884476918332,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  0.00039860367893423374,
+                  0.002056760033581916
+                ]
+              },
+              "model": 0.056854478295879474,
+              "n": 9853,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.0007765051042751119,
+                  0.001775574184426198
+                ]
+              }
+            },
+            "external_vs_own": {
+              "base": 0.05756299831586546,
+              "by_archive": {},
+              "delta": -0.0007085200199859942,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0021075846673338306,
+                  0.0005152080863131848
+                ]
+              },
+              "model": 0.056854478295879474,
+              "n": 9853,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0016250330900271959,
+                  0.001149831268150018
+                ]
+              }
+            },
+            "external_vs_solo": {
+              "base": 0.05757676542129611,
+              "by_archive": {},
+              "delta": -0.0007222871254166316,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.002065081345074801,
+                  0.0004038190409551721
+                ]
+              },
+              "model": 0.056854478295879474,
+              "n": 9853,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.001677837518738284,
+                  0.0007596074921169035
+                ]
+              }
+            },
+            "local_vs_carry": {
+              "base": 0.05802801177306409,
+              "by_archive": {},
+              "delta": -0.0014625938679713542,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0025902000027378355,
+                  -0.0005149369220011833
+                ]
+              },
+              "model": 0.05656541790509274,
+              "n": 9853,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.00231004100327894,
+                  -0.0005577765264070983
+                ]
+              }
+            },
+            "local_vs_linked": {
+              "base": 0.05566638984818764,
+              "by_archive": {},
+              "delta": 0.0008990280569050941,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  0.00021171748737155443,
+                  0.0016192430883476576
+                ]
+              },
+              "model": 0.05656541790509274,
+              "n": 9853,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.0007190596018533186,
+                  0.001073321341668846
+                ]
+              }
+            },
+            "local_vs_own": {
+              "base": 0.05756299831586546,
+              "by_archive": {},
+              "delta": -0.000997580410772733,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0023042641335601992,
+                  8.288472452766017e-05
+                ]
+              },
+              "model": 0.05656541790509274,
+              "n": 9853,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0017840460899218216,
+                  0.0003286689636466299
+                ]
+              }
+            },
+            "local_vs_solo": {
+              "base": 0.05757676542129611,
+              "by_archive": {},
+              "delta": -0.0010113475162033705,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.002203126957213074,
+                  -3.376130095374115e-05
+                ]
+              },
+              "model": 0.05656541790509274,
+              "n": 9853,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.001794021663660301,
+                  -6.155481238648439e-05
+                ]
+              }
+            },
+            "pooled_vs_carry": {
+              "base": 0.05802801177306409,
+              "by_archive": {},
+              "delta": -0.0012182440206841736,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.002542182527232169,
+                  -0.00010284441460228852
+                ]
+              },
+              "model": 0.056809767752379926,
+              "n": 9853,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0021832569665394654,
+                  0.00018900313562985382
+                ]
+              }
+            },
+            "pooled_vs_linked": {
+              "base": 0.05566638984818764,
+              "by_archive": {},
+              "delta": 0.0011433779041922748,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  0.00036491567046372555,
+                  0.0019927312192504747
+                ]
+              },
+              "model": 0.056809767752379926,
+              "n": 9853,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  0.0007283843569261283,
+                  0.001701191541959762
+                ]
+              }
+            },
+            "pooled_vs_own": {
+              "base": 0.05756299831586546,
+              "by_archive": {},
+              "delta": -0.0007532305634855525,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0021466718670612285,
+                  0.0004590056163268436
+                ]
+              },
+              "model": 0.056809767752379926,
+              "n": 9853,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0016572620531823381,
+                  0.0010754486256835817
+                ]
+              }
+            },
+            "pooled_vs_solo": {
+              "base": 0.05757676542129611,
+              "by_archive": {},
+              "delta": -0.0007669976689161897,
+              "game": {
+                "clusters": 60,
+                "interval": [
+                  -0.0021063631875191213,
+                  0.00034029998908755943
+                ]
+              },
+              "model": 0.056809767752379926,
+              "n": 9853,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0017182328168470686,
+                  0.0006852248496504674
+                ]
+              }
+            }
+          }
+        }
+      },
+      "nhl": {
+        "all": {
+          "mse": {
+            "carry": 0.08917637171329094,
+            "external": 0.08912652012158309,
+            "linked": 0.08854926729717244,
+            "local": 0.08810240504179484,
+            "own": 0.09056146986006558,
+            "pooled": 0.08852512804978487,
+            "solo": 0.08990616163981989
+          },
+          "n": 16658,
+          "tests": {
+            "external_vs_carry": {
+              "base": 0.08917637171329094,
+              "by_archive": {},
+              "delta": -4.9851591707820986e-05,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0044663360012676704,
+                  0.0030139987613325824
+                ]
+              },
+              "model": 0.08912652012158309,
+              "n": 16658,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.001943871406362049,
+                  0.0019318842781049326
+                ]
+              }
+            },
+            "external_vs_linked": {
+              "base": 0.08854926729717244,
+              "by_archive": {},
+              "delta": 0.0005772528244106607,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0026164579886979165,
+                  0.0028039074547816087
+                ]
+              },
+              "model": 0.08912652012158309,
+              "n": 16658,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0014481171753060469,
+                  0.002498007088942143
+                ]
+              }
+            },
+            "external_vs_own": {
+              "base": 0.09056146986006558,
+              "by_archive": {},
+              "delta": -0.0014349497384824768,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.006906348341114476,
+                  0.0022090656449433427
+                ]
+              },
+              "model": 0.08912652012158309,
+              "n": 16658,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0039848508863334665,
+                  0.0020938837382266616
+                ]
+              }
+            },
+            "external_vs_solo": {
+              "base": 0.08990616163981989,
+              "by_archive": {},
+              "delta": -0.0007796415182367796,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.005673911572089492,
+                  0.0025143980093123037
+                ]
+              },
+              "model": 0.08912652012158309,
+              "n": 16658,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0029956638706185386,
+                  0.001916464791002468
+                ]
+              }
+            },
+            "local_vs_carry": {
+              "base": 0.08917637171329094,
+              "by_archive": {},
+              "delta": -0.0010739666714960799,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0033309011593855155,
+                  0.00046627375732967284
+                ]
+              },
+              "model": 0.08810240504179484,
+              "n": 16658,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0024840117476585977,
+                  -0.00024120337408690664
+                ]
+              }
+            },
+            "local_vs_linked": {
+              "base": 0.08854926729717244,
+              "by_archive": {},
+              "delta": -0.00044686225537759805,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0012650465048809141,
+                  0.00020662269817321255
+                ]
+              },
+              "model": 0.08810240504179484,
+              "n": 16658,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0009537972178595471,
+                  0.00033879110482676436
+                ]
+              }
+            },
+            "local_vs_own": {
+              "base": 0.09056146986006558,
+              "by_archive": {},
+              "delta": -0.002459064818270736,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.005675043418463079,
+                  -0.0004468349545941188
+                ]
+              },
+              "model": 0.08810240504179484,
+              "n": 16658,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.00424536321881119,
+                  -0.0001402407094213433
+                ]
+              }
+            },
+            "local_vs_solo": {
+              "base": 0.08990616163981989,
+              "by_archive": {},
+              "delta": -0.0018037565980250387,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.004393929691341066,
+                  -0.0002689353759167551
+                ]
+              },
+              "model": 0.08810240504179484,
+              "n": 16658,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0031856059427231138,
+                  -0.00031765965664553447
+                ]
+              }
+            },
+            "pooled_vs_carry": {
+              "base": 0.08917637171329094,
+              "by_archive": {},
+              "delta": -0.0006512436635060597,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.004779719135357653,
+                  0.0021003458394427783
+                ]
+              },
+              "model": 0.08852512804978487,
+              "n": 16658,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0025116423407655387,
+                  0.0012094012197236775
+                ]
+              }
+            },
+            "pooled_vs_linked": {
+              "base": 0.08854926729717244,
+              "by_archive": {},
+              "delta": -2.41392473875778e-05,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0028889900016838524,
+                  0.0019496158594484744
+                ]
+              },
+              "model": 0.08852512804978487,
+              "n": 16658,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0018784064011084863,
+                  0.0017755240305608927
+                ]
+              }
+            },
+            "pooled_vs_own": {
+              "base": 0.09056146986006558,
+              "by_archive": {},
+              "delta": -0.002036341810280715,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.007232920628349533,
+                  0.001372330157261001
+                ]
+              },
+              "model": 0.08852512804978487,
+              "n": 16658,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.004467106463802771,
+                  0.0013714006798454022
+                ]
+              }
+            },
+            "pooled_vs_solo": {
+              "base": 0.08990616163981989,
+              "by_archive": {},
+              "delta": -0.0013810335900350178,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.005958562147991622,
+                  0.0016433565041804143
+                ]
+              },
+              "model": 0.08852512804978487,
+              "n": 16658,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0034779194480878436,
+                  0.001193981732621214
+                ]
+              }
+            }
+          }
+        },
+        "execution": {
+          "external": {
+            "best": 0.0012190397845877332,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          },
+          "local": {
+            "best": -0.008223354515784792,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          },
+          "pooled": {
+            "best": -0.0004142287525981947,
+            "scenarios": {
+              "lag1_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag1_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume0": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              },
+              "lag3_volume1": {
+                "absent": 0,
+                "exit_net": 0.0,
+                "exited": 0,
+                "held_net": 0.0,
+                "mark_net": 0.0,
+                "marked": 0,
+                "matched": 0,
+                "missing_exit": 0,
+                "no_volume": 0,
+                "signals": 0,
+                "worse": 0
+              }
+            }
+          }
+        },
+        "tight": {
+          "mse": {
+            "carry": 0.09585425280567042,
+            "external": 0.09551269982306071,
+            "linked": 0.09510015311786936,
+            "local": 0.09442153331953874,
+            "own": 0.09746450432412315,
+            "pooled": 0.09483793217017596,
+            "solo": 0.09658660896250486
+          },
+          "n": 13544,
+          "tests": {
+            "external_vs_carry": {
+              "base": 0.09585425280567042,
+              "by_archive": {},
+              "delta": -0.0003415529826097301,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.005765101689120572,
+                  0.0032879229414803303
+                ]
+              },
+              "model": 0.09551269982306071,
+              "n": 13544,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0029500591511948293,
+                  0.0021443898648936524
+                ]
+              }
+            },
+            "external_vs_linked": {
+              "base": 0.09510015311786936,
+              "by_archive": {},
+              "delta": 0.0004125467051913203,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0034600398831912712,
+                  0.003118178245173924
+                ]
+              },
+              "model": 0.09551269982306071,
+              "n": 13544,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0022351901342883922,
+                  0.002698927312076081
+                ]
+              }
+            },
+            "external_vs_own": {
+              "base": 0.09746450432412315,
+              "by_archive": {},
+              "delta": -0.001951804501062456,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.008542616878939271,
+                  0.002386203708001035
+                ]
+              },
+              "model": 0.09551269982306071,
+              "n": 13544,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.005665205580118857,
+                  0.002276546483325241
+                ]
+              }
+            },
+            "external_vs_solo": {
+              "base": 0.09658660896250486,
+              "by_archive": {},
+              "delta": -0.0010739091394441687,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0070600975407479425,
+                  0.002913616059404271
+                ]
+              },
+              "model": 0.09551269982306071,
+              "n": 13544,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.004141393817293196,
+                  0.0019124216664504832
+                ]
+              }
+            },
+            "local_vs_carry": {
+              "base": 0.09585425280567042,
+              "by_archive": {},
+              "delta": -0.0014327194861316747,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.004166038977517219,
+                  0.0003353969452052089
+                ]
+              },
+              "model": 0.09442153331953874,
+              "n": 13544,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0036212593689788925,
+                  -8.128564267191599e-05
+                ]
+              }
+            },
+            "local_vs_linked": {
+              "base": 0.09510015311786936,
+              "by_archive": {},
+              "delta": -0.0006786197983306245,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0018091588272408448,
+                  0.00017994441196546437
+                ]
+              },
+              "model": 0.09442153331953874,
+              "n": 13544,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.001621496766944457,
+                  0.0004793274059064472
+                ]
+              }
+            },
+            "local_vs_own": {
+              "base": 0.09746450432412315,
+              "by_archive": {},
+              "delta": -0.0030429710045844017,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.006954777421293172,
+                  -0.0005897465629121068
+                ]
+              },
+              "model": 0.09442153331953874,
+              "n": 13544,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.005865649251798142,
+                  5.694657715560345e-05
+                ]
+              }
+            },
+            "local_vs_solo": {
+              "base": 0.09658660896250486,
+              "by_archive": {},
+              "delta": -0.0021650756429661138,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.005288292847219319,
+                  -0.00031959980907555764
+                ]
+              },
+              "model": 0.09442153331953874,
+              "n": 13544,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0041443521886873206,
+                  -0.0003913304830619809
+                ]
+              }
+            },
+            "pooled_vs_carry": {
+              "base": 0.09585425280567042,
+              "by_archive": {},
+              "delta": -0.0010163206354944498,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.00605717164870678,
+                  0.0022142060775917263
+                ]
+              },
+              "model": 0.09483793217017596,
+              "n": 13544,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0036289517553281794,
+                  0.0012919217407191198
+                ]
+              }
+            },
+            "pooled_vs_linked": {
+              "base": 0.09510015311786936,
+              "by_archive": {},
+              "delta": -0.0002622209476933994,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.0037551159251060016,
+                  0.002123924874154515
+                ]
+              },
+              "model": 0.09483793217017596,
+              "n": 13544,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.0026909887575207133,
+                  0.0019272242221996742
+                ]
+              }
+            },
+            "pooled_vs_own": {
+              "base": 0.09746450432412315,
+              "by_archive": {},
+              "delta": -0.002626572153947177,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.008904066604097144,
+                  0.001421255395541209
+                ]
+              },
+              "model": 0.09483793217017596,
+              "n": 13544,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.006216844435232141,
+                  0.0015048433934488287
+                ]
+              }
+            },
+            "pooled_vs_solo": {
+              "base": 0.09658660896250486,
+              "by_archive": {},
+              "delta": -0.0017486767923288891,
+              "game": {
+                "clusters": 228,
+                "interval": [
+                  -0.007309206821459805,
+                  0.0019133691557215325
+                ]
+              },
+              "model": 0.09483793217017596,
+              "n": 13544,
+              "week": {
+                "clusters": 5,
+                "interval": [
+                  -0.004693032672406476,
+                  0.0010599535422759516
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "source": "ed96f11dd8d20db37da620f676bf20b1c25972aa70d57329cc383a7bc265ff2c"
+}

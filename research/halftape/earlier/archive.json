@@ -1,0 +1,14 @@
+{
+  "abs_error": 0,
+  "affected": 0,
+  "boundary": 1792022400.0,
+  "contracts": 24,
+  "different": 0,
+  "file": "e02e43a15825a43238051a4197ce44359465989c1f2b9b1dbbaa41b8203a627b",
+  "missing": 36,
+  "plan": "7a25ebb8068cc23b9f89583b3e9f52e2410b5466322890717af1c59e70ecae58",
+  "records": 65,
+  "signals": "10d2fc9134871fa6def478607d6ffc434614c4ce7abf833558f43f28e4002862",
+  "skipped_blocks_25min": 0,
+  "sources": "f9970af69f45590e0c09970bb017794d70936e8999b9fef510341ca63de020c3"
+}

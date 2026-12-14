@@ -1,0 +1,1827 @@
+{
+  "current": {
+    "average/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "average/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "average/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "average/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "away/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "away/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "away/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "away/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "home/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "home/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "home/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "home/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "interactions/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "interactions/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "interactions/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "interactions/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "movement/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "movement/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "movement/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "movement/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "pressure/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "pressure/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "pressure/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "pressure/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "tree/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "tree/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "tree/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "tree/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    }
+  },
+  "delayed": {
+    "average/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "average/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "average/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "average/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "away/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "away/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "away/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "away/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "home/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "home/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "home/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "home/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "interactions/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "interactions/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "interactions/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "interactions/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "movement/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "movement/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "movement/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "movement/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "pressure/100/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "pressure/100/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "pressure/10000/1": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    },
+    "pressure/10000/3": {
+      "all": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "previous": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      },
+      "recent": {
+        "exits": 0,
+        "held": 0.0,
+        "marked": 0.0,
+        "marks": 0,
+        "matched": 0,
+        "round_trip": 0.0,
+        "signals": 0,
+        "signed_move": 0.0,
+        "unseen": 0
+      }
+    }
+  },
+  "plan": "fdfd73d886a3ccbbbf4c58fe720056fde4bbc9e0ef3588f394909fdd5364f1d4"
+}

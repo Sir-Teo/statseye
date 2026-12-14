@@ -1,0 +1,45 @@
+{
+  "contracts": 3829,
+  "counts": {
+    "11": 142,
+    "13": 40,
+    "15": 8,
+    "17": 2,
+    "9": 177
+  },
+  "extra": [
+    "26DEC11CGYPHI",
+    "26DEC11LASJ",
+    "26DEC11NYICAR",
+    "26DEC11NYRDET",
+    "26DEC12ANABUF",
+    "26DEC12EDMOTT",
+    "26DEC12FLADET",
+    "26DEC12MTLCBJ",
+    "26DEC12NJBOS",
+    "26DEC12PITTB",
+    "26DEC12STLDAL",
+    "26DEC12UTACHI",
+    "26DEC12VGKTOR",
+    "26DEC12WPGMIN",
+    "26DEC12WSHCOL",
+    "26OCT19ANANYR",
+    "26OCT19COLPHI",
+    "26OCT19PITUTA",
+    "26OCT19SJTOR"
+  ],
+  "games": 369,
+  "panel": "39476410a7d66f5430eabdc2da4cab42a6f5de318810004370cfe5ce864cefa8",
+  "plan": "1f41e6c8dcf93832665b360652b22784aa9543cbd786fc01f7d54c4b6e652391",
+  "schedule": {
+    "2026-10-20": "be3914d94679cc5bdae287c463be73127289cc1927bc7071e3e84cdbaed31dc6",
+    "2026-10-27": "801aa1449ceab87b65b7b90e0414e23fd788cb3949466d3f0a370250249d3675",
+    "2026-11-03": "e9a647b28f812edb8a11aa2219ec1e3c02bb00cf41637e7db05eb603fea49b97",
+    "2026-11-10": "d8253b0e413cef443d8c7ad54eeab5aae12224eb1b539de64ad49923bf88f93c",
+    "2026-11-17": "abedff70e37a437dfaa7a0bbac0a6e2870bd4e2b68166992abb79143fcfa028f",
+    "2026-11-24": "5626e640ca11981a48f4589a7c3e2518f15479861b294c5903c45f9c5396e38d",
+    "2026-12-01": "76ea2851bec792e5e495ab86b91b2561324f0c1c1132716e2d1e9bcc9d9e654c",
+    "2026-12-08": "a38e32e7efd055cca9361c2377edba0eb0cef3d30a404a04bd1b22d0a8efcdce"
+  },
+  "sources": "fcb70b57b829880bb911f5c2047db1a4237652bd84534712ac1d6250df338783"
+}

@@ -394,3 +394,31 @@ def test_lineup_position_and_roster_are_distinct(catalog, reverse, status):
     entry.update(playerName="Test", position="C", rosterStatus="Active")
     with pytest.raises(ValueError, match="ambiguous"):
         list(feed.lineups(x, catalog, DAY))
+
+
+def test_final_coaches_decision(catalog):
+    schedule = next(feed.scoreboard(board(True), catalog, DAY, TIP, 2026)).value
+    raw = result()
+    before = feed.final(raw, catalog, GAME, schedule)
+    stats = raw["boxscore"]["players"][0]["statistics"][0]
+    reserve = dict(
+        didNotPlay=False,
+        starter=False,
+        reason="COACH'S DECISION",
+        athlete={"displayName": "Unknown reserve"},
+        stats=["-", "0", "0-0", "0-0", "0-0", "0", "0"],
+    )
+    stats["athletes"].append(reserve)
+    assert feed.final(raw, catalog, GAME, schedule) == before
+    for override in (
+        dict(starter=True),
+        dict(reason=None),
+        dict(stats=["-", "0", "0-1", "0-0", "0-0", "0", "0"]),
+        dict(stats=["-", "0", "0-0", "0-0", "0-0", "1", "0"]),
+    ):
+        stats["athletes"][-1] = reserve | override
+        with pytest.raises(ValueError, match="ambiguous participation"):
+            feed.final(raw, catalog, GAME, schedule)
+    stats["keys"][-1] = "points"
+    with pytest.raises(ValueError, match="duplicate box"):
+        feed.final(raw, catalog, GAME, schedule)

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StatsEye · Minutes lab</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.45 system-ui,sans-serif;color:#163333;background:#f5f6ef;--deep:#113936;--teal:#007e69;--red:#b34d24;--line:#d9e3de;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:auto;padding:22px}
+header,.line,.title,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding:0 0 13px;border-bottom:1px solid #c6d5cd}
+small,label{font-weight:670;text-transform:uppercase;letter-spacing:1.3px;font-size:11px}
+h1,h2,h3,p,body{margin:0}
+h1{font:normal 40px/1 Georgia;letter-spacing:-1px}
+.title{padding-top:19px}
+p,footer{color:#4b6964}
+.filters,.layout,.two{display:grid;gap:14px}
+.filters{grid-template-columns:1fr 1.2fr 1.45fr;margin:20px 0}
+input,select,button{font:inherit;color:inherit}
+input[type=search],select{padding:10px;width:100%;display:block;margin-top:4px;font:normal 14px system-ui;background:#fff;border:1px solid #a6c0b8;border-radius:7px;min-width:0}
+label{min-width:0}
+button{background:#ebf3ee;border:1px solid #c4d8ce;cursor:pointer;border-radius:8px;padding:7px 13px;font-size:14px}
+button:hover,button[aria-pressed=true]{background:var(--deep);color:white}
+:focus-visible{outline:3px solid #db8739;outline-offset:2px}
+.hero{background:var(--deep);color:white;padding:19px 23px;border-radius:16px 16px 0 0}
+.hero p{color:#c7e5d9;margin-top:3px}
+h2{font:normal 30px/1.2 Georgia}
+.hero small{color:#a1ddc6}
+.layout{grid-template-columns:1fr 1.58fr;background:white;border:1px solid var(--line);border-top:0;border-radius:0 0 16px 16px;gap:0}
+aside,article{padding:22px;min-width:0}
+aside{border-right:1px solid var(--line);background:#fbfcf9;border-radius:0 0 0 16px}
+h3{font-size:17px}
+fieldset{border:none;padding:0;margin:0;min-width:0}
+aside label[for=mode]{display:block;margin-top:18px}
+.block{padding-top:20px}
+.block output{font:bold 22px/1 system-ui}
+input[type=range]{width:100%;margin:16px 0 0;accent-color:var(--teal)}
+.muted{color:#59736b;font-size:12px}
+aside p{font-size:13px;min-height:42px;margin-top:12px}
+#exit{margin-top:14px;width:100%}
+table{width:100%;border-collapse:collapse;margin:8px 0}
+th,td{font-size:14px;text-align:right;border-bottom:1px solid var(--line);padding:8px 3px}
+th{font-size:12px;color:#516b63;font-weight:600}
+th:first-child,td:first-child{text-align:left}
+td:nth-child(4){font-weight:bold;color:var(--teal)}
+td button{border:none;background:transparent;padding:4px 7px;font-weight:550}
+.ribbon{padding:12px 0;display:flex;gap:8px;align-items:center}
+.ribbon>div{flex:1}
+.ribbon b{font-size:25px;line-height:1.1;display:block}
+.ribbon>div:last-child{text-align:right;color:var(--teal)}
+#targetBar{margin-top:0;flex:1;min-width:90px}
+#chart{display:block;width:100%;height:auto}
+#chart text{font:13px system-ui;fill:#526861}
+#truth{margin:12px 0;margin-left:auto;color:#33534c}
+footer{font-size:13px;max-width:1020px;margin:10px 0}
+@media(max-width:810px){main{padding:14px}.layout{display:block}.filters{grid-template-columns:1fr 1fr}.filters label:last-child{grid-column:1/-1}
+aside,article{padding:14px}aside{border-right:none;border-bottom:1px solid var(--line)}th,td,td button{font-size:12px;padding:6px 2px}.ribbon b{font-size:22px}h1{font-size:34px}.hero{padding:16px}}
+</style>
+<main>
+<header><strong>StatsEye &nbsp; / &nbsp; NBA</strong><small>Historical scenarios &nbsp; · &nbsp; Oct–Dec 2026</small></header>
+<div class="title"><h1>Minutes lab</h1><p id="status">Opening the offline archive…</p></div>
+<div class="filters">
+<label>Find a player<input id="search" type="search" placeholder="All players" autocomplete="off"></label>
+<label>Game<select id="game"></select></label>
+<label>Player<select id="person"></select></label>
+</div>
+<div id="panel" hidden>
+<div class="line hero">
+<div><small id="when"></small><h2 id="who"></h2><p id="line"></p></div>
+<div><small>Minutes left at halftime</small><h2 id="left"></h2><p id="interval"></p></div>
+</div>
+<div class="layout">
+<aside>
+<div class="row"><h3>Change the rotation</h3><button id="reset">Reset</button></div>
+<label for="mode">Remaining time</label>
+<select id="mode"><option value="normal">Usual halftime forecast</option><option value="limit">At most these minutes</option><option value="fixed">About these minutes</option></select>
+<fieldset id="settings">
+<div class="block">
+<div class="line"><label for="mins">Minutes after halftime</label><output id="minsOut"></output></div>
+<input id="mins" type="range" min="1" max="36" value="12">
+<div class="line muted"><span>1 minute</span><span>36+ with overtime</span></div>
+</div>
+</fieldset>
+<p id="logic"></p>
+<div class="block">
+<div class="line"><label for="risk">Extra chance of exit</label><output id="riskOut"></output></div>
+<input id="risk" type="range" value="0" min="0" max="100" step="5">
+<div class="line muted"><span>No added risk</span><span>Certain exit</span></div>
+</div>
+<button id="exit">Assume no return</button>
+<p>Exit freezes the first-half totals. Added risk mixes this outcome into a forecast that already includes some short appearances.</p>
+<div class="block"><small>How to read the chart</small><p>The curve shows the chance of reaching your target at each remaining minute count. The dashed line marks the original halftime estimate.</p></div>
+</aside>
+<article>
+<div class="line"><h3>Projected full-game totals</h3><small>Choose a stat</small></div>
+<table><thead><tr><th>Stat</th><th>Now</th><th>Original</th><th>Scenario</th><th>Change</th></tr></thead><tbody id="stats"></tbody></table>
+<div class="line"><label id="targetLabel" for="targetBar">Threshold</label><input id="targetBar" type="range" min="1" max="50" value="20"><b id="target"></b></div>
+<div class="ribbon" aria-live="polite"><div><small>Original</small><b id="old"></b></div><div style="text-align:center"><small>Difference</small><b id="delta"></b></div><div><small>Scenario</small><b id="new"></b></div></div>
+<svg id="chart" viewBox="0 0 600 185" role="img" aria-label="Probability of reaching target by remaining minutes"></svg>
+<p class="muted" id="chartNote"></p>
+</article>
+</div>
+<div class="line"><button id="reveal">Reveal final result</button><b id="truth"></b></div>
+</div>
+<footer>Based on first-half plays and pregame estimates. A minutes limit describes games within that range. It does not predict what a specific injury would cause. Teammate projections stay unchanged. Each stat is modeled separately, including combined points, rebounds and assists (PRA). Small discrepancies can reflect score corrections or rounding.</footer>
+</main>
+<script>
+__JS__
+const $=id=>document.getElementById(id),put=(id,s)=>$(id).textContent=s,fmt=x=>x.toFixed(1);
+const signs=(v,d=1)=>(Math.abs(v)<.5*10**-d?'':v<0?'−':'+')+Math.abs(v).toFixed(d);
+const pct=x=>fmt(x*100)+'%', names={pts:'Points',reb:'Rebounds',ast:'Assists',fg3m:'Threes',pra:'PRA'};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+let rows,calendar,filtered,row,work,laws,stat='pts',revealed=false;
+function options(id,values){
+ const old=$(id).value; $(id).replaceChildren(...values.map(([k,v])=>new Option(v,k)));
+ if(values.some(([k])=>String(k)===old))$(id).value=old
+}
+function filter(){
+ const q=norm($('search').value);
+ filtered=rows.map((r,i)=>i).filter(i=>norm(rows[i].name).includes(q));
+ const games=[...new Set(filtered.map(i=>rows[i].game))].sort((a,b)=>calendar[b][0]-calendar[a][0]||a.localeCompare(b));
+ options('game',games.map(g=>{const [d,a,h]=calendar[g];return [g,d.slice(4,6)+'/'+d.slice(6)+' · '+a+' at '+h]}));
+ put('status',games.length?filtered.length.toLocaleString('en-US')+' player appearances · '+games.length+' games':'No matches. Try a different name.');
+ $('panel').hidden=!games.length; personList()
+}
+function personList(){
+ const group=filtered.filter(i=>rows[i].game===$('game').value).sort((i,j)=>rows[j].minutes-rows[i].minutes);
+ options('person',group.map(i=>[i,rows[i].team+' · '+rows[i].name])); if(group.length)select()
+}
+function quantile(p,x){let c=0;return p.findIndex(v=>(c+=v)>=x)}
+function select(){
+ row=rows[+$('person').value]; work=row.work.map(x=>x/1e10);laws={};
+ put('when',calendar[row.game][3]+' · '+row.team); put('who',row.name);
+ put('line',fmt(row.minutes)+' minutes played · '+row.fouls+(row.fouls===1?' foul':' fouls')+' · '+(row.lead===0?'Tied':(row.lead>0?'Ahead by ':'Behind by ')+Math.abs(row.lead))+(row.flag?' · Check substitutions':''));
+ put('left',fmt(mean(work))+' expected');put('interval','Middle 80% · '+quantile(work,.1)+'–'+quantile(work,.9)+' min');
+ $('stats').replaceChildren();
+ for(const [k,label] of Object.entries(names)){
+  const [seen,final,raw]=row.stats[k],mass=raw.map(x=>x/1e10);
+  laws[k]={seen,final,mass,conditional:couple(work,mass,seen,k==='pts'||k==='pra'?2:1)};
+  const tr=document.createElement('tr'),b=document.createElement('button');b.textContent=label;b.id='stat'+k;b.onclick=()=>{stat=k;setTarget();draw()};
+  tr.insertCell().append(b); tr.insertCell().textContent=seen;tr.insertCell().textContent=fmt(mean(mass));tr.insertCell().id='estimate'+k;tr.insertCell().id='change'+k;
+  $('stats').append(tr)
+ }
+ reset()
+}
+function setTarget(){
+ const a=laws[stat];$('targetBar').max=Math.max(a.seen+3,quantile(a.mass,.999)+2,6);
+ $('targetBar').value=Math.max(1,a.seen+1,Math.round(mean(a.mass)))
+}
+function reset(){
+ $('mode').value='normal';$('risk').value=0;$('mins').value=Math.max(1,Math.round(mean(work)));revealed=false;setTarget();draw()
+}
+function draw(){
+ const mode=$('mode').value,m=+$('mins').value,r=+$('risk').value/100,n=+$('targetBar').value;
+ const law=laws[stat],original=tail(law.mass,n);
+ $('settings').disabled=mode==='normal'||r===1;$('mode').disabled=r===1;
+ put('minsOut',r===1?'0':mode==='normal'?'Auto':m+(m===36?'+':''));
+ put('riskOut',Math.round(100*r)+'%');put('exit',r===1?'Remove exit assumption':'Assume no return');
+ put('logic',r===1?'No more production is added. This assumes the scorekeeper makes no further corrections.':mode==='normal'?'Average over all plausible playing times, including very short appearances.':mode==='limit'?'Average over games with at most '+m+' rounded minutes left, weighted by their original chances.':'Use the forecast for '+m+(m===36?'+':'')+' rounded minutes of additional play.');
+ for(const [k,v] of Object.entries(laws)){
+  const z=scenario(work,v,mode,m,r);
+  put('estimate'+k,fmt(mean(z)));put('change'+k,signs(mean(z)-mean(v.mass)));
+  $('stat'+k).setAttribute('aria-pressed',String(stat===k));
+ }
+ const current=tail(scenario(work,law,mode,m,r),n);
+ put('targetLabel',names[stat]+' target');put('target',n+'+');put('old',pct(original));put('new',pct(current));put('delta',signs(100*(current-original))+' pp');
+ const xmax=Math.min(36,Math.max(24,mode==='normal'?0:m)),x=i=>50+530*i/xmax,y=p=>150-135*p;
+ let svg='';
+ if(mode==='limit'&&r<1)svg+='<rect x="50" width="'+(x(m)-50)+'" y="12" height="138" fill="#dcefe7"/>';
+ for(const p of [0,.25,.5,.75,1])svg+='<path d="M50 '+y(p)+'H580" stroke="#dae3df"/><text x="44" y="'+(y(p)+4)+'" text-anchor="end">'+Math.round(100*p)+'%</text>';
+ for(let i=0;i<=xmax;i+=xmax===24?4:6)svg+='<text x="'+x(i)+'" y="173" text-anchor="middle">'+i+'</text>';
+ svg+='<path d="M50 '+y(original)+'H580" stroke="#af5125" stroke-dasharray="5 4" stroke-width="2"/>';
+ const points=Array.from({length:xmax+1},(_,i)=>x(i)+','+y(tail(law.conditional[i],n))).join(' ');
+ svg+='<polyline points="'+points+'" fill="none" stroke="#007e69" stroke-width="3"/>';
+ if(mode!=='normal'&&r<1)svg+='<path d="M'+x(m)+' 12V150" stroke="#113936"/>';
+ $('chart').innerHTML=svg;put('chartNote','Rounded minutes remaining · curve excludes added exit risk · pp means percentage points.');
+ put('reveal',revealed?'Hide final result':'Reveal final result');put('truth',revealed?'Final '+names[stat].toLowerCase()+' · '+law.final+' · '+(law.final>=n?'Reached':'Missed'):'Final result hidden')
+}
+async function start(){
+ const data=Uint8Array.from(atob('__DATA__'),c=>c.charCodeAt(0));
+ ({rows,calendar}=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'))).json());
+ $('search').oninput=filter;$('game').onchange=personList;$('person').onchange=select;
+ $('mode').onchange=$('mins').oninput=$('risk').oninput=$('targetBar').oninput=draw;
+ $('exit').onclick=()=>{$('risk').value=+$('risk').value===100?0:100;draw()};
+ $('reset').onclick=reset;$('reveal').onclick=()=>{revealed=!revealed;draw()};filter()
+}
+start().catch(e=>put('status','Archive error. Use a current browser with decompression support. '+e.message))
+</script>
+</html>

@@ -1,0 +1,13 @@
+{
+  "asof": 1797206400,
+  "audit": {
+    "checked": 666,
+    "worst": 3.3306690738754696e-16
+  },
+  "bytes": 588025,
+  "clubs": 30,
+  "latest": 1797003000,
+  "model": "76e52a98c90ecbea7271ab91cada68fd744dc15585f5dac5bd2e58c3af5bd3b1",
+  "plan": "908117f38650ac96aaed0de34be7ea7834da00ac9bee130a2d7ba83b4d99b96e",
+  "source": "3345771e927dd26bbd0f30c1543f3e1dd20440f2ff24e0690052341d85441815"
+}

@@ -1,0 +1,106 @@
+{
+  "at": 1797256734.19855,
+  "board": "8ab95904e6b29b3cfc56b1cc6f1f07cb3879b43f045a1d45a95862b6edfdedea",
+  "plan": "1d3286ce82aea86ac39081b346a76cc4309ad8c83fc141ba2da21e1b5a9a71c4",
+  "rows": {
+    "401910104": {
+      "away": "TOR",
+      "home": "CHA",
+      "markets": [
+        "KXNBAGAME-26DEC14TORCHA-CHA",
+        "KXNBAGAME-26DEC14TORCHA-TOR"
+      ],
+      "tip": 1797292800
+    },
+    "401910105": {
+      "away": "BKN",
+      "home": "DET",
+      "markets": [
+        "KXNBAGAME-26DEC14BKNDET-DET",
+        "KXNBAGAME-26DEC14BKNDET-BKN"
+      ],
+      "tip": 1797292800
+    },
+    "401910106": {
+      "away": "PHI",
+      "home": "ORL",
+      "markets": [
+        "KXNBAGAME-26DEC14PHIORL-ORL",
+        "KXNBAGAME-26DEC14PHIORL-PHI"
+      ],
+      "tip": 1797292800
+    },
+    "401910107": {
+      "away": "WAS",
+      "home": "BOS",
+      "markets": [
+        "KXNBAGAME-26DEC14WASBOS-BOS",
+        "KXNBAGAME-26DEC14WASBOS-WAS"
+      ],
+      "tip": 1797294600
+    },
+    "401910108": {
+      "away": "MIA",
+      "home": "CHI",
+      "markets": [
+        "KXNBAGAME-26DEC14MIACHI-CHI",
+        "KXNBAGAME-26DEC14MIACHI-MIA"
+      ],
+      "tip": 1797296400
+    },
+    "401910109": {
+      "away": "MIL",
+      "home": "DAL",
+      "markets": [
+        "KXNBAGAME-26DEC14MILDAL-DAL",
+        "KXNBAGAME-26DEC14MILDAL-MIL"
+      ],
+      "tip": 1797296400
+    },
+    "401910110": {
+      "away": "GSW",
+      "home": "MEM",
+      "markets": [
+        "KXNBAGAME-26DEC14GSWMEM-MEM",
+        "KXNBAGAME-26DEC14GSWMEM-GSW"
+      ],
+      "tip": 1797296400
+    },
+    "401910111": {
+      "away": "NYK",
+      "home": "HOU",
+      "markets": [
+        "KXNBAGAME-26DEC14NYKHOU-HOU",
+        "KXNBAGAME-26DEC14NYKHOU-NYK"
+      ],
+      "tip": 1797298200
+    },
+    "401910112": {
+      "away": "ATL",
+      "home": "PHX",
+      "markets": [
+        "KXNBAGAME-26DEC14ATLPHX-PHX",
+        "KXNBAGAME-26DEC14ATLPHX-ATL"
+      ],
+      "tip": 1797300000
+    },
+    "401910113": {
+      "away": "MIN",
+      "home": "UTA",
+      "markets": [
+        "KXNBAGAME-26DEC14MINUTA-UTA",
+        "KXNBAGAME-26DEC14MINUTA-MIN"
+      ],
+      "tip": 1797300000
+    },
+    "401910114": {
+      "away": "NOP",
+      "home": "LAL",
+      "markets": [
+        "KXNBAGAME-26DEC14NOPLAL-LAL",
+        "KXNBAGAME-26DEC14NOPLAL-NOP"
+      ],
+      "tip": 1797303600
+    }
+  }
+}

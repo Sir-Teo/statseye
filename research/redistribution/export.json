@@ -1,0 +1,10 @@
+{
+  "artifact": "25b1f426b9f05ecb23f2c7e90822fe393998ba087fa91774dc7a957fedd667b8",
+  "distributions_checked": 36640,
+  "fit": "5f2df5c53e34bdaf4da4b953f55d119f8f8e29e8286e9d9f78da5b68bb2c79b6",
+  "forecasts_checked": 9987,
+  "latest": 1797003000,
+  "pilot": "d638eda57a719610715dd987565e718a96aefbf1c0bfadd982175938dd8f4b54",
+  "through": 1797206400,
+  "train": 109085
+}

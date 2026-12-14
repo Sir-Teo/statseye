@@ -1,0 +1,69 @@
+{
+  "audit": {
+    "2022": {
+      "additional": 0,
+      "exact": 985,
+      "exact_possessions": 195234,
+      "games": 1230,
+      "possessions": 244120,
+      "relaxed": 243,
+      "relaxed_possessions": 48502,
+      "score": 2
+    },
+    "2023": {
+      "additional": 0,
+      "exact": 1022,
+      "exact_possessions": 205171,
+      "games": 1230,
+      "possessions": 247007,
+      "relaxed": 207,
+      "relaxed_possessions": 41621,
+      "score": 1
+    },
+    "2024": {
+      "additional": 0,
+      "exact": 1015,
+      "exact_possessions": 202093,
+      "games": 1230,
+      "possessions": 245095,
+      "relaxed": 214,
+      "relaxed_possessions": 42804,
+      "score": 1
+    },
+    "2025": {
+      "additional": 0,
+      "exact": 1017,
+      "exact_possessions": 203671,
+      "games": 1230,
+      "lineup": 2,
+      "possessions": 246037,
+      "relaxed": 210,
+      "relaxed_possessions": 41759,
+      "score": 1
+    },
+    "2026": {
+      "additional": 0,
+      "exact": 993,
+      "exact_possessions": 199845,
+      "games": 1230,
+      "possessions": 247585,
+      "relaxed": 237,
+      "relaxed_possessions": 47740
+    },
+    "2027": {
+      "additional": 0,
+      "exact": 292,
+      "exact_possessions": 57961,
+      "games": 355,
+      "lineup": 1,
+      "possessions": 70488,
+      "relaxed": 62,
+      "relaxed_possessions": 12317
+    }
+  },
+  "file": "9d0471c600c833058429c82e9fb7d17cee6fdcd2aff50e3b90ec088d0a3eea4b",
+  "groups": 338661,
+  "people": 1093,
+  "plan": "c77d4854efd33c9b4b2288f79cb7df79528c08858e736e9c4815291cb3e74da5",
+  "sources": "bd72c8d4e06d016d32dd60755c470c05fbb4afe72f23f33850d9b09179956e9a"
+}

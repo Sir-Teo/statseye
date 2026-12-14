@@ -1,0 +1,13 @@
+{
+  "artifact": "7dbd09f89bd3275772d4a733906cc27df460a934776a60bd76cb45b373642362",
+  "cutoffs": 213,
+  "latest": 1797003000,
+  "max_error": 6.016875886416528e-10,
+  "max_score_error": 1.4952661331335548e-10,
+  "personal": "e1ada5bd9df0b6c512c95c001acf1ad4d0d60226755183c543ac8c0fe7ed38aa",
+  "plan": "0f8b572cc0486c0fc2c04e26de8511f739aaf403ec896ab5a45b44549d74c044",
+  "rows": 9987,
+  "scores": 36640,
+  "size": 1033851,
+  "through": 1797206400
+}

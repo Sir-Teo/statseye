@@ -1,0 +1,60 @@
+{
+  "archive": "91bd49ca1b22f8d06ae67930e0e07d15aee85def5d4778932b9d3fd9ba8392c8",
+  "coverage": {
+    "15": {
+      "both": 355,
+      "contracts": {
+        "margin": 9701,
+        "total": 8370,
+        "winner": 355
+      },
+      "games": {
+        "margin": 355,
+        "total": 355,
+        "winner": 355
+      }
+    },
+    "30": {
+      "both": 355,
+      "contracts": {
+        "margin": 8670,
+        "total": 7117,
+        "winner": 355
+      },
+      "games": {
+        "margin": 355,
+        "total": 355,
+        "winner": 355
+      }
+    },
+    "5": {
+      "both": 355,
+      "contracts": {
+        "margin": 9722,
+        "total": 8298,
+        "winner": 355
+      },
+      "games": {
+        "margin": 355,
+        "total": 355,
+        "winner": 355
+      }
+    },
+    "90": {
+      "both": 355,
+      "contracts": {
+        "margin": 7795,
+        "total": 6064,
+        "winner": 355
+      },
+      "games": {
+        "margin": 355,
+        "total": 355,
+        "winner": 355
+      }
+    }
+  },
+  "file": "9416e2c22c50eb953504e55482ea4cfa34bff364c16c4ed0f365c6bc3e34d50b",
+  "spreads": "12838a195d28f637010eaa6ba0d522e0d8896f1f47f397b87770df3d43365802",
+  "winners": "0439393f6acbab0edc8ebf39d5a44366a210cc6de50d6354540b02711ac1f23d"
+}

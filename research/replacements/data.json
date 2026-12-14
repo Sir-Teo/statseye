@@ -1,0 +1,41 @@
+{
+  "audit": {
+    "2023": {
+      "accepted": 2452,
+      "batches": 40690,
+      "departures": 56504,
+      "rejected": 8,
+      "single": 28377
+    },
+    "2024": {
+      "accepted": 2452,
+      "batches": 40250,
+      "departures": 56872,
+      "rejected": 8,
+      "single": 27686
+    },
+    "2025": {
+      "accepted": 2454,
+      "batches": 41439,
+      "departures": 58971,
+      "rejected": 6,
+      "single": 28116
+    },
+    "2026": {
+      "accepted": 2460,
+      "batches": 44805,
+      "departures": 63952,
+      "single": 30101
+    },
+    "2027": {
+      "accepted": 696,
+      "batches": 13589,
+      "departures": 19742,
+      "rejected": 14,
+      "single": 8975
+    }
+  },
+  "file": "aa044b17a17fb165e6e97ece2e3db5a06246218f0c326c76565eaedddd96e51f",
+  "plan": "9aa430f0cdcf3dc8f0570a0129babb6c57ea4cfa22a8f9a175289467cd25404b",
+  "source": "eeea23d14f9764ba0f72855d21717f7d9206d8e4e0fbbaae2a2d02d4e013590d"
+}

@@ -1,0 +1,119 @@
+{
+  "adaptive": 46640,
+  "freeze": 1797206400,
+  "models": {
+    "ast": {
+      "models": {
+        "minutes": {
+          "bytes": 259336,
+          "file": "3ca966bc5dd32424f98624b1a03dc5b3790bca81c1bd8627feafbc8460e9b36e",
+          "max_error": 0.0
+        },
+        "role": {
+          "bytes": 275226,
+          "file": "d010afd25459efda50ce7064122c3eaed04380a25c7f771a52bfcbee64efe930",
+          "max_error": 0.0
+        }
+      },
+      "weights": [
+        0.719294169619284,
+        0.005707349488896724,
+        0.2501312459536917,
+        0.02486723493812746
+      ]
+    },
+    "fg3m": {
+      "models": {
+        "minutes": {
+          "bytes": 230178,
+          "file": "1cc67dd08e50140990a6a2a848f572982d50e31984f89db9a44945b2fd3dad11",
+          "max_error": 0.0
+        },
+        "role": {
+          "bytes": 241584,
+          "file": "31393b48afbfdbb97889d79d84afb2df5287fba0c302dd613887fdbb4157b614",
+          "max_error": 0.0
+        }
+      },
+      "weights": [
+        0.6966779265383636,
+        0.007809457649346091,
+        0.291957590162871,
+        0.0035550256494194456
+      ]
+    },
+    "pra": {
+      "models": {
+        "minutes": {
+          "bytes": 434418,
+          "file": "3d1184e3fa5320363132f9616a1d2a4521f60b299dcf8d1b3a4f7ed7913dafdd",
+          "max_error": 0.0
+        },
+        "role": {
+          "bytes": 456306,
+          "file": "62df693d813d3f6adc0f4b0f4996978df3efaaf77474985ddb254e06416c00b0",
+          "max_error": 0.0
+        }
+      },
+      "weights": [
+        0.7005763418747738,
+        0.0033967297373568065,
+        0.1908473049295441,
+        0.10517962345832532
+      ]
+    },
+    "pts": {
+      "models": {
+        "minutes": {
+          "bytes": 395238,
+          "file": "efce2c77d5e057067044ae0371c6b6a6d42ceea5a35972f4966b34a5431d574b",
+          "max_error": 0.0
+        },
+        "role": {
+          "bytes": 418680,
+          "file": "ad767a501bfe719d12f014ac9486b4c31580f6823c0a3d7a215205535505535e",
+          "max_error": 0.0
+        }
+      },
+      "weights": [
+        0.9589241071612741,
+        0.010417267016234128,
+        0.02465893238424577,
+        0.005999693438246009
+      ]
+    },
+    "reb": {
+      "models": {
+        "minutes": {
+          "bytes": 286154,
+          "file": "1f562a4261daf87decd8ab92e143471cf53819ffd5b2d25169b89f26f1a89dad",
+          "max_error": 0.0
+        },
+        "role": {
+          "bytes": 303995,
+          "file": "f70cc038c4a48aca27b1887331266ee8c018e3c62525d2f5cbfc80c99937ebfe",
+          "max_error": 0.0
+        }
+      },
+      "weights": [
+        0.7199547602604206,
+        0.002513639048317397,
+        0.23197431058123336,
+        0.045557290110028625
+      ]
+    }
+  },
+  "n": 28007,
+  "nfl": {
+    "errors": {
+      "complete_pass": 0.0,
+      "rush_attempt": 0.0,
+      "sack": 0.0
+    },
+    "test": 3774,
+    "weeks": 145
+  },
+  "plan": "5502ed75d408682441da30848c0cd660f251db4f29be192a2463a8dffdd20124",
+  "release": 1797003000,
+  "test": 6637
+}

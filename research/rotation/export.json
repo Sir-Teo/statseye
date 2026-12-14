@@ -1,0 +1,11 @@
+{
+  "artifact": "6369e34aca0cfe027fbbd1699165bca0087abc9fb0710935868102f9f6482705",
+  "calibration": 221382,
+  "checked": 10229,
+  "freeze": 1797183000.0,
+  "linear_error": 3.161170880616737e-09,
+  "pilot": "ab817e44cd32afa8a7d6df146205b904f024ec3bca1d2ee7d4edffba111dbd32",
+  "players": 1494,
+  "stack_error": 7.105427357601002e-15,
+  "validation": 120
+}

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StatsEye · Fourth quarter</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ed;color:#152f38;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1090px;margin:auto;padding:32px 26px}
+header,.row,.teams,.choices,.chart{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:14px;border-bottom:1px solid #9dafaa;text-transform:uppercase;letter-spacing:.12em;font-size:12px;font-weight:700}
+header strong{color:#087668}h1{font:normal clamp(33px,4vw,53px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:26px 0 10px}p{margin:8px 0 18px;max-width:820px;color:#425c62}
+button,select,input{font:inherit;accent-color:#12776a;color:inherit;cursor:pointer}button,select{border:1px solid #bdcec7;border-radius:7px;background:white;padding:7px 12px;font-size:14px;font-weight:600}
+button:hover,button[aria-pressed=true]{background:#e3f4ed;border-color:#087668;color:#006554}
+.choices{justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px}
+article,aside{padding:22px;border-radius:14px;background:white;border:1px solid #dce1d9}
+h2{font-size:19px;margin:0 0 10px}.row{margin:12px 0}label,.row{font-size:14px;font-weight:600}
+input[type=range]{width:100%;display:block;margin:7px 0 14px}
+output,b{font-variant-numeric:tabular-nums}output{float:right;color:#006658}
+.note{font-size:13px;color:#4d666b;margin:14px 0 0}
+#pitch{margin:12px 0;background:#103e3e;color:white;border-radius:9px;overflow:hidden}
+svg{width:100%;height:auto;display:block}#caption{font-weight:600;letter-spacing:.02em;font-size:15px}
+.teams{font-size:14px;font-weight:650}.teams b{font-size:34px;font-weight:600;line-height:1.3;letter-spacing:-.03em}
+.teams div:last-child{text-align:right}.home{color:#057369}.away{color:#ac4b25}
+.meter{width:100%;background:#c36538;overflow:hidden;height:11px;border-radius:6px;margin:10px 0 19px}
+#chance{background:#0c7b70;height:100%;transition:width .18s}
+.chart{display:grid;grid-template-columns:180px 1fr 60px;font-size:14px;margin:8px 0}.chart b{text-align:right}
+.track{background:#efefe8;height:9px;border-radius:2px}.track div{background:#6d888c;height:100%;border-radius:2px}
+#effect{font-size:15px;border-top:1px solid #dce1d9;margin:16px 0 0;padding-top:14px}
+@media(max-width:800px){main{padding:20px 14px}.grid{grid-template-columns:1fr}article{grid-row:1}article,aside{padding:16px}.chart{grid-template-columns:143px 1fr 50px;font-size:13px}.teams b{font-size:28px}.choices button{font-size:12px}header{font-size:10px}}
+</style>
+<main>
+<header><strong>StatsEye &nbsp; / &nbsp; Football</strong><span>Q4 &nbsp; · &nbsp; Frozen NFL model</span></header>
+<h1>Who has the advantage?</h1>
+<p>Change the clock, field position or possession. The forecast uses NFL games released before August 2024. Ties count as half a win.</p>
+<div class="choices" id="presets"><button>One last drive</button><button>Protect a lead</button><button>Tied at midfield</button><button>Fourth and short</button></div>
+<div class="grid">
+<aside>
+<h2>Game state</h2>
+<div class="row"><label for="offense">Possession</label><select id="offense"><option value="1">Home →</option><option value="-1">← Away</option></select></div>
+<div id="sliders"></div>
+<div class="row"><label for="venue">Venue</label><select id="venue"><option value="1">Home field</option><option value="0">Neutral</option></select></div>
+<p class="note">Pregame margin is the expected home lead including venue. Use +2 for otherwise equal teams at home, or zero on a neutral field.</p>
+</aside>
+<article>
+<div id="caption"></div>
+<div id="pitch"></div>
+<div class="teams" aria-live="polite"><div class="home">Home<br><b id="home"></b></div><div class="away">Away<br><b id="away"></b></div></div>
+<div class="meter"><div id="chance"></div></div>
+<h2>Home forecast by model</h2>
+<div id="models"></div>
+<div id="effect"></div>
+<p class="note">The headline uses the original field model. The clock experiment estimates how much time the offense might consume. Its improvement was uncertain. Model differences are predictive associations.</p>
+</article>
+</div>
+<p class="note">In 2,786 college games, the frozen field model reduced Brier loss by 13.2% versus the original score-only control. The flexible score control here is a stronger follow-up. The published college forecast still had lower loss. Archived states can differ from live reports. This offline tool uses no live data or orders.</p>
+</main>
+<script>
+/*PREDICT*/
+const weights=/*MODELS*/;
+const el=k=>document.getElementById(k), signed=x=>x>0?'+'+x:String(x);
+const clock=q=>Math.floor(q/60)+':'+String(q%60).padStart(2,'0');
+const controls=[['lead','Home lead',-21,21,signed],['seconds','Clock',1,900,clock],['down','Down',1,4],['distance','Yards to first down',1,30],['yard','Yards to end zone',1,99],['homeTimeouts','Home timeouts',0,3],['awayTimeouts','Away timeouts',0,3],['power','Pregame margin',-20,20,signed]];
+const presets=[[-3,87,2,6,32,2,1,2,1,1],[4,71,1,10,68,2,0,2,1,1],[0,120,3,5,50,1,2,0,-1,0],[2,42,4,1,29,1,1,-2,-1,1]];
+const keys=controls.map(r=>r[0]).concat(['offense','venue']);
+el('sliders').innerHTML=controls.map(([key,name,min,max])=>'<label for="'+key+'">'+name+'<output id="v'+key+'"></output></label><input type="range" id="'+key+'" min="'+min+'" max="'+max+'">').join('');
+const pct=p=>p>.999?'above 99.9%':p<.001?'below 0.1%':(100*p).toFixed(1)+'%';
+function pitch(s){
+ const x=60+5*(s.offense===1?100-s.yard:s.yard),line=x+5*s.offense*s.distance;
+ let svg='<svg role="img" aria-label="Position of the ball and line to gain" viewBox="0 0 620 160"><rect x="60" width="500" height="160" fill="#145650"/>';
+ for(let i=0;i<=20;i++){
+  const at=60+25*i;
+  svg+='<path d="M'+at+' 0v160" stroke="white" opacity="'+(i%2?.16:.42)+'"/>';
+  if(i%2===0&&i>0&&i<20)for(let y of [26,145])svg+='<text x="'+at+'" y="'+y+'" fill="#b0d8ca" font-size="14" text-anchor="middle">'+5*Math.min(i,20-i)+'</text>';
+ }
+ for(let i=1;i<100;i++)svg+='<path d="M'+(60+i*5)+' 46v6m0 56v6" stroke="#b2d9cc" opacity=".7"/>';
+ svg+='<path d="M'+line+' 0v160" stroke="#ffcd58" stroke-width="3"/><path d="M'+x+' 0v160" stroke="#8acaff" stroke-width="3"/>';
+ svg+='<g transform="translate('+x+',80) scale('+s.offense+',1)"><path d="M-15 -8H4V-16L24 0 4 16V8H-15Z" fill="white"/></g>';
+ svg+='<g fill="#cfe8dc" font-size="14" letter-spacing="3" text-anchor="middle"><text transform="translate(34,80) rotate(-90)">HOME</text><text transform="translate(586,80) rotate(90)">AWAY</text></g></svg>';
+ el('pitch').innerHTML=svg;
+}
+function render(){
+ el('distance').max=Math.min(30,+el('yard').value);
+ const s=Object.fromEntries(keys.map(k=>[k,+el(k).value]));
+ controls.forEach(([k,l,a,b,fmt=String])=>el('v'+k).textContent=fmt(s[k]));
+ document.querySelectorAll('#presets button').forEach((b,i)=>b.setAttribute('aria-pressed',keys.every((k,j)=>s[k]===presets[i][j])));
+ el('caption').textContent='Q4   ·   '+clock(s.seconds)+'   ·   '+(s.offense===1?'Home':'Away')+'   ·   '+['','1st','2nd','3rd','4th'][s.down]+' and '+(s.distance===s.yard?'goal':s.distance);
+ pitch(s);
+ const p=predict(s,weights),win=p.original;
+ el('home').textContent=pct(win);el('away').textContent=pct(1-win);el('chance').style.width=100*win+'%';
+ el('models').innerHTML=[['score','Flexible score + clock'],['context','Possession + strength'],['original','Original field model'],['flex','Expanded field model'],['budget','Clock experiment']].map(([k,l])=>'<div class="chart"><span>'+l+'</span><div class="track"><div style="width:'+(100*p[k])+'%;background:'+(k==='original'?'#0c7b70':'#6d888c')+'"></div></div><b>'+pct(p[k])+'</b></div>').join('');
+ const flip=predict({...s,offense:-s.offense},weights);
+ el('effect').textContent='With possession reversed at the same distance from the opponent’s end zone, the original home forecast changes from '+pct(win)+' to '+pct(flip.original)+'.';
+}
+function apply(i){el('distance').max=30;keys.forEach((k,j)=>el(k).value=presets[i][j]);render()}
+document.querySelectorAll('#presets button').forEach((b,i)=>b.onclick=()=>apply(i));
+keys.forEach(k=>el(k).oninput=render);apply(0);
+</script>
+</html>

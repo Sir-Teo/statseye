@@ -1,0 +1,23 @@
+{
+  "archive": "4414e6fa45d70c5e68bf7521b660a9be937bf53dd02f3c77ba292983a527879e",
+  "counts": {
+    "other_collection": 1,
+    "other_legs": 49497,
+    "other_start": 1240,
+    "outside_W42": 150,
+    "past_cut": 2937,
+    "repeated": 209,
+    "same": 497,
+    "single": 167469
+  },
+  "file": "93a903f188314f845a64b8ee7561287d177f4eccca4d46374d34f9b93554b557",
+  "first_delay": [
+    53.72729802131653,
+    55.77268821001053,
+    56.39574754238129,
+    56.87347650527954,
+    58.614574909210205
+  ],
+  "plan": "01bc9b353361171d0548421b2bf6c742a9fed04671feb7d525cc46a2f0afd86a",
+  "players": "4f9f844e0c275f2cfc4ff0dc4631b400898e4ab9c687654cfe5c96f85f5fe87b"
+}

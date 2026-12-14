@@ -1,0 +1,53 @@
+{
+  "reference": "b579ea3df6d088b30fb9acab84becc86215b779830e7814a9adc1e616777a353",
+  "results": {
+    "atp": {
+      "last_bytes": 107173,
+      "last_sha256": "6c7a3c2bcb9ba38d498be88a88de45d15d672fdd5e0ee39fb8941b5419108d8f",
+      "max_chance": 0.0,
+      "max_rate": 0.0,
+      "rows": 5378,
+      "weeks": 49
+    },
+    "earlier": {
+      "last_bytes": 128486,
+      "last_sha256": "d3be23ad4b7fc375b7f2c2750473035f3295d10ab6e6d0fc305268d5733841ec",
+      "max_chance": 0.0,
+      "max_rate": 0.0,
+      "rows": 12652,
+      "weeks": 15
+    },
+    "nfl": {
+      "last_bytes": 114036,
+      "last_sha256": "7264fd55099c520e988e5f60b3707eab092be8ad1de0522ddab34238adec7931",
+      "max_chance": 0.0,
+      "max_rate": 0.0,
+      "rows": 3774,
+      "weeks": 145
+    },
+    "recent": {
+      "last_bytes": 293046,
+      "last_sha256": "c04c7d2875ba676e8fe5c27727febc3eb9fcec444cd9bb3a64a7f2fdca03bf0a",
+      "max_chance": 0.0,
+      "max_rate": 0.0,
+      "rows": 6637,
+      "weeks": 8
+    },
+    "soccer": {
+      "last_bytes": 263689,
+      "last_sha256": "e89e168a6890ab327407b684dee1c9550b17e6fc454dea1ace4381a2ac3f1e0d",
+      "max_chance": 0.0,
+      "max_rate": 0.0,
+      "rows": 10510,
+      "weeks": 113
+    },
+    "wta": {
+      "last_bytes": 105093,
+      "last_sha256": "23a9eaf8bf6b49314d7d80b8464fa8ea1f627258481e304d969ba28b9fc494a3",
+      "max_chance": 0.0,
+      "max_rate": 0.0,
+      "rows": 5154,
+      "weeks": 47
+    }
+  }
+}

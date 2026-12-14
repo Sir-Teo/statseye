@@ -1,0 +1,19 @@
+{
+  "files": {
+    "evaluation": "1b0197e04aebfb985db34f817b21a9f859612c37adc0ebf905887939ad37f462",
+    "pregame": "4974cdecda0a2c8afc3c74d546b96f8a15e915e3a1bd781894e6799803d26870"
+  },
+  "games": 1553,
+  "inputs": {
+    "replacements/opening.json": "b814fe81ac7e60e1d40fdbcb1c9aec604fceab2dd90b128ee5f1dfe0a83e5f0d",
+    "replacements/players.json": "409da198c3d121ee3fb9ed556a9903b054aef9a6f8fa4989e6aa2bed3cd1046c",
+    "teammates/roles.json": "e86eb761a4ad4c2d1d0928ebf7f664bd51ed8d3b05f55b0460714a5ea058ae91",
+    "teammates/scores.json": "7a1eb10f367a4ab0ce2b7393b43156a28f22c533123488ec4b38867661d1b48f",
+    "teamplay/data.json": "4d2f96dae6c2d85f07df1f786c6ff25c7f1d8514d28471928bc550e9540ea894",
+    "teamplay/players.json": "0104e4221ee5231aceac9a1621dc058b8a2be90f44565996150d1b652046523c"
+  },
+  "max_team_error": 7.105427357601002e-14,
+  "min_history_lag_hours": 9.75,
+  "plan": "54b406fab1045265d6686a2f642754a0c634841a01c17ae7271d85a0ee61e3d6",
+  "players": 46596
+}

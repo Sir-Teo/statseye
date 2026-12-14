@@ -1,0 +1,687 @@
+{
+  "plan": "249b19a15bc52c43472cd914eb17b8cc6d2816a3edd8d4a7a2685cedf308e93d",
+  "protocol": "8e87449e71fd52a3144b15d90c9d4323440d2c6cbd7ebc3a9fe79185e0034c61",
+  "reports": {
+    "pooled": {
+      "brier": {
+        "W12": 0.23950885964481058,
+        "calibrated": 0.23950430940956374,
+        "fixed": 0.2395014786093556,
+        "full": 0.23939190070294517,
+        "midpoint": 0.23997610626363355,
+        "sports_W12": 0.24221360222993452,
+        "sports_calibrated": 0.24219470352051006,
+        "sports_fixed": 0.24219473403200842
+      },
+      "events": 630,
+      "execution": {
+        "W12": {
+          "results": {
+            "1_close": {
+              "contracts": 522,
+              "net": 5.17
+            },
+            "1_common": {
+              "contracts": 211,
+              "net": -5.499999999999999
+            },
+            "1_volume": {
+              "contracts": 76,
+              "net": -0.9799999999999995
+            },
+            "3_close": {
+              "contracts": 443,
+              "net": 4.840000000000003
+            },
+            "3_common": {
+              "contracts": 211,
+              "net": -5.48
+            },
+            "3_volume": {
+              "contracts": 77,
+              "net": -2.1999999999999997
+            },
+            "5_close": {
+              "contracts": 419,
+              "net": 0.9300000000000015
+            },
+            "5_common": {
+              "contracts": 211,
+              "net": -5.300000000000001
+            },
+            "5_volume": {
+              "contracts": 82,
+              "net": 2.1000000000000005
+            }
+          },
+          "signals": 872
+        },
+        "calibrated": {
+          "results": {
+            "1_close": {
+              "contracts": 520,
+              "net": 4.19
+            },
+            "1_common": {
+              "contracts": 209,
+              "net": -5.589999999999999
+            },
+            "1_volume": {
+              "contracts": 75,
+              "net": -1.3999999999999995
+            },
+            "3_close": {
+              "contracts": 439,
+              "net": 5.850000000000003
+            },
+            "3_common": {
+              "contracts": 209,
+              "net": -5.57
+            },
+            "3_volume": {
+              "contracts": 77,
+              "net": -2.1999999999999997
+            },
+            "5_close": {
+              "contracts": 419,
+              "net": 0.7300000000000013
+            },
+            "5_common": {
+              "contracts": 209,
+              "net": -5.390000000000001
+            },
+            "5_volume": {
+              "contracts": 82,
+              "net": 3.1700000000000004
+            }
+          },
+          "signals": 874
+        },
+        "fixed": {
+          "results": {
+            "1_close": {
+              "contracts": 526,
+              "net": 3.860000000000001
+            },
+            "1_common": {
+              "contracts": 214,
+              "net": -6.870000000000001
+            },
+            "1_volume": {
+              "contracts": 77,
+              "net": -1.4299999999999995
+            },
+            "3_close": {
+              "contracts": 445,
+              "net": 4.990000000000002
+            },
+            "3_common": {
+              "contracts": 214,
+              "net": -6.849999999999999
+            },
+            "3_volume": {
+              "contracts": 77,
+              "net": -2.1999999999999997
+            },
+            "5_close": {
+              "contracts": 424,
+              "net": -0.5299999999999985
+            },
+            "5_common": {
+              "contracts": 214,
+              "net": -6.65
+            },
+            "5_volume": {
+              "contracts": 83,
+              "net": 2.6700000000000004
+            }
+          },
+          "signals": 880
+        },
+        "full": {
+          "results": {
+            "1_close": {
+              "contracts": 525,
+              "net": 13.47
+            },
+            "1_common": {
+              "contracts": 218,
+              "net": -4.419999999999998
+            },
+            "1_volume": {
+              "contracts": 78,
+              "net": 0.4500000000000006
+            },
+            "3_close": {
+              "contracts": 448,
+              "net": 7.990000000000004
+            },
+            "3_common": {
+              "contracts": 218,
+              "net": -4.359999999999999
+            },
+            "3_volume": {
+              "contracts": 83,
+              "net": 0.5700000000000003
+            },
+            "5_close": {
+              "contracts": 426,
+              "net": 1.8900000000000015
+            },
+            "5_common": {
+              "contracts": 218,
+              "net": -4.169999999999999
+            },
+            "5_volume": {
+              "contracts": 84,
+              "net": 1.2400000000000002
+            }
+          },
+          "signals": 868
+        }
+      },
+      "graded": 6418,
+      "n": 6466,
+      "paired": {
+        "calibrated_vs_W12": {
+          "base": 0.23950885964481058,
+          "clusters": 22,
+          "delta": -4.550235246830421e-06,
+          "interval": [
+            -1.3141384613724265e-05,
+            4.07774982195063e-06
+          ],
+          "model": 0.23950430940956374,
+          "observations": 6418
+        },
+        "calibrated_vs_midpoint": {
+          "base": 0.23997610626363355,
+          "clusters": 22,
+          "delta": -0.00047179685406978025,
+          "interval": [
+            -0.0009491137760124805,
+            0.00023863655393360463
+          ],
+          "model": 0.23950430940956374,
+          "observations": 6418
+        },
+        "fixed_vs_W12": {
+          "base": 0.23950885964481058,
+          "clusters": 22,
+          "delta": -7.381035454970909e-06,
+          "interval": [
+            -1.9408916942493378e-05,
+            7.12413197936106e-06
+          ],
+          "model": 0.2395014786093556,
+          "observations": 6418
+        },
+        "fixed_vs_midpoint": {
+          "base": 0.23997610626363355,
+          "clusters": 22,
+          "delta": -0.0004746276542779208,
+          "interval": [
+            -0.0009545020001214225,
+            0.0002397415536353611
+          ],
+          "model": 0.2395014786093556,
+          "observations": 6418
+        }
+      }
+    },
+    "prior": {
+      "brier": {
+        "W12": 0.24280756904603013,
+        "calibrated": 0.24280208282976323,
+        "fixed": 0.24278273591754207,
+        "full": 0.24279830896652094,
+        "midpoint": 0.2434595740281224,
+        "sports_W12": 0.2437904577102474,
+        "sports_calibrated": 0.2437865572664319,
+        "sports_fixed": 0.24374771549289503
+      },
+      "events": 470,
+      "execution": {
+        "W12": {
+          "results": {
+            "1_close": {
+              "contracts": 154,
+              "net": 1.330000000000001
+            },
+            "1_common": {
+              "contracts": 58,
+              "net": 2.79
+            },
+            "1_volume": {
+              "contracts": 23,
+              "net": -0.01999999999999985
+            },
+            "3_close": {
+              "contracts": 149,
+              "net": 6.48
+            },
+            "3_common": {
+              "contracts": 58,
+              "net": 2.8099999999999996
+            },
+            "3_volume": {
+              "contracts": 33,
+              "net": 1.8800000000000003
+            },
+            "5_close": {
+              "contracts": 131,
+              "net": -3.1399999999999992
+            },
+            "5_common": {
+              "contracts": 58,
+              "net": 2.84
+            },
+            "5_volume": {
+              "contracts": 29,
+              "net": -0.6400000000000002
+            }
+          },
+          "signals": 294
+        },
+        "calibrated": {
+          "results": {
+            "1_close": {
+              "contracts": 154,
+              "net": 1.140000000000002
+            },
+            "1_common": {
+              "contracts": 58,
+              "net": 2.79
+            },
+            "1_volume": {
+              "contracts": 23,
+              "net": -0.01999999999999985
+            },
+            "3_close": {
+              "contracts": 148,
+              "net": 6.9
+            },
+            "3_common": {
+              "contracts": 58,
+              "net": 2.8099999999999996
+            },
+            "3_volume": {
+              "contracts": 33,
+              "net": 1.8800000000000003
+            },
+            "5_close": {
+              "contracts": 132,
+              "net": -3.749999999999999
+            },
+            "5_common": {
+              "contracts": 58,
+              "net": 2.84
+            },
+            "5_volume": {
+              "contracts": 29,
+              "net": -0.6400000000000002
+            }
+          },
+          "signals": 295
+        },
+        "fixed": {
+          "results": {
+            "1_close": {
+              "contracts": 153,
+              "net": 1.7800000000000016
+            },
+            "1_common": {
+              "contracts": 58,
+              "net": 2.79
+            },
+            "1_volume": {
+              "contracts": 23,
+              "net": -0.01999999999999985
+            },
+            "3_close": {
+              "contracts": 149,
+              "net": 6.420000000000001
+            },
+            "3_common": {
+              "contracts": 58,
+              "net": 2.8099999999999996
+            },
+            "3_volume": {
+              "contracts": 33,
+              "net": 1.8800000000000003
+            },
+            "5_close": {
+              "contracts": 132,
+              "net": -3.749999999999999
+            },
+            "5_common": {
+              "contracts": 58,
+              "net": 2.84
+            },
+            "5_volume": {
+              "contracts": 29,
+              "net": -0.6400000000000002
+            }
+          },
+          "signals": 294
+        },
+        "full": {
+          "results": {
+            "1_close": {
+              "contracts": 148,
+              "net": 4.820000000000001
+            },
+            "1_common": {
+              "contracts": 58,
+              "net": 2.04
+            },
+            "1_volume": {
+              "contracts": 23,
+              "net": 1.69
+            },
+            "3_close": {
+              "contracts": 148,
+              "net": 7.520000000000001
+            },
+            "3_common": {
+              "contracts": 58,
+              "net": 2.0700000000000003
+            },
+            "3_volume": {
+              "contracts": 33,
+              "net": 2.65
+            },
+            "5_close": {
+              "contracts": 134,
+              "net": -2.3099999999999987
+            },
+            "5_common": {
+              "contracts": 58,
+              "net": 2.0999999999999996
+            },
+            "5_volume": {
+              "contracts": 30,
+              "net": -0.9900000000000001
+            }
+          },
+          "signals": 287
+        }
+      },
+      "graded": 1209,
+      "n": 1213,
+      "paired": {
+        "calibrated_vs_W12": {
+          "base": 0.24280756904603013,
+          "clusters": 18,
+          "delta": -5.486216266833836e-06,
+          "interval": [
+            -3.86416272144405e-05,
+            1.332601230121199e-05
+          ],
+          "model": 0.24280208282976323,
+          "observations": 1209
+        },
+        "calibrated_vs_midpoint": {
+          "base": 0.2434595740281224,
+          "clusters": 18,
+          "delta": -0.0006574911983591467,
+          "interval": [
+            -0.002990587156451337,
+            0.0013458462228570687
+          ],
+          "model": 0.24280208282976323,
+          "observations": 1209
+        },
+        "fixed_vs_W12": {
+          "base": 0.24280756904603013,
+          "clusters": 18,
+          "delta": -2.4833128488036147e-05,
+          "interval": [
+            -7.6251238689828e-05,
+            1.357982449394448e-05
+          ],
+          "model": 0.24278273591754207,
+          "observations": 1209
+        },
+        "fixed_vs_midpoint": {
+          "base": 0.2434595740281224,
+          "clusters": 18,
+          "delta": -0.0006768381105803488,
+          "interval": [
+            -0.0030163788972107125,
+            0.0013459168462255644
+          ],
+          "model": 0.24278273591754207,
+          "observations": 1209
+        }
+      }
+    },
+    "recent": {
+      "brier": {
+        "W12": 0.2387432348289007,
+        "calibrated": 0.23873890183324947,
+        "fixed": 0.23873990439442044,
+        "full": 0.23860127916509472,
+        "midpoint": 0.23916759934728352,
+        "sports_W12": 0.24184761676713964,
+        "sports_calibrated": 0.24182523698589314,
+        "sports_fixed": 0.24183428968833173
+      },
+      "events": 160,
+      "execution": {
+        "W12": {
+          "results": {
+            "1_close": {
+              "contracts": 368,
+              "net": 3.8400000000000016
+            },
+            "1_common": {
+              "contracts": 153,
+              "net": -8.29
+            },
+            "1_volume": {
+              "contracts": 53,
+              "net": -0.9599999999999997
+            },
+            "3_close": {
+              "contracts": 294,
+              "net": -1.6399999999999975
+            },
+            "3_common": {
+              "contracts": 153,
+              "net": -8.29
+            },
+            "3_volume": {
+              "contracts": 44,
+              "net": -4.08
+            },
+            "5_close": {
+              "contracts": 288,
+              "net": 4.069999999999999
+            },
+            "5_common": {
+              "contracts": 153,
+              "net": -8.139999999999999
+            },
+            "5_volume": {
+              "contracts": 53,
+              "net": 2.74
+            }
+          },
+          "signals": 578
+        },
+        "calibrated": {
+          "results": {
+            "1_close": {
+              "contracts": 366,
+              "net": 3.0500000000000007
+            },
+            "1_common": {
+              "contracts": 151,
+              "net": -8.379999999999999
+            },
+            "1_volume": {
+              "contracts": 52,
+              "net": -1.3799999999999997
+            },
+            "3_close": {
+              "contracts": 291,
+              "net": -1.049999999999998
+            },
+            "3_common": {
+              "contracts": 151,
+              "net": -8.379999999999999
+            },
+            "3_volume": {
+              "contracts": 44,
+              "net": -4.08
+            },
+            "5_close": {
+              "contracts": 287,
+              "net": 4.479999999999999
+            },
+            "5_common": {
+              "contracts": 151,
+              "net": -8.229999999999999
+            },
+            "5_volume": {
+              "contracts": 53,
+              "net": 3.8100000000000005
+            }
+          },
+          "signals": 579
+        },
+        "fixed": {
+          "results": {
+            "1_close": {
+              "contracts": 373,
+              "net": 2.080000000000002
+            },
+            "1_common": {
+              "contracts": 156,
+              "net": -9.66
+            },
+            "1_volume": {
+              "contracts": 54,
+              "net": -1.41
+            },
+            "3_close": {
+              "contracts": 296,
+              "net": -1.4299999999999988
+            },
+            "3_common": {
+              "contracts": 156,
+              "net": -9.659999999999998
+            },
+            "3_volume": {
+              "contracts": 44,
+              "net": -4.08
+            },
+            "5_close": {
+              "contracts": 292,
+              "net": 3.2199999999999993
+            },
+            "5_common": {
+              "contracts": 156,
+              "net": -9.489999999999998
+            },
+            "5_volume": {
+              "contracts": 54,
+              "net": 3.3100000000000005
+            }
+          },
+          "signals": 586
+        },
+        "full": {
+          "results": {
+            "1_close": {
+              "contracts": 377,
+              "net": 8.650000000000002
+            },
+            "1_common": {
+              "contracts": 160,
+              "net": -6.459999999999999
+            },
+            "1_volume": {
+              "contracts": 55,
+              "net": -1.2400000000000004
+            },
+            "3_close": {
+              "contracts": 300,
+              "net": 0.47000000000000175
+            },
+            "3_common": {
+              "contracts": 160,
+              "net": -6.429999999999999
+            },
+            "3_volume": {
+              "contracts": 50,
+              "net": -2.08
+            },
+            "5_close": {
+              "contracts": 292,
+              "net": 4.200000000000001
+            },
+            "5_common": {
+              "contracts": 160,
+              "net": -6.27
+            },
+            "5_volume": {
+              "contracts": 54,
+              "net": 2.2300000000000004
+            }
+          },
+          "signals": 581
+        }
+      },
+      "graded": 5209,
+      "n": 5253,
+      "paired": {
+        "calibrated_vs_W12": {
+          "base": 0.2387432348289007,
+          "clusters": 4,
+          "delta": -4.332995651287299e-06,
+          "interval": [
+            -1.16521297021036e-05,
+            4.561315107308217e-06
+          ],
+          "model": 0.23873890183324947,
+          "observations": 5209
+        },
+        "calibrated_vs_midpoint": {
+          "base": 0.23916759934728352,
+          "clusters": 4,
+          "delta": -0.00042869751403410274,
+          "interval": [
+            -0.0007457653627648029,
+            0.0002462739959935587
+          ],
+          "model": 0.23873890183324947,
+          "observations": 5209
+        },
+        "fixed_vs_W12": {
+          "base": 0.2387432348289007,
+          "clusters": 4,
+          "delta": -3.3304344803162987e-06,
+          "interval": [
+            -1.4442385905485214e-05,
+            1.2359462833664702e-05
+          ],
+          "model": 0.23873990439442044,
+          "observations": 5209
+        },
+        "fixed_vs_midpoint": {
+          "base": 0.23916759934728352,
+          "clusters": 4,
+          "delta": -0.0004276949528631318,
+          "interval": [
+            -0.0007427647869382726,
+            0.00025213900843887814
+          ],
+          "model": 0.23873990439442044,
+          "observations": 5209
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# Are we learning opponents or player roles?
+
+Follow-up after seeing W19 results. Without changing primary forecasts, test how much of the improvement survives stronger controls. A player with a particular style may be persistently miscalibrated across the league. Add a quadratic regression in volume and style with no opponent input. Compare with full W19 and the combination. Then remove the opposing team identity from the similarity estimate, using the same role kernel over all released opponents with a proportionally scaled neutral prior. Hold team-wide histories and the other features unchanged. Also test league-wide history alone. Use the same weekly fits, released labels, seasons, metrics and paired resampling. Check both the matchup and W17 references.
+
+Separately summarize W19 forecast errors over whole distributions by forecast minutes and over integer thresholds having W17 probabilities between 25% and 75%. This last sample is conditional on predicted probabilities. It cannot establish profits at offered prices.

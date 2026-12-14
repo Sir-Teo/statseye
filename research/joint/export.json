@@ -1,0 +1,15 @@
+{
+  "artifact": "4b3c69159e1c2e2570296355fc6bca331fd39e433d17f068fa044eae71fcd5a2",
+  "inputs": "b47fa2a9aac7698e209ad936473cb4854f5f412ca4d357a13d38a264b2c6fe4f",
+  "latest": 1797003000,
+  "n": 33103,
+  "pilot": "ba80c366f8e0082189e9377ecead0ac23d1a9cc0f609e21cf64139657da83102",
+  "stats": [
+    "pts",
+    "reb",
+    "ast",
+    "fg3m",
+    "pra"
+  ],
+  "upstream": "025af8bf64f61c6a3ded82beecf175f304d7dae06eb22026ea89cb760485ace1"
+}

@@ -1,0 +1,272 @@
+{
+  "design": "102ae50750a66c394bed83ea4e0c4ea621d69fdd0cdcb705c1646196f68ce823",
+  "file": "d4ba0780a30daa893a02bb61c33244b004b347dfca92425b090c9676e1ee8e39",
+  "sources": "3321e099b0ef3fdd1cc699e974892df3970b17685d5ebba6e91b19c9eba54671",
+  "years": {
+    "2017": {
+      "exclusions": {
+        "400935239": "no_quarter",
+        "400941794": "no_quarter",
+        "400941816": "no_quarter",
+        "400944828": "no_quarter",
+        "400944860": "no_quarter",
+        "400944873": "no_quarter"
+      },
+      "stats": {
+        "included": 871,
+        "invalid_state": 195,
+        "listed": 890,
+        "no_quarter": 6,
+        "outside": 13,
+        "score_disagreement": 0,
+        "states": 37944
+      }
+    },
+    "2018": {
+      "exclusions": {
+        "401015050": "no_quarter",
+        "401019521": "no_quarter",
+        "401021675": "no_quarter"
+      },
+      "stats": {
+        "included": 884,
+        "invalid_state": 208,
+        "listed": 898,
+        "no_quarter": 3,
+        "outside": 11,
+        "score_disagreement": 0,
+        "states": 38309
+      }
+    },
+    "2019": {
+      "exclusions": {
+        "401121942": "no_quarter"
+      },
+      "stats": {
+        "included": 890,
+        "invalid_state": 229,
+        "listed": 892,
+        "no_quarter": 1,
+        "outside": 1,
+        "score_disagreement": 0,
+        "states": 38143
+      }
+    },
+    "2020": {
+      "exclusions": {
+        "401207162": "no_quarter",
+        "401212477": "no_quarter",
+        "401234567": "no_quarter",
+        "401237123": "no_quarter",
+        "401249889": "no_quarter",
+        "401302348": "no_quarter"
+      },
+      "stats": {
+        "included": 565,
+        "invalid_state": 155,
+        "listed": 692,
+        "no_quarter": 6,
+        "outside": 121,
+        "score_disagreement": 0,
+        "states": 24713
+      }
+    },
+    "2021": {
+      "exclusions": {
+        "401281943": "no_quarter",
+        "401282051": "no_quarter",
+        "401282054": "no_quarter",
+        "401282101": "no_quarter",
+        "401282173": "no_quarter",
+        "401282177": "no_quarter",
+        "401282185": "no_quarter",
+        "401282186": "no_quarter",
+        "401282202": "no_quarter",
+        "401282236": "no_quarter",
+        "401282255": "no_quarter",
+        "401282264": "no_quarter",
+        "401282265": "no_quarter",
+        "401282608": "no_quarter",
+        "401282610": "no_quarter",
+        "401282611": "no_quarter",
+        "401282612": "no_quarter",
+        "401282642": "no_quarter",
+        "401287891": "no_quarter",
+        "401287901": "no_quarter",
+        "401287906": "no_quarter",
+        "401287940": "no_quarter",
+        "401300994": "no_quarter",
+        "401301000": "no_quarter",
+        "401301011": "no_quarter",
+        "401308835": "no_quarter",
+        "401308843": "no_quarter",
+        "401309541": "no_quarter",
+        "401309542": "no_state",
+        "401309566": "no_quarter",
+        "401309574": "no_quarter",
+        "401309592": "no_quarter",
+        "401309600": "no_quarter",
+        "401309607": "no_quarter",
+        "401309615": "no_quarter",
+        "401309619": "no_quarter",
+        "401309630": "no_quarter",
+        "401309643": "no_quarter",
+        "401309842": "no_quarter",
+        "401309858": "no_quarter",
+        "401310693": "no_quarter",
+        "401310694": "no_quarter",
+        "401310695": "no_quarter",
+        "401310696": "no_quarter",
+        "401310698": "no_quarter",
+        "401310699": "no_quarter",
+        "401310745": "no_quarter",
+        "401310861": "no_quarter",
+        "401328545": "no_quarter",
+        "401405374": "no_quarter"
+      },
+      "stats": {
+        "included": 841,
+        "invalid_state": 86,
+        "listed": 895,
+        "no_quarter": 49,
+        "no_state": 1,
+        "outside": 4,
+        "score_disagreement": 0,
+        "states": 35360
+      }
+    },
+    "2022": {
+      "exclusions": {
+        "401403887": "no_quarter",
+        "401403965": "no_quarter",
+        "401403977": "no_quarter",
+        "401403984": "no_quarter",
+        "401403986": "no_quarter",
+        "401404094": "no_quarter",
+        "401404154": "no_quarter",
+        "401405084": "no_quarter",
+        "401405147": "no_quarter",
+        "401409241": "no_quarter",
+        "401411112": "no_quarter",
+        "401413256": "no_quarter",
+        "401414778": "no_quarter",
+        "401415015": "no_quarter",
+        "401415029": "no_quarter",
+        "401415212": "no_quarter",
+        "401415222": "no_quarter",
+        "401415228": "no_quarter",
+        "401415250": "no_quarter",
+        "401415610": "no_quarter",
+        "401415623": "no_quarter",
+        "401415624": "no_quarter",
+        "401415626": "no_quarter",
+        "401415646": "no_quarter",
+        "401416599": "no_quarter",
+        "401416606": "no_quarter",
+        "401416618": "no_quarter",
+        "401416619": "no_quarter",
+        "401416626": "no_quarter",
+        "401416637": "no_quarter",
+        "401416648": "no_quarter",
+        "401426342": "no_quarter",
+        "401426362": "no_quarter",
+        "401426545": "no_quarter",
+        "401426549": "no_quarter",
+        "401426562": "no_quarter",
+        "401426585": "no_quarter",
+        "401426595": "no_quarter",
+        "401426597": "no_quarter"
+      },
+      "stats": {
+        "included": 861,
+        "invalid_state": 112,
+        "listed": 904,
+        "no_quarter": 39,
+        "outside": 4,
+        "score_disagreement": 0,
+        "states": 36125
+      }
+    },
+    "2023": {
+      "exclusions": {
+        "401520169": "no_quarter",
+        "401520241": "no_quarter",
+        "401524010": "no_quarter",
+        "401525462": "no_quarter",
+        "401525551": "no_quarter",
+        "401532401": "no_quarter",
+        "401532576": "no_quarter",
+        "401532629": "no_quarter"
+      },
+      "stats": {
+        "included": 903,
+        "invalid_state": 41,
+        "listed": 911,
+        "no_quarter": 8,
+        "score_disagreement": 0,
+        "states": 37737
+      }
+    },
+    "2024": {
+      "exclusions": {
+        "401628324": "no_quarter",
+        "401628396": "no_quarter",
+        "401628492": "no_quarter",
+        "401628504": "no_quarter",
+        "401628508": "no_quarter",
+        "401628511": "no_quarter",
+        "401634050": "no_quarter",
+        "401634108": "no_state",
+        "401634301": "no_quarter",
+        "401635537": "no_quarter",
+        "401635541": "no_quarter",
+        "401636387": "no_quarter",
+        "401636867": "no_quarter",
+        "401641034": "no_quarter",
+        "401643730": "no_quarter",
+        "401643737": "no_quarter",
+        "401643783": "no_quarter",
+        "401643813": "no_quarter",
+        "401644689": "no_quarter",
+        "401644730": "no_quarter",
+        "401644780": "no_quarter",
+        "401645335": "no_quarter"
+      },
+      "stats": {
+        "included": 943,
+        "invalid_state": 20,
+        "listed": 966,
+        "no_quarter": 21,
+        "no_state": 1,
+        "outside": 1,
+        "score_disagreement": 0,
+        "states": 41173
+      }
+    },
+    "2025": {
+      "exclusions": {
+        "401754622": "no_quarter",
+        "401778314": "no_quarter"
+      },
+      "stats": {
+        "included": 956,
+        "invalid_state": 4,
+        "listed": 958,
+        "no_quarter": 2,
+        "score_disagreement": 0,
+        "states": 41799
+      }
+    },
+    "2026": {
+      "exclusions": {},
+      "stats": {
+        "included": 917,
+        "invalid_state": 2,
+        "listed": 923,
+        "outside": 6,
+        "score_disagreement": 0,
+        "states": 40367
+      }
+    }
+  }
+}
