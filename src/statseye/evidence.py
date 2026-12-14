@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ._tilt import fit_moments
+
 
 @dataclass(frozen=True)
 class EvidenceFit:
@@ -61,46 +63,12 @@ def reconcile_events(prior, events, probabilities, variance, *, tolerance=1e-10,
     base = p.ravel()[active]
     x, weight, index = _partition(flags[use][:, active], base)
     q = q[use]
-    logw = np.log(weight)
-    z = np.zeros(len(q))
-
-    def evaluate(b):
-        logmass = logw + b @ x
-        high = logmass.max()
-        mass = np.exp(logmass - high)
-        norm = mass.sum()
-        cost = high + np.log(norm) + b @ (0.5 * v * b - q)
-        return cost, mass / norm
-
-    # Dual gradient is predicted minus observed probability plus v*z.
-    # Its Hessian is the event covariance plus a positive diagonal.
-    for i in range(max_iter + 1):
-        cost, mass = evaluate(z)
-        mean = x @ mass
-        grad = mean - q + v * z
-        residual = float(np.max(abs(grad)))
-        if residual <= tolerance:
-            out = np.zeros(p.size)
-            out[active] = mass[index] * (base / weight[index])
-            return EvidenceFit(out.reshape(p.shape), flags @ out, i, residual)
-        if i == max_iter:
-            break
-        centered = x - mean[:, None]
-        hessian = (centered * mass) @ centered.T
-        hessian.flat[:: len(q) + 1] += v
-        step = np.linalg.solve(hessian, grad)
-        decrease = grad @ step
-        size = 1.0
-        for _ in range(40):
-            next_z = z - size * step
-            next_cost, _ = evaluate(next_z)
-            if next_cost <= cost - 1e-4 * size * decrease + 1e-14:
-                z = next_z
-                break
-            size *= 0.5
-        else:
-            raise ArithmeticError("failed to find a descent step")
-    raise ArithmeticError("event probabilities did not converge")
+    mass, i, residual = fit_moments(
+        np.log(weight), x.T, q, v, tolerance=tolerance, max_iter=max_iter
+    )
+    out = np.zeros(p.size)
+    out[active] = mass[index] * (base / weight[index])
+    return EvidenceFit(out.reshape(p.shape), flags @ out, i, residual)
 
 
 def match_partitions(prior, partitions, *, tolerance=1e-10, max_iter=500):

@@ -5,6 +5,8 @@ from math import fsum, isfinite
 
 import numpy as np
 
+from ._tilt import fit_moments
+
 
 def patterns(n: int):
     """Binary rows. Column zero is the least significant bit."""
@@ -141,36 +143,10 @@ class BinarySpace:
         logp = np.log(self.mass[ok])
         x = patterns(self.n)[ok][:, use].astype(float)
         goal = p[use]
-        beta = np.zeros(len(goal))
-
-        def evaluate(b):
-            v = logp + x @ b
-            peak = v.max()
-            raw = np.exp(v - peak)
-            z = raw.sum()
-            return peak + np.log(z) - goal @ b + 0.5 * penalty * (b @ b), raw / z
-
-        for _ in range(80):
-            loss, q = evaluate(beta)
-            mean = q @ x
-            gradient = mean - goal + penalty * beta
-            if np.max(np.abs(gradient)) <= 1e-9:
-                result = np.zeros_like(self.mass)
-                result[ok] = q
-                return BinarySpace(result)
-            centered = x - mean
-            hessian = centered.T @ (centered * q[:, None]) + penalty * np.eye(len(goal))
-            direction = np.linalg.solve(hessian, gradient)
-            step = 1.0
-            for _ in range(40):
-                proposal = beta - step * direction
-                if evaluate(proposal)[0] <= loss - 1e-4 * step * (gradient @ direction) + 1e-14:
-                    beta = proposal
-                    break
-                step *= 0.5
-            else:
-                raise ArithmeticError("line search failed")
-        raise ArithmeticError("event projection did not converge")
+        q, _, _ = fit_moments(logp, x, goal, penalty)
+        result = np.zeros_like(self.mass)
+        result[ok] = q
+        return BinarySpace(result)
 
     def leave_one_out(self, observed, *, penalty=0.01):
         """Estimate each question from its prior and the other observations."""

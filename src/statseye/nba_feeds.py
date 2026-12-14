@@ -153,35 +153,66 @@ def _lineup_row(entries):
     raise ValueError("ambiguous lineup rows")
 
 
-def lineups(data, catalog, day):
-    for g in data["games"]:
-        if not g["gameId"].startswith("002"):
+def lineups(data, catalog, day, *, on_error=None):
+    """Validate both sides before publishing a game. Strict unless a quarantine hook is set."""
+    games = data["games"]
+    if not isinstance(games, list):
+        raise ValueError("invalid lineup games")
+    from collections import Counter
+
+    ids = Counter(
+        g.get("gameId") for g in games if isinstance(g, dict) and isinstance(g.get("gameId"), str)
+    )
+    for i, g in enumerate(games):
+        key = g.get("gameId") if isinstance(g, dict) else None
+        try:
+            if not isinstance(key, str) or not key:
+                raise ValueError("missing game ID")
+            if not key.startswith("002"):
+                continue
+            if ids[key] != 1:
+                raise ValueError("repeated lineup game")
+            updates = list(_game_lineups(g, catalog, day))
+        except (ValueError, TypeError, KeyError, AttributeError) as exc:
+            if on_error is None:
+                raise
+            on_error(
+                dict(
+                    row=i,
+                    event=key if isinstance(key, str) else None,
+                    error=f"{type(exc).__name__}: {exc}"[:200],
+                )
+            )
             continue
-        sides = [g[k] for k in ("homeTeam", "awayTeam")]
-        ids = [str(t["teamId"]) for t in sides]
-        event = catalog.games[day, *ids]
-        if event != g["gameId"]:
-            raise ValueError("lineup matchup mismatch")
-        seen = set()
-        for team, t in zip(sides, ids, strict=True):
-            rows = {}
-            for p in team["players"]:
-                key = str(p["personId"])
-                if (
-                    key in seen
-                    or str(p["teamId"]) != t
-                    or p["lineupStatus"] not in ("Expected", "Confirmed")
-                ):
-                    raise ValueError("invalid lineup")
-                rows.setdefault(key, []).append(p)
-            seen.update(rows)
-            roster = {}
-            for key, entries in rows.items():
-                player = _lineup_row(entries)
-                roster[key] = {
-                    k: player[k] for k in ("position", "rosterStatus", "lineupStatus", "playerName")
-                }
-            yield Update(event, "lineup", dict(players=roster, game_status=g["gameStatus"]), t)
+        yield from updates
+
+
+def _game_lineups(g, catalog, day):
+    sides = [g[k] for k in ("homeTeam", "awayTeam")]
+    ids = [str(t["teamId"]) for t in sides]
+    event = catalog.games[day, *ids]
+    if event != g["gameId"]:
+        raise ValueError("lineup matchup mismatch")
+    seen = set()
+    for team, t in zip(sides, ids, strict=True):
+        rows = {}
+        for p in team["players"]:
+            key = str(p["personId"])
+            if (
+                key in seen
+                or str(p["teamId"]) != t
+                or p["lineupStatus"] not in ("Expected", "Confirmed")
+            ):
+                raise ValueError("invalid lineup")
+            rows.setdefault(key, []).append(p)
+        seen.update(rows)
+        roster = {}
+        for key, entries in rows.items():
+            player = _lineup_row(entries)
+            roster[key] = {
+                k: player[k] for k in ("position", "rosterStatus", "lineupStatus", "playerName")
+            }
+        yield Update(event, "lineup", dict(players=roster, game_status=g["gameStatus"]), t)
 
 
 def pdf_rows(content, publication):

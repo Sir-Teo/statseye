@@ -300,3 +300,13 @@ def test_unordered_models_and_schedule_reissue(ledger):
     assert result.report()["pending"] == result.report()["paired"] == 1
     assert first not in result.results and result.results[second].outcome == "away"
     assert result.rebuilds == 1
+
+
+def test_explicit_null_winner_is_a_draw():
+    from statseye.duel import margin
+
+    sides = ("a", "b")
+    assert margin({"winner": None}, sides) == 0
+    assert margin({"winner": None, "points": {"a": 2, "b": 2}}, sides) == 0
+    with pytest.raises(ValueError):
+        margin({"winner": None, "points": {"a": 2, "b": 1}}, sides)

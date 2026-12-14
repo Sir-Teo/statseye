@@ -13,6 +13,7 @@ dependencies = []
 nba = ["duckdb>=1.4.5,<2"]
 fit = ["numpy>=2.0,<3"]
 live = [
+    "duckdb>=1.4.5,<2",
     "pypdf>=6,<8",
 ]
 

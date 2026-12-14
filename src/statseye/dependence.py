@@ -4,6 +4,7 @@ from math import fsum, isfinite, log
 
 import numpy as np
 
+from ._tilt import fit_moments
 from .events import BinarySpace, patterns
 
 
@@ -74,36 +75,10 @@ def pairwise_space(probabilities, edges, *, support=None, single_penalty=0.001, 
     x = np.column_stack(columns) - np.array(target)
     prior = np.log(base.mass[ok])
     penalty = np.array([single_penalty] * len(p) + [pair_penalty] * len(pairs))
-    beta = np.zeros_like(penalty)
-
-    def objective(b):
-        values = prior + x @ b
-        peak = values.max()
-        e = np.exp(values - peak)
-        z = e.sum()
-        return peak + np.log(z) + 0.5 * ((penalty * b) @ b), e / z
-
-    for _ in range(100):
-        current, q = objective(beta)
-        mean = q @ x
-        gradient = mean + penalty * beta
-        if np.max(np.abs(gradient)) < 1e-9:
-            result = np.zeros_like(base.mass)
-            result[ok] = q
-            return BinarySpace(result)
-        centered = x - mean
-        hessian = centered.T @ (q[:, None] * centered) + np.diag(penalty)
-        direction = np.linalg.solve(hessian, gradient)
-        step = 1.0
-        for _ in range(45):
-            new = beta - step * direction
-            if objective(new)[0] <= current - 1e-4 * step * (gradient @ direction) + 1e-14:
-                beta = new
-                break
-            step *= 0.5
-        else:
-            raise ArithmeticError("failed pairwise line search")
-    raise ArithmeticError("pairwise fit did not converge")
+    q, _, _ = fit_moments(prior, x, 0.0, penalty, max_iter=100)
+    result = np.zeros_like(base.mass)
+    result[ok] = q
+    return BinarySpace(result)
 
 
 def intersection_bounds(intervals, *, independent=False):

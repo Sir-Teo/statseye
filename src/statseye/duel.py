@@ -13,6 +13,8 @@ from .strength import MODELS, Rules, Strength
 def margin(data, sides):
     points = data.get("points")
     if points is None and "teams" not in data and "winner" in data:
+        if data["winner"] is None:
+            return 0
         if data["winner"] not in sides:
             raise ValueError("winner is not a scheduled participant")
         return 1 if data["winner"] == sides[0] else -1
@@ -28,9 +30,8 @@ def margin(data, sides):
     ):
         raise ValueError("expected one finite score per scheduled participant")
     difference = points[sides[0]] - points[sides[1]]
-    if "winner" in data and (
-        difference == 0 or data["winner"] != sides[0 if difference > 0 else 1]
-    ):
+    expected = None if difference == 0 else sides[0 if difference > 0 else 1]
+    if "winner" in data and data["winner"] != expected:
         raise ValueError("winner and points disagree")
     return difference
 

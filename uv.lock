@@ -548,6 +548,7 @@ fit = [
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 live = [
+    { name = "duckdb" },
     { name = "pypdf" },
 ]
 nba = [
@@ -564,6 +565,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "duckdb", marker = "extra == 'live'", specifier = ">=1.4.5,<2" },
     { name = "duckdb", marker = "extra == 'nba'", specifier = ">=1.4.5,<2" },
     { name = "numpy", marker = "extra == 'fit'", specifier = ">=2.0,<3" },
     { name = "pypdf", marker = "extra == 'live'", specifier = ">=6,<8" },

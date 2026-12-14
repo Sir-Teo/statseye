@@ -422,3 +422,66 @@ def test_final_coaches_decision(catalog):
     stats["keys"][-1] = "points"
     with pytest.raises(ValueError, match="duplicate box"):
         feed.final(raw, catalog, GAME, schedule)
+
+
+def test_lineup_quarantine_is_game_atomic(catalog):
+    from copy import deepcopy
+
+    good = starting()["games"][0]
+    bad = deepcopy(good)
+    bad["gameId"] = "002999"
+    bad["awayTeam"]["teamId"] = "c"
+    bad["awayTeam"]["players"][0]["personId"] = "a0"
+    catalog.games[DAY, "a", "c"] = "002999"
+    quarantine = []
+    rows = list(
+        feed.lineups({"games": [bad, good, None]}, catalog, DAY, on_error=quarantine.append)
+    )
+    assert [v.event for v in rows] == [GAME, GAME]
+    assert [v["row"] for v in quarantine] == [0, 2]
+    assert not list(feed.lineups({"games": [good, good]}, catalog, DAY, on_error=quarantine.append))
+
+
+def test_unpublished_lineup_retry_is_bounded_and_logged(ledger, tmp_path, catalog, params):
+    from urllib.error import HTTPError
+
+    at = instant(DAY + "T10:57:00Z")
+
+    def unavailable(url):
+        raise HTTPError(url, 403, "not published", {}, None)
+
+    service = live.Service(
+        ledger, tmp_path, catalog, Predictor(*params), request=unavailable, clock=lambda: at
+    )
+    service.errors, service.log, service.count = [], [], 0
+    service.collect("lineup", None, lineup_day=DAY)
+    assert not service.errors and service.log[-1]["waiting_for_publication"] == 403
+    assert service.due["lineup"] == at + 3 * MIN
+    service.collect("lineup", None, lineup_day=DAY)
+    assert len(service.log) == 1
+    at += 3 * MIN
+    service.collect("lineup", None, lineup_day=DAY)
+    assert len(service.errors) == 1 and service.due["lineup"] == at + MIN
+    service.collect("other", None)
+    assert len(service.errors) == 2
+
+
+def test_exchange_throttle_stops_sweep_and_obeys_retry_after(ledger, tmp_path, catalog, params):
+    from urllib.error import HTTPError
+
+    calls = []
+
+    def limited(url):
+        calls.append(url)
+        raise HTTPError(url, 429, "limit", {"Retry-After": "300"}, None)
+
+    service = live.Service(
+        ledger, tmp_path, catalog, Predictor(*params), request=limited, clock=lambda: AT
+    )
+    service.errors, service.log, service.count = [], [], 0
+    service.collect_books({})
+    service.collect_books({})
+    assert len(calls) == 1
+    assert len(service.errors) == 1
+    assert service.due["exchange"] == AT + 5 * MIN
+    assert len(service.market_status) == len(live.exchange.SERIES)

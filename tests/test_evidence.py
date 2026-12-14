@@ -129,3 +129,14 @@ def test_partition_handles_tiny_cells_and_zero_targets():
 def test_category_validation(labels, prob):
     with pytest.raises(ValueError):
         match_partitions([0.3, 0.7], [(labels, prob)])
+
+
+def test_two_way_overround_high_precision_sweep():
+    for prior in np.arange(1, 100) * 0.01:
+        for prices in ([0.55, 0.50], [0.62, 0.41], [0.58, 0.45]):
+            fit = reconcile_events([prior, 1 - prior], np.eye(2, dtype=bool), prices, 1e-4)
+            assert fit.residual <= 1e-10
+            p = fit.mass[0]
+            # First-order condition along the simplex.
+            lhs = np.log(p * (1 - prior) / ((1 - p) * prior)) * 1e-4
+            assert abs(lhs + 2 * p - 1 - prices[0] + prices[1]) < 3e-10
