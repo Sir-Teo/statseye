@@ -17,6 +17,7 @@ import numpy as np
 
 from ..core import canonical, digest, identifier, instant, stamp
 from .future import Ambiguous, Block, Branch, EventKey, Future, Provenance, Unsupported
+from .protocols import INTERFACE
 from .query import RESULT, Key
 from .sports import PREGAME, Checkpoint, GameState, Known, Sport
 
@@ -105,7 +106,7 @@ class NBAPregame:
     explicit assumption.
     """
 
-    sport_key = "basketball"
+    interface = INTERFACE
     interventions = frozenset({"unavailable", "available", "play_probability"})
 
     def __init__(
@@ -306,6 +307,7 @@ class OnlineOutcome:
     available, so every stored forecast is the one issued at its own cutoff.
     """
 
+    interface = INTERFACE
     interventions = frozenset()
 
     def __init__(
@@ -512,6 +514,7 @@ class FinishLive:
     when the adapter is built counts as known from the start.
     """
 
+    interface = INTERFACE
     interventions = frozenset()
 
     def __init__(
@@ -540,10 +543,6 @@ class FinishLive:
 
     def checkpoints(self):
         return sorted(self._tables, key=lambda c: c.elapsed)
-
-    def events(self):
-        """None stored. The engine lists in-play events from the ledger feed."""
-        return ()
 
     def ready(self, checkpoint: Checkpoint, cutoff: datetime) -> bool:
         """Whether any game had been released to this moment's table by the cutoff."""

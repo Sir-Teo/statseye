@@ -274,6 +274,9 @@ player = Player
 result = Quantity.column(RESULT, label="result", family="result")
 total = (home.score + away.score).named("total", "total")
 margin = (home.score - away.score).named("margin", "margin")
+OVERTIMES: Key = ("game", "overtimes")
+overtimes = Quantity.column(OVERTIMES, label="overtimes", family="overtime")
+"""Extra periods played, where the model forecasts them."""
 
 
 def draw() -> Event:

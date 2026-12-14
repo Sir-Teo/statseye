@@ -11,16 +11,33 @@ from .future import (
     Block,
     Branch,
     Change,
+    ChangeEstimate,
     Comparison,
     Distribution,
     EventKey,
     Future,
+    MeanEstimate,
+    ProbabilityEstimate,
     Provenance,
     Unlinked,
     Unsupported,
 )
-from .query import RESULT, Event, Quantity, away, draw, home, margin, player, result, total
+from .protocols import INTERFACE
+from .query import (
+    RESULT,
+    Event,
+    Quantity,
+    away,
+    draw,
+    home,
+    margin,
+    overtimes,
+    player,
+    result,
+    total,
+)
 from .scoring import Scorecard
+from .simulation import NBAPaths, PathsGame
 from .sports import BASKETBALL, SOCCER, Checkpoint, GameState, Known, Sport
 
 __all__ = [
@@ -28,11 +45,13 @@ __all__ = [
     "Ambiguous",
     "BASKETBALL",
     "HOME",
+    "INTERFACE",
     "RESULT",
     "SOCCER",
     "Block",
     "Branch",
     "Change",
+    "ChangeEstimate",
     "Checkpoint",
     "Comparison",
     "Distribution",
@@ -44,8 +63,12 @@ __all__ = [
     "Game",
     "GameState",
     "Known",
+    "MeanEstimate",
+    "NBAPaths",
     "NBAPregame",
     "OnlineOutcome",
+    "PathsGame",
+    "ProbabilityEstimate",
     "Provenance",
     "Quantity",
     "Scenario",
@@ -57,6 +80,7 @@ __all__ = [
     "draw",
     "home",
     "margin",
+    "overtimes",
     "player",
     "result",
     "simulated",

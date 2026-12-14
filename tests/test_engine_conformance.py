@@ -380,13 +380,13 @@ def test_the_checks_catch_a_replay_that_differs_from_single_forecasts(monkeypatc
     cutoff = KICKOFF + timedelta(days=21, minutes=50)
     single, table = Game._at, adapters._Released.at
 
-    def careless(self, checkpoint, at, state, decided=None):
+    def careless(self, checkpoint, at, state, decided=None, **how):
         """Only the replay of many events passes a decision in. Leak there and nowhere else."""
         if decided is None:
-            return single(self, checkpoint, at, state)
+            return single(self, checkpoint, at, state, **how)
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(adapters._Released, "at", lambda self, cutoff: table(self, None))
-            return single(self, checkpoint, at, state, decided)
+            return single(self, checkpoint, at, state, decided, **how)
 
     with Workshop(releases) as shop:
         honest = batch_replay(shop.build(facts), cutoff=cutoff, **READ)

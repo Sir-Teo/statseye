@@ -3,7 +3,8 @@
 Three properties protect a historical forecast. A reading bounded at a time
 must not change when information arrives later. An engine that grew step by
 step must read the same as one rebuilt from scratch. A replay of many events
-must return what asking about each event alone returns.
+must return what asking about each event alone returns. A simulator has a
+fourth: the same event, seed and draw count must return the same games.
 
 These compare an engine with itself, so an adapter that is wrong the same
 way everywhere, or that never answers, passes them. Keep known-answer tests
@@ -208,10 +209,74 @@ def incremental_replay(
     return readings
 
 
+def _games(future) -> list[str]:
+    return [block.fingerprint() for branch in future.branches for block in branch.blocks]
+
+
+def seeded_reproducibility(
+    engine: Engine,
+    key: str,
+    events: Iterable,
+    *,
+    draws: int,
+    seed: int,
+    moment: str = "pregame",
+    questions: Iterable[Event | Quantity] = (),
+    prefix: bool = False,
+) -> dict:
+    """Check that simulated games depend only on the event, the seed and the draw count.
+
+    Each event is simulated twice in one order and once more in reverse,
+    with other requests in between. All three must agree. Another seed must
+    draw different games, and the forecast must record the seed and draw
+    count it used. With ``prefix``, a simulation with twice the draws must
+    begin with the same games, so precision can grow without redrawing.
+    Returns each event's first simulation.
+    """
+    events, questions = list(events), list(questions)
+    if not events:
+        raise ValueError("name at least one event to simulate")
+
+    def run(event, **how):
+        return engine.event(key, event).simulate(moment, **{"draws": draws, "seed": seed, **how})
+
+    first = {str(e): run(e) for e in events}
+    seen = {name: _described(future, questions) for name, future in first.items()}
+    for event in events:
+        future = first[str(event)]
+        used = future.provenance.simulation or {}
+        if used.get("seed") != seed or used.get("draws") != draws:
+            raise AssertionError(f"{event} does not record the seed and draw count it used: {used}")
+        if not used.get("generator") or not used.get("sampling"):
+            raise AssertionError(f"{event} does not name its generator and sampling method")
+        other = run(event, seed=seed + 1)
+        if _games(other) == _games(future):
+            raise AssertionError(f"another seed drew the same games for {event}")
+        if other.forecast_id == future.forecast_id:
+            raise AssertionError(f"the forecast ID for {event} does not cover the seed")
+        longer = run(event, draws=2 * draws) if prefix else None
+        if longer is not None and longer.forecast_id == future.forecast_id:
+            raise AssertionError(f"the forecast ID for {event} does not cover the draw count")
+        if longer is not None:
+            for branch, more in zip(future.branches, longer.branches, strict=True):
+                for block, wider in zip(branch.blocks, more.blocks, strict=True):
+                    for name, values in block.columns.items():
+                        if not (wider.columns[name][: len(values)] == values).all():
+                            raise AssertionError(
+                                f"more draws changed the first {draws} games for {event}"
+                            )
+    again = {str(e): _described(run(e), questions) for e in events}
+    _same(again, seen, "the same seed returned different games the second time")
+    turned = {str(e): _described(run(e), questions) for e in reversed(events)}
+    _same(turned, seen, "the same seed returned different games in another order")
+    return seen
+
+
 __all__ = [
     "batch_replay",
     "differences",
     "incremental_replay",
     "reading",
+    "seeded_reproducibility",
     "temporal_invariance",
 ]

@@ -1,6 +1,6 @@
 # One interface for every forecast
 
-[Package](../src/statseye/engine/__init__.py) · [Runnable tour](../examples/engine_tour.py) · [Tests](../tests/test_engine_adapters.py) · [Decision record](../research/decisions.md)
+[Package](../src/statseye/engine/__init__.py) · [Runnable tour](../examples/engine_tour.py) · [Tests](../tests/test_engine_adapters.py) · [Simulation tests](../tests/test_engine_simulation.py) · [Decision record](../research/decisions.md)
 
 StatsEye Engine v1 puts the existing models behind one question: give it
 an event, a moment and something you want to know. It adds no model and
@@ -124,6 +124,81 @@ has no score forecast, for example.
 block. Every query then uses the same sampled games, and distributions
 report `exact=False`. A block stores counts as signed 64-bit integers,
 whatever type the simulator emits, so a margin cannot wrap around.
+
+## Simulate whole games
+
+`game.simulate()` draws complete games: both scores, overtime and a box
+score for every listed player. All of it is one block, so a question may
+span the result, the total and any players without an assumption.
+
+```python
+from research.paths.adapter import load        # the W290 sampler, unchanged
+from statseye.engine import BASKETBALL, Engine, home, overtimes, player, total
+
+engine = Engine()
+engine.register("nba", BASKETBALL, [load()])
+game = engine.event("nba", "0022600112")
+future = game.simulate(as_of="pregame", draws=16_384, seed=290)
+
+star = player("1629029")
+question = home.wins() & (star.points >= 25) & (total >= 225)
+future.probability(question)                         # 0.1456
+future.given(home.wins()).expected(star.points)
+future.probability(overtimes >= 1)
+```
+
+The same event, seed and draw count always return the same games and the
+same `forecast_id`, whatever was asked before. Asking for more draws
+keeps the earlier ones. `future.provenance.simulation` records the seed,
+draw count, generator and sampling method. `draws` and `seed` default to
+the simulator's own, and one request may ask for up to 65,536 draws.
+`as_of` and `at` work as in `forecast`.
+
+Each answer carries its own numerical error.
+
+```python
+future.estimate_probability(question)
+# ProbabilityEstimate(probability=0.1456, standard_error=0.0028,
+#                     draws=16384, successes=2385, effective_draws=16384.0, exact=False)
+future.estimate_expected(total)
+```
+
+For equally weighted draws the standard error is `sqrt(p (1 - p) / n)`.
+It is largest for a probability near 50%.
+
+| Draws | Largest standard error |
+|---:|---:|
+| 1,024 | 1.56 points |
+| 4,096 | 0.78 |
+| 16,384 | 0.39 |
+| 65,536 | 0.20 |
+
+A condition leaves fewer draws. `draws` then counts only the games where
+the condition held, and the error grows to match. An enumerated forecast
+reports zero error and `exact=True`. After combining separately simulated
+blocks the rows are no longer draws, and the error is `None`. The error
+measures the sampling only. It says nothing about whether the model is
+right.
+
+A scenario draws from the same random streams as the original event.
+
+```python
+without = game.scenario(unavailable=["1629029"]).simulate(draws=16_384, seed=290)
+future.compare(without).estimate_probability(home.wins())
+# ChangeEstimate(before=0.3448, after=0.4682, delta=0.1234,
+#                standard_error=0.0044, draws=16384, paired=True, exact=False)
+```
+
+With the same seed, draw count and generator, the change is measured
+draw by draw and `paired` is true. Otherwise the two errors add.
+
+`forecast()` on this adapter is `simulate()` with the default draws and
+seed. Register it after a pregame model to keep that model as the
+forecast. In [W289–292](../research/paths/README.md) simulated games
+scored slightly worse than the existing game and player forecasts, and
+every simulated forecast carries that warning. The scoring environment
+and the other players' inputs stay fixed under a scenario. The model has
+no evidence about a particular injury's causal effect.
 
 ## Choose the moment
 
@@ -266,6 +341,7 @@ never overwrites a file.
 | `NBAPregame` | NBA | Pregame at the trained lead | Winner, appearance, five player count distributions, point estimates including minutes | Forced or uncertain appearances |
 | `OnlineOutcome` | Any two-sided contest | Pregame | Result, with draws where the rules allow | None |
 | `FinishLive` | Any sport with integer scores | Each moment with a fitted [Finish](finish.md) table | Both regulation scores and everything derived from them | None |
+| `NBAPaths` | NBA | Pregame, 15 minutes before tip | Whole simulated games: result, scores, overtime, team totals and each listed player's box score | Forced or uncertain appearances |
 
 `NBAPregame.from_frames` uses stored feature frames.
 `NBAPregame.from_ledger` rebuilds them from a pinned ledger.
@@ -276,7 +352,10 @@ home, away, released=...)` adds finished games with the time their
 result became known. Games may be added in any order. The adapter
 rebuilds the table as it stood at each forecast's cutoff. Anything a
 table already holds when the adapter is built counts as known from the
-start.
+start. `NBAPaths` takes stored pregame inputs and a sampler.
+[research/paths/adapter.py](../research/paths/adapter.py) builds it over
+the pinned W289 inputs and the W290 kernel, and needs the local archives
+and a C++17 compiler.
 
 Sport rules live in `Sport`. Basketball has four 12-minute periods and
 no draws. Soccer has two 45-minute halves and draws. Each sport also
@@ -287,34 +366,56 @@ and pools for soccer unless told otherwise.
 
 ### Add a sport or model
 
-Define a `Sport` if the structure differs, then write an adapter with
-these members.
+Define a `Sport` if the structure differs, then write an adapter. The
+contract is a set of typed protocols in `statseye.engine.protocols`, at
+interface version 1. Every adapter implements the first. The rest are
+optional, and the engine asks for a capability before using it.
+
+| Protocol | Members | For |
+|---|---|---|
+| `ForecastAdapter` | `name`, `interface`, `interventions`, `supports`, `forecast` | Every adapter |
+| `PregameAdapter` | `events`, `decision` | Stored decisions the engine can list |
+| `InPlayAdapter` | `checkpoints`, `ready` | Moments of play |
+| `OutcomeProvider` | `outcome` | Released results, bounded in time |
+| `SimulationAdapter` | `simulate` | Whole drawn games with a seed |
+| `LearningAdapter` | `learn` | Observations the caller releases |
 
 ```python
+from statseye.engine import INTERFACE
+
 class MyAdapter:
     name = "my-model-v1"
+    interface = INTERFACE
     interventions = frozenset()          # scenario fields the model can represent
 
     def supports(self, checkpoint): ...  # True for moments it forecasts from
+    def forecast(self, event, *, checkpoint, known, state, scenario, at): ...
     def events(self): ...                # EventKeys with stored decisions
     def decision(self, event, at=None): ...      # cutoff of that decision
-    def forecast(self, event, *, checkpoint, known, state, scenario, at): ...
 ```
+
+`engine.register` refuses an adapter that declares another interface
+version, lacks a required member, or does not accept a keyword the
+engine passes. `protocols.check(adapter)` runs the same test and returns
+the adapter's capabilities. The version changes when a member or a
+required keyword changes. What an adapter does inside is its own
+business, and `learn` takes whatever its model needs.
 
 `event` is an `EventKey`, or an ID the adapter must resolve to exactly
 one event. `forecast` returns a `Future` built from `Branch` and `Block`
 objects with a `Provenance`. Put quantities in one block only when the
 model forecasts them jointly. A forecast for a cutoff must use only
-what the model had learned by then. Add `checkpoints()` for in-play
-moments, `ready(checkpoint, cutoff)` when a model needs released games
-before its first forecast, and `outcome(event, at=None)` when the
-adapter holds released results. With `at`, return the result as it stood
-then.
+what the model had learned by then. `ready(checkpoint, cutoff)` says
+whether an in-play model had released games to forecast from.
+`outcome(event, at=None)` returns the result as it stood at `at`.
+`simulate` takes `draws` and `seed` as well, and must return the same
+games for the same event, seed and draw count.
 
 ## Conformance
 
 Three properties protect a historical forecast, and
-`statseye.engine.conformance` checks them for any adapter.
+`statseye.engine.conformance` checks them for any adapter. A simulator
+has a fourth.
 
 - **Later information changes nothing.** A reading bounded at a time is
   the same whether or not the ledger holds facts that became available
@@ -327,16 +428,21 @@ Three properties protect a historical forecast, and
   moment returns what asking about each event alone returns, and the
   scorecard is the same whether or not its events are listed. The two
   take different paths through the engine.
+- **A seed fixes the games.** The same event, seed and draw count return
+  the same simulated games twice and in any order. Another seed draws
+  different games, and the forecast records the seed and draw count.
+  With `prefix=True`, twice the draws must begin with the same games.
 
 ```python
 from statseye.engine.conformance import (
-    batch_replay, incremental_replay, temporal_invariance,
+    batch_replay, incremental_replay, seeded_reproducibility, temporal_invariance,
 )
 
 temporal_invariance(build, facts, cutoff, key="demo",
                     moments=("pregame", "halftime"), questions=[result])
 incremental_replay(grow, build, facts, cutoffs, key="demo")
 batch_replay(engine, "demo", cutoff, moments=("pregame", "halftime"))
+seeded_reproducibility(engine, "nba", events, draws=1024, seed=290, prefix=True)
 ```
 
 `build(facts)` returns a registered engine over those facts. `grow(new)`
@@ -344,7 +450,9 @@ feeds only the new facts to one long-lived engine. A reading covers the
 events with a decision, each forecast's identity, decision time and
 answers, and the scorecard. Every reading applies the replay check, so
 the first two helpers include the third. A failed check raises
-`AssertionError` naming the values that differ.
+`AssertionError` naming the values that differ. A fact is anything with
+an `available_at` time. The simulator's stored games count as facts, cut
+by when each was decided.
 
 These checks compare an engine with itself. An adapter that is wrong in
 the same way everywhere, or that never answers, passes them. Keep
@@ -364,9 +472,19 @@ learning and asking, and confirms that the checks fail on four
 deliberately broken engines. A new adapter should pass all three checks
 before its replays are used.
 
+[The simulation tests](../tests/test_engine_simulation.py) run a small
+stand-in sampler through the seed check and the temporal checks, and
+confirm that they fail on a sampler with hidden state, one that ignores
+its seed, one that redraws when asked for more, and an archive whose
+draws depend on its size. [An opt-in test](../tests/test_engine_archive.py)
+runs the three replay checks on 128 games of the real NBA archive with
+the rating adapter. Set `STATSEYE_NBA_CACHE` to run it. That archive
+carries reconstructed availability times, so the test checks realistic
+volume and shape. It does not check the original receipt times.
+
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py`.
 
 - On a synthetic three-season archive, every engine answer equals
   `predict.forecast` and `predict.compare`, and the engine's Brier score
@@ -389,6 +507,22 @@ Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.p
   from every query.
 - Generated soccer histories pass the three conformance checks for
   pregame and halftime forecasts and their scorecards.
+- A simulated forecast answers a question spanning the winner, a
+  player's points and the total from one set of games, and each answer
+  equals a direct count over the sampler's output.
+- A scenario with the same seed is compared draw by draw, and its error
+  is smaller than that of two unrelated runs.
+- With the local W289–290 archives, 256 draws at seed 290 through the
+  engine equal the pinned W290 games exactly for 42 games spread across
+  both seasons: every score, overtime count, possession count and six
+  statistics for each of more than 1,200 listed players.
+- With the same archives, four W290 games pass the seed check with
+  1,024 draws, including the first 1,024 of 2,048. Home win probability
+  equals the probability of a positive margin. Later games leave earlier
+  simulations unchanged at six cutoffs around two decisions.
+- The engine matches the [scenario command](paths.md) for game
+  0022600112 without player 1629029: both win rates, mean scores,
+  overtime rate, the paired change and its standard error.
 - With the local artifacts, the engine reproduces the saved Denver
   scenario: 84.1% if Jokić plays, 76.5% if he sits, 80.3% at an even
   chance.
@@ -398,15 +532,26 @@ Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.p
   and ranked probability scores within 1e-10. Soccer log loss is
   .996282 over 5,256 matches and NBA .599825 over 2,460 games.
 
-The last two tests skip in a checkout without `.data`. Rerunning saved
-inputs checks the interface. It is not a fresh replication and adds no
-evidence about any model.
+The tests that need local archives skip in a checkout without `.data`.
+Rerunning saved inputs checks the interface. It is not a fresh
+replication and adds no evidence about any model.
 
 ## Limits of v1
 
 - NBA pregame has no score distribution and no joint forecast of the
-  result with player statistics. Wrap the [paths simulator](paths.md)
-  with `simulated` to ask those questions of one set of draws.
+  result with player statistics. `game.simulate()` answers those
+  questions from the paths simulator, which scored slightly worse than
+  the pregame models on single quantities.
+- The simulator covers the 1,553 archived games with paired pregame
+  rosters, pregame only. Its inputs are a stored research archive built
+  under historical release assumptions. The engine checks that a
+  simulation is not returned before its decision time. It cannot check
+  how those inputs were assembled.
+- A simulated forecast holds every draw in memory, about 2 KB per draw
+  for an NBA game.
+- Monte Carlo error treats mixture and condition weights as fixed, and
+  is not reported for combined simulated blocks.
+- No adapter simulates from a moment of play yet.
 - Pregame soccer is result-only. The team-specific goal models remain in
   [research](../research/teamplay/README.md).
 - In-play forecasts ignore team strength and lineups after the score is

@@ -7,6 +7,13 @@ from datetime import UTC, datetime
 from ..core import identifier, instant
 from .adapters import Scenario
 from .future import Ambiguous, EventKey, Future, Unsupported
+from .protocols import (
+    InPlayAdapter,
+    OutcomeProvider,
+    PregameAdapter,
+    SimulationAdapter,
+    check,
+)
 from .scoring import Scorecard
 from .sports import Checkpoint, GameState, Known, Sport, decisions, known, reached
 
@@ -23,7 +30,7 @@ class _League:
         for adapter in self.adapters:
             if adapter.supports(self.sport.checkpoint("pregame")):
                 labels.append("pregame")
-            labels += [c.label for c in getattr(adapter, "checkpoints", lambda: ())()]
+            labels += [c.label for c in _live(adapter)]
         return list(dict.fromkeys(labels))
 
 
@@ -53,6 +60,8 @@ class Engine:
             raise ValueError("register at least one adapter")
         if (view is None) != (source is None):
             raise ValueError("supply a ledger view together with its schedule source")
+        for adapter in adapters:
+            check(adapter)
         self._leagues[key] = _League(sport, adapters, view, source)
 
     def _league(self, key):
@@ -77,6 +86,7 @@ class Engine:
         found = {
             e
             for adapter in league.adapters
+            if isinstance(adapter, PregameAdapter)
             for e in adapter.events()
             if e.event_id == event_id and e.season == season
         }
@@ -113,6 +123,8 @@ class Engine:
         bound = None if until is None else _time(until)
         seen = {}
         for adapter in adapters:
+            if not isinstance(adapter, PregameAdapter):
+                continue
             for event in adapter.events():
                 if event in seen:
                     continue
@@ -145,8 +157,10 @@ class Engine:
             sport=league.sport,
         )
         # A model with nothing released yet had no decision to make.
-        ready = getattr(self._supported(key, checkpoint)[0], "ready", None)
-        return {e: d for e, d in found.items() if ready is None or ready(checkpoint, d[0])}
+        adapter = self._supported(key, checkpoint)[0]
+        if not isinstance(adapter, InPlayAdapter):
+            return found
+        return {e: d for e, d in found.items() if adapter.ready(checkpoint, d[0])}
 
     def _games(self, key, checkpoint, events, until):
         """Each event to replay, with its in-play decision when one pass found them all."""
@@ -227,7 +241,7 @@ class Engine:
                     actual = outcomes[event.event_id]
             else:
                 for adapter in league.adapters:
-                    if hasattr(adapter, "outcome"):
+                    if isinstance(adapter, OutcomeProvider):
                         try:
                             actual = adapter.outcome(event, at)
                         except Unsupported:
@@ -308,13 +322,39 @@ class Game:
         and the model's released games up to that time, or the time a supplied
         score was known.
         """
+        return self._ask(as_of, state, at, None)
+
+    def simulate(
+        self,
+        as_of="now",
+        *,
+        draws: int | None = None,
+        seed: int | None = None,
+        state: GameState | None = None,
+        at=None,
+    ) -> Future:
+        """Draw whole games from the latest supported moment at or before ``as_of``.
+
+        Every quantity in the result comes from the same simulated games, so
+        one question may span the result, the scores and any players. The
+        same event, seed and draw count return the same forecast. ``draws``
+        and ``seed`` default to the simulator's own. The moment and ``at``
+        work as in ``forecast``. A scenario draws from the same random
+        streams as the original event, so ``compare`` is paired.
+        """
+        return self._ask(as_of, state, at, {"draws": draws, "seed": seed})
+
+    def _ask(self, as_of, state, at, sample):
         league = self._league
         named = isinstance(as_of, Checkpoint) or (
             isinstance(as_of, str) and as_of != "now" and not _is_time(as_of)
         )
         if named:
             return self._at(
-                league.sport.checkpoint(as_of), None if at is None else _time(at), state
+                league.sport.checkpoint(as_of),
+                None if at is None else _time(at),
+                state,
+                sample=sample,
             )
         if at is not None:
             raise ValueError("at accompanies a named moment")
@@ -322,15 +362,15 @@ class Game:
         if state is not None:
             raise ValueError("a supplied score needs a named moment, not a timestamp")
         live = sorted(
-            {c for a in league.adapters for c in getattr(a, "checkpoints", lambda: ())()},
+            {c for a in league.adapters if _able(a, sample) for c in _live(a)},
             key=lambda c: -c.elapsed,
         )
         if self._covered():
             for checkpoint in live:
                 decided = self._reached(checkpoint, at)
                 if decided is not None:
-                    return self._at(checkpoint, at, None, decided)
-        return self._at(league.sport.checkpoint("pregame"), at, None)
+                    return self._at(checkpoint, at, None, decided, sample=sample)
+        return self._at(league.sport.checkpoint("pregame"), at, None, sample=sample)
 
     def _reached(self, checkpoint, until):
         league = self._league
@@ -349,9 +389,15 @@ class Game:
         at: datetime | None,
         state: GameState | None,
         decided: tuple[datetime, GameState] | None = None,
+        *,
+        sample: dict | None = None,
     ) -> Future:
         league = self._league
-        adapter = next((a for a in league.adapters if a.supports(checkpoint)), None)
+        adapter = next(
+            (a for a in league.adapters if _able(a, sample) and a.supports(checkpoint)), None
+        )
+        if adapter is None and sample is not None:
+            raise Unsupported(f"no {self.key} model simulates games from {checkpoint}")
         if adapter is None:
             raise Unsupported(
                 f"no {self.key} model forecasts from {checkpoint}. Supported: {self.checkpoints()}"
@@ -369,13 +415,15 @@ class Game:
             seen = known(
                 self._view(), self.event_id, cutoff, source=league.source, sport=league.sport
             )
-        future = adapter.forecast(
+        ask = adapter.forecast if sample is None else adapter.simulate
+        future = ask(
             self._ref,
             checkpoint=checkpoint,
             known=seen,
             state=state,
             scenario=self._scenario,
             at=at,
+            **(sample or {}),
         )
         issued = future.provenance.as_of
         if at is not None and issued is not None and issued > at:
@@ -384,6 +432,16 @@ class Game:
 
     def __repr__(self):
         return f"Game({self.key} {self.event or self.event_id})"
+
+
+def _able(adapter, sample) -> bool:
+    """Whether an adapter can answer: any can forecast, some can simulate."""
+    return sample is None or isinstance(adapter, SimulationAdapter)
+
+
+def _live(adapter):
+    """The moments of play an adapter forecasts from."""
+    return tuple(adapter.checkpoints()) if isinstance(adapter, InPlayAdapter) else ()
 
 
 def _is_time(text: str) -> bool:

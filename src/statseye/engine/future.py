@@ -62,6 +62,49 @@ class Change(NamedTuple):
         return self.after - self.before
 
 
+class ProbabilityEstimate(NamedTuple):
+    """A probability with the numerical error of the draws behind it.
+
+    ``standard_error`` is zero for an enumerated forecast. It is None when
+    the rows are not independent draws, as after combining simulated blocks.
+    ``draws`` counts the draws the answer rests on. After conditioning these
+    are only the draws where the condition held.
+    """
+
+    probability: float
+    standard_error: float | None
+    draws: int | None
+    successes: int | None
+    effective_draws: float | None
+    exact: bool
+
+
+class MeanEstimate(NamedTuple):
+    """An expected value with the numerical error of the draws behind it."""
+
+    value: float
+    standard_error: float | None
+    draws: int | None
+    effective_draws: float | None
+    exact: bool
+
+
+class ChangeEstimate(NamedTuple):
+    """A difference between two forecasts with its numerical error.
+
+    ``paired`` means both forecasts drew the same games from the same random
+    streams, so the error is that of the per-draw differences.
+    """
+
+    before: float
+    after: float
+    delta: float
+    standard_error: float | None
+    draws: int | None
+    paired: bool
+    exact: bool
+
+
 def _frozen(values, dtype=None):
     a = np.array(values, dtype=dtype, copy=True)
     a.setflags(write=False)
@@ -316,6 +359,11 @@ class Provenance:
     def event(self) -> EventKey:
         return EventKey(self.sport, self.competition, self.season, self.event_id)
 
+    @property
+    def simulation(self) -> Mapping[str, object] | None:
+        """Seed, draw count, generator and sampling method, for a simulated forecast."""
+        return self.references.get("simulation")
+
     def to_dict(self) -> dict:
         return {
             "sport": self.sport,
@@ -455,6 +503,66 @@ class Future:
                 total.append(branch.weight * coefficient * value)
         return fsum(total)
 
+    def _sampled(self, needs, assume, values):
+        """Each branch's weight, block, per-outcome values and whether rows are draws."""
+        rows = []
+        for branch in self.branches:
+            block = branch.cover(frozenset(needs), assume, self._describe)
+            x = np.broadcast_to(np.asarray(values(block.columns), dtype=float), block.weights.shape)
+            # A block built by combining others repeats each draw, so its rows are not draws.
+            rows.append((branch.weight, block, x, any(block is b for b in branch.blocks)))
+        return rows
+
+    @staticmethod
+    def _error(rows):
+        """Standard error, draw count and effective draw count over sampled rows."""
+        drawn = [(w, block, x, own) for w, block, x, own in rows if not block.exact]
+        if not drawn:
+            return 0.0, None, None
+        draws = sum(len(block) for _, block, _, _ in drawn)
+        if not all(own for *_, own in drawn):
+            return None, draws, None
+        variance = fsum(
+            w**2 * float(block.weights**2 @ (x - float(block.weights @ x)) ** 2)
+            for w, block, x, _ in drawn
+        )
+        mass = fsum(w for w, *_ in drawn)
+        squares = fsum(w**2 * float(block.weights @ block.weights) for w, block, _, _ in drawn)
+        return variance**0.5, draws, mass**2 / squares
+
+    def estimate_probability(
+        self, event: Event, *, assume: str | None = None
+    ) -> ProbabilityEstimate:
+        """A probability with its Monte Carlo error. The error belongs to this question.
+
+        For equally weighted draws the standard error is ``sqrt(p (1 - p) / n)``.
+        Weighted draws use their effective count. Model error is not included.
+        """
+        if not isinstance(event, Event):
+            raise TypeError("expected an event such as home.wins() or player(x).points >= 25")
+        rows = self._sampled(event.needs, assume, event.holds)
+        error, draws, effective = self._error(rows)
+        # The same sum as probability(), so the two always agree exactly.
+        chance = fsum(w * float(block.weights[x > 0].sum()) for w, block, x, _ in rows)
+        hits = None
+        if draws is not None:
+            hits = sum(int(np.count_nonzero(x)) for _, block, x, _ in rows if not block.exact)
+        return ProbabilityEstimate(
+            min(1.0, max(0.0, chance)), error, draws, hits, effective, draws is None
+        )
+
+    def estimate_expected(self, quantity: Quantity, *, assume: str | None = None) -> MeanEstimate:
+        """An expected value with its Monte Carlo error."""
+        if not isinstance(quantity, Quantity):
+            raise TypeError("expected a quantity")
+        value = self.expected(quantity, assume=assume)
+        if all(block.exact for branch in self.branches for block in branch.blocks):
+            return MeanEstimate(value, 0.0, None, None, True)
+        error, draws, effective = self._error(
+            self._sampled(quantity.needs, assume, quantity.values)
+        )
+        return MeanEstimate(value, error, draws, effective, draws is None)
+
     def estimate(self, quantity: Quantity) -> float:
         """The upstream model's own point forecast, where it publishes one."""
         key = quantity.key if isinstance(quantity, Quantity) else None
@@ -592,7 +700,7 @@ class Future:
         return dict(record, family=family)
 
     def explain(self) -> dict:
-        return {
+        body = {
             "forecast_id": self.forecast_id,
             "as_of": stamp(self.provenance.as_of) if self.provenance.as_of else None,
             "checkpoint": self.provenance.checkpoint,
@@ -603,6 +711,9 @@ class Future:
             "warnings": list(self.provenance.warnings),
             "scenario": self.provenance.scenario,
         }
+        if self.provenance.simulation is not None:
+            body["simulation"] = dict(self.provenance.simulation)
+        return body
 
     def compare(self, other: "Future") -> "Comparison":
         return Comparison(self, other)
@@ -642,6 +753,58 @@ class Comparison:
         return (
             self.before.distribution(quantity, **kwargs),
             self.after.distribution(quantity, **kwargs),
+        )
+
+    def _matched(self, needs, assume, values):
+        """Per-draw values from both forecasts, when they drew the same games."""
+        a, b = self.before.provenance.simulation, self.after.provenance.simulation
+        if not a or not b or not a.get("paired") or not b.get("paired"):
+            return None
+        if any(a.get(k) != b.get(k) for k in ("seed", "draws", "generator")):
+            return None
+        sides = []
+        for future, run in ((self.before, a), (self.after, b)):
+            rows = future._sampled(needs, assume, values)
+            if len(rows) != 1:
+                return None
+            _, block, x, own = rows[0]
+            # A conditioned forecast keeps only some draws, so its rows no longer line up.
+            if block.exact or not own or len(block) != run["draws"]:
+                return None
+            sides.append(x)
+        return sides
+
+    def _estimate(self, first, second, needs, assume, values) -> ChangeEstimate:
+        delta = second[0] - first[0]
+        exact = first[-1] and second[-1]
+        pair = self._matched(needs, assume, values)
+        if pair is not None:
+            gap = pair[1] - pair[0]
+            error = float(gap.std() / len(gap) ** 0.5)
+            return ChangeEstimate(first[0], second[0], delta, error, len(gap), True, exact)
+        error = None
+        if first[1] is not None and second[1] is not None:
+            error = (first[1] ** 2 + second[1] ** 2) ** 0.5
+        return ChangeEstimate(first[0], second[0], delta, error, None, False, exact)
+
+    def estimate_probability(self, event: Event, *, assume: str | None = None) -> ChangeEstimate:
+        """The change in a probability with its Monte Carlo error."""
+        return self._estimate(
+            self.before.estimate_probability(event, assume=assume),
+            self.after.estimate_probability(event, assume=assume),
+            event.needs,
+            assume,
+            event.holds,
+        )
+
+    def estimate_expected(self, quantity: Quantity, *, assume: str | None = None) -> ChangeEstimate:
+        """The change in an expected value with its Monte Carlo error."""
+        return self._estimate(
+            self.before.estimate_expected(quantity, assume=assume),
+            self.after.estimate_expected(quantity, assume=assume),
+            quantity.needs,
+            assume,
+            quantity.values,
         )
 
     def movers(self, limit: int = 10, *, kind: str | None = None) -> list[tuple[str, Change]]:
