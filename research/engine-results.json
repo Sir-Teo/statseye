@@ -1,0 +1,1312 @@
+{
+  "audits": {
+    "2025": {
+      "appearance_brier": 0.07184580740821883,
+      "as_of": "2025-07-01T00:00:00.000000Z",
+      "candidates": 36872,
+      "conditional_mae": {
+        "ast": 1.3255973263703151,
+        "fg3m": 0.8899135994050691,
+        "min": 4.693244615410111,
+        "pra": 5.876631544329607,
+        "pts": 4.508474497280126,
+        "reb": 1.8959857897011478
+      },
+      "covered_appearances": 25420,
+      "forecast_watermark": 5,
+      "game_models": {
+        "prior_prices": {
+          "accuracy": 0.6723577235772358,
+          "brier": 0.201319166796471,
+          "calibration": [
+            {
+              "count": 6,
+              "decile": 0,
+              "mean": 0.08742278862932114,
+              "observed": 0.0
+            },
+            {
+              "count": 57,
+              "decile": 1,
+              "mean": 0.1567619334054571,
+              "observed": 0.10526315789473684
+            },
+            {
+              "count": 115,
+              "decile": 2,
+              "mean": 0.25306259326917346,
+              "observed": 0.22608695652173913
+            },
+            {
+              "count": 153,
+              "decile": 3,
+              "mean": 0.35230003921876496,
+              "observed": 0.3790849673202614
+            },
+            {
+              "count": 187,
+              "decile": 4,
+              "mean": 0.4513558638384511,
+              "observed": 0.48128342245989303
+            },
+            {
+              "count": 174,
+              "decile": 5,
+              "mean": 0.5511009059800897,
+              "observed": 0.5229885057471264
+            },
+            {
+              "count": 191,
+              "decile": 6,
+              "mean": 0.651437776313195,
+              "observed": 0.6230366492146597
+            },
+            {
+              "count": 182,
+              "decile": 7,
+              "mean": 0.7435798271257655,
+              "observed": 0.7527472527472527
+            },
+            {
+              "count": 131,
+              "decile": 8,
+              "mean": 0.8436004277459148,
+              "observed": 0.8320610687022901
+            },
+            {
+              "count": 34,
+              "decile": 9,
+              "mean": 0.9210957718700481,
+              "observed": 0.9705882352941176
+            }
+          ],
+          "count": 1230,
+          "log_loss": 0.5858481388027735
+        },
+        "results": {
+          "accuracy": 0.6650406504065041,
+          "brier": 0.2082290832871928,
+          "calibration": [
+            {
+              "count": 4,
+              "decile": 0,
+              "mean": 0.07238433764596543,
+              "observed": 0.0
+            },
+            {
+              "count": 37,
+              "decile": 1,
+              "mean": 0.1635039571922939,
+              "observed": 0.10810810810810811
+            },
+            {
+              "count": 84,
+              "decile": 2,
+              "mean": 0.25745336569085175,
+              "observed": 0.19047619047619047
+            },
+            {
+              "count": 153,
+              "decile": 3,
+              "mean": 0.3514829683975184,
+              "observed": 0.3464052287581699
+            },
+            {
+              "count": 191,
+              "decile": 4,
+              "mean": 0.4507954253262188,
+              "observed": 0.45549738219895286
+            },
+            {
+              "count": 230,
+              "decile": 5,
+              "mean": 0.5518183122562329,
+              "observed": 0.5304347826086957
+            },
+            {
+              "count": 235,
+              "decile": 6,
+              "mean": 0.644395079993501,
+              "observed": 0.6340425531914894
+            },
+            {
+              "count": 178,
+              "decile": 7,
+              "mean": 0.7467353030527907,
+              "observed": 0.7696629213483146
+            },
+            {
+              "count": 99,
+              "decile": 8,
+              "mean": 0.8396035297037655,
+              "observed": 0.8383838383838383
+            },
+            {
+              "count": 19,
+              "decile": 9,
+              "mean": 0.9266851561812646,
+              "observed": 0.9473684210526315
+            }
+          ],
+          "count": 1230,
+          "log_loss": 0.6027744969964628
+        },
+        "sports": {
+          "accuracy": 0.6666666666666666,
+          "brier": 0.20379719696083726,
+          "calibration": [
+            {
+              "count": 4,
+              "decile": 0,
+              "mean": 0.07528544019962796,
+              "observed": 0.0
+            },
+            {
+              "count": 42,
+              "decile": 1,
+              "mean": 0.1566322557718532,
+              "observed": 0.09523809523809523
+            },
+            {
+              "count": 97,
+              "decile": 2,
+              "mean": 0.2568202185843255,
+              "observed": 0.18556701030927836
+            },
+            {
+              "count": 158,
+              "decile": 3,
+              "mean": 0.35117424287590104,
+              "observed": 0.35443037974683544
+            },
+            {
+              "count": 168,
+              "decile": 4,
+              "mean": 0.4528810055752223,
+              "observed": 0.48214285714285715
+            },
+            {
+              "count": 236,
+              "decile": 5,
+              "mean": 0.551249972892371,
+              "observed": 0.5211864406779662
+            },
+            {
+              "count": 225,
+              "decile": 6,
+              "mean": 0.6504529355300127,
+              "observed": 0.6488888888888888
+            },
+            {
+              "count": 174,
+              "decile": 7,
+              "mean": 0.7508400436695888,
+              "observed": 0.7528735632183908
+            },
+            {
+              "count": 104,
+              "decile": 8,
+              "mean": 0.8467223087159739,
+              "observed": 0.8461538461538461
+            },
+            {
+              "count": 22,
+              "decile": 9,
+              "mean": 0.9231697070896658,
+              "observed": 1.0
+            }
+          ],
+          "count": 1230,
+          "log_loss": 0.5923277351661657
+        }
+      },
+      "grade_id": "88ea520a84070af4d0428eeecf51c449d1966378a92a9bb71889661f49056363",
+      "graded": 1230,
+      "label_watermark": 5,
+      "minutes_mae_including_dnp": 4.130084685535087,
+      "mode": "historical",
+      "model_id": "d69f408095c1d9508b5f34fac152aa9f36fd22013469d89af1adc567fa432478",
+      "paired": [
+        {
+          "baseline": "results",
+          "delta_log_loss": -0.010446761830297052,
+          "interval_95": [
+            -0.01736021098958879,
+            -0.004383883627165608
+          ],
+          "model": "sports",
+          "weeks": 25
+        },
+        {
+          "baseline": "sports",
+          "delta_log_loss": -0.006479596363390883,
+          "interval_95": [
+            -0.012026115488842101,
+            -0.0009761741411146055
+          ],
+          "model": "prior_prices",
+          "weeks": 25
+        }
+      ],
+      "pending_or_unavailable": 0,
+      "run_id": "a651a930284f3f50fc0f5b68e3f56a1c01e9cef43899aa3c981f36968a555847",
+      "season": 2025,
+      "since": null,
+      "source": "nba-archive-v1",
+      "total_appearances": 26303,
+      "until": "2025-07-01T00:00:00.000000Z",
+      "verified": 1230
+    },
+    "2026": {
+      "appearance_brier": 0.08029629614816147,
+      "as_of": "2026-07-01T00:00:00.000000Z",
+      "candidates": 36653,
+      "closing_comparison": {
+        "close": 0.5709787339989039,
+        "games": 973,
+        "paired": {
+          "baseline": "close",
+          "delta_log_loss": 0.010600897433753193,
+          "interval_95": [
+            0.0046514448650662515,
+            0.0170225981475052
+          ],
+          "model": "prior_prices",
+          "weeks": 21
+        },
+        "prior_prices": 0.5815796314326571
+      },
+      "conditional_mae": {
+        "ast": 1.338299202979246,
+        "fg3m": 0.8930578603159962,
+        "min": 4.726036773011113,
+        "pra": 5.884496607284887,
+        "pts": 4.511166773477442,
+        "reb": 1.8732069900310861
+      },
+      "covered_appearances": 25775,
+      "forecast_watermark": 5,
+      "game_models": {
+        "prior_prices": {
+          "accuracy": 0.6943089430894309,
+          "brier": 0.19934079290628184,
+          "calibration": [
+            {
+              "count": 14,
+              "decile": 0,
+              "mean": 0.08136409663669027,
+              "observed": 0.0
+            },
+            {
+              "count": 76,
+              "decile": 1,
+              "mean": 0.15697958470765605,
+              "observed": 0.15789473684210525
+            },
+            {
+              "count": 92,
+              "decile": 2,
+              "mean": 0.2506811652029756,
+              "observed": 0.2717391304347826
+            },
+            {
+              "count": 150,
+              "decile": 3,
+              "mean": 0.3544470760955263,
+              "observed": 0.3466666666666667
+            },
+            {
+              "count": 170,
+              "decile": 4,
+              "mean": 0.4485515093918484,
+              "observed": 0.4470588235294118
+            },
+            {
+              "count": 197,
+              "decile": 5,
+              "mean": 0.5535656379288986,
+              "observed": 0.5583756345177665
+            },
+            {
+              "count": 172,
+              "decile": 6,
+              "mean": 0.6490102274064794,
+              "observed": 0.6918604651162791
+            },
+            {
+              "count": 180,
+              "decile": 7,
+              "mean": 0.7456194795694285,
+              "observed": 0.7555555555555555
+            },
+            {
+              "count": 140,
+              "decile": 8,
+              "mean": 0.84993773048135,
+              "observed": 0.8285714285714286
+            },
+            {
+              "count": 39,
+              "decile": 9,
+              "mean": 0.9253550204365777,
+              "observed": 0.9230769230769231
+            }
+          ],
+          "count": 1230,
+          "log_loss": 0.5829616377259166
+        },
+        "results": {
+          "accuracy": 0.6780487804878049,
+          "brier": 0.20475715095658983,
+          "calibration": [
+            {
+              "count": 4,
+              "decile": 0,
+              "mean": 0.08314022039786462,
+              "observed": 0.0
+            },
+            {
+              "count": 50,
+              "decile": 1,
+              "mean": 0.16122291538230438,
+              "observed": 0.1
+            },
+            {
+              "count": 90,
+              "decile": 2,
+              "mean": 0.25526776843708376,
+              "observed": 0.25555555555555554
+            },
+            {
+              "count": 153,
+              "decile": 3,
+              "mean": 0.34826567395812547,
+              "observed": 0.27450980392156865
+            },
+            {
+              "count": 195,
+              "decile": 4,
+              "mean": 0.45150331215567246,
+              "observed": 0.5128205128205128
+            },
+            {
+              "count": 226,
+              "decile": 5,
+              "mean": 0.5509484806712989,
+              "observed": 0.5796460176991151
+            },
+            {
+              "count": 198,
+              "decile": 6,
+              "mean": 0.6481359954126594,
+              "observed": 0.6515151515151515
+            },
+            {
+              "count": 178,
+              "decile": 7,
+              "mean": 0.7482191746853186,
+              "observed": 0.7865168539325843
+            },
+            {
+              "count": 114,
+              "decile": 8,
+              "mean": 0.8454837590032429,
+              "observed": 0.8157894736842105
+            },
+            {
+              "count": 22,
+              "decile": 9,
+              "mean": 0.9223162642284849,
+              "observed": 0.8636363636363636
+            }
+          ],
+          "count": 1230,
+          "log_loss": 0.5961481933736813
+        },
+        "sports": {
+          "accuracy": 0.6943089430894309,
+          "brier": 0.20203398764946653,
+          "calibration": [
+            {
+              "count": 8,
+              "decile": 0,
+              "mean": 0.07707307697933456,
+              "observed": 0.0
+            },
+            {
+              "count": 52,
+              "decile": 1,
+              "mean": 0.15532681145272095,
+              "observed": 0.1346153846153846
+            },
+            {
+              "count": 105,
+              "decile": 2,
+              "mean": 0.25052295784491996,
+              "observed": 0.2571428571428571
+            },
+            {
+              "count": 153,
+              "decile": 3,
+              "mean": 0.3522561794778913,
+              "observed": 0.2875816993464052
+            },
+            {
+              "count": 168,
+              "decile": 4,
+              "mean": 0.4516198260092858,
+              "observed": 0.47023809523809523
+            },
+            {
+              "count": 216,
+              "decile": 5,
+              "mean": 0.549379896606854,
+              "observed": 0.5787037037037037
+            },
+            {
+              "count": 200,
+              "decile": 6,
+              "mean": 0.6498168879519506,
+              "observed": 0.7
+            },
+            {
+              "count": 185,
+              "decile": 7,
+              "mean": 0.7507346290240678,
+              "observed": 0.7621621621621621
+            },
+            {
+              "count": 120,
+              "decile": 8,
+              "mean": 0.8526620385473827,
+              "observed": 0.8083333333333333
+            },
+            {
+              "count": 23,
+              "decile": 9,
+              "mean": 0.9302802206030087,
+              "observed": 0.9565217391304348
+            }
+          ],
+          "count": 1230,
+          "log_loss": 0.5893286172239746
+        }
+      },
+      "grade_id": "50b49fd861347a123206d7541d3ef9085b004cfd4ba278e7ebc65456f61ea8b3",
+      "graded": 1230,
+      "label_watermark": 5,
+      "minutes_mae_including_dnp": 4.524566810821451,
+      "mode": "historical",
+      "model_id": "587710fc05892cac888a5d5eeda288424b69c102f6fff4bc5747569ad0f0315e",
+      "paired": [
+        {
+          "baseline": "results",
+          "delta_log_loss": -0.006819576149708956,
+          "interval_95": [
+            -0.013859761772311565,
+            0.0002514602825125572
+          ],
+          "model": "sports",
+          "weeks": 26
+        },
+        {
+          "baseline": "sports",
+          "delta_log_loss": -0.0063669794980568874,
+          "interval_95": [
+            -0.015020451354573548,
+            0.0027150813151202748
+          ],
+          "model": "prior_prices",
+          "weeks": 26
+        }
+      ],
+      "pending_or_unavailable": 0,
+      "run_id": "4388f46e387a82562e90da865b727f07e866616d46167ca58f6d0fa6e53ebf66",
+      "season": 2026,
+      "since": null,
+      "source": "nba-archive-v1",
+      "total_appearances": 26649,
+      "until": "2026-07-01T00:00:00.000000Z",
+      "verified": 1230
+    },
+    "2027": {
+      "appearance_brier": 0.0740347134567488,
+      "as_of": "2026-12-13T05:00:00.000000Z",
+      "candidates": 9987,
+      "closing_comparison": {
+        "close": 0.6005893709700686,
+        "games": 355,
+        "paired": {
+          "baseline": "close",
+          "delta_log_loss": 0.02778423889765517,
+          "interval_95": [
+            0.01306648862629668,
+            0.04679098270680785
+          ],
+          "model": "prior_prices",
+          "weeks": 8
+        },
+        "prior_prices": 0.6283736098677232
+      },
+      "conditional_mae": {
+        "ast": 1.3128826329520578,
+        "fg3m": 0.8912192092476519,
+        "min": 4.539455358181761,
+        "pra": 5.83163216309042,
+        "pts": 4.476584571628633,
+        "reb": 1.8485351920246513
+      },
+      "covered_appearances": 7328,
+      "forecast_watermark": 6,
+      "game_models": {
+        "prior_prices": {
+          "accuracy": 0.6535211267605634,
+          "brier": 0.21954198181253423,
+          "calibration": [
+            {
+              "count": 19,
+              "decile": 1,
+              "mean": 0.16440099825653454,
+              "observed": 0.21052631578947367
+            },
+            {
+              "count": 29,
+              "decile": 2,
+              "mean": 0.24820077514151348,
+              "observed": 0.20689655172413793
+            },
+            {
+              "count": 49,
+              "decile": 3,
+              "mean": 0.3504970725515198,
+              "observed": 0.3673469387755102
+            },
+            {
+              "count": 40,
+              "decile": 4,
+              "mean": 0.45335086081332265,
+              "observed": 0.375
+            },
+            {
+              "count": 69,
+              "decile": 5,
+              "mean": 0.5546799554370416,
+              "observed": 0.6231884057971014
+            },
+            {
+              "count": 60,
+              "decile": 6,
+              "mean": 0.6423503204157648,
+              "observed": 0.5
+            },
+            {
+              "count": 51,
+              "decile": 7,
+              "mean": 0.7497695785344024,
+              "observed": 0.6078431372549019
+            },
+            {
+              "count": 36,
+              "decile": 8,
+              "mean": 0.8432087123205004,
+              "observed": 0.8888888888888888
+            },
+            {
+              "count": 2,
+              "decile": 9,
+              "mean": 0.9125172633942058,
+              "observed": 1.0
+            }
+          ],
+          "count": 355,
+          "log_loss": 0.6283736098677232
+        },
+        "results": {
+          "accuracy": 0.6112676056338028,
+          "brier": 0.22343018450357827,
+          "calibration": [
+            {
+              "count": 12,
+              "decile": 1,
+              "mean": 0.1647304864465014,
+              "observed": 0.25
+            },
+            {
+              "count": 26,
+              "decile": 2,
+              "mean": 0.26532470677154624,
+              "observed": 0.19230769230769232
+            },
+            {
+              "count": 47,
+              "decile": 3,
+              "mean": 0.35767810760348556,
+              "observed": 0.3617021276595745
+            },
+            {
+              "count": 53,
+              "decile": 4,
+              "mean": 0.4563270593751458,
+              "observed": 0.49056603773584906
+            },
+            {
+              "count": 61,
+              "decile": 5,
+              "mean": 0.5494006132354913,
+              "observed": 0.45901639344262296
+            },
+            {
+              "count": 70,
+              "decile": 6,
+              "mean": 0.6467257669593804,
+              "observed": 0.5571428571428572
+            },
+            {
+              "count": 53,
+              "decile": 7,
+              "mean": 0.7478957237388624,
+              "observed": 0.6415094339622641
+            },
+            {
+              "count": 32,
+              "decile": 8,
+              "mean": 0.832468361937252,
+              "observed": 0.90625
+            },
+            {
+              "count": 1,
+              "decile": 9,
+              "mean": 0.9049539906800788,
+              "observed": 0.0
+            }
+          ],
+          "count": 355,
+          "log_loss": 0.6372989182051264
+        },
+        "sports": {
+          "accuracy": 0.6366197183098592,
+          "brier": 0.22626614149071853,
+          "calibration": [
+            {
+              "count": 10,
+              "decile": 1,
+              "mean": 0.16348341873545785,
+              "observed": 0.2
+            },
+            {
+              "count": 30,
+              "decile": 2,
+              "mean": 0.2548861985891875,
+              "observed": 0.23333333333333334
+            },
+            {
+              "count": 42,
+              "decile": 3,
+              "mean": 0.34998782980654014,
+              "observed": 0.3333333333333333
+            },
+            {
+              "count": 55,
+              "decile": 4,
+              "mean": 0.45261390778316024,
+              "observed": 0.41818181818181815
+            },
+            {
+              "count": 64,
+              "decile": 5,
+              "mean": 0.5488075004599458,
+              "observed": 0.578125
+            },
+            {
+              "count": 64,
+              "decile": 6,
+              "mean": 0.6493689796235108,
+              "observed": 0.53125
+            },
+            {
+              "count": 64,
+              "decile": 7,
+              "mean": 0.7480651248619398,
+              "observed": 0.625
+            },
+            {
+              "count": 25,
+              "decile": 8,
+              "mean": 0.8440688605298959,
+              "observed": 0.96
+            },
+            {
+              "count": 1,
+              "decile": 9,
+              "mean": 0.9297389266995204,
+              "observed": 0.0
+            }
+          ],
+          "count": 355,
+          "log_loss": 0.6437078091938666
+        }
+      },
+      "grade_id": "a72ee31aa4e377a5ac1c3934c596cd66325ba71560cba706546bbd60be47f57e",
+      "graded": 355,
+      "label_watermark": 6,
+      "minutes_mae_including_dnp": 4.215222724802628,
+      "mode": "historical",
+      "model_id": "c238995a1bc94670dd44e48f863cccc169ca5029c7ad27959d53d9bc23170bd9",
+      "paired": [
+        {
+          "baseline": "results",
+          "delta_log_loss": 0.006408890988740373,
+          "interval_95": [
+            -0.003618766820053182,
+            0.015185567534255805
+          ],
+          "model": "sports",
+          "weeks": 8
+        },
+        {
+          "baseline": "sports",
+          "delta_log_loss": -0.01533419932614318,
+          "interval_95": [
+            -0.025094968509485335,
+            -0.005029462244000381
+          ],
+          "model": "prior_prices",
+          "weeks": 8
+        }
+      ],
+      "pending_or_unavailable": 8,
+      "run_id": "af1eddbb39f0b4884c542dbff5ebba51296c13b459f7f5c3cdd2c3e5a2b61891",
+      "season": 2027,
+      "since": null,
+      "source": "nba-archive-v1",
+      "total_appearances": 7843,
+      "until": "2026-12-13T05:00:00.000000Z",
+      "verified": 363
+    }
+  },
+  "backtest": {
+    "5": [
+      {
+        "appearance_brier": 0.07179554599038977,
+        "candidates": 36872,
+        "conditional_on_playing": {
+          "ast": {
+            "last10_mae": 1.3723406766325725,
+            "mae": 1.3256249852325726,
+            "poisson_rps": 0.9079167899434207,
+            "ranked_probability_score": 0.9037541290253713
+          },
+          "fg3m": {
+            "last10_mae": 0.9087581800357174,
+            "mae": 0.8899062787493068,
+            "poisson_rps": 0.5891391159137429,
+            "ranked_probability_score": 0.5875046572367418
+          },
+          "min": {
+            "last10_mae": 5.158058796166206,
+            "mae": 4.693098908509462
+          },
+          "pra": {
+            "last10_mae": 6.223685418305796,
+            "mae": 5.876722825509992,
+            "poisson_rps": 4.42381979465283,
+            "ranked_probability_score": 4.130388029402955
+          },
+          "pts": {
+            "last10_mae": 4.721699246312739,
+            "mae": 4.508541530839026,
+            "poisson_rps": 3.374212070886948,
+            "ranked_probability_score": 3.1472773400105223
+          },
+          "reb": {
+            "last10_mae": 1.9664439168009191,
+            "mae": 1.8959979554555513,
+            "poisson_rps": 1.3307470790495344,
+            "ranked_probability_score": 1.317186953025155
+          }
+        },
+        "covered_appearances": 25420,
+        "game_models": {
+          "prior_prices": {
+            "accuracy": 0.6723577235772358,
+            "brier": 0.20127816690091857,
+            "log_loss": 0.5857665492793753
+          },
+          "results": {
+            "accuracy": 0.6650406504065041,
+            "brier": 0.2082290832871928,
+            "log_loss": 0.6027744969964624
+          },
+          "sports": {
+            "accuracy": 0.6666666666666666,
+            "brier": 0.20375705956662243,
+            "log_loss": 0.5922476656339457
+          }
+        },
+        "games": 1230,
+        "minutes_including_dnp": {
+          "last10_mae": 7.117683721950727,
+          "mae": 4.128872014943486
+        },
+        "model_id": "24db2690fc3a1b6c46cad6d2d1fd20791188975921e74d0bb352c342883d9d79",
+        "played_despite_out": 2,
+        "reported_out": 6116,
+        "reports": 1230,
+        "season": 2025,
+        "test_id": "1a7fbd61e83e428b0e5c7d5e44e93e50fd247e441dc69df2e430483864b55f0f",
+        "total_appearances": 26303,
+        "trained_through": "2024-07-01T00:00:00.000000Z"
+      },
+      {
+        "appearance_brier": 0.06740146837453598,
+        "candidates": 36653,
+        "conditional_on_playing": {
+          "ast": {
+            "last10_mae": 1.3729943959478392,
+            "mae": 1.3367770661431086,
+            "poisson_rps": 0.9114559546055332,
+            "ranked_probability_score": 0.9057686577113903
+          },
+          "fg3m": {
+            "last10_mae": 0.9029596477452927,
+            "mae": 0.8931071278288758,
+            "poisson_rps": 0.5855061103066436,
+            "ranked_probability_score": 0.5826323921412395
+          },
+          "min": {
+            "last10_mae": 5.133254360973832,
+            "mae": 4.680187878981929
+          },
+          "pra": {
+            "last10_mae": 6.175461087247703,
+            "mae": 5.849797954565424,
+            "poisson_rps": 4.392878084173373,
+            "ranked_probability_score": 4.101454695585302
+          },
+          "pts": {
+            "last10_mae": 4.673594152695026,
+            "mae": 4.493638388179354,
+            "poisson_rps": 3.3519703976088304,
+            "ranked_probability_score": 3.128828012449179
+          },
+          "reb": {
+            "last10_mae": 1.9359824180561327,
+            "mae": 1.870356156182352,
+            "poisson_rps": 1.3073870904802307,
+            "ranked_probability_score": 1.2941826508658585
+          }
+        },
+        "covered_appearances": 25775,
+        "game_models": {
+          "prior_prices": {
+            "accuracy": 0.6959349593495935,
+            "brier": 0.1978498205760516,
+            "log_loss": 0.5794450881857978
+          },
+          "results": {
+            "accuracy": 0.6780487804878049,
+            "brier": 0.20475715095658992,
+            "log_loss": 0.5961481933736827
+          },
+          "sports": {
+            "accuracy": 0.6951219512195121,
+            "brier": 0.20027582319266865,
+            "log_loss": 0.5853099957348972
+          }
+        },
+        "games": 1230,
+        "minutes_including_dnp": {
+          "last10_mae": 7.204562569316962,
+          "mae": 4.152668893593937
+        },
+        "model_id": "047ef8f8125d854aea142451b71d278611d50c1c7bf5207cf7ea93ba209a5855",
+        "played_despite_out": 0,
+        "reported_out": 6008,
+        "reports": 1230,
+        "season": 2026,
+        "test_id": "08d46466594f0d56145a909ef7d4ed4cc7b2e87b9447a20b7719eebc6ed864cf",
+        "total_appearances": 26649,
+        "trained_through": "2025-07-01T00:00:00.000000Z"
+      }
+    ],
+    "30": [
+      {
+        "appearance_brier": 0.0718458074082226,
+        "candidates": 36872,
+        "conditional_on_playing": {
+          "ast": {
+            "last10_mae": 1.3723406766325725,
+            "mae": 1.3255973263703256,
+            "poisson_rps": 0.9079126187074905,
+            "ranked_probability_score": 0.9037482943101905
+          },
+          "fg3m": {
+            "last10_mae": 0.9087581800357174,
+            "mae": 0.8899135994050764,
+            "poisson_rps": 0.5891417947179388,
+            "ranked_probability_score": 0.5875123698587287
+          },
+          "min": {
+            "last10_mae": 5.158058796166206,
+            "mae": 4.693244615410124
+          },
+          "pra": {
+            "last10_mae": 6.223685418305796,
+            "mae": 5.876631544329601,
+            "poisson_rps": 4.423802652852658,
+            "ranked_probability_score": 4.130307099302025
+          },
+          "pts": {
+            "last10_mae": 4.721699246312739,
+            "mae": 4.508474497280093,
+            "poisson_rps": 3.374207935810771,
+            "ranked_probability_score": 3.1472194925801285
+          },
+          "reb": {
+            "last10_mae": 1.9664439168009191,
+            "mae": 1.8959857897011567,
+            "poisson_rps": 1.3307348582451854,
+            "ranked_probability_score": 1.317181673566184
+          }
+        },
+        "covered_appearances": 25420,
+        "game_models": {
+          "prior_prices": {
+            "accuracy": 0.6723577235772358,
+            "brier": 0.2013191667964707,
+            "log_loss": 0.5858481388027744
+          },
+          "results": {
+            "accuracy": 0.6650406504065041,
+            "brier": 0.2082290832871928,
+            "log_loss": 0.6027744969964624
+          },
+          "sports": {
+            "accuracy": 0.6666666666666666,
+            "brier": 0.2037971969608373,
+            "log_loss": 0.5923277351661652
+          }
+        },
+        "games": 1230,
+        "minutes_including_dnp": {
+          "last10_mae": 7.117683721950727,
+          "mae": 4.130084685535074
+        },
+        "model_id": "d69f408095c1d9508b5f34fac152aa9f36fd22013469d89af1adc567fa432478",
+        "played_despite_out": 2,
+        "reported_out": 6114,
+        "reports": 1230,
+        "season": 2025,
+        "test_id": "b8c336e02a1805e852f2c59173bcd4ca8b17bd746e41b84315209eaa5a02edd8",
+        "total_appearances": 26303,
+        "trained_through": "2024-07-01T00:00:00.000000Z"
+      },
+      {
+        "appearance_brier": 0.08029629614816575,
+        "candidates": 36653,
+        "conditional_on_playing": {
+          "ast": {
+            "last10_mae": 1.3729943959478392,
+            "mae": 1.3382992029792442,
+            "poisson_rps": 0.9144181665139849,
+            "ranked_probability_score": 0.9084865192701945
+          },
+          "fg3m": {
+            "last10_mae": 0.9029596477452927,
+            "mae": 0.8930578603159929,
+            "poisson_rps": 0.5867127426740175,
+            "ranked_probability_score": 0.5840231413428582
+          },
+          "min": {
+            "last10_mae": 5.133254360973832,
+            "mae": 4.726036773011121
+          },
+          "pra": {
+            "last10_mae": 6.175461087247703,
+            "mae": 5.884496607284859,
+            "poisson_rps": 4.430775716180975,
+            "ranked_probability_score": 4.134497828196252
+          },
+          "pts": {
+            "last10_mae": 4.673594152695026,
+            "mae": 4.511166773477451,
+            "poisson_rps": 3.373769510759878,
+            "ranked_probability_score": 3.148700157390899
+          },
+          "reb": {
+            "last10_mae": 1.9359824180561327,
+            "mae": 1.873206990031094,
+            "poisson_rps": 1.3115807726876687,
+            "ranked_probability_score": 1.298146238024874
+          }
+        },
+        "covered_appearances": 25775,
+        "game_models": {
+          "prior_prices": {
+            "accuracy": 0.6943089430894309,
+            "brier": 0.19934079290628196,
+            "log_loss": 0.5829616377259169
+          },
+          "results": {
+            "accuracy": 0.6780487804878049,
+            "brier": 0.20475715095658992,
+            "log_loss": 0.5961481933736827
+          },
+          "sports": {
+            "accuracy": 0.6943089430894309,
+            "brier": 0.20203398764946667,
+            "log_loss": 0.5893286172239737
+          }
+        },
+        "games": 1230,
+        "minutes_including_dnp": {
+          "last10_mae": 7.204562569316962,
+          "mae": 4.524566810821455
+        },
+        "model_id": "587710fc05892cac888a5d5eeda288424b69c102f6fff4bc5747569ad0f0315e",
+        "played_despite_out": 4,
+        "reported_out": 5206,
+        "reports": 1208,
+        "season": 2026,
+        "test_id": "4b970a39834c6143c03d7f1b27a73a24110d56ccaa441dfd64cdeb2f5aa68048",
+        "total_appearances": 26649,
+        "trained_through": "2025-07-01T00:00:00.000000Z"
+      }
+    ],
+    "1440": [
+      {
+        "appearance_brier": 0.11730107606905345,
+        "candidates": 36843,
+        "conditional_on_playing": {
+          "ast": {
+            "last10_mae": 1.375364240254649,
+            "mae": 1.3388058624971617,
+            "poisson_rps": 0.917273358282852,
+            "ranked_probability_score": 0.9130767989098139
+          },
+          "fg3m": {
+            "last10_mae": 0.9097597741347496,
+            "mae": 0.8943656338292877,
+            "poisson_rps": 0.5930114583081465,
+            "ranked_probability_score": 0.5915574838701152
+          },
+          "min": {
+            "last10_mae": 5.179527868691837,
+            "mae": 4.85842842964055
+          },
+          "pra": {
+            "last10_mae": 6.236749908173411,
+            "mae": 6.003698577909706,
+            "poisson_rps": 4.537738168034261,
+            "ranked_probability_score": 4.2237398017582874
+          },
+          "pts": {
+            "last10_mae": 4.7306175815223,
+            "mae": 4.576881037764396,
+            "poisson_rps": 3.4349150419520385,
+            "ranked_probability_score": 3.199143816275118
+          },
+          "reb": {
+            "last10_mae": 1.9697855012229988,
+            "mae": 1.9153385554846245,
+            "poisson_rps": 1.3472491984362096,
+            "ranked_probability_score": 1.3328233021395282
+          }
+        },
+        "covered_appearances": 25367,
+        "game_models": {
+          "prior_prices": {
+            "accuracy": 0.6780487804878049,
+            "brier": 0.20441886159170605,
+            "log_loss": 0.5940393218767872
+          },
+          "results": {
+            "accuracy": 0.667479674796748,
+            "brier": 0.2089569132063225,
+            "log_loss": 0.6049836709349944
+          },
+          "sports": {
+            "accuracy": 0.6788617886178862,
+            "brier": 0.20703753923259952,
+            "log_loss": 0.600706997995018
+          }
+        },
+        "games": 1230,
+        "minutes_including_dnp": {
+          "last10_mae": 7.175523674925793,
+          "mae": 5.753658015781253
+        },
+        "model_id": "a11701d45c46f65a5911671beb5a147789b97489241feab9dc84766c166f940b",
+        "played_despite_out": 48,
+        "reported_out": 2808,
+        "reports": 924,
+        "season": 2025,
+        "test_id": "deb19c1ac461f608218a044eca4107af89eeef097de1e586bd85611133a4251a",
+        "total_appearances": 26303,
+        "trained_through": "2024-07-01T00:00:00.000000Z"
+      },
+      {
+        "appearance_brier": 0.11623111913268906,
+        "candidates": 36652,
+        "conditional_on_playing": {
+          "ast": {
+            "last10_mae": 1.3746545117768432,
+            "mae": 1.3464280869195135,
+            "poisson_rps": 0.9194991316162061,
+            "ranked_probability_score": 0.9139377565715566
+          },
+          "fg3m": {
+            "last10_mae": 0.9039652913180152,
+            "mae": 0.8971112985682878,
+            "poisson_rps": 0.5885885082250261,
+            "ranked_probability_score": 0.5858253663071091
+          },
+          "min": {
+            "last10_mae": 5.149079968847938,
+            "mae": 4.814499786109864
+          },
+          "pra": {
+            "last10_mae": 6.187567346286287,
+            "mae": 5.96025192384633,
+            "poisson_rps": 4.492252178184343,
+            "ranked_probability_score": 4.1833412780759485
+          },
+          "pts": {
+            "last10_mae": 4.68300432485213,
+            "mae": 4.556237116460339,
+            "poisson_rps": 3.408607610950591,
+            "ranked_probability_score": 3.177503069753631
+          },
+          "reb": {
+            "last10_mae": 1.9367462755474576,
+            "mae": 1.8817340972172685,
+            "poisson_rps": 1.3183029032978146,
+            "ranked_probability_score": 1.3048298247430603
+          }
+        },
+        "covered_appearances": 25717,
+        "game_models": {
+          "prior_prices": {
+            "accuracy": 0.691869918699187,
+            "brier": 0.1991721073873834,
+            "log_loss": 0.5831817355665918
+          },
+          "results": {
+            "accuracy": 0.6747967479674797,
+            "brier": 0.20413899896047402,
+            "log_loss": 0.5952569626631186
+          },
+          "sports": {
+            "accuracy": 0.683739837398374,
+            "brier": 0.20086198743527245,
+            "log_loss": 0.5877299863717556
+          }
+        },
+        "games": 1230,
+        "minutes_including_dnp": {
+          "last10_mae": 7.255105045012233,
+          "mae": 5.805279205417344
+        },
+        "model_id": "e9bbfb1695fed61278c841bb90410dfeb492f57aeeb44868db3c044a62e5090c",
+        "played_despite_out": 25,
+        "reported_out": 2470,
+        "reports": 929,
+        "season": 2026,
+        "test_id": "de03615bf82fdf84c0e84faf192ab5f81a585e1ffcca4414de0c5a634e87a767",
+        "total_appearances": 26649,
+        "trained_through": "2025-07-01T00:00:00.000000Z"
+      }
+    ]
+  },
+  "pooled": [
+    {
+      "baseline": "results",
+      "delta_log_loss": -0.008633168990003005,
+      "interval_95": [
+        -0.013339913699754263,
+        -0.003811709715614618
+      ],
+      "model": "sports",
+      "weeks": 51
+    },
+    {
+      "baseline": "sports",
+      "delta_log_loss": -0.006423287930723886,
+      "interval_95": [
+        -0.011364048454540483,
+        -0.0012645110239076476
+      ],
+      "model": "prior_prices",
+      "weeks": 51
+    }
+  ],
+  "props": {
+    "excluded_grade_conflicts": 0,
+    "no_eligible_price": 5,
+    "outside_rotation": 3,
+    "raw_stat_differences": 7,
+    "scores": {
+      "all": {
+        "games": 57,
+        "market_brier": 0.24724879726625043,
+        "model_brier": 0.255961638975963,
+        "model_minus_market_interval_95": [
+          0.003046319121063568,
+          0.014302324343212188
+        ],
+        "quotes": 2270
+      },
+      "ast": {
+        "games": 57,
+        "market_brier": 0.242367669243739,
+        "model_brier": 0.25207299798924954,
+        "model_minus_market_interval_95": [
+          -0.0019326373684559817,
+          0.021626674885631747
+        ],
+        "quotes": 326
+      },
+      "fg3m": {
+        "games": 57,
+        "market_brier": 0.25152066178234894,
+        "model_brier": 0.2561649492802858,
+        "model_minus_market_interval_95": [
+          -0.0017856848594785734,
+          0.010369469796382985
+        ],
+        "quotes": 424
+      },
+      "pra": {
+        "games": 57,
+        "market_brier": 0.24927901373679684,
+        "model_brier": 0.25746291296635937,
+        "model_minus_market_interval_95": [
+          -0.005040310321644097,
+          0.0212259850934145
+        ],
+        "quotes": 323
+      },
+      "pts": {
+        "games": 57,
+        "market_brier": 0.2496703638297848,
+        "model_brier": 0.2570025480627838,
+        "model_minus_market_interval_95": [
+          -0.0012353101068063091,
+          0.01553854101171692
+        ],
+        "quotes": 678
+      },
+      "reb": {
+        "games": 57,
+        "market_brier": 0.24239792083166495,
+        "model_brier": 0.25594400031097886,
+        "model_minus_market_interval_95": [
+          0.003928427365714873,
+          0.023186757331638903
+        ],
+        "quotes": 519
+      }
+    },
+    "source_quotes": 2278
+  }
+}

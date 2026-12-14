@@ -1,0 +1,3 @@
+# Secondary checks
+
+After F2 full-sample results, break down the same price tracking squared errors by week, compare the quote-only and player-informed variants, and report actual Brier on those identical rows. For an independent feed comparison match the earlier Pinnacle sample to raw exchange ladders, requiring the same game, player, stat, integer threshold and cutoff. Count overlap at progressively stricter ages. Use a simple equal-weight probability average with no learned parameters. Historical book prices are sparse, so report coverage first and do not interpolate lines or impute a current price from a stale observation. These are diagnostics only.

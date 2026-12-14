@@ -1,0 +1,5 @@
+# E2 · exploratory extension
+
+Decided after seeing E1. The width interaction appeared most promising on the development sample. Test whether the advantage survives a price-only width correction, midpoint comparison, restricting to spreads at most 5, 10 and 20 cents, and bounding the model probability to the quoted bid and ask. Keep the primary D3 comparison unchanged. Freeze both width corrections on all 19,891 lines and add them as secondary live challengers before today's first review window.
+
+Separately reconstruct the eight ungraded game matrices on December 12 (IDs 0022600341–348). Those labels were already present in the live collector before this analysis, but absent from fitting and the previous scorecards. Use the original 30-minute candidate sets and frozen count distributions, only historical contracts and close bars eligible under D1, and the recorded ESPN box scores as labels. Compare the raw market, independent, fallback, D3, midpoint, price-only width, full width, and bounded width on the same matched central lines. Never count retrospective results as prospective. This one-day sample can expose a failure, not establish an advantage.

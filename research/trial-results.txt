@@ -1,0 +1,256 @@
+NBA train+predict milliseconds across folds rating 8.5+1.4, form 7.8+0.9, context 10.2+1.1, boost 97.1+5.9, prior_prices 17.3+1.4, spread 4.0+0.7, hybrid 16.9+1.5, learn_spread 13.7+1.5
+NBA all completed test seasons 2460 log loss, Brier, accuracy (ties count half)
+  rating         0.600254 0.206622 67.642%
+  form           0.599297 0.206413 67.276%
+  context        0.590667 0.202836 68.211%
+  feed_hidden    0.599671 0.206558 67.358%
+  boost          0.597697 0.205318 68.618%
+  prior_prices   0.584187 0.200235 68.211%
+  spread         0.575716 0.196732 69.512%
+  hybrid         0.576995 0.197311 69.472%
+  learn_spread   0.582870 0.199595 69.228%
+  learn_hidden   0.590515 0.202751 68.496%
+  delta boost minus context +0.007030 [+0.001815,+0.012537]
+  delta prior_prices minus context -0.006480 [-0.011278,-0.001277]
+  delta spread minus prior_prices -0.008472 [-0.014339,-0.002998]
+  delta hybrid minus spread +0.001279 [-0.000272,+0.002832]
+  delta learn_spread minus prior_prices -0.001317 [-0.002890,+0.000263]
+  delta learn_spread minus spread +0.007154 [+0.001339,+0.013275]
+  delta context minus form -0.008630 [-0.013325,-0.004074]
+  delta feed_hidden minus form +0.000374 [-0.000329,+0.001073]
+  delta learn_hidden minus learn_spread +0.007645 [+0.003794,+0.011503]
+NBA 2025 1230 log loss, Brier, accuracy (ties count half)
+  rating         0.606338 0.209556 66.829%
+  form           0.602484 0.208089 66.423%
+  context        0.592072 0.203666 67.073%
+  feed_hidden    0.603488 0.208506 66.585%
+  boost          0.603283 0.207665 68.374%
+  prior_prices   0.585494 0.201154 67.154%
+  spread         0.581584 0.199122 69.593%
+  hybrid         0.582253 0.199454 69.512%
+  learn_spread   0.584327 0.200522 68.780%
+  learn_hidden   0.593839 0.204430 67.967%
+NBA 2026 1230 log loss, Brier, accuracy (ties count half)
+  rating         0.594171 0.203687 68.455%
+  form           0.596111 0.204737 68.130%
+  context        0.589262 0.202005 69.350%
+  feed_hidden    0.595854 0.204611 68.130%
+  boost          0.592112 0.202971 68.862%
+  prior_prices   0.582881 0.199315 69.268%
+  spread         0.569847 0.194341 69.431%
+  hybrid         0.571737 0.195168 69.431%
+  learn_spread   0.581413 0.198668 69.675%
+  learn_hidden   0.587190 0.201071 69.024%
+NBA 2027 360 log loss, Brier, accuracy (ties count half)
+  rating         0.632154 0.221253 64.167%
+  form           0.636506 0.223055 61.389%
+  context        0.642972 0.225924 63.889%
+  feed_hidden    0.636578 0.223132 61.667%
+  boost          0.639981 0.224972 62.222%
+  prior_prices   0.628606 0.219653 64.722%
+  spread         0.602165 0.208444 66.111%
+  hybrid         0.605948 0.209997 65.833%
+  learn_spread   0.625446 0.218347 65.833%
+  learn_hidden   0.620531 0.215915 66.111%
+  delta boost minus context -0.002991 [-0.008337,+0.003175]
+  delta prior_prices minus context -0.014366 [-0.023929,-0.003163]
+  delta spread minus prior_prices -0.026441 [-0.046372,-0.010339]
+  delta hybrid minus spread +0.003783 [+0.001818,+0.005602]
+  delta learn_spread minus prior_prices -0.003160 [-0.004199,-0.002218]
+  delta learn_spread minus spread +0.023281 [+0.007292,+0.042843]
+  delta context minus form +0.006466 [-0.003597,+0.016030]
+  delta feed_hidden minus form +0.000072 [-0.001503,+0.001890]
+  delta learn_hidden minus learn_spread -0.004915 [-0.015099,+0.004943]
+Injury adjustments. NBA, no current line. Mean absolute error vs spread and outcome log loss
+2025 prior_rating 2.4267 0.599667
+2025 direct 1.9536 0.584210
+2025 adjusted 1.4585 0.587921
+  adjusted - direct spread error -0.495088 [-0.584088,-0.402920]
+  adjusted - direct log loss +0.003711 [-0.002092,+0.010406]
+  adjusted - learn_spread log loss +0.003594 [-0.003598,+0.010628]
+2026 prior_rating 2.5547 0.590046
+2026 direct 2.0547 0.585424
+2026 adjusted 1.7685 0.584398
+  adjusted - direct spread error -0.286187 [-0.356707,-0.213950]
+  adjusted - direct log loss -0.001026 [-0.005981,+0.003656]
+  adjusted - learn_spread log loss +0.002985 [-0.003534,+0.009364]
+2027 prior_rating 2.3620 0.621661
+2027 direct 2.1497 0.623921
+2027 adjusted 1.7432 0.616123
+  adjusted - direct spread error -0.406485 [-0.647852,-0.166414]
+  adjusted - direct log loss -0.007799 [-0.015918,+0.000535]
+  adjusted - learn_spread log loss -0.009323 [-0.015555,-0.002240]
+Injury feature build, fits and diagnostics seconds 0.764
+NBA moneylines 2026 973 log loss, Brier, paired log loss difference vs close
+open 0.582132 0.199787 +0.011153 [+0.003535,+0.018101]
+close 0.570979 0.194829 +0.000000 [+0.000000,+0.000000]
+spread 0.569626 0.194311 -0.001353 [-0.005354,+0.002420]
+learn_spread 0.580993 0.198487 +0.010014 [+0.002906,+0.016929]
+90% close + 10% spread 0.570683 0.194724 -0.000296 [-0.000765,+0.000117]
+90% close + 10% learn_spread 0.571142 0.19485 +0.000163 [-0.000549,+0.000896]
+NBA moneylines 2027 360 log loss, Brier, paired log loss difference vs close
+open 0.609394 0.210788 +0.008268 [-0.004746,+0.021545]
+close 0.601126 0.208004 +0.000000 [+0.000000,+0.000000]
+spread 0.602165 0.208444 +0.001039 [-0.002908,+0.005757]
+learn_spread 0.625446 0.218347 +0.024320 [+0.009353,+0.043564]
+90% close + 10% spread 0.601116 0.207999 -0.000009 [-0.000397,+0.000463]
+90% close + 10% learn_spread 0.602751 0.208676 +0.001625 [+0.000311,+0.003293]
+NFL train+predict milliseconds across folds rating 6.3+1.3, form 9.2+1.5, boost 108.9+5.5, prior_prices 11.1+1.5, spread 5.7+1.1, hybrid 11.4+1.6, learn_spread 11.2+2.3
+NFL all completed test seasons 1355 log loss, Brier, accuracy (ties count half)
+  rating         0.644458 0.226409 63.247%
+  form           0.643958 0.226210 63.247%
+  boost          0.647852 0.228195 62.435%
+  prior_prices   0.638263 0.223622 62.657%
+  spread         0.610335 0.211636 66.642%
+  hybrid         0.610998 0.211780 67.159%
+  learn_spread   0.639607 0.224487 62.952%
+  delta boost minus form +0.003894 [-0.001666,+0.009343]
+  delta prior_prices minus form -0.005695 [-0.010674,-0.000575]
+  delta spread minus prior_prices -0.027928 [-0.038791,-0.016543]
+  delta hybrid minus spread +0.000664 [-0.002701,+0.003936]
+  delta learn_spread minus prior_prices +0.001344 [-0.001745,+0.004668]
+  delta learn_spread minus spread +0.029273 [+0.018887,+0.039488]
+NFL 2021 271 log loss, Brier, accuracy (ties count half)
+  rating         0.664563 0.234036 62.362%
+  form           0.664235 0.233942 61.993%
+  boost          0.669153 0.237397 57.934%
+  prior_prices   0.652429 0.229487 60.886%
+  spread         0.625462 0.218742 62.362%
+  hybrid         0.626326 0.218703 63.100%
+  learn_spread   0.655303 0.231368 59.779%
+NFL 2022 269 log loss, Brier, accuracy (ties count half)
+  rating         0.640120 0.224973 63.941%
+  form           0.638889 0.224388 64.684%
+  boost          0.637372 0.223480 65.056%
+  prior_prices   0.633029 0.221926 63.197%
+  spread         0.607536 0.210509 66.171%
+  hybrid         0.605049 0.209448 66.914%
+  learn_spread   0.637503 0.224063 62.082%
+NFL 2023 272 log loss, Brier, accuracy (ties count half)
+  rating         0.655089 0.231537 59.926%
+  form           0.653291 0.230706 61.029%
+  boost          0.653612 0.231089 61.029%
+  prior_prices   0.649734 0.228534 61.765%
+  spread         0.623087 0.216870 68.015%
+  hybrid         0.624589 0.217342 68.750%
+  learn_spread   0.651240 0.229595 61.397%
+NFL 2024 272 log loss, Brier, accuracy (ties count half)
+  rating         0.623871 0.217127 67.279%
+  form           0.624159 0.217396 66.176%
+  boost          0.639416 0.224275 64.338%
+  prior_prices   0.614848 0.212909 66.544%
+  spread         0.586300 0.199771 71.324%
+  hybrid         0.586817 0.199941 72.059%
+  learn_spread   0.614952 0.213028 69.485%
+NFL 2025 271 log loss, Brier, accuracy (ties count half)
+  rating         0.638652 0.224378 62.731%
+  form           0.639216 0.224620 62.362%
+  boost          0.639640 0.224705 63.838%
+  prior_prices   0.641281 0.225262 60.886%
+  spread         0.609308 0.212303 65.314%
+  hybrid         0.612205 0.213474 64.945%
+  learn_spread   0.639070 0.224402 61.993%
+PLAYER 129361 historical rows. Quoted props with history: 2179
+Additional role features seconds 0.186
+Player fit+bulk prediction seconds, all folds (5 targets for ridge / roles / boost / role_boost, 1 otherwise) ridge 0.257+0.070, roles 0.558+0.614, minutes 3.708+0.236, boost 15.076+0.663, role_boost 32.722+1.148, no_report 2.124+0.114
+pts 2025 25332 MAE last10 4.7646, last30 4.7697, ridge 4.5552, roles 4.5434, min_rate 4.5857, boost 4.5670, role_boost 4.5626, role_blend 4.5441, blend 4.5542, no_report 4.6400
+pts 2026 25657 MAE last10 4.7147, last30 4.7529, ridge 4.5487, roles 4.5362, min_rate 4.5623, boost 4.5386, role_boost 4.5400, role_blend 4.5295, blend 4.5371, no_report 4.6032
+pts 2027 7442 MAE last10 4.7959, last30 4.9273, ridge 4.5770, roles 4.5687, min_rate 4.5904, boost 4.5435, role_boost 4.5591, role_blend 4.5561, blend 4.5526, no_report 4.6211
+  PROP pts 654 Brier flat 0.25000, book 0.24796, poisson 0.27826, last10 0.26505, ridge 0.26154, roles 0.26370, boost 0.26329, blend 0.26216, min_rate 0.26560, role_boost 0.26424, role_blend 0.26280, 90% price + 10% roles 0.24829
+  pooled MAE last10 4.7395, last30 4.7612, ridge 4.5520, roles 4.5398, min_rate 4.5739, boost 4.5527, role_boost 4.5512, role_blend 4.5368, blend 4.5456, no_report 4.6214
+  pooled CRPS last10 3.3276, ridge 3.1891, roles 3.1821, boost 3.1898, blend 3.1856, min_rate 3.2072, role_boost 3.1876, role_blend 3.1804, poisson 3.4116
+  MAE ridge minus last10 -0.187554 [-0.214237,-0.162670]
+  MAE boost minus ridge +0.000771 [-0.005027,+0.005974]
+  MAE roles minus ridge -0.012213 [-0.017203,-0.007523]
+  MAE role_boost minus roles +0.011489 [+0.004078,+0.018587]
+  MAE role_blend minus roles -0.002965 [-0.006743,+0.000572]
+  MAE min_rate minus ridge +0.021956 [+0.012784,+0.030929]
+  MAE boost minus no_report -0.068703 [-0.085539,-0.054897]
+  CRPS roles minus poisson -0.229523 [-0.238542,-0.220820]
+  CRPS role_boost minus roles +0.005522 [+0.000631,+0.010156]
+  CRPS role_blend minus roles -0.001670 [-0.004925,+0.001341]
+  25+ min teammate missing 11335 points MAE delta -0.066380 [-0.129036,-0.014531]
+reb 2025 25332 MAE last10 1.9787, last30 1.9752, ridge 1.9077, roles 1.9009, min_rate 1.9018, boost 1.9036, role_boost 1.9004, role_blend 1.8974, blend 1.9020
+reb 2026 25657 MAE last10 1.9500, last30 1.9407, ridge 1.8821, roles 1.8713, min_rate 1.8726, boost 1.8770, role_boost 1.8722, role_blend 1.8689, blend 1.8763
+reb 2027 7442 MAE last10 1.9429, last30 1.9639, ridge 1.8663, roles 1.8506, min_rate 1.8435, boost 1.8543, role_boost 1.8511, role_blend 1.8476, blend 1.8569
+  PROP reb 495 Brier flat 0.25000, book 0.24369, poisson 0.25307, last10 0.26071, ridge 0.25554, roles 0.25554, boost 0.25032, blend 0.25377, min_rate 0.25360, role_boost 0.25446, role_blend 0.25453, 90% price + 10% roles 0.24398
+  pooled MAE last10 1.9642, last30 1.9578, ridge 1.8948, roles 1.8860, min_rate 1.8871, boost 1.8902, role_boost 1.8862, role_blend 1.8830, blend 1.8891
+  pooled CRPS last10 1.3687, ridge 1.3209, roles 1.3135, boost 1.3175, blend 1.3159, min_rate 1.3134, role_boost 1.3141, role_blend 1.3116, poisson 1.3301
+  MAE ridge minus last10 -0.069457 [-0.076804,-0.062305]
+  MAE boost minus ridge -0.004555 [-0.006956,-0.002147]
+  MAE roles minus ridge -0.008796 [-0.010995,-0.006718]
+  MAE role_boost minus roles +0.000232 [-0.002200,+0.002722]
+  MAE role_blend minus roles -0.002959 [-0.004166,-0.001726]
+  MAE min_rate minus ridge -0.007692 [-0.011320,-0.004237]
+  CRPS roles minus poisson -0.016541 [-0.019332,-0.014129]
+  CRPS role_boost minus roles +0.000562 [-0.001105,+0.002240]
+  CRPS role_blend minus roles -0.001949 [-0.003064,-0.000844]
+ast 2025 25332 MAE last10 1.3872, last30 1.3787, ridge 1.3405, roles 1.3407, min_rate 1.3401, boost 1.3381, role_boost 1.3418, role_blend 1.3392, blend 1.3368
+ast 2026 25657 MAE last10 1.3823, last30 1.3829, ridge 1.3438, roles 1.3409, min_rate 1.3431, boost 1.3414, role_boost 1.3415, role_blend 1.3394, blend 1.3408
+ast 2027 7442 MAE last10 1.3967, last30 1.4164, ridge 1.3425, roles 1.3441, min_rate 1.3481, boost 1.3442, role_boost 1.3477, role_blend 1.3438, blend 1.3416
+  PROP ast 311 Brier flat 0.25000, book 0.24519, poisson 0.25747, last10 0.26037, ridge 0.25435, roles 0.25471, boost 0.25775, blend 0.25588, min_rate 0.26041, role_boost 0.25535, role_blend 0.25422, 90% price + 10% roles 0.24508
+  pooled MAE last10 1.3847, last30 1.3808, ridge 1.3422, roles 1.3408, min_rate 1.3416, boost 1.3398, role_boost 1.3417, role_blend 1.3393, blend 1.3388
+  pooled CRPS last10 0.9504, ridge 0.9172, roles 0.9126, boost 0.9160, blend 0.9152, min_rate 0.9181, role_boost 0.9149, role_blend 0.9126, poisson 0.9194
+  MAE ridge minus last10 -0.042539 [-0.048744,-0.036793]
+  MAE boost minus ridge -0.002406 [-0.004094,-0.000746]
+  MAE roles minus ridge -0.001378 [-0.002821,+0.000126]
+  MAE role_boost minus roles +0.000867 [-0.000835,+0.002553]
+  MAE role_blend minus roles -0.001528 [-0.002444,-0.000628]
+  MAE min_rate minus ridge -0.000534 [-0.003388,+0.002274]
+  CRPS roles minus poisson -0.006730 [-0.008435,-0.005127]
+  CRPS role_boost minus roles +0.002302 [+0.001150,+0.003483]
+  CRPS role_blend minus roles +0.000017 [-0.000827,+0.000875]
+fg3m 2025 25332 MAE last10 0.9170, last30 0.9062, ridge 0.8982, roles 0.9043, min_rate 0.9011, boost 0.8969, role_boost 0.8999, role_blend 0.9013, blend 0.8969
+fg3m 2026 25657 MAE last10 0.9103, last30 0.9041, ridge 0.8954, roles 0.8974, min_rate 0.8961, boost 0.8940, role_boost 0.8951, role_blend 0.8956, blend 0.8941
+fg3m 2027 7442 MAE last10 0.9285, last30 0.9328, ridge 0.9057, roles 0.9079, min_rate 0.9078, boost 0.9032, role_boost 0.9054, role_blend 0.9060, blend 0.9040
+  PROP fg3m 408 Brier flat 0.25000, book 0.25086, poisson 0.25894, last10 0.26637, ridge 0.25944, roles 0.25847, boost 0.25907, blend 0.25671, min_rate 0.25835, role_boost 0.25832, role_blend 0.25925, 90% price + 10% roles 0.25109
+  pooled MAE last10 0.9136, last30 0.9051, ridge 0.8968, roles 0.9008, min_rate 0.8985, boost 0.8954, role_boost 0.8975, role_blend 0.8984, blend 0.8955
+  pooled CRPS last10 0.6093, ridge 0.5915, roles 0.5899, boost 0.5914, blend 0.5906, min_rate 0.5921, role_boost 0.5908, role_blend 0.5897, poisson 0.5921
+  MAE ridge minus last10 -0.016791 [-0.020196,-0.013512]
+  MAE boost minus ridge -0.001400 [-0.002518,-0.000291]
+  MAE roles minus ridge +0.004014 [+0.002897,+0.005160]
+  MAE role_boost minus roles -0.003380 [-0.004770,-0.001970]
+  MAE role_blend minus roles -0.002407 [-0.003078,-0.001733]
+  MAE min_rate minus ridge +0.001718 [+0.000236,+0.003144]
+  CRPS roles minus poisson -0.002211 [-0.002885,-0.001539]
+  CRPS role_boost minus roles +0.000872 [+0.000157,+0.001599]
+  CRPS role_blend minus roles -0.000203 [-0.000618,+0.000230]
+pra 2025 25332 MAE last10 6.2809, last30 6.3583, ridge 5.9490, roles 5.9346, min_rate 5.9788, boost 5.9512, role_boost 5.9444, role_blend 5.9256, blend 5.9369
+pra 2026 25657 MAE last10 6.2260, last30 6.3237, ridge 5.9411, roles 5.9194, min_rate 5.9520, boost 5.9369, role_boost 5.9216, role_blend 5.9067, blend 5.9286
+pra 2027 7442 MAE last10 6.2856, last30 6.5415, ridge 5.9529, roles 5.9453, min_rate 5.9390, boost 5.9040, role_boost 5.9174, role_blend 5.9163, blend 5.9169
+  PROP pra 311 Brier flat 0.25000, book 0.24878, poisson 0.27859, last10 0.27058, ridge 0.26597, roles 0.26095, boost 0.26426, blend 0.26504, min_rate 0.26531, role_boost 0.26829, role_blend 0.26286, 90% price + 10% roles 0.24877
+  pooled MAE last10 6.2533, last30 6.3409, ridge 5.9450, roles 5.9269, min_rate 5.9653, boost 5.9440, role_boost 5.9329, role_blend 5.9161, blend 5.9327
+  pooled CRPS last10 4.4187, ridge 4.1967, roles 4.1810, boost 4.1927, blend 4.1889, min_rate 4.2129, role_boost 4.1828, role_blend 4.1729, poisson 4.4849
+  MAE ridge minus last10 -0.308247 [-0.352307,-0.269280]
+  MAE boost minus ridge -0.001005 [-0.010308,+0.007857]
+  MAE roles minus ridge -0.018096 [-0.026517,-0.010195]
+  MAE role_boost minus roles +0.005953 [-0.002337,+0.014438]
+  MAE role_blend minus roles -0.010855 [-0.015412,-0.006298]
+  MAE min_rate minus ridge +0.020305 [+0.007978,+0.033106]
+  CRPS roles minus poisson -0.303903 [-0.318496,-0.290045]
+  CRPS role_boost minus roles +0.001831 [-0.004978,+0.008521]
+  CRPS role_blend minus roles -0.008078 [-0.012180,-0.004120]
+Pooled props 2179 57 games, Brier; differences vs book resampled by game
+flat 0.25 +0.002746 [+0.000646,+0.004835]
+book 0.247254 +0.000000 [+0.000000,+0.000000]
+poisson 0.265997 +0.018743 [+0.011261,+0.026134]
+last10 0.264434 +0.017181 [+0.009098,+0.025200]
+ridge 0.259392 +0.012138 [+0.006022,+0.018114]
+roles 0.259191 +0.011938 [+0.006177,+0.017528]
+boost 0.258901 +0.011648 [+0.005747,+0.017546]
+blend 0.258749 +0.011495 [+0.005720,+0.017072]
+min_rate 0.260735 +0.013482 [+0.007458,+0.019833]
+role_boost 0.260218 +0.012964 [+0.007082,+0.019067]
+role_blend 0.259042 +0.011788 [+0.005972,+0.017624]
+90% price + 10% roles 0.247446 +0.000192 [-0.000380,+0.000738]
+PRA distribution study, observations 50989 seconds 1.836
+method | CRPS | central 80% inclusive coverage | width
+direct | 4.18098 | 0.83167 | 18.85646
+blend | 4.17290 | 0.83318 | 18.89519
+neighbors | 4.18933 | 0.83928 | 19.20442
+independent | 4.20780 | 0.76385 | 16.64033
+CRPS neighbors minus independent -0.018462 [-0.021766,-0.015330]
+CRPS neighbors minus direct +0.008358 [+0.003659,+0.013123]
+CRPS neighbors minus blend +0.016436 [+0.011231,+0.021544]
+Analysis wall seconds (cached files, excluding imports and setup) 64.69
+Peak RSS MiB 691.5

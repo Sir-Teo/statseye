@@ -1,0 +1,5 @@
+# Confirmed lineup experiment L1
+
+Freeze the control at the B1 minutes model with linear fallback. Use final starting assignments strictly as a sensitivity test of what perfect information could add. Final rosters, inactive flags and post-tip clocks cannot stand in for real pregame receipts.
+
+Use the existing 2027 partial replay at 30 minutes. Fit a small ridge regression to individual minutes residuals with starter status and interactions with the prior forecast. Include only the original candidates and preserve the model when a complete starting five is unavailable. Fit through November 19 Eastern. Test November 21 through December 12 among the 355 already graded games. Retain November 20 as a release gap. Compare minutes MAE, split by starting status and prior role, and paired weekly uncertainty. Refit through the last historical label to export a frozen research candidate only if the overall point improvement exceeds 0.1 minute. Require timely confirmed starters for the live trial. Grade independently against the exact same players and the same baseline. No promotion from retrospective starting assignments.

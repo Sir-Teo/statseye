@@ -1,0 +1,216 @@
+{
+  "at_least_20": {
+    "baseline": 3.994574447843289,
+    "conditional": 3.844643490026527,
+    "games": 120,
+    "paired": {
+      "family_size": 1,
+      "pairs": {
+        "trial": {
+          "delta": -0.1499309578167614,
+          "interval95": [
+            -0.1822369394249558,
+            -0.09522653598595103
+          ],
+          "simultaneous": [
+            -0.1822369394249558,
+            -0.09522653598595103
+          ]
+        }
+      },
+      "weeks": 4
+    },
+    "rows": 1502
+  },
+  "bench": {
+    "baseline": 3.5058817363262187,
+    "conditional": 3.50119900707956,
+    "games": 120,
+    "paired": {
+      "family_size": 1,
+      "pairs": {
+        "trial": {
+          "delta": -0.004682729246656813,
+          "interval95": [
+            -0.04031925569816457,
+            0.020379621035551507
+          ],
+          "simultaneous": [
+            -0.04031925569816457,
+            0.020379621035551507
+          ]
+        }
+      },
+      "weeks": 4
+    },
+    "rows": 2433
+  },
+  "covered": {
+    "baseline": 3.7220453905759343,
+    "conditional": 3.589092606703442,
+    "games": 120,
+    "paired": {
+      "family_size": 1,
+      "pairs": {
+        "trial": {
+          "delta": -0.13295278387249448,
+          "interval95": [
+            -0.1944693808645724,
+            -0.0700440429468588
+          ],
+          "simultaneous": [
+            -0.1944693808645724,
+            -0.0700440429468588
+          ]
+        }
+      },
+      "weeks": 4
+    },
+    "rows": 3627
+  },
+  "export": {
+    "archive": "12add597c877a1d6ee64b450595745d9edf775620e76507e7ebc0cb52eb53612",
+    "id": "51c8ed690b194a12bd1d43ddf4beccf11a8a1b0befdf927b070f6d3af407c7b4",
+    "shadow": "2e5a97ff1d3c3d8966659a24d9e000d27e8d73f44070f7234fccb929437ab364",
+    "through": "2026-12-13T05:00:00Z",
+    "version": "starter-residual-v1",
+    "weights": [
+      -2.285608028221848,
+      -3.712978590033704,
+      6.5056207121222105,
+      -2.032690919244936,
+      4.815708923743447
+    ]
+  },
+  "heldout": {
+    "baseline": 3.7220453905759343,
+    "conditional": 3.589092606703442,
+    "games": 120,
+    "paired": {
+      "family_size": 1,
+      "pairs": {
+        "trial": {
+          "delta": -0.13295278387249448,
+          "interval95": [
+            -0.1944693808645724,
+            -0.0700440429468588
+          ],
+          "simultaneous": [
+            -0.1944693808645724,
+            -0.0700440429468588
+          ]
+        }
+      },
+      "weeks": 4
+    },
+    "rows": 3627
+  },
+  "inputs": {
+    "20261020.json": "7b4947728c9e2e3bf7bbcc15b494b2ddeb0af985a56b157311d5a395dee51774",
+    "20261021.json": "c8dc472df96c484210d4381708dbae2f992bea927236885c859b209ac2852968",
+    "20261022.json": "3195e5e167f86ed28263f5f1bd66f51cc8d59a21bb8644e0b540745245dc0802",
+    "20261023.json": "f2235505c32a0641b35f8c147119026581e183184018d11217bf510e0da5f9fa",
+    "20261024.json": "b44ff6e8f8358a27e10d4468b0260612f8245e3c444462c7f5f2555cbeb3dcb0",
+    "20261025.json": "090b4a67de4759338b15320ab76ffa594b964867234da4f1e1f232c3edc8f78c",
+    "20261026.json": "427033c664a25e75c46c2e07e9d1cfb229f648ca9bccfec2c5cae54e37a91eca",
+    "20261027.json": "767a4a05fbc1c3e54beb02d64c6680db8a96f6f99184ae3a6aba484dc57a4090",
+    "20261028.json": "759b60472c3a01b0d849c04a2f7e9cffa5c32d687bbcc2640b35661e8698d661",
+    "20261029.json": "52aeb7f30f3f3d1b2f2900674de721c03f874d8018ec9503871841de767372f7",
+    "20261030.json": "06a1cd12cefb636257d0fde3867596b0ebb367247247d306a98b04d0296e9c31",
+    "20261031.json": "dd1aa00b2b284200da875b0588f00ebc7c0ce15de4a56b595ea2fd1870323df8",
+    "20261101.json": "128c7a5c91f294f490a5973d1ccb0726c28e457dbabc79e12a4716bec5b4e52b",
+    "20261102.json": "f000e560df6e64667d1e1be98ef7e983dc71773e339632cebfe717fb6c0b3e40",
+    "20261104.json": "b8d74ef1a4ed5f9360d4dcc071ca18b22f6adfe541685d4581dc3c4d82ed268f",
+    "20261105.json": "57a7783d848ceb648841457c4b0373729d40c6c1876b7c98c45dede931680991",
+    "20261106.json": "66a8f8c3f15167ef8df03e27bb6ba7fdcf004d90c01e60212f49de98ddb72629",
+    "20261107.json": "95fff4b13b8755f2a1349a8f326ff773d7b096a13637b3d4febdafccb7f7f97b",
+    "20261108.json": "734897059009e38bd4c4b1fa29ffc519244032e9eae360be7debb102214a0a79",
+    "20261109.json": "360e1f29e7c2d27ff2fb8d6012dbc6748b8c2b2f700da2bb447d992e557d38e4",
+    "20261110.json": "e30b32c781c606ee761cdfb05ed3e3ba8fd430ca082554fce862827b83b2d863",
+    "20261111.json": "1d03b216a1e5f4211db8e1195629c15f07607d662a7000d6430c20826291a579",
+    "20261112.json": "5221458da7bf7d216daa9911c9bc1a13462ab1349484f25317894d2026f397f7",
+    "20261113.json": "46c90d46e532bb7231149c09754510dbbef0e10b076912d307e99e0e9762ed46",
+    "20261114.json": "c6b9483f8fac9c0c84485872e2ca2779124ea103672d87167d89147ad3db91b8",
+    "20261115.json": "270116ffe4ce9bed1766155cb67e2d56b6a732f26a8ebf24d621ba1b1e9730ae",
+    "20261116.json": "ca1160097405d5d8c00f725f584e7d12cd29edefb181bcf6739c611ccb2880c7",
+    "20261117.json": "6a6b188c4bab8fb5695ff8b194f93372bb7138872ac229a615d16e123a2840ae",
+    "20261118.json": "55b884b2108841f9011faf669fbf8a83cfefc86bf68a57a67aaef76d45496312",
+    "20261119.json": "dad3b215cc4a007955f2d7e3b5bf7b5d4775c0673f730cc7574d8ae22bff6131",
+    "20261120.json": "187ff37d0d63f824edf747332ed6750f26dc1d34ee07de8a2b7b05c087346b45",
+    "20261121.json": "e4dc6f9c7c9ec2b36e10c7cd54f1287ac5268c78c96e8effde226bbdcccf4a08",
+    "20261122.json": "e999a9fe12035851eae72f3dc5b54e61fdd5346d2711b98e4dcb1d92be28d25a",
+    "20261123.json": "2079392686cbabefb1705538011b5721344e9dd4694cd1d2e0872906ff23be16",
+    "20261124.json": "28aeac1dfe32444a62d99300c8c6d9fad2eef18dd3f671b0a4972bc5655bc398",
+    "20261125.json": "83c141d327fb4a247535867c17f37358ebf182577ab6c5807d7c6f43db640c7c",
+    "20261127.json": "2f6f14a65a8a3cff496ce73b567ece965f763dab0d7fe8b8831dccd4df0fa276",
+    "20261128.json": "9bcb4a9f7d34a3c2a80d581c2a16c7daa6d775742795ede02f5dd6715756cac2",
+    "20261129.json": "d5d54fbb827344edc67e8882561576b513f0f4b7855852ff526749e0ea40fdc9",
+    "20261130.json": "b3230126d69977daf2870f1bbc78194ee5738677d5a0198a34da819cd2e69aeb",
+    "20261201.json": "452c56dbc3ca8ec947c0f7e7eb877f270eab0bb2ade07342dab29f5824ed972a",
+    "20261202.json": "185246bc1d86a1bdec0673f39e21317ae17165b81ce45705f1e5d5d2c8c75873",
+    "20261203.json": "0fdda16fdbd5869c30e6068b3ef887691554c9e0ea509a5ec8f0d3edd44e4067",
+    "20261204.json": "1b454f658002fec7287815b65ce7a3f5d4196a60ef2d76f2e0864cee073aa95f",
+    "20261205.json": "5492091a1548f770ab6368840f8534a78e6b47b8a2e98e1051d1673c27cf9b9d",
+    "20261206.json": "39fd86d44d8bc2da70c18d9505b143c59790ef535238ba6f42e4ec6b5637d6af",
+    "20261207.json": "52db68b88ce268643fa692ecf53ffed8c90cfd3374ee43cc79f5170a2b143619",
+    "20261208.json": "f63bbc4c2cb066746b0be19fb9d1c4b613e9da3c617b054d0bf5db653aa7b42d",
+    "20261210.json": "84324022d109a1ff8f983f324819807b21770affa94b74eb3fdb2cc0519edde5"
+  },
+  "plan": "d6842b5e79c06e66ac4e9a46c5eb832f3d2c7dafe807806a03e73e3027db298a",
+  "source": "1fbd733a3a6a27b44acfd65ab1235468149ebbd64f625a282a67563040eb1ad4",
+  "starters": {
+    "baseline": 4.162519570466687,
+    "conditional": 3.7681923788013516,
+    "games": 120,
+    "paired": {
+      "family_size": 1,
+      "pairs": {
+        "trial": {
+          "delta": -0.39432719166533625,
+          "interval95": [
+            -0.5063850925552417,
+            -0.24767374139399434
+          ],
+          "simultaneous": [
+            -0.5063850925552417,
+            -0.24767374139399434
+          ]
+        }
+      },
+      "weeks": 4
+    },
+    "rows": 1194
+  },
+  "train_eligible": 5649,
+  "trained_weights": [
+    -2.575496222507348,
+    -4.460307933667867,
+    5.963833781924014,
+    -1.1841546006992336,
+    3.643015651435581
+  ],
+  "training_rows": 6091,
+  "under_20": {
+    "baseline": 3.5294154404509617,
+    "conditional": 3.4084632294087256,
+    "games": 120,
+    "paired": {
+      "family_size": 1,
+      "pairs": {
+        "trial": {
+          "delta": -0.12095221104223658,
+          "interval95": [
+            -0.21273648372878445,
+            -0.04268127270695292
+          ],
+          "simultaneous": [
+            -0.21273648372878445,
+            -0.04268127270695292
+          ]
+        }
+      },
+      "weeks": 4
+    },
+    "rows": 2125
+  }
+}

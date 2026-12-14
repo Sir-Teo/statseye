@@ -1,0 +1,17 @@
+Synthetic game win probabilities. 128 cases, 12 seeds; errors in percentage points
+Method | states or draws per game | RMSE | p95 absolute error | median ms per 128 cases
+exact | 8 | 0.0000 | 0.0000 | 0.037
+random | 64 | 5.7393 | 10.9867 | 0.094
+random | 512 | 1.9630 | 3.5660 | 0.605
+random | 4096 | 0.5683 | 1.1581 | 5.195
+random_conditional | 64 | 1.1849 | 2.3907 | 0.092
+random_conditional | 512 | 0.4013 | 0.8050 | 0.569
+random_conditional | 4096 | 0.1509 | 0.3240 | 4.908
+sobol | 64 | 1.8938 | 3.6590 | 0.184
+sobol | 512 | 0.6045 | 1.2028 | 0.669
+sobol | 4096 | 0.0870 | 0.1645 | 4.787
+sobol_conditional | 64 | 0.1394 | 0.2721 | 0.173
+sobol_conditional | 512 | 0.0170 | 0.0347 | 0.623
+sobol_conditional | 4096 | 0.0022 | 0.0043 | 4.333
+Shock delta RMSE, 512 random draws, shared False 2.6876
+Shock delta RMSE, 512 random draws, shared True 0.9669

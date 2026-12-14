@@ -1,0 +1,177 @@
+"""Command-line entry point. Machine-readable JSON Lines on stdout, diagnostics on stderr."""
+
+import argparse
+import hashlib
+import os
+import sqlite3
+import sys
+from collections.abc import Iterable
+from dataclasses import asdict
+from datetime import timedelta
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from . import nba, nba_commands
+from .core import Fact, Scope, canonical, instant, parse_json
+from .ledger import Ledger
+from .replay import Deadline, timeline
+
+
+def _parser():
+    root = argparse.ArgumentParser(prog="statseye", description=__doc__)
+    root.add_argument("--db", type=Path, required=True, help="local SQLite ledger")
+    cmds = root.add_subparsers(dest="action", required=True)
+    cmds.add_parser("init", help="create an empty ledger")
+    cmds.add_parser("verify", help="check SQLite, hashes and index fields")
+    backup = cmds.add_parser("backup", help="write a verified SQLite backup to a new file")
+    backup.add_argument("destination", type=Path)
+    cmds.add_parser("batches", help="list import provenance")
+    ingest = cmds.add_parser("ingest", help="append a JSON Lines file atomically")
+    ingest.add_argument("file", type=Path)
+    load = cmds.add_parser("nba-import", help="load a season from pinned Parquet files")
+    load.add_argument("year", type=int, help="season end year (2022–2026)")
+    load.add_argument("--folder", type=Path, default=Path(".data/nba"))
+    load.add_argument("--download", action="store_true", help="download absent files into --folder")
+    load.add_argument(
+        "--partial-through",
+        type=instant,
+        help="limit a pinned local archive to already visible facts",
+    )
+    load.add_argument("--manifest", type=Path, help="trusted SHA-256 manifest for a partial season")
+    for name, help_text in [
+        ("snapshot", "event state at one cutoff"),
+        ("changes", "stream accepted changes through a cutoff"),
+        ("replay", "emit snapshots at scheduled deadlines"),
+        ("nba-replay", "NBA deadlines and rolling team form from archive imports"),
+    ]:
+        cmd = cmds.add_parser(name, help=help_text)
+        if name == "nba-replay":
+            cmd.add_argument("year", type=int)
+            cmd.add_argument("--window", type=int, default=10)
+        else:
+            cmd.add_argument(
+                "--scope", nargs=3, metavar=("SPORT", "COMPETITION", "SEASON"), required=True
+            )
+        cmd.add_argument("--mode", choices=["recorded", "historical"], default="recorded")
+        cmd.add_argument("--watermark", type=int, help="highest committed batch ID to include")
+        cmd.add_argument("--output", type=Path, help="create a new JSONL file atomically")
+        if name == "snapshot":
+            cmd.add_argument("--event", required=True)
+            cmd.add_argument("--at", type=instant, required=True)
+        else:
+            cmd.add_argument("--until", type=instant, required=True)
+        if name in ("replay", "nba-replay"):
+            if name == "replay":
+                cmd.add_argument("--source", required=True, help="authoritative schedule source")
+            cmd.add_argument("--since", type=instant)
+            cmd.add_argument(
+                "--leads", type=int, nargs="+", default=[1440, 30, 5], help="minutes before start"
+            )
+    nba_commands.configure(cmds)
+    return root
+
+
+def _ingest(db, path):
+    checksum = hashlib.sha256()
+    with path.open("rb") as reader:
+        first = hashlib.file_digest(reader, "sha256").hexdigest()
+        reader.seek(0)
+
+        def records():
+            for line, raw in enumerate(reader, 1):
+                checksum.update(raw)
+                try:
+                    yield Fact.from_dict(parse_json(raw.decode("utf-8")))
+                except (ValueError, OverflowError, RecursionError) as exc:
+                    raise ValueError(f"{path}:{line}: {exc}") from exc
+            if checksum.hexdigest() != first:
+                raise ValueError("input changed while importing")
+
+        return db.append(
+            records(), provenance={"file": path.name, "sha256": first, "adapter": "jsonl-v1"}
+        )
+
+
+def _rows(db, args):
+    match args.action:
+        case "init":
+            yield {"watermark": db.watermark}
+        case "verify":
+            yield {"verified": db.verify()}
+        case "backup":
+            yield {"watermark": db.backup(args.destination)}
+        case "batches":
+            yield from db.batches()
+        case "ingest":
+            yield asdict(_ingest(db, args.file))
+        case "nba-import":
+            yield asdict(
+                nba.import_season(
+                    db,
+                    args.folder,
+                    args.year,
+                    download=args.download,
+                    partial_through=args.partial_through,
+                    manifest=args.manifest,
+                )
+            )
+        case action if action in nba_commands.COMMANDS:
+            yield from nba_commands.rows(db, args)
+        case _:
+            is_nba = args.action == "nba-replay"
+            if is_nba and args.mode != "historical":
+                raise ValueError("NBA archive deadlines require --mode historical")
+            scope = nba.scope(args.year) if is_nba else Scope(*args.scope)
+            view = db.view(scope, mode=args.mode, watermark=args.watermark)
+            if args.action == "snapshot":
+                yield view.snapshot(args.event, args.at).to_dict()
+            elif args.action == "changes":
+                for fact in view.changes(args.until):
+                    yield fact.to_dict()
+            else:
+                stream = timeline(
+                    view,
+                    source=nba.SOURCE if is_nba else args.source,
+                    until=args.until,
+                    since=args.since,
+                    leads=[timedelta(minutes=n) for n in args.leads],
+                )
+                if is_nba:
+                    yield from nba.form_rows(stream, args.window)
+                else:
+                    for item in stream:
+                        if isinstance(item, Deadline):
+                            yield {
+                                **item.snapshot.to_dict(),
+                                "lead_seconds": int(item.lead.total_seconds()),
+                            }
+
+
+def _write(records: Iterable[dict], output: Path | None):
+    if output is None:
+        for row in records:
+            print(canonical(row))
+        return
+    if output.exists():
+        raise FileExistsError(f"output already exists: {output}")
+    with TemporaryDirectory(dir=output.parent) as temp:
+        tmp = Path(temp) / "export"
+        with tmp.open("w", encoding="utf-8") as stream:
+            for row in records:
+                stream.write(canonical(row) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        output.hardlink_to(tmp)
+
+
+def main(argv=None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        if args.action not in ("ingest", "init", "nba-import") and not args.db.is_file():
+            raise ValueError(f"ledger does not exist: {args.db}")
+        with Ledger(args.db) as db:
+            _write(_rows(db, args), getattr(args, "output", None))
+    except (ValueError, OSError, sqlite3.Error, OverflowError) as exc:
+        print(f"statseye: {exc}", file=sys.stderr)
+        return 1
+    return 0

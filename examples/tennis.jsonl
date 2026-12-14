@@ -1,0 +1,4 @@
+{"scope":{"sport":"tennis","competition":"demo","season":"2026"},"event_id":"m1","kind":"schedule","source":"organizer","revision":1,"received_at":"2026-06-01T08:00:00Z","value":{"status":"scheduled","starts_at":"2026-06-01T13:00:00Z","participants":["p1","p2"]}}
+{"scope":{"sport":"tennis","competition":"demo","season":"2026"},"event_id":"m1","kind":"fitness","subject":"p2","source":"team","revision":1,"received_at":"2026-06-01T11:30:00Z","value":{"status":"uncertain"}}
+{"scope":{"sport":"tennis","competition":"demo","season":"2026"},"event_id":"m1","kind":"fitness","subject":"p2","source":"team","revision":2,"published_at":"2026-06-01T12:29:00Z","received_at":"2026-06-01T12:31:00Z","value":{"status":"cleared"}}
+{"scope":{"sport":"tennis","competition":"demo","season":"2026"},"event_id":"m1","kind":"result","source":"organizer","revision":1,"received_at":"2026-06-01T15:00:00Z","value":{"winner":"p2","sets":[[3,6],[4,6]]}}

@@ -1,0 +1,13 @@
+{
+  "name": "G4",
+  "decided_at": "2026-12-14T00:22:36Z",
+  "train_before": "2026-12-12T08:00:00Z",
+  "training_rows": 19891,
+  "independent_weight": 0.1863884936167817,
+  "minimum_net": 0.01,
+  "fee_unit": 10000,
+  "lead_minutes": 30,
+  "delay_seconds": 60,
+  "max_age": 120,
+  "max_width": 0.01
+}

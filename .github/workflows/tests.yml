@@ -1,0 +1,31 @@
+name: Engine checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --extra nba --extra fit --extra live --python "${{ matrix.python }}"
+      - run: .venv/bin/ruff format --check src tests examples
+      - run: .venv/bin/ruff check src tests examples
+      - run: .venv/bin/pytest --cov=statseye --cov-branch --cov-fail-under=95
+      - name: Validate the five real seasons on manual runs
+        if: github.event_name == 'workflow_dispatch' && matrix.python == '3.12'
+        run: |
+          .venv/bin/python - <<'PY'
+          from pathlib import Path
+          from statseye.nba import archive_files
+          for year in range(2022, 2027):
+              archive_files(Path(".data/nba"), year, download=True)
+          PY
+          STATSEYE_NBA_CACHE=.data/nba .venv/bin/pytest -s tests/test_archive.py

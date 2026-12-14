@@ -1,0 +1,59 @@
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+
+
+def test_football_mapping_ties_and_timezones(ledger, monkeypatch):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from football_replay import game, verify
+
+    first = {
+        "season": "2019",
+        "gameday": "2019-10-01",
+        "gametime": "13:00",
+        "game_id": "one",
+        "location": "Home",
+        "home_team": "OAK",
+        "away_team": "CLE",
+        "home_score": "24",
+        "away_score": "17",
+        "result": "7",
+    }
+    second = first | {
+        "gameday": "2019-12-01",
+        "game_id": "two",
+        "away_score": "24",
+        "result": "0",
+        "location": "Neutral",
+    }
+    schedule, score = game(first)
+    assert schedule.effective_at == datetime(2019, 10, 1, 17, tzinfo=UTC)
+    assert score.data["points"]["OAK"] == 24
+    assert next(game(second)).effective_at == datetime(2019, 12, 1, 18, tzinfo=UTC)
+    ledger.append([*game(second), *game(first)])
+    assert verify(ledger, 2019, [first, second]) == {"games": 2, "ties": 1, "deadlines": 6}
+    for change in [{"result": "0"}, {"location": "unknown"}]:
+        with pytest.raises(ValueError):
+            list(game(first | change))
+
+
+def test_quote_clock_and_grading(monkeypatch):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from grade_props import score, select_quote
+    from validate_replay import price
+
+    opening = (5, 15.5, 1.91, 1.91)
+    closing = (10, 16.5, 1.85, 2.1)
+    assert select_quote(4, opening, closing) is None
+    assert select_quote(8, (5, None, None, None), closing) is None
+    assert select_quote(8, opening, closing) == opening
+    assert select_quote(10, opening, closing) == closing
+    assert price(-110, -110) == pytest.approx(0.5)
+    assert price(200, -200) == pytest.approx(1 / 3)
+    result = score([("a", 0.8, 0.5, True), ("a", 0.2, 0.5, False), ("b", 0.8, 0.5, True)])
+    assert result["games"] == 2 and result["quotes"] == 3
+    assert result["model_brier"] == pytest.approx(0.04)
+    assert result["market_brier"] == pytest.approx(0.25)

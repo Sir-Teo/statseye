@@ -1,0 +1,52 @@
+2024 rows, nonempty home and away moneylines (1319, 0, 0)
+2023 1229 team margin / market margin / total MAE: 10.268 9.762 14.153
+ team 775/1229 63.059% Brier 0.22910 log loss 0.65004
+ market 812/1225 66.286% Brier 0.21612 log loss 0.62244
+ both 813/1229 66.151% Brier 0.21610 log loss 0.62247
+2024 1230 team margin / market margin / total MAE: 11.085 10.528 14.21
+ team 793/1230 64.472% Brier 0.21412 log loss 0.61582
+ market 851/1227 69.356% Brier 0.19863 log loss 0.58167
+ both 852/1230 69.268% Brier 0.19840 log loss 0.58135
+2025 1230 team margin / market margin / total MAE: 11.01 10.514 14.096
+ team 817/1230 66.423% Brier 0.20933 log loss 0.60574
+ market 853/1227 69.519% Brier 0.19917 log loss 0.58169
+ both 856/1230 69.593% Brier 0.19946 log loss 0.58250
+2026 1230 team margin / market margin / total MAE: 11.331 10.83 14.572
+ team 837/1230 68.049% Brier 0.20363 log loss 0.59399
+ market 854/1229 69.487% Brier 0.19425 log loss 0.56963
+ both 854/1230 69.431% Brier 0.19437 log loss 0.56994
+Pooled 4919 team margin / market margin / total MAE: 10.924 10.409 14.258
+ team 3222/4919 65.501% Brier 0.21404 log loss 0.61639
+ market 3370/4908 68.663% Brier 0.20204 log loss 0.58885
+ both 3375/4919 68.612% Brier 0.20208 log loss 0.58906
+Weekly bootstrap, Brier difference, both minus market
+delta +0.00004, 95% [-0.00017, +0.00026], 100 clusters
+DraftKings 2025-26 paired games 973 of 979
+open Brier and log loss 0.19978678273776185 0.5821321500368266
+close Brier and log loss 0.19482869314367685 0.5709787339989031
+Weekly bootstrap, closing minus opening Brier
+delta -0.00496, 95% [-0.00798, -0.00177], 20 clusters
+Appearance-only MAE, previous 10 / rates x prior 3 minutes mean / actual minutes (hindsight)
+pts (84031, 4.757844, 4.788662, 3.910166)
+reb (84031, 1.961884, 1.974512, 1.66831)
+ast (84031, 1.381094, 1.381187, 1.257994)
+fg3m (84031, 0.908521, 0.911854, 0.839778)
+pts+reb+ast (84031, 6.258638, 6.29863, 4.592292)
+Props: n, games, paired n, paired open/close MAE, all closing Brier, mean over rate
+Assists 326 57 326 1.9202 1.8926 0.24395 0.4448
+Points 684 57 683 5.2804 5.2467 0.24722 0.4942
+Pts & Rebs & Asts 323 57 323 7.4164 7.3576 0.24837 0.4644
+Rebounds 520 57 520 2.2923 2.2808 0.24347 0.4769
+Threes Made 425 57 425 1.3282 1.3235 0.25107 0.4729
+All 2278 57 2277 3.6823 3.6563 0.24678 0.475
+Game bootstrap, closing Brier minus 50/50
+delta -0.00322, 95% [-0.00527, -0.00120], 57 clusters
+Matched, distinct, checked, stat differences, grade flips (2278, 2278, 2278, 7, 0)
+Matched n, last10 MAE, closing MAE, last10 Brier, closing Brier
+Assists 300 1.9363 1.88 0.24856 0.24529
+Points 640 5.5762 5.2344 0.26833 0.24752
+Pts & Rebs & Asts 301 7.7538 7.2442 0.27273 0.24833
+Rebounds 483 2.342 2.2619 0.25818 0.24272
+Threes Made 397 1.3423 1.3161 0.27117 0.2504
+Pooled Brier, last10 and closing 2121 0.26438 0.24677
+delta -0.01761, 95% [-0.02447, -0.01071], 57 clusters

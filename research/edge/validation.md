@@ -1,0 +1,5 @@
+# G2 · Follow-up after G1
+
+G1 improved Brier slightly with joint modeling and generated three matched one-minute orders. Challenge the signal on eight additional December 12 games and the new recorded December 13 forecasts. These outcomes have previously been inspected for other models. Keep all G2 joint scores retrospective and outside the E1 ledger. Apply the last G1 dependence matrix without refitting. For the live E1 forecasts, start simulated latency at each fixed-lead deadline, require a newly sourced exchange response with displayed size for one contract, take only the first snapshot per stat after the delay, and allow at most 90 seconds of additional observation lag. Use actual published settlements when available. Retain nonparticipants in the live economic analysis when exchange payouts exist. Forecast Brier remains conditional on positive minutes.
+
+Stress the G1 joint Brier improvement by game-level resampling, removing the five most helpful games, and reporting individual stat contributions. These are sensitivity checks selected after seeing results.

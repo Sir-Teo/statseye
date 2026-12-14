@@ -1,0 +1,13 @@
+2025 1230 of 1230 by T-30
+2026 1208 of 1230 by T-30
+MAE in minutes. Subset | player-team-games | prior 10 | history model | + status | + teammate absences
+2025 | 24836 | 7.8730 | 6.8979 | 4.7517 | 4.5766
+2026 | 25279 | 7.7148 | 6.7713 | 5.0893 | 4.9612
+Pooled | 50115 | 7.7932 | 6.8341 | 4.9220 | 4.7706
+No own Out tag | 44490 | 6.4167 | 6.0276 | 5.5244 | 5.3436
+Other player out (25+ mean min), no own Out tag | 9684 | 7.2513 | 6.7579 | 6.0867 | 5.6495
+No team rows in selected report | 1102 | 8.8812 | 7.9974 | 8.2112 | 8.1828
+No game report | 506 | 9.4982 | 8.5401 | 8.9205 | 8.8476
+Pooled RMSE 10.4320 9.2606 6.9463 6.7341
+status vs history MAE delta -1.9121, paired week bootstrap 95% [-2.0623,-1.7772]
+teammates vs status MAE delta -0.1514, paired week bootstrap 95% [-0.1866,-0.1223]
