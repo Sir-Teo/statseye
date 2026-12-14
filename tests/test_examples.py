@@ -57,3 +57,17 @@ def test_quote_clock_and_grading(monkeypatch):
     assert result["games"] == 2 and result["quotes"] == 3
     assert result["model_brier"] == pytest.approx(0.04)
     assert result["market_brier"] == pytest.approx(0.25)
+
+
+def test_engine_tour_runs_without_local_data(tmp_path, monkeypatch):
+    pytest.importorskip("numpy")
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from engine_tour import tour
+
+    report = tour(tmp_path)
+    assert report["moments"] == ["pregame", "halftime"]
+    assert report["halftime score"] == {"elapsed": 2700.0, "home": 0, "away": 1}
+    assert sum(report["pregame"].values()) == pytest.approx(1)
+    assert report["halftime"]["home"] < report["pregame"]["home"]
+    assert report["five minutes before the break"] == "pregame"
+    assert report["halftime forecast issued"] == "2026-03-22T15:47:00.000000Z"

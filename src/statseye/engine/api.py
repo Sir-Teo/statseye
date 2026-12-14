@@ -1,0 +1,400 @@
+"""One entry point: an event, a moment and a question."""
+
+from collections import Counter
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from datetime import UTC, datetime
+
+from ..core import identifier, instant
+from .adapters import Scenario
+from .future import Ambiguous, EventKey, Future, Unsupported
+from .scoring import Scorecard
+from .sports import Checkpoint, GameState, Known, Sport, decisions, known, reached
+
+
+class _League:
+    def __init__(self, sport, adapters, view, source):
+        self.sport = sport
+        self.adapters = tuple(adapters)
+        self.view = view
+        self.source = source
+
+    def moments(self) -> list[str]:
+        labels = []
+        for adapter in self.adapters:
+            if adapter.supports(self.sport.checkpoint("pregame")):
+                labels.append("pregame")
+            labels += [c.label for c in getattr(adapter, "checkpoints", lambda: ())()]
+        return list(dict.fromkeys(labels))
+
+
+class Engine:
+    """Registry of competitions, each with its sport rules and model adapters."""
+
+    def __init__(self):
+        self._leagues: dict[str, _League] = {}
+
+    def register(
+        self,
+        key: str,
+        sport: Sport,
+        adapters: Sequence,
+        *,
+        view=None,
+        source: str | None = None,
+    ) -> None:
+        """Add a competition. Earlier adapters take precedence at a shared moment.
+
+        A ledger view and schedule source enable ``known`` and in-play state
+        lookups. Pin the view with a watermark for reproducible replays.
+        """
+        if identifier(key) in self._leagues:
+            raise ValueError(f"{key} is already registered")
+        if not adapters:
+            raise ValueError("register at least one adapter")
+        if (view is None) != (source is None):
+            raise ValueError("supply a ledger view together with its schedule source")
+        self._leagues[key] = _League(sport, adapters, view, source)
+
+    def _league(self, key):
+        if key not in self._leagues:
+            raise KeyError(f"unknown competition {key!r}. Registered: {sorted(self._leagues)}")
+        return self._leagues[key]
+
+    def event(self, key: str, event_id: str | EventKey, *, season: str | None = None) -> "Game":
+        """One event by its full key, or by an ID that names a single event.
+
+        An ID reused across seasons needs ``season`` or an ``EventKey``.
+        """
+        league = self._league(key)
+        if isinstance(event_id, EventKey):
+            if season is not None and str(season) != event_id.season:
+                raise ValueError("season disagrees with the event key")
+            return Game(league, key, event_id)
+        event_id = identifier(event_id)
+        if season is None:
+            return Game(league, key, event_id)
+        season = str(season)
+        found = {
+            e
+            for adapter in league.adapters
+            for e in adapter.events()
+            if e.event_id == event_id and e.season == season
+        }
+        if league.view is not None and league.view.scope.season == season:
+            found.add(EventKey.of(league.view.scope, event_id))
+        if not found:
+            raise Unsupported(f"no {key} event {event_id} in season {season}")
+        if len(found) > 1:
+            raise Ambiguous(f"{event_id} in season {season} names {sorted(map(str, found))}")
+        return Game(league, key, found.pop())
+
+    def _supported(self, key, checkpoint):
+        league = self._league(key)
+        adapters = [a for a in league.adapters if a.supports(checkpoint)]
+        if not adapters:
+            raise Unsupported(
+                f"no {key} model forecasts from {checkpoint}. Supported: {league.moments()}"
+            )
+        return adapters
+
+    def events(self, key: str, as_of="pregame", *, until=None) -> list[EventKey]:
+        """Events with a decision at one moment, in decision order.
+
+        Pregame events come from the adapters' stored decisions. In-play
+        events are those the ledger feed shows reaching the moment by ``until``,
+        once the model for that moment had something to forecast from.
+        """
+        league = self._league(key)
+        checkpoint = league.sport.checkpoint(as_of)
+        adapters = self._supported(key, checkpoint)
+        if not checkpoint.pregame:
+            scope = self._feed(key, checkpoint).scope
+            return [EventKey.of(scope, e) for e in self._decided(key, checkpoint, until)]
+        bound = None if until is None else _time(until)
+        seen = {}
+        for adapter in adapters:
+            for event in adapter.events():
+                if event in seen:
+                    continue
+                # Ask for the decision in force at the bound. A game rescheduled later
+                # still had its earlier decision then.
+                try:
+                    decided = adapter.decision(event, bound)
+                except Unsupported:
+                    continue
+                if bound is None or decided <= bound:
+                    seen[event] = decided
+        return sorted(seen, key=lambda e: (seen[e], e))
+
+    def _feed(self, key, checkpoint):
+        view = self._league(key).view
+        if view is None:
+            raise Unsupported(
+                f"{key} has no ledger feed to list events that reached {checkpoint}. "
+                "Pass events= and supply each score"
+            )
+        return view
+
+    def _decided(self, key, checkpoint, until):
+        league = self._league(key)
+        found = decisions(
+            self._feed(key, checkpoint),
+            checkpoint,
+            datetime.now(UTC) if until is None else _time(until),
+            source=league.source,
+            sport=league.sport,
+        )
+        # A model with nothing released yet had no decision to make.
+        ready = getattr(self._supported(key, checkpoint)[0], "ready", None)
+        return {e: d for e, d in found.items() if ready is None or ready(checkpoint, d[0])}
+
+    def _games(self, key, checkpoint, events, until):
+        """Each event to replay, with its in-play decision when one pass found them all."""
+        league = self._league(key)
+        if events is not None:
+            return [(self.event(key, e), None) for e in events]
+        if checkpoint.pregame:
+            return [(Game(league, key, e), None) for e in self.events(key, checkpoint, until=until)]
+        self._supported(key, checkpoint)
+        scope = self._feed(key, checkpoint).scope
+        found = self._decided(key, checkpoint, until)
+        return [(Game(league, key, EventKey.of(scope, e)), d) for e, d in found.items()]
+
+    def replay(
+        self, key: str, *, as_of="pregame", events: Iterable | None = None, until=None
+    ) -> Iterator[Future]:
+        """Walk past events through the same interface used for a live question.
+
+        ``as_of`` is a named moment. Without ``events`` the replay covers every
+        event with a decision at that moment: stored pregame decisions, or for
+        a moment in play the events the ledger feed shows reaching it.
+        ``until`` bounds what the replay may read, so a rerun with the same
+        bound returns the same forecasts.
+        """
+        checkpoint = self._league(key).sport.checkpoint(as_of)
+        at = None if until is None else _time(until)
+        games = self._games(key, checkpoint, events, until)
+        return (game._at(checkpoint, at, None, decided) for game, decided in games)
+
+    def score(
+        self,
+        key: str,
+        questions: Sequence,
+        *,
+        outcomes: Mapping | None = None,
+        as_of="pregame",
+        events: Iterable | None = None,
+        until=None,
+        select=None,
+        group=None,
+        assume: str | None = None,
+        card: Scorecard | None = None,
+    ) -> Scorecard:
+        """Grade replayed forecasts against released outcomes.
+
+        Outcomes map each event to its realized quantities, keyed by
+        ``EventKey``. A plain event ID works while it names one replayed event.
+        Adapters that carry their own released results supply them when
+        ``outcomes`` is omitted. Events without an outcome stay pending.
+        ``until`` bounds those results as well as the forecasts: a result
+        released later is pending, and a later correction is not applied.
+        Outcomes you pass yourself are taken as given.
+        """
+        league = self._league(key)
+        card = Scorecard() if card is None else card
+        checkpoint = league.sport.checkpoint(as_of)
+        at = None if until is None else _time(until)
+        games = self._games(key, checkpoint, events, until)
+        named = Counter(game.event_id for game, _ in games)
+        graded = set()
+        for game, decided in games:
+            future = game._at(checkpoint, at, None, decided)
+            event = future.provenance.event
+            if event in graded:
+                raise Ambiguous(f"{event} is listed more than once")
+            graded.add(event)
+            if select is not None and not select(future):
+                continue
+            actual = None
+            if outcomes is not None:
+                actual = outcomes.get(event)
+                if actual is None and event.event_id in outcomes:
+                    if named[event.event_id] > 1:
+                        raise Ambiguous(
+                            f"{event.event_id} names more than one replayed event. "
+                            "Key its outcomes by EventKey"
+                        )
+                    actual = outcomes[event.event_id]
+            else:
+                for adapter in league.adapters:
+                    if hasattr(adapter, "outcome"):
+                        try:
+                            actual = adapter.outcome(event, at)
+                        except Unsupported:
+                            continue
+                        break
+            if actual is None:
+                card.pending += 1
+                continue
+            origin = "released" if outcomes is None else "supplied"
+            card.add(future, actual, questions, group=group, assume=assume, origin=origin)
+        return card
+
+
+class Game:
+    """One event. Ask what was known, or what may happen, from any supported moment."""
+
+    def __init__(
+        self,
+        league: _League,
+        key: str,
+        event: EventKey | str,
+        scenario: Scenario | None = None,
+    ):
+        self._league = league
+        self.key = key
+        # The full key, when the event was named with its season.
+        self.event = event if isinstance(event, EventKey) else None
+        self.event_id = self.event.event_id if self.event else event
+        self._ref = event
+        self._scenario = scenario
+
+    @property
+    def sport(self) -> Sport:
+        return self._league.sport
+
+    def checkpoints(self) -> list[str]:
+        """Moments some registered model can forecast from."""
+        return self._league.moments()
+
+    def _covered(self) -> bool:
+        view = self._league.view
+        return view is not None and (
+            self.event is None or self.event == EventKey.of(view.scope, self.event_id)
+        )
+
+    def _view(self):
+        """The ledger view, once it is known to cover this event's season."""
+        view = self._league.view
+        if view is None:
+            raise Unsupported(f"{self.key} was registered without a ledger view")
+        if not self._covered():
+            raise Unsupported(
+                f"the {self.key} ledger view covers {view.scope.competition} "
+                f"{view.scope.season}, not {self.event}"
+            )
+        return view
+
+    def known(self, as_of="now") -> Known:
+        """The ledger's view of this event at one instant."""
+        league = self._league
+        return known(
+            self._view(), self.event_id, _time(as_of), source=league.source, sport=league.sport
+        )
+
+    def scenario(self, **changes) -> "Game":
+        """A hypothetical version of this event. Its forecasts are marked counterfactual."""
+        if self._scenario is not None:
+            raise ValueError("start a combined scenario from the original event")
+        return Game(self._league, self.key, self._ref, Scenario(**changes))
+
+    def forecast(self, as_of="now", *, state: GameState | None = None, at=None) -> Future:
+        """Forecast from the latest supported moment at or before ``as_of``.
+
+        ``as_of`` is 'now', 'pregame', a named moment such as 'halftime' or
+        '4Q 02:00', or a timestamp. A timestamp never selects a later decision.
+        Pass ``state`` to supply the score yourself when no ledger feed holds it.
+        With a named moment, ``at`` bounds what the forecast may use: the feed
+        and the model's released games up to that time, or the time a supplied
+        score was known.
+        """
+        league = self._league
+        named = isinstance(as_of, Checkpoint) or (
+            isinstance(as_of, str) and as_of != "now" and not _is_time(as_of)
+        )
+        if named:
+            return self._at(
+                league.sport.checkpoint(as_of), None if at is None else _time(at), state
+            )
+        if at is not None:
+            raise ValueError("at accompanies a named moment")
+        at = _time(as_of)
+        if state is not None:
+            raise ValueError("a supplied score needs a named moment, not a timestamp")
+        live = sorted(
+            {c for a in league.adapters for c in getattr(a, "checkpoints", lambda: ())()},
+            key=lambda c: -c.elapsed,
+        )
+        if self._covered():
+            for checkpoint in live:
+                decided = self._reached(checkpoint, at)
+                if decided is not None:
+                    return self._at(checkpoint, at, None, decided)
+        return self._at(league.sport.checkpoint("pregame"), at, None)
+
+    def _reached(self, checkpoint, until):
+        league = self._league
+        return reached(
+            self._view(),
+            self.event_id,
+            checkpoint,
+            until,
+            source=league.source,
+            sport=league.sport,
+        )
+
+    def _at(
+        self,
+        checkpoint: Checkpoint,
+        at: datetime | None,
+        state: GameState | None,
+        decided: tuple[datetime, GameState] | None = None,
+    ) -> Future:
+        league = self._league
+        adapter = next((a for a in league.adapters if a.supports(checkpoint)), None)
+        if adapter is None:
+            raise Unsupported(
+                f"no {self.key} model forecasts from {checkpoint}. Supported: {self.checkpoints()}"
+            )
+        seen = None
+        if not checkpoint.pregame and state is None:
+            if league.view is None:
+                raise Unsupported(
+                    f"{self.key} has no ledger feed. Pass state=GameState(...) for {checkpoint}"
+                )
+            decided = decided or self._reached(checkpoint, at or datetime.now(UTC))
+            if decided is None:
+                raise Unsupported(f"the feed has not shown {self.event_id} reaching {checkpoint}")
+            cutoff, state = decided
+            seen = known(
+                self._view(), self.event_id, cutoff, source=league.source, sport=league.sport
+            )
+        future = adapter.forecast(
+            self._ref,
+            checkpoint=checkpoint,
+            known=seen,
+            state=state,
+            scenario=self._scenario,
+            at=at,
+        )
+        issued = future.provenance.as_of
+        if at is not None and issued is not None and issued > at:
+            raise Unsupported(f"the {checkpoint} decision for {self.event_id} comes after {at}")
+        return future
+
+    def __repr__(self):
+        return f"Game({self.key} {self.event or self.event_id})"
+
+
+def _is_time(text: str) -> bool:
+    try:
+        instant(text)
+    except ValueError:
+        return False
+    return True
+
+
+def _time(value) -> datetime:
+    if isinstance(value, str) and value == "now":
+        return datetime.now(UTC)
+    return instant(value)

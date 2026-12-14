@@ -1,0 +1,217 @@
+"""Checks every adapter must pass before its forecasts can be trusted in a replay.
+
+Three properties protect a historical forecast. A reading bounded at a time
+must not change when information arrives later. An engine that grew step by
+step must read the same as one rebuilt from scratch. A replay of many events
+must return what asking about each event alone returns.
+
+These compare an engine with itself, so an adapter that is wrong the same
+way everywhere, or that never answers, passes them. Keep known-answer tests
+and expected forecast counts beside them.
+
+The helpers compare complete readings and raise ``AssertionError`` naming
+the first values that differ. Feed them facts from your own generator. See
+tests/test_engine_conformance.py for generated soccer histories.
+"""
+
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from datetime import datetime
+
+from ..core import Fact, instant, stamp
+from .api import Engine
+from .future import Unsupported
+from .query import Event, Quantity
+
+Build = Callable[[Sequence[Fact]], Engine]
+
+
+def _answer(future, question):
+    try:
+        if isinstance(question, Event):
+            return future.probability(question)
+        return future.distribution(question).to_dict()
+    except Unsupported as error:
+        return f"unsupported: {type(error).__name__}"
+
+
+def _described(future, questions) -> dict:
+    p = future.provenance
+    return {
+        "event": list(p.event),
+        "forecast_id": future.forecast_id,
+        "as_of": stamp(p.as_of) if p.as_of else None,
+        "checkpoint": p.checkpoint,
+        "models": [list(m) for m in p.models],
+        "answers": {q.label: _answer(future, q) for q in questions},
+    }
+
+
+def _fixed(read: dict) -> dict:
+    """Turn one-shot iterables into lists, so several readings can share them."""
+    return {
+        name: list(value)
+        if name in ("moments", "questions", "events") and value is not None
+        else value
+        for name, value in read.items()
+    }
+
+
+def reading(
+    engine: Engine,
+    key: str,
+    cutoff: datetime,
+    *,
+    moments: Iterable[str] = ("pregame",),
+    questions: Iterable[Event | Quantity] = (),
+    events: Iterable | None = None,
+    outcomes: Mapping | None = None,
+) -> dict:
+    """Everything a reader bounded at the cutoff can learn about one competition.
+
+    For each moment: the events with a decision, each forecast's identity,
+    decision time and answers, and the scorecard. Each event is asked about
+    on its own. When the engine lists the events itself, the replay of all
+    of them and its scorecard are read as well and must agree with the
+    single answers, or ``AssertionError`` is raised.
+
+    Pass ``events`` for an adapter that stores no list of its own. An event
+    without a decision by the cutoff then reads as None.
+    """
+    cutoff = instant(cutoff)
+    questions = list(questions)
+    named = None if events is None else list(events)
+    body = {}
+    for moment in list(moments):
+        listed = engine.events(key, moment, until=cutoff) if named is None else named
+        forecasts, decided = {}, []
+        for event in listed:
+            try:
+                future = engine.event(key, event).forecast(moment, at=cutoff)
+            except Unsupported:
+                forecasts[str(event)] = None
+                continue
+            decided.append(event)
+            forecasts[str(event)] = _described(future, questions)
+        record = {"forecasts": forecasts}
+        if questions:
+            card = engine.score(
+                key, questions, as_of=moment, until=cutoff, events=decided, outcomes=outcomes
+            )
+            record["scores"] = card.summary()
+        if named is None:
+            # The replay of every event takes its own path through the engine.
+            batch = engine.replay(key, as_of=moment, until=cutoff)
+            record["replay"] = [_described(future, questions) for future in batch]
+            _same(
+                record["replay"],
+                list(forecasts.values()),
+                f"the {moment} replay and single forecasts disagree at {stamp(cutoff)}",
+            )
+            if questions:
+                card = engine.score(key, questions, as_of=moment, until=cutoff, outcomes=outcomes)
+                _same(
+                    card.summary(),
+                    record["scores"],
+                    f"the {moment} scorecard differs when its events are listed at {stamp(cutoff)}",
+                )
+        body[moment] = record
+    return body
+
+
+def batch_replay(engine: Engine, key: str, cutoff: datetime, **read) -> dict:
+    """Check that replaying every event equals asking about each one alone.
+
+    Covers the forecasts and the scorecard, for each moment. ``reading``
+    applies the same check, so the other helpers include it. Returns the
+    reading.
+    """
+    if read.get("events") is not None:
+        raise ValueError("the engine must list the events itself for this check")
+    return reading(engine, key, cutoff, **read)
+
+
+def differences(first, second, path: str = "reading") -> list[str]:
+    """Where two readings differ, as readable paths. Values must match exactly."""
+    if isinstance(first, Mapping) and isinstance(second, Mapping):
+        found = []
+        for name in sorted(first.keys() | second.keys(), key=str):
+            if name not in first or name not in second:
+                side = "second" if name not in first else "first"
+                found.append(f"{path}[{name!r}] exists only in the {side}")
+            else:
+                found += differences(first[name], second[name], f"{path}[{name!r}]")
+        return found
+    if isinstance(first, list) and isinstance(second, list) and len(first) == len(second):
+        found = []
+        for i, (a, b) in enumerate(zip(first, second, strict=True)):
+            found += differences(a, b, f"{path}[{i}]")
+        return found
+    return [] if first == second else [f"{path}: {first!r} != {second!r}"]
+
+
+def _same(first, second, claim: str) -> None:
+    found = differences(first, second)
+    if found:
+        shown = "\n  ".join(found[:8])
+        raise AssertionError(f"{claim}. {len(found)} difference(s):\n  {shown}")
+
+
+def temporal_invariance(
+    build: Build, facts: Sequence[Fact], cutoff: datetime, *, key: str, **read
+) -> dict:
+    """Check that facts available after the cutoff leave a bounded reading unchanged.
+
+    ``build`` turns a list of facts into a registered engine. It is called
+    once with every fact and once with only those available at or before the
+    cutoff. A fact counts by when it became available, not by the time it
+    describes. Returns the reading.
+    """
+    cutoff = instant(cutoff)
+    facts, read = list(facts), _fixed(read)
+    early = [f for f in facts if f.available_at <= cutoff]
+    cut = reading(build(early), key, cutoff, **read)
+    full = reading(build(list(facts)), key, cutoff, **read)
+    later = len(facts) - len(early)
+    _same(cut, full, f"{later} fact(s) available after {stamp(cutoff)} changed the reading")
+    return cut
+
+
+def incremental_replay(
+    grow: Callable[[Sequence[Fact]], Engine],
+    build: Build,
+    facts: Sequence[Fact],
+    cutoffs: Iterable[datetime],
+    *,
+    key: str,
+    **read,
+) -> list[dict]:
+    """Check that an engine grown step by step equals one rebuilt from scratch.
+
+    ``grow`` receives only the facts that became available since the last
+    step and returns an engine over everything fed so far. After the final
+    step every earlier cutoff is read again from the grown engine. It must
+    still return what was read at the time.
+    """
+    times = sorted({instant(t) for t in cutoffs})
+    facts, read = list(facts), _fixed(read)
+    readings, engine, last = [], None, None
+    for at in times:
+        new = [f for f in facts if f.available_at <= at and (last is None or f.available_at > last)]
+        engine = grow(new)
+        grown = reading(engine, key, at, **read)
+        scratch = reading(build([f for f in facts if f.available_at <= at]), key, at, **read)
+        _same(grown, scratch, f"the grown engine and a rebuild disagree at {stamp(at)}")
+        readings.append(grown)
+        last = at
+    for at, before in zip(times, readings, strict=True):
+        _same(before, reading(engine, key, at, **read), f"growth changed history at {stamp(at)}")
+    return readings
+
+
+__all__ = [
+    "batch_replay",
+    "differences",
+    "incremental_replay",
+    "reading",
+    "temporal_invariance",
+]

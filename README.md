@@ -2,7 +2,7 @@
 
 StatsEye replays sports data as it became available and forecasts NBA outcomes, player appearances, minutes and box scores. It runs locally on CPU. The core uses Python and SQLite. DuckDB reads NBA archives and NumPy fits compact models. The saved pregame model uses only the standard library for inference. The halftime models use NumPy.
 
-[Cross-sport forecasting guide](docs/online.md) · [Four-sport replay and NBA prop audit](research/universal/README.md) · [Live collector and evaluation](docs/live.md) · [Player distributions, outages and matched exchange prices](research/frontier/README.md) · [Starting lineup trial](research/lineup-report.md) · [Architecture comparison and late injury tests](research/arena/README.md) · [Forecast and injury scenarios](docs/forecast.md) · [Backtest and market results](research/engine.md) · [Data and replay contract](docs/engine.md)
+[One interface for every forecast](docs/unified.md) · [Cross-sport forecasting guide](docs/online.md) · [Four-sport replay and NBA prop audit](research/universal/README.md) · [Live collector and evaluation](docs/live.md) · [Player distributions, outages and matched exchange prices](research/frontier/README.md) · [Starting lineup trial](research/lineup-report.md) · [Architecture comparison and late injury tests](research/arena/README.md) · [Forecast and injury scenarios](docs/forecast.md) · [Backtest and market results](research/engine.md) · [Data and replay contract](docs/engine.md)
 
 ## Start with the NBA
 
@@ -26,6 +26,17 @@ statseye --db .data/nba.sqlite nba-replay 2026 --mode historical \
 Season numbers are end years. Imports are safe to repeat. Export paths must be new. Each NBA replay row includes the schedule, latest eligible player report if present, and each team's last ten available results and mean margin. Use `nba-predict` for probabilities and player projections.
 
 **Historical timing is approximate.** The archive lacks original receipt times. Its schedule becomes visible 48 hours before the archived tip, reports use publication time, and results and archived prices become visible 12 hours after tip. Default `recorded` mode requires actual receipt timestamps and excludes this archive. See the [time contract and limitations](docs/engine.md).
+
+## Ask any model one question
+
+```python
+game = engine.event("nba", "0022500260")
+future = game.forecast(as_of="pregame")
+future.probability(away.wins())
+future.compare(game.scenario(unavailable=["203999"]).forecast("pregame"))
+```
+
+[StatsEye Engine v1](docs/unified.md) puts the NBA pregame model, the cross-sport rating baseline and the in-play score tables behind one interface with scenarios, replay and a shared scorecard. It changes no model. Run `python examples/engine_tour.py` for a soccer example that needs no data.
 
 ## Follow live NBA games
 
