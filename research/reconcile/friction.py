@@ -9,7 +9,7 @@ from research.edge.execution import fee, intents
 from research.intermission import execution, market
 from research.linked.data import interval, resample
 from research.realtime.grade import revise
-from statseye.friction import price_path
+from research.reconcile.price_path import price_path
 
 from .source import HERE, ROOT
 

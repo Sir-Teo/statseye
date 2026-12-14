@@ -11,9 +11,9 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 
 from research.arena.data import checksum, require
 from research.combinations.source import write
+from research.field.checkpoints import fit_checkpoints, game_weights
 from research.realtime import model as nba
 from research.walkforward.clock import blocks, monday
-from statseye.checkpoints import fit_checkpoints, game_weights
 
 from .data import HERE, ROOT
 from .states import METHOD, load

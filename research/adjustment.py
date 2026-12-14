@@ -1,11 +1,12 @@
 """Estimate how much of a missed player's role is already reflected in a rolling rating."""
 
 from collections import defaultdict, deque
-import numpy as np
-from scipy.special import expit
-from scipy.sparse import csr_matrix
-from sklearn.linear_model import Ridge
 from time import perf_counter
+
+import numpy as np
+from scipy.sparse import csr_matrix
+from scipy.special import expit
+from sklearn.linear_model import Ridge
 
 
 def role_rows(rows, roster, reports):
@@ -13,9 +14,9 @@ def role_rows(rows, roster, reports):
     appear = defaultdict(lambda: deque(maxlen=30))
     dates = {}
     output = []
-    for season, date, g, h, v, neutral, margin, line, *_ in rows:
+    for _season, date, g, h, v, _neutral, _margin, _line, *_ in rows:
 
-        def missing(team):
+        def missing(team,g=g,date=date):
             burden = []
             for p, state in sorted(reports.get((g, team), {}).items()):
                 if not appear[p]:
@@ -56,7 +57,7 @@ def innovations(rows, features):
     state = defaultdict(lambda: np.zeros(features.shape[1]))
     delta = []
     last_year = None
-    for row, x in zip(rows, features):
+    for row, x in zip(rows, features, strict=False):
         season, _, _, h, v, _, _, line, *_ = row
         if season != last_year:
             for t in state:
@@ -87,7 +88,7 @@ def compare(rows, roster, reports, features, preds, paired, losses):
         subset = features[features[:, 0] >= 2025, 0] == end
         d, y, line = features[test, 1], features[test, 2], features[test, 3]
 
-        def estimate(values):
+        def estimate(values,train=train,test=test):
             model = Ridge(alpha=50, solver="lsqr", tol=1e-10)
             model.fit(csr_matrix(values[train]), features[train, 3] - baseline[train])
             return baseline[test] + model.predict(csr_matrix(values[test]))

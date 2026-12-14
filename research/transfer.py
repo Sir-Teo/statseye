@@ -10,14 +10,14 @@ from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
 from trials import (
+    FunctionTransformer,
+    LogisticRegression,
+    StandardScaler,
+    csr_matrix,
+    make_pipeline,
     np,
     paired,
     threadpool_limits,
-    make_pipeline,
-    StandardScaler,
-    FunctionTransformer,
-    csr_matrix,
-    LogisticRegression,
 )
 
 LEAGUES = ["E0", "SP1", "I1", "D1", "F1"]
@@ -69,7 +69,7 @@ def states(rows):
         strength = defaultdict(float)
         market = defaultdict(float)
         previous = None
-        for l, year, day, h, a, y, margin, p in sorted(
+        for _league, year, day, h, a, y, margin, p in sorted(
             (r for r in rows if r[0] == league), key=lambda r: r[2]
         ):
             if year != previous:
@@ -80,7 +80,7 @@ def states(rows):
                 last = {}
                 previous = year
 
-            def stats(team):
+            def stats(team,history=history,last=last,day=day):
                 games = list(history[team])
                 if team in last:
                     assert last[team] < day

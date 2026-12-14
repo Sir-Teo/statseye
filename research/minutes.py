@@ -3,8 +3,7 @@
 import argparse
 import os
 
-for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
-    os.environ[var] = "1"
+os.environ.update(OMP_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1",MKL_NUM_THREADS="1",VECLIB_MAXIMUM_THREADS="1")
 
 from collections import defaultdict, deque
 from hashlib import sha256
@@ -211,9 +210,9 @@ def scenario(games, minutes, status, age, game, player):
     model = train_model(replay(prior, minutes, status, age), n)
 
     def predict(states):
-        players, rows = zip(*features(history, day, states, age.get(game, -1)))
+        players, rows = zip(*features(history, day, states, age.get(game, -1)), strict=False)
         raw = model.predict(np.array(rows)[:, :n]).clip(min=0)
-        return {p: 0.0 if states.get(p) == "Out" else m for p, m in zip(players, raw)}
+        return {p: 0.0 if states.get(p) == "Out" else m for p, m in zip(players, raw, strict=False)}
 
     base = predict(original)
     changed = predict({**original, player: "Out"})

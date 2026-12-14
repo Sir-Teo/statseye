@@ -327,3 +327,20 @@ def test_current_quote_is_only_a_comparator(archive):
         forecast(model, row, overrides={"a1": "Out"})["observed_markets"] == new["observed_markets"]
     )
     assert new["feature_id"] != old["feature_id"]
+
+
+def test_season_size_uses_only_pinned_archive_metadata(ledger):
+    def rows(n):
+        return (Fact.from_dict(f.to_dict() | {"source": nba.SOURCE}) for f in season(n))
+
+    ledger.append(rows(2026), provenance=dict(adapter=nba.SOURCE, season=2026, expected_games=16))
+    ledger.append(rows(2027), provenance=dict(adapter=nba.SOURCE, season=2026, expected_games=17))
+
+    def frozen(watermark):
+        return list(
+            samples(ledger, first=2026, last=2026, lead=30, watermark=watermark, mode="recorded")
+        )
+
+    assert frozen(1)[0].matrices()[0].shape[0] == 16
+    with pytest.raises(ValueError, match="conflicting"):
+        frozen(None)

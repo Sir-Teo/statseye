@@ -7,9 +7,9 @@ from research.calibration.props import STATS, score
 from research.combinations.source import write
 from research.intermission import market
 from research.realtime.grade import revise
+from research.restart.tails import anchor_counts
 from research.stages.paired import compare
 from research.workload.calendar import sample
-from statseye.anchors import anchor_counts
 
 from .archive import HERE, HORIZONS, ROOT, universe
 from .fit import RUNS, check, load

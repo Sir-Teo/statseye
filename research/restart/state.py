@@ -11,9 +11,9 @@ from research.combinations.source import write
 from research.intermission import archive as half
 from research.intermission import plays
 from research.realtime.archive import seconds
+from research.restart.rotation import Rotation
 from statseye.feedclock import FeedClock
 from statseye.roster import roster
-from statseye.rotation import Rotation
 
 from .archive import HERE, HORIZONS, PLAN, ROOT, restart, verify
 

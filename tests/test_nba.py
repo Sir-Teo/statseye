@@ -228,6 +228,9 @@ def test_parquet_pipeline_rejects_partial_season(tmp_path, ledger):
             db.sql(parts, params=vals).write_parquet(str(tmp_path / f"{name}-2026.parquet"))
         with pytest.raises(ValueError, match="1230"):
             ledger.append(nba._season(db, tmp_path, 2026))
+        assert list(nba._season(db, tmp_path, 2026, expected_games=1))
+        with pytest.raises(ValueError, match="positive"):
+            list(nba._season(db, tmp_path, 2026, expected_games=0))
     assert ledger.watermark == 0
 
 

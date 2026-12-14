@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from statseye.checkpoints import fit_checkpoints, game_weights
+from research.field.checkpoints import fit_checkpoints, game_weights
 from statseye.offset import OddsUpdate
 
 

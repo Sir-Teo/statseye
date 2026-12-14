@@ -6,7 +6,7 @@ from numbers import Real
 
 import numpy as np
 
-from .calibration import _matrix
+from statseye.calibration import _matrix
 
 
 def _features(p):

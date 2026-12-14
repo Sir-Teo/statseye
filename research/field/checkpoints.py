@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .offset import OddsUpdate
+from statseye.offset import OddsUpdate
 
 
 def game_weights(group):

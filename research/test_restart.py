@@ -6,8 +6,8 @@ import pytest
 
 from research.intermission.execution import outcomes
 from research.restart.archive import batches, extract, restart
+from research.restart.rotation import Rotation
 from research.restart.state import lineup, rotation
-from statseye.rotation import Rotation
 
 
 def play(t, period=3):

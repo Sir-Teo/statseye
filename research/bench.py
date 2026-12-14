@@ -51,7 +51,7 @@ def interval(pairs):
     rng = Random(20261212)
     draws = []
     for _ in range(5000):
-        values, counts = zip(*rng.choices(totals, k=len(totals)))
+        values, counts = zip(*rng.choices(totals, k=len(totals)), strict=False)
         draws.append(sum(values) / sum(counts))
     draws.sort()
     print(

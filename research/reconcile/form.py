@@ -6,7 +6,7 @@ from numbers import Real
 
 import numpy as np
 
-from .core import identifier, instant
+from statseye.core import identifier, instant
 
 
 class RelativeForm:

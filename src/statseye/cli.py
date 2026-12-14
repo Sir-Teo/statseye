@@ -37,6 +37,12 @@ def _parser():
         type=instant,
         help="limit a pinned local archive to already visible facts",
     )
+    load.add_argument(
+        "--expected-games",
+        type=int,
+        default=nba.STANDARD_GAMES,
+        help="expected number of regular-season games in the complete schedule",
+    )
     load.add_argument("--manifest", type=Path, help="trusted SHA-256 manifest for a partial season")
     for name, help_text in [
         ("snapshot", "event state at one cutoff"),
@@ -132,6 +138,7 @@ def _rows(db, args):
                     download=args.download,
                     partial_through=args.partial_through,
                     manifest=args.manifest,
+                    expected_games=args.expected_games,
                 )
             )
         case "duel-backtest":

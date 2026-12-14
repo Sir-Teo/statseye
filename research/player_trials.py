@@ -1,13 +1,13 @@
 """Past-only player models and a compact empirical distribution lookup."""
 
-from collections import defaultdict, deque
 import time
+from collections import defaultdict, deque
 
 import numpy as np
-from scipy.special import pdtr
-from sklearn.ensemble import HistGradientBoostingRegressor
 from scipy.linalg import solve
 from scipy.linalg.blas import dgemm
+from scipy.special import pdtr
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.preprocessing import StandardScaler
 
 STATS = ["Points", "Rebounds", "Assists", "Threes Made", "Pts & Rebs & Asts"]
@@ -75,7 +75,7 @@ def build(db, roster, reports):
     )
     rates = ", ".join(
         f"(mean30_{c}*n30+{prior}*50)/(mean30_min*n30+50) rate_{c}"
-        for c, prior in zip(OUTPUT, [0.46, 0.18, 0.10, 0.05, 0.74])
+        for c, prior in zip(OUTPUT, [0.46, 0.18, 0.10, 0.05, 0.74], strict=False)
     )
     df = db.sql(
         f"""
@@ -97,7 +97,7 @@ def build(db, roster, reports):
       SELECT *,{rates} FROM prior WHERE n30>=10 ORDER BY game_date,game_id,player_id
     """
     ).fetchnumpy()
-    keys = list(zip(df["game_id"], df["player_id"]))
+    keys = list(zip(df["game_id"], df["player_id"], strict=False))
     assert len(set(keys)) == len(keys) and np.min(df["gap"]) > 0
     x = np.column_stack([*(df[k] for k in BASE), np.asarray([lost[k] for k in keys])])
     assert np.isfinite(x).all()
@@ -144,7 +144,7 @@ def enrich(db, df, x):
     """
     ).fetchall()
     allowed = {(g, t): v if v[0] is not None else (112, 44, 25, 13, 100) for g, t, *v in games}
-    opp = np.array([allowed[g, t] for g, t in zip(df["game_id"], df["opp_team_id"])])
+    opp = np.array([allowed[g, t] for g, t in zip(df["game_id"], df["opp_team_id"], strict=False)])
     minutes = df["mean10_min"]
     lost = x[:, len(BASE) + EXTRA.index("lost_minutes")] / 48
     lost_pts = x[:, len(BASE) + EXTRA.index("lost_points")] / 20
@@ -238,7 +238,7 @@ class Lookup:
     def __init__(self, mu, actual, n=40):
         order = np.argsort(mu, kind="stable")
         chunks = np.array_split(order, n)
-        self.breaks = np.array([(mu[l[-1]] + mu[r[0]]) / 2 for l, r in zip(chunks, chunks[1:])])
+        self.breaks = np.array([(mu[left[-1]] + mu[r[0]]) / 2 for left, r in zip(chunks[:-1], chunks[1:], strict=True)])
         self.freq = np.array(
             [np.bincount(actual[g].astype(int), minlength=151) / len(g) for g in chunks]
         )
@@ -269,7 +269,7 @@ def run_players(db, paired, roster, reports):
     days = df["game_date"].astype("datetime64[D]").astype(int) + 719163
     profile = defaultdict(lambda: np.zeros(2))
     test = seasons == 2027
-    q = quotes(db, [k for k, ok in zip(keys, test) if ok])
+    q = quotes(db, [k for k, ok in zip(keys, test, strict=False) if ok])
     print("PLAYER", len(keys), "historical rows. Quoted props with history:", len(q))
     start = time.perf_counter()
     extended = enrich(db, df, x)
@@ -300,7 +300,7 @@ def run_players(db, paired, roster, reports):
                     errors[name].extend(abs(v - actual))
             sel = [r for r in q if r[1] == j]
             if end == 2027:
-                ix, _, line, price, reported, games = map(np.asarray, zip(*sel))
+                ix, _, line, price, reported, games = map(np.asarray, zip(*sel, strict=False))
                 assert np.all(line % 1 == 0.5)
                 y = (actual[ix] > line).astype(int)
                 assert np.all(y == (reported > line))
@@ -335,7 +335,7 @@ def run_players(db, paired, roster, reports):
                     c,
                     len(y),
                     "Brier",
-                    ", ".join(f"{m} {v:.5f}" for m, v in zip(prob, block.mean(0))),
+                    ", ".join(f"{m} {v:.5f}" for m, v in zip(prob, block.mean(0), strict=False)),
                 )
         completed = (seasons == 2025) | (seasons == 2026)
         print("  pooled MAE", ", ".join(f"{k} {np.mean(v):.4f}" for k, v in errors.items()))
@@ -369,7 +369,7 @@ def run_players(db, paired, roster, reports):
         len(set(games)),
         "games, Brier; differences vs book resampled by game",
     )
-    for m, v in zip(prob, block.T):
+    for m, v in zip(prob, block.T, strict=False):
         print(m, round(v.mean(), 6), paired(idx * 7 + 1, v - block[:, 1]))
     from dependence import compare
 

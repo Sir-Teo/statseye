@@ -1,9 +1,11 @@
 # Training on multiple snapshots from each event
 
+The research examples below run from the repository root in the development environment.
+
 A game can have many updates and only one final result. If a game
 supplies 12 snapshots and another supplies two, training on every row
 equally gives the first game six times as much influence. Use
-[fit_checkpoints](../src/statseye/checkpoints.py) when the target is a
+[fit_checkpoints](../research/field/checkpoints.py) when the target is a
 terminal probability and games should have equal influence.
 
 The caller selects snapshots and handles time. Keep every row of an
@@ -15,7 +17,7 @@ available.
 
 ```python
 import numpy as np
-from statseye.checkpoints import fit_checkpoints, game_weights
+from research.field.checkpoints import fit_checkpoints, game_weights
 
 # Each row is a previously issued state. The second feature is
 # possession from the home perspective, signed +1 or −1.

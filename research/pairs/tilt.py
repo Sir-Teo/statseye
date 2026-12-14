@@ -8,13 +8,13 @@ import numpy as np
 from research.arena.data import checksum, require
 from research.calibration.props import score
 from research.combinations.source import write
+from research.pairs.count_tilt import CountTilt
 from research.reconcile.source import PANELS, load
 from research.reconcile.transfer import observations, windows
 from research.stages.paired import compare
 from research.walkforward.clock import monday
 from statseye.calibration import RankCalibration
 from statseye.efficiency import workload_joint
-from statseye.tilt import CountTilt
 
 from .grade import HERE, INPUT, ROOT
 

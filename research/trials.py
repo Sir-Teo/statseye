@@ -2,8 +2,7 @@
 
 import os
 
-for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
-    os.environ[k] = "1"
+os.environ.update(OMP_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1",MKL_NUM_THREADS="1",VECLIB_MAXIMUM_THREADS="1")
 
 import argparse
 import hashlib
@@ -17,15 +16,14 @@ from urllib.request import urlopen
 
 import duckdb
 import numpy as np
-from scipy.special import expit
+from player_trials import run_players
 from scipy.sparse import csr_matrix
+from scipy.special import expit
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler, FunctionTransformer
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from threadpoolctl import threadpool_limits
-
-from player_trials import run_players
 
 URLS = {
     "nfl.csv": "https://raw.githubusercontent.com/nflverse/nfldata/02e2990f15c75345801e7640fffc857a3363799b/data/games.csv",
@@ -112,7 +110,7 @@ def injury_effect(previous, states):
     for player, state in sorted(states.items()):
         stats = [box.get(player, (0, 0)) for box in previous]
         if stats:
-            m, pts = map(sum, zip(*stats))
+            m, pts = map(sum, zip(*stats, strict=False))
             weight = absence.get(state, 0) / len(stats)
             missing.append((m * weight, pts * weight))
     return [
@@ -128,7 +126,7 @@ def game_features(rows, sport, roster=None, reports=None):
     strength = defaultdict(float)
     priced = defaultdict(float)
     result = []
-    for season, date, g, h, v, neutral, margin, line, mh, ma in rows:
+    for season, date, g, h, v, neutral, margin, line, _mh, _ma in rows:
         if season != previous_season:
             for table in (strength, priced):
                 for t in table:
@@ -138,7 +136,7 @@ def game_features(rows, sport, roster=None, reports=None):
             minutes = defaultdict(lambda: deque(maxlen=10))
             last = {}
 
-        def team(t):
+        def team(t, date=date, last=last, recent=recent):
             days = (date - last[t]).days if t in last else 10
             assert days > 0
             form = list(recent[t])

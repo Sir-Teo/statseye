@@ -1,13 +1,14 @@
 """Small deterministic checks. Run with python research/test_trials.py."""
 
 import unittest
-from datetime import date, timedelta
 from collections import defaultdict
-from trials import game_features, np
+from datetime import date, timedelta
+
 from adjustment import innovations
 from player_trials import Lookup, multi_ridge
 from simulation_trial import enumerate_outcomes
 from transfer import states
+from trials import game_features, np
 
 
 class Tests(unittest.TestCase):

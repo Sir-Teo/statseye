@@ -1,0 +1,861 @@
+{
+  "folders": {
+    ".": {
+      "json": 3,
+      "markdown": 8,
+      "mentions": [],
+      "plans": 2
+    },
+    "allocation": {
+      "json": 11,
+      "markdown": 6,
+      "mentions": [
+        "W6",
+        "W9",
+        "W11\u201312",
+        "W15",
+        "W157\u2013166"
+      ],
+      "plans": 1
+    },
+    "arena": {
+      "json": 1,
+      "markdown": 3,
+      "mentions": [],
+      "plans": 1
+    },
+    "availability": {
+      "json": 8,
+      "markdown": 3,
+      "mentions": [
+        "W3\u20134",
+        "W9\u201310",
+        "W24",
+        "W42",
+        "W168",
+        "W261\u2013269"
+      ],
+      "plans": 1
+    },
+    "bridge": {
+      "json": 14,
+      "markdown": 8,
+      "mentions": [
+        "W7",
+        "W37\u201343"
+      ],
+      "plans": 1
+    },
+    "calibration": {
+      "json": 5,
+      "markdown": 3,
+      "mentions": [
+        "W17",
+        "W21",
+        "W24\u201325",
+        "W29",
+        "W46",
+        "W55\u201356",
+        "W62\u201365"
+      ],
+      "plans": 1
+    },
+    "capacity": {
+      "json": 6,
+      "markdown": 3,
+      "mentions": [
+        "W345",
+        "W361",
+        "W471",
+        "W476\u2013487"
+      ],
+      "plans": 1
+    },
+    "coherent": {
+      "json": 6,
+      "markdown": 5,
+      "mentions": [
+        "W11",
+        "W17",
+        "W19",
+        "W24",
+        "W72",
+        "W76",
+        "W121",
+        "W167",
+        "W181",
+        "W184\u2013185",
+        "W189\u2013198"
+      ],
+      "plans": 1
+    },
+    "combinations": {
+      "json": 9,
+      "markdown": 7,
+      "mentions": [
+        "W24\u201325",
+        "W40\u201342",
+        "W72",
+        "W76",
+        "W86\u201387",
+        "W90\u201397"
+      ],
+      "plans": 1
+    },
+    "conditional": {
+      "json": 11,
+      "markdown": 6,
+      "mentions": [
+        "W3",
+        "W20\u201324",
+        "W42",
+        "W72\u201373",
+        "W77\u201389",
+        "W167\u2013191"
+      ],
+      "plans": 1
+    },
+    "conversion": {
+      "json": 10,
+      "markdown": 5,
+      "mentions": [
+        "W1",
+        "W196",
+        "W323",
+        "W338\u2013340",
+        "W342",
+        "W351",
+        "W354",
+        "W388\u2013401",
+        "W404\u2013409"
+      ],
+      "plans": 1
+    },
+    "courtside": {
+      "json": 4,
+      "markdown": 3,
+      "mentions": [
+        "W9\u201311",
+        "W17",
+        "W19",
+        "W24",
+        "W70",
+        "W170",
+        "W199",
+        "W221",
+        "W224",
+        "W227",
+        "W233\u2013238"
+      ],
+      "plans": 1
+    },
+    "crossclock": {
+      "json": 11,
+      "markdown": 6,
+      "mentions": [
+        "W7",
+        "W9",
+        "W24",
+        "W39",
+        "W170",
+        "W227",
+        "W233\u2013249"
+      ],
+      "plans": 1
+    },
+    "discovery": {
+      "json": 7,
+      "markdown": 4,
+      "mentions": [
+        "W343",
+        "W345",
+        "W347",
+        "W353",
+        "W355",
+        "W357",
+        "W361",
+        "W410\u2013430"
+      ],
+      "plans": 1
+    },
+    "dispersion": {
+      "json": 8,
+      "markdown": 4,
+      "mentions": [
+        "W3\u20134",
+        "W9",
+        "W11\u201313"
+      ],
+      "plans": 1
+    },
+    "dynamic": {
+      "json": 5,
+      "markdown": 3,
+      "mentions": [
+        "W1\u20132"
+      ],
+      "plans": 1
+    },
+    "edge": {
+      "json": 5,
+      "markdown": 4,
+      "mentions": [],
+      "plans": 1
+    },
+    "endgame": {
+      "json": 8,
+      "markdown": 4,
+      "mentions": [
+        "W17",
+        "W70",
+        "W202",
+        "W205",
+        "W289\u2013290",
+        "W295",
+        "W301\u2013309"
+      ],
+      "plans": 1
+    },
+    "execution": {
+      "json": 2,
+      "markdown": 4,
+      "mentions": [
+        "W3\u20135"
+      ],
+      "plans": 1
+    },
+    "feedback": {
+      "json": 2,
+      "markdown": 2,
+      "mentions": [
+        "W13",
+        "W17\u201318"
+      ],
+      "plans": 1
+    },
+    "field": {
+      "json": 14,
+      "markdown": 5,
+      "mentions": [
+        "W310\u2013337"
+      ],
+      "plans": 1
+    },
+    "fixtures": {
+      "json": 8,
+      "markdown": 7,
+      "mentions": [
+        "W21\u201322",
+        "W26",
+        "W29\u201336"
+      ],
+      "plans": 1
+    },
+    "flow": {
+      "json": 6,
+      "markdown": 7,
+      "mentions": [
+        "W4",
+        "W6\u20137"
+      ],
+      "plans": 1
+    },
+    "frontier": {
+      "json": 1,
+      "markdown": 4,
+      "mentions": [],
+      "plans": 1
+    },
+    "halftape": {
+      "json": 6,
+      "markdown": 2,
+      "mentions": [
+        "W16",
+        "W338",
+        "W345",
+        "W353",
+        "W355\u2013356",
+        "W381",
+        "W383\u2013387"
+      ],
+      "plans": 1
+    },
+    "halftime": {
+      "json": 2,
+      "markdown": 3,
+      "mentions": [
+        "W11\u201312",
+        "W17",
+        "W19",
+        "W24",
+        "W340",
+        "W345",
+        "W351\u2013352",
+        "W359\u2013363",
+        "W402\u2013403"
+      ],
+      "plans": 1
+    },
+    "impact": {
+      "json": 4,
+      "markdown": 4,
+      "mentions": [
+        "W2",
+        "W4",
+        "W6",
+        "W9",
+        "W11\u201312",
+        "W15"
+      ],
+      "plans": 1
+    },
+    "intermission": {
+      "json": 12,
+      "markdown": 9,
+      "mentions": [
+        "W12",
+        "W24",
+        "W168",
+        "W170",
+        "W310",
+        "W312",
+        "W316",
+        "W321",
+        "W323",
+        "W338\u2013352"
+      ],
+      "plans": 1
+    },
+    "joint": {
+      "json": 8,
+      "markdown": 9,
+      "mentions": [
+        "W1",
+        "W11",
+        "W15",
+        "W17",
+        "W21",
+        "W24\u201325",
+        "W55\u201356",
+        "W60",
+        "W66\u201376"
+      ],
+      "plans": 1
+    },
+    "lateprops": {
+      "json": 9,
+      "markdown": 5,
+      "mentions": [
+        "W8",
+        "W12",
+        "W24",
+        "W42",
+        "W86",
+        "W88",
+        "W145\u2013156",
+        "W163",
+        "W166\u2013177"
+      ],
+      "plans": 1
+    },
+    "linked": {
+      "json": 8,
+      "markdown": 6,
+      "mentions": [
+        "W11",
+        "W14",
+        "W17",
+        "W24\u201325",
+        "W42",
+        "W72\u201373",
+        "W76\u201389"
+      ],
+      "plans": 1
+    },
+    "liquidity": {
+      "json": 17,
+      "markdown": 11,
+      "mentions": [
+        "W16",
+        "W24\u201325",
+        "W57",
+        "W59\u201360",
+        "W82",
+        "W86",
+        "W88",
+        "W102\u2013114",
+        "W116\u2013144"
+      ],
+      "plans": 1
+    },
+    "margins": {
+      "json": 5,
+      "markdown": 5,
+      "mentions": [
+        "W6\u20137",
+        "W15",
+        "W21",
+        "W39\u201340",
+        "W44\u201348"
+      ],
+      "plans": 1
+    },
+    "matchups": {
+      "json": 8,
+      "markdown": 5,
+      "mentions": [
+        "W11",
+        "W13",
+        "W17",
+        "W19"
+      ],
+      "plans": 1
+    },
+    "memory": {
+      "json": 10,
+      "markdown": 5,
+      "mentions": [
+        "W9",
+        "W11\u201312",
+        "W160",
+        "W165\u2013167",
+        "W170",
+        "W184",
+        "W207\u2013217"
+      ],
+      "plans": 1
+    },
+    "next": {
+      "json": 3,
+      "markdown": 2,
+      "mentions": [],
+      "plans": 1
+    },
+    "opponents": {
+      "json": 8,
+      "markdown": 8,
+      "mentions": [
+        "W22",
+        "W72\u201373",
+        "W340",
+        "W391",
+        "W397",
+        "W410",
+        "W443\u2013444",
+        "W452",
+        "W456",
+        "W496",
+        "W508\u2013564"
+      ],
+      "plans": 1
+    },
+    "pairs": {
+      "json": 5,
+      "markdown": 4,
+      "mentions": [
+        "W62",
+        "W443\u2013445",
+        "W452",
+        "W461",
+        "W464",
+        "W488\u2013507"
+      ],
+      "plans": 1
+    },
+    "participation": {
+      "json": 6,
+      "markdown": 6,
+      "mentions": [
+        "W1",
+        "W4",
+        "W8\u20139"
+      ],
+      "plans": 1
+    },
+    "passive": {
+      "json": 6,
+      "markdown": 6,
+      "mentions": [
+        "W7",
+        "W15\u201316"
+      ],
+      "plans": 1
+    },
+    "paths": {
+      "json": 8,
+      "markdown": 4,
+      "mentions": [
+        "W9",
+        "W66",
+        "W70",
+        "W170",
+        "W199",
+        "W202",
+        "W205",
+        "W212",
+        "W218\u2013219",
+        "W280",
+        "W284\u2013287",
+        "W289\u2013300"
+      ],
+      "plans": 1
+    },
+    "possessions": {
+      "json": 11,
+      "markdown": 5,
+      "mentions": [
+        "W2",
+        "W9",
+        "W11\u201315",
+        "W17"
+      ],
+      "plans": 1
+    },
+    "price_trial": {
+      "json": 2,
+      "markdown": 2,
+      "mentions": [
+        "W11",
+        "W17",
+        "W19",
+        "W24",
+        "W103",
+        "W121",
+        "W125\u2013127"
+      ],
+      "plans": 0
+    },
+    "prior": {
+      "json": 4,
+      "markdown": 3,
+      "mentions": [
+        "W1\u20134"
+      ],
+      "plans": 1
+    },
+    "race": {
+      "json": 3,
+      "markdown": 3,
+      "mentions": [],
+      "plans": 2
+    },
+    "realtime": {
+      "json": 15,
+      "markdown": 7,
+      "mentions": [
+        "W7",
+        "W66",
+        "W170",
+        "W301",
+        "W307",
+        "W310\u2013322",
+        "W338"
+      ],
+      "plans": 1
+    },
+    "receipt": {
+      "json": 5,
+      "markdown": 4,
+      "mentions": [
+        "W9\u201310"
+      ],
+      "plans": 1
+    },
+    "reconcile": {
+      "json": 8,
+      "markdown": 6,
+      "mentions": [
+        "W29\u201330",
+        "W340",
+        "W343",
+        "W345",
+        "W353",
+        "W383\u2013384",
+        "W391\u2013392",
+        "W399",
+        "W410",
+        "W438\u2013475"
+      ],
+      "plans": 1
+    },
+    "redistribution": {
+      "json": 7,
+      "markdown": 5,
+      "mentions": [
+        "W4",
+        "W9\u201311"
+      ],
+      "plans": 1
+    },
+    "replacements": {
+      "json": 7,
+      "markdown": 4,
+      "mentions": [
+        "W9",
+        "W11\u201312",
+        "W170",
+        "W208",
+        "W212",
+        "W218",
+        "W273",
+        "W278\u2013288"
+      ],
+      "plans": 1
+    },
+    "replication": {
+      "json": 8,
+      "markdown": 3,
+      "mentions": [
+        "W3",
+        "W24",
+        "W338\u2013358",
+        "W379\u2013383"
+      ],
+      "plans": 0
+    },
+    "restart": {
+      "json": 10,
+      "markdown": 4,
+      "mentions": [
+        "W339\u2013340",
+        "W343",
+        "W345",
+        "W354",
+        "W565\u2013590"
+      ],
+      "plans": 1
+    },
+    "retention": {
+      "json": 8,
+      "markdown": 6,
+      "mentions": [
+        "W24",
+        "W41",
+        "W57",
+        "W59\u201360",
+        "W102",
+        "W104",
+        "W129",
+        "W132",
+        "W144\u2013156"
+      ],
+      "plans": 1
+    },
+    "revisions": {
+      "json": 7,
+      "markdown": 6,
+      "mentions": [
+        "W1",
+        "W3",
+        "W6",
+        "W8"
+      ],
+      "plans": 1
+    },
+    "ripple": {
+      "json": 6,
+      "markdown": 4,
+      "mentions": [
+        "W1",
+        "W9",
+        "W164\u2013165",
+        "W167",
+        "W170",
+        "W214",
+        "W262",
+        "W270\u2013277"
+      ],
+      "plans": 1
+    },
+    "rotation": {
+      "json": 4,
+      "markdown": 4,
+      "mentions": [
+        "W1\u20134"
+      ],
+      "plans": 1
+    },
+    "sharing": {
+      "json": 7,
+      "markdown": 5,
+      "mentions": [
+        "W246\u2013260"
+      ],
+      "plans": 1
+    },
+    "signals": {
+      "json": 14,
+      "markdown": 8,
+      "mentions": [
+        "W14",
+        "W21\u201322",
+        "W24",
+        "W26\u201329",
+        "W33\u201335",
+        "W42",
+        "W86\u201388",
+        "W90\u201396",
+        "W98\u2013115"
+      ],
+      "plans": 1
+    },
+    "stages": {
+      "json": 2,
+      "markdown": 3,
+      "mentions": [
+        "W245\u2013249",
+        "W340",
+        "W391\u2013392",
+        "W410",
+        "W420",
+        "W431\u2013443"
+      ],
+      "plans": 1
+    },
+    "starters": {
+      "json": 7,
+      "markdown": 5,
+      "mentions": [
+        "W2",
+        "W9",
+        "W11\u201314",
+        "W49\u201354"
+      ],
+      "plans": 1
+    },
+    "stints": {
+      "json": 8,
+      "markdown": 4,
+      "mentions": [
+        "W4",
+        "W9\u201312"
+      ],
+      "plans": 1
+    },
+    "teammates": {
+      "json": 11,
+      "markdown": 7,
+      "mentions": [
+        "W9",
+        "W12",
+        "W24",
+        "W50",
+        "W70",
+        "W166",
+        "W170",
+        "W184\u2013185",
+        "W199",
+        "W202",
+        "W205",
+        "W212",
+        "W218\u2013232"
+      ],
+      "plans": 1
+    },
+    "teamplay": {
+      "json": 8,
+      "markdown": 4,
+      "mentions": [
+        "W9",
+        "W20",
+        "W24",
+        "W70",
+        "W159",
+        "W166",
+        "W181",
+        "W184",
+        "W199\u2013206"
+      ],
+      "plans": 1
+    },
+    "tight": {
+      "json": 3,
+      "markdown": 4,
+      "mentions": [],
+      "plans": 2
+    },
+    "trust": {
+      "json": 10,
+      "markdown": 5,
+      "mentions": [
+        "W14",
+        "W17",
+        "W20\u201322",
+        "W26\u201330"
+      ],
+      "plans": 1
+    },
+    "uncertainty": {
+      "json": 8,
+      "markdown": 4,
+      "mentions": [
+        "W7",
+        "W15",
+        "W21",
+        "W38\u201340",
+        "W44\u201345",
+        "W55\u201361"
+      ],
+      "plans": 1
+    },
+    "universal": {
+      "json": 7,
+      "markdown": 6,
+      "mentions": [
+        "W17",
+        "W19\u201325"
+      ],
+      "plans": 1
+    },
+    "visibility": {
+      "json": 3,
+      "markdown": 3,
+      "mentions": [
+        "W3\u20135",
+        "W11\u201314"
+      ],
+      "plans": 1
+    },
+    "walkforward": {
+      "json": 3,
+      "markdown": 3,
+      "mentions": [
+        "W1"
+      ],
+      "plans": 1
+    },
+    "winners": {
+      "json": 4,
+      "markdown": 4,
+      "mentions": [
+        "W1\u20133",
+        "W5\u20136"
+      ],
+      "plans": 1
+    },
+    "workload": {
+      "json": 9,
+      "markdown": 3,
+      "mentions": [
+        "W339\u2013340",
+        "W342\u2013343",
+        "W345",
+        "W350",
+        "W353\u2013354",
+        "W364\u2013378"
+      ],
+      "plans": 1
+    }
+  },
+  "revision": "7b3a18ec268693ba599cded5f1b21f0a017cb0ef",
+  "totals": {
+    "json": 499,
+    "markdown": 342,
+    "mentions": [
+      "W1\u2013590"
+    ],
+    "numbered_labels": 590,
+    "plans": 72,
+    "subdirectories": 70
+  }
+}

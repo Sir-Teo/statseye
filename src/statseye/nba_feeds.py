@@ -2,7 +2,7 @@
 
 import re
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from io import BytesIO
 from zoneinfo import ZoneInfo
@@ -158,8 +158,6 @@ def lineups(data, catalog, day, *, on_error=None):
     games = data["games"]
     if not isinstance(games, list):
         raise ValueError("invalid lineup games")
-    from collections import Counter
-
     ids = Counter(
         g.get("gameId") for g in games if isinstance(g, dict) and isinstance(g.get("gameId"), str)
     )

@@ -97,6 +97,8 @@ def _end(n):
 
 def samples(db: Ledger, *, first, last, lead, watermark, source=nba.SOURCE, mode="historical"):
     """All labels must exist at the freeze date. Refuse partial archive seasons."""
+    if watermark is None:
+        watermark = db.watermark
     stream = frames(
         db,
         first=first,
@@ -107,6 +109,20 @@ def samples(db: Ledger, *, first, last, lead, watermark, source=nba.SOURCE, mode
         watermark=watermark,
         source=source,
     )
+    sizes = {}
+    if source == nba.SOURCE:
+        for batch in db.batches():
+            if batch["watermark"] > watermark:
+                break
+            meta = batch["provenance"]
+            if (
+                meta.get("adapter") == source
+                and type(meta.get("season")) is int
+                and first <= meta["season"] <= last
+            ):
+                size = nba.season_size(meta.get("expected_games", nba.STANDARD_GAMES))
+                if sizes.setdefault(meta["season"], size) != size:
+                    raise ValueError("conflicting NBA season game counts")
     expected = first
     for year, rows in groupby(stream, key=lambda r: int(r["season"])):
         if year != expected:
@@ -119,7 +135,10 @@ def samples(db: Ledger, *, first, last, lead, watermark, source=nba.SOURCE, mode
             if result is None:
                 raise ValueError("missing label or repeated decision")
             block.add(row, result)
-        if labels or (source == nba.SOURCE and len(block.game) != 1230 * (len(GAME_KEYS) + 1)):
+        if labels or (
+            source == nba.SOURCE
+            and len(block.game) != sizes.get(year, nba.STANDARD_GAMES) * (len(GAME_KEYS) + 1)
+        ):
             raise ValueError(f"missing decisions or incomplete season {year}")
         expected += 1
         yield block

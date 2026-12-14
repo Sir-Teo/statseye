@@ -7,9 +7,9 @@ import numpy as np
 from research.arena.data import checksum, require
 from research.combinations.source import write
 from research.linked.data import interval, resample
+from research.reconcile.form import RelativeForm
 from research.stages.paired import compare
 from research.trust.margins import anchors
-from statseye.form import RelativeForm
 from statseye.residual import residual_replay
 
 from .fixtures import load

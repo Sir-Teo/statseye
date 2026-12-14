@@ -1,5 +1,7 @@
 # Combining forecasts for related outcomes
 
+The research examples below run from the repository root in the development environment.
+
 [Multi-sport results](../research/reconcile/README.md) · [Conditional workload model](stages.md) · [Count reconciliation](../src/statseye/reconcile.py)
 
 Use the fit extra. These examples run locally on CPU. Keep one model per population, train from released labels and save issued forecasts before joining outcomes.
@@ -47,11 +49,11 @@ Restoring a marginal can worsen the joint forecast. In the [six-panel comparison
 
 ## Track results relative to expectations
 
-[RelativeForm](../src/statseye/form.py) accepts a vector with one sign convention for the first participant. The second receives the opposite balance. Use the same definitions for every event. Supply the original decision time and the time the data became usable. A result updates both participants together.
+[RelativeForm](../research/reconcile/form.py) accepts a vector with one sign convention for the first participant. The second receives the opposite balance. Use the same definitions for every event. Supply the original decision time and the time the data became usable. A result updates both participants together.
 
 ```python
 import numpy as np
-from statseye.form import RelativeForm
+from research.reconcile.form import RelativeForm
 
 history = RelativeForm(2, window=15, strength=5)
 history.observe("A", "B", [.6, -.3],
@@ -65,11 +67,11 @@ Each participant retains up to 15 released vectors. Five zero observations shrin
 
 ## Which part of an accuracy gain survives fees?
 
-[PricePath](../src/statseye/friction.py) starts at a complementary market's midpoint. Follow a forecast revision through the original quoted interval, then through the fee-adjusted interval and finally beyond that interval. A forecast that stops inside the original spread has zero contribution in the last two columns.
+[PricePath](../research/reconcile/price_path.py) starts at a complementary market's midpoint. Follow a forecast revision through the original quoted interval, then through the fee-adjusted interval and finally beyond that interval. A forecast that stops inside the original spread has zero contribution in the last two columns.
 
 ```python
 import numpy as np
-from statseye.friction import price_path
+from research.reconcile.price_path import price_path
 
 path = price_path([[.51, .50], [.51, .50]], [.58, .503])
 actual = np.array([1., 0.])

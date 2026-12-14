@@ -2,6 +2,8 @@
 
 StatsEye runs the NBA collector in one local process. It samples public feeds, archives the exact response bytes, updates a recorded ledger, generates pregame forecasts and grades them after final box scores arrive. The historical experiment and the live ledger are separate.
 
+[Snapshot and recovery procedure](recovery.md) · [Current evidence and review criteria](../research/decisions.md)
+
 ## Check the running collector
 
 Run these commands from the repository root. The macOS worker uses the frozen control, minutes challenger and separate lineup trial in this workspace.
@@ -51,13 +53,15 @@ For a foreground POSIX process, use `python -m statseye.live run --exchange --sh
 
 These endpoints are best-effort public sources. They can change, lag or omit updates. Only observed states are captured. A change that reverses between polls may go unseen. A successful response does not guarantee complete provider coverage. The worker retries on later cycles, logs failures and retains the last accepted reports. Review their timestamps. A long outage may require separate recovery of missing finals. The worker does not fabricate historical receipts.
 
+The lineup adapter validates both teams together. The live service quarantines malformed or duplicate games with a row number, ID when available and error in the poll log. Other valid games can still publish. Before 06:00 Eastern, a 403 or 404 for a lineup file that has not yet appeared in the process is logged as awaiting publication. Retry within 15 minutes or at 06:00, whichever comes first. Access errors after publication or outside that window remain visible.
+
 The scoreboard's current `close` fields are samples as displayed. For these quotes `published_at` is the HTTP response date, **not a sportsbook timestamp**. The collector separately records local receipt and processing time, rejects future or overly old JSON responses and expires prices at the earlier of tip and 150 seconds from the response date. Incomplete or removed offers on a returned event withdraw the slot. No market quote is guaranteed executable. This feed has no live player prop prices.
 
 When ESPN lists an unused reserve with a dash for minutes and a false did-not-play flag, the adapter requires an explicit coach's decision, a nonstarter flag and zero values for every remaining statistic, including shot attempts. Ambiguous rows still reject the final and trigger a retry. The next successful observation supplies the receipt time. Earlier forecasts remain unchanged.
 
 ### Player thresholds
 
-`--exchange` fetches the five series concurrently, paginating each independently. Each completed series replaces the corresponding `player_book` per game, including an empty book if all returned offers are ineligible. A failed series retains its last receipt until expiry. Each compressed raw page has its own hash, response and receipt timestamps. Cached market status in `status.json` describes the last request for each series. Check the receipt ages and the `seconds_since_previous_poll` field for gaps.
+`--exchange` fetches the five series sequentially with paced request starts. A 429 stops the sweep and defers the next attempt according to Retry-After or the fallback cooldown. Each completed series replaces the corresponding `player_book` per game, including an empty book if all returned offers are ineligible. A failed series retains its last receipt until expiry. Each compressed raw page has its own hash, response and receipt timestamps. Cached market status in `status.json` describes the last request for each series. Check the receipt ages and the `seconds_since_previous_poll` field for gaps.
 
 The adapter requires the scheduled date, ordered team codes, player identity, binary contract type, strike and displayed threshold to agree. For example, 20+ points corresponds to over 19.5. Two-sided asks must lie strictly between zero and one, with at least one contract displayed on both sides and no crossed prices. Future metadata, unresolved identities, protected contracts and unsupported shapes are excluded. A page over 90 seconds old is rejected. Books expire 210 seconds after the oldest response date or at tip, whichever comes first. Response dates approximate observation times. The API metadata update field does not give an exact order-book tick timestamp.
 
@@ -87,7 +91,7 @@ The **30-minute** target matches model training. The other two leads are explora
 
 ## Setup, storage and recovery
 
-Install with `uv sync --locked --extra nba --extra fit --extra live`. In a new checkout, reproduce the [baseline](../research/engine.md) and optional [challenger](../research/arena/README.md). The session launcher also requires the [lineup artifact](../research/lineup-report.md). Raw data and fitted models are local and excluded from Git. The default live paths refer to the frozen December experiment. The directory passed to `--catalog` must contain matching schedule, team_seasons and player_seasons Parquet files for the target year. The catalog maps identities. It supplies no outcomes to the forecast. A matchup must agree on Eastern date and both ordered team IDs. Unknown or rescheduled matchups can require a catalog update. No fuzzy identity matching is performed.
+Install with `uv sync --locked --extra nba --extra fit --extra live`. In a new checkout, reproduce the [baseline](../research/engine.md) and optional [challenger](../research/arena/README.md). The session launcher also requires the [lineup artifact](../research/lineup-report.md). Raw data and fitted models are local and excluded from Git. The default archive is `ROOT/archive.sqlite`. For this deployment it is a relative link to the frozen warm-up database. If `--through` is omitted, the collector requires one unambiguous partial import cutoff in the target season’s archive provenance. The directory passed to `--catalog` must contain matching schedule, team_seasons and player_seasons Parquet files for the target year. The catalog maps identities. It supplies no outcomes to the forecast. A matchup must agree on Eastern date and both ordered team IDs. Unknown or rescheduled matchups can require a catalog update. No fuzzy identity matching is performed.
 
 For another season supply `--model`, `--archive`, `--through`, `--catalog` and a new `--root` explicitly. The archive needs earlier seasons and some current-season results for warm-up. Use the same parameters for the audit. The shadow bundle must match the control. Preserve inputs before refreshing any files. The bundled example launcher is configured specifically for the 2027 end year.
 
@@ -106,3 +110,11 @@ Monitor disk space. There is no automatic deletion. Use `statseye --db .data/liv
 The [prospective API](../src/statseye/prospective.py) has no NBA dependency. An adapter supplies identifiers and maps complete source responses into `Update` objects. Call `capture` with the real receipt time, a stable source name and a batch of updates. Each key is a full replacement. Pass a null value for a withdrawal. Record all inputs before predicting.
 
 Call `decide` with the event and trusted schedule source, immutable model ID, current historical state digest and a function accepting a recorded snapshot. Return a `probabilities` mapping covering every possible winner or result including draws. Publish a final `result` with `outcome` equal to one of those keys. Use `grade` with a pinned recorded view. Change the optional player targets for sports with different participation rules. See the [three-outcome football tests](../tests/test_prospective.py) and [NBA integration tests](../tests/test_live.py). The bundled network poller is NBA-specific.
+
+## What still has separate network access
+
+The main collector publishes schedules, outcomes, injuries, lineups and player prices. The three E1 models share that ledger. The number of launch agents overstates the number of independent network clients. Several bounded pilots only read local stores. Other jobs collect play-by-play or second-level depth that the main ledger lacks. The main sweep's cooldown does not coordinate those other processes.
+
+The two persistent login agents are the NBA collector and E1. Most December 14 pilots are session-scoped. A logout, sleep or crash can leave missing slots. Check `launchctl list | grep local.statseye`, the race board, the capacity board and the individual receipt journals. A live process alone is insufficient evidence of fresh data. Preserve gaps explicitly. Do not restart closed trials or replay order-book requests at a later price.
+
+Before any future collection window, consolidate matching requests at the transport layer, record both local receipt time and source time once, and fan out pinned reads. Preserve distinct timing requirements for depth measurements. Do not substitute cached minute prices for measured second-level books.

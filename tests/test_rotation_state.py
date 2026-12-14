@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from statseye.rotation import Presence, Rotation
+from research.restart.rotation import Presence, Rotation
 
 
 def test_unseen_uncertain_then_partial_window_with_frozen_prefix():

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from statseye.tilt import CountTilt
+from research.pairs.count_tilt import CountTilt
 
 
 def test_tilt_and_sparse_tails():

@@ -1,0 +1,62 @@
+{
+  "control_at": "2026-12-14T17:06:58.025007Z",
+  "control_vs_price": {
+    "[\"nba-observed-v1\",\"espn.100.moneyline\"]": {
+      "market": {
+        "accuracy": 0.6666666666666666,
+        "brier": 0.21463071908803313,
+        "log_loss": 0.6263139989995338,
+        "n": 6
+      },
+      "model": {
+        "accuracy": 0.8333333333333334,
+        "brier": 0.22099125195121358,
+        "log_loss": 0.6553483105487461,
+        "n": 6
+      }
+    }
+  },
+  "control_watermark": 10589,
+  "events": {
+    "graded": [
+      "0022600349",
+      "0022600350",
+      "0022600351",
+      "0022600352",
+      "0022600353",
+      "0022600354"
+    ]
+  },
+  "primary": {
+    "prop": {
+      "brier": {
+        "informed": 0.23632106422845003,
+        "price": 0.236437047466876
+      },
+      "games": 6,
+      "n": 349
+    },
+    "winner": {
+      "brier": {
+        "informed": 0.21758219824935954,
+        "price": 0.2146307190880332
+      },
+      "games": 6,
+      "n": 6
+    }
+  },
+  "race_at": "2026-12-14T17:09:49.320831Z",
+  "race_watermark": 10609,
+  "review": {
+    "earliest": "2027-04-12T00:00:00.000000Z",
+    "start": "2026-12-14T00:00:00.000000Z",
+    "state": "collecting"
+  },
+  "sha256": {
+    "research/race/evaluate.py": "18822207f812c5475f70391e73a3bcacc0ddb35abdb2710b3a273ac673470c31",
+    "research/race/plan.md": "e6bde9917f72e1aac49f4d02c7d9fa1fd552b1ae28d7c3ce694fbdd4f3804bac",
+    "research/race/project.py": "aebb6c25e7072808a2e4b5d3a9ed75b6cf6e2c655abca004ca1d5d13d70f8d06",
+    "research/race/service.py": "5484fe0324643f6fc82293baaac8d6802b8ff3e48213e30171c40bd24fdf890a"
+  },
+  "trial": "e0ed4702c897b0b17f663e7ae5a90e92458e40640dd16a708d40096a933f1397"
+}

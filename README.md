@@ -6,7 +6,7 @@ StatsEye replays sports data as it became available and forecasts NBA outcomes, 
 
 ## Start with the NBA
 
-Use Python 3.11 or newer. From a fresh checkout, run `uv sync --locked --extra nba --extra fit --extra live` for the development environment. Alternatively, create and activate a virtual environment and run `python -m pip install '.[nba,fit]'` for the CLI. The generic engine also works with `python -m pip install .`.
+Use Python 3.11 or newer. From a fresh checkout, run `uv sync --locked --extra nba --extra fit --extra live` for the development environment. Alternatively, create and activate a virtual environment and run `python -m pip install '.[nba,fit]'` for the CLI. For a nonstandard NBA schedule, pass `--expected-games N` to `nba-import`. The importer records this in the batch so training can enforce the same count. The generic engine also works with `python -m pip install .`.
 
 ```sh
 source .venv/bin/activate
@@ -65,10 +65,11 @@ Read the [engine guide](docs/engine.md) for custom feeds, replay rules, reproduc
 
 ## Forecasting research
 
-[Read the forecasting experiments and build recommendation](research/decisions.md) · December 13, 2026
+[Current decisions and two live questions](research/decisions.md) · [Study inventory](research/inventory.json) · [Recovery](docs/recovery.md) · December 14, 2026
 
-The [experiment guide](research/decisions.md#6-reproduce-and-audit) includes setup and verification commands.
+Run `uv run --locked pytest -q` to collect the engine and research tests together. The [experiment guide](research/decisions.md#6-reproduce-and-audit) includes setup and verification commands.
 
+- [Third-quarter updates and hidden thresholds](research/restart/README.md)
 - [Link forecasts for opponents and teammates](docs/opponents.md) · [Four-sport tests and historical replication](research/opponents/README.md)
 - [Calibrate opportunity counts and vary success dispersion](docs/count-tilt.md) · [Cross-sport backtests and NBA prices](research/pairs/README.md)
 - [Read displayed order-book depth](docs/depth.md) · [Forecast delays and quantity checks](research/capacity/README.md)

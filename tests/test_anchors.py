@@ -3,7 +3,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from statseye.anchors import anchor_counts
+from research.restart.tails import anchor_counts
 
 
 def test_project_then_reweight_without_crossing_rows():

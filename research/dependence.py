@@ -3,7 +3,7 @@
 from time import perf_counter
 
 import numpy as np
-from scipy.fft import rfft, irfft
+from scipy.fft import irfft, rfft
 from scipy.spatial import cKDTree
 
 

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .execution import PaperCosts
+from statseye.execution import PaperCosts
 
 _DEFAULT = PaperCosts()
 

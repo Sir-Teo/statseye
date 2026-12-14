@@ -19,6 +19,7 @@ from .replay import Deadline
 
 SOURCE = "nba-archive-v1"
 TABLES = ("schedule", "team_game_logs", "player_game_logs", "injury_report", "betting_lines")
+STANDARD_GAMES = 30 * 82 // 2
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 STATS = "min pts reb ast fg3m fgm fga fg3a ftm fta oreb dreb tov stl blk pf plus_minus".split()
 _STATUS = {"Out", "Doubtful", "Questionable", "Probable", "Available"}
@@ -226,7 +227,14 @@ def _game(year, g, rows, through=None):
         )
 
 
-def _season(db, folder, year, through=None):
+def season_size(value):
+    if type(value) is not int or value < 1:
+        raise ValueError("expected a positive season game count")
+    return value
+
+
+def _season(db, folder, year, through=None, *, expected_games=STANDARD_GAMES):
+    season_size(expected_games)
     groups = {t: iter(_groups(_records(db, folder, t, year))) for t in TABLES}
     pending = {t: next(reader, None) for t, reader in groups.items()}
     count = 0
@@ -242,8 +250,8 @@ def _season(db, folder, year, through=None):
         except (KeyError, ValueError, TypeError) as exc:
             raise ValueError(f"NBA {year} {game}: {exc}") from exc
         count += 1
-    if count != 1230:
-        raise ValueError(f"expected 1230 regular-season games, found {count}")
+    if count != expected_games:
+        raise ValueError(f"expected {expected_games} regular-season games, found {count}")
 
 
 def import_season(
@@ -252,9 +260,11 @@ def import_season(
     year: int,
     *,
     download: bool = False,
+    expected_games: int = STANDARD_GAMES,
     partial_through: datetime | None = None,
     manifest: Path | None = None,
 ) -> Receipt:
+    season_size(expected_games)
     if (partial_through is None) != (manifest is None):
         raise ValueError("partial imports require both --partial-through and --manifest")
     if partial_through is not None:
@@ -270,11 +280,12 @@ def import_season(
     meta = archive_files(folder, year, download, manifest=manifest)
     with closing(duckdb.connect(config={"threads": 1, "memory_limit": "256MB"})) as db:
         return ledger.append(
-            _season(db, folder, year, partial_through),
+            _season(db, folder, year, partial_through, expected_games=expected_games),
             provenance={
                 "adapter": SOURCE,
                 "season": year,
                 "inputs": meta,
+                "expected_games": expected_games,
                 "partial_through": stamp(partial_through) if partial_through else None,
                 "release_hours": {"schedule": -48, "result": 12, "price_archive": 12},
             },
