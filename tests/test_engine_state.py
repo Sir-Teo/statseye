@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 from test_engine_grammar import GAME, SECOND, STEP, T, edit, game, histories
 
 from statseye import Ledger
-from statseye.core import stamp
+from statseye.core import Fact, stamp
 from statseye.engine import (
     BASKETBALL,
     Engine,
@@ -24,11 +24,13 @@ from statseye.engine import (
     home,
     total,
 )
+from statseye.engine.adapters import AWAY, HOME
 from statseye.engine.audit import CHECKS
 from statseye.engine.conformance import (
     incremental_replay,
     moments_hold,
     own_game_hidden,
+    reading,
     temporal_invariance,
 )
 from statseye.engine.grammar import current, decision, reduce, timeline
@@ -670,6 +672,198 @@ def test_an_audit_says_what_the_stored_actions_can_support():
     plain.register("nba", BASKETBALL, [tables()])
     with pytest.raises(Unsupported, match="registered without event rules"):
         plain.audit("nba")
+
+
+class Results:
+    """An adapter that forecasts nothing and holds results: some, none, or not its business."""
+
+    name, interface, interventions = "results", 1, frozenset()
+
+    def __init__(self, held=None):
+        self.held = held
+
+    def supports(self, checkpoint):
+        return False
+
+    def forecast(self, event, *, checkpoint, known, state, scenario, at):
+        raise Unsupported("results only")
+
+    def outcome(self, event, at=None):
+        if self.held is None:
+            raise Unsupported(f"no record of {event}")
+        return self.held.get(event)
+
+
+def test_an_adapter_without_a_result_leaves_grading_to_the_actions():
+    first, second, tonight, fixed, own = night()
+    end = tonight[-1].available_at
+    stored = facts(first, second, tonight, [fixed, own])
+    ask = [home.score >= 8, total]
+    with Shop() as shop:
+        db = shop.ledger()
+        db.append(stored)
+        alone = shop.register(db, tables())
+        card = alone.score("nba", ask, as_of="halftime", until=end)
+        assert card.outcomes == {"released": 2} and card.pending == 0
+        cover = alone.coverage("nba", until=end)
+        assert cover.moments["halftime"]["graded"] == 2
+        # A second model whose results are pending, or that does not know these games,
+        # changes nothing, whichever is registered first.
+        for others in ([Results({})], [Results()], [Results(), Results({})]):
+            for order in (lambda live, more: [live, *more], lambda live, more: [*more, live]):
+                mixed = Engine()
+                view = db.view(tonight[0].fact("feed").scope)
+                mixed.register(
+                    "nba",
+                    BASKETBALL,
+                    order(tables(), others),
+                    view=view,
+                    source="feed",
+                    rules=BASKETBALL_RULES,
+                )
+                again = mixed.score("nba", ask, as_of="halftime", until=end)
+                assert again.summary() == card.summary()
+                assert mixed.coverage("nba", until=end) == cover
+                assert reading(mixed, "nba", end, moments=MARKS, questions=ask) == reading(
+                    alone, "nba", end, moments=MARKS, questions=ask
+                )
+        # A result an adapter does hold comes first.
+        official = Engine()
+        official.register(
+            "nba",
+            BASKETBALL,
+            [tables(), Results({GAME: {HOME: 30, AWAY: 0}})],
+            view=db.view(tonight[0].fact("feed").scope),
+            source="feed",
+            rules=BASKETBALL_RULES,
+        )
+        theirs = official.score("nba", ask, as_of="halftime", until=end)
+        assert theirs.outcomes == {"released": 2} and theirs.summary() != card.summary()
+
+
+def unreadable(name, at, subject="00000001", **value):
+    """A stored action no version of the grammar can read."""
+    scope = game()[0].fact("feed").scope
+    return Fact(
+        scope=scope,
+        event_id=name,
+        source="feed",
+        kind="action",
+        subject=subject,
+        revision=1,
+        basis="recorded",
+        value={"kind": "bogus", "period": 1, **value},
+        received_at=at,
+    )
+
+
+def test_an_action_that_cannot_be_read_stops_only_its_own_event_from_its_arrival():
+    first, second, tonight, fixed, own = night()
+    half, end = tonight[8].available_at, tonight[-1].available_at
+    stored = facts(first, second, tonight)
+    ask = [home.score >= 8, total]
+    # One for a game nobody stored, one in the middle of tonight's third quarter.
+    stray = unreadable("zz", end + GAP)
+    glitch = unreadable("g1", tonight[10].available_at, subject="next", period="three")
+    with Shop() as shop:
+        clean = shop.build(stored)
+        for bad in (stray, glitch):
+            broken = shop.build([*stored, bad])
+            at = bad.available_at
+            # Every other game reads as before, at any time.
+            for name, versions in (("a0", first), ("a1", second)):
+                for when in (versions[-1].available_at, end + 2 * GAP):
+                    assert broken.event("nba", name).state(as_of=when) == (
+                        clean.event("nba", name).state(as_of=when)
+                    )
+            # So does everything bounded before it arrived.
+            before = at - SECOND
+            assert reading(broken, "nba", before, moments=MARKS, questions=ask) == reading(
+                clean, "nba", before, moments=MARKS, questions=ask
+            )
+            assert broken.history("nba", until=before).games == (
+                clean.history("nba", until=before).games
+            )
+            assert broken.coverage("nba", until=before) == clean.coverage("nba", until=before)
+            temporal_invariance(shop.build, [*stored, bad], before, **READ)
+            # The audit names it, and only from the time it arrived.
+            report = broken.audit("nba")
+            assert report.summary()["unread"] == 1 and report.flagged("unread") == [bad.event_id]
+            assert "unknown kind" in report.findings["unread"][bad.event_id] or (
+                "unexpected keyword" in report.findings["unread"][bad.event_id]
+                or "invalid literal" in report.findings["unread"][bad.event_id]
+            )
+            assert stamp(at) in report.findings["unread"][bad.event_id]
+            assert "unread" not in broken.audit("nba", until=before).findings
+        # A game nobody stored is no game: nothing else differs at all.
+        lost = shop.build([*stored, stray])
+        assert reading(lost, "nba", end + 2 * GAP, moments=MARKS, questions=ask) == reading(
+            clean, "nba", end + 2 * GAP, moments=MARKS, questions=ask
+        )
+        assert lost.history("nba").games == clean.history("nba").games
+        assert lost.learned("nba") == clean.learned("nba")
+        with pytest.raises(ValueError, match="zz has a stored action the engine cannot read"):
+            lost.event("nba", "zz").state()
+        assert lost.event("nba", "zz").state(as_of=end).phase == "pregame"
+        # Tonight's game is read up to the glitch and never past it.
+        cut = shop.build([*stored, glitch])
+        event = cut.event("nba", "g1")
+        assert event.state(as_of=half) == clean.event("nba", "g1").state(as_of=half)
+        assert event.forecast("halftime").forecast_id == (
+            clean.event("nba", "g1").forecast("halftime").forecast_id
+        )
+        for when in (glitch.available_at, end):
+            with pytest.raises(ValueError, match="read only before then"):
+                event.state(as_of=when)
+            with pytest.raises(ValueError, match="read only before then"):
+                event.actions(as_of=when)
+        # It never reached three quarters or its end, so it is not learned, listed or graded.
+        assert cut.learned("nba") == {"games": 2, "skipped": {}}
+        assert key("g1") not in cut.events("nba", "end 3Q")
+        card = cut.score("nba", ask, as_of="halftime", until=end)
+        assert card.outcomes == {"released": 1} and card.pending == 1
+        assert cut.history("nba").unfinished == (GAME,)
+        # It is the league with that game's later actions never stored.
+        same = shop.build([f for f in stored if f.event_id != "g1" or f.available_at < at])
+        assert reading(cut, "nba", end, moments=MARKS, questions=ask) == reading(
+            same, "nba", end, moments=MARKS, questions=ask
+        )
+
+
+@given(st.data())
+@settings(max_examples=30, deadline=None)
+def test_an_unreadable_action_never_reaches_another_event_or_an_earlier_reading(data):
+    games = data.draw(leagues())
+    stored = facts(*games)
+    times = sorted({a.available_at for g in games for a in g})
+    at = data.draw(st.sampled_from(times))
+    names = [g[0].event.event_id for g in games]
+    name = data.draw(st.sampled_from([*names, "zz"]))
+    bad = unreadable(name, at)
+    marks = cutoffs(data.draw, games, 2)
+    with Shop() as shop:
+        for cutoff in marks:
+            temporal_invariance(shop.build, [*stored, bad], cutoff, **READ)
+        broken, clean = shop.build([*stored, bad]), shop.build(stored)
+        # The event is read as if nothing of it had been stored from that instant on.
+        same = shop.build([f for f in stored if f.event_id != name or f.available_at < at])
+        for cutoff in [*marks, times[-1]]:
+            assert reading(
+                broken, "nba", cutoff, **{k: v for k, v in READ.items() if k != "key"}
+            ) == (reading(same, "nba", cutoff, **{k: v for k, v in READ.items() if k != "key"}))
+            whole, kept = broken.history("nba", until=cutoff), same.history("nba", until=cutoff)
+            assert (whole.games, whole.unfinished) == (kept.games, kept.unfinished)
+            assert broken.coverage("nba", until=cutoff) == same.coverage("nba", until=cutoff)
+            for other in names:
+                event = broken.event("nba", other)
+                if other == name and cutoff >= at:
+                    with pytest.raises(ValueError, match="cannot read"):
+                        event.state(as_of=cutoff)
+                else:
+                    assert event.state(as_of=cutoff) == (
+                        clean.event("nba", other).state(as_of=cutoff)
+                    )
+        assert broken.audit("nba", until=times[-1]).flagged("unread") == [name]
 
 
 ROOT = Path(__file__).resolve().parents[1]

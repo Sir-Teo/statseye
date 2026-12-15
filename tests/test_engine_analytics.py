@@ -23,8 +23,9 @@ from statseye.engine import (
     total,
 )
 from statseye.engine.analytics import history, summarize
-from statseye.engine.grammar import Illegal, current, scoreboard
+from statseye.engine.grammar import Illegal, current, reduce, scoreboard
 from statseye.engine.rules import BASKETBALL_RULES, FOOTBALL_RULES
+from statseye.engine.sports import Checkpoint
 
 ROOT = Path(__file__).resolve().parents[1]
 GRIDIRON = (
@@ -33,6 +34,22 @@ GRIDIRON = (
     [("home", 3, 100)],
     [("home", 3, 10)],
 )
+# Two minutes, one minute and thirty seconds before the end of basketball's regulation.
+LATE = [2760.0, 2820.0, 2850.0]
+
+
+def agreed(rules, held, told, times) -> int:
+    """Check a summary against the scoreboard at each time. Returns how many were compared."""
+    compared = 0
+    for played in sorted(set(times)):
+        try:
+            seen = scoreboard(rules, held, Checkpoint(f"{played:g}s", played))
+        except Illegal:
+            continue
+        if seen is not None:
+            assert told.at(played) == (seen.state.home, seen.state.away), (told.event, played)
+            compared += 1
+    return compared
 
 
 def test_one_basketball_game_is_summarized_from_its_actions():
@@ -50,7 +67,25 @@ def test_one_basketball_game_is_summarized_from_its_actions():
     assert sum(told.led) == BASKETBALL.regulation
     assert told.at(1440.0) == (6, 5) and told.at(720.0) == (3, 3) and told.at(2880.0) == (11, 10)
     assert told.at(100.0) == (2, 3) and told.at(0.0) == (0, 0)
-    assert told.to_dict()["winner"] == 1 and "worm" not in told.to_dict()
+    # A score timed exactly at a moment inside a period counts, as on the scoreboard.
+    for mark, score in (("4Q 01:59", (8, 10)), ("4Q 02:00", (8, 7)), ("1Q 11:40", (2, 0))):
+        moment = BASKETBALL.checkpoint(mark)
+        seen = scoreboard(BASKETBALL_RULES, game(), moment).state
+        assert told.at(moment.elapsed) == (seen.home, seen.away) == score, mark
+    assert agreed(BASKETBALL_RULES, game(), told, [t for t, *_ in told.worm]) == 10
+    # At a period boundary the next period's first instant does not: the period had ended.
+    opening = game([[("home", 2, 700)], [("away", 3, 720), ("home", 1, 719)], [], [("home", 2, 5)]])
+    told = summarize(BASKETBALL_RULES, opening)
+    assert told.at(720.0) == (2, 0) and told.at(721.0) == (3, 3)
+    assert agreed(BASKETBALL_RULES, opening, told, [720.0, 721.0, 2875.0, 2880.0]) == 4
+    # A score logged with an earlier clock than the play before it is placed at that play.
+    back = game([[("home", 2, 500), ("away", 3, 510)], [], [], []])
+    told = summarize(BASKETBALL_RULES, back)
+    assert [row[0] for row in told.worm] == [220.0, 220.0] and told.at(215.0) == (0, 0)
+    assert told.led == (0.0, 2660.0, 220.0)
+    assert agreed(BASKETBALL_RULES, back, told, [210.0, 215.0, 220.0, 720.0]) == 4
+    assert summarize(BASKETBALL_RULES, game()).to_dict()["winner"] == 1
+    assert "worm" not in summarize(BASKETBALL_RULES, game()).to_dict()
 
 
 def test_the_same_code_summarizes_american_football():
@@ -62,6 +97,9 @@ def test_the_same_code_summarizes_american_football():
     assert told.comeback == 4
     assert told.led == (1210.0, 2290.0, 100.0) and sum(told.led) == FOOTBALL.regulation
     assert told.at(FOOTBALL.checkpoint("halftime").elapsed) == (7, 11)
+    plays = game(GRIDIRON, event=BOWL)
+    assert agreed(FOOTBALL_RULES, plays, told, [t for t, *_ in told.worm] + list(told.spans)) == 9
+    assert told.at(FOOTBALL.checkpoint("4Q 00:10").elapsed) == (13, 11)
     # A level game is a draw there, and nobody came back.
     level = summarize(
         FOOTBALL_RULES, game([[("home", 3, 500)], [], [], [("away", 3, 5)]], event=BOWL)
@@ -193,23 +231,21 @@ def test_a_summary_agrees_with_the_scoreboard_and_ignores_what_came_later(data):
     assert sum(told.scores) == len(told.worm)
     assert told.final == tuple(sum(p[side] for p in told.periods) for side in (0, 1))
     assert told.comeback <= max(told.largest_lead)
-    try:
-        held = current(early)
-        marks = {
-            m: scoreboard(BASKETBALL_RULES, held, m)
-            for m in ("end 1Q", "halftime", "3Q 06:00", "end 3Q", "end 4Q")
-        }
-    except Illegal:
-        return
-    for mark, seen in marks.items():
-        if seen is not None:
-            assert told.at(BASKETBALL.checkpoint(mark).elapsed) == (
-                seen.state.home,
-                seen.state.away,
-            ), mark
+    # The summary reads the game as the permissive reducer does.
+    state = reduce(BASKETBALL_RULES, early, strict=False)
+    assert (told.final, told.periods) == ((state.home, state.away), state.periods)
+    assert (told.skipped, told.finished) == (state.skipped, state.phase == "final")
+    # It gives the scoreboard's score at every period boundary and at every time a score
+    # was timed, the end of regulation before overtime included.
+    held = current(early)
+    times = [played for played, *_ in told.worm] + list(told.spans)
+    compared = agreed(BASKETBALL_RULES, held, told, times + [t + 0.5 for t in times])
     if told.finished:
-        assert told.skipped == 0 and sum(told.led) == BASKETBALL.regulation
-        assert told.regulation == (marks["end 4Q"].state.home, marks["end 4Q"].state.away)
+        assert sum(told.led) == BASKETBALL.regulation
+    if told.finished and not told.skipped:
+        assert compared == len(set(times)) + len({t + 0.5 for t in times if t < 2880.0})
+        end = scoreboard(BASKETBALL_RULES, held, "end 4Q").state
+        assert told.regulation == (end.home, end.away) == told.at(2880.0)
 
 
 @given(st.data())
@@ -263,6 +299,8 @@ def test_archived_nba_games_tell_the_story_their_line_scores_do(monkeypatch):
         assert told.regulation == tuple(sum(p[s] for p in lines[:4]) for s in (0, 1)), told.event
         assert told.led is not None and sum(told.led) == pytest.approx(2880.0), told.event
         assert told.skipped == 0 and told.comeback <= max(told.largest_lead)
+        times = LATE + [played for played, *_ in told.worm[::9]]
+        assert agreed(BASKETBALL_RULES, games[told.event.event_id], told, times) >= len(LATE)
         home_wins += sum(p[0] for p in lines) > sum(p[1] for p in lines)
         overtime += len(lines) > 4
     totals = past.totals()
@@ -319,6 +357,8 @@ def test_archived_nfl_games_tell_their_story_through_the_same_code(monkeypatch):
         row = schedule[told.event.event_id]
         assert told.final == (row["h"], row["a"]), told.event
         assert told.skipped == 0
+        times = [m - 2880.0 + 3600.0 for m in LATE] + [played for played, *_ in told.worm[::2]]
+        assert agreed(FOOTBALL_RULES, games[told.event.event_id], told, times) >= len(LATE)
     totals = past.totals()
     assert totals["draws"] == sum(g.final[0] == g.final[1] for g in past.games) >= 1
     assert totals["home_wins"] + totals["away_wins"] + totals["draws"] == len(past)

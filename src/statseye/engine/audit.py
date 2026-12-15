@@ -15,6 +15,7 @@ from .grammar import first as first_shown
 from .sports import Checkpoint
 
 CHECKS = {
+    "unread": "a stored action cannot be read, and the event is read only before it",
     "illegal": "actions the sport's rules do not allow",
     "unfinished": "the actions stop before the event ends",
     "score": "the derived final score differs from the reference",

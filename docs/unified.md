@@ -578,9 +578,19 @@ Ledger ─▶ versioned actions ─▶ sport rules ─▶ derived state ─▶ a
   taught before then stays, so earlier forecasts do not change, and a
   later correction back into range is learned again.
 - **Listing and grading.** `engine.events`, `replay` and `score` list
-  the events the actions showed reaching a moment. With no other source
-  of results, `score` grades against the regulation score the actions
-  showed by `until`, and against the winner once the event had ended.
+  the events the actions showed reaching a moment. `score` grades
+  against the regulation score the actions showed by `until`, and
+  against the winner once the event had ended. An adapter that holds a
+  released result for the event comes first. One that holds none, or
+  does not know the event, leaves grading to the actions, so adding a
+  model to a competition never turns a graded forecast into a pending
+  one.
+- **An action that cannot be read.** A stored action the grammar cannot
+  read, such as an unknown kind, ends the reading of its own event from
+  the time it arrived. What the event showed before then stays, every
+  other event is read as before, and no reading bounded earlier
+  changes. `game.actions` and `game.state` raise `ValueError` for that
+  event from that time on, and the audit lists it as `unread`.
 - **Time basis.** A forecast records how the time of its score is known,
   as `state_basis` in its references. A view in `recorded` mode leaves
   out actions whose times are estimates, so an archive with source
@@ -610,6 +620,7 @@ engine.register("nba-clean", BASKETBALL, [in_play], view=view, source="espn",
 
 | Check | A game is flagged when |
 |---|---|
+| `unread` | one of its stored actions cannot be read, so it is read only before that |
 | `illegal` | the sport's rules reject one of its actions |
 | `unfinished` | its actions stop before the event ends |
 | `score` | its derived final score differs from the reference in `finals` |
@@ -684,7 +695,7 @@ One game's `Summary` holds:
 | `largest_lead`, `longest_run` | each side's biggest lead and most points without reply |
 | `comeback` | the largest deficit the winner faced |
 | `led` | regulation seconds with the home side ahead, the away side ahead and level |
-| `at(elapsed)` | the score once that much regulation time had been played |
+| `at(elapsed)` | the score once that much regulation time had been played, as `scoreboard` gives it |
 
 - **Bounded in time.** With `until`, only actions received by then
   count, corrections included, and only games those actions showed had
@@ -699,6 +710,11 @@ One game's `Summary` holds:
   many.
 - **Time in the lead** needs a clock on every score and covers
   regulation only. Overtime adds to the scores and not to the seconds.
+- **The score at a moment** is the scoreboard's. A score timed exactly
+  at a moment inside a period counts. At a period boundary the score is
+  the one the period ended with. A score logged with an earlier clock
+  than the action before it is placed at that action, so a game's times
+  never run backwards.
 
 ## Conformance
 
@@ -901,15 +917,31 @@ seasons.
   temporal, growth and own-game checks. Putting either old behaviour
   back makes them fail.
 - A game's summary gives the same score as `scoreboard` at every period
-  boundary and at a moment inside a period, for generated games with
-  corrections, withdrawals and late arrivals. A summary, a history and a
-  coverage report bounded at a time equal those of a ledger that stops
-  there. Each coverage count equals what `events` and `score` return.
+  boundary, at every time a score was timed and half a second after
+  each, for generated games with corrections, withdrawals and late
+  arrivals. Its final score, period scores and count of skipped actions
+  equal the permissive reducer's, also when a withdrawal makes a played
+  overtime illegal. A summary, a history and a coverage report bounded
+  at a time equal those of a ledger that stops there. Each coverage
+  count equals what `events` and `score` return.
 - With the local play archives, the same analytics code summarizes
   1,579 NBA games and 4,557 NFL games. Every NBA period score, halftime
   score and regulation score equals the official line score, and time
   in the lead sums to 48 minutes in every game. Every NFL final equals
-  the schedule's, with 14 draws. 69 NBA games went to overtime.
+  the schedule's, with 14 draws. 69 NBA games went to overtime. In every
+  game of both archives the summary equals the scoreboard two minutes,
+  one minute and thirty seconds from the end of regulation and at a
+  sample of its scoring times.
+- Registering a second adapter whose results are pending, or that does
+  not know the games, leaves the scorecard, the coverage and every
+  reading unchanged, whichever adapter comes first. A result an adapter
+  does hold is used before the actions'.
+- A stored action that cannot be read leaves every other event's state,
+  and every reading bounded before it arrived, unchanged. The engine
+  then reads exactly as one whose ledger never held that event's
+  actions from that instant on. Generated leagues with such an action
+  at a random time, in a random game or in none, pass the temporal
+  check.
 - With `STATSEYE_FULL_ARCHIVE=1`, all 1,584 archived NBA games load into
   one ledger as 778,757 action facts. The audit finds the five games
   whose scores do not rebuild, without being told which, the one whose
@@ -983,6 +1015,13 @@ replication and adds no evidence about any model.
   scores unless they are excluded. `engine.audit` finds them only when
   given reference scores. The translators repair three kinds of source
   ordering fault. A new kind would raise `Illegal`.
+- An event with a stored action that cannot be read is read only up to
+  that action, for good. A later correction or withdrawal of the same
+  action does not resume the reading. Exclude the event, or store its
+  actions again under another source.
+- An adapter's released result replaces the actions' result whole. The
+  two are not merged, so a result that names only the winner leaves a
+  question about the score unscored for that event.
 - The audit compares scores with references you supply. It does not
   read results from the ledger's other facts, and it cannot tell whether
   an estimated time is right.

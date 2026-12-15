@@ -50,7 +50,11 @@ class Summary:
     skipped: int
     """Actions the rules did not allow, passed over."""
     worm: tuple[tuple[float, int, int, int], ...]
-    """After each score: regulation seconds played, period, home, away."""
+    """After each score: regulation seconds played, period, home, away.
+
+    The time is the furthest the game had been shown to reach, so a score
+    logged with an earlier clock than the action before it is placed there
+    and the times never run backwards."""
     spans: tuple[float, ...]
     """Regulation seconds played when each regulation period ends."""
 
@@ -66,14 +70,18 @@ class Summary:
     def at(self, elapsed: float) -> tuple[int, int]:
         """The score once that much regulation time had been played.
 
-        At a period boundary this is the score when the period ended, as
-        ``scoreboard`` gives it.
+        This is the score ``scoreboard`` gives for the same moment. A score
+        timed exactly at a moment inside a period counts. At a period
+        boundary the score is the one the period ended with, so a score
+        at the first instant of the next period, or in overtime, does not.
         """
+        edge = elapsed in self.spans
         done = sum(span <= elapsed for span in self.spans)
         home = away = 0
         for played, period, h, a in self.worm:
-            if played < elapsed or (played == elapsed and period <= done):
-                home, away = h, a
+            if played > elapsed or (played == elapsed and edge and period > done):
+                break
+            home, away = h, a
         return home, away
 
     def to_dict(self) -> dict:
@@ -117,15 +125,17 @@ def summarize(
     state, skipped = rules.initial(), 0
     worm, timed = [], True
     counts = [0, 0]
+    reach = 0.0
     for action in current(actions, cutoff):
         if rules.legal(state, action) is not None:
             skipped += 1
             continue
         state = rules.apply(state, action)
+        reach = max(reach, rules.elapsed(state))
         if action.kind == "score":
             counts[action.side != "home"] += 1
             timed = timed and action.clock is not None
-            worm.append((rules.elapsed(state), state.period, state.home, state.away))
+            worm.append((reach, state.period, state.home, state.away))
     finished = rules.terminal(state)
     over = state.period > regular or (state.period == regular and state.phase != "live")
     regulation = None
@@ -156,8 +166,7 @@ def summarize(
         if now != 0:
             leader = now
         held, before = now, (home, away)
-    end = min(rules.elapsed(state), spans[-1])
-    ahead[(2, 0, 1)[held]] += max(end - clock, 0.0)
+    ahead[(2, 0, 1)[held]] += min(reach, spans[-1]) - clock
     final = (state.home, state.away)
     winner = _sign(final[0] - final[1]) if finished else 0
     return Summary(

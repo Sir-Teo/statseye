@@ -5,7 +5,7 @@ from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from datetime import UTC, datetime
 
-from ..core import identifier, instant
+from ..core import identifier, instant, stamp
 from .adapters import AWAY, HOME, Scenario
 from .analytics import History, history
 from .audit import CHECKS, Audit, Coverage, examine
@@ -48,19 +48,50 @@ class _League:
         self._log: tuple[list[Action], list[datetime]] | None = None
         self._games: dict[str, tuple[list[Action], list[datetime]]] = {}
         self._shown: dict[tuple[Checkpoint, bool], dict[EventKey, Moment]] = {}
+        self.unread: dict[str, tuple[datetime, str]] = {}
 
     def _read(self):
-        """Decode the feed's actions once. A view is pinned, so they cannot change."""
+        """Decode the feed's actions once. A view is pinned, so they cannot change.
+
+        A stored action that cannot be read stops the reading of its own
+        event from the time it arrived, and of no other. What the event
+        showed before stays, so no reading bounded earlier changes.
+        """
         if self._log is None:
-            log, games = [], {}
+            log, games, unread = [], {}, {}
             for fact in self.view.changes(FOREVER, kind=FACT):
-                if fact.source == self.feed:
+                if fact.source != self.feed or fact.event_id in unread:
+                    continue
+                try:
                     action = Action.of(fact)
-                    log.append(action)
-                    games.setdefault(fact.event_id, []).append(action)
+                except (ValueError, TypeError) as error:
+                    at = fact.available_at
+                    unread[fact.event_id] = (at, f"action {fact.subject}: {error}")
+                    # Whatever else arrived for the event at that instant goes with it.
+                    held = games.get(fact.event_id, [])
+                    while held and held[-1].available_at == at:
+                        held.pop()
+                    tail = len(log)
+                    while tail and log[tail - 1].available_at == at:
+                        tail -= 1
+                    log[tail:] = [a for a in log[tail:] if a.event.event_id != fact.event_id]
+                    continue
+                log.append(action)
+                games.setdefault(fact.event_id, []).append(action)
             self._log = (log, [a.available_at for a in log])
             self._games = {e: (v, [a.available_at for a in v]) for e, v in games.items()}
+            self.unread = unread
         return self._log
+
+    def readable(self, event_id: str, at: datetime) -> None:
+        """Refuse to read an event at a time when one of its actions could not be read."""
+        self._read()
+        stopped = self.unread.get(event_id)
+        if stopped is not None and stopped[0] <= at:
+            raise ValueError(
+                f"{event_id} has a stored action the engine cannot read, received "
+                f"{stamp(stopped[0])} ({stopped[1]}). The event is read only before then"
+            )
 
     def stream(self, until, event_id=None, *, everything=False) -> Iterator[Action]:
         """Every version of the feed's actions received by a time, in order of arrival.
@@ -99,9 +130,13 @@ class _League:
         for adapter in self.adapters:
             if isinstance(adapter, OutcomeProvider):
                 try:
-                    return adapter.outcome(event, at)
+                    found = adapter.outcome(event, at)
                 except Unsupported:
                     continue
+                if found is not None:
+                    return found
+                # The first adapter that knows the event has no result yet.
+                break
         return None if self.rules is None else self.outcome(event, at)
 
     def teach(self) -> dict:
@@ -314,8 +349,9 @@ class Engine:
     ) -> Audit:
         """Check a competition's stored actions before trusting what is built on them.
 
-        Every game with actions received by ``until`` is examined: actions
-        the rules do not allow, games that stop early, scores and action
+        Every game with actions received by ``until`` is examined: stored
+        actions that cannot be read, which end the reading of their event,
+        actions the rules do not allow, games that stop early, scores and action
         times that disagree with themselves, moments of play first shown
         together with the result, and games an in-play model refused.
         ``finals`` maps event IDs to a reference (home, away) final score and
@@ -347,6 +383,9 @@ class Engine:
                 found["refused"] = taught["skipped"][event_id]
             for name, detail in found.items():
                 findings.setdefault(name, {})[event_id] = detail
+        for event_id, (at, reason) in sorted(league.unread.items()):
+            if at <= bound:
+                findings.setdefault("unread", {})[event_id] = f"{reason}, received {stamp(at)}"
         references = {"score": finals, "periods": periods}
         return Audit(
             competition=key,
@@ -608,11 +647,14 @@ class Game:
         """This event's actions as the ledger held them at one instant, in order.
 
         Corrections received by then are applied and withdrawn actions are
-        left out.
+        left out. Raises ``ValueError`` from the time one of the event's
+        stored actions cannot be read.
         """
         self._rules()
         self._view()  # Refuses an event the view's season does not cover.
-        return current(self._league.stream(_time(as_of), self.event_id, everything=True))
+        at = _time(as_of)
+        self._league.readable(self.event_id, at)
+        return current(self._league.stream(at, self.event_id, everything=True))
 
     def state(self, as_of="now") -> State:
         """Where this event stood at one instant, derived from its actions.
