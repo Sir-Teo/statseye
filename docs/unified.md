@@ -380,8 +380,9 @@ and a C++17 compiler.
 
 Sport rules live in `Sport`. Basketball has four 12-minute periods and
 no draws. Soccer has two 45-minute halves and draws. American football
-has four 15-minute quarters and may end level. Tennis has no clock, so
-it has pregame forecasts only. Each sport also
+has four 15-minute quarters and may end level. Tennis has no clock: its
+periods are sets, its moments are the ends of sets, and its only fitted
+model is pregame. Each sport also
 records whether grouping the rest of a game by the current lead helped
 in [walk-forward tests](../research/endgame/README.md). It helped in the
 NBA and hurt in soccer, so `FinishLive` groups by lead for basketball
@@ -518,6 +519,14 @@ actions whose times are estimates.
 |---|---|---|---|---|
 | `BASKETBALL_RULES` | Four of 12 minutes, 5-minute overtimes | 1, 2, 3 | No | |
 | `FOOTBALL_RULES` | Four of 15 minutes, 15-minute overtimes | 1, 2, 3, 6 | Yes | Possession, down, distance, yard line |
+| `TENNIS_RULES` | Best of three sets, no clock | 1, a point | No | Server, games by set, points in the game, tiebreaks |
+
+Rules implement `SportRules`: `initial`, `legal`, `apply`, `terminal`,
+`elapsed`, `complete` and `winner`. `elapsed` is progress in the sport's
+own measure, seconds of regulation or sets completed. `complete` says
+whether an event ran its course and did not end early, and `winner`
+names who won however it ended. [Tennis](#a-sport-without-a-clock-tennis)
+is the first sport here with no clock.
 
 Two translators produce actions. `espn_basketball` reads an ESPN game
 summary and `nflverse` reads nflverse play-by-play rows. Both take
@@ -910,6 +919,102 @@ The built-in fields:
 
 Nothing here fits a model, makes a forecast or is scored.
 
+## A sport without a clock: tennis
+
+Basketball, American football and soccer are all played in timed
+periods with a running score. Tennis has neither. A match is as long as
+its points, and it is scored in levels: a point belongs to a game, a
+game to a set, a set to the match. `statseye.engine.tennis` puts it
+through the same actions, reducers, ledger, history and forecasts.
+
+```python
+from statseye.engine import TENNIS, FinishLive
+from statseye.engine.grammar import reduce, scoreboard
+from statseye.engine.rules import TENNIS_RULES, tennis
+from statseye.engine.translate import tennis_points
+
+actions = tennis_points("SSSS;SRSRSS;SSRRSRSS;", key, first="home")   # three games
+state = reduce(TENNIS_RULES, actions)
+state.home, state.away        # sets won
+state.periods                 # games in each set: ((2, 1),)
+state.possession              # who serves the next point
+TENNIS_RULES.call(state)      # "2-1"
+
+after_one = scoreboard(TENNIS_RULES, actions, "end 1S")     # None until the set is over
+slam = tennis(5, final=10)                                  # five sets, a tiebreak to ten in the fifth
+
+engine.register("atp", TENNIS, [FinishLive(TENNIS, {"end 1S": table})],
+                view=view, source="feed", rules=TENNIS_RULES)
+engine.event("atp", match).state(as_of=t)
+engine.event("atp", match).forecast("end 1S").probability(home.wins())
+engine.history("atp").where(completed, lead("end 1S") < 0).describe(win_rate)
+```
+
+The only scoring action is a point: a `score` worth 1 for the side that
+won it, in the set it belongs to. The rules derive every game, tiebreak
+and set, the end of the match and the server of each point from the
+points alone. No marker says a set has ended.
+
+| Shared state | In tennis |
+|---|---|
+| `home`, `away` | sets won |
+| `periods` | games in each set, the one being played included |
+| `period`, `phase` | the set, and `live`, `break` between sets or `final` |
+| `possession` | who serves the next point, once anything has named a server |
+| `clock` | always None |
+| `extras` | points in the game, whether it is a tiebreak, tiebreaks played, an early end |
+
+- **Deuce and advantage.** A game goes to four points, two clear. At
+  three all the score is deuce, then advantage, as `call` reads it out.
+  With `no_ad` the point after deuce wins the game.
+- **Service.** The serve passes to the other side with each game. In a
+  tiebreak it changes after the first point and after every two that
+  follow, and whoever received the tiebreak's first point serves first
+  in the next set. A point that names a server other than the one the
+  rules expect is refused, so a feed's own server field checks its
+  points.
+- **Formats.** `TennisRules` takes the games that win a set, the points
+  that win a tiebreak or None to play sets out, a different rule and
+  starting score for the deciding set, a single tiebreak in place of
+  the deciding set, and no-advantage games. `tennis(5, final=None)` is
+  five sets with the fifth played out. `tennis(3, decider=10,
+  no_ad=True)` is a common doubles format.
+- **The end.** The point that wins the last set ends the match. No `end`
+  action follows it. An `end` action is an early end and names its
+  reason, `retired`, `walkover` or `default`, and the side that could
+  not go on. A retirement or default has a winner and no final score.
+  A walkover has neither, as in the saved tennis benchmark, which
+  leaves walkovers pending.
+- **Moments.** With no clock, progress is sets completed and the moments
+  are the ends of sets: `end 1S`, `end 2S` and so on, or `after set 1`.
+  A match that ran its course has its final score at every later
+  moment, so a match won in two sets stands at 2-0 at `end 2S` and at
+  `end 3S`. The engine lists it for a forecast only at moments with
+  play still to come. A match that ended early has no score at a moment
+  it did not reach.
+- **Notation.** `tennis_points` reads a match written from the server's
+  side: `S` the server won the point, `R` the receiver, `A` an ace, `D`
+  a double fault. `;`, `.` and `/` may close a game, close a set and
+  mark a change of serve in a tiebreak. They are optional and checked
+  against the rules. This is the engine's own notation.
+
+What the shared layers needed to take tennis in:
+
+| Layer | Change |
+|---|---|
+| `Action`, `State`, ledger facts, versions and corrections, the intake | none |
+| `Sport` | `clock` and `level` flags. Without a clock each period counts 1 and the moments are period ends |
+| `SportRules` | `complete` and `winner`, which timed sports answer from the phase and the score |
+| Reducers | one rule in one function: an event that ran its course has its final score at every later moment of regulation |
+| Game summary | a score change is recorded when the score changes, not at every scoring action. The winner comes from the rules, with `early` for an early end |
+| Results | an event that ended early gives a winner and no score |
+| `FinishLive` | the final score names the winner when the sport cannot end level |
+| Questions of the past | `completed` and `ending`. A walkover is left out of win rates |
+| Engine, audit, coverage, scorecard, conformance checks | none |
+
+For timed sports the reducers give what they gave before: every earlier
+test passes unchanged, and both archives rebuild to the same scores.
+
 ## Conformance
 
 Three properties protect a historical forecast, and
@@ -1009,7 +1114,7 @@ volume and shape. It does not check the original receipt times.
 
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py`.
 Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
 the two archive tests rebuild about one NBA game in twelve and two NFL
 seasons.
@@ -1211,6 +1316,30 @@ seasons.
   schedule file. After every row the derived score equals the source's
   running total. 275 went to overtime and 14 ended level.
 
+- Tennis: on generated matches in eight formats (the tour's, five sets,
+  a tiebreak to ten in the fifth, a fifth set played out, a tiebreak at
+  twelve all, no tiebreaks, a doubles format and a short set), the
+  rules give the same games, tiebreak points, sets, winner and server
+  of every point as a separate scorer written level by level in the
+  tests. Every separator that scorer writes stands where the rules end
+  a game, a set or a service turn. The score after each set, the final
+  score at moments a match did not reach, and comebacks, lead changes
+  and runs counted in sets all match counts made from the set winners.
+- A generated match arriving point by point, with points later changed
+  to the other side, withdrawn or delayed, passes the same temporal
+  checks as a timed game at every arrival.
+- A generated season of 14 matches, one retired and one a walkover,
+  goes through a ledger and the engine: states at any time, 12
+  forecasts at the end of the first set whose chance of a home win
+  equals a table built separately from the earlier completed matches,
+  the winner graded for all 12 and set scores for 11, and no reading
+  changed by points stored later. The audit rebuilds every set score
+  and catches a wrong reference.
+- Ten faults put into the tennis code on purpose are each caught, among
+  them the serve changing at the wrong point of a tiebreak, the wrong
+  server opening the set after one, a game, set or tiebreak won without
+  two clear, and a retired player named the winner.
+
 The tests that need local archives skip in a checkout without `.data`.
 Rerunning saved inputs checks the interface. It is not a fresh
 replication and adds no evidence about any model.
@@ -1234,7 +1363,25 @@ replication and adds no evidence about any model.
 - History is descriptive. `standing` and the totals are counts of the
   games in the ledger, with no shrinkage and no uncertainty, and nothing
   about them has been evaluated as a forecast.
-- The event grammar has rules for basketball and American football only.
+- The event grammar has rules for basketball, American football and
+  tennis only.
+- No tennis points are in the repository. Every tennis check runs on
+  generated matches, so nothing here says the rules read a real feed,
+  and `tennis_points` was not checked against any public archive.
+- No tennis model was built or evaluated. `FinishLive` on generated
+  matches shows that sets pass through the in-play interface. Its
+  figures there mean nothing.
+- Tennis has moments only at the ends of sets. A score inside a set,
+  such as three games all, is state but not yet a moment to forecast
+  from or to ask history about.
+- Tennis leaves out what the rules cannot derive from points: which
+  partner serves in doubles, a game or set awarded as a penalty, and a
+  match suspended and resumed. A stoppage is an action that changes
+  nothing.
+- Questions of the past keep their names from timed sports. For tennis
+  `home_points` is sets won, `largest_lead` and `comeback` count sets,
+  and `period_means` gives games per set only for matches that went the
+  distance.
   No model forecasts from an action list: an in-play forecast still uses
   only the score and the time played.
 - A competition's actions are read from a view pinned when it was
@@ -1299,8 +1446,8 @@ replication and adds no evidence about any model.
   a play arrived. Rebuilding the final score exactly says nothing about
   whether those times are right. A live collector that records receipt
   times would be the evidence.
-- NFL and tennis have pregame result forecasts only. No in-play NFL
-  table is fitted.
+- NFL and tennis have pregame result models only. No in-play NFL or
+  tennis table is fitted.
 - Pregame soccer is result-only. The team-specific goal models remain in
   [research](../research/teamplay/README.md).
 - In-play forecasts ignore team strength and lineups after the score is

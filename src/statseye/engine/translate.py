@@ -18,10 +18,11 @@ estimate of arrival. Every time of arrival is therefore marked
 """
 
 from collections.abc import Iterable, Mapping
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .future import EventKey
-from .grammar import Action
+from .grammar import SIDES, Action
+from .tennis import TENNIS_RULES, TennisRules
 
 STRIDE = 100
 LATE = 30
@@ -290,3 +291,88 @@ def nflverse(
 
 
 __all__ = ["NFLVERSE", "espn_basketball", "nflverse"]
+
+
+POINTS = {"S": True, "A": True, "R": False, "D": False}
+"""Point letters: the server won it (S, or A for an ace) or lost it (R, or D for a double fault)."""
+
+
+def tennis_points(
+    text: str,
+    event: EventKey,
+    *,
+    first: str,
+    rules: TennisRules = TENNIS_RULES,
+    available: datetime | None = None,
+    every: timedelta = timedelta(0),
+    basis: str = "estimated",
+    keys: bool = False,
+) -> list[Action]:
+    """Actions from a match written point by point, from the server's side.
+
+    Each letter is one point: ``S`` the server won it, ``R`` the receiver
+    did, ``A`` an ace, ``D`` a double fault. ``first`` is the side that
+    serves first. Who serves every later point follows from the rules, so
+    the text never says. ``;`` may close a game, ``.`` a set and ``/``
+    mark a change of serve inside a tiebreak. They are optional and
+    checked: one that stands where the rules end no game, set or service
+    turn raises ``ValueError``. Spaces are ignored.
+
+    This is the engine's own notation. It was not checked against any
+    public point-by-point archive. An early end is not written in it:
+    append an ``end`` action with its reason.
+
+    ``available`` dates the first point and ``every`` each one after it.
+    Without a time the actions carry none.
+    """
+    if first not in SIDES:
+        raise ValueError("first is the side that serves first: home or away")
+    state = rules.initial()
+    actions, at = [], available
+
+    def reject(mark, i, why):
+        raise ValueError(f"{mark!r} at position {i}: {why}")
+
+    for i, mark in enumerate(text):
+        if mark.isspace():
+            continue
+        if mark in ";./":
+            last = actions[-1] if actions else None
+            if mark == ";" and (last is None or any(state.extras["points"])):
+                reject(mark, i, "no game has just ended")
+            if mark == "." and (last is None or state.phase == "live"):
+                reject(mark, i, "no set has just ended")
+            if mark == "/":
+                played = sum(state.extras["points"])
+                if not state.extras["tiebreak"] or played % 2 == 0:
+                    reject(mark, i, "the serve does not change here")
+            continue
+        if mark not in POINTS:
+            reject(mark, i, "not a point or a separator")
+        if rules.terminal(state):
+            reject(mark, i, "the match has ended")
+        server = state.possession or first
+        side = server if POINTS[mark] else SIDES[1 - SIDES.index(server)]
+        detail = {"possession": server}
+        if mark == "A":
+            detail["ace"] = True
+        elif mark == "D":
+            detail["double_fault"] = True
+        number = len(actions) + 1
+        action = Action(
+            event=event,
+            sequence=10 * number,
+            kind="score",
+            period=state.period if state.phase == "live" else state.period + 1,
+            side=side,
+            points=1,
+            detail=detail,
+            available_at=at,
+            basis=basis,
+            key=f"p{number}" if keys else None,
+        )
+        state = rules.apply(state, action)
+        actions.append(action)
+        if at is not None:
+            at += every
+    return actions

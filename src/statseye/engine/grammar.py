@@ -274,7 +274,13 @@ class SportRules(Protocol):
     def terminal(self, state: State) -> bool: ...
 
     def elapsed(self, state: State) -> float:
-        """Regulation seconds played."""
+        """Progress in the sport's own measure: regulation seconds played, or periods completed."""
+
+    def complete(self, state: State) -> bool:
+        """Whether the event ended having run its course, and not early."""
+
+    def winner(self, state: State) -> str | None:
+        """The side that won an event that has ended, or None for a draw or no result."""
 
 
 class Moment(NamedTuple):
@@ -288,6 +294,25 @@ class Moment(NamedTuple):
     state: GameState
     at: datetime | None
     basis: str | None = None
+
+
+def _passed(rules: "SportRules", state: State, target: float) -> bool | None:
+    """Whether a state shows a moment has passed, and whether the state is that moment.
+
+    None while the moment has not passed. True when the state stands at
+    the moment: a period has ended exactly there, or the event ran its
+    course before reaching it, so its final score is the score at every
+    later moment. False when play has gone beyond the moment, which is
+    then the state before.
+    """
+    elapsed = rules.elapsed(state)
+    if elapsed > target:
+        return False
+    if state.phase == "live":
+        return None
+    if elapsed == target or (target <= rules.sport.regulation and rules.complete(state)):
+        return True
+    return None
 
 
 def _same(a: Action, b: Action) -> bool:
@@ -488,9 +513,9 @@ class _Seek:
         except Illegal:
             self.broken = True
             return
-        elapsed = self.rules.elapsed(state)
-        if elapsed > self.target or (elapsed == self.target and state.phase != "live"):
-            chosen = state if elapsed == self.target else self.state
+        here = _passed(self.rules, state, self.target)
+        if here is not None:
+            chosen = state if here else self.state
             if chosen is self.state and chosen.phase == "live" and chosen.clock is None:
                 # Without a clock a moment inside a period cannot be placed.
                 self.lost = True
@@ -568,9 +593,9 @@ def scoreboard(
     held = rules.initial()
     for action in versions.ordered():
         state = rules.apply(held, action)
-        elapsed = rules.elapsed(state)
-        if elapsed > target or (elapsed == target and state.phase != "live"):
-            chosen = state if elapsed == target else held
+        here = _passed(rules, state, target)
+        if here is not None:
+            chosen = state if here else held
             if chosen is held and held.phase == "live" and held.clock is None:
                 return None
             extras = {"period": chosen.period, "sequence": chosen.sequence}

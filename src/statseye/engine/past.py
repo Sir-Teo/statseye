@@ -344,10 +344,27 @@ def _timed(name, kind, value) -> Callable[[str], Field]:
 
 season = _simple("season", "label", lambda g: g.event.season)
 competition = _simple("competition", "label", lambda g: g.event.competition)
-winner = _simple("winner", "label", lambda g: ("draw", "home", "away")[g.winner])
-home_win = _simple("home_win", "flag", lambda g: g.winner > 0)
-away_win = _simple("away_win", "flag", lambda g: g.winner < 0)
-drawn = _simple("drawn", "flag", lambda g: g.winner == 0)
+
+
+def _result(game: Summary) -> int | None:
+    """The winner as 1, -1 or 0, or None for an event that ended early with no result."""
+    return None if game.early is not None and not game.winner else game.winner
+
+
+def _decided(read):
+    def value(game: Summary):
+        result = _result(game)
+        return None if result is None else read(result)
+
+    return value
+
+
+winner = _simple("winner", "label", _decided(lambda r: ("draw", "home", "away")[r]))
+home_win = _simple("home_win", "flag", _decided(lambda r: r > 0))
+away_win = _simple("away_win", "flag", _decided(lambda r: r < 0))
+drawn = _simple("drawn", "flag", _decided(lambda r: r == 0))
+completed = _simple("completed", "flag", lambda g: g.early is None)
+ending = _simple("ending", "label", lambda g: g.early or "played")
 overtime = _simple("overtime", "flag", lambda g: g.overtime)
 home_points = _simple("home_points", "number", lambda g: g.final[0])
 away_points = _simple("away_points", "number", lambda g: g.final[1])
@@ -382,6 +399,8 @@ FIELDS: dict[str, Field | Callable[[str], Field]] = {
         home_win,
         away_win,
         drawn,
+        completed,
+        ending,
         overtime,
         home_points,
         away_points,
@@ -402,7 +421,9 @@ FIELDS: dict[str, Field | Callable[[str], Field]] = {
 | Field | Value for one game |
 |---|---|
 | ``season``, ``competition`` | from the event's key |
-| ``winner`` | ``home``, ``away`` or ``draw`` |
+| ``winner`` | ``home``, ``away`` or ``draw``. None for an early end with no result |
+| ``completed`` | whether the event ran its course, and did not end early |
+| ``ending`` | ``played``, or how it ended early, such as ``retired`` |
 | ``home_win``, ``away_win``, ``drawn``, ``overtime`` | flags |
 | ``home_points``, ``away_points``, ``points`` | final scores and their sum |
 | ``final_margin`` | the home side's final margin |
@@ -916,10 +937,12 @@ __all__ = [
     "away_win",
     "away_win_rate",
     "came_back",
+    "completed",
     "comeback",
     "comeback_rate",
     "competition",
     "draw_rate",
+    "ending",
     "drawn",
     "field",
     "final_margin",

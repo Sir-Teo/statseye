@@ -15,7 +15,7 @@ from functools import cached_property
 
 from ..core import instant, stamp
 from .future import EventKey
-from .grammar import Action, SportRules, current
+from .grammar import Action, SportRules, _passed, current
 from .sports import Sport
 
 
@@ -57,10 +57,16 @@ class Summary:
     and the times never run backwards."""
     spans: tuple[float, ...]
     """Regulation seconds played when each regulation period ends."""
+    won: int | None = None
+    """The winner as the sport's rules name it: 1, -1 or 0. None reads it from the score."""
+    early: str | None = None
+    """How the event ended before running its course, such as ``retired``. None when it did not."""
 
     @property
     def winner(self) -> int:
-        """1 for the home side, -1 for the away side, 0 for a draw or an unfinished game."""
+        """1 for the home side, -1 for the away side, 0 for a draw, no result or an unfinished game."""
+        if self.won is not None:
+            return self.won
         return _sign(self.final[0] - self.final[1]) if self.finished else 0
 
     @property
@@ -89,6 +95,7 @@ class Summary:
             "event": list(self.event),
             "finished": self.finished,
             "winner": self.winner,
+            "early": self.early,
             "final": list(self.final),
             "regulation": self.regulation and list(self.regulation),
             "periods": [list(p) for p in self.periods],
@@ -117,7 +124,6 @@ def summarize(
     if not actions:
         raise ValueError("no actions to summarize")
     sport = rules.sport
-    regular = len(sport.periods)
     spans, played = [], 0.0
     for length in sport.periods:
         played += float(length)
@@ -126,21 +132,24 @@ def summarize(
     worm, timed = [], True
     counts = [0, 0]
     reach = 0.0
+    regulation = None
+    full = float(sport.regulation)
     for action in current(actions, cutoff):
         if rules.legal(state, action) is not None:
             skipped += 1
             continue
+        board = (state.home, state.away)
         state = rules.apply(state, action)
         reach = max(reach, rules.elapsed(state))
         if action.kind == "score":
             counts[action.side != "home"] += 1
             timed = timed and action.clock is not None
-            worm.append((reach, state.period, state.home, state.away))
+            # In a sport scored in levels most points leave the score where it was.
+            if (state.home, state.away) != board:
+                worm.append((reach, state.period, state.home, state.away))
+        if regulation is None and _passed(rules, state, full):
+            regulation = (state.home, state.away)
     finished = rules.terminal(state)
-    over = state.period > regular or (state.period == regular and state.phase != "live")
-    regulation = None
-    if over and len(state.periods) >= regular:
-        regulation = tuple(sum(p[side] for p in state.periods[:regular]) for side in (0, 1))
     changes = ties = 0
     leads, runs, run = [0, 0], [0, 0], [0, 0]
     behind = [0, 0]
@@ -168,7 +177,10 @@ def summarize(
         held, before = now, (home, away)
     ahead[(2, 0, 1)[held]] += min(reach, spans[-1]) - clock
     final = (state.home, state.away)
-    winner = _sign(final[0] - final[1]) if finished else 0
+    winner = {"home": 1, "away": -1, None: 0}[rules.winner(state)]
+    early = None
+    if finished and not rules.complete(state):
+        early = str(state.extras.get("ended", "early"))
     return Summary(
         event=actions[0].event,
         finished=finished,
@@ -185,6 +197,8 @@ def summarize(
         skipped=skipped,
         worm=tuple(worm),
         spans=tuple(spans),
+        won=winner,
+        early=early,
     )
 
 
@@ -280,7 +294,7 @@ class History:
             "unfinished": len(self.unfinished),
             "home_wins": sum(g.winner > 0 for g in games),
             "away_wins": sum(g.winner < 0 for g in games),
-            "draws": sum(g.winner == 0 for g in games),
+            "draws": sum(g.winner == 0 and g.early is None for g in games),
             "overtime": sum(g.overtime for g in games),
             "home_points": _mean(g.final[0] for g in games),
             "away_points": _mean(g.final[1] for g in games),

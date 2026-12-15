@@ -209,15 +209,20 @@ class _League:
         except Illegal:
             return None
         if final is None:
-            return None
+            # An event that ended early has a winner and no final score. One that was
+            # never played has neither.
+            last = reduce(self.rules, actions, strict=False)
+            won = self.rules.winner(last) if self.rules.terminal(last) else None
+            return None if won is None else {RESULT: 1 if won == "home" else -1}
         actual = {HOME: final.state.home, AWAY: final.state.away}
         if self.sport.draws:
             actual[RESULT] = (final.state.lead > 0) - (final.state.lead < 0)
         else:
             # The winner is known only once the event has ended, overtime included.
             last = reduce(self.rules, actions, strict=False)
-            if self.rules.terminal(last) and last.lead:
-                actual[RESULT] = 1 if last.lead > 0 else -1
+            won = self.rules.winner(last) if self.rules.terminal(last) else None
+            if won is not None:
+                actual[RESULT] = 1 if won == "home" else -1
         return actual
 
     def moments(self) -> list[str]:

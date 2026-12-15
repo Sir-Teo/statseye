@@ -625,7 +625,7 @@ class FinishLive:
         if any(c.pregame for c in self._tables):
             raise ValueError("an in-play table needs a moment after the start")
         self.conditional = sport.lead_matters if conditional is None else conditional
-        if tie_break is not None and (sport.draws or not 0 <= tie_break <= 1):
+        if tie_break is not None and (sport.draws or not sport.level or not 0 <= tie_break <= 1):
             raise ValueError("tie_break is the home side's chance after a level regulation score")
         self.tie_break = tie_break
         self.track = dict(track or {})
@@ -769,7 +769,8 @@ class FinishLive:
         ]
         absent = {}
         level = home == away
-        if self.sport.draws:
+        if self.sport.draws or not self.sport.level:
+            # The final score names the result: a draw is one, or the score cannot end level.
             columns[RESULT] = np.sign(home - away)
         elif self.tie_break is None:
             absent[RESULT] = (
@@ -814,7 +815,7 @@ class FinishLive:
             away=sides[1],
             as_of=cutoff,
             checkpoint=checkpoint.label,
-            horizon="regulation",
+            horizon=self.sport.horizon,
             adapter=self.name,
             models=((self.name, digest(canonical(table.tolist()))),),
             references=references,

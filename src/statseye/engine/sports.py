@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from numbers import Real
 from types import MappingProxyType
@@ -16,7 +16,8 @@ class Checkpoint:
 
     label: str
     elapsed: float | None = None
-    """Regulation seconds played. None means before the start."""
+    """Progress in the sport's own measure: regulation seconds played, or sets
+    completed in a sport without a clock. None means before the start."""
 
     @property
     def pregame(self) -> bool:
@@ -31,7 +32,11 @@ PREGAME = Checkpoint("pregame")
 
 @dataclass(frozen=True, slots=True)
 class GameState:
-    """The scoreboard at one moment of regulation play."""
+    """The scoreboard at one moment of regulation play.
+
+    ``elapsed`` is in the sport's own measure of progress, like a
+    checkpoint's.
+    """
 
     elapsed: float
     home: int
@@ -67,6 +72,12 @@ class Sport:
     ``lead_matters`` records whether conditioning the rest of a game on the
     current lead helped in walk-forward tests. It is a default for the in-play
     adapter and can be overridden per model.
+
+    ``periods`` are lengths in seconds when the sport has a ``clock``.
+    Without one, each period counts 1, so progress is the number of
+    periods completed and the only moments are their ends. ``level`` says
+    whether the score can be level when regulation ends. When it cannot,
+    the score at the end names the winner.
     """
 
     key: str
@@ -77,10 +88,23 @@ class Sport:
     lead_matters: bool
     symmetric: bool
     concepts: Mapping[str, str]
+    clock: bool = True
+    level: bool = True
+
+    def __post_init__(self):
+        if not self.clock and any(length != 1 for length in self.periods):
+            raise ValueError("without a clock each period counts 1")
+        if self.draws and not self.level:
+            raise ValueError("a sport with draws can end level")
 
     @property
     def regulation(self) -> int:
         return sum(self.periods)
+
+    @property
+    def horizon(self) -> str:
+        """What a forecast of the final score runs to."""
+        return "regulation" if self.level else "event"
 
     def checkpoint(self, text: str | Checkpoint) -> Checkpoint:
         """Parse 'pregame', 'halftime', '4Q 02:00', 'end 3Q' or a soccer minute like 60'."""
@@ -91,6 +115,17 @@ class Sport:
             return PREGAME
         if not self.periods:
             raise ValueError(f"{self.key} has no game clock. Only 'pregame' is defined")
+        if not self.clock:
+            code = re.escape(self.period_code.lower())
+            ended = re.fullmatch(rf"(?:end(?: of)?|after) (?:set (\d)|{code}(\d)|(\d){code})", raw)
+            n = int(ended[1] or ended[2] or ended[3]) if ended else 0
+            if not 1 <= n <= len(self.periods):
+                raise ValueError(
+                    f"{self.key} has no game clock. Its moments are 'pregame' and the end "
+                    f"of a period, 'end 1{self.period_code}' to "
+                    f"'end {len(self.periods)}{self.period_code}', not {text!r}"
+                )
+            return self._at(float(n))
         half = len(self.periods) // 2
         if raw in ("halftime", "half-time", "ht"):
             return Checkpoint("halftime", float(sum(self.periods[:half])))
@@ -114,6 +149,8 @@ class Sport:
         raise ValueError(f"unrecognized moment for {self.key}: {text!r}")
 
     def _at(self, elapsed: float) -> Checkpoint:
+        if not self.clock:
+            return Checkpoint(f"end {int(elapsed)}{self.period_code}", elapsed)
         half = len(self.periods) // 2
         if elapsed == sum(self.periods[:half]):
             return Checkpoint("halftime", elapsed)
@@ -214,9 +251,11 @@ TENNIS = Sport(
     "tennis",
     "sets",
     draws=False,
-    # No clock: a match is as long as its points. Only the pregame moment is defined.
-    periods=(),
-    period_code="",
+    # No clock: a match is as long as its points. Best of three sets, and its moments
+    # are the ends of sets.
+    periods=(1, 1, 1),
+    period_code="S",
+    # Not tested for tennis. Remaining sets are pooled across leads until it is.
     lead_matters=False,
     symmetric=True,
     concepts=_concepts(
@@ -227,7 +266,11 @@ TENNIS = Sport(
         progress="sets and games",
         outcome="sets",
     ),
+    clock=False,
+    level=False,
 )
+TENNIS_FIVE = replace(TENNIS, periods=(1, 1, 1, 1, 1))
+"""Best of five sets."""
 
 
 @dataclass(frozen=True, slots=True)

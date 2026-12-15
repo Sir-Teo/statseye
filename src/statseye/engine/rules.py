@@ -1,9 +1,10 @@
-"""Rules that turn actions into state for sports played in timed periods."""
+"""Rules that turn actions into state for sports played in timed periods, and the registry of rules."""
 
 from dataclasses import dataclass, replace
 
-from .grammar import SIDES, Action, Illegal, State
+from .grammar import SIDES, Action, Illegal, SportRules, State
 from .sports import BASKETBALL, FOOTBALL, Sport
+from .tennis import TENNIS_RULES, TennisRules, tennis
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +26,15 @@ class ClockRules:
 
     def terminal(self, state: State) -> bool:
         return state.phase == "final"
+
+    def complete(self, state: State) -> bool:
+        # A game of timed periods has no early end in this grammar.
+        return state.phase == "final"
+
+    def winner(self, state: State) -> str | None:
+        if state.phase != "final" or state.home == state.away:
+            return None
+        return "home" if state.home > state.away else "away"
 
     def length(self, period: int) -> float:
         regular = self.sport.periods
@@ -114,15 +124,26 @@ BASKETBALL_RULES = ClockRules(BASKETBALL, frozenset({1, 2, 3}), overtime=300)
 FOOTBALL_RULES = ClockRules(
     FOOTBALL, frozenset({1, 2, 3, 6}), overtime=900, tracked=("down", "distance", "yardline")
 )
-RULES = {rules.sport.key: rules for rules in (BASKETBALL_RULES, FOOTBALL_RULES)}
+RULES: dict[str, SportRules] = {
+    rules.sport.key: rules for rules in (BASKETBALL_RULES, FOOTBALL_RULES, TENNIS_RULES)
+}
 
 
-def rules_for(sport: Sport | str) -> ClockRules:
-    """The registered rules for a sport."""
+def rules_for(sport: Sport | str) -> SportRules:
+    """The registered rules for a sport. Tennis gets best of three tiebreak sets."""
     key = sport if isinstance(sport, str) else sport.key
     if key not in RULES:
         raise KeyError(f"no event rules for {key}. Defined: {sorted(RULES)}")
     return RULES[key]
 
 
-__all__ = ["BASKETBALL_RULES", "FOOTBALL_RULES", "RULES", "ClockRules", "rules_for"]
+__all__ = [
+    "BASKETBALL_RULES",
+    "FOOTBALL_RULES",
+    "RULES",
+    "TENNIS_RULES",
+    "ClockRules",
+    "TennisRules",
+    "rules_for",
+    "tennis",
+]
