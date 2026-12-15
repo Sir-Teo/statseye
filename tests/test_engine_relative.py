@@ -120,6 +120,13 @@ def test_a_team_s_games_face_the_team_whichever_side_it_had(tmp_path):
         assert behind.figure(boston.win_rate.name).n == 2
         assert numbers_of(boston.where(boston.against(club("alpha", "NYK")))) == ["a1", "a3"]
         assert numbers_of(boston.where(boston.won & boston.at_home)) == ["a1", "a2"]
+        # Every side's record in one table, best first.
+        table = merged.records()
+        assert [(r.won, r.lost, r.scored, r.conceded) for r in table] == [(2, 2, 42, 42)] * 3
+        assert all(r.drew == r.no_result == 0 and r.games == 4 for r in table)
+        assert [r.participant for r in table] == sorted(ids.values())
+        assert sum(r.scored for r in table) == sum(r.conceded for r in table) == 6 * 21
+        assert table[0].to_dict()["games"] == 4
         # Each label has its own order in a grouped answer.
         results = boston.group_by(boston.result, boston.standing("halftime")).sizes()
         assert list(results) == [("won", "ahead"), ("lost", "behind")]
@@ -194,6 +201,11 @@ def test_every_field_is_the_home_field_of_the_game_turned_round(tmp_path):
             assert merged.history.values(view.trailed) == [t > 0 for t in trailed]
         assert merged.history.values(home.longest_run) == [g.longest_run[0] for g in own.games]
         assert merged.history.values(away.longest_run) == [g.longest_run[1] for g in own.games]
+        # The table puts the side with more wins first: two of three, 34 points to 31.
+        first, second = merged.records()
+        assert (first.participant, first.won, first.lost) == (home.who, 2, 1)
+        assert (first.scored, first.conceded) == (34, 31) == (second.conceded, second.scored)
+        assert (second.participant, second.games) == (away.who, 3)
         # A game led from the first score to the last: one side never trailed, and the
         # two sides' longest runs differ.
         wire = EventKey("basketball", "nba", "2027", "w")
@@ -218,6 +230,7 @@ def test_every_field_is_the_home_field_of_the_game_turned_round(tmp_path):
             ]
             assert values == [["drew"], [False], [False], [True]]
             assert drawn.history.values(view.margin) == [0]
+        assert [(r.won, r.drew, r.lost, r.scored) for r in drawn.records()] == [(0, 1, 0, 7)] * 2
         # However a moment is typed, the field is the same one.
         first, second = home.lead("4q 2:00"), home.lead("Q4 02:00")
         assert first.name == second.name == f"lead(4Q 02:00) for {home.who}"
@@ -325,6 +338,15 @@ def test_a_match_that_ended_early_keeps_its_winner_and_has_no_margin(tmp_path):
         assert first.games.values(first.lead("end 1S")) == [1]
         assert second.games.values(second.standing("end 1S")) == ["behind"]
         assert first.games.values(first.lead("end 2S")) == [None]
+        # In the table the match counts for its winner, and adds no score that stopped part way.
+        won, lost = merged.records()
+        assert (won.participant, won.won, won.scored, won.conceded) == (second.who, 1, 0, 0)
+        assert (lost.participant, lost.lost, lost.no_result) == (first.who, 1, 0)
+        gone = replace(merged.history.games[0], won=0)
+        unplayed = replace(merged, history=replace(merged.history, games=(gone,)))
+        assert [(r.games, r.won, r.lost, r.no_result) for r in unplayed.records()] == [
+            (1, 0, 0, 1)
+        ] * 2
 
 
 def test_a_stored_question_about_a_participant_s_games_is_asked_again(tmp_path):
@@ -591,6 +613,24 @@ def test_real_nba_games_seen_from_each_team_and_player_match_their_box_scores(
                         record["won"] += mine > theirs
         assert merged.participants() == tuple(sorted(team(id).key for id in teams))
         assert len(teams) == 30
+        table = {r.participant: r for r in merged.records()}
+        assert {
+            who: (r.games, r.won, r.lost, r.scored, r.conceded, r.drew, r.no_result)
+            for who, r in table.items()
+        } == {
+            team(id).key: (
+                h["games"],
+                h["won"],
+                h["games"] - h["won"],
+                h["for"],
+                h["against"],
+                0,
+                0,
+            )
+            for id, h in teams.items()
+        }
+        order = [(r.lost - r.won, r.conceded - r.scored, r.participant) for r in merged.records()]
+        assert order == sorted(order)
         for id, held in teams.items():
             view_ = merged.of(team(id))
             told_ = view_.describe(

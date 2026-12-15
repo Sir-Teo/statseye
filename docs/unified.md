@@ -1358,6 +1358,7 @@ boston.where(boston.against(knicks)).describe(boston.margin)    # head to head
 jo = merged.of(player)                        # a player, through a trade
 jo.group_by(jo.team).describe(jo.win_rate)    # by the team they appeared for
 merged.history.where(jo.won & boston.lost)    # two views in one question
+merged.records()                              # every side's record, best first
 ```
 
 | Field | Value for one game |
@@ -1394,6 +1395,11 @@ merged.history.where(jo.won & boston.lost)    # two views in one question
   view of what is known now, if that differs, is refused under its
   other name. A question run against games that are not the merged
   history's own is refused too.
+- **Every side at once.** `merged.records()` lists each side's games,
+  wins, draws, losses and points at the reading's cutoff, ordered by
+  wins less losses and then by points for less points against. That
+  is one plain order. It is not any competition's rule for standings:
+  no points for a win, no tie-breakers, no divisions.
 - **Home is what the source lists first.** In a sport with no home
   side, such as tennis, `home` is the participant the source names
   first, and `at_home` says no more than that.
@@ -1405,6 +1411,54 @@ record is not adjusted for whom it played.
 NBA game's sides and box-score players in the source's own IDs, ready
 to state in a registry. Teams and athletes are numbered apart, so keep
 the two kinds apart when storing them.
+
+## Who was on the floor
+
+Given each side's starters, the substitutions among a game's actions
+say who was playing at every moment. `statseye.engine.lineups` follows
+them, and from that gives each player's time on the floor, the score
+while they were on it, and the same for any players together.
+
+```python
+from statseye.engine.lineups import lineups
+
+told = lineups(BASKETBALL_RULES, actions, {"home": [...], "away": [...]})
+told = engine.event("nba", "0022500001").lineups(starters, as_of=cutoff)  # from the ledger
+
+told.on("home", 1440.0)            # the five on the floor at halftime
+told.seconds()["3202"]             # game time on the floor, overtime included
+told.plus_minus()["3202"]          # their side's points less the other's meanwhile
+told.together("3202", "4433192")   # time and score with both on the floor
+told.split("3202")                 # their side with them on the floor, and off it
+told.stints                        # each side's players from one change to the next
+told.faults                        # where the play list and its lineups disagree
+```
+
+- **From the actions and nothing else.** Starters come from the
+  caller, in the IDs the actions use for their actors: `espn_cast`
+  gives them for an archived game. A substitution names who comes on,
+  then who goes off. Read at a cutoff, the lineups are the game as it
+  stood then, with the corrections received by then.
+- **Free throws.** A free throw counts for the players on the floor
+  when the foul was called, since changes are made between the foul
+  and the shots. A technical free throw counts for those on the floor
+  when it is shot. Of five conventions tried against published box
+  scores, this one matches by far the most players. It is a
+  convention: other scorers credit a few unusual sequences
+  differently.
+- **Nothing is repaired.** A substitution that takes off a player who
+  is not on the floor, or brings on one who is, is applied as written
+  and listed in `faults`. So is a score, a shot or a turnover by a
+  player the lineup does not hold, unless they were on the floor at
+  the foul that led to it. `sound` says there were none. A game with
+  faults has lineups that disagree with its own play list, and what
+  follows the first fault should not be relied on.
+- **What cannot be seen.** A play list can be wrong and agree with
+  itself: a change nobody recorded, with nothing after it to give it
+  away. Such a game passes as sound.
+
+These describe games already played. A player's plus-minus is the
+score while they were on the floor and says nothing of why.
 
 ## Conformance
 
@@ -1537,7 +1591,7 @@ rules allow.
 
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py tests/test_engine_relative.py tests/test_engine_capabilities.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py tests/test_engine_relative.py tests/test_engine_capabilities.py tests/test_engine_lineups.py`.
 Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
 the two archive tests rebuild about one NBA game in twelve and two NFL
 seasons.
@@ -1860,6 +1914,28 @@ seasons.
   have played, and are not counted as appearances. Thirty-one faults
   put into the view, the side lookup and the cast reader on purpose
   are each caught, nine of them only after tests were added.
+- Lineups: on the same 1,579 archived NBA games, everyone the box
+  score gives minutes to is on the floor at some time and nobody else
+  is, each side's stints hold its whole final score, and every game
+  runs 48 minutes and whole extra periods. In 44 games the play list
+  disagrees with itself: 106 faults, each listed with its time and
+  none repaired. In the other 1,535, of 33,393 players' lines, 33,386
+  are within a minute of the box score's whole minutes and 33,297
+  within half. Plus-minus is the box score's for 32,704, within two
+  points for 33,366, and at worst six off, where a change nobody
+  recorded gives a stretch of play to the wrong player.
+- Crediting free throws to the floor at the foul, and technical ones
+  to the floor at the shot, matched 98.8% of players exactly on the
+  first 199 games. Crediting every free throw to the floor at the
+  shot matched 36%, and three other conventions between 67% and 95%.
+- In generated games of one to three players a side, with changes
+  between a foul and its free throws, the lineups equal those of a
+  second reader that follows each player's own comings and goings and
+  shares no code. Twenty-six faults put into the module on purpose are
+  each caught, one only after a test was added.
+- Each side's record in the table equals the tally from the real
+  games' headers for all 30 teams, and six faults put into it on
+  purpose are each caught.
 - The record of what a competition supports is checked against what
   the engine does, for five registrations: with a ledger and rules,
   with neither, with a pregame model that draws games, with a model
@@ -1917,6 +1993,14 @@ replication and adds no evidence about any model.
   read, since the archive does not record when it was first known. A
   reading at any earlier cutoff then knows no sides, which is the
   truth about the registry and says nothing about the games.
+- Lineups rest on the play list's substitutions and the starters it
+  is given. A change the source did not record cannot be seen unless
+  something later contradicts it, so a game can pass as sound and
+  still have a stretch of play under the wrong player: ten players'
+  lines in four of the archive's games differ from the box score by
+  more than a minute or by four points or more with no fault to show
+  for it. The free-throw convention is the one that fits best, not the
+  scorers' own rule. Only basketball has been checked.
 - A record seen from one side is not adjusted for opponents, rest or
   who was available, and compares nothing. Home means the side a
   source lists as home, which in tennis is only the first name.

@@ -177,6 +177,8 @@ def espn_basketball(
         if play.get("scoringPlay") and side and play.get("scoreValue"):
             shared, points = "score", int(play["scoreValue"])
             detail["free_throw"] = kind.startswith("Free Throw")
+            if detail["free_throw"] and "Technical" in kind:
+                detail["technical"] = True
         elif play.get("shootingPlay"):
             shared = "attempt"
         elif "Turnover" in kind or kind == "Traveling":

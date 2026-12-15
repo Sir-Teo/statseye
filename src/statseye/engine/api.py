@@ -14,6 +14,7 @@ from .future import Ambiguous, EventKey, Future, Unsupported
 from .grammar import FACT, Action, Illegal, Moment, SportRules, State, current, reduce, scoreboard
 from .grammar import decision as first_shown
 from .grammar import decisions as all_first_shown
+from .lineups import Lineups, lineups
 from .protocols import (
     INTERFACE,
     ActionLearner,
@@ -844,6 +845,14 @@ class Game:
         in ``skipped``.
         """
         return reduce(self._rules(), self.actions(as_of), strict=False)
+
+    def lineups(self, starters: Mapping, as_of="now") -> Lineups:
+        """Who was on the floor through this event, as its actions stood at one instant.
+
+        ``starters`` gives each side's players at the start, in the
+        identifiers the actions use. See ``statseye.engine.lineups``.
+        """
+        return lineups(self._rules(), self.actions(as_of), starters)
 
     def scenario(self, **changes) -> "Game":
         """A hypothetical version of this event. Its forecasts are marked counterfactual."""

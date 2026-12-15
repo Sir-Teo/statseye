@@ -148,6 +148,25 @@ class Disagreement:
     Where it is unknown the scores are compared as a pair in either order."""
 
 
+@dataclass(frozen=True, slots=True)
+class Record:
+    """One participant's results over a set of games, as a side of them."""
+
+    participant: str
+    games: int
+    won: int
+    drew: int
+    lost: int
+    no_result: int
+    """Games that ended early with no winner."""
+    scored: int
+    conceded: int
+    """Points in the games that ran their course."""
+
+    def to_dict(self) -> dict:
+        return {name: getattr(self, name) for name in self.__slots__}
+
+
 def _pointer(thing) -> list:
     """How a statement refers to something: a source's name or an entity."""
     if isinstance(thing, Ref):
@@ -959,6 +978,38 @@ class Merged:
             sorted({who for listed, _ in self._places.values() for who in listed.values()})
         )
 
+    def records(self) -> tuple[Record, ...]:
+        """Each listed side's record over the games: results and points, best first.
+
+        A game counts for the two participants its source lists as its
+        sides. One that ended early with a winner counts as a result
+        and adds no points, and one with no winner counts under
+        ``no_result``. The order is wins less losses, then points for
+        less points against, then the participant's name. That is one
+        plain order, and not any competition's own rule for standings.
+        """
+        from .past import _result
+
+        held: dict[str, list[int]] = {}
+        for game in self.history.games:
+            listed = self._places[game.event][0]
+            result = _result(game)
+            for side, who in listed.items():
+                way = 1 if side == "home" else -1
+                row = held.setdefault(who, [0, 0, 0, 0, 0, 0, 0])
+                row[0] += 1
+                if result is None:
+                    row[4] += 1
+                else:
+                    row[2 - result * way] += 1
+                if game.whole:
+                    row[5] += game.final[way < 0]
+                    row[6] += game.final[way > 0]
+        rows = [Record(who, *row) for who, row in held.items()]
+        return tuple(
+            sorted(rows, key=lambda r: (r.lost - r.won, r.conceded - r.scored, r.participant))
+        )
+
     def of(self, participant):
         """The games as one participant saw them: their results, scores and leads.
 
@@ -1018,6 +1069,7 @@ __all__ = [
     "Merged",
     "Name",
     "Reading",
+    "Record",
     "Ref",
     "Step",
     "Writing",
