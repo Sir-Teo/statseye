@@ -704,7 +704,10 @@ One game's `Summary` holds:
   `past.unfinished` lists the games that had not ended.
 - **`standing` is a count.** It says how the games in the ledger that
   stood at each lead went on to end. It carries no uncertainty and is no
-  substitute for a model's forecast.
+  substitute for a model's forecast. For rates with sample sizes and
+  intervals, ask with `where` and `describe`, below.
+- **Several competitions.** `engine.history("nfl-2024", "nfl-2025")`
+  reads competitions of one sport as one history.
 - **Without an engine**, `statseye.engine.analytics.summarize(rules,
   actions)` tells one game's story and `history(rules, games)` adds up
   many.
@@ -715,6 +718,110 @@ One game's `Summary` holds:
   the one the period ended with. A score logged with an earlier clock
   than the action before it is placed at that action, so a game's times
   never run backwards.
+
+## Ask questions of the past
+
+A history answers questions put together from three parts: choose games
+with `where`, split them with `group_by`, and add each group up with
+`describe`. The parts live in `statseye.engine.past` and read any sport
+with event rules.
+
+```python
+from statseye.engine.past import final_margin, lead, overtime_rate, win_rate
+
+past = engine.history("nba", until=timestamp)
+told = past.where(lead("4Q 02:00").between(-5, -1)).describe(
+    win_rate, final_margin, overtime_rate
+)
+print(told)
+# basketball: 200 of 1579 finished games · question 5e803dadec405254
+# where lead(4Q 02:00) between -5 and -1
+#   win_rate       0.315  95% 0.255 to 0.382  n=200
+#   final_margin   -2.37  95% -3.01 to -1.72  n=200
+#   overtime_rate  0.180  95% 0.133 to 0.239  n=200
+```
+
+```python
+from statseye.engine.past import largest_lead, season
+
+engine.history("nfl-2024", "nfl-2025").where(lead("halftime") >= 10).group_by(
+    season
+).describe(win_rate, largest_lead)
+```
+
+| Part | What it is | Examples |
+|---|---|---|
+| Field | one value per finished game, None where a game lacks it | `lead("halftime")`, `final_margin`, `season`, `overtime` |
+| Condition | a field compared, to choose games | `lead("4Q 02:00") >= 10`, `season.isin(["2024", "2025"])`, `~overtime` |
+| Measure | one figure for a group of games | `win_rate`, `rate(winning_margin <= 3)`, `mean(points)` |
+
+The built-in fields:
+
+| Field | Value for one game |
+|---|---|
+| `season`, `competition` | from the event's key |
+| `winner` | `home`, `away` or `draw` |
+| `home_win`, `away_win`, `drawn`, `overtime` | flags |
+| `home_points`, `away_points`, `points` | final scores and their sum |
+| `final_margin`, `winning_margin` | the home side's final margin, and the margin without its sign |
+| `lead_changes`, `ties` | as in `Summary` |
+| `largest_lead`, `longest_run` | the larger of the two sides' |
+| `comeback`, `trailed` | the largest deficit the winner faced, and whether it was ever behind |
+| `share_led` | the share of regulation the home side led |
+| `lead(moment)`, `gap(moment)` | the home side's lead at a moment of regulation, with and without its sign |
+| `leader(moment)` | `home`, `away` or `level` |
+| `came_back(moment)` | whether the side behind at the moment went on to win |
+
+- **Home side first.** A lead, a margin and `win_rate` count the home
+  side. `lead("4Q 02:00").between(-5, -1)` is the home side behind by
+  one to five. For either side, use `gap`, `leader` and `came_back`.
+- **Conditions.** Compare a field with `<`, `<=`, `>`, `>=`, `==` and
+  `!=`, or use `between(low, high)` and `isin(values)`. Combine
+  conditions with `&`, `|` and `~`. Conditions passed together to
+  `where`, or in one `where` after another, must all hold. Python's
+  `-5 <= lead(m) <= -1` cannot be read and raises an error that says to
+  use `between`.
+- **Measures.** `rate` is the share of games in which a condition or a
+  flag holds. `mean` is the mean of a number. `describe` also takes a
+  field as it is: a number is described by its mean and a flag by its
+  rate. `win_rate`, `away_win_rate`, `draw_rate`, `overtime_rate` and
+  `comeback_rate` are ready made.
+- **Groups.** `group_by` takes any fields. `field.cut(-10, 0, 10)` sorts
+  a number into bands. `groups.sizes()` counts the games in each group.
+- **Sample size and what is missing.** Every figure has `n`, the games
+  it rests on, and `missing`, the games in its group that lack the
+  value. A game a condition cannot judge is left out and counted in
+  `source["unknown"]`. It is never guessed. A game without a clock on
+  every score has no lead at a moment inside a period, for instance.
+- **Intervals.** A rate has a Wilson interval and a mean a Student's t
+  interval, at 95% unless you pass `level=`. An interval says how far a
+  figure from this many games could lie from the figure of many more
+  games like them, if games were drawn independently from one
+  unchanging source. Games in a league are neither, so read it as a
+  guide to sample size. It is not a forecast, and intervals for many
+  groups are not adjusted for there being many.
+- **Where the games came from.** `told.source` holds the sport, the
+  bound, the finished, unfinished, chosen and unknown games, and one
+  record per ledger view read: competition, season, action source,
+  view mode, watermark, how the action times are known, and the events
+  excluded or unreadable.
+- **A question you can ask again.** `told.definition` is the question in
+  plain data, with each moment in the sport's own words, and `told.id`
+  names it. `Query.of(told.definition).run(past)` gives the same answer
+  after a trip through JSON. The same `Query` runs on another sport's
+  history. A moment typed another way, or a measure given another name,
+  is the same question with the same ID.
+- **Your own fields.** `field(name, function)` reads any value from a
+  game's `Summary`. Its definition holds only the name, so pass the
+  field again as `Query.of(definition, custom=[...])`.
+- **Still a history.** `where` returns a history, so `totals`,
+  `standing` and the rest read the chosen games. `past.values(field)`
+  gives one field's value per game, and `told.table()` one flat record
+  per group and measure. `told.figure(measure, *key)` reads one figure.
+- **Bounded in time.** An answer from a history bounded at a time is the
+  answer a ledger that stopped there would give.
+
+Nothing here fits a model, makes a forecast or is scored.
 
 ## Conformance
 
@@ -815,7 +922,7 @@ volume and shape. It does not check the original receipt times.
 
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py`.
 Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
 the two archive tests rebuild about one NBA game in twelve and two NFL
 seasons.
@@ -932,6 +1039,20 @@ seasons.
   game of both archives the summary equals the scoreboard two minutes,
   one minute and thirty seconds from the end of regulation and at a
   sample of its scoring times.
+- A question about past games gives each figure with its sample size,
+  missing count and interval. The Wilson and Student's t intervals match
+  textbook values. A definition sent through JSON asks the same question
+  and returns the same rows and ID, and one question runs on basketball
+  and American football. On generated leagues, an answer bounded at a
+  time equals the answer of a ledger that stops there and the answer
+  worked out from each game's reduced state.
+- On the 1,579 archived NBA games, the home side was behind by one to
+  five points two minutes from the end in 200. It won 63 of them, 31.5%
+  with a 95% interval of 25.5% to 38.2%, by a mean final margin of
+  -2.37, and 36 went to overtime. On the 4,557 archived NFL games, the
+  home side led by ten or more at halftime in 1,117, and won between
+  84% and 95% of them in each of 17 seasons. Both answers equal counts
+  made directly from the scoreboard and the official results.
 - Registering a second adapter whose results are pending, or that does
   not know the games, leaves the scorecard, the coverage and every
   reading unchanged, whichever adapter comes first. A result an adapter
@@ -1015,6 +1136,11 @@ replication and adds no evidence about any model.
   scores unless they are excluded. `engine.audit` finds them only when
   given reference scores. The translators repair three kinds of source
   ordering fault. A new kind would raise `Illegal`.
+- Questions about the past read only what a game's actions hold: scores
+  and their times. There are no teams, dates, players or kinds of play
+  to choose games by yet. Rates and means are the only measures.
+  Intervals treat games as independent and alike, and are not adjusted
+  when many groups are described.
 - An event with a stored action that cannot be read is read only up to
   that action, for good. A later correction or withdrawal of the same
   action does not resume the reading. Exclude the event, or store its

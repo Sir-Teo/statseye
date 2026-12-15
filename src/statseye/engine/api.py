@@ -3,11 +3,12 @@
 from bisect import bisect_right
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from ..core import identifier, instant, stamp
 from .adapters import AWAY, HOME, Scenario
-from .analytics import History, history
+from .analytics import History, history, join
 from .audit import CHECKS, Audit, Coverage, examine
 from .future import Ambiguous, EventKey, Future, Unsupported
 from .grammar import FACT, Action, Illegal, Moment, SportRules, State, current, reduce, scoreboard
@@ -454,20 +455,42 @@ class Engine:
             moments=moments,
         )
 
-    def history(self, key: str, *, until=None) -> History:
+    def history(self, *keys: str, until=None) -> History:
         """What happened in a competition's finished games, read from their actions.
 
         Scoring by period, lead changes, ties, runs, comebacks, time in the
         lead and how games stood at a moment went on to end. Only actions
         received by ``until`` count, and only games they showed had ended.
-        Excluded events are left out. These are descriptions of the past,
-        not forecasts.
+        Excluded events are left out. Name several competitions of one sport,
+        such as a league's seasons, to read them as one history. Choose,
+        group and describe its games with ``where``, ``group_by`` and
+        ``describe``. These are descriptions of the past, not forecasts.
         """
-        league = self._league(key)
-        if league.rules is None:
-            raise Unsupported(f"{key} was registered without event rules")
+        if not keys:
+            raise ValueError("name at least one competition")
         bound = datetime.now(UTC) if until is None else _time(until)
-        return history(league.rules, league.games(bound), until=bound)
+        found = []
+        for key in keys:
+            league = self._league(key)
+            if league.rules is None:
+                raise Unsupported(f"{key} was registered without event rules")
+            games = league.games(bound)
+            view = league.view
+            origin = {
+                "competition": key,
+                "scope": [view.scope.sport, view.scope.competition, view.scope.season],
+                "source": league.feed,
+                "mode": view.mode,
+                "watermark": view.watermark,
+                "until": stamp(bound),
+                "action_versions": sum(map(len, games.values())),
+                "bases": dict(Counter(a.basis for v in games.values() for a in v)),
+                "excluded": sorted(league.excluded),
+                "unread": sorted(e for e, (at, _) in league.unread.items() if at <= bound),
+            }
+            told = history(league.rules, games, until=bound)
+            found.append(replace(told, origin=(origin,)))
+        return found[0] if len(found) == 1 else join(*found)
 
     def _decided(self, key, checkpoint, until):
         league = self._league(key)

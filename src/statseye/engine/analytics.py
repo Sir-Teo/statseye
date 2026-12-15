@@ -9,7 +9,7 @@ then, and only the games those actions showed had ended.
 
 from collections import Counter
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from functools import cached_property
 
@@ -202,9 +202,70 @@ class History:
     games: tuple[Summary, ...]
     unfinished: tuple[EventKey, ...]
     """Games the actions had not shown ending. They are left out of every figure."""
+    origin: tuple[Mapping, ...] = ()
+    """Where the games came from: one record per ledger view an engine read."""
+    filters: tuple = ()
+    """The conditions ``where`` has applied, in order."""
+    unknown: int = 0
+    """Games ``where`` left out because a condition could not judge them."""
+    pool: int | None = None
+    """Finished games before any ``where``. None when none was applied."""
 
     def __len__(self) -> int:
         return len(self.games)
+
+    def where(self, *conditions) -> "History":
+        """The games that meet every condition, as a history of their own.
+
+        Build conditions from the fields in ``statseye.engine.past``, such as
+        ``lead("halftime") >= 10``. A game a condition cannot judge, because
+        it lacks the value, is left out and counted in ``unknown``.
+        """
+        from .past import _condition, settled
+
+        tests = [settled(_condition(c), self.sport) for c in conditions]
+        if not tests:
+            raise ValueError("where needs at least one condition")
+        judges = [test.bind(self.sport) for test in tests]
+        kept, unknown = [], 0
+        for game in self.games:
+            held = [judge(game) for judge in judges]
+            if False in held:
+                continue
+            if None in held:
+                unknown += 1
+                continue
+            kept.append(game)
+        return replace(
+            self,
+            games=tuple(kept),
+            filters=(*self.filters, *tests),
+            unknown=self.unknown + unknown,
+            pool=len(self.games) if self.pool is None else self.pool,
+        )
+
+    def group_by(self, *fields):
+        """Split the games by one or more fields, ready to ``describe``."""
+        from .past import Groups
+
+        return Groups(self, fields)
+
+    def describe(self, *measures, level: float = 0.95):
+        """Describe these games by rates and means, each with its size and interval.
+
+        Pass measures from ``statseye.engine.past`` such as ``win_rate``, or
+        fields: a number is described by its mean and a flag by its rate.
+        The answer carries the question's definition and where the games
+        came from. It describes the past and forecasts nothing.
+        """
+        from .past import _describe
+
+        return _describe(self, (), measures, level)
+
+    def values(self, field) -> list:
+        """One field's value for each game, in order. None where a game lacks it."""
+        read = field.bind(self.sport)
+        return [read(game) for game in self.games]
 
     def count(self, name: str) -> Counter:
         """How often each value of one summary figure occurred, such as ``lead_changes``."""
@@ -283,6 +344,9 @@ class History:
             "totals": self.totals(),
             "by_period": [list(p) for p in self.by_period()],
             "unfinished": [list(e) for e in self.unfinished],
+            "where": [test.name for test in self.filters],
+            "unknown": self.unknown,
+            "origin": [dict(o) for o in self.origin],
         }
 
 
@@ -321,4 +385,33 @@ def history(
     )
 
 
-__all__ = ["History", "Summary", "history", "summarize"]
+def join(*histories: History) -> History:
+    """Several histories of one sport as one, such as a competition's seasons.
+
+    Each must be whole, with no ``where`` applied, and no game may appear
+    twice. The joined history is bounded by the latest of their bounds, or
+    unbounded if any of them is.
+    """
+    if not histories:
+        raise ValueError("join at least one history")
+    sport = histories[0].sport
+    if any(h.sport.key != sport.key for h in histories):
+        raise ValueError("histories of different sports cannot be joined")
+    if any(h.filters for h in histories):
+        raise ValueError("join whole histories, then choose games with where")
+    games = sorted((g for h in histories for g in h.games), key=lambda g: g.event)
+    unfinished = sorted(e for h in histories for e in h.unfinished)
+    events = [g.event for g in games] + unfinished
+    if len(set(events)) != len(events):
+        raise ValueError("the same game appears in more than one history")
+    bounds = [h.until for h in histories]
+    return History(
+        sport=sport,
+        until=None if None in bounds else max(bounds),
+        games=tuple(games),
+        unfinished=tuple(unfinished),
+        origin=tuple(o for h in histories for o in h.origin),
+    )
+
+
+__all__ = ["History", "Summary", "history", "join", "summarize"]

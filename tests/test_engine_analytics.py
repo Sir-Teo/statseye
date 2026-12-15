@@ -319,6 +319,30 @@ def test_archived_nba_games_tell_the_story_their_line_scores_do(monkeypatch):
     assert ahead > behind
     if EVERY:
         assert totals["overtime"] == 69
+    # One question through the query layer, checked against the scoreboard and line scores.
+    from statseye.engine.past import came_back, final_margin, lead, overtime_rate, win_rate
+
+    told = past.where(lead("4Q 02:00").between(-5, -1)).describe(
+        win_rate, final_margin, overtime_rate, came_back("4Q 02:00")
+    )
+    chosen = [
+        official[event]
+        for event, actions in games.items()
+        if -5 <= scoreboard(BASKETBALL_RULES, actions, "4Q 02:00").state.lead <= -1
+    ]
+    margins = [sum(p[0] for p in lines) - sum(p[1] for p in lines) for lines in chosen]
+    row = told.row()
+    assert row.games == len(chosen) >= 10 and told.source["unknown"] == 0
+    assert (row["win_rate"].held, row["win_rate"].n) == (sum(m > 0 for m in margins), len(chosen))
+    assert row["final_margin"].value == pytest.approx(sum(margins) / len(margins))
+    assert row["overtime_rate"].held == sum(len(lines) > 4 for lines in chosen)
+    # The home side was behind in every one, so its wins are the comebacks.
+    assert row["came_back(4Q 02:00)"].held == row["win_rate"].held
+    assert row["win_rate"].low < row["win_rate"].value < row["win_rate"].high
+    if EVERY:
+        # With 200 games the interval lies below one half. With a twelfth of them it does not.
+        assert (row.games, row["win_rate"].held, row["overtime_rate"].held) == (200, 63, 36)
+        assert row["win_rate"].high < 0.5
 
 
 @pytest.mark.skipif(not (ROOT / ".data" / "field" / "2025.parquet").exists(), reason="NFL plays")
@@ -366,4 +390,19 @@ def test_archived_nfl_games_tell_their_story_through_the_same_code(monkeypatch):
     standing = past.standing("halftime")
     assert sum(row["games"] for row in standing.values()) == len(past)
     assert 0 < totals["share_led_home"] < 1 and totals["lead_changes"] > 0
+    # The same kind of question, grouped by season, checked against the schedule.
+    from statseye.engine.past import largest_lead, lead, season, win_rate
+
+    told = past.where(lead("halftime") >= 10).group_by(season).describe(win_rate, largest_lead)
+    expected: dict[str, list[bool]] = {}
+    for name, actions in games.items():
+        if scoreboard(FOOTBALL_RULES, actions, "halftime").state.lead >= 10:
+            row = schedule[name]
+            expected.setdefault(actions[0].event.season, []).append(row["h"] > row["a"])
+    assert [r.key for r in told.rows] == [(year,) for year in sorted(expected)]
+    for row in told.rows:
+        won = expected[row.key[0]]
+        assert (row.games, row["win_rate"].held) == (len(won), sum(won))
+        assert row["largest_lead"].value >= 10 and row["largest_lead"].n == len(won)
+        assert row["win_rate"].value > 0.5
     print({k: round(v, 3) if isinstance(v, float) else v for k, v in totals.items()})
