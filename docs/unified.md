@@ -768,6 +768,42 @@ would return. `first` and `last` give the span of action arrivals and
 `bases` how those times are known. A competition without event rules
 reports its pregame moments and leaves the action counts as None.
 
+### Ask what a competition supports
+
+`engine.capabilities()` says what each registered competition can be
+asked, as plain data for a program to read. It forecasts nothing and
+reads nothing from the ledger.
+
+```python
+engine.capabilities("nba")["competitions"]["nba"]
+# {"sport": "basketball",
+#  "format": {"unit": "points", "periods": [720, 720, 720, 720], "clock": True, ...},
+#  "ledger": {"scope": [...], "mode": "recorded", "watermark": 812, "schedule": "feed", "actions": "feed"},
+#  "adapters": [{"name": "finish-v1", "capabilities": ["in_play", "learning", "actions"], ...}],
+#  "moments": {"halftime": {"model": "finish-v1", "simulator": None, "listed": True,
+#                           "score": "ledger", "scenarios": []}},
+#  "can": {"known": True, "actions": True, "history": True, "audit": True,
+#          "learn_from_actions": True, "results": ["actions"]},
+#  "excluded": 0}
+```
+
+| Entry | Meaning |
+|---|---|
+| `moments[m].model` | the model that answers `forecast` from that moment |
+| `moments[m].simulator` | the model that answers `simulate`, or None when none draws whole games |
+| `moments[m].listed` | whether `events`, `replay` and `score` find the events themselves |
+| `moments[m].score` | `ledger` when the engine reads the score there, `supplied` when `state=` must be passed |
+| `moments[m].scenarios` | the scenario changes that model represents. Any other is refused |
+| `can.known` | `game.known()` |
+| `can.actions`, `can.history`, `can.audit` | `game.actions()` and `state()`, `engine.history` and `merged`, `engine.audit` and `learned` |
+| `can.learn_from_actions` | whether a model is taught from the ledger's finished games |
+| `can.results` | where a result to grade against comes from when none is passed, in order |
+
+A call the record says is supported is not refused for want of a
+registered part. It may still have nothing to answer about: no event,
+or a model with no finished game to go on yet. A moment the record
+does not list is refused by every call.
+
 ## Take snapshots of a source
 
 A source that is polled shows its whole play list each time. Between
@@ -1501,7 +1537,7 @@ rules allow.
 
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py tests/test_engine_relative.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py tests/test_engine_relative.py tests/test_engine_capabilities.py`.
 Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
 the two archive tests rebuild about one NBA game in twelve and two NFL
 seasons.
@@ -1824,6 +1860,15 @@ seasons.
   have played, and are not counted as appearances. Thirty-one faults
   put into the view, the side lookup and the cast reader on purpose
   are each caught, nine of them only after tests were added.
+- The record of what a competition supports is checked against what
+  the engine does, for five registrations: with a ledger and rules,
+  with neither, with a pregame model that draws games, with a model
+  that holds its own results, and with rules and a model that learns
+  nothing from actions. Each call the record names is answered where
+  it says so and refused where it does not, a moment it does not list
+  is refused, and a scenario change is refused unless the answering
+  model represents it. Fourteen faults put into the record on purpose
+  are each caught, two of them only after checks were added.
 - A legal outcome that carries 1e-18 or 1e-300 of a forecast is kept
   and then carries all of it, and two cases that each keep a share
   below 1e-300 keep their proportion to each other.

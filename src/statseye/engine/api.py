@@ -15,11 +15,13 @@ from .grammar import FACT, Action, Illegal, Moment, SportRules, State, current, 
 from .grammar import decision as first_shown
 from .grammar import decisions as all_first_shown
 from .protocols import (
+    INTERFACE,
     ActionLearner,
     InPlayAdapter,
     OutcomeProvider,
     PregameAdapter,
     SimulationAdapter,
+    capabilities,
     check,
 )
 from .query import RESULT
@@ -289,6 +291,91 @@ class Engine:
         for adapter in adapters:
             check(adapter)
         self._leagues[key] = _League(sport, adapters, view, source, rules, actions, exclude)
+
+    def capabilities(self, key: str | None = None) -> dict:
+        """What can be asked of each registered competition, as plain data.
+
+        For one competition, or all of them: its sport and format, what
+        it reads from a ledger, each adapter with the optional parts of
+        the contract it implements, and for each moment some model
+        forecasts from, which model answers, which draws whole games,
+        whether the engine can list the events that reached it, whether
+        the score there comes from the ledger or must be supplied, and
+        which scenario changes that model represents. ``can`` says
+        which other calls the registration
+        supports. Nothing is forecast or read from the ledger to say
+        so, and a call the record says is supported is not refused for
+        lack of a registered part: it may still have no event to answer
+        about.
+        """
+        keys = sorted(self._leagues) if key is None else [key]
+        return {"interface": INTERFACE, "competitions": {k: self._can(k) for k in keys}}
+
+    def _can(self, key) -> dict:
+        league = self._league(key)
+        sport, view = league.sport, league.view
+        pregame = sport.checkpoint("pregame")
+        adapters, moments = [], {}
+        for adapter in league.adapters:
+            labels = ["pregame"] if adapter.supports(pregame) else []
+            labels += [c.label for c in _live(adapter)]
+            parts = capabilities(adapter)
+            adapters.append(
+                {
+                    "name": adapter.name,
+                    "capabilities": list(parts),
+                    "moments": labels,
+                    "interventions": sorted(adapter.interventions),
+                }
+            )
+            for label in labels:
+                row = moments.setdefault(
+                    label,
+                    {
+                        "model": adapter.name,
+                        "simulator": None,
+                        "listed": label == "pregame" or view is not None,
+                        "score": None if label == "pregame" else "supplied",
+                        "scenarios": sorted(adapter.interventions),
+                    },
+                )
+                if row["simulator"] is None and "simulation" in parts:
+                    row["simulator"] = adapter.name
+                if label != "pregame" and view is not None:
+                    row["score"] = "ledger"
+        holds = any(isinstance(a, OutcomeProvider) for a in league.adapters)
+        return {
+            "sport": sport.key,
+            "format": {
+                "unit": sport.unit,
+                "periods": list(sport.periods),
+                "clock": sport.clock,
+                "draws": sport.draws,
+                "level": sport.level,
+            },
+            "ledger": None
+            if view is None
+            else {
+                "scope": [view.scope.sport, view.scope.competition, view.scope.season],
+                "mode": view.mode,
+                "watermark": view.watermark,
+                "schedule": league.source,
+                "actions": league.feed,
+            },
+            "adapters": adapters,
+            "moments": moments,
+            "can": {
+                "known": view is not None,
+                "actions": league.rules is not None,
+                "history": league.rules is not None,
+                "audit": league.rules is not None,
+                "learn_from_actions": league.rules is not None
+                and any(isinstance(a, ActionLearner) for a in league.adapters),
+                # Where a result to grade against comes from when none is passed, in order.
+                "results": ["adapter"] * holds + ["actions"] * (league.rules is not None),
+            },
+            "excluded": len(league.excluded),
+        }
 
     def _league(self, key):
         if key not in self._leagues:
