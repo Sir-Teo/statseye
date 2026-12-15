@@ -888,6 +888,71 @@ last revision. It does not call `capture` itself, which stamps each fact
 with the clock at the time of writing. For a snapshot recorded earlier
 that would move its availability to the day of the offline run.
 
+## Follow a live source
+
+The intake reconciles snapshots someone else recorded.
+`statseye.engine.follow` is the live step in front of it. A poll asks a
+source for a game's whole play list, reads the clock when the answer
+has all arrived, keeps the bytes, and hands the snapshot to an `Intake`
+with that time as its receipt time.
+
+```python
+from statseye.engine.follow import Follower, espn_games, espn_scoreboard, espn_summary, get
+
+games = espn_games(json.loads(get(espn_scoreboard("20261215")).body))   # that day's games
+
+with Ledger("follow-nba.sqlite") as db:                 # a ledger only this writes
+    follower = Follower(Intake(db, scope, "espn"),
+                        lambda body, key: espn_basketball(body, key, keys=True),
+                        keep="follow-nba")              # the answers and the poll log
+    polled = follower.poll(key, espn_summary("401910104"))
+    polled.status, polled.received, polled.sha256, polled.changed
+    follower.follow(key, espn_summary("401910104"), rules=BASKETBALL_RULES)
+    follower.watch({key: url, other: other_url}, rules=BASKETBALL_RULES)   # several, in turn
+```
+
+`python -m statseye.engine.follow --ledger follow-nba.sqlite --keep follow-nba`
+follows every NBA game of the source's current day that has started.
+With `--wait` it also follows those that have not, each first asked at
+its listed start.
+
+- **A receipt time is read from the clock and from nowhere else.** It
+  is the clock's time when the last byte of an answer has arrived, and
+  it becomes the `received_at` of every fact that answer adds. The
+  source's own `Date` header is kept in the batch's provenance as
+  `served_at` and never stands in for it. A poll that gets no whole
+  answer has no receipt time and writes nothing to the ledger.
+- **The bytes are kept first.** With `keep=`, each answer is stored
+  under its SHA-256 in `raw/` before anything is taken from it, once
+  however often it is seen, and the batch's provenance names that
+  SHA-256, the size and the address asked. `follower.kept(sha256)`
+  returns the bytes and refuses any that are no longer what they are
+  named for. An answer that is not a play list is kept and not taken.
+- **Every poll leaves a line** in `polls.jsonl` beside the answers:
+  when it was asked, what arrived and when, and what the intake did
+  with it. A failed poll and an unreadable answer are lines too.
+- **When it stops.** A source goes on correcting plays after the end.
+  A game is left when `settle` polls in a row found it over by the
+  sport's rules and changed nothing, and a correction starts that count
+  again. A play list that says it is over when the rules say it is not
+  is not believed. After a failed poll the wait for that game doubles
+  each time up to `patience` seconds, while other games keep their own
+  pace.
+- **A writer of its own.** It imports no collector and opens no
+  collector's files. It takes into a ledger that holds only intakes'
+  batches, which `Intake` checks, so it cannot write into a collector's
+  ledger by mistake. E1, its journals and the existing collectors are
+  as they were.
+
+One run against the public source is on record. On 15 December 2026 a
+finished game, Toronto at Charlotte, was asked for four times five
+seconds apart. The first answer gave 480 actions, which reduce by the
+rules to 110-99, the source's own final. The next three changed
+nothing, though the fourth differed in its bytes. Every receipt time in
+that ledger is one of the four moments an answer arrived. No game was
+being played at the time, so this run says nothing yet about a list
+that grows during play.
+
 ## Read history from the actions
 
 `engine.history` describes what happened in a competition's finished
@@ -1742,7 +1807,7 @@ rules allow.
 
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py tests/test_engine_relative.py tests/test_engine_capabilities.py tests/test_engine_lineups.py tests/test_engine_soccer.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py tests/test_engine_relative.py tests/test_engine_capabilities.py tests/test_engine_lineups.py tests/test_engine_soccer.py tests/test_engine_follow.py`.
 Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
 the two archive tests rebuild about one NBA game in twelve and two NFL
 seasons.
@@ -2120,6 +2185,15 @@ seasons.
   and the lineup changes on purpose. Forty-five were caught as they
   stood and one after a test was added. The last showed a line that
   did nothing, which was removed.
+- The follower is tested against a scripted source and a clock the
+  test moves. A receipt time is the clock's when an answer has all
+  arrived, and no fact holds any other. A reading bounded before that
+  moment has none of the answer. A failed fetch and a connection
+  dropped part-way write nothing. An answer that cannot be read is
+  kept and not taken. A game is left only after it has ended by the
+  rules and gone quiet, and two games are asked at their own pace.
+  Thirty-two faults put into it on purpose are each caught, three of
+  them only after tests were added.
 
 The tests that need local archives skip in a checkout without `.data`.
 Rerunning saved inputs checks the interface. It is not a fresh
@@ -2229,13 +2303,18 @@ replication and adds no evidence about any model.
   is unchanged, since the one decode happens there. No wall-clock figure
   for the whole archive is recorded here: the runs shared the machine
   with other work.
-- No collector writes action facts, and nothing takes snapshots while a
-  game is played. The intake is offline: it reads snapshots it is
-  handed and writes a ledger of its own. The archived plays reach a
-  ledger only through the translators, with estimated times.
-- The snapshots recorded so far were all received after their games
-  ended, so they show a source correcting a finished play list. A list
-  growing during play has been tested only on generated snapshots.
+- No collector writes action facts. The follower takes snapshots while
+  a game is played, into a ledger of its own, and only when it is run:
+  nothing starts it. The archived plays reach a ledger only through
+  the translators, with estimated times.
+- The snapshots recorded so far, the follower's one real run among
+  them, were all received after their games ended, so they show a
+  source correcting a finished play list. A list growing during play
+  has been tested only on generated snapshots and a scripted source.
+- The follower asks one address per game and takes each answer whole.
+  It knows one source, ESPN's NBA summaries. Nothing yet rebuilds a
+  ledger from the kept answers and the poll log, though they hold what
+  that needs.
 - A play the source drops and issues again under a new ID is a
   withdrawal and an insertion. Nothing links the two. Whether a
   source's IDs stay stable during play is not known from these
@@ -2277,8 +2356,9 @@ replication and adds no evidence about any model.
   only a time the caller supplies for the whole game.
 - ESPN play times are the source's own stamps, used as estimates of when
   a play arrived. Rebuilding the final score exactly says nothing about
-  whether those times are right. A live collector that records receipt
-  times would be the evidence.
+  whether those times are right. The follower records receipt times,
+  and a game followed while it is played would be the evidence. None
+  has been yet.
 - NFL and tennis have pregame result models only. No in-play NFL or
   tennis table is fitted.
 - Soccer events come from one data set of one season and two cups.
