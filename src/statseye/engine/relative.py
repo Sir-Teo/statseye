@@ -23,6 +23,7 @@ here is a forecast.
 """
 
 from collections.abc import Callable
+from functools import cached_property
 
 from .analytics import History, Summary
 from .past import Condition, Field, Measure, View, _result, lead, rate
@@ -80,7 +81,13 @@ _TIMED: dict[str, tuple[str, Callable, tuple | None]] = {
     "lead": ("number", lambda ahead: ahead, None),
     "standing": ("label", lambda ahead: STANDINGS[1 - _sign(ahead)], STANDINGS),
 }
-NAMES = (*_FIELDS, *_TIMED, "team", "opponent", "took_part")
+_BEFORE = {
+    "game_number": "number",
+    "days_since_last": "number",
+    "previous": "label",
+    "streak": "number",
+}
+NAMES = (*_FIELDS, *_TIMED, *_BEFORE, "team", "opponent", "took_part")
 """Every field of a participant's view.
 
 | Field | Value for one game |
@@ -100,6 +107,16 @@ NAMES = (*_FIELDS, *_TIMED, "team", "opponent", "took_part")
 | ``share_led`` | share of regulation they led. None without clocks |
 | ``lead(moment)`` | their lead at a moment of regulation, negative when behind |
 | ``standing(moment)`` | ``ahead``, ``level`` or ``behind`` then |
+| ``game_number`` | which of their games it was, counted from 1 by start time |
+| ``days_since_last`` | days from their previous game's start to this one's |
+| ``previous`` | the result of their previous game |
+| ``streak`` | wins in a row coming into the game, or losses as a negative number |
+
+The last four look back over their earlier games in the same history,
+in order of the start times the sources recorded. They have no value
+while any of their games lacks a start time, since it cannot be placed
+among the others. The first game has no previous one. A streak is 0
+after a draw and unknown after a game whose result for them is not.
 
 Every field but ``took_part`` lacks a value where they took no part,
 and where their side is not on record. Fields of the final score and of
@@ -169,6 +186,17 @@ class Perspective(View):
             return self._sided(name, kind, read, order)
         if name == "took_part":
             return self._make(name, "flag", lambda game: self.merged.took_part(self.who, game))
+        if name in _BEFORE:
+            index = list(_BEFORE).index(name)
+            order = RESULTS if name == "previous" else None
+
+            def before(game: Summary):
+                found = self._before
+                return (
+                    None if found is None or game.event not in found else found[game.event][index]
+                )
+
+            return self._make(name, _BEFORE[name], before, order)
         if name in ("team", "opponent"):
             other = name == "opponent"
 
@@ -191,9 +219,40 @@ class Perspective(View):
 
         return self._sided(name, kind, value, order, label)
 
+    @cached_property
+    def _before(self) -> dict | None:
+        """For each of their games: its number, the days since the last, that one's
+        result and the streak coming in. None while a game of theirs has no start time."""
+        merged = self.merged
+        games = [g for g in merged.history.games if merged.took_part(self.who, g)]
+        starts = {g.event: merged.starts(g) for g in games}
+        if any(start is None for start in starts.values()):
+            return None
+        result = _FIELDS["result"][1]
+        found, last, run = {}, None, 0
+        for number, game in enumerate(sorted(games, key=lambda g: (starts[g.event], g.event)), 1):
+            start = starts[game.event]
+            way = self._way(game)
+            went = None if way is None else result(game, way)
+            if last is None:
+                found[game.event] = (number, None, None, 0)
+            else:
+                days = (start - last[0]).total_seconds() / 86400
+                found[game.event] = (number, days, last[1], run)
+            # The streak after this game: unknown when its result is, and 0 after a draw.
+            if went is None:
+                run = None
+            elif went == "drew":
+                run = 0
+            else:
+                sign = 1 if went == "won" else -1
+                run = sign * (abs(run) + 1) if run is not None and run * sign > 0 else sign
+            last = (start, went)
+        return found
+
     def __getattr__(self, name):
         # Only called for names not set in __init__: the fields that take no moment.
-        if name in _FIELDS or name in ("team", "opponent", "took_part"):
+        if name in _FIELDS or name in _BEFORE or name in ("team", "opponent", "took_part"):
             return self.field(name)
         raise AttributeError(name)
 

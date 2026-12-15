@@ -1373,6 +1373,8 @@ merged.records()                              # every side's record, best first
 | `largest_lead`, `largest_deficit` | the most they led and trailed by |
 | `longest_run`, `trailed`, `share_led` | their own run, whether they were ever behind, the share of regulation they led |
 | `lead(moment)`, `standing(moment)` | their lead at a moment of regulation, and `ahead`, `level` or `behind` |
+| `game_number`, `days_since_last` | which of their games it was by start time, and the days from the previous start |
+| `previous`, `streak` | how their previous game went, and the wins in a row coming in, or losses as a negative number |
 
 - **Whose side.** A team is on the side its game lists it on. A player
   is on the side of the team they appeared for in that game, so their
@@ -1395,6 +1397,15 @@ merged.records()                              # every side's record, best first
   view of what is known now, if that differs, is refused under its
   other name. A question run against games that are not the merged
   history's own is refused too.
+- **Looking back.** `boston.where(boston.days_since_last < 1.5)` is
+  the second night of two in a row, and `jo.group_by(jo.previous)`
+  splits a player's games by how the last one went. These four fields
+  order a participant's games by the start time each game's own source
+  recorded, as last stated by the cutoff. They count only games in the
+  same history, so a game left out of it is not seen. While any of
+  their games has no start time they have no value, since that game
+  cannot be placed. A streak is 0 after a draw, and unknown after a
+  game whose result for them is not known.
 - **Every side at once.** `merged.records()` lists each side's games,
   wins, draws, losses and points at the reading's cutoff, ordered by
   wins less losses and then by points for less points against. That
@@ -1933,6 +1944,14 @@ seasons.
   second reader that follows each player's own comings and goings and
   shares no code. Twenty-six faults put into the module on purpose are
   each caught, one only after a test was added.
+- Looking back: for each of the 30 teams, the number of each game,
+  the days since the one before and the run of results coming in
+  equal the same worked out from the headers alone, over 3,158
+  team-games of which 546 came within a day and a half of the last.
+  A start time stated again moves the game in the order from when it
+  was received, a draw ends a run, and an unknown result leaves it
+  unknown. Ten faults put in on purpose are each caught, one only
+  after a test was added.
 - Each side's record in the table equals the tally from the real
   games' headers for all 30 teams, and six faults put into it on
   purpose are each caught.

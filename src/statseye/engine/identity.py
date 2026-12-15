@@ -716,6 +716,11 @@ class Reading:
             last = value["name"]
         return found
 
+    def attributes(self, ref: Ref) -> dict:
+        """What a source's latest record of something says beyond its name."""
+        held = self._records.get(ref.key)
+        return dict(held[-1][2]["attributes"]) if held else {}
+
     def names(self, thing) -> tuple[Name, ...]:
         """What each source calls it now, by source."""
         found = []
@@ -958,6 +963,12 @@ class Merged:
     def sides(self, game: Summary | EventKey) -> dict[str, str]:
         """Who was home and who away, as the game's own source listed them."""
         return dict(self._places[self._key(game)][0])
+
+    def starts(self, game: Summary | EventKey) -> datetime | None:
+        """When a game was to start, as its own source's record says. None when it does not."""
+        key = self._key(game)
+        told = self.reading.attributes(Ref.event(self.sources[key], key)).get("starts")
+        return None if told is None else instant(told)
 
     def took_part(self, participant, game: Summary | EventKey) -> bool:
         """Whether a participant took part in a game: as a side of it, or by appearing in it."""

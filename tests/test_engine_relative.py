@@ -265,6 +265,22 @@ def test_a_player_s_games_follow_them_through_a_trade(tmp_path):
             "BOS": 2,
             "LAL": 2,
         }
+        # Looking back from each game over the ones before it, by start time: which game it
+        # was, the days since the last, how that one went and the run they were on.
+        assert games.values(jo.game_number) == [1, 2, 3, 4, 5, 6]
+        assert games.values(jo.days_since_last) == [None, 1.0, 1.0, 1.0, 1.0, 1.0]
+        assert games.values(jo.previous) == [None, "won", "won", "lost", "won", "won"]
+        assert games.values(jo.streak) == [0, 1, 2, -1, 1, 2]
+        boston = known.of(club("alpha", "BOS"))
+        assert boston.games.values(boston.days_since_last) == [None, 1.0, 1.0, 2.0]
+        assert boston.games.values(boston.streak) == [0, 1, 2, -1]
+        assert boston.games.values(boston.game_number) == [1, 2, 3, 4]
+        # A game they took no part in has no place in their run.
+        assert by_game(known.history, boston.game_number)["a4"] is None
+        after_a_loss = jo.where(jo.previous == "lost").describe(jo.win_rate)
+        assert after_a_loss.figure(jo.win_rate.name).held == 1
+        split = jo.group_by(jo.previous).sizes()
+        assert split == {("won",): 4, ("lost",): 1, (None,): 1}
         # Against the club they left.
         assert numbers_of(jo.where(jo.against(club("beta", "BOS")))) == ["a5"]
         # Either source's name for the player gives the same view.
@@ -312,8 +328,69 @@ def test_a_side_not_on_record_is_missing_and_never_a_loss(tmp_path):
         assert told_.figure(jo.loss_rate.name).value == 0
         split = jo.group_by(jo.side).sizes()
         assert split == {("home",): 1, (None,): 3}
+        # None of these games has a start time on record, so none can be placed in order.
+        for name in ("game_number", "days_since_last", "previous", "streak"):
+            assert jo.games.values(jo.field(name)) == [None] * 4
+        assert merged.starts(alpha(1)) is None
         assert merged.side(JO, alpha(2)) is None and merged.took_part(JO, alpha(2))
         assert not merged.took_part(SAM, alpha(2)) and merged.side(SAM, alpha(2)) is None
+
+
+def test_a_run_of_results_stops_at_a_draw_and_is_unknown_past_an_unknown_result(tmp_path):
+    keys = [EventKey("basketball", "nba", "2027", f"r{n}") for n in range(8)]
+    # Started in another order than their names: the start times decide.
+    days = [5, 0, 1, 2, 3, 4, 6, 7]
+    with Ledger(tmp_path / "identity.sqlite") as db:
+        registry = Identity(db)
+        with registry.write(received=D, by="feed") as w:
+            for key, day in zip(keys, days, strict=True):
+                if key.event_id == "r3":
+                    # No sides on record: the player took part and their result is not known.
+                    w.record(Ref.event("alpha", key), starts=(D + day * DAY).isoformat())
+                    w.appear(Ref.event("alpha", key), JO, role="player", source="alpha")
+                    continue
+                home = key.event_id in ("r1", "r2", "r5", "r7")
+                sides = ("H", "A") if home else ("A", "H")
+                # The first game is first listed for the wrong day, and put right later.
+                day = 9 if key.event_id == "r0" else day
+                w.schedule("alpha", key, home=sides[0], away=sides[1], starts=D + day * DAY)
+        told_ = history(BASKETBALL_RULES, [game(event=key, start=D) for key in keys])
+        level = replace(told_.games[4], final=(9, 9), won=0)
+        told_ = replace(told_, games=(*told_.games[:4], level, *told_.games[5:]))
+        early = registry.at(D).merged({"alpha": told_})
+        with registry.write(received=D + DAY, by="feed") as w:
+            w.appear(Ref.event("alpha", keys[3]), person("alpha", "H"), role="guest", source="x")
+            w.schedule("alpha", keys[0], home="A", away="H", starts=D + 5 * DAY)
+        # Until the new day was received the game stood last, and a reading from then says so.
+        was = early.of(person("alpha", "H"))
+        assert by_game(early.history, was.game_number)["r0"] == 7
+        assert early.starts(keys[0]) == D + 9 * DAY
+        merged = registry.at(D + DAY).merged({"alpha": told_})
+        view = merged.of(person("alpha", "H"))
+        rows = sorted(
+            zip(
+                merged.history.values(view.game_number),
+                (g.event.event_id for g in merged.history.games),
+                merged.history.values(view.result),
+                merged.history.values(view.streak),
+                merged.history.values(view.previous),
+                merged.history.values(view.days_since_last),
+                strict=True,
+            )
+        )
+        # Home sides win these games, and r4 is drawn.
+        assert rows == [
+            (1, "r1", "won", 0, None, None),
+            (2, "r2", "won", 1, "won", 1.0),
+            (3, "r3", None, 2, "won", 1.0),
+            # After a game whose result for them is not known, the run is not known.
+            (4, "r4", "drew", None, None, 1.0),
+            # After a draw it starts again from nothing.
+            (5, "r5", "won", 0, "drew", 1.0),
+            (6, "r0", "lost", 1, "won", 1.0),
+            (7, "r6", "lost", -1, "lost", 1.0),
+            (8, "r7", "won", -2, "lost", 1.0),
+        ]
 
 
 def test_a_match_that_ended_early_keeps_its_winner_and_has_no_margin(tmp_path):
@@ -647,6 +724,38 @@ def test_real_nba_games_seen_from_each_team_and_player_match_their_box_scores(
             ahead = view_.where(view_.lead("halftime") > 0).describe(view_.win_rate)
             led = ahead.figure(view_.win_rate.name)
             assert (led.n, led.held) == (held["led_at_half"], held["led_and_won"])
+        # Looking back: each team's games in order of tip-off, the gap to the one before
+        # and the run coming in, against the same worked out from the headers alone.
+        nights = 0
+        for id in teams:
+            mine = sorted(
+                (cast["starts"], key) for key, cast in casts.items() if id in cast["sides"].values()
+            )
+            expected, run, before = {}, 0, None
+            for number, (start, key) in enumerate(mine, 1):
+                side = "home" if casts[key]["sides"]["home"] == id else "away"
+                scored, conceded = finals[key] if side == "home" else finals[key][::-1]
+                gap = None if before is None else (start - before).total_seconds() / 86400
+                expected[key.event_id] = (number, gap, run)
+                won = scored > conceded
+                run = (run + 1 if run > 0 else 1) if won else (run - 1 if run < 0 else -1)
+                before = start
+            view_ = merged.of(team(id))
+            found = zip(
+                (g.event.event_id for g in view_.games.games),
+                view_.games.values(view_.game_number),
+                view_.games.values(view_.days_since_last),
+                view_.games.values(view_.streak),
+                strict=True,
+            )
+            assert {event: row for event, *row in found} == {
+                event: list(row) for event, row in expected.items()
+            }
+            quick = view_.where(view_.days_since_last < 1.5)
+            assert len(quick) == sum(g is not None and g < 1.5 for _, g, _ in expected.values())
+            nights += len(quick)
+        # The second night of two in a row: 546 of the archive's 3,158 team-games.
+        assert nights == 546 if EVERY else nights >= 20
         # Every player's games, by the team they appeared for. Some changed teams.
         by_player: dict[str, dict[str, dict[str, int]]] = {}
         for (who, id), record in players.items():
