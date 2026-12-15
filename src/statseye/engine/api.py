@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 from ..core import identifier, instant
 from .adapters import AWAY, HOME, Scenario
+from .audit import CHECKS, Audit, examine
 from .future import Ambiguous, EventKey, Future, Unsupported
 from .grammar import FACT, Action, Illegal, Moment, SportRules, State, plays, reduce, scoreboard
 from .grammar import decision as first_shown
@@ -33,19 +34,23 @@ def _seen(moment: Moment) -> tuple[datetime, GameState]:
 
 
 class _League:
-    def __init__(self, sport, adapters, view, source, rules=None, feed=None):
+    def __init__(self, sport, adapters, view, source, rules=None, feed=None, excluded=()):
         self.sport = sport
         self.adapters = tuple(adapters)
         self.view = view
         self.source = source
         self.rules = rules
         self.feed = feed
+        self.excluded = frozenset(excluded)
         self.taught: dict | None = None
 
-    def stream(self, until, event_id=None) -> Iterator[Action]:
-        """Every version of the feed's actions received by a time, in order of arrival."""
+    def stream(self, until, event_id=None, *, everything=False) -> Iterator[Action]:
+        """Every version of the feed's actions received by a time, in order of arrival.
+
+        Excluded events are left out unless ``everything`` is asked for.
+        """
         for fact in self.view.changes(until, kind=FACT, event_id=event_id):
-            if fact.source == self.feed:
+            if fact.source == self.feed and (everything or fact.event_id not in self.excluded):
                 yield Action.of(fact)
 
     def teach(self) -> dict:
@@ -120,6 +125,7 @@ class Engine:
         source: str | None = None,
         rules: SportRules | None = None,
         actions: str | None = None,
+        exclude: Iterable[str] = (),
     ) -> None:
         """Add a competition. Earlier adapters take precedence at a shared moment.
 
@@ -131,7 +137,9 @@ class Engine:
         first possible, teaches in-play models every finished game at the time
         its figures became known, and grades against the derived result.
         ``actions`` names the source of the action facts when it is not the
-        schedule source. Do not also teach those games by hand.
+        schedule source. Do not also teach those games by hand. ``exclude``
+        names events whose actions are not to be trusted, as ``audit`` may
+        show: they are not learned from, listed, forecast in play or graded.
         """
         if identifier(key) in self._leagues:
             raise ValueError(f"{key} is already registered")
@@ -139,7 +147,8 @@ class Engine:
             raise ValueError("register at least one adapter")
         if (view is None) != (source is None):
             raise ValueError("supply a ledger view together with its schedule source")
-        if rules is None and actions is not None:
+        exclude = [identifier(e) for e in exclude]
+        if rules is None and (actions is not None or exclude):
             raise ValueError("an action source needs the sport's event rules")
         if rules is not None:
             if view is None:
@@ -149,7 +158,7 @@ class Engine:
             actions = identifier(source if actions is None else actions)
         for adapter in adapters:
             check(adapter)
-        self._leagues[key] = _League(sport, adapters, view, source, rules, actions)
+        self._leagues[key] = _League(sport, adapters, view, source, rules, actions, exclude)
 
     def _league(self, key):
         if key not in self._leagues:
@@ -246,12 +255,71 @@ class Engine:
             raise Unsupported(f"{key} was registered without event rules")
         return league.teach()
 
+    def audit(
+        self,
+        key: str,
+        *,
+        until=None,
+        finals: Mapping[str, Sequence[int]] | None = None,
+        periods: Mapping[str, Sequence[Sequence[int]]] | None = None,
+    ) -> Audit:
+        """Check a competition's stored actions before trusting what is built on them.
+
+        Every game with actions received by ``until`` is examined: actions
+        the rules do not allow, games that stop early, scores and action
+        times that disagree with themselves, moments of play first shown
+        together with the result, and games an in-play model refused.
+        ``finals`` maps event IDs to a reference (home, away) final score and
+        ``periods`` to one such pair per period. Only games named there have
+        their scores compared. Refusals describe the whole view, since the
+        models are taught once. Pass the games you decide not to trust to
+        ``register`` as ``exclude``.
+        """
+        league = self._league(key)
+        if league.rules is None:
+            raise Unsupported(f"{key} was registered without event rules")
+        bound = datetime.now(UTC) if until is None else _time(until)
+        games: dict[str, list[Action]] = {}
+        bases: Counter = Counter()
+        for action in league.stream(bound, everything=True):
+            games.setdefault(action.event.event_id, []).append(action)
+            bases[action.basis] += 1
+        marks = list(dict.fromkeys(c for a in league.adapters for c in _live(a)))
+        taught = league.teach()
+        findings: dict[str, dict[str, str]] = {}
+        for event_id in sorted(games):
+            found = examine(
+                league.rules,
+                games[event_id],
+                marks,
+                final=None if finals is None else finals.get(event_id),
+                periods=None if periods is None else periods.get(event_id),
+            )
+            if event_id in league.excluded:
+                found["excluded"] = "left out at registration"
+            elif event_id in taught["skipped"]:
+                found["refused"] = taught["skipped"][event_id]
+            for name, detail in found.items():
+                findings.setdefault(name, {})[event_id] = detail
+        references = {"score": finals, "periods": periods}
+        return Audit(
+            competition=key,
+            until=bound,
+            games=len(games),
+            actions=sum(map(len, games.values())),
+            learned=taught["games"],
+            bases=dict(bases),
+            checks=tuple(c for c in CHECKS if references.get(c, True) is not None),
+            findings=findings,
+        )
+
     def _decided(self, key, checkpoint, until):
         league = self._league(key)
         bound = datetime.now(UTC) if until is None else _time(until)
         if league.rules is not None:
             league.teach()
-            shown = all_first_shown(league.rules, league.stream(bound), checkpoint)
+            # A moment first shown together with the result was never a decision.
+            shown = all_first_shown(league.rules, league.stream(bound), checkpoint, in_play=True)
             rows = sorted(
                 ((e.event_id, _seen(m)) for e, m in shown.items()),
                 key=lambda row: (row[1][0], row[0]),
@@ -513,7 +581,9 @@ class Game:
         league = self._league
         if league.rules is not None:
             self._view()  # Refuses an event the view's season does not cover.
-            shown = first_shown(league.rules, league.stream(until, self.event_id), checkpoint)
+            shown = first_shown(
+                league.rules, league.stream(until, self.event_id), checkpoint, in_play=True
+            )
             return None if shown is None else _seen(shown)
         return reached(
             self._view(),
@@ -523,6 +593,14 @@ class Game:
             source=league.source,
             sport=league.sport,
         )
+
+    def _hindsight(self, checkpoint, until) -> bool:
+        """Whether the feed showed the moment only once regulation had ended."""
+        league = self._league
+        if league.rules is None:
+            return False
+        versions = list(league.stream(until, self.event_id))
+        return first_shown(league.rules, versions, checkpoint) is not None
 
     def _at(
         self,
@@ -551,7 +629,15 @@ class Game:
                 raise Unsupported(
                     f"{self.key} has no ledger feed. Pass state=GameState(...) for {checkpoint}"
                 )
-            decided = decided or self._reached(checkpoint, at or datetime.now(UTC))
+            bound = at or datetime.now(UTC)
+            if self.event_id in league.excluded:
+                raise Unsupported(f"{self.event_id} is excluded from the {self.key} actions")
+            decided = decided or self._reached(checkpoint, bound)
+            if decided is None and self._hindsight(checkpoint, bound):
+                raise Unsupported(
+                    f"the feed first showed {self.event_id} reaching {checkpoint} together "
+                    "with its result, so there was nothing left to forecast"
+                )
             if decided is None:
                 raise Unsupported(f"the feed has not shown {self.event_id} reaching {checkpoint}")
             cutoff, state = decided

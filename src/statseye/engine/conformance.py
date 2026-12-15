@@ -9,7 +9,9 @@ fourth: the same event, seed and draw count must return the same games.
 Scores derived from actions have a check of their own, ``moments_hold``: a
 derived score must be reproducible at the time it claims to have been
 available. A league registered with event rules is taught from its actions,
-so the first two checks also cover what its models learn from corrections.
+so the first two checks also cover what its models learn from corrections,
+including a correction a model has to refuse. ``own_game_hidden`` adds that
+no forecast for an event may rest on that event's own later play.
 
 These compare an engine with itself, so an adapter that is wrong the same
 way everywhere, or that never answers, passes them. Keep known-answer tests
@@ -25,8 +27,8 @@ from datetime import datetime
 
 from ..core import Fact, instant, stamp
 from .api import Engine
-from .future import Unsupported
-from .grammar import Action, Illegal, decision, scoreboard
+from .future import EventKey, Unsupported
+from .grammar import FACT, Action, Illegal, decision, scoreboard
 from .query import Event, Quantity
 
 Build = Callable[[Sequence[Fact]], Engine]
@@ -215,6 +217,70 @@ def incremental_replay(
     return readings
 
 
+def own_game_hidden(
+    build: Build,
+    facts: Sequence[Fact],
+    cutoff: datetime,
+    *,
+    key: str,
+    rules,
+    source: str | None = None,
+    **read,
+) -> dict:
+    """Check that no forecast for an event rests on what that event went on to do.
+
+    Reads every fact at the cutoff. Then, for each event forecast from a
+    moment of play, builds an engine whose ledger holds that event's actions
+    only as far as the one that showed the moment, and asks again. The
+    answers, the decision time and the model must be the same. A model
+    taught the event's own result fails here, and so does a moment listed
+    although the feed first showed it together with the result. ``source``
+    names the action source when the ledger holds more than one. Returns
+    the reading.
+    """
+    cutoff = instant(cutoff)
+    facts, read = list(facts), _fixed(read)
+    questions = read.get("questions") or []
+    full = reading(build(list(facts)), key, cutoff, **read)
+    kept = ("as_of", "checkpoint", "models", "answers")
+    for moment, record in full.items():
+        if rules.sport.checkpoint(moment).pregame:
+            continue
+        for before in record["forecasts"].values():
+            if before is None:
+                continue
+            event = EventKey(*before["event"])
+            own = {
+                i: Action.of(f)
+                for i, f in enumerate(facts)
+                if f.kind == FACT
+                and EventKey.of(f.scope, f.event_id) == event
+                and (source is None or f.source == source)
+            }
+            arrived = [a for a in own.values() if a.available_at <= cutoff]
+            shown = decision(rules, arrived, moment)
+            if shown is None:
+                raise AssertionError(f"{event} has a {moment} forecast the feed never showed")
+            # The shortest run of the event's own actions that shows the same moment.
+            through = next(
+                s
+                for s in sorted({a.sequence for a in arrived})
+                if decision(rules, [a for a in arrived if a.sequence <= s], moment) == shown
+            )
+            hidden = {i for i, a in own.items() if a.sequence > through}
+            engine = build([f for i, f in enumerate(facts) if i not in hidden])
+            try:
+                again = _described(engine.event(key, event).forecast(moment, at=cutoff), questions)
+            except Unsupported:
+                again = None
+            _same(
+                {name: before[name] for name in kept},
+                again and {name: again[name] for name in kept},
+                f"the {moment} forecast for {event} changes when its own later play is hidden",
+            )
+    return full
+
+
 def moments_hold(
     rules,
     actions: Iterable[Action],
@@ -328,6 +394,7 @@ __all__ = [
     "differences",
     "incremental_replay",
     "moments_hold",
+    "own_game_hidden",
     "reading",
     "seeded_reproducibility",
     "temporal_invariance",

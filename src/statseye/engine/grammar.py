@@ -483,12 +483,21 @@ def scoreboard(
     return None
 
 
+def _over(rules: "SportRules", versions: dict[int, Action]) -> bool:
+    """Whether these versions already show regulation has ended."""
+    end = _Seek(rules, float(rules.sport.regulation))
+    for sequence in sorted(versions):
+        end.add(versions[sequence])
+    return end.moment() is not None
+
+
 def decision(
     rules: SportRules,
     actions: Iterable[Action],
     checkpoint: Checkpoint | str,
     *,
     until: datetime | None = None,
+    in_play: bool = False,
 ) -> Moment | None:
     """The first time the feed showed a moment had passed, and the score it showed then.
 
@@ -496,6 +505,10 @@ def decision(
     that arrive afterwards do not move it. While the actions that had
     arrived break the sport's rules, the feed shows nothing. Every action
     needs a time of arrival.
+
+    With ``in_play``, the game must still have been in play: a moment the feed
+    first showed together with the end of regulation is None, because by
+    then there was nothing left to forecast.
     """
     seek = _Seek(rules, _target(rules, checkpoint))
     for _, group in _arrivals(actions, until):
@@ -503,33 +516,40 @@ def decision(
             seek.add(action)
         found = seek.moment()
         if found is not None:
-            return found
+            return None if in_play and _over(rules, seek.versions) else found
     return None
 
 
 def decisions(
-    rules: SportRules, arrivals: Iterable[Action], checkpoint: Checkpoint | str
+    rules: SportRules,
+    arrivals: Iterable[Action],
+    checkpoint: Checkpoint | str,
+    *,
+    in_play: bool = False,
 ) -> dict[EventKey, Moment]:
     """The decision of every event in one stream of versions, read in order of arrival.
 
     The stream may mix events. Each event's versions must come in order of
     arrival, as a ledger view's changes do. Equals ``decision`` event by
-    event, in one pass.
+    event, in one pass, and ``in_play`` means the same.
     """
     target = _target(rules, checkpoint)
     seeks: dict[EventKey, _Seek] = {}
     pending: dict[EventKey, datetime] = {}
     found: dict[EventKey, Moment] = {}
+    settled: set[EventKey] = set()
 
     def settle(event):
         shown = seeks[event].moment()
         if shown is not None:
-            found[event] = shown
+            if not (in_play and _over(rules, seeks[event].versions)):
+                found[event] = shown
+            settled.add(event)
             del seeks[event]
 
     for action in arrivals:
         event = action.event
-        if event in found:
+        if event in settled:
             continue
         if action.available_at is None:
             raise ValueError("an action without an availability time cannot be placed in time")
@@ -537,7 +557,7 @@ def decisions(
             if action.available_at < pending[event]:
                 raise ValueError(f"{event} is not in order of arrival")
             settle(event)
-            if event in found:
+            if event in settled:
                 continue
         pending[event] = action.available_at
         seeks.setdefault(event, _Seek(rules, target)).add(action)

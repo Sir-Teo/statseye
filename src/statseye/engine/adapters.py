@@ -469,6 +469,18 @@ class OnlineOutcome:
         )
 
 
+def _is(held: EventKey | None, event: EventKey | str) -> bool:
+    """Whether a learned game is the named event. A bare ID matches in any season."""
+    if held is None:
+        return False
+    return held == event if isinstance(event, EventKey) else held.event_id == event
+
+
+def _rows(figures: tuple | None) -> tuple | None:
+    """One game's figures as the vectors a table takes."""
+    return None if figures is None else tuple(np.array([v]) for v in figures)
+
+
 class _Entry(NamedTuple):
     released: datetime
     order: int
@@ -501,13 +513,15 @@ class _Released:
         self.entries: list[_Entry] = []
         self._count = 0
         self._built = ((), deepcopy(table))
+        # Rows are tried on a spare copy that nothing reads.
+        self._spare = deepcopy(table)
 
     def check(self, rows: tuple | None, event=None, revision: int = 1) -> None:
         """Refuse rows the table cannot hold, before anything is recorded."""
         if type(revision) is not int or revision < 1:
             raise ValueError("revision must be a positive integer")
         if rows is not None:
-            deepcopy(self.base).update(*rows)
+            self._spare.update(*rows)
             if event is not None and np.size(rows[0]) != 1:
                 raise ValueError("a game learned with its event is one game")
 
@@ -552,9 +566,19 @@ class _Released:
             if e.event is None or (latest[e.event] is e and e.rows is not None)
         ]
 
-    def at(self, cutoff: datetime | None):
-        """The table holding exactly the games in force at the cutoff, and those games."""
+    def at(self, cutoff: datetime | None, event: EventKey | str | None = None):
+        """The table holding exactly the games in force at the cutoff, and those games.
+
+        Name the event being forecast and its own game is left out, whenever
+        it was released.
+        """
         kept = self.kept(cutoff)
+        if event is not None and any(_is(e.event, event) for e in kept):
+            kept = [e for e in kept if not _is(e.event, event)]
+            table = deepcopy(self.base)
+            for entry in kept:
+                table.update(*entry.rows)
+            return table, kept
         ids = tuple(e.order for e in kept)
         done, table = self._built
         if ids[: len(done)] != done:
@@ -572,7 +596,9 @@ class FinishLive:
     with the time their result was released. A forecast uses only the games
     released at or before its own cutoff, so learning later games never
     changes a forecast for an earlier time. Anything a table already holds
-    when the adapter is built counts as known from the start.
+    when the adapter is built counts as known from the start. A forecast for
+    an event never uses that event's own learned game, whenever it was
+    released.
 
     Name the event when learning a game and it can be corrected later: a
     higher revision replaces it from its own release time on, and
@@ -646,6 +672,11 @@ class FinishLive:
         the same actions twice, or again after more have arrived, adds only
         what is new. Returns the moments learned.
 
+        Each release is taken whole. When any table cannot hold its figures,
+        the game is withdrawn from every table from that time and
+        ``ValueError`` is raised, while what earlier releases taught stays in
+        force up to then. A later correction back into range is learned again.
+
         For actions without times of arrival, pass ``released`` and the game
         is learned once as the actions describe it, as ``revision``. A time
         before the last action it rests on arrived is refused.
@@ -673,25 +704,40 @@ class FinishLive:
                 )
             taught = {c.label: remainder(rules, actions, c) for c in marks}
             entries = [(released, taught)] if any(taught.values()) else []
+        if revision is not None:
+            self._tables[marks[0]].check(None, event, revision)
+        # Check each release whole, before anything is recorded. Figures one table cannot
+        # hold withdraw the game from every table from then on. Earlier releases stay.
+        refused, releases = None, []
+        for at, taught in entries:
+            refused = None
+            try:
+                for mark in marks:
+                    self._tables[mark].check(_rows(taught[mark.label]), event)
+            except ValueError as error:
+                refused = (at, str(error))
+                taught = dict.fromkeys(taught)
+            releases.append((at, taught))
         learned, steps = [], []
         for mark in marks:
             number = 0 if revision is None else revision - 1
             held = None
-            history = self._tables[mark]
-            for at, taught in entries:
+            for at, taught in releases:
                 figures = taught[mark.label]
                 if figures == held:
                     continue
                 number += 1
                 held = figures
-                rows = None if figures is None else tuple(np.array([v]) for v in figures)
-                history.check(rows, event, number)
-                steps.append((history, at, rows, number))
+                steps.append((self._tables[mark], at, _rows(figures), number))
             if held is not None:
                 learned.append(mark.label)
-        # Every figure was checked first, so a game is learned for all its moments or none.
         for history, at, rows, number in steps:
             history.learn(at, rows, event, number, checked=True)
+        if refused is not None:
+            at, reason = refused
+            if any(rows is not None for _, _, rows, _ in steps):
+                reason += f", from the correction received {stamp(at)}. Earlier figures stay"
+            raise ValueError(reason)
         return learned
 
     def forecast(self, event, *, checkpoint, known=None, state=None, scenario=None, at=None):
@@ -707,7 +753,8 @@ class FinishLive:
             raise ValueError(f"the ledger view does not cover {key}")
         cutoff = known.cutoff if known else at
         history = self._tables[checkpoint]
-        learned, kept = history.at(cutoff)
+        # A forecast never learns from its own game, whenever that was released.
+        learned, kept = history.at(cutoff, event)
         if not (kept or history.seeded):
             raise Unsupported(f"{self.name} had no released games at {checkpoint} by that time")
         table = learned.joint([state.lead], conditional=self.conditional)[0]

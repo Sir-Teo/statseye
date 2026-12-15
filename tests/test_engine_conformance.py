@@ -385,7 +385,9 @@ def test_the_checks_catch_a_replay_that_differs_from_single_forecasts(monkeypatc
         if decided is None:
             return single(self, checkpoint, at, state, **how)
         with pytest.MonkeyPatch.context() as patch:
-            patch.setattr(adapters._Released, "at", lambda self, cutoff: table(self, None))
+            patch.setattr(
+                adapters._Released, "at", lambda self, cutoff, event=None: table(self, None, event)
+            )
             return single(self, checkpoint, at, state, decided, **how)
 
     with Workshop(releases) as shop:
@@ -454,7 +456,9 @@ def test_the_checks_catch_a_table_that_ignores_its_cutoff(monkeypatch):
         honest = temporal_invariance(shop.build, facts, cutoff, **READ)
         assert len(honest["halftime"]["forecasts"]) == 3
         original = adapters._Released.at
-        monkeypatch.setattr(adapters._Released, "at", lambda self, cutoff: original(self, None))
+        monkeypatch.setattr(
+            adapters._Released, "at", lambda self, cutoff, event=None: original(self, None, event)
+        )
         with pytest.raises(AssertionError, match="available after .* changed the reading"):
             temporal_invariance(shop.build, facts, cutoff, **READ)
 

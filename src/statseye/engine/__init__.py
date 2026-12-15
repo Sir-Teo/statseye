@@ -6,6 +6,7 @@ adapters, unchanged. See docs/unified.md.
 
 from .adapters import AWAY, HOME, FinishLive, NBAPregame, OnlineOutcome, Scenario, simulated
 from .api import Engine, Game
+from .audit import Audit
 from .future import (
     Ambiguous,
     Block,
@@ -52,6 +53,7 @@ from .sports import (
 __all__ = [
     "AWAY",
     "Ambiguous",
+    "Audit",
     "BASKETBALL",
     "FOOTBALL",
     "HOME",

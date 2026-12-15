@@ -485,7 +485,9 @@ A score at a named moment has two honest times, and they can differ.
 Asking `scoreboard` again bounded at the time it returned gives the same
 score. `decision` is what a forecast made during the game could have
 used, and later corrections never move it. While the actions that had
-arrived break the sport's rules, the feed shows nothing.
+arrived break the sport's rules, the feed shows nothing. With
+`in_play=True` a moment first shown together with the end of regulation
+is None, since a forecast from it would already know the result.
 
 `remainder` returns the lead at a moment and what each side scored
 afterwards in regulation, which is what an in-play table learns from.
@@ -555,13 +557,26 @@ Ledger ─▶ versioned actions ─▶ sport rules ─▶ derived state ─▶ a
 - **The moment.** A forecast from a moment of play uses the score the
   feed first showed there, and is dated then. A later correction to the
   game's own plays does not move it. `forecast(as_of=timestamp)` picks
-  the latest moment the feed had shown by that time.
+  the latest moment the feed had shown by that time. A moment the feed
+  first showed together with the end of regulation is no decision,
+  because nothing was left to forecast: the game is not listed there
+  and a forecast from it is refused. A source that publishes whole
+  games at once therefore teaches the tables and yields no in-play
+  forecasts of its own.
 - **Learning.** The engine teaches every adapter with `learn_game` each
   game in the view, once. Each figure is dated by the actions it rests
   on, so a forecast uses only the games, and the corrections to them,
   that had arrived by its own time. `engine.learned(key)` reports how
   many games were learned and why any was refused. Do not also teach
   those games by hand.
+- **Never its own game.** A forecast for an event leaves that event's
+  own learned game out of the table, whenever it was released. The
+  model keeps this rule itself, so it also holds for a score you supply.
+- **A refused correction.** Each release of a game is taken whole. When
+  a correction gives figures some table cannot hold, the game is
+  withdrawn from every table from the correction's time on. What it
+  taught before then stays, so earlier forecasts do not change, and a
+  later correction back into range is learned again.
 - **Listing and grading.** `engine.events`, `replay` and `score` list
   the events the actions showed reaching a moment. With no other source
   of results, `score` grades against the regulation score the actions
@@ -576,11 +591,51 @@ Ledger ─▶ versioned actions ─▶ sport rules ─▶ derived state ─▶ a
 schedule source. A competition registered without rules keeps reading
 `game_state` facts as before.
 
+### Audit the actions first
+
+A game whose actions break the rules, stop early or rebuild to the wrong
+score still looks like a finished game to a model. `engine.audit` reads
+every game in the view and says which ones to doubt.
+
+```python
+report = engine.audit("nba", finals=official_scores, periods=line_scores)
+print(report)                    # games, action versions, learned, flagged per check
+report.findings["score"]         # {event_id: "derived 101-99, reference 103-99"}
+report.event(event_id)           # one game's findings
+doubtful = report.flagged("illegal", "unfinished", "score", "periods")
+
+engine.register("nba-clean", BASKETBALL, [in_play], view=view, source="espn",
+                rules=BASKETBALL_RULES, exclude=doubtful)
+```
+
+| Check | A game is flagged when |
+|---|---|
+| `illegal` | the sport's rules reject one of its actions |
+| `unfinished` | its actions stop before the event ends |
+| `score` | its derived final score differs from the reference in `finals` |
+| `periods` | a derived period score differs from the reference in `periods` |
+| `late` | a score first arrived after its own period closed |
+| `order` | an action first arrived before an earlier action in the sequence |
+| `hindsight` | a moment of play was first shown together with the result |
+| `refused` | an in-play model could not hold its figures |
+| `excluded` | it was left out at registration |
+
+The two score checks run only against references you pass, and only for
+the games named there. `late`, `order` and `hindsight` describe the
+source's timing and are not errors by themselves. `until=` bounds the
+actions read. Refusals describe the whole view, since the models are
+taught once. `report.bases` counts action versions by how their time is
+known. An excluded game is not learned from, listed, forecast in play or
+graded. `game.actions` and `game.state` still read it. Choosing what to
+exclude is yours: the audit does not remove anything.
+`statseye.engine.audit.examine(rules, versions, moments)` runs the same
+checks on one game without an engine.
+
 ## Conformance
 
 Three properties protect a historical forecast, and
 `statseye.engine.conformance` checks them for any adapter. A simulator
-has a fourth, and scores derived from actions have a fifth.
+has a fourth, and scores derived from actions have a fifth and a sixth.
 
 - **Later information changes nothing.** A reading bounded at a time is
   the same whether or not the ledger holds facts that became available
@@ -602,10 +657,18 @@ has a fourth, and scores derived from actions have a fifth.
   time. A decision must be a score the feed showed at the decision's
   time, and must not move when later actions are taken away.
   `moments_hold(rules, actions, checkpoints, cutoffs)` checks both.
+- **An event's own later play changes nothing.** A forecast from a
+  moment of play must be the same when the ledger holds that event's
+  actions only as far as the one that showed the moment.
+  `own_game_hidden(build, facts, cutoff, key=..., rules=...)` rebuilds
+  the ledger that way for every forecast and compares. It fails on a
+  model taught the game it is forecasting, and on a moment listed
+  although the feed first showed it with the result.
 
 A competition registered with event rules is taught from its actions, so
 the first two checks also cover what its models learn: a correction that
-arrives after a cutoff must not change a forecast bounded there.
+arrives after a cutoff must not change a forecast bounded there, whether
+the model accepts that correction or has to refuse it.
 
 ```python
 from statseye.engine.conformance import (
@@ -653,9 +716,13 @@ its seed, one that redraws when asked for more, and an archive whose
 draws depend on its size. [The state tests](../tests/test_engine_state.py)
 run the temporal and growth checks on generated basketball leagues read
 from a ledger of actions, where each game's corrections, withdrawals and
-late plays land during later games. They confirm the checks fail on a
-table that dates a correction from the game's first release, and on a
-score dated by the action that proved the moment alone. [An opt-in test](../tests/test_engine_archive.py)
+late plays land during later games. A second generator uses tables
+small enough to refuse many games and corrections, and sources that
+publish whole games at once. The tests confirm the checks fail on a
+table that dates a correction from the game's first release, on a score
+dated by the action that proved the moment alone, on a game that
+teaches its own forecast, and on a refused correction that erases what
+the game taught before. [An opt-in test](../tests/test_engine_archive.py)
 runs the three replay checks on 128 games of the real NBA archive with
 the rating adapter. Set `STATSEYE_NBA_CACHE` to run it. That archive
 carries reconstructed availability times, so the test checks realistic
@@ -753,6 +820,26 @@ seasons.
   finds directly and each equal to one assembled by hand. All 35 are
   graded from derived results. Cutting the ledger mid-archive leaves the
   earlier forecasts unchanged.
+- A game published in one batch has no halftime forecast of its own and
+  still teaches the games after it. A ledger holding only that game
+  issues none. A model asked directly about a game it has learned leaves
+  that game out.
+- A correction that takes a learned game beyond a table leaves every
+  forecast issued before it unchanged, with the same ID. From the
+  correction's time the game is gone from every table, and a correction
+  back into range restores it.
+- Generated leagues with small tables and batch-published games pass the
+  temporal, growth and own-game checks. Putting either old behaviour
+  back makes them fail.
+- With `STATSEYE_FULL_ARCHIVE=1`, all 1,584 archived NBA games load into
+  one ledger as 778,757 action facts. The audit finds the five games
+  whose scores do not rebuild, without being told which, the one whose
+  play list stops early, and two whose halftime first appeared together
+  with the result. Ten games have scores timed after their own period
+  closed, and 1,557 have at least one action timed before an earlier
+  one. 1,583 games are learned and 1,581 have halftime forecasts.
+  Leaving out the five gives 1,579 learned and 1,576 forecasts, all
+  graded.
 - With the local play archive, 1,579 of 1,584 NBA games from two seasons
   rebuild from 778,757 actions to the official final score, every
   period's line score and the halftime score, with no illegal action.
@@ -797,13 +884,21 @@ replication and adds no evidence about any model.
   its own stable identity before corrections can be matched.
 - A competition's actions are read from a view pinned when it was
   registered. Register again over a new view to take in later actions.
-  Teaching reads every action in the view once, and nothing in the
-  project's own archives has been loaded into a ledger at full size.
+  Teaching reads every action in the view once and holds every version
+  in memory while it does.
 - No collector writes action facts yet. The archived plays reach a
   ledger only through the translators, with estimated times.
 - Five NBA games in the archive cannot be rebuilt from their play lists.
-  The translators repair three kinds of source ordering fault. A new
-  kind would raise `Illegal`.
+  Four of them still look finished, so a league learns their wrong
+  scores unless they are excluded. `engine.audit` finds them only when
+  given reference scores. The translators repair three kinds of source
+  ordering fault. A new kind would raise `Illegal`.
+- The audit compares scores with references you supply. It does not
+  read results from the ledger's other facts, and it cannot tell whether
+  an estimated time is right.
+- Without event rules a model cannot tell that a game was published
+  whole. It still leaves a game out of its own forecast when that game
+  was learned with its event.
 - The nflverse archive has no times of arrival, so NFL actions carry
   only a time the caller supplies for the whole game.
 - ESPN play times are the source's own stamps, used as estimates of when

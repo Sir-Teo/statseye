@@ -1,5 +1,6 @@
 """State-driven forecasting: the engine reads a game's actions from the ledger itself."""
 
+import os
 from datetime import timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -23,9 +24,11 @@ from statseye.engine import (
     home,
     total,
 )
+from statseye.engine.audit import CHECKS
 from statseye.engine.conformance import (
     incremental_replay,
     moments_hold,
+    own_game_hidden,
     temporal_invariance,
 )
 from statseye.engine.grammar import current, decision, reduce, timeline
@@ -49,8 +52,9 @@ def tables():
 class Shop:
     """Fresh ledgers in one temporary folder, each behind an engine that reads its actions."""
 
-    def __init__(self, mode="recorded"):
+    def __init__(self, mode="recorded", make=tables):
         self.mode = mode
+        self.make = make
         self.folder = TemporaryDirectory()
         self.open = []
 
@@ -71,7 +75,7 @@ class Shop:
         db = self.ledger()
         if facts:
             db.append(facts)
-        return self.register(db, tables())
+        return self.register(db, self.make())
 
     def __enter__(self):
         return self
@@ -315,7 +319,7 @@ def test_later_actions_never_change_a_reading_taken_from_the_ledger(data):
         # shown at the moment, once a table had a game to go on, has its forecast.
         expected = {}
         for versions in games:
-            shown = decision(BASKETBALL_RULES, versions, mark, until=cutoff)
+            shown = decision(BASKETBALL_RULES, versions, mark, until=cutoff, in_play=True)
             taught = [
                 entry
                 for other in games
@@ -393,6 +397,281 @@ def test_the_checks_catch_a_table_that_dates_a_correction_too_early(monkeypatch)
             temporal_invariance(shop.build, everything, half, **READ)
 
 
+def test_a_game_never_teaches_its_own_forecast():
+    first, second, tonight, fixed, own = night()
+    # A source that publishes a whole game at once: halftime arrives with the result.
+    at = tonight[-1].available_at
+    batch = [edit(a, available_at=at) for a in tonight]
+    later = game(event=key("z9"), start=T + GAP)
+    assert decision(BASKETBALL_RULES, batch, "halftime").at == at
+    assert decision(BASKETBALL_RULES, batch, "halftime", in_play=True) is None
+    assert decision(BASKETBALL_RULES, tonight, "halftime", in_play=True) == decision(
+        BASKETBALL_RULES, tonight, "halftime"
+    )
+    with Shop() as shop:
+        alone = shop.build(facts(batch))
+        assert alone.learned("nba") == {"games": 1, "skipped": {}}
+        assert alone.events("nba", "halftime") == [] and alone.events("nba", "end 3Q") == []
+        with pytest.raises(Unsupported, match="together with its result"):
+            alone.event("nba", "g1").forecast("halftime")
+        with pytest.raises(Unsupported, match="no nba model forecasts from pregame"):
+            alone.event("nba", "g1").forecast(as_of=at + STEP)
+        assert not alone.score("nba", [total], as_of="halftime").outcomes
+        everything = facts(first, second, batch, later)
+        engine = shop.build(everything)
+        # The batch game is no decision of its own, and still teaches the game after it.
+        assert [e.event_id for e in engine.events("nba", "halftime")] == ["a1", "z9"]
+        assert (
+            engine.event("nba", "z9").forecast("halftime").provenance.references["released_games"]
+            == 3
+        )
+        own_game_hidden(
+            shop.build, everything, later[-1].available_at, rules=BASKETBALL_RULES, **READ
+        )
+    # The model keeps the rule by itself, whoever supplies the score and whenever.
+    live = tables()
+    live.learn_game(BASKETBALL_RULES, tonight)
+    other = Engine()
+    other.register("nba", BASKETBALL, [live])
+    state = decision(BASKETBALL_RULES, tonight, "halftime").state
+    for name in (GAME, "g1"):
+        with pytest.raises(Unsupported, match="had no released games"):
+            other.event("nba", name).forecast("halftime", state=state, at=at + GAP)
+    live.learn_game(BASKETBALL_RULES, first)
+    mine = other.event("nba", GAME).forecast("halftime", state=state, at=at + GAP)
+    assert mine.provenance.references["released_games"] == 1
+    theirs = other.event("nba", key("z9")).forecast("halftime", state=state, at=at + GAP)
+    assert theirs.provenance.references["released_games"] == 2
+    assert mine.forecast_id != theirs.forecast_id
+
+
+def edge(start):
+    """A game whose home side scores exactly 40 in the fourth quarter, the most a table holds."""
+    fourth = [("home", 3, 700 - 10 * i) for i in range(13)] + [("home", 1, 100)]
+    return game(
+        [[("home", 2, 700)], [("away", 2, 500)], [("away", 2, 600)], fourth],
+        event=key("a0"),
+        start=start,
+    )
+
+
+def roomy():
+    """The halftime table has room for a correction the three-quarter table cannot hold."""
+    return FinishLive(
+        BASKETBALL,
+        {"halftime": Finish(60, 12, reflect=False), "end 3Q": Finish(40, 12, reflect=False)},
+    )
+
+
+def test_a_correction_a_table_cannot_hold_leaves_earlier_learning_in_place():
+    first, second, tonight, fixed, own = night()
+    wide = edge(T - 2 * GAP)
+    after = tonight[-1].available_at + STEP
+    # A later correction takes the fourth quarter to 41, beyond the three-quarter table.
+    push = edit(wide[-3], points=2, revision=2, available_at=after)
+    back = edit(wide[-3], points=1, revision=3, available_at=after + STEP)
+    late = game(event=key("z9"), start=T + GAP)
+    with Shop(make=roomy) as shop:
+        before = shop.build(facts(wide, second, tonight))
+        amended = shop.build(facts(wide, second, tonight, [push], late))
+        assert before.learned("nba") == {"games": 3, "skipped": {}}
+        report = amended.learned("nba")
+        assert report["games"] == 3 and list(report["skipped"]) == ["a0"]
+        assert "out-of-range" in report["skipped"]["a0"]
+        assert stamp(after) in report["skipped"]["a0"]
+        for mark in MARKS:
+            issued = before.event("nba", "g1").forecast(mark)
+            again = amended.event("nba", "g1").forecast(mark)
+            assert again.forecast_id == issued.forecast_id
+            assert again.provenance.references["released_games"] == 2
+            # From the correction on the game is gone from both tables, though the
+            # halftime table could have held it: a release is taken whole.
+            assert (
+                amended.event("nba", "z9").forecast(mark).provenance.references["released_games"]
+                == 2
+            )
+        everything = facts(wide, second, tonight, [push], late)
+        temporal_invariance(shop.build, everything, tonight[-1].available_at, **READ)
+        # A correction back into range is learned again, from its own time.
+        mended = shop.build(facts(wide, second, tonight, [push, back], late))
+        assert mended.learned("nba") == {"games": 4, "skipped": {}}
+        assert (
+            mended.event("nba", "z9").forecast("halftime").provenance.references["released_games"]
+            == 3
+        )
+    # Learning by hand says the same, and saying it twice changes nothing.
+    live = roomy()
+    assert live.learn_game(BASKETBALL_RULES, wide) == list(MARKS)
+    for _ in range(2):
+        with pytest.raises(ValueError, match="from the correction received .* Earlier figures"):
+            live.learn_game(BASKETBALL_RULES, [*wide, push])
+    half, three = (BASKETBALL.checkpoint(m) for m in MARKS)
+    assert live.ready(half, after - SECOND) and not live.ready(half, after)
+    assert live.learn_game(BASKETBALL_RULES, [*wide, push, back]) == list(MARKS)
+    assert live.ready(three, after + STEP) and not live.ready(three, after)
+    # A game never in range leaves no trace, as before.
+    fresh = roomy()
+    with pytest.raises(ValueError, match="out-of-range scoring changes$"):
+        fresh.learn_game(BASKETBALL_RULES, [*wide[:-3], edit(wide[-3], points=2), *wide[-2:]])
+    assert not fresh.ready(BASKETBALL.checkpoint("halftime"), after + GAP)
+
+
+def tight(limit=5):
+    """Tables small enough that generated games are often beyond them."""
+    return FinishLive(BASKETBALL, {m: Finish(limit, 12, reflect=False) for m in MARKS})
+
+
+@given(st.data())
+@settings(max_examples=40, deadline=None)
+def test_refused_corrections_and_own_results_never_reach_an_earlier_reading(data):
+    games = data.draw(leagues())
+    for n in range(len(games)):
+        if data.draw(st.integers(0, 2)) == 0:
+            # A source that publishes a whole game at once.
+            at = max(a.available_at for a in games[n])
+            games[n] = [edit(a, available_at=at) for a in games[n]]
+    limit = data.draw(st.sampled_from([4, 6, 9]))
+    times = cutoffs(data.draw, games, 3)
+    end = max(a.available_at for g in games for a in g)
+    with Shop(make=lambda: tight(limit)) as shop:
+        for cutoff in times:
+            temporal_invariance(shop.build, facts(*games), cutoff, **READ)
+        own_game_hidden(shop.build, facts(*games), end, rules=BASKETBALL_RULES, **READ)
+        db = shop.ledger()
+        live = tight(limit)
+
+        def grow(new):
+            if new:
+                db.append(new)
+            return shop.register(db, live)
+
+        incremental_replay(grow, shop.build, facts(*games), times, **READ)
+
+
+def test_the_checks_catch_a_game_that_teaches_its_own_forecast(monkeypatch):
+    from statseye.engine import adapters, grammar
+
+    first, second, tonight, fixed, own = night()
+    at = tonight[-1].available_at
+    batch = [edit(a, available_at=at) for a in tonight]
+    everything = facts(first, second, batch)
+    with Shop() as shop:
+        own_game_hidden(shop.build, everything, at, rules=BASKETBALL_RULES, **READ)
+        # List a moment shown with the result, and let the table keep the game itself.
+        monkeypatch.setattr(grammar, "_over", lambda rules, versions: False)
+        monkeypatch.setattr(adapters, "_is", lambda held, event: False)
+        with pytest.raises(AssertionError, match="changes when its own later play is hidden"):
+            own_game_hidden(shop.build, everything, at, rules=BASKETBALL_RULES, **READ)
+        # Either rule alone is enough: the table's own is the second line of defence.
+        monkeypatch.undo()
+        monkeypatch.setattr(adapters, "_is", lambda held, event: False)
+        own_game_hidden(shop.build, everything, at, rules=BASKETBALL_RULES, **READ)
+        monkeypatch.undo()
+        monkeypatch.setattr(grammar, "_over", lambda rules, versions: False)
+        own_game_hidden(shop.build, everything, at, rules=BASKETBALL_RULES, **READ)
+
+
+def test_the_checks_catch_a_refused_correction_that_erases_earlier_learning(monkeypatch):
+    first, second, tonight, fixed, own = night()
+    wide = edge(T - 2 * GAP)
+    push = edit(wide[-3], points=2, revision=2, available_at=tonight[-1].available_at + STEP)
+    everything = facts(wide, second, tonight, [push])
+    half = tonight[8].available_at
+    honest = FinishLive.learn_game
+
+    def all_or_nothing(self, rules, actions, **how):
+        # Refuse the whole game when any release is refused, as an earlier version did.
+        actions = list(actions)
+        honest(roomy(), rules, actions, **how)
+        return honest(self, rules, actions, **how)
+
+    with Shop(make=roomy) as shop:
+        seen = temporal_invariance(shop.build, everything, half, **READ)
+        assert seen["halftime"]["forecasts"][str(GAME)]["as_of"] == stamp(half)
+        monkeypatch.setattr(FinishLive, "learn_game", all_or_nothing)
+        with pytest.raises(AssertionError, match="available after .* changed the reading"):
+            temporal_invariance(shop.build, everything, half, **READ)
+
+
+def test_an_audit_says_what_the_stored_actions_can_support():
+    first, second, tonight, fixed, own = night()
+    at = tonight[-1].available_at
+    batch = [edit(a, available_at=at) for a in game(event=key("b1"))]
+    cut = game(event=key("c1"), start=T - 4 * GAP)[:14]
+    # A score arrives after its own quarter closed, and a second tip-off breaks the rules.
+    slow = game(event=key("s1"), start=T - 5 * GAP)
+    slow[2] = edit(slow[2], available_at=slow[6].available_at)
+    twice = game(event=key("t1"), start=T - 6 * GAP)
+    twice.insert(3, edit(twice[0], sequence=35, available_at=twice[3].available_at))
+    wild = game(
+        [[], [], [], [("home", 3, 700 - 10 * i) for i in range(15)]],
+        event=key("w1"),
+        start=T - 3 * GAP,
+    )
+    stored = facts(first, second, tonight, [fixed, own], batch, cut, slow, twice, wild)
+    # References: a0 before its correction, b1 simply wrong, x0 not a stored game.
+    finals = {"a0": (11, 10), "a1": (11, 10), "g1": (11, 9), "b1": (11, 12), "x0": (1, 1)}
+    periods = {"a1": [(3, 3), (3, 2), (2, 2), (3, 3)], "g1": [(3, 3), (3, 2), (2, 2), (3, 3)]}
+    with Shop() as shop:
+        db = shop.ledger()
+        db.append(stored)
+        engine = shop.register(db, tables(), exclude=["a1"])
+        report = engine.audit("nba", finals=finals, periods=periods)
+        assert (report.games, report.actions, report.learned) == (8, len(stored), 4)
+        assert report.bases == {"recorded": len(stored)}
+        assert report.checks == tuple(CHECKS)
+        assert report.findings == {
+            "illegal": {
+                "t1": "1 action(s), first period_start at sequence 35: period 1 has not ended"
+            },
+            "unfinished": {"c1": "stops in period 4, live"},
+            "score": {
+                "a0": "derived 12-10, reference 11-10",
+                "b1": "derived 11-10, reference 11-12",
+            },
+            "periods": {"g1": "period 1: derived 3-2, reference 3-3"},
+            "late": {"s1": "1 score(s)"},
+            "order": {"s1": "3 action(s)"},
+            "hindsight": {"b1": "halftime, end 3Q"},
+            "refused": {"w1": "mismatched or out-of-range scoring changes"},
+            "excluded": {"a1": "left out at registration"},
+        }
+        assert report.summary()["score"] == 2 and report.event("b1").keys() == {
+            "score",
+            "hindsight",
+        }
+        assert report.flagged("score", "illegal") == ["a0", "b1", "t1"]
+        assert len(report.flagged()) == 8 and "g1" in report.flagged()
+        assert report.to_dict()["checks"]["late"] == CHECKS["late"]
+        assert str(report).startswith("nba: 8 games, 155 action versions, 4 learned, 8 flagged")
+        with pytest.raises(ValueError, match="unknown check"):
+            report.flagged("scores")
+        # An excluded game is read on request and otherwise left alone.
+        assert key("a1") not in engine.events("nba", "halftime")
+        assert engine.event("nba", "a1").state().phase == "final"
+        with pytest.raises(Unsupported, match="a1 is excluded from the nba actions"):
+            engine.event("nba", "a1").forecast("halftime")
+        assert (
+            engine.event("nba", "g1").forecast("halftime").provenance.references["released_games"]
+            == 2
+        )
+        # Bounded earlier, the audit sees only what had arrived. Without references the
+        # score checks do not run.
+        early = engine.audit("nba", until=T - SECOND)
+        assert early.checks == tuple(c for c in CHECKS if c not in ("score", "periods"))
+        assert early.games == 6 and "g1" not in early.flagged()
+        # Leaving out what the audit flagged gives the league without those games.
+        clean = shop.register(db, tables(), exclude=report.flagged("score", "illegal", "refused"))
+        assert clean.learned("nba") == {"games": 3, "skipped": {}}
+        assert clean.audit("nba").summary()["excluded"] == 4
+        with pytest.raises(ValueError, match="an action source needs the sport's event rules"):
+            Engine().register("nba", BASKETBALL, [tables()], exclude=["a1"])
+    plain = Engine()
+    plain.register("nba", BASKETBALL, [tables()])
+    with pytest.raises(Unsupported, match="registered without event rules"):
+        plain.audit("nba")
+
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -461,3 +740,70 @@ def test_archived_nba_games_forecast_from_a_ledger_of_actions(monkeypatch):
         )
         reached = sum(m.at <= middle for m in shown.values())
         assert len(seen["halftime"]["forecasts"]) == reached - 1 >= 18
+
+
+@pytest.mark.skipif(
+    os.environ.get("STATSEYE_FULL_ARCHIVE") != "1"
+    or not (ROOT / ".data" / "realtime" / "plays").is_dir(),
+    reason="set STATSEYE_FULL_ARCHIVE=1 with the local NBA play archive",
+)
+def test_the_whole_nba_archive_is_audited_and_forecast_from_one_ledger(monkeypatch):
+    from research.intermission.archive import summaries
+    from statseye import Scope
+    from statseye.engine.translate import espn_basketball
+
+    monkeypatch.chdir(ROOT)
+    finals, lines, stored = {}, {}, []
+    for prefix in ("previous_", ""):
+        for event, _, body in summaries(prefix):
+            sides = {t["homeAway"]: t for t in body["header"]["competitions"][0]["competitors"]}
+            finals[event] = (int(sides["home"]["score"]), int(sides["away"]["score"]))
+            by_period = [
+                [int(float(v["displayValue"])) for v in sides[s]["linescores"]]
+                for s in ("home", "away")
+            ]
+            lines[event] = list(zip(*by_period, strict=True))
+            actions = espn_basketball(body, EventKey("basketball", "nba", "all", event))
+            stored += [a.fact("espn") for a in actions]
+    assert len(finals) >= 1584 and len(stored) >= 778_757
+    with Shop(mode="historical") as shop:
+        db = shop.ledger()
+        db.append(stored)
+        view = db.view(Scope("basketball", "nba", "all"), mode="historical")
+
+        def register(**how):
+            engine = Engine()
+            live = FinishLive(BASKETBALL, {"halftime": Finish(110, 30)}, tie_break=0.5)
+            engine.register(
+                "nba", BASKETBALL, [live], view=view, source="espn", rules=BASKETBALL_RULES, **how
+            )
+            return engine
+
+        engine = register()
+        report = engine.audit("nba", finals=finals, periods=lines)
+        # The five games known not to rebuild are found by the audit, not by a list.
+        from test_engine_grammar import GAPS
+
+        assert set(report.findings["score"]) == set(report.findings["periods"]) == GAPS
+        assert report.findings["unfinished"] == {"0022500614": "stops in period 4, live"}
+        assert not report.findings.get("illegal") and not report.findings.get("refused")
+        # Two games were published whole: halftime first appeared with the result.
+        hindsight = {"0022500127": "halftime", "0022600101": "halftime"}
+        assert {e: report.findings["hindsight"].get(e) for e in hindsight} == hindsight
+        assert report.bases == {"estimated": len(stored)}
+        assert report.learned == len(finals) - 1
+        listed = {e.event_id for e in engine.events("nba", "halftime")}
+        assert not listed & set(report.findings["hindsight"])
+        # Every game but the first to finish a half, and those shown only in hindsight.
+        assert len(listed) == len(finals) - 1 - len(report.findings["hindsight"])
+        # Without the doubtful games, no model learns a score that is known to be wrong.
+        doubtful = report.flagged("illegal", "unfinished", "score", "periods")
+        clean = register(exclude=doubtful)
+        assert clean.learned("nba") == {"games": len(finals) - len(GAPS), "skipped": {}}
+        again = clean.audit("nba", finals=finals, periods=lines)
+        assert set(again.findings["excluded"]) == GAPS == set(again.findings["score"])
+        card = clean.score("nba", [home.wins(), total], as_of="halftime")
+        assert card.pending == 0
+        assert card.outcomes == {
+            "released": len(finals) - len(GAPS) - 1 - len(report.findings["hindsight"])
+        }
