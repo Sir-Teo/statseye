@@ -631,6 +631,75 @@ exclude is yours: the audit does not remove anything.
 `statseye.engine.audit.examine(rules, versions, moments)` runs the same
 checks on one game without an engine.
 
+### See what can be forecast and graded
+
+`engine.coverage` counts, for each moment a model forecasts from, how
+far the stored data reaches by a time. It forecasts nothing.
+
+```python
+cover = engine.coverage("nba", until=timestamp)
+print(cover)
+# nba by 2026-11-01T23:04:30.000000Z
+#   3 games with actions, 2 finished, 0 excluded
+#   halftime: 2 reached, 0 hindsight, 1 forecast, 0 graded, 1 pending
+cover.moments["halftime"]["pending"]
+```
+
+| Count | Events |
+|---|---|
+| `reached` | the feed had shown at the moment |
+| `hindsight` | of those, first shown together with the result |
+| `forecast` | with a decision and a model that had something to go on |
+| `graded` | of those forecast, with a result released by `until` |
+| `pending` | forecast and still without a result |
+
+`forecast`, `graded` and `pending` are the counts `events` and `score`
+would return. `first` and `last` give the span of action arrivals and
+`bases` how those times are known. A competition without event rules
+reports its pregame moments and leaves the action counts as None.
+
+## Read history from the actions
+
+`engine.history` describes what happened in a competition's finished
+games. Every figure comes from the state after each action, so one piece
+of code serves every sport with event rules. It describes the past. It
+fits no model, makes no forecast and is not scored.
+
+```python
+past = engine.history("nba", until=timestamp)
+past.totals()              # games, wins, overtime, mean points, lead changes, comebacks
+past.by_period()           # mean points by each side in each regulation period
+past.count("lead_changes") # how often each value occurred
+past.standing("halftime")  # by halftime lead: games, and how they went on to end
+past.games[0]              # one game's Summary
+```
+
+One game's `Summary` holds:
+
+| Field | Meaning |
+|---|---|
+| `final`, `regulation`, `periods` | scores for the event, at the end of regulation and by period |
+| `scores` | scoring actions by each side |
+| `lead_changes`, `ties` | times the lead changed sides, and times the score became level |
+| `largest_lead`, `longest_run` | each side's biggest lead and most points without reply |
+| `comeback` | the largest deficit the winner faced |
+| `led` | regulation seconds with the home side ahead, the away side ahead and level |
+| `at(elapsed)` | the score once that much regulation time had been played |
+
+- **Bounded in time.** With `until`, only actions received by then
+  count, corrections included, and only games those actions showed had
+  ended. Later arrivals do not change an earlier reading.
+- **Excluded and unfinished games** are left out of every figure.
+  `past.unfinished` lists the games that had not ended.
+- **`standing` is a count.** It says how the games in the ledger that
+  stood at each lead went on to end. It carries no uncertainty and is no
+  substitute for a model's forecast.
+- **Without an engine**, `statseye.engine.analytics.summarize(rules,
+  actions)` tells one game's story and `history(rules, games)` adds up
+  many.
+- **Time in the lead** needs a clock on every score and covers
+  regulation only. Overtime adds to the scores and not to the seconds.
+
 ## Conformance
 
 Three properties protect a historical forecast, and
@@ -831,6 +900,16 @@ seasons.
 - Generated leagues with small tables and batch-published games pass the
   temporal, growth and own-game checks. Putting either old behaviour
   back makes them fail.
+- A game's summary gives the same score as `scoreboard` at every period
+  boundary and at a moment inside a period, for generated games with
+  corrections, withdrawals and late arrivals. A summary, a history and a
+  coverage report bounded at a time equal those of a ledger that stops
+  there. Each coverage count equals what `events` and `score` return.
+- With the local play archives, the same analytics code summarizes
+  1,579 NBA games and 4,557 NFL games. Every NBA period score, halftime
+  score and regulation score equals the official line score, and time
+  in the lead sums to 48 minutes in every game. Every NFL final equals
+  the schedule's, with 14 draws. 69 NBA games went to overtime.
 - With `STATSEYE_FULL_ARCHIVE=1`, all 1,584 archived NBA games load into
   one ledger as 778,757 action facts. The audit finds the five games
   whose scores do not rebuild, without being told which, the one whose
@@ -877,6 +956,9 @@ replication and adds no evidence about any model.
 - Monte Carlo error treats mixture and condition weights as fixed, and
   is not reported for combined simulated blocks.
 - No adapter simulates from a moment of play yet.
+- History is descriptive. `standing` and the totals are counts of the
+  games in the ledger, with no shrinkage and no uncertainty, and nothing
+  about them has been evaluated as a forecast.
 - The event grammar has rules for basketball and American football only.
   No model forecasts from an action list: an in-play forecast still uses
   only the score and the time played. A sequence number is a position
@@ -884,8 +966,16 @@ replication and adds no evidence about any model.
   its own stable identity before corrections can be matched.
 - A competition's actions are read from a view pinned when it was
   registered. Register again over a new view to take in later actions.
-  Teaching reads every action in the view once and holds every version
-  in memory while it does.
+  The engine decodes every action in the view once and keeps them in
+  memory, which makes listing, grading, auditing and history fast and
+  cost about 0.9 GB for the 778,757 actions of the NBA archive. Each
+  forecast still reads its event's snapshot from the ledger.
+- Speed was profiled on samples of the NBA archive, not benchmarked.
+  Reading the ledger once took listing, grading and auditing to about a
+  third of their earlier time on 200 games under the profiler. Teaching
+  is unchanged, since the one decode happens there. No wall-clock figure
+  for the whole archive is recorded here: the runs shared the machine
+  with other work.
 - No collector writes action facts yet. The archived plays reach a
   ledger only through the translators, with estimated times.
 - Five NBA games in the archive cannot be rebuilt from their play lists.

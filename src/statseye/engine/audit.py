@@ -10,7 +10,8 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from ..core import stamp
-from .grammar import Action, Illegal, SportRules, current, decision, scoreboard
+from .grammar import Action, Illegal, SportRules, current, scoreboard
+from .grammar import first as first_shown
 from .sports import Checkpoint
 
 CHECKS = {
@@ -80,31 +81,28 @@ def examine(
             found["periods"] = f"period {n + 1}: derived {ours}, reference {theirs}"
     if all(a.available_at is not None for a in versions):
         # An action is timed by its first arrival. A later correction is not a late action.
-        first: dict[int, datetime] = {}
+        came: dict[int, datetime] = {}
         for action in versions:
-            held_at = first.get(action.sequence)
+            held_at = came.get(action.sequence)
             if held_at is None or action.available_at < held_at:
-                first[action.sequence] = action.available_at
-        closed = {a.period: first[a.sequence] for a in held if a.kind == "period_end"}
+                came[action.sequence] = action.available_at
+        closed = {a.period: came[a.sequence] for a in held if a.kind == "period_end"}
         late = sum(
-            a.kind == "score" and a.period in closed and first[a.sequence] > closed[a.period]
+            a.kind == "score" and a.period in closed and came[a.sequence] > closed[a.period]
             for a in held
         )
         if late:
             found["late"] = f"{late} score(s)"
         back, latest = 0, None
         for action in held:
-            if latest is not None and first[action.sequence] < latest:
+            if latest is not None and came[action.sequence] < latest:
                 back += 1
             else:
-                latest = first[action.sequence]
+                latest = came[action.sequence]
         if back:
             found["order"] = f"{back} action(s)"
         hidden = [
-            str(rules.sport.checkpoint(m))
-            for m in moments
-            if decision(rules, versions, m) is not None
-            and decision(rules, versions, m, in_play=True) is None
+            str(rules.sport.checkpoint(m)) for m in moments if first_shown(rules, versions, m)[1]
         ]
         if hidden:
             found["hindsight"] = ", ".join(hidden)
@@ -167,4 +165,50 @@ class Audit:
         return "\n".join(lines)
 
 
-__all__ = ["CHECKS", "Audit", "examine"]
+@dataclass(frozen=True)
+class Coverage:
+    """How much of a competition can be forecast and graded by a time.
+
+    ``moments`` gives, for each moment some model forecasts from, the
+    events ``reached`` (the feed showed them there), those shown only in
+    ``hindsight``, those with a ``forecast``, and how many of these are
+    ``graded`` or still ``pending`` a result. Counts that need event
+    rules are None for a competition registered without them.
+    """
+
+    competition: str
+    until: datetime
+    games: int | None
+    finished: int | None
+    excluded: int
+    first: datetime | None
+    last: datetime | None
+    bases: Mapping[str, int]
+    moments: Mapping[str, Mapping[str, int]]
+
+    def to_dict(self) -> dict:
+        return {
+            "competition": self.competition,
+            "until": stamp(self.until),
+            "games": self.games,
+            "finished": self.finished,
+            "excluded": self.excluded,
+            "first": self.first and stamp(self.first),
+            "last": self.last and stamp(self.last),
+            "bases": dict(self.bases),
+            "moments": {m: dict(row) for m, row in self.moments.items()},
+        }
+
+    def __str__(self):
+        lines = [f"{self.competition} by {stamp(self.until)}"]
+        if self.games is not None:
+            lines.append(
+                f"  {self.games} games with actions, {self.finished} finished, "
+                f"{self.excluded} excluded"
+            )
+        for moment, row in self.moments.items():
+            lines.append(f"  {moment}: " + ", ".join(f"{n} {name}" for name, n in row.items()))
+        return "\n".join(lines)
+
+
+__all__ = ["CHECKS", "Audit", "Coverage", "examine"]

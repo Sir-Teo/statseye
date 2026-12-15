@@ -5,8 +5,9 @@ adapters, unchanged. See docs/unified.md.
 """
 
 from .adapters import AWAY, HOME, FinishLive, NBAPregame, OnlineOutcome, Scenario, simulated
+from .analytics import History, Summary
 from .api import Engine, Game
-from .audit import Audit
+from .audit import Audit, Coverage
 from .future import (
     Ambiguous,
     Block,
@@ -66,6 +67,7 @@ __all__ = [
     "Change",
     "ChangeEstimate",
     "Checkpoint",
+    "Coverage",
     "Comparison",
     "Distribution",
     "Engine",
@@ -73,6 +75,7 @@ __all__ = [
     "EventKey",
     "FinishLive",
     "Future",
+    "History",
     "Game",
     "GameState",
     "Known",
@@ -87,6 +90,7 @@ __all__ = [
     "Scenario",
     "Scorecard",
     "Sport",
+    "Summary",
     "Unlinked",
     "Unsupported",
     "away",

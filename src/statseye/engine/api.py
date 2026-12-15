@@ -1,14 +1,16 @@
 """One entry point: an event, a moment and a question."""
 
+from bisect import bisect_right
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from datetime import UTC, datetime
 
 from ..core import identifier, instant
 from .adapters import AWAY, HOME, Scenario
-from .audit import CHECKS, Audit, examine
+from .analytics import History, history
+from .audit import CHECKS, Audit, Coverage, examine
 from .future import Ambiguous, EventKey, Future, Unsupported
-from .grammar import FACT, Action, Illegal, Moment, SportRules, State, plays, reduce, scoreboard
+from .grammar import FACT, Action, Illegal, Moment, SportRules, State, current, reduce, scoreboard
 from .grammar import decision as first_shown
 from .grammar import decisions as all_first_shown
 from .protocols import (
@@ -43,15 +45,64 @@ class _League:
         self.feed = feed
         self.excluded = frozenset(excluded)
         self.taught: dict | None = None
+        self._log: tuple[list[Action], list[datetime]] | None = None
+        self._games: dict[str, tuple[list[Action], list[datetime]]] = {}
+        self._shown: dict[tuple[Checkpoint, bool], dict[EventKey, Moment]] = {}
+
+    def _read(self):
+        """Decode the feed's actions once. A view is pinned, so they cannot change."""
+        if self._log is None:
+            log, games = [], {}
+            for fact in self.view.changes(FOREVER, kind=FACT):
+                if fact.source == self.feed:
+                    action = Action.of(fact)
+                    log.append(action)
+                    games.setdefault(fact.event_id, []).append(action)
+            self._log = (log, [a.available_at for a in log])
+            self._games = {e: (v, [a.available_at for a in v]) for e, v in games.items()}
+        return self._log
 
     def stream(self, until, event_id=None, *, everything=False) -> Iterator[Action]:
         """Every version of the feed's actions received by a time, in order of arrival.
 
         Excluded events are left out unless ``everything`` is asked for.
         """
-        for fact in self.view.changes(until, kind=FACT, event_id=event_id):
-            if fact.source == self.feed and (everything or fact.event_id not in self.excluded):
-                yield Action.of(fact)
+        log, times = self._read()
+        if event_id is not None:
+            log, times = self._games.get(event_id, ((), ()))
+        for action in log[: bisect_right(times, until)]:
+            if everything or action.event.event_id not in self.excluded:
+                yield action
+
+    def shown(self, checkpoint: Checkpoint, in_play: bool = True) -> dict[EventKey, Moment]:
+        """Every event's decision at a moment of play, found once for the whole view.
+
+        A decision never moves once made, so the decisions by any earlier
+        time are those dated at or before it. Without ``in_play`` the
+        moments first shown together with the result are kept.
+        """
+        if (checkpoint, in_play) not in self._shown:
+            self._shown[checkpoint, in_play] = all_first_shown(
+                self.rules, self.stream(FOREVER), checkpoint, in_play=in_play
+            )
+        return self._shown[checkpoint, in_play]
+
+    def games(self, until, *, everything=False) -> dict[str, list[Action]]:
+        """Each event's versions received by a time."""
+        found: dict[str, list[Action]] = {}
+        for action in self.stream(until, everything=everything):
+            found.setdefault(action.event.event_id, []).append(action)
+        return found
+
+    def actual(self, event: EventKey, at: datetime | None) -> dict | None:
+        """An event's released result by a time, from an adapter or from the actions."""
+        for adapter in self.adapters:
+            if isinstance(adapter, OutcomeProvider):
+                try:
+                    return adapter.outcome(event, at)
+                except Unsupported:
+                    continue
+        return None if self.rules is None else self.outcome(event, at)
 
     def teach(self) -> dict:
         """Teach the in-play models every game in the view, once.
@@ -80,9 +131,7 @@ class _League:
         """The result the actions showed at a time, or None while regulation was unfinished."""
         if event != EventKey.of(self.view.scope, event.event_id):
             return None
-        actions = plays(
-            self.view, event.event_id, datetime.now(UTC) if at is None else at, source=self.feed
-        )
+        actions = current(self.stream(datetime.now(UTC) if at is None else at, event.event_id))
         end = Checkpoint("regulation", float(self.sport.regulation))
         try:
             final = scoreboard(self.rules, actions, end)
@@ -279,11 +328,8 @@ class Engine:
         if league.rules is None:
             raise Unsupported(f"{key} was registered without event rules")
         bound = datetime.now(UTC) if until is None else _time(until)
-        games: dict[str, list[Action]] = {}
-        bases: Counter = Counter()
-        for action in league.stream(bound, everything=True):
-            games.setdefault(action.event.event_id, []).append(action)
-            bases[action.basis] += 1
+        games = league.games(bound, everything=True)
+        bases = Counter(a.basis for versions in games.values() for a in versions)
         marks = list(dict.fromkeys(c for a in league.adapters for c in _live(a)))
         taught = league.teach()
         findings: dict[str, dict[str, str]] = {}
@@ -313,15 +359,89 @@ class Engine:
             findings=findings,
         )
 
+    def coverage(self, key: str, *, until=None) -> Coverage:
+        """How much of a competition can be forecast and graded by a time.
+
+        For each moment some model forecasts from: the events the feed had
+        shown there, those with a forecast, and how many have a released
+        result to grade against. With event rules it also counts the games
+        with actions and those finished. Every count is bounded by ``until``.
+        Nothing is forecast to produce them.
+        """
+        league = self._league(key)
+        bound = datetime.now(UTC) if until is None else _time(until)
+        games = finished = first = last = None
+        bases: Counter = Counter()
+        if league.rules is not None:
+            stored = league.games(bound, everything=True)
+            games = len(stored)
+            bases = Counter(a.basis for versions in stored.values() for a in versions)
+            times = [a.available_at for versions in stored.values() for a in versions]
+            first, last = (min(times), max(times)) if times else (None, None)
+            finished = sum(
+                league.rules.terminal(reduce(league.rules, versions, strict=False))
+                for event_id, versions in stored.items()
+            )
+        moments = {}
+        for label in league.moments():
+            checkpoint = league.sport.checkpoint(label)
+            row = {}
+            if checkpoint.pregame:
+                listed = self.events(key, checkpoint, until=bound)
+            else:
+                if league.view is None:
+                    continue
+                scope = league.view.scope
+                if league.rules is not None:
+                    every = league.shown(checkpoint, in_play=False)
+                    row["reached"] = sum(m.at <= bound for m in every.values())
+                    row["hindsight"] = row["reached"] - sum(
+                        m.at <= bound for m in league.shown(checkpoint).values()
+                    )
+                listed = [EventKey.of(scope, e) for e in self._decided(key, checkpoint, bound)]
+            row["forecast"] = len(listed)
+            row["graded"] = sum(league.actual(event, bound) is not None for event in listed)
+            row["pending"] = row["forecast"] - row["graded"]
+            moments[label] = row
+        return Coverage(
+            competition=key,
+            until=bound,
+            games=games,
+            finished=finished,
+            excluded=len(league.excluded),
+            first=first,
+            last=last,
+            bases=dict(bases),
+            moments=moments,
+        )
+
+    def history(self, key: str, *, until=None) -> History:
+        """What happened in a competition's finished games, read from their actions.
+
+        Scoring by period, lead changes, ties, runs, comebacks, time in the
+        lead and how games stood at a moment went on to end. Only actions
+        received by ``until`` count, and only games they showed had ended.
+        Excluded events are left out. These are descriptions of the past,
+        not forecasts.
+        """
+        league = self._league(key)
+        if league.rules is None:
+            raise Unsupported(f"{key} was registered without event rules")
+        bound = datetime.now(UTC) if until is None else _time(until)
+        return history(league.rules, league.games(bound), until=bound)
+
     def _decided(self, key, checkpoint, until):
         league = self._league(key)
         bound = datetime.now(UTC) if until is None else _time(until)
         if league.rules is not None:
             league.teach()
             # A moment first shown together with the result was never a decision.
-            shown = all_first_shown(league.rules, league.stream(bound), checkpoint, in_play=True)
             rows = sorted(
-                ((e.event_id, _seen(m)) for e, m in shown.items()),
+                (
+                    (e.event_id, _seen(m))
+                    for e, m in league.shown(checkpoint).items()
+                    if m.at <= bound
+                ),
                 key=lambda row: (row[1][0], row[0]),
             )
             found = dict(rows)
@@ -417,15 +537,7 @@ class Engine:
                         )
                     actual = outcomes[event.event_id]
             else:
-                for adapter in league.adapters:
-                    if isinstance(adapter, OutcomeProvider):
-                        try:
-                            actual = adapter.outcome(event, at)
-                        except Unsupported:
-                            continue
-                        break
-                if actual is None and league.rules is not None:
-                    actual = league.outcome(event, at)
+                actual = league.actual(event, at)
             if actual is None:
                 card.pending += 1
                 continue
@@ -499,7 +611,8 @@ class Game:
         left out.
         """
         self._rules()
-        return plays(self._view(), self.event_id, _time(as_of), source=self._league.feed)
+        self._view()  # Refuses an event the view's season does not cover.
+        return current(self._league.stream(_time(as_of), self.event_id, everything=True))
 
     def state(self, as_of="now") -> State:
         """Where this event stood at one instant, derived from its actions.
@@ -581,10 +694,8 @@ class Game:
         league = self._league
         if league.rules is not None:
             self._view()  # Refuses an event the view's season does not cover.
-            shown = first_shown(
-                league.rules, league.stream(until, self.event_id), checkpoint, in_play=True
-            )
-            return None if shown is None else _seen(shown)
+            shown = league.shown(checkpoint).get(EventKey.of(league.view.scope, self.event_id))
+            return None if shown is None or shown.at > until else _seen(shown)
         return reached(
             self._view(),
             self.event_id,

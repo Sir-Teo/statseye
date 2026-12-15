@@ -1,0 +1,315 @@
+"""What happened in past games, read from their actions by any sport's rules.
+
+These are descriptions of history, not forecasts. Nothing here fits or
+scores a model. Every figure comes from the derived state after each
+action, so the same code serves any sport with event rules. Bound a
+reading with ``until`` and it uses only the actions that had arrived by
+then, and only the games those actions showed had ended.
+"""
+
+from collections import Counter
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from functools import cached_property
+
+from ..core import instant, stamp
+from .future import EventKey
+from .grammar import Action, SportRules, current
+from .sports import Sport
+
+
+def _sign(value: int) -> int:
+    return (value > 0) - (value < 0)
+
+
+@dataclass(frozen=True)
+class Summary:
+    """One game's scoring story. Leads and runs count the home side first."""
+
+    event: EventKey
+    finished: bool
+    final: tuple[int, int]
+    regulation: tuple[int, int] | None
+    """The score when regulation ended, or None if the actions do not reach it."""
+    periods: tuple[tuple[int, int], ...]
+    scores: tuple[int, int]
+    """Scoring actions by each side."""
+    lead_changes: int
+    """Times the lead passed from one side to the other."""
+    ties: int
+    """Times the score became level after the first score."""
+    largest_lead: tuple[int, int]
+    longest_run: tuple[int, int]
+    """Most points each side scored without reply."""
+    comeback: int
+    """The largest deficit the winner faced. Zero without a winner."""
+    led: tuple[float, float, float] | None
+    """Regulation seconds with the home side ahead, the away side ahead and
+    the score level. None when a score carries no clock."""
+    skipped: int
+    """Actions the rules did not allow, passed over."""
+    worm: tuple[tuple[float, int, int, int], ...]
+    """After each score: regulation seconds played, period, home, away."""
+    spans: tuple[float, ...]
+    """Regulation seconds played when each regulation period ends."""
+
+    @property
+    def winner(self) -> int:
+        """1 for the home side, -1 for the away side, 0 for a draw or an unfinished game."""
+        return _sign(self.final[0] - self.final[1]) if self.finished else 0
+
+    @property
+    def overtime(self) -> bool:
+        return len(self.periods) > len(self.spans)
+
+    def at(self, elapsed: float) -> tuple[int, int]:
+        """The score once that much regulation time had been played.
+
+        At a period boundary this is the score when the period ended, as
+        ``scoreboard`` gives it.
+        """
+        done = sum(span <= elapsed for span in self.spans)
+        home = away = 0
+        for played, period, h, a in self.worm:
+            if played < elapsed or (played == elapsed and period <= done):
+                home, away = h, a
+        return home, away
+
+    def to_dict(self) -> dict:
+        return {
+            "event": list(self.event),
+            "finished": self.finished,
+            "winner": self.winner,
+            "final": list(self.final),
+            "regulation": self.regulation and list(self.regulation),
+            "periods": [list(p) for p in self.periods],
+            "overtime": self.overtime,
+            "scores": list(self.scores),
+            "lead_changes": self.lead_changes,
+            "ties": self.ties,
+            "largest_lead": list(self.largest_lead),
+            "longest_run": list(self.longest_run),
+            "comeback": self.comeback,
+            "led": self.led and list(self.led),
+            "skipped": self.skipped,
+        }
+
+
+def summarize(
+    rules: SportRules, actions: Iterable[Action], *, cutoff: datetime | None = None
+) -> Summary:
+    """One game's story from its actions as accepted at a cutoff.
+
+    Pass any versions of the game's actions. Corrections that had arrived
+    by the cutoff are applied. An action the rules do not allow is passed
+    over and counted.
+    """
+    actions = list(actions)
+    if not actions:
+        raise ValueError("no actions to summarize")
+    sport = rules.sport
+    regular = len(sport.periods)
+    spans, played = [], 0.0
+    for length in sport.periods:
+        played += float(length)
+        spans.append(played)
+    state, skipped = rules.initial(), 0
+    worm, timed = [], True
+    counts = [0, 0]
+    for action in current(actions, cutoff):
+        if rules.legal(state, action) is not None:
+            skipped += 1
+            continue
+        state = rules.apply(state, action)
+        if action.kind == "score":
+            counts[action.side != "home"] += 1
+            timed = timed and action.clock is not None
+            worm.append((rules.elapsed(state), state.period, state.home, state.away))
+    finished = rules.terminal(state)
+    over = state.period > regular or (state.period == regular and state.phase != "live")
+    regulation = None
+    if over and len(state.periods) >= regular:
+        regulation = tuple(sum(p[side] for p in state.periods[:regular]) for side in (0, 1))
+    changes = ties = 0
+    leads, runs, run = [0, 0], [0, 0], [0, 0]
+    behind = [0, 0]
+    leader = held = 0
+    before = (0, 0)
+    ahead = [0.0, 0.0, 0.0]
+    clock = 0.0
+    for at, _, home, away in worm:
+        ahead[(2, 0, 1)[held]] += at - clock
+        clock = at
+        scorer = 0 if home > before[0] else 1
+        run[scorer] += (home - before[0]) + (away - before[1])
+        run[1 - scorer] = 0
+        runs[scorer] = max(runs[scorer], run[scorer])
+        lead = home - away
+        leads[0], leads[1] = max(leads[0], lead), max(leads[1], -lead)
+        behind[0], behind[1] = max(behind[0], -lead), max(behind[1], lead)
+        now = _sign(lead)
+        if now == 0 and held != 0:
+            ties += 1
+        if now != 0 and leader != 0 and now != leader:
+            changes += 1
+        if now != 0:
+            leader = now
+        held, before = now, (home, away)
+    end = min(rules.elapsed(state), spans[-1])
+    ahead[(2, 0, 1)[held]] += max(end - clock, 0.0)
+    final = (state.home, state.away)
+    winner = _sign(final[0] - final[1]) if finished else 0
+    return Summary(
+        event=actions[0].event,
+        finished=finished,
+        final=final,
+        regulation=regulation,
+        periods=state.periods,
+        scores=(counts[0], counts[1]),
+        lead_changes=changes,
+        ties=ties,
+        largest_lead=(leads[0], leads[1]),
+        longest_run=(runs[0], runs[1]),
+        comeback=0 if winner == 0 else behind[winner < 0],
+        led=(ahead[0], ahead[1], ahead[2]) if timed else None,
+        skipped=skipped,
+        worm=tuple(worm),
+        spans=tuple(spans),
+    )
+
+
+def _mean(values) -> float | None:
+    values = list(values)
+    return sum(values) / len(values) if values else None
+
+
+@dataclass(frozen=True)
+class History:
+    """The finished games of one competition, and what they add up to."""
+
+    sport: Sport
+    until: datetime | None
+    games: tuple[Summary, ...]
+    unfinished: tuple[EventKey, ...]
+    """Games the actions had not shown ending. They are left out of every figure."""
+
+    def __len__(self) -> int:
+        return len(self.games)
+
+    def count(self, name: str) -> Counter:
+        """How often each value of one summary figure occurred, such as ``lead_changes``."""
+        return Counter(getattr(game, name) for game in self.games)
+
+    @cached_property
+    def _totals(self) -> dict:
+        games = self.games
+        timed = [g.led for g in games if g.led is not None]
+        return {
+            "games": len(games),
+            "unfinished": len(self.unfinished),
+            "home_wins": sum(g.winner > 0 for g in games),
+            "away_wins": sum(g.winner < 0 for g in games),
+            "draws": sum(g.winner == 0 for g in games),
+            "overtime": sum(g.overtime for g in games),
+            "home_points": _mean(g.final[0] for g in games),
+            "away_points": _mean(g.final[1] for g in games),
+            "lead_changes": _mean(g.lead_changes for g in games),
+            "ties": _mean(g.ties for g in games),
+            "largest_lead": _mean(max(g.largest_lead) for g in games),
+            "longest_run": _mean(max(g.longest_run) for g in games),
+            "comeback": _mean(g.comeback for g in games if g.winner),
+            "winner_trailed": sum(g.comeback > 0 for g in games),
+            "share_led_home": _mean(t[0] / sum(t) for t in timed if sum(t)),
+            "share_level": _mean(t[2] / sum(t) for t in timed if sum(t)),
+            "skipped": sum(g.skipped for g in games),
+        }
+
+    def totals(self) -> dict:
+        """Counts and per-game means across the finished games."""
+        return dict(self._totals)
+
+    def by_period(self) -> list[tuple[float, float]]:
+        """Mean points by each side in each regulation period."""
+        regular = len(self.sport.periods)
+        played = [g for g in self.games if len(g.periods) >= regular]
+        return [
+            (_mean(g.periods[n][0] for g in played), _mean(g.periods[n][1] for g in played))
+            for n in range(regular if played else 0)
+        ]
+
+    def standing(self, moment) -> dict[int, dict[str, int]]:
+        """How games that stood at each lead at a moment of regulation went on to end.
+
+        Keyed by the home side's lead at the moment. ``home``, ``away`` and
+        ``level`` count the side ahead when regulation ended, and
+        ``home_wins`` the games the home side won in the end. This is a
+        count of the past. It carries no forecast and no uncertainty.
+        """
+        checkpoint = self.sport.checkpoint(moment)
+        if checkpoint.pregame:
+            raise ValueError("a standing needs a moment of play")
+        table: dict[int, dict[str, int]] = {}
+        for game in self.games:
+            if game.regulation is None:
+                continue
+            home, away = game.at(checkpoint.elapsed)
+            row = table.setdefault(
+                home - away, {"games": 0, "home": 0, "away": 0, "level": 0, "home_wins": 0}
+            )
+            ended = _sign(game.regulation[0] - game.regulation[1])
+            row["games"] += 1
+            row[("level", "home", "away")[ended]] += 1
+            row["home_wins"] += game.winner > 0
+        return dict(sorted(table.items()))
+
+    def table(self) -> list[dict]:
+        """One row per finished game."""
+        return [game.to_dict() for game in self.games]
+
+    def to_dict(self) -> dict:
+        return {
+            "sport": self.sport.key,
+            "until": stamp(self.until) if self.until else None,
+            "totals": self.totals(),
+            "by_period": [list(p) for p in self.by_period()],
+            "unfinished": [list(e) for e in self.unfinished],
+        }
+
+
+def history(
+    rules: SportRules,
+    games: Iterable[Iterable[Action]] | Mapping[object, Iterable[Action]],
+    *,
+    until: datetime | None = None,
+) -> History:
+    """Summarize many games of one sport, each from any versions of its actions.
+
+    With ``until``, only the actions that had arrived by then count, and
+    every action needs a time of arrival.
+    """
+    bound = None if until is None else instant(until)
+    lists = games.values() if isinstance(games, Mapping) else games
+    done, open_ = [], []
+    for actions in lists:
+        actions = list(actions)
+        if bound is not None:
+            if any(a.available_at is None for a in actions):
+                raise ValueError("a bounded history needs each action's time of arrival")
+            actions = [a for a in actions if a.available_at <= bound]
+        if not actions:
+            continue
+        summary = summarize(rules, actions)
+        if summary.finished:
+            done.append(summary)
+        else:
+            open_.append(summary.event)
+    return History(
+        sport=rules.sport,
+        until=bound,
+        games=tuple(sorted(done, key=lambda g: g.event)),
+        unfinished=tuple(sorted(open_)),
+    )
+
+
+__all__ = ["History", "Summary", "history", "summarize"]

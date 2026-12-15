@@ -807,3 +807,18 @@ def test_the_whole_nba_archive_is_audited_and_forecast_from_one_ledger(monkeypat
         assert card.outcomes == {
             "released": len(finals) - len(GAPS) - 1 - len(report.findings["hindsight"])
         }
+        # Coverage counts the same games without forecasting any of them.
+        cover = clean.coverage("nba")
+        kept = len(finals) - len(GAPS)
+        assert (cover.games, cover.finished, cover.excluded) == (len(finals), len(finals) - 1, 5)
+        assert cover.moments == {
+            "halftime": {
+                "reached": kept,
+                "hindsight": 2,
+                "forecast": kept - 3,
+                "graded": kept - 3,
+                "pending": 0,
+            }
+        }
+        past = clean.history("nba")
+        assert len(past) == kept and not past.unfinished and past.totals()["overtime"] == 69

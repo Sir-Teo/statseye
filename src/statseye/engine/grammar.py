@@ -510,14 +510,31 @@ def decision(
     first showed together with the end of regulation is None, because by
     then there was nothing left to forecast.
     """
+    found, hindsight = first(rules, actions, checkpoint, until=until, in_play=in_play)
+    return None if hindsight else found
+
+
+def first(
+    rules: SportRules,
+    actions: Iterable[Action],
+    checkpoint: Checkpoint | str,
+    *,
+    until: datetime | None = None,
+    in_play: bool = True,
+) -> tuple[Moment | None, bool]:
+    """``decision`` without the in-play rule applied, and whether that rule would refuse it.
+
+    The second value is True when the feed first showed the moment together
+    with the end of regulation. It is always False when ``in_play`` is off.
+    """
     seek = _Seek(rules, _target(rules, checkpoint))
     for _, group in _arrivals(actions, until):
         for action in group:
             seek.add(action)
         found = seek.moment()
         if found is not None:
-            return None if in_play and _over(rules, seek.versions) else found
-    return None
+            return found, in_play and _over(rules, seek.versions)
+    return None, False
 
 
 def decisions(
@@ -680,6 +697,7 @@ __all__ = [
     "current",
     "decision",
     "decisions",
+    "first",
     "grouped",
     "plays",
     "reduce",
