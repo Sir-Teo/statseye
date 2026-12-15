@@ -469,6 +469,209 @@ def test_an_intake_refuses_what_it_cannot_take_and_any_ledger_not_its_own(tmp_pa
         assert db.watermark == 2
 
 
+def test_a_write_that_is_rolled_back_never_counts_as_a_batch_checked(tmp_path):
+    rows = rows_of()
+    with Ledger(tmp_path / "own.sqlite") as db:
+        intake = Intake(db, SCOPE, "feed")
+        assert intake.take("g1", shown(GAME, rows[:6]), received=T).watermark == 1
+        # The same snapshot again is rolled back: its batch number was never used.
+        assert intake.take("g1", shown(GAME, rows[:6]), received=T).status == "repeat"
+        assert intake.take("g1", shown(GAME, rows[:5]), received=T - STEP).status == "stale"
+        # So is a snapshot refused part way through its write.
+        with pytest.raises(ValueError, match="does not say where"):
+            intake.take("g1", shown(GAME, rows[8:9]), received=T + STEP, complete=False)
+        assert db.watermark == 1
+        # Another writer then takes that number. The intake open since before still refuses.
+        db.append(facts(game(event=key("zz"))))
+        assert db.watermark == 2
+        for attempt in range(2):
+            with pytest.raises(ValueError, match=r"holds a batch \(2\) that no intake wrote"):
+                intake.take("g1", shown(GAME, rows[:7]), received=T + (2 + attempt) * STEP)
+        assert db.watermark == 2
+        with pytest.raises(ValueError, match="no intake wrote"):
+            Intake(db, SCOPE, "feed")
+    # Two intakes on one ledger of their own keep taking in turn.
+    with Ledger(tmp_path / "pair.sqlite") as db:
+        one, two = Intake(db, SCOPE, "feed"), Intake(db, SCOPE, "other")
+        for n in range(4):
+            taker = (one, two)[n % 2]
+            assert taker.take(
+                "g1", shown(GAME, rows[: 3 + n]), received=T + n * STEP
+            ).watermark == (n + 1)
+            assert taker.take("g1", shown(GAME, rows[: 3 + n]), received=T + n * STEP).status == (
+                "repeat"
+            )
+
+
+def stored_order(db, until):
+    """The event's live actions as the ledger orders them, with their places."""
+    stored = [Action.of(f) for f in db.view(SCOPE).changes(until, kind="action")]
+    live = current(stored)
+    return stored, [a.key for a in live], [a.sequence for a in live]
+
+
+def test_a_page_places_what_is_new_among_what_it_leaves_out_or_is_refused(tmp_path):
+    rows = rows_of()
+    whole = shown(GAME, rows)
+    with Ledger(tmp_path / "pages.sqlite") as db:
+        intake = Intake(db, SCOPE, "feed")
+        intake.take("g1", whole[:2], received=T)
+        # The next two plays alone do not say where they go: before, between or after.
+        with pytest.raises(ValueError, match="g1: a page does not say where '1x1' goes"):
+            intake.take("g1", whole[2:4], received=T + STEP, complete=False)
+        assert db.watermark == 1
+        # Named as following the last play held, they are placed after it.
+        page = intake.take("g1", whole[2:4], received=T + STEP, complete=False, after="1x0")
+        assert (page.inserted, page.moved, page.withdrawn) == (2, 0, 0)
+        stored, names, places = stored_order(db, T + STEP)
+        assert names == [r["id"] for r in rows[:4]]
+        assert places == [GAP_BETWEEN * n for n in (1, 2, 3, 4)]
+        state = reduce(BASKETBALL_RULES, stored)
+        assert (state.home, state.away, state.skipped) == (3, 3, 0)
+        # A page that shows the last play held says the same with no other word.
+        over = intake.take("g1", whole[3:6], received=T + 2 * STEP, complete=False)
+        assert (over.unchanged, over.inserted) == (1, 2)
+        # A page of the middle says where its new play goes by the neighbours it shows.
+        extra = edit(whole[2], key="late", sequence=25, points=1)
+        seen = [whole[1], extra, whole[2]]
+        mid = intake.take("g1", seen, received=T + 3 * STEP, complete=False)
+        assert (mid.inserted, mid.unchanged, mid.moved) == (1, 2, 0)
+        stored, names, places = stored_order(db, T + 3 * STEP)
+        assert names == ["s1", "1x0", "late", "1x1", "1x2", "e1", "s2"]
+        assert len(set(places)) == len(places) and places == sorted(places)
+        assert reduce(BASKETBALL_RULES, stored).away == 4
+        # The same page again changes nothing. With another word on its place it is another.
+        again = intake.take("g1", seen, received=T + 3 * STEP, complete=False)
+        assert again.status == "repeat"
+        with pytest.raises(Conflict, match="two different snapshots"):
+            intake.take("g1", seen, received=T + 3 * STEP, complete=False, after="s1")
+        # Refused: a new play between neighbours that have others between them, one before
+        # a neighbour that is not first, one after a neighbour that is not last, a place
+        # named for a complete snapshot, and a place named by a play not held or shown.
+        new = edit(whole[2], key="new", sequence=15)
+        for page, how in (
+            ([whole[0], new, whole[3]], {}),
+            ([new, whole[3]], {}),
+            ([whole[3], edit(new, sequence=45)], {}),
+            ([new], {"after": "1x0"}),
+        ):
+            with pytest.raises(ValueError, match="does not say where 'new' goes"):
+                intake.take("g1", page, received=T + 4 * STEP, complete=False, **how)
+        with pytest.raises(ValueError, match="after places a page"):
+            intake.take("g1", whole, received=T + 4 * STEP, after="s1")
+        for name, page in (("nope", [new]), ("s1", [whole[0], new])):
+            with pytest.raises(ValueError, match="must be a held action that the page leaves"):
+                intake.take("g1", page, received=T + 4 * STEP, complete=False, after=name)
+        # A play moved within a page takes a place among the neighbours shown.
+        swapped = [whole[1], edit(whole[2], sequence=22), extra]
+        moved = intake.take("g1", swapped, received=T + 4 * STEP, complete=False)
+        assert (moved.moved, moved.corrected, moved.inserted) == (1, 0, 0)
+        assert stored_order(db, T + 4 * STEP)[1][:5] == ["s1", "1x0", "1x1", "late", "1x2"]
+        assert intake.taken("g1")[1]["after"] == "1x0" and "after" not in intake.taken("g1")[2]
+    # With no free place between two neighbours a page renumbers what it left out as well,
+    # and no two plays ever share a place.
+    with Ledger(tmp_path / "tight.sqlite") as db:
+        intake = Intake(db, SCOPE, "feed")
+        intake.take("g1", whole[:5], received=T)
+        names = [r["id"] for r in rows[:5]]
+        at, follows = T, whole[2]
+        for n in range(14):
+            at += STEP
+            # Each new play goes between the first score and the play that followed it.
+            squeezed = edit(whole[2], key=f"in{n}", sequence=25, points=1)
+            taken = intake.take("g1", [whole[1], squeezed, follows], received=at, complete=False)
+            follows = edit(squeezed, sequence=30)
+            names.insert(2, f"in{n}")
+            stored, order, places = stored_order(db, at)
+            assert order == names and len(set(places)) == len(places)
+            assert taken.inserted == 1
+        # The renumbering moved more plays than the page showed: those it left out as well.
+        assert max(t["moved"] for t in intake.taken("g1")) > 3
+        state = reduce(BASKETBALL_RULES, stored)
+        assert (state.home, state.away, state.skipped) == (3, 3 + 14, 0)
+
+
+@given(st.data())
+@settings(max_examples=200, deadline=None)
+def test_a_page_never_puts_two_actions_in_one_place(data):
+    count = data.draw(st.integers(0, 12))
+    names = [f"n{i}" for i in range(count)]
+    tight = data.draw(st.booleans())
+    places = sorted(
+        data.draw(
+            st.lists(
+                st.integers(1, 24 if tight else 4000), unique=True, min_size=count, max_size=count
+            )
+        )
+    )
+    held = dict(zip(names, places, strict=True))
+    # The source's list now: what is held, with new plays put in anywhere.
+    target = list(names)
+    for extra in range(data.draw(st.integers(0, 5))):
+        target.insert(data.draw(st.integers(0, len(target))), f"new{extra}")
+    # A page is a run of that list.
+    low = data.draw(st.integers(0, len(target)))
+    high = data.draw(st.integers(low, len(target)))
+    page = target[low:high]
+    before = next((n for n in reversed(target[:low]) if n in held), None)
+    after = before if data.draw(st.booleans()) else None
+    try:
+        placed = arrange(held, page, partial=True, after=after)
+    except ValueError as error:
+        assert "does not say where" in str(error)
+        # Only a page with something new at an edge, next to plays it leaves out, is refused.
+        edges = [page[0], page[-1]] if page else []
+        assert any(n not in held for n in edges)
+        opened = page[0] not in held and after is None and before is not None
+        closed = page[-1] not in held and any(n in held for n in target[high:])
+        assert opened or closed
+        return
+    merged = {**held, **placed}
+    assert set(placed) >= set(page) and set(merged) == set(held) | set(page)
+    assert len(set(merged.values())) == len(merged)
+    assert all(type(p) is int and p > 0 for p in merged.values())
+    # Every play stands where the source's list has it, the ones left out included.
+    line = sorted(merged, key=merged.get)
+    assert line == [n for n in target if n in merged]
+    if set(placed) == set(page):
+        # Nothing renumbered: what the page left out, and what it showed unchanged, stay.
+        assert all(placed[n] == held[n] for n in page if n in held)
+    # Arranging the same page again changes nothing.
+    assert arrange(merged, page, partial=True, after=after) == {n: merged[n] for n in page}
+
+
+@given(st.data())
+@settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.large_base_example])
+def test_a_list_taken_in_pages_is_the_list_taken_whole(data):
+    rows = rows_of()
+    whole = shown(GAME, rows)
+    with Shop() as shop:
+        paged, full = Intake(quick(shop), SCOPE, "feed"), Intake(quick(shop), SCOPE, "feed")
+        at, known = T, 0
+        while known < len(whole):
+            at += STEP
+            grown = min(len(whole), known + data.draw(st.integers(1, 6)))
+            # The source's list has grown. Take the new end of it as a page that reaches
+            # back to the last play held, or names it, and now and then an earlier page.
+            back = data.draw(st.integers(0, known)) if data.draw(st.booleans()) else known
+            if back == known and known and data.draw(st.booleans()):
+                how = {"after": whole[known - 1].key}
+            else:
+                back, how = max(0, min(back, known - 1)), {}
+            taken = paged.take("g1", whole[back:grown], received=at, complete=False, **how)
+            assert (taken.inserted, taken.moved, taken.corrected) == (grown - known, 0, 0)
+            full.take("g1", whole[:grown], received=at)
+            known = grown
+            for cutoff in (at, T + STEP):
+                seen = [
+                    [Action.of(f) for f in i.ledger.view(SCOPE).changes(cutoff, kind="action")]
+                    for i in (paged, full)
+                ]
+                assert bare(current(seen[0])) == bare(current(seen[1]))
+                states = [reduce(BASKETBALL_RULES, s, strict=False) for s in seen]
+                assert plain(states[0]) == plain(states[1]) and states[0].skipped == 0
+
+
 def test_an_espn_play_list_is_keyed_by_the_source_and_taken_snapshot_by_snapshot(tmp_path):
     plays = [
         espn(4, "Jumpball", 1, "12:00", 0, team="18"),

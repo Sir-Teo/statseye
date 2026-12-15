@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, replace
 
-from .grammar import SIDES, Action, Illegal, SportRules, State
+from .grammar import SIDES, Action, Illegal, SportRules, State, timed_final
 from .sports import BASKETBALL, FOOTBALL, Sport
 from .tennis import TENNIS_RULES, TennisRules, tennis
 
@@ -35,6 +35,10 @@ class ClockRules:
         if state.phase != "final" or state.home == state.away:
             return None
         return "home" if state.home > state.away else "away"
+
+    def valid_final(self, state, home: int, away: int, *, regulation: bool = False) -> bool:
+        """A score never falls, and only regulation or a sport with draws may end level."""
+        return timed_final(self.sport, state, home, away, regulation=regulation)
 
     def length(self, period: int) -> float:
         regular = self.sport.periods

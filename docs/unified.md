@@ -132,6 +132,55 @@ block. Every query then uses the same sampled games, and distributions
 report `exact=False`. A block stores counts as signed 64-bit integers,
 whatever type the simulator emits, so a margin cannot wrap around.
 
+### Only outcomes the rules allow
+
+What is likely is the model's business. What is possible is the sport's.
+Every forecast and simulation the engine returns holds only final scores
+the sport's rules allow from the score the event already has. A model
+that puts probability elsewhere has that part removed and the rest
+rescaled, whatever adapter it came from.
+
+```python
+from statseye.engine.rules import TENNIS_RULES, BASKETBALL_RULES
+
+TENNIS_RULES.valid_final(state, 2, 1)       # can a best-of-three match end 2-1 from here?
+BASKETBALL_RULES.valid_final(state, 100, 100, regulation=True)   # level, at the end of regulation
+
+future = engine.event("atp", "m12").forecast("end 1S")
+future.provenance.references["removed_by_rules"]   # the share of the model's probability removed
+future.provenance.warnings                          # says so in words
+```
+
+- **The rule.** `SportRules.valid_final(state, home, away)` says whether
+  the event, played to its end, can finish at that score. In a sport of
+  timed periods a score never falls, and it is level only at the end of
+  regulation or in a sport with draws. In tennis one side has exactly
+  the sets that win the match, neither has fewer than now, and a match
+  already won gains no set. A competition registered without event
+  rules still gets the timed rule. A sport without a clock needs its
+  rules.
+- **What is removed.** Rows of a block that holds both sides' scores.
+  A block that shares a quantity with it follows, as in
+  `given(..., assume="independent")`. Each case of a forecast with
+  several is reweighed by how much of it was possible. Simulated draws
+  that cannot happen are dropped. A point estimate of a changed case
+  is dropped too, since it described the forecast before.
+- **What is recorded.** The share removed is in the forecast's
+  references and a warning, so the forecast ID changes with it. A
+  forecast that holds nothing forbidden is returned as it was, with the
+  same ID. One left with no legal score raises `Unsupported`.
+- **What it is not.** It is no model and fits nothing. It does not make
+  a forecast better calibrated: the legal scores keep the proportions
+  the model gave them. Nothing is removed from any forecast of the
+  existing NBA, NFL and soccer models, so their saved hashes and scores
+  reproduce as before. It does not check a block that holds one side's
+  score alone, or a result with no scores.
+
+`FinishLive` applies the same rule when called directly. Its tables hold
+what followed in earlier games from any lead, which in tennis includes
+scores a given match cannot reach: after one set lost, a table pooled
+across leads still offers two more sets to the player already ahead.
+
 ## Simulate whole games
 
 `game.simulate()` draws complete games: both scores, overtime and a box
@@ -522,10 +571,12 @@ actions whose times are estimates.
 | `TENNIS_RULES` | Best of three sets, no clock | 1, a point | No | Server, games by set, points in the game, tiebreaks |
 
 Rules implement `SportRules`: `initial`, `legal`, `apply`, `terminal`,
-`elapsed`, `complete` and `winner`. `elapsed` is progress in the sport's
-own measure, seconds of regulation or sets completed. `complete` says
-whether an event ran its course and did not end early, and `winner`
-names who won however it ended. [Tennis](#a-sport-without-a-clock-tennis)
+`elapsed`, `complete`, `winner` and `valid_final`. `elapsed` is progress
+in the sport's own measure, seconds of regulation or sets completed.
+`complete` says whether an event ran its course and did not end early,
+`winner` names who won however it ended, and `valid_final` says which
+final scores can still happen, which
+[bounds every forecast](#only-outcomes-the-rules-allow). [Tennis](#a-sport-without-a-clock-tennis)
 is the first sport here with no clock.
 
 Two translators produce actions. `espn_basketball` reads an ESPN game
@@ -729,7 +780,7 @@ that key:
 | shows a key it has not seen, or one withdrawn earlier | an insertion |
 | shows a known key with other content or another source time | a correction |
 | shows a known key at another place in the order | a move |
-| no longer shows a key it holds | a withdrawal, unless `complete=False` |
+| no longer shows a key it holds | a withdrawal, unless it is a page (`complete=False`) |
 | shows nothing new | no action fact, and a record that it was seen |
 
 - **Order.** The snapshot's own order is the order. Places are numbered
@@ -738,6 +789,16 @@ that key:
   among plays that changed order the longest run still in order stays
   put. Only when no place is free between two neighbours is the event
   renumbered.
+- **Pages.** With `complete=False` the snapshot is a page of a longer
+  list, and what it leaves out stays where it is. A page must then say
+  where anything new goes among what it leaves out. It does when it
+  shows the neighbour on each side, when the new actions follow the
+  last action held and the page shows that one, or when `after=` names
+  the held action its first action follows. A page that does not say is
+  refused and nothing is written: a guessed place could put two actions
+  in one, and the rules would then pass over a score. When a page
+  leaves no free place between two neighbours, the actions it left out
+  are renumbered with it.
 - **Three times.** `received` is when the snapshot was received. It is
   stored as each fact's `received_at` and is the time the action could
   first be used. The source's own time for a play is its
@@ -755,7 +816,10 @@ that key:
   different snapshots of one event with the same receipt time raise
   `Conflict`. A snapshot is written in one transaction or not at all.
 - **A ledger of its own.** An intake refuses a ledger that holds a batch
-  some other writer made, when it opens and again before each write. No
+  some other writer made, when it opens and again inside each write.
+  What it remembers as checked moves only when a write commits. A write
+  rolled back, such as a repeated snapshot, used no batch number, so
+  the next writer of any kind gets that number and is still checked. No
   collector calls it and it opens no collector's files.
 
 The intake follows `statseye.prospective.capture`: one response is one
@@ -889,6 +953,14 @@ The built-in fields:
   value. A game a condition cannot judge is left out and counted in
   `source["unknown"]`. It is never guessed. A game without a clock on
   every score has no lead at a moment inside a period, for instance.
+- **Early endings.** An event that ended early, by a retirement or a
+  walkover, has no final score, as in grading. It keeps its winner
+  where it has one and the score at each moment its play reached: a
+  match retired in the second set still has its lead after the first.
+  Every field of the final score or of the whole game lacks a value for
+  it, so it is counted under `missing` and enters no mean. `totals`
+  counts it among the games and for its winner, and averages only games
+  that ran their course.
 - **Intervals.** A rate has a Wilson interval and a mean a Student's t
   interval, at 95% unless you pass `level=`. An interval says how far a
   figure from this many games could lie from the figure of many more
@@ -996,7 +1068,12 @@ points alone. No marker says a set has ended.
   side: `S` the server won the point, `R` the receiver, `A` an ace, `D`
   a double fault. `;`, `.` and `/` may close a game, close a set and
   mark a change of serve in a tiebreak. They are optional and checked
-  against the rules. This is the engine's own notation.
+  against the rules, and one written twice with no point between is
+  refused. With `strict=True` every mark is required, as a source that
+  writes them all should be read: a text that lost a point or a mark is
+  then refused, where the points alone could still be read as some
+  other match. This is the notation of a public archive of
+  professional matches, [read below](#real-matches).
 
 What the shared layers needed to take tennis in:
 
@@ -1004,16 +1081,73 @@ What the shared layers needed to take tennis in:
 |---|---|
 | `Action`, `State`, ledger facts, versions and corrections, the intake | none |
 | `Sport` | `clock` and `level` flags. Without a clock each period counts 1 and the moments are period ends |
-| `SportRules` | `complete` and `winner`, which timed sports answer from the phase and the score |
+| `SportRules` | `complete`, `winner` and `valid_final`, which timed sports answer from the phase and the score |
 | Reducers | one rule in one function: an event that ran its course has its final score at every later moment of regulation |
 | Game summary | a score change is recorded when the score changes, not at every scoring action. The winner comes from the rules, with `early` for an early end |
 | Results | an event that ended early gives a winner and no score |
 | `FinishLive` | the final score names the winner when the sport cannot end level |
-| Questions of the past | `completed` and `ending`. A walkover is left out of win rates |
+| Every forecast | only final scores the rules allow, which no timed-sport model here ever lacked |
+| Questions of the past | `completed` and `ending`. An early end keeps its winner and the moments it reached, and has no final score |
 | Engine, audit, coverage, scorecard, conformance checks | none |
 
 For timed sports the reducers give what they gave before: every earlier
 test passes unchanged, and both archives rebuild to the same scores.
+
+### Real matches
+
+A [public archive](https://github.com/ppaulojr/tennis_pointbypoint)
+lists professional matches point by point in the notation above, with
+each match's tournament, winner and score. The figures here are for
+that mirror at commit `3d3bfc6`. It is not in this repository. Point
+`STATSEYE_TENNIS_POINTS` at a checkout and
+`tests/test_engine_tennis_archive.py` reads its 2015 tour-level files,
+or every file with `STATSEYE_FULL_ARCHIVE=1`.
+
+```python
+from statseye.engine.translate import pointbypoint_format, tennis_points, tennis_score
+
+rules = pointbypoint_format(row["tny_name"], row["tour"], row["draw"])   # from the listing alone
+actions = tennis_points(row["pbp"], key, first="home", rules=rules, strict=True)
+state = reduce(rules, actions)
+tennis_score(rules.call(state))      # ((6, 7, 11), (6, 1, None), (7, 6, 3)), as the archive lists it
+```
+
+The format comes from where a match was played and never from its
+points or its score: five sets in the main draw of a men's Grand Slam
+and in the Davis Cup, three elsewhere, and a deciding set played out at
+the Australian Open, the French Open, Wimbledon and the two cups, as
+the rules stood through early 2015 where the archive ends. Each match is
+read twice: by the engine, and by a second reader in the tests that
+shares no code with the rules and was written from the archive's own
+description of its notation.
+
+| Matches in the archive | All | Read whole | Share |
+|---|---:|---:|---:|
+| Tour level, 2012 to 2015 | 23,499 | 22,974 | 97.8% |
+| Challengers, 2012 to 2015 | 18,136 | 17,839 | 98.4% |
+| Futures and ITF, 2012 to 2015 | 25,619 | 6,479 | 25.3% |
+| All levels, 2010 and 2011 | 6,763 | 3,250 | 48.1% |
+| **Every match** | **74,017** | **50,542** | **68.3%** |
+
+- **What was read is right.** All 50,542 matches read whole give the
+  archive's own winner, every set score and every tiebreak score. None
+  was read as some other match.
+- **The two readers agree on every match**, on which they refuse as
+  well as on what they read. So the 23,475 not read are matches whose
+  points, as written, are not a match that ends at the listed score
+  under the rules of tennis. The archive says of itself that its
+  scores were checked and its points were not.
+- **Why they are not read.** 3,567 stop before the match is over, and
+  for 3,104 of those one more point gives exactly the listed score:
+  the files of 2010 and 2011 mostly leave out the last point. In the
+  lower-level files from 2013 on, 1,904 of 1,973 matches with no aces
+  or double faults noted are read whole, and 635 of 19,643 with them
+  noted. No single meaning of those two letters that was tried reads
+  them, so what they mean in those files is not established here.
+- **Formats.** Chosen from the listing, the 2015 tour-level files give
+  1,629 of 1,710. Trying each format until one fits gives 1,645: the
+  archive files 16 matches dated two days before the 2015 Australian
+  Open began under its men's main draw, 11 of them over in two sets.
 
 ## Conformance
 
@@ -1112,9 +1246,41 @@ the rating adapter. Set `STATSEYE_NBA_CACHE` to run it. That archive
 carries reconstructed availability times, so the test checks realistic
 volume and shape. It does not check the original receipt times.
 
+## Where forecast accuracy stands
+
+The engine changes no model, so a forecast through it is exactly as
+accurate as the frozen model behind it: the saved scores reproduce
+within 1e-10. Those models do not match the market. These are the
+figures already on record in the [cross-sport study](../research/universal/README.md),
+in natural log loss, lower being better. Nothing here was run again or
+fitted for this table.
+
+| Competition | Scored | Scores-only baseline, as the engine reproduces it | Best rating in that study | Price reference |
+|---|---:|---:|---:|---:|
+| NBA | 2,460 | .599825 | .594895 | .575476 |
+| NFL | 1,359 | .662787 | .658028 | .631281 |
+| Five soccer leagues | 5,256 | .996282 | .976420 | .963838 |
+| ATP, matches with both prices | 2,804 | | .620416 | .588432 |
+| WTA, matches with both prices | 2,699 | | .609944 | .573476 |
+
+The NBA and NFL references are probabilities inferred from archived
+spreads, the soccer one normalized closing three-way odds and the
+tennis one the closing price. The tennis scores-only baseline was
+scored on all matches, .647923 over 2,810 for the ATP and .637384 over
+2,705 for the WTA, and not on the priced ones.
+
+The [decision record](../research/decisions.md) draws the conclusion:
+the recorded market price stays the benchmark, and no model has shown a
+consistent advantage after costs. Closing that gap is model work. It
+waits for the E1 review, no earlier than April 12, 2027, and nothing in
+the engine attempts it. What the engine adds to any model, present or
+later, is of another kind: the same numbers as the model alone, no use
+of anything received after a forecast's cutoff, and only outcomes the
+rules allow.
+
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py`.
 Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
 the two archive tests rebuild about one NBA game in twelve and two NFL
 seasons.
@@ -1339,6 +1505,41 @@ seasons.
   them the serve changing at the wrong point of a tiebreak, the wrong
   server opening the set after one, a game, set or tiebreak won without
   two clear, and a retired player named the winner.
+- Real matches: with a checkout of the public point-by-point archive,
+  the engine and a second reader that shares no code with it agree on
+  all 74,017 matches, on which they refuse as well as on what they
+  read. The 50,542 read whole all give the archive's listed winner, set
+  scores and tiebreak scores. Formats come from the listing alone. See
+  [Real matches](#real-matches) for the figures by level and the
+  reasons the rest are not read. Without the archive the same two
+  readers are compared on generated matches with faults put in: a point
+  lost, doubled or turned, a mark doubled, lost or moved, the end cut
+  off, more written after it, and the wrong format.
+- Legal outcomes: for every score a best-of-three or best-of-five match
+  can stand at, the final scores the rules allow are exactly those
+  reached by playing out the remaining sets every way. A table pooled
+  across leads then forecasts only those, in its own proportions, and
+  records the share removed. In the generated season the 12 first-set
+  forecasts had held between 22% and 61% of their probability on scores
+  that could not happen, a drawn match among them, and now hold none.
+  A deliberately careless model is cut down the same way in basketball
+  and soccer, as a forecast and as simulated draws, through linked
+  blocks and several cases. With both local archives, no forecast of
+  the existing models loses anything.
+- Pages: a list taken in pages, each reaching back to the last action
+  held or naming it, gives the same actions and state as the list taken
+  whole, at every step. For generated places and pages no two actions
+  ever share a place, and a page is refused only when something new
+  stands at its edge beside actions it leaves out.
+- An intake that had a write rolled back, by a repeated, stale or
+  refused snapshot, still refuses the ledger once another writer has
+  taken the batch number that write would have had.
+- In a generated season of 40 matches with one retirement and one
+  walkover, win rate rests on 39, final margin and total sets on 38,
+  the lead after one set on 39 and after two on 38.
+- Twenty-four faults put into this release's code on purpose are each
+  caught. One, a strict reading that did not require the serve mark in
+  a tiebreak, was caught only after a test was added for it.
 
 The tests that need local archives skip in a checkout without `.data`.
 Rerunning saved inputs checks the interface. It is not a fresh
@@ -1365,9 +1566,26 @@ replication and adds no evidence about any model.
   about them has been evaluated as a forecast.
 - The event grammar has rules for basketball, American football and
   tennis only.
-- No tennis points are in the repository. Every tennis check runs on
-  generated matches, so nothing here says the rules read a real feed,
-  and `tennis_points` was not checked against any public archive.
+- No tennis points are in the repository. The check against real
+  matches needs a checkout of the public archive and is skipped
+  without one. That archive has no retirements, no receipt times and no
+  doubles, so early ends, timing and doubles formats are still checked
+  on generated matches only.
+- 23,475 of the archive's 74,017 matches are not read, because their
+  points as written do not make the listed match. Most are in the
+  lower-level files, where what the ace and double-fault letters mean
+  was not established. Nothing is repaired or guessed: a missing last
+  point is counted, not added.
+- `pointbypoint_format` knows the formats of that archive's years. It
+  does not know later rule changes, and it cannot see a match the
+  archive files under the wrong draw.
+- The legal-outcome rule covers final scores. It does not check a block
+  with one side's score alone, a result with no scores, or quantities
+  such as player statistics against the score. A model whose legal
+  scores are badly weighted stays badly weighted.
+- A page is refused when its longest run of unmoved actions leaves a
+  moved one at its edge, even where another choice of run would have
+  placed it. Show a neighbour on each side.
 - No tennis model was built or evaluated. `FinishLive` on generated
   matches shows that sets pass through the in-play interface. Its
   figures there mean nothing.

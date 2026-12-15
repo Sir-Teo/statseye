@@ -323,8 +323,11 @@ def _timed(name, kind, value) -> Callable[[str], Field]:
             elapsed = spot(sport).elapsed
 
             def read(game):
+                # A game that ended early has the moments its play reached and no later one.
+                if game.regulation is None and (game.whole or elapsed > game.reached):
+                    return None
                 # Without a clock on every score, only a period boundary can be placed.
-                if game.regulation is None or (game.led is None and elapsed not in game.spans):
+                if game.led is None and elapsed not in game.spans:
                     return None
                 home, away = game.at(elapsed)
                 return value(game, home - away)
@@ -359,35 +362,47 @@ def _decided(read):
     return value
 
 
+def _whole(read):
+    """A figure of a whole game. One that ended early has none: its score stopped with play."""
+
+    def value(game: Summary):
+        return read(game) if game.whole else None
+
+    return value
+
+
 winner = _simple("winner", "label", _decided(lambda r: ("draw", "home", "away")[r]))
 home_win = _simple("home_win", "flag", _decided(lambda r: r > 0))
 away_win = _simple("away_win", "flag", _decided(lambda r: r < 0))
 drawn = _simple("drawn", "flag", _decided(lambda r: r == 0))
 completed = _simple("completed", "flag", lambda g: g.early is None)
 ending = _simple("ending", "label", lambda g: g.early or "played")
-overtime = _simple("overtime", "flag", lambda g: g.overtime)
-home_points = _simple("home_points", "number", lambda g: g.final[0])
-away_points = _simple("away_points", "number", lambda g: g.final[1])
-points = _simple("points", "number", lambda g: g.final[0] + g.final[1])
-final_margin = _simple("final_margin", "number", lambda g: g.final[0] - g.final[1])
-winning_margin = _simple("winning_margin", "number", lambda g: abs(g.final[0] - g.final[1]))
-lead_changes = _simple("lead_changes", "number", lambda g: g.lead_changes)
-ties = _simple("ties", "number", lambda g: g.ties)
-largest_lead = _simple("largest_lead", "number", lambda g: max(g.largest_lead))
-longest_run = _simple("longest_run", "number", lambda g: max(g.longest_run))
-comeback = _simple("comeback", "number", lambda g: g.comeback if g.winner else None)
-trailed = _simple("trailed", "flag", lambda g: g.comeback > 0 if g.winner else None)
+overtime = _simple("overtime", "flag", _whole(lambda g: g.overtime))
+home_points = _simple("home_points", "number", _whole(lambda g: g.final[0]))
+away_points = _simple("away_points", "number", _whole(lambda g: g.final[1]))
+points = _simple("points", "number", _whole(lambda g: g.final[0] + g.final[1]))
+final_margin = _simple("final_margin", "number", _whole(lambda g: g.final[0] - g.final[1]))
+winning_margin = _simple("winning_margin", "number", _whole(lambda g: abs(g.final[0] - g.final[1])))
+lead_changes = _simple("lead_changes", "number", _whole(lambda g: g.lead_changes))
+ties = _simple("ties", "number", _whole(lambda g: g.ties))
+largest_lead = _simple("largest_lead", "number", _whole(lambda g: max(g.largest_lead)))
+longest_run = _simple("longest_run", "number", _whole(lambda g: max(g.longest_run)))
+comeback = _simple("comeback", "number", _whole(lambda g: g.comeback if g.winner else None))
+trailed = _simple("trailed", "flag", _whole(lambda g: g.comeback > 0 if g.winner else None))
 share_led = _simple(
     "share_led",
     "number",
-    lambda g: g.led[0] / sum(g.led) if g.led is not None and sum(g.led) else None,
+    _whole(lambda g: g.led[0] / sum(g.led) if g.led is not None and sum(g.led) else None),
 )
 
 lead = _timed("lead", "number", lambda g, ahead: ahead)
 gap = _timed("gap", "number", lambda g, ahead: abs(ahead))
 leader = _timed("leader", "label", lambda g, ahead: ("level", "home", "away")[_sign(ahead)])
 came_back = _timed(
-    "came_back", "flag", lambda g, ahead: g.winner == -_sign(ahead) if ahead else None
+    "came_back",
+    "flag",
+    # Winning because the other side could not go on is no comeback.
+    lambda g, ahead: g.winner == -_sign(ahead) if ahead and g.whole else None,
 )
 
 FIELDS: dict[str, Field | Callable[[str], Field]] = {
@@ -437,6 +452,14 @@ FIELDS: dict[str, Field | Callable[[str], Field]] = {
 | ``gap(moment)`` | that lead without its sign |
 | ``leader(moment)`` | ``home``, ``away`` or ``level`` |
 | ``came_back(moment)`` | whether the side behind then won. None when level |
+
+An event that ended early, by a retirement or a walkover, has no final
+score, as in grading. It keeps its winner where it has one, and the
+score at each moment its play reached. Every field of the final score or
+of the whole game lacks a value for it: the points, the margins, the
+lead changes, ties, runs and comebacks, ``overtime`` and ``share_led``,
+and ``came_back``. So each figure counts it under ``missing`` and no
+mean takes in a score that stopped part way, or one never played.
 """
 
 

@@ -638,6 +638,77 @@ class Future:
         )
         return Future(branches, provenance, absent=self.absent, explanation=self.explanation)
 
+    def restrict(self, allowed, *, rule: str) -> "Future":
+        """The same forecast without the outcomes a rule of the sport forbids.
+
+        ``allowed`` is given one block's columns and returns which of its
+        outcomes can happen, or None when the block does not say. What is
+        removed is no scenario: the forecast still describes the event as
+        it is. The rest is rescaled, blocks that share a quantity with a
+        changed one follow it, and the share removed is recorded with the
+        forecast. A forecast that loses nothing is returned as it is, and
+        one left with nothing is refused.
+        """
+        branches, changed = [], False
+        for branch in self.branches:
+            blocks, chance = list(branch.blocks), 1.0
+            while chance > 0:
+                # One block at a time: removing from it reweights those that share a quantity.
+                found = None
+                for source in blocks:
+                    keep = allowed(source.columns)
+                    if keep is not None and float(source.weights[~keep].sum()) > 0:
+                        found = source, keep
+                        break
+                if found is None:
+                    break
+                source, keep = found
+                share = float(source.weights[keep].sum())
+                chance *= share
+                if share > 0:
+                    kept = Block(
+                        {k: v[keep] for k, v in source.columns.items()},
+                        source.weights[keep] / share,
+                        source.source,
+                        source.exact,
+                    )
+                    blocks, _ = self._propagate(blocks, source, kept, None, "independent")
+            if chance == 1.0:
+                branches.append(branch)
+                continue
+            changed = True
+            if chance > 0:
+                # A point estimate described the forecast before anything was removed.
+                branches.append(
+                    replace(
+                        branch, weight=branch.weight * chance, blocks=tuple(blocks), estimates={}
+                    )
+                )
+        if not changed:
+            return self
+        if not branches:
+            raise Unsupported(f"this forecast leaves no outcome that {rule}")
+        left = fsum(b.weight for b in branches)
+        branches = [replace(b, weight=b.weight / left) for b in branches]
+        removed = round(1 - left, 12)
+        provenance = replace(
+            self.provenance,
+            warnings=(
+                *self.provenance.warnings,
+                f"{removed:.4f} of the model's probability lay on outcomes outside the rule "
+                f"that {rule}. They were removed and the rest rescaled",
+            ),
+            references={**self.provenance.references, "removed_by_rules": removed},
+        )
+        return Future(
+            branches,
+            provenance,
+            absent=self.absent,
+            explanation=self.explanation,
+            track=self._track,
+            raw=self.raw,
+        )
+
     @staticmethod
     def _propagate(blocks, source, kept, event, assume):
         """Condition the other blocks. Return those updated and those left unrelated."""

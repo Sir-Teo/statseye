@@ -18,7 +18,7 @@ import numpy as np
 
 from ..core import canonical, digest, identifier, instant, stamp
 from .future import Ambiguous, Block, Branch, EventKey, Future, Provenance, Unsupported
-from .grammar import remainder, scoreboard, timeline
+from .grammar import remainder, scoreboard, timed_final, timeline
 from .protocols import INTERFACE
 from .query import RESULT, Key
 from .sports import PREGAME, Checkpoint, GameState, Known, Sport
@@ -604,6 +604,11 @@ class FinishLive:
     higher revision replaces it from its own release time on, and
     ``retract`` removes it. ``learn_game`` takes a game's actions and
     derives what each table needs and when each figure became known.
+
+    A table says what followed in earlier games, not what can follow in
+    this one. So every forecast keeps only the final scores the sport's
+    rules allow from its own score, rescaled. Pass the event ``rules``
+    for a format other than the sport's registered one.
     """
 
     interface = INTERFACE
@@ -618,7 +623,16 @@ class FinishLive:
         tie_break: float | None = None,
         name: str = "finish-v1",
         track: Mapping[str, Mapping] | None = None,
+        rules=None,
     ):
+        if rules is None and not sport.clock:
+            from .rules import RULES
+
+            known = RULES.get(sport.key)
+            rules = known if known is not None and known.sport == sport else None
+        if rules is not None and rules.sport != sport:
+            raise ValueError(f"expected event rules for {sport.key} as this adapter plays it")
+        self._valid = final_rule(sport, rules)
         self.sport = sport
         self.name = name
         self._tables = {sport.checkpoint(k): _Released(v) for k, v in tables.items()}
@@ -823,7 +837,53 @@ class FinishLive:
             inputs={"elapsed": state.elapsed, "home": state.home, "away": state.away},
         )
         block = Block(columns, mass, f"{self.name} score")
-        return Future([Branch(1.0, (block,))], provenance, absent=absent, track=self.track)
+        future = Future([Branch(1.0, (block,))], provenance, absent=absent, track=self.track)
+        return lawful(future, self._valid, state)
+
+
+LEGAL = "the sport's rules allow as a final score"
+
+
+def final_rule(sport: Sport, rules=None):
+    """What says whether a final score can happen: the event rules, or the sport alone.
+
+    A sport of timed periods needs no event rules for this. One without
+    a clock does, and without them nothing is checked.
+    """
+    if rules is not None:
+        return rules.valid_final
+    if not sport.clock:
+        return None
+
+    def valid(state, home, away, *, regulation=False):
+        return timed_final(sport, state, home, away, regulation=regulation)
+
+    return valid
+
+
+def lawful(future: Future, valid, state=None) -> Future:
+    """A forecast with the final scores the sport's rules forbid removed and the rest rescaled.
+
+    ``valid`` is a rules' ``valid_final`` and ``state`` the score the
+    forecast starts from, or None before play. This is independent of
+    the model: it says nothing of how likely a legal score is. A forecast
+    that holds no forbidden score is returned as it is, and one with no
+    legal score left raises ``Unsupported``.
+    """
+    if valid is None:
+        return future
+    regulation = future.provenance.horizon == "regulation"
+
+    def allowed(columns):
+        if HOME not in columns or AWAY not in columns:
+            return None
+        pairs, where = np.unique(
+            np.stack([columns[HOME], columns[AWAY]]), axis=1, return_inverse=True
+        )
+        fine = [valid(state, h.item(), a.item(), regulation=regulation) for h, a in pairs.T]
+        return np.array(fine, dtype=bool)[where.reshape(-1)]
+
+    return future.restrict(allowed, rule=LEGAL)
 
 
 def simulated(
@@ -842,6 +902,8 @@ __all__ = [
     "NBAPregame",
     "OnlineOutcome",
     "Scenario",
+    "final_rule",
+    "lawful",
     "result_block",
     "simulated",
 ]

@@ -282,6 +282,27 @@ class SportRules(Protocol):
     def winner(self, state: State) -> str | None:
         """The side that won an event that has ended, or None for a draw or no result."""
 
+    def valid_final(self, state, home: int, away: int, *, regulation: bool = False) -> bool:
+        """Whether the event can end at this score, from the score ``state`` has now.
+
+        ``state`` is anything with the ``home`` and ``away`` score so far,
+        or None before play. With ``regulation`` the score is the one
+        regulation ends with, which in some sports may be level when the
+        event's own cannot. This says what is possible, not what is likely:
+        a forecast may give any legal score any probability.
+        """
+
+
+def timed_final(sport: Sport, state, home, away, *, regulation: bool = False) -> bool:
+    """What every sport of timed periods says of a final score, with or without event rules.
+
+    A score never falls, and it is level only where regulation ends or
+    in a sport with draws.
+    """
+    if home < (state.home if state else 0) or away < (state.away if state else 0):
+        return False
+    return home != away or regulation or sport.draws
+
 
 class Moment(NamedTuple):
     """The scoreboard at a named moment, when it could first be used, and how that is known.

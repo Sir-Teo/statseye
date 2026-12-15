@@ -98,6 +98,20 @@ class TennisRules:
             return "home" if state.home > state.away else "away"
         return None if ended == "walkover" else _other(state.extras["out"])
 
+    def valid_final(self, state, home: int, away: int, *, regulation: bool = False) -> bool:
+        """One side has exactly the sets that win the match, and neither has lost any.
+
+        This is the score of a match played to its end. One that ends
+        early has a winner and no final score.
+        """
+        now = (state.home, state.away) if state else (0, 0)
+        if home < now[0] or away < now[1]:
+            return False
+        if max(now) >= self.sets:
+            # Already won: no set is played after the last.
+            return (home, away) == now
+        return max(home, away) == self.sets and min(home, away) < self.sets
+
     def elapsed(self, state: State) -> float:
         """Sets completed."""
         return float(state.home + state.away)

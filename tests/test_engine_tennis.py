@@ -1,6 +1,7 @@
 """Tennis through the shared grammar: points into games, sets and a match, with no clock."""
 
 import random
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -21,6 +22,7 @@ from statseye.engine import (
     EventKey,
     FinishLive,
     Unsupported,
+    away,
     home,
     total,
 )
@@ -39,7 +41,23 @@ from statseye.engine.grammar import (
     trace,
 )
 from statseye.engine.intake import Intake
-from statseye.engine.past import Query, completed, ending, lead, win_rate
+from statseye.engine.past import (
+    Query,
+    came_back,
+    comeback,
+    completed,
+    ending,
+    final_margin,
+    lead,
+    lead_changes,
+    mean,
+    points,
+    ties,
+    trailed,
+    win_rate,
+    winner,
+    winning_margin,
+)
 from statseye.engine.rules import TENNIS_RULES, TennisRules, rules_for, tennis
 from statseye.engine.tennis import levels
 from statseye.engine.translate import tennis_points
@@ -701,15 +719,28 @@ def test_the_engine_reads_forecasts_and_grades_tennis_from_points():
             rest = m["won"][1:]
             table.update([1 - 2 * m["won"][0]], [rest.count(0)], [rest.count(1)])
         joint = table.joint([own_lead], conditional=False)[0]
-        wins = sum(
-            joint[h, a]
+        # The table pools what followed either lead, so it holds scores this match cannot
+        # reach: a third set won by the player already two up, or a set each and no more.
+        # Only the scores the rules allow are left, in the table's own proportions.
+        ends = {
+            (int(own_lead > 0) + h, int(own_lead < 0) + a): joint[h, a]
             for h in range(3)
             for a in range(3)
-            if (own_lead > 0) + h > (own_lead < 0) + a
-        )
+            if joint[h, a]
+        }
+        legal = {score: p for score, p in ends.items() if max(score) == 2 and min(score) < 2}
+        assert set(legal) < set(ends) and 0 < sum(legal.values()) < 1
+        wins = sum(p for (h, a), p in legal.items() if h > a) / sum(legal.values())
         # The final score cannot be level, so it names the winner with no other model.
         assert future.probability(home.wins()) == pytest.approx(wins)
+        assert future.probability(home.wins()) + future.probability(away.wins()) == pytest.approx(1)
         assert 0 < wins < 1
+        removed = future.provenance.references["removed_by_rules"]
+        assert removed == pytest.approx(1 - sum(legal.values()))
+        assert "removed and the rest rescaled" in future.provenance.warnings[0]
+        for h, a in ends:
+            asked = future.probability((home.score == h) & (away.score == a))
+            assert asked == pytest.approx(legal.get((h, a), 0) / sum(legal.values()))
         with pytest.raises(Unsupported):
             engine.event("atp", "m09").forecast("end 1S")
         with pytest.raises(ValueError, match="no game clock"):
@@ -788,6 +819,37 @@ def test_past_matches_answer_questions_in_sets():
         assert (again.id, again.figure("win_rate")) == (answer.id, figure)
         totals = past.totals()
         assert totals["home_wins"] + totals["away_wins"] == 39 and totals["draws"] == 0
+        assert (totals["games"], totals["ended_early"]) == (40, 2)
+        # An early end has no final score, as in grading: its sets never enter a mean. The
+        # retirement keeps the set it completed, and nothing after. The walkover has nothing.
+        told_whole = [m for m in told.values() if m["ended"] is None]
+        sets_won = [(m["won"].count(0), m["won"].count(1)) for m in told_whole]
+        answer = past.describe(
+            mean(final_margin), mean(points), mean(lead("end 1S")), mean(lead("end 2S")), trailed
+        )
+        margin, total_sets = answer.figure("final_margin"), answer.figure("points")
+        assert (margin.n, margin.missing) == (total_sets.n, total_sets.missing) == (38, 2)
+        assert margin.value == pytest.approx(np.mean([h - a for h, a in sets_won]))
+        assert total_sets.value == pytest.approx(np.mean([h + a for h, a in sets_won]))
+        assert totals["home_points"] == pytest.approx(np.mean([h for h, _ in sets_won]))
+        first, second = answer.figure("lead(end 1S)"), answer.figure("lead(end 2S)")
+        assert (first.n, first.missing) == (39, 1) and (second.n, second.missing) == (38, 2)
+        after_one = [1 - 2 * m["won"][0] for m in told.values() if m["won"]]
+        assert len(after_one) == 39 and first.value == pytest.approx(np.mean(after_one))
+        assert answer.figure("trailed").n == 38
+        retired = next(g for g in past.games if g.early == "retired")
+        walked = next(g for g in past.games if g.early == "walkover")
+        assert (retired.reached, walked.reached) == (1.0, 0.0) and not retired.whole
+        assert retired.to_dict()["final"] is None and sum(retired.to_dict()["stopped_at"]) == 1
+        fields = [final_margin, points, winning_margin, lead_changes, ties, comeback, trailed]
+        for game in (retired, walked):
+            alone = replace(past, games=(game,))
+            assert [alone.values(f) for f in fields] == [[None]] * len(fields)
+            assert alone.values(came_back("end 1S")) == [None]
+        only = replace(past, games=(retired,))
+        assert only.values(lead("end 1S")) == [1 - 2 * told["m05"]["won"][0]]
+        assert only.values(lead("end 2S")) == [None] and only.values(winner) != [None]
+        assert replace(past, games=(walked,)).values(lead("end 1S")) == [None]
 
 
 def test_snapshots_of_a_match_are_taken_point_by_point(tmp_path):

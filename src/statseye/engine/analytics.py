@@ -61,6 +61,15 @@ class Summary:
     """The winner as the sport's rules name it: 1, -1 or 0. None reads it from the score."""
     early: str | None = None
     """How the event ended before running its course, such as ``retired``. None when it did not."""
+    reached: float = 0.0
+    """How far play got in the sport's own measure: regulation seconds, or periods completed."""
+
+    @property
+    def whole(self) -> bool:
+        """Whether the event ran its course. One that ended early has no final score:
+        ``final`` is then only the score where play stopped, and for an event that
+        was never played it is nothing at all."""
+        return self.early is None
 
     @property
     def winner(self) -> int:
@@ -96,7 +105,8 @@ class Summary:
             "finished": self.finished,
             "winner": self.winner,
             "early": self.early,
-            "final": list(self.final),
+            "final": list(self.final) if self.whole else None,
+            "stopped_at": None if self.whole else list(self.final),
             "regulation": self.regulation and list(self.regulation),
             "periods": [list(p) for p in self.periods],
             "overtime": self.overtime,
@@ -199,6 +209,7 @@ def summarize(
         spans=tuple(spans),
         won=winner,
         early=early,
+        reached=reach,
     )
 
 
@@ -287,14 +298,17 @@ class History:
 
     @cached_property
     def _totals(self) -> dict:
-        games = self.games
+        # A game that ended early still has a winner. Its score and its story stop where
+        # play did, so only games that ran their course enter the figures of whole games.
+        every, games = self.games, [g for g in self.games if g.whole]
         timed = [g.led for g in games if g.led is not None]
         return {
-            "games": len(games),
+            "games": len(every),
             "unfinished": len(self.unfinished),
-            "home_wins": sum(g.winner > 0 for g in games),
-            "away_wins": sum(g.winner < 0 for g in games),
-            "draws": sum(g.winner == 0 and g.early is None for g in games),
+            "ended_early": len(every) - len(games),
+            "home_wins": sum(g.winner > 0 for g in every),
+            "away_wins": sum(g.winner < 0 for g in every),
+            "draws": sum(g.winner == 0 for g in games),
             "overtime": sum(g.overtime for g in games),
             "home_points": _mean(g.final[0] for g in games),
             "away_points": _mean(g.final[1] for g in games),
@@ -306,17 +320,21 @@ class History:
             "winner_trailed": sum(g.comeback > 0 for g in games),
             "share_led_home": _mean(t[0] / sum(t) for t in timed if sum(t)),
             "share_level": _mean(t[2] / sum(t) for t in timed if sum(t)),
-            "skipped": sum(g.skipped for g in games),
+            "skipped": sum(g.skipped for g in every),
         }
 
     def totals(self) -> dict:
-        """Counts and per-game means across the finished games."""
+        """Counts and per-game means across the finished games.
+
+        A game that ended early counts among the games and for its winner,
+        if it has one. The means are of games that ran their course.
+        """
         return dict(self._totals)
 
     def by_period(self) -> list[tuple[float, float]]:
         """Mean points by each side in each regulation period."""
         regular = len(self.sport.periods)
-        played = [g for g in self.games if len(g.periods) >= regular]
+        played = [g for g in self.games if g.whole and len(g.periods) >= regular]
         return [
             (_mean(g.periods[n][0] for g in played), _mean(g.periods[n][1] for g in played))
             for n in range(regular if played else 0)

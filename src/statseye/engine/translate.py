@@ -17,12 +17,13 @@ estimate of arrival. Every time of arrival is therefore marked
 ``estimated`` unless the caller says otherwise.
 """
 
+import re
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 
 from .future import EventKey
 from .grammar import SIDES, Action
-from .tennis import TENNIS_RULES, TennisRules
+from .tennis import TENNIS_RULES, TennisRules, tennis
 
 STRIDE = 100
 LATE = 30
@@ -290,9 +291,6 @@ def nflverse(
     return sorted(order.actions, key=lambda a: a.sequence)
 
 
-__all__ = ["NFLVERSE", "espn_basketball", "nflverse"]
-
-
 POINTS = {"S": True, "A": True, "R": False, "D": False}
 """Point letters: the server won it (S, or A for an ace) or lost it (R, or D for a double fault)."""
 
@@ -307,6 +305,7 @@ def tennis_points(
     every: timedelta = timedelta(0),
     basis: str = "estimated",
     keys: bool = False,
+    strict: bool = False,
 ) -> list[Action]:
     """Actions from a match written point by point, from the server's side.
 
@@ -316,11 +315,20 @@ def tennis_points(
     the text never says. ``;`` may close a game, ``.`` a set and ``/``
     mark a change of serve inside a tiebreak. They are optional and
     checked: one that stands where the rules end no game, set or service
-    turn raises ``ValueError``. Spaces are ignored.
+    turn, or that is written twice with no point between, raises
+    ``ValueError``. Spaces are ignored.
 
-    This is the engine's own notation. It was not checked against any
-    public point-by-point archive. An early end is not written in it:
-    append an ``end`` action with its reason.
+    With ``strict`` every mark is required as well: a ``;`` after each
+    game, a ``.`` after each set, where the ``;`` may be left out, and a
+    ``/`` at each change of serve in a tiebreak. Only the end of the
+    text needs none. Read a source that writes them all this way. A text
+    that has lost a point or a mark is then refused, where the points
+    alone could still be read as some other match.
+
+    This is the notation of the public point-by-point archive of
+    professional matches that ``pointbypoint_format`` reads the formats
+    of, and the docs give the figures of a reading of it. An early end
+    is not written in it: append an ``end`` action with its reason.
 
     ``available`` dates the first point and ``every`` each one after it.
     Without a time the actions carry none.
@@ -329,6 +337,7 @@ def tennis_points(
         raise ValueError("first is the side that serves first: home or away")
     state = rules.initial()
     actions, at = [], available
+    marked, due = set(), None
 
     def reject(mark, i, why):
         raise ValueError(f"{mark!r} at position {i}: {why}")
@@ -338,6 +347,9 @@ def tennis_points(
             continue
         if mark in ";./":
             last = actions[-1] if actions else None
+            if mark in marked:
+                reject(mark, i, "written twice with no point between")
+            marked.add(mark)
             if mark == ";" and (last is None or any(state.extras["points"])):
                 reject(mark, i, "no game has just ended")
             if mark == "." and (last is None or state.phase == "live"):
@@ -351,6 +363,8 @@ def tennis_points(
             reject(mark, i, "not a point or a separator")
         if rules.terminal(state):
             reject(mark, i, "the match has ended")
+        if strict and due and due[0] not in marked:
+            reject(mark, i, f"no {due[0]!r} before it, where {due[1]}")
         server = state.possession or first
         side = server if POINTS[mark] else SIDES[1 - SIDES.index(server)]
         detail = {"possession": server}
@@ -373,6 +387,68 @@ def tennis_points(
         )
         state = rules.apply(state, action)
         actions.append(action)
+        marked.clear()
+        played = sum(state.extras["points"])
+        if state.phase != "live":
+            due = (".", "a set has ended")
+        elif not played:
+            due = (";", "a game has ended")
+        elif state.extras["tiebreak"] and played % 2:
+            due = ("/", "the serve changes")
+        else:
+            due = None
         if at is not None:
             at += every
     return actions
+
+
+SLAM = re.compile(r"AustralianOpen|FrenchOpen|Wimbledon|USOpen")
+CUP = re.compile(r"DavisCup|FedCup|FederationsCup")
+
+
+def pointbypoint_format(tournament: str, tour: str, draw: str) -> TennisRules:
+    """The scoring format of a match in the public point-by-point archive, from where it was played.
+
+    The archive lists each match with its tournament, tour and draw, and
+    its years run to early 2015. This reads the format from those alone,
+    never from the points or the score: best of five sets in the main
+    draw of a men's Grand Slam and in the Davis Cup, best of three
+    elsewhere, and a deciding set played out with no tiebreak at the
+    Australian Open, the French Open, Wimbledon, the Davis Cup and the
+    Fed Cup, as their rules stood in those years. It knows nothing of
+    later rule changes, and the archive files some matches under the
+    wrong draw, which this cannot see.
+    """
+    slam, cup = SLAM.search(tournament), CUP.search(tournament)
+    mens = tour == "ATP" and draw == "Main" and "Playoff" not in tournament
+    five = mens and bool(slam or "DavisCup" in tournament)
+    played_out = bool(cup or (slam and "USOpen" not in tournament))
+    return tennis(5 if five else 3, **({"final": None} if played_out else {}))
+
+
+def tennis_score(text: str) -> tuple[tuple[int, int, int | None], ...]:
+    """A written score such as ``6-7(11) 6-1 7-6(3)``, set by set.
+
+    Each set is the games of the side written first, the games of the
+    other, and for a set that went to a tiebreak the points its loser
+    won there, else None. Raises ``ValueError`` for anything else.
+    """
+    sets = []
+    for part in text.split():
+        found = re.fullmatch(r"(\d+)-(\d+)(?:\((\d+)\))?", part)
+        if not found:
+            raise ValueError(f"{part!r} is not a set score")
+        sets.append((int(found[1]), int(found[2]), None if found[3] is None else int(found[3])))
+    if not sets:
+        raise ValueError("no set scores")
+    return tuple(sets)
+
+
+__all__ = [
+    "NFLVERSE",
+    "espn_basketball",
+    "nflverse",
+    "pointbypoint_format",
+    "tennis_points",
+    "tennis_score",
+]

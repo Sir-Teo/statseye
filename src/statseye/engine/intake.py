@@ -66,20 +66,48 @@ def _rising(places: Sequence[int]) -> list[int]:
     return run[::-1]
 
 
-def arrange(held: Mapping[str, int], order: Sequence[str]) -> dict[str, int]:
+def arrange(
+    held: Mapping[str, int],
+    order: Sequence[str],
+    *,
+    partial: bool = False,
+    after: str | None = None,
+) -> dict[str, int]:
     """Places for a snapshot's actions that keep as many earlier places as its order allows.
 
     ``held`` gives the place each known action has now and ``order`` the
     snapshot's own order. Actions whose earlier places still rise in the
     new order keep them. A new or moved action takes a free place between
     its neighbours. Only when no place is free are all renumbered.
+
+    A ``partial`` snapshot is a page: the held actions it leaves out stay
+    where they are, and their places are taken. So the page must say where
+    each new or moved action goes among them. It does when the neighbours
+    the page shows on either side have none of the others between them,
+    or when the action comes after everything held. ``after`` names a held
+    action outside the page that its first action follows, which serves
+    as that neighbour. Anything else is refused: no place is guessed.
+    When a page leaves no free place, the actions it left out are
+    renumbered with it and returned among the places.
     """
     if len(set(order)) != len(order):
         raise ValueError("an action appears twice in one snapshot")
-    known = [i for i, name in enumerate(order) if name in held]
+    shown = set(order)
+    if after is not None:
+        if not partial:
+            raise ValueError("after places a page. A complete snapshot needs none")
+        if after in shown or after not in held:
+            raise ValueError(
+                f"after names {after!r}, which must be a held action that the page leaves out"
+            )
+    rest = sorted((place, name) for name, place in held.items() if partial and name not in shown)
+    floor = 0 if after is None else held[after]
+    known = [i for i, name in enumerate(order) if name in held and held[name] > floor]
     anchors = {known[j] for j in _rising([held[order[i]] for i in known])}
     placed: dict[str, int] = {}
-    previous, i, n = 0, 0, len(order)
+    runs: dict[int, Sequence[str]] = {}
+    crowded = False
+    previous, i, n = floor, 0, len(order)
     while i < n:
         if i in anchors:
             previous = placed[order[i]] = held[order[i]]
@@ -89,16 +117,39 @@ def arrange(held: Mapping[str, int], order: Sequence[str]) -> dict[str, int]:
         while j < n and j not in anchors:
             j += 1
         count = j - i
-        if j == n:
+        ceiling = held[order[j]] if j < n else None
+        others = [
+            name
+            for place, name in rest
+            if place > previous and (ceiling is None or place < ceiling)
+        ]
+        if others:
+            more = f" and {len(others) - 1} more" if len(others) > 1 else ""
+            raise ValueError(
+                f"a page does not say where {order[i]!r} goes among the actions it leaves "
+                f"out: {others[0]!r}{more}. Show the neighbour on each side, name the "
+                "action the page follows with after=, or take a complete snapshot"
+            )
+        runs[previous] = order[i:j]
+        if ceiling is None:
             places = [previous + STEP * (m + 1) for m in range(count)]
+        elif ceiling - previous <= count:
+            crowded, places = True, [0] * count
         else:
-            span = held[order[j]] - previous
-            if span <= count:
-                return {name: STEP * (m + 1) for m, name in enumerate(order)}
-            places = [previous + span * (m + 1) // (count + 1) for m in range(count)]
+            places = [
+                previous + (ceiling - previous) * (m + 1) // (count + 1) for m in range(count)
+            ]
         placed.update(zip(order[i:j], places, strict=True))
         i = j
-    return placed
+    if not crowded:
+        return placed
+    # No free place: renumber every action that stays, those the page left out included.
+    kept = sorted([(placed[order[i]], order[i]) for i in anchors] + rest)
+    line = list(runs.get(0, ())) if after is None else []
+    for place, name in kept:
+        line.append(name)
+        line.extend(runs.get(place, ()))
+    return {name: STEP * (m + 1) for m, name in enumerate(line)}
 
 
 @dataclass(frozen=True)
@@ -162,21 +213,26 @@ class Intake:
         self.scope = scope
         self.source = identifier(source)
         self.clock = clock
+        # The last committed batch known to be an intake's. It moves only at a commit: a
+        # batch checked inside a write that is then rolled back was never in the ledger,
+        # and its number goes to whoever writes next.
         self._checked = 0
-        self._alone()
+        self._checked = self._alone()
 
-    def _alone(self) -> None:
-        """Refuse a ledger that holds a batch some other writer made."""
+    def _alone(self) -> int:
+        """Refuse a ledger that holds a batch some other writer made. Returns the last checked."""
         rows = self.ledger._db.execute(
             "SELECT id, provenance FROM batches WHERE id>? ORDER BY id", (self._checked,)
         )
+        last = self._checked
         for batch, text in rows:
             if parse_json(text).get("writer") != WRITER:
                 raise ValueError(
                     f"this ledger holds a batch ({batch}) that no intake wrote. "
                     "Take snapshots only into a ledger of its own"
                 )
-            self._checked = batch
+            last = batch
+        return last
 
     def _held(self, event_id: str) -> dict[str, Fact]:
         """The latest version of each of the event's actions from this source."""
@@ -197,6 +253,7 @@ class Intake:
         *,
         received: datetime,
         complete: bool = True,
+        after: str | None = None,
         provenance: Mapping | None = None,
     ) -> Taken:
         """Take one snapshot of an event's actions, as the source showed them at one time.
@@ -205,9 +262,16 @@ class Intake:
         order is the snapshot's order. ``received`` is when the snapshot
         was received, and must be a time that was recorded then. With
         ``complete``, an action the ledger holds and the snapshot lacks is
-        withdrawn. Pass ``complete=False`` for a page of a longer list.
-        ``provenance`` is kept with the batch, for instance the address
-        asked and a checksum of the response.
+        withdrawn. Pass ``complete=False`` for a page of a longer list:
+        what the page leaves out stays as it is. A page must then say
+        where anything new goes among what it leaves out, by showing the
+        neighbour on each side or by naming with ``after`` the key of the
+        held action its first action follows. New actions after everything
+        held need neither when the page shows the last held action. A
+        page that does not say is refused, since a guessed place could
+        put two actions in one and lose a score. ``provenance`` is kept
+        with the batch, for instance the address asked and a checksum of
+        the response.
         """
         event_id = identifier(event_id)
         received = instant(received)
@@ -225,9 +289,11 @@ class Intake:
             raise ValueError(f"{event_id}: a key appears twice in one snapshot")
         effective = [a.effective_at and stamp(a.effective_at) for a in ordered]
         content = [[a.key, a._content(), at] for a, at in zip(ordered, effective, strict=True)]
-        mark = digest(canonical([content, complete]))
+        if after is not None and complete:
+            raise ValueError("after places a page. Pass complete=False with it")
+        mark = digest(canonical([content, complete] + ([after] if after is not None else [])))
         counts = dict(inserted=0, corrected=0, moved=0, withdrawn=0, unchanged=0)
-        status = ["taken"]
+        status, checked = ["taken"], [self._checked]
 
         def version(prior: Fact | None, **fields) -> Fact:
             if prior is not None and (prior.basis != "recorded" or prior.received_at > received):
@@ -243,7 +309,7 @@ class Intake:
 
         def records():
             # Everything below runs inside the ledger's write lock, as one transaction.
-            self._alone()
+            checked[0] = self._alone()
             last = _last(self.ledger, self.scope, (event_id, self.source, CURSOR, "_"))
             if last is not None and last.received_at >= received:
                 if last.received_at > received:
@@ -257,7 +323,11 @@ class Intake:
                 return
             held = self._held(event_id)
             live = {name: fact for name, fact in held.items() if not fact.withdrawn}
-            placed = arrange({name: fact.data["sequence"] for name, fact in live.items()}, names)
+            places = {name: fact.data["sequence"] for name, fact in live.items()}
+            try:
+                placed = arrange(places, names, partial=not complete, after=after)
+            except ValueError as error:
+                raise ValueError(f"{event_id}: {error}") from None
             for action in ordered:
                 value = {**action._content(), "sequence": placed[action.key]}
                 prior, was = held.get(action.key), live.get(action.key)
@@ -277,17 +347,33 @@ class Intake:
                     value=value,
                     effective_at=action.effective_at,
                 )
-            if complete:
-                for name, fact in live.items():
-                    if name not in placed:
-                        counts["withdrawn"] += 1
-                        yield version(
-                            fact, kind=FACT, subject=fact.subject, value=None, withdrawn=True
-                        )
+            shown = set(names)
+            for name, fact in live.items():
+                if name in shown:
+                    continue
+                if complete:
+                    counts["withdrawn"] += 1
+                    yield version(fact, kind=FACT, subject=fact.subject, value=None, withdrawn=True)
+                elif placed.get(name, places[name]) != places[name]:
+                    # A page with no free place renumbers what it left out too.
+                    counts["moved"] += 1
+                    yield version(
+                        fact,
+                        kind=FACT,
+                        subject=fact.subject,
+                        value={**fact.data, "sequence": placed[name]},
+                        effective_at=fact.effective_at,
+                    )
             yield version(
                 last,
                 kind=CURSOR,
-                value={"digest": mark, "actions": len(ordered), "complete": complete, **counts},
+                value={
+                    "digest": mark,
+                    "actions": len(ordered),
+                    "complete": complete,
+                    **({} if after is None else {"after": after}),
+                    **counts,
+                },
             )
 
         note = {
@@ -303,7 +389,8 @@ class Intake:
         if status[0] != "taken":
             counts = {}
         else:
-            self._checked = max(self._checked, receipt.watermark)
+            # Committed: every batch up to this one was checked inside the write.
+            self._checked = checked[0]
         return Taken(event_id, received, status[0], mark, receipt.watermark, **counts)
 
     def taken(self, event_id: str) -> list[dict]:

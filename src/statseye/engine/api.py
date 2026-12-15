@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 from ..core import identifier, instant, stamp
-from .adapters import AWAY, HOME, Scenario
+from .adapters import AWAY, HOME, Scenario, final_rule, lawful
 from .analytics import History, history, join
 from .audit import CHECKS, Audit, Coverage, examine
 from .future import Ambiguous, EventKey, Future, Unsupported
@@ -876,6 +876,8 @@ class Game:
             at=at,
             **(sample or {}),
         )
+        # Whatever the model, the answer describes an event the rules allow.
+        future = lawful(future, final_rule(league.sport, league.rules), state)
         issued = future.provenance.as_of
         if at is not None and issued is not None and issued > at:
             raise Unsupported(f"the {checkpoint} decision for {self.event_id} comes after {at}")
