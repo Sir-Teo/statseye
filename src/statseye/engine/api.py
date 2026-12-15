@@ -5,25 +5,95 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from datetime import UTC, datetime
 
 from ..core import identifier, instant
-from .adapters import Scenario
+from .adapters import AWAY, HOME, Scenario
 from .future import Ambiguous, EventKey, Future, Unsupported
+from .grammar import FACT, Action, Illegal, Moment, SportRules, State, plays, reduce, scoreboard
+from .grammar import decision as first_shown
+from .grammar import decisions as all_first_shown
 from .protocols import (
+    ActionLearner,
     InPlayAdapter,
     OutcomeProvider,
     PregameAdapter,
     SimulationAdapter,
     check,
 )
+from .query import RESULT
 from .scoring import Scorecard
 from .sports import Checkpoint, GameState, Known, Sport, decisions, known, reached
 
+FOREVER = datetime(9999, 12, 31, tzinfo=UTC)
+
+
+def _seen(moment: Moment) -> tuple[datetime, GameState]:
+    """A decision from actions: its time, and the score with how that time is known."""
+    state = moment.state
+    extras = {**state.extras, "basis": moment.basis}
+    return moment.at, GameState(state.elapsed, state.home, state.away, extras)
+
 
 class _League:
-    def __init__(self, sport, adapters, view, source):
+    def __init__(self, sport, adapters, view, source, rules=None, feed=None):
         self.sport = sport
         self.adapters = tuple(adapters)
         self.view = view
         self.source = source
+        self.rules = rules
+        self.feed = feed
+        self.taught: dict | None = None
+
+    def stream(self, until, event_id=None) -> Iterator[Action]:
+        """Every version of the feed's actions received by a time, in order of arrival."""
+        for fact in self.view.changes(until, kind=FACT, event_id=event_id):
+            if fact.source == self.feed:
+                yield Action.of(fact)
+
+    def teach(self) -> dict:
+        """Teach the in-play models every game in the view, once.
+
+        Each model dates what it learns from the actions, so teaching games
+        that finish later cannot change a forecast for an earlier time.
+        """
+        if self.taught is None:
+            learners = [a for a in self.adapters if isinstance(a, ActionLearner)]
+            games: dict[str, list[Action]] = {}
+            if learners:
+                for action in self.stream(FOREVER):
+                    games.setdefault(action.event.event_id, []).append(action)
+            learned, skipped = set(), {}
+            for event_id, versions in games.items():
+                for adapter in learners:
+                    try:
+                        if adapter.learn_game(self.rules, versions):
+                            learned.add(event_id)
+                    except ValueError as error:
+                        skipped[event_id] = str(error)
+            self.taught = {"games": len(learned - skipped.keys()), "skipped": skipped}
+        return self.taught
+
+    def outcome(self, event: EventKey, at: datetime | None) -> dict | None:
+        """The result the actions showed at a time, or None while regulation was unfinished."""
+        if event != EventKey.of(self.view.scope, event.event_id):
+            return None
+        actions = plays(
+            self.view, event.event_id, datetime.now(UTC) if at is None else at, source=self.feed
+        )
+        end = Checkpoint("regulation", float(self.sport.regulation))
+        try:
+            final = scoreboard(self.rules, actions, end)
+        except Illegal:
+            return None
+        if final is None:
+            return None
+        actual = {HOME: final.state.home, AWAY: final.state.away}
+        if self.sport.draws:
+            actual[RESULT] = (final.state.lead > 0) - (final.state.lead < 0)
+        else:
+            # The winner is known only once the event has ended, overtime included.
+            last = reduce(self.rules, actions, strict=False)
+            if self.rules.terminal(last) and last.lead:
+                actual[RESULT] = 1 if last.lead > 0 else -1
+        return actual
 
     def moments(self) -> list[str]:
         labels = []
@@ -48,11 +118,20 @@ class Engine:
         *,
         view=None,
         source: str | None = None,
+        rules: SportRules | None = None,
+        actions: str | None = None,
     ) -> None:
         """Add a competition. Earlier adapters take precedence at a shared moment.
 
         A ledger view and schedule source enable ``known`` and in-play state
         lookups. Pin the view with a watermark for reproducible replays.
+
+        With the sport's event ``rules``, the engine reads the view's actions
+        itself. It derives each event's state, finds the moment a forecast was
+        first possible, teaches in-play models every finished game at the time
+        its figures became known, and grades against the derived result.
+        ``actions`` names the source of the action facts when it is not the
+        schedule source. Do not also teach those games by hand.
         """
         if identifier(key) in self._leagues:
             raise ValueError(f"{key} is already registered")
@@ -60,9 +139,17 @@ class Engine:
             raise ValueError("register at least one adapter")
         if (view is None) != (source is None):
             raise ValueError("supply a ledger view together with its schedule source")
+        if rules is None and actions is not None:
+            raise ValueError("an action source needs the sport's event rules")
+        if rules is not None:
+            if view is None:
+                raise ValueError("event rules need a ledger view to read actions from")
+            if not isinstance(rules, SportRules) or rules.sport.key != sport.key:
+                raise ValueError(f"expected event rules for {sport.key}")
+            actions = identifier(source if actions is None else actions)
         for adapter in adapters:
             check(adapter)
-        self._leagues[key] = _League(sport, adapters, view, source)
+        self._leagues[key] = _League(sport, adapters, view, source, rules, actions)
 
     def _league(self, key):
         if key not in self._leagues:
@@ -147,15 +234,37 @@ class Engine:
             )
         return view
 
+    def learned(self, key: str) -> dict:
+        """What a competition's in-play models were taught from the ledger's actions.
+
+        ``games`` counts those learned. ``skipped`` gives the reason for each
+        game a model refused. Teaching happens once, here or at the first
+        question about a moment of play.
+        """
+        league = self._league(key)
+        if league.rules is None:
+            raise Unsupported(f"{key} was registered without event rules")
+        return league.teach()
+
     def _decided(self, key, checkpoint, until):
         league = self._league(key)
-        found = decisions(
-            self._feed(key, checkpoint),
-            checkpoint,
-            datetime.now(UTC) if until is None else _time(until),
-            source=league.source,
-            sport=league.sport,
-        )
+        bound = datetime.now(UTC) if until is None else _time(until)
+        if league.rules is not None:
+            league.teach()
+            shown = all_first_shown(league.rules, league.stream(bound), checkpoint)
+            rows = sorted(
+                ((e.event_id, _seen(m)) for e, m in shown.items()),
+                key=lambda row: (row[1][0], row[0]),
+            )
+            found = dict(rows)
+        else:
+            found = decisions(
+                self._feed(key, checkpoint),
+                checkpoint,
+                bound,
+                source=league.source,
+                sport=league.sport,
+            )
         # A model with nothing released yet had no decision to make.
         adapter = self._supported(key, checkpoint)[0]
         if not isinstance(adapter, InPlayAdapter):
@@ -247,6 +356,8 @@ class Engine:
                         except Unsupported:
                             continue
                         break
+                if actual is None and league.rules is not None:
+                    actual = league.outcome(event, at)
             if actual is None:
                 card.pending += 1
                 continue
@@ -306,6 +417,30 @@ class Game:
             self._view(), self.event_id, _time(as_of), source=league.source, sport=league.sport
         )
 
+    def _rules(self) -> SportRules:
+        if self._league.rules is None:
+            raise Unsupported(
+                f"{self.key} was registered without event rules, so it has no actions to read"
+            )
+        return self._league.rules
+
+    def actions(self, as_of="now") -> list[Action]:
+        """This event's actions as the ledger held them at one instant, in order.
+
+        Corrections received by then are applied and withdrawn actions are
+        left out.
+        """
+        self._rules()
+        return plays(self._view(), self.event_id, _time(as_of), source=self._league.feed)
+
+    def state(self, as_of="now") -> State:
+        """Where this event stood at one instant, derived from its actions.
+
+        An action the sport's rules do not allow is passed over and counted
+        in ``skipped``.
+        """
+        return reduce(self._rules(), self.actions(as_of), strict=False)
+
     def scenario(self, **changes) -> "Game":
         """A hypothetical version of this event. Its forecasts are marked counterfactual."""
         if self._scenario is not None:
@@ -318,6 +453,8 @@ class Game:
         ``as_of`` is 'now', 'pregame', a named moment such as 'halftime' or
         '4Q 02:00', or a timestamp. A timestamp never selects a later decision.
         Pass ``state`` to supply the score yourself when no ledger feed holds it.
+        In a competition registered with event rules the score comes from the
+        ledger's actions: the one the feed first showed at that moment.
         With a named moment, ``at`` bounds what the forecast may use: the feed
         and the model's released games up to that time, or the time a supplied
         score was known.
@@ -374,6 +511,10 @@ class Game:
 
     def _reached(self, checkpoint, until):
         league = self._league
+        if league.rules is not None:
+            self._view()  # Refuses an event the view's season does not cover.
+            shown = first_shown(league.rules, league.stream(until, self.event_id), checkpoint)
+            return None if shown is None else _seen(shown)
         return reached(
             self._view(),
             self.event_id,
@@ -403,6 +544,8 @@ class Game:
                 f"no {self.key} model forecasts from {checkpoint}. Supported: {self.checkpoints()}"
             )
         seen = None
+        if not checkpoint.pregame and league.rules is not None:
+            league.teach()
         if not checkpoint.pregame and state is None:
             if league.view is None:
                 raise Unsupported(

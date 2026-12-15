@@ -432,7 +432,7 @@ def test_an_action_keeps_how_its_time_is_known(tmp_path):
 
 
 @st.composite
-def histories(draw):
+def histories(draw, event=GAME, start=T):
     """A legal game, then corrections, withdrawals, late arrivals, repeats and shuffling."""
     periods = []
     for _ in range(4):
@@ -443,7 +443,7 @@ def histories(draw):
     lead = sum(p if side == "home" else -p for scores in periods for side, p, _ in scores)
     if lead == 0:
         periods.append([("home", 2, 100)])
-    actions = game(periods)
+    actions = game(periods, event=event, start=start)
     end = actions[-1].available_at
     extra = []
     for action in actions:

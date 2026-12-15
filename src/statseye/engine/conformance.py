@@ -6,6 +6,11 @@ step must read the same as one rebuilt from scratch. A replay of many events
 must return what asking about each event alone returns. A simulator has a
 fourth: the same event, seed and draw count must return the same games.
 
+Scores derived from actions have a check of their own, ``moments_hold``: a
+derived score must be reproducible at the time it claims to have been
+available. A league registered with event rules is taught from its actions,
+so the first two checks also cover what its models learn from corrections.
+
 These compare an engine with itself, so an adapter that is wrong the same
 way everywhere, or that never answers, passes them. Keep known-answer tests
 and expected forecast counts beside them.
@@ -21,6 +26,7 @@ from datetime import datetime
 from ..core import Fact, instant, stamp
 from .api import Engine
 from .future import Unsupported
+from .grammar import Action, Illegal, decision, scoreboard
 from .query import Event, Quantity
 
 Build = Callable[[Sequence[Fact]], Engine]
@@ -209,6 +215,51 @@ def incremental_replay(
     return readings
 
 
+def moments_hold(
+    rules,
+    actions: Iterable[Action],
+    checkpoints: Iterable,
+    cutoffs: Iterable[datetime | None] = (None,),
+) -> dict:
+    """Check that scores derived from actions are available when they say they are.
+
+    For each moment and cutoff: a score from ``scoreboard`` must be derived
+    again from the actions bounded at its own time, and that time must not
+    be after the cutoff. The decision must be a score the feed showed at the
+    decision's time, and must not change when the actions that arrived after
+    the cutoff are taken away. A feed that breaks the rules at a cutoff has
+    no score to check there. Returns the decisions found at the last cutoff.
+    """
+    actions = list(actions)
+    found = {}
+    for cutoff in cutoffs:
+        early = [a for a in actions if cutoff is None or a.available_at <= instant(cutoff)]
+        for checkpoint in checkpoints:
+            label = f"{checkpoint} at {stamp(cutoff) if cutoff else 'the end'}"
+            try:
+                seen = scoreboard(rules, actions, checkpoint, cutoff=cutoff)
+            except Illegal:
+                seen = None
+            if seen is not None and seen.at is not None:
+                if cutoff is not None and seen.at > instant(cutoff):
+                    raise AssertionError(f"the {label} score is dated after its cutoff")
+                again = scoreboard(rules, actions, checkpoint, cutoff=seen.at)
+                if again != seen:
+                    raise AssertionError(
+                        f"the {label} score is dated {stamp(seen.at)}, but the actions "
+                        f"bounded then give {again}"
+                    )
+            first = decision(rules, actions, checkpoint, until=cutoff)
+            if first != decision(rules, early, checkpoint):
+                raise AssertionError(f"later actions moved the {label} decision")
+            if first is not None and scoreboard(rules, actions, checkpoint, cutoff=first.at) != (
+                first
+            ):
+                raise AssertionError(f"the feed did not show the {label} decision at its time")
+            found[str(checkpoint)] = first
+    return found
+
+
 def _games(future) -> list[str]:
     return [block.fingerprint() for branch in future.branches for block in branch.blocks]
 
@@ -276,6 +327,7 @@ __all__ = [
     "batch_replay",
     "differences",
     "incremental_replay",
+    "moments_hold",
     "reading",
     "seeded_reproducibility",
     "temporal_invariance",

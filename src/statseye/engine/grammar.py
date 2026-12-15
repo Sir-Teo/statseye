@@ -507,6 +507,45 @@ def decision(
     return None
 
 
+def decisions(
+    rules: SportRules, arrivals: Iterable[Action], checkpoint: Checkpoint | str
+) -> dict[EventKey, Moment]:
+    """The decision of every event in one stream of versions, read in order of arrival.
+
+    The stream may mix events. Each event's versions must come in order of
+    arrival, as a ledger view's changes do. Equals ``decision`` event by
+    event, in one pass.
+    """
+    target = _target(rules, checkpoint)
+    seeks: dict[EventKey, _Seek] = {}
+    pending: dict[EventKey, datetime] = {}
+    found: dict[EventKey, Moment] = {}
+
+    def settle(event):
+        shown = seeks[event].moment()
+        if shown is not None:
+            found[event] = shown
+            del seeks[event]
+
+    for action in arrivals:
+        event = action.event
+        if event in found:
+            continue
+        if action.available_at is None:
+            raise ValueError("an action without an availability time cannot be placed in time")
+        if event in pending and action.available_at != pending[event]:
+            if action.available_at < pending[event]:
+                raise ValueError(f"{event} is not in order of arrival")
+            settle(event)
+            if event in found:
+                continue
+        pending[event] = action.available_at
+        seeks.setdefault(event, _Seek(rules, target)).add(action)
+    for event in list(seeks):
+        settle(event)
+    return found
+
+
 def timeline(
     rules: SportRules,
     actions: Iterable[Action],
@@ -620,6 +659,7 @@ __all__ = [
     "State",
     "current",
     "decision",
+    "decisions",
     "grouped",
     "plays",
     "reduce",

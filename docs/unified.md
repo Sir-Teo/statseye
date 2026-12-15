@@ -1,6 +1,6 @@
 # One interface for every forecast
 
-[Package](../src/statseye/engine/__init__.py) · [Runnable tour](../examples/engine_tour.py) · [Tests](../tests/test_engine_adapters.py) · [Simulation tests](../tests/test_engine_simulation.py) · [Event grammar tests](../tests/test_engine_grammar.py) · [Decision record](../research/decisions.md)
+[Package](../src/statseye/engine/__init__.py) · [Runnable tour](../examples/engine_tour.py) · [Tests](../tests/test_engine_adapters.py) · [Simulation tests](../tests/test_engine_simulation.py) · [Event grammar tests](../tests/test_engine_grammar.py) · [State tests](../tests/test_engine_state.py) · [Decision record](../research/decisions.md)
 
 StatsEye Engine v1 puts the existing models behind one question: give it
 an event, a moment and something you want to know. It adds no model and
@@ -10,7 +10,10 @@ probabilities out as weighted possible outcomes. It needs NumPy from the
 
 It serves the NBA, soccer, the NFL and tennis. It also has a shared way
 to [describe a game as a list of actions](#describe-a-game-as-actions),
-from which the rules of a sport derive the score at any moment.
+from which the rules of a sport derive the score at any moment. Given a
+ledger of those actions, the engine [reads the state, teaches the
+in-play models and forecasts](#forecast-from-the-ledgers-actions)
+without being handed a score or a release time.
 
 The frozen E1 comparison, its journals and the live collectors are
 outside this package. Nothing here reads or writes them.
@@ -400,6 +403,7 @@ optional, and the engine asks for a capability before using it.
 | `OutcomeProvider` | `outcome` | Released results, bounded in time |
 | `SimulationAdapter` | `simulate` | Whole drawn games with a seed |
 | `LearningAdapter` | `learn` | Observations the caller releases |
+| `ActionLearner` | `learn_game` | Whole games learned from their actions, dated by the adapter |
 
 ```python
 from statseye.engine import INTERFACE
@@ -519,14 +523,64 @@ and uses it as an estimate of arrival, so every action is marked
 `estimated` unless the caller supplies a time and a basis.
 
 This is the first layer of a sport-independent engine. It adds no model.
-The engine does not yet read actions on its own. A caller derives the
-state and passes it to `forecast`.
+
+## Forecast from the ledger's actions
+
+Register a competition with its sport's event rules and the engine reads
+the view's actions itself.
+
+```python
+from statseye.engine.rules import BASKETBALL_RULES
+
+engine.register("nba", BASKETBALL, [in_play], view=view, source="espn",
+                rules=BASKETBALL_RULES)
+game = engine.event("nba", event_id)
+
+game.actions(as_of=timestamp)    # the actions accepted by then, in order
+game.state(as_of=timestamp)      # score, period, clock and phase, derived
+future = game.forecast(as_of=timestamp)
+future.probability(home.wins())
+future.distribution(total)
+```
+
+Nobody passes a score, a finished game or a release time.
+
+```text
+Ledger ─▶ versioned actions ─▶ sport rules ─▶ derived state ─▶ adapter ─▶ Future
+```
+
+- **State.** `game.state` reduces the actions the ledger held at that
+  instant. An action the rules do not allow is passed over and counted
+  in `skipped`.
+- **The moment.** A forecast from a moment of play uses the score the
+  feed first showed there, and is dated then. A later correction to the
+  game's own plays does not move it. `forecast(as_of=timestamp)` picks
+  the latest moment the feed had shown by that time.
+- **Learning.** The engine teaches every adapter with `learn_game` each
+  game in the view, once. Each figure is dated by the actions it rests
+  on, so a forecast uses only the games, and the corrections to them,
+  that had arrived by its own time. `engine.learned(key)` reports how
+  many games were learned and why any was refused. Do not also teach
+  those games by hand.
+- **Listing and grading.** `engine.events`, `replay` and `score` list
+  the events the actions showed reaching a moment. With no other source
+  of results, `score` grades against the regulation score the actions
+  showed by `until`, and against the winner once the event had ended.
+- **Time basis.** A forecast records how the time of its score is known,
+  as `state_basis` in its references. A view in `recorded` mode leaves
+  out actions whose times are estimates, so an archive with source
+  stamps must be read in `historical` mode and says so in every
+  forecast.
+
+`actions=` names the source of the action facts when it differs from the
+schedule source. A competition registered without rules keeps reading
+`game_state` facts as before.
 
 ## Conformance
 
 Three properties protect a historical forecast, and
 `statseye.engine.conformance` checks them for any adapter. A simulator
-has a fourth.
+has a fourth, and scores derived from actions have a fifth.
 
 - **Later information changes nothing.** A reading bounded at a time is
   the same whether or not the ledger holds facts that became available
@@ -543,6 +597,15 @@ has a fourth.
   the same simulated games twice and in any order. Another seed draws
   different games, and the forecast records the seed and draw count.
   With `prefix=True`, twice the draws must begin with the same games.
+- **A derived score is available when it says.** A score from
+  `scoreboard` must be derived again from the actions bounded at its own
+  time. A decision must be a score the feed showed at the decision's
+  time, and must not move when later actions are taken away.
+  `moments_hold(rules, actions, checkpoints, cutoffs)` checks both.
+
+A competition registered with event rules is taught from its actions, so
+the first two checks also cover what its models learn: a correction that
+arrives after a cutoff must not change a forecast bounded there.
 
 ```python
 from statseye.engine.conformance import (
@@ -587,7 +650,12 @@ before its replays are used.
 stand-in sampler through the seed check and the temporal checks, and
 confirm that they fail on a sampler with hidden state, one that ignores
 its seed, one that redraws when asked for more, and an archive whose
-draws depend on its size. [An opt-in test](../tests/test_engine_archive.py)
+draws depend on its size. [The state tests](../tests/test_engine_state.py)
+run the temporal and growth checks on generated basketball leagues read
+from a ledger of actions, where each game's corrections, withdrawals and
+late plays land during later games. They confirm the checks fail on a
+table that dates a correction from the game's first release, and on a
+score dated by the action that proved the moment alone. [An opt-in test](../tests/test_engine_archive.py)
 runs the three replay checks on 128 games of the real NBA archive with
 the rating adapter. Set `STATSEYE_NBA_CACHE` to run it. That archive
 carries reconstructed availability times, so the test checks realistic
@@ -595,7 +663,7 @@ volume and shape. It does not check the original receipt times.
 
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py`.
 Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
 the two archive tests rebuild about one NBA game in twelve and two NFL
 seasons.
@@ -668,6 +736,23 @@ seasons.
   in the same table.
 - An action read back from the ledger keeps its time basis and its
   source time. A view in `recorded` mode returns no estimated action.
+- A league read from a ledger of actions forecasts with no score, game
+  or release time supplied. Its halftime forecast has the same score
+  distribution as one assembled by hand from the same actions.
+- A correction to an earlier game, and one to the game's own first
+  half, leave the halftime forecast and its `forecast_id` unchanged when
+  they arrive after halftime. The correction to the earlier game reaches
+  the forecast made after three quarters.
+- Generated leagues of three or four games pass the temporal and growth
+  checks at cutoffs beside every arrival, and each produces exactly the
+  forecasts its own actions imply.
+- A game whose figures a table cannot hold is reported by
+  `engine.learned` and left out of every table.
+- With the local play archive, 36 NBA games stored as 18,336 action
+  facts give 35 halftime forecasts, each dated and scored as `decision`
+  finds directly and each equal to one assembled by hand. All 35 are
+  graded from derived results. Cutting the ledger mid-archive leaves the
+  earlier forecasts unchanged.
 - With the local play archive, 1,579 of 1,584 NBA games from two seasons
   rebuild from 778,757 actions to the official final score, every
   period's line score and the halftime score, with no illegal action.
@@ -706,10 +791,16 @@ replication and adds no evidence about any model.
   is not reported for combined simulated blocks.
 - No adapter simulates from a moment of play yet.
 - The event grammar has rules for basketball and American football only.
-  The engine does not read actions from the ledger on its own, and no
-  model forecasts from an action list. A sequence number is a position
+  No model forecasts from an action list: an in-play forecast still uses
+  only the score and the time played. A sequence number is a position
   in the source file, so a source that inserts a play mid-file needs
   its own stable identity before corrections can be matched.
+- A competition's actions are read from a view pinned when it was
+  registered. Register again over a new view to take in later actions.
+  Teaching reads every action in the view once, and nothing in the
+  project's own archives has been loaded into a ledger at full size.
+- No collector writes action facts yet. The archived plays reach a
+  ledger only through the translators, with estimated times.
 - Five NBA games in the archive cannot be rebuilt from their play lists.
   The translators repair three kinds of source ordering fault. A new
   kind would raise `Illegal`.
@@ -725,11 +816,11 @@ replication and adds no evidence about any model.
   [research](../research/teamplay/README.md).
 - In-play forecasts ignore team strength and lineups after the score is
   known, as `Finish` does.
-- `FinishLive` takes games and release times from the caller. It does
-  not yet read finished games from the ledger itself. Only a game learned
-  with its event can be corrected.
+- Without event rules, `FinishLive` takes games and release times from
+  the caller. Only a game learned with its event can be corrected.
 - A scoreboard correction after a moment's decision does not reissue
-  that forecast. Only a withdrawal voids it.
+  that forecast. With `game_state` facts a withdrawal voids it. With
+  actions nothing does: the decision stays the score first shown.
 - Reliability history is attached by the caller. The engine does not
   compute it at forecast time.
 - Basketball, soccer, American football and tennis are defined. Another

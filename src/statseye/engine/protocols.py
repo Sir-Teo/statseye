@@ -74,12 +74,24 @@ class LearningAdapter(Protocol):
     def learn(self, *observations, **details) -> None: ...
 
 
+@runtime_checkable
+class ActionLearner(Protocol):
+    """Learns a game from every version of its actions, dating each figure itself.
+
+    Learning the same actions again must add nothing, so the engine can
+    teach it from a ledger. Returns what it learned, empty when nothing.
+    """
+
+    def learn_game(self, rules, actions) -> Iterable: ...
+
+
 CAPABILITIES = {
     "pregame": PregameAdapter,
     "in_play": InPlayAdapter,
     "outcomes": OutcomeProvider,
     "simulation": SimulationAdapter,
     "learning": LearningAdapter,
+    "actions": ActionLearner,
 }
 # Keywords the engine passes. An adapter must accept each by name.
 KEYWORDS = {
@@ -128,6 +140,7 @@ def check(adapter) -> tuple[str, ...]:
 __all__ = [
     "CAPABILITIES",
     "INTERFACE",
+    "ActionLearner",
     "ForecastAdapter",
     "InPlayAdapter",
     "LearningAdapter",

@@ -502,14 +502,27 @@ class _Released:
         self._count = 0
         self._built = ((), deepcopy(table))
 
-    def learn(self, released: datetime, rows: tuple | None, event=None, revision: int = 1):
+    def check(self, rows: tuple | None, event=None, revision: int = 1) -> None:
+        """Refuse rows the table cannot hold, before anything is recorded."""
         if type(revision) is not int or revision < 1:
             raise ValueError("revision must be a positive integer")
         if rows is not None:
-            # Validate before recording, so a rejected release leaves no trace.
             deepcopy(self.base).update(*rows)
             if event is not None and np.size(rows[0]) != 1:
                 raise ValueError("a game learned with its event is one game")
+
+    def learn(
+        self,
+        released: datetime,
+        rows: tuple | None,
+        event=None,
+        revision: int = 1,
+        *,
+        checked: bool = False,
+    ):
+        if not checked:
+            # Validate before recording, so a rejected release leaves no trace.
+            self.check(rows, event, revision)
         for held in self.entries:
             if event is None or held.event != event or held.revision != revision:
                 continue
@@ -660,22 +673,25 @@ class FinishLive:
                 )
             taught = {c.label: remainder(rules, actions, c) for c in marks}
             entries = [(released, taught)] if any(taught.values()) else []
-        learned = []
+        learned, steps = [], []
         for mark in marks:
             number = 0 if revision is None else revision - 1
             held = None
+            history = self._tables[mark]
             for at, taught in entries:
-                rows = taught[mark.label]
-                if rows == held:
+                figures = taught[mark.label]
+                if figures == held:
                     continue
                 number += 1
-                held = rows
-                if rows is None:
-                    self.retract(mark, event, released=at, revision=number)
-                else:
-                    self.learn(mark, *rows, released=at, event=event, revision=number)
+                held = figures
+                rows = None if figures is None else tuple(np.array([v]) for v in figures)
+                history.check(rows, event, number)
+                steps.append((history, at, rows, number))
             if held is not None:
                 learned.append(mark.label)
+        # Every figure was checked first, so a game is learned for all its moments or none.
+        for history, at, rows, number in steps:
+            history.learn(at, rows, event, number, checked=True)
         return learned
 
     def forecast(self, event, *, checkpoint, known=None, state=None, scenario=None, at=None):
