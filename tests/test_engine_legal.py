@@ -409,6 +409,34 @@ def test_cases_and_outcomes_of_no_or_next_to_no_probability():
         assert clean.provenance.references["removed_by_rules"] == pytest.approx(speck, rel=1e-3)
         assert clean.provenance.references["removed_by_rules"] > 0
         assert not clean.provenance.warnings[-1].startswith("0 ")
+    # A possible outcome is kept however little it carries, and then carries everything.
+    for speck in (1e-18, 1e-300):
+        block = Block(columns, np.array([speck, 1 - speck]), "c")
+        clean = lawful(Future([Branch(1.0, (block,))], told(GAME)), BASKETBALL_RULES)
+        assert mass(clean) == {(101, 99): 1.0}
+        assert 1 - 1e-12 < clean.provenance.references["removed_by_rules"] < 1
+    # Two cases that each keep next to nothing keep their proportion to each other.
+    small = Block(columns, np.array([1e-200, 1.0]), "c")
+    smaller = Block(
+        {HOME: np.array([98, 100]), AWAY: np.array([104, 100])}, np.array([1e-203, 1.0]), "c"
+    )
+    both = lawful(
+        Future([Branch(0.5, (small,)), Branch(0.5, (smaller,))], told(GAME)), BASKETBALL_RULES
+    )
+    assert mass(both) == pytest.approx({(101, 99): 1000 / 1001, (98, 104): 1 / 1001})
+    assert [b.weight for b in both.branches] == pytest.approx([1000 / 1001, 1 / 1001])
+    # Nor does it matter that what each keeps is smaller than any ordinary number.
+    tiny = Block(columns, np.array([1e-318, 1.0]), "c")
+    tinier = Block(
+        {HOME: np.array([98, 100]), AWAY: np.array([104, 100])}, np.array([1e-321, 1.0]), "c"
+    )
+    ratio = (0.3 / 0.7) * (1e-318 / 1e-321)
+    least = lawful(
+        Future([Branch(0.3, (tiny,)), Branch(0.7, (tinier,))], told(GAME)), BASKETBALL_RULES
+    )
+    assert [b.weight for b in least.branches] == pytest.approx(
+        [ratio / (1 + ratio), 1 / (1 + ratio)], rel=1e-9
+    )
     # An impossible outcome that carries nothing is no reason to change a forecast.
     same = Future([Branch(1.0, (Block(columns, np.array([1.0, 0.0]), "c"),))], told(GAME))
     assert lawful(same, BASKETBALL_RULES) is same

@@ -543,6 +543,26 @@ class Engine:
             found.append(replace(told, origin=(origin,)))
         return found[0] if len(found) == 1 else join(*found)
 
+    def merged(self, reading, *keys: str):
+        """Several competitions' finished games as one history, with each event once.
+
+        The competitions may be different sources' accounts of the same
+        games. ``reading`` is an identity registry read at a cutoff, from
+        ``Identity.at``. That one cutoff bounds both: only actions
+        received by it count, and only what was known by it says which
+        games are one event. Where sources tell the same event, the
+        source of the competition named first stands for it. Returns a
+        ``Merged``, whose ``history`` is described like any other.
+        """
+        if not keys:
+            raise ValueError("name at least one competition")
+        told: dict[str, list[History]] = {}
+        for key in keys:
+            told.setdefault(self._league(key).feed, []).append(
+                self.history(key, until=reading.cutoff)
+            )
+        return reading.merged({s: h[0] if len(h) == 1 else join(*h) for s, h in told.items()})
+
     def _decided(self, key, checkpoint, until):
         league = self._league(key)
         bound = datetime.now(UTC) if until is None else _time(until)

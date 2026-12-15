@@ -24,6 +24,7 @@ from .future import (
     Unlinked,
     Unsupported,
 )
+from .identity import Identity, Merged, Ref
 from .protocols import INTERFACE
 from .query import (
     RESULT,
@@ -78,10 +79,12 @@ __all__ = [
     "FinishLive",
     "Future",
     "History",
+    "Identity",
     "Game",
     "GameState",
     "Known",
     "MeanEstimate",
+    "Merged",
     "NBAPaths",
     "NBAPregame",
     "OnlineOutcome",
@@ -89,6 +92,7 @@ __all__ = [
     "ProbabilityEstimate",
     "Provenance",
     "Quantity",
+    "Ref",
     "Scenario",
     "Scorecard",
     "Sport",

@@ -10,7 +10,7 @@ import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from math import expm1, fsum, log1p
+from math import exp, expm1, fsum, inf, log, log1p, nextafter
 from types import MappingProxyType
 from typing import NamedTuple
 
@@ -649,10 +649,12 @@ class Future:
         forecast. A forecast that loses nothing is returned as it is, and
         one left with nothing is refused.
         """
-        branches, removed = [], []
+        # For each case: its blocks after removal and the log of the share of it kept.
+        # None for the log when nothing in the case can happen.
+        cases, changed = [], False
         for branch in self.branches:
-            blocks, lost = list(branch.blocks), []
-            while not lost or lost[-1] < 1:
+            blocks, steps, dead = list(branch.blocks), [], False
+            while not dead:
                 # One block at a time: removing from it reweights those that share a quantity.
                 found = None
                 for source in blocks:
@@ -663,40 +665,48 @@ class Future:
                 if found is None:
                     break
                 source, keep = found
-                share = float(source.weights[keep].sum())
-                # However small the part removed, it is counted: the part kept may round to 1.
-                lost.append(1.0 if share <= 0 else float(source.weights[~keep].sum()))
-                if share > 0:
-                    kept = Block(
-                        {k: v[keep] for k, v in source.columns.items()},
-                        source.weights[keep] / share,
-                        source.source,
-                        source.exact,
-                    )
-                    blocks, _ = self._propagate(blocks, source, kept, None, "independent")
-            if not lost:
-                branches.append(branch)
-                continue
-            # The share of this case removed: one less the product of what each step kept.
-            gone = 1.0 if lost[-1] >= 1 else -expm1(fsum(log1p(-part) for part in lost))
-            removed.append(branch.weight * gone)
-            if gone < 1:
-                # A point estimate described the forecast before anything was removed.
-                branches.append(
-                    replace(
-                        branch,
-                        weight=branch.weight * (1 - gone),
-                        blocks=tuple(blocks),
-                        estimates={},
-                    )
+                share, out = float(source.weights[keep].sum()), float(source.weights[~keep].sum())
+                if share <= 0:
+                    dead = True
+                    break
+                # Either part may be too small to survive one less the other, so the log of
+                # the share kept is taken from whichever of the two is the small one.
+                steps.append(log1p(-out) if out < 0.5 else log(share))
+                kept = Block(
+                    {k: v[keep] for k, v in source.columns.items()},
+                    source.weights[keep] / share,
+                    source.source,
+                    source.exact,
                 )
-        if not removed:
+                blocks, _ = self._propagate(blocks, source, kept, None, "independent")
+            changed = changed or dead or bool(steps)
+            cases.append((branch, tuple(blocks), None if dead else fsum(steps), bool(steps)))
+        if not changed:
             return self
-        left = fsum(b.weight for b in branches)
-        if not left > 0:
+        # Rescaled in logs: what is left of a case may be far smaller than any float near 1.
+        logs = [
+            log(branch.weight) + kept if kept is not None and branch.weight > 0 else -inf
+            for branch, _, kept, _ in cases
+        ]
+        top = max(logs)
+        if top == -inf:
             raise Unsupported(f"this forecast leaves no outcome that {rule}")
-        branches = [replace(b, weight=b.weight / left) for b in branches]
-        removed = fsum(removed)
+        left = fsum(exp(held - top) for held in logs)
+        branches = []
+        for (branch, blocks, kept, touched), held in zip(cases, logs, strict=True):
+            if kept is None:
+                continue
+            weight = exp(held - top) / left
+            if touched:
+                # A point estimate described the forecast before anything was removed.
+                branches.append(replace(branch, weight=weight, blocks=blocks, estimates={}))
+            else:
+                branches.append(replace(branch, weight=weight))
+        removed = fsum(
+            branch.weight * (1.0 if kept is None else -expm1(kept)) for branch, _, kept, _ in cases
+        )
+        # Something was kept, however little, so not all of it was removed.
+        removed = min(removed, nextafter(1.0, 0.0))
         provenance = replace(
             self.provenance,
             warnings=(

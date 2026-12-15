@@ -188,7 +188,9 @@ future.provenance.warnings                          # says so in words
   same ID. One left with no legal outcome raises `Unsupported`, as
   does one whose only legal cases carry no probability. An impossible
   outcome is removed however little it carries, and the share recorded
-  stays above zero.
+  stays above zero. A possible one is kept however little it carries:
+  the rest is rescaled in logarithms, so a share far below what a
+  number near 1 can show is not lost.
 - **What it is not.** It is no model and fits nothing. It does not make
   a forecast better calibrated: the legal scores keep the proportions
   the model gave them. Nothing is removed from any forecast of the
@@ -1180,6 +1182,125 @@ description of its notation.
   archive files 16 matches dated two days before the 2015 Australian
   Open began under its men's main draw, 11 of them over in two sets.
 
+## Who is who across sources
+
+A source has its own name for a player, a team, a competition and a
+game. A player changes teams, a source renames them, and two sources
+tell the same game under different IDs. `statseye.engine.identity`
+keeps each source's names as they came and, apart from them, the
+judgments that say which names are one thing. What is one thing is
+worked out when the registry is read, from what had been received by
+the cutoff. So finding out tomorrow that two records are one person
+changes nothing about what a reading at yesterday's cutoff says.
+
+```python
+from statseye import Ledger
+from statseye.engine import Identity, Ref
+
+registry = Identity(Ledger("identity.sqlite"))       # a ledger of its own
+jo = Ref("alpha", "participant", "p7")               # alpha's name for a player
+boston, lakers = Ref("alpha", "participant", "BOS"), Ref("alpha", "participant", "LAL")
+
+with registry.write(received=told_at, by="alpha feed") as w:
+    w.record(jo, name="J. Smith")                     # what the source calls it now
+    w.schedule("alpha", key, home="BOS", away="NYK")  # a game and its sides, in alpha's IDs
+    w.member(jo, boston, start=signed, source="alpha")
+    w.appear(Ref.event("alpha", key), jo, team=boston, role="player", source="alpha")
+
+with registry.write(received=found_at, by="review") as w:
+    w.same(jo, Ref("beta", "participant", "jo-smith"),
+           evidence={"checked": "same birth date and draft"}, confidence=1.0)
+
+known = registry.at(cutoff)                           # what was known then
+known.same(jo, Ref("beta", "participant", "jo-smith"))
+known.teams(jo, on=game_day)                          # where they belonged on a day
+known.known_as(jo)                                    # every name, with when it was received
+known.explain(jo)                                     # every judgment behind it, and its evidence
+
+merged = engine.merged(known, "alpha-nba", "beta-nba")   # two sources, each game once
+merged.history.describe(win_rate)
+merged.involving(jo).describe(win_rate)                  # a player's games, through a trade
+merged.involving(jo, side="home")                        # by the side of the team they played for
+merged.history.group_by(merged.involves(boston)).describe(win_rate)
+```
+
+| Kept | What it is |
+|---|---|
+| `Ref(source, kind, id)` | A source's own name for a participant, a competition or an event |
+| `record` | What a source calls it, each rename a new version |
+| `entity` | One participant, competition or event, with a form such as person, team or league, a label, and for a competition what it is part of |
+| `same` and `apart` | A judgment that two things are one, or taking it back, with evidence, a confidence, a method and who made it |
+| `member` | A participant belonging to a team between two times, as some source said |
+| `appear` | A participant taking part in an event: a side of it, or a player for a team in it. A side named again takes the old one's place |
+| `never_member`, `never_appeared` | Taking back a membership or an appearance stated by mistake |
+
+- **A set of statements.** Every statement is a fact in a ledger with
+  the time it was received, and none replaces another. For each thing
+  said, the statement received last by the cutoff stands: a source's
+  name for something, a membership, a side of a game. `same` joins two
+  things without touching either: two names, a name and an entity, or
+  two entities. `apart` takes back every judgment so far about the two
+  and keeps the reason. Said again with less confidence, the higher
+  one stands.
+- **Read at a cutoff.** `registry.at(cutoff)` counts only what had been
+  received by then. Memberships and appearances are stored in the
+  sources' own names and resolved at reading, so a later judgment
+  applies to everything said before it, from the time it was received
+  and not earlier.
+- **Stored in any order.** A reading depends on the statements
+  received by its cutoff and on nothing else. The order they were
+  stored in changes nothing. A statement stored late with an early
+  receipt time is seen at that time from then on, and never hides what
+  was received after it: an old export loaded today does not bring
+  back an old name, an ended membership or a judgment since taken
+  back.
+- **Two times.** A membership has the times it held and the time it
+  was received. Asked on day 3 where a player will be on day 5, the
+  registry says the old team if the trade was received on day 4.
+- **Confidence is a bar set when reading.** `registry.at(cutoff,
+  confidence=0.9)` joins only what was judged at 0.9 or above. The
+  default is 1. A doubtful link never carries a certain one further
+  than it goes: the things joined at a bar are exactly those connected
+  by judgments at or above it. A confidence is the grade its maker
+  gave. Nothing here measures it.
+- **What a thing goes by.** Its entity's ID, the first in order where
+  judgments join several. With no entity it goes by the stored key of
+  one of its names. A name judged the same as nothing stands for
+  itself, as its own thing.
+- **Named by what it knew.** A reading's `id` covers every statement
+  it counted and its bar. Two readings with the same `id` say the same
+  things, whenever they were taken. Pass `watermark` to read the
+  registry as it stood after an earlier batch, before anything was
+  stored late.
+- **One history from several sources.** `engine.merged(reading, ...)`
+  reads each competition up to the reading's cutoff and keeps each
+  event once. Where games stand for the same event, the first named
+  stands for it. Games not known to be the same are counted as two,
+  which is what was known. `shared` lists the events more than one game
+  stood for, two rows of one source included.
+- **Sides and scores.** `facing` says how each game lists its sides
+  against the first: `same`, `reversed`, or `unknown` where the
+  sources' records do not say. `disagreements` lists the events whose
+  games give different final scores, by game, after turning one that
+  is reversed. Where the facing is unknown the scores are compared in
+  either order, so 11-10 against 10-11 is not called a disagreement
+  and not called an agreement either.
+- **A participant's games.** `involves` is a field for `where` and
+  `group_by`, and `involving` the history it chooses: a team on either
+  side, or anyone who appeared. With `side`, a player is on the side of
+  the team they appeared for. Where the sides or the team are not on
+  record the game is left out and counted as unknown, never as no. The
+  field's name carries the reading's `id`. A stored question is asked
+  again by passing the field made from an equal reading to `Query.of`,
+  and one made from a reading that knew something else is refused.
+- **Not a matcher.** Nothing here decides that two records are the
+  same. It keeps what a person or a rule decided, with the reason. The
+  rows of the [tennis archive](#real-matches) are the example: stored
+  one by one, then judged the same row at confidence 1, the same match
+  with a field spelled differently at 0.9, and the same day and players
+  with different points at 0.5. That reads as 73,165, 73,074 or 73,002
+  events from 74,017 rows, by the bar.
+
 ## Conformance
 
 Three properties protect a historical forecast, and
@@ -1311,7 +1432,7 @@ rules allow.
 
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py`.
 Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
 the two archive tests rebuild about one NBA game in twelve and two NFL
 seasons.
@@ -1575,6 +1696,44 @@ seasons.
 - In a generated season of 40 matches with one retirement and one
   walkover, win rate rests on 39, final margin and total sets on 38,
   the lead after one set on 39 and after two on 38.
+- Identity: in a season told by two sources, a player is traded and
+  renamed, is wrongly judged to be another player and separated again
+  the same day, the sources' games are matched on day 5 with one
+  mistake that is taken back, and the sources' two records of the
+  player are found to be one on day 7. At each cutoff the registry and
+  the merged history say what was known then: five events from five
+  unmatched games before day 4, six from ten once they are matched, two
+  players' teams and games under one name only while the wrong
+  judgment stood, the player's team and side on each side of the
+  trade, and the sixth game theirs only from day 7.
+- Statements stored late with early receipt times, an old name, an
+  open-ended membership and a judgment since taken back, change what
+  is read at their own time and nothing received after it. A reading
+  pinned to the earlier batch is what it was, with the same `id`.
+- For generated judgments, joined, strengthened and taken back in any
+  order, a reading at any cutoff and bar equals a second calculation
+  that keeps every judgment in a table and searches them. It equals
+  what a registry that stopped at that cutoff says, and a reading
+  pinned to the batch of that time. The same statements stored in a
+  shuffled order and other batches give the same reading and the same
+  `id` at every cutoff. A higher bar only splits what a lower one
+  joins.
+- A question about a player's games, stored as JSON, is rebuilt against
+  the registry as it stood and gives the same answer to the last
+  figure. After a late statement the reading has another `id` and the
+  stored question is refused for it.
+- A side named again replaces the old one. One source telling an event
+  twice with two scores is listed as disagreeing with itself. With no
+  sides on record, a player's side is unknown and not no.
+- With the tennis archive, all 74,017 rows are stored as they came and
+  none is lost by being judged the same as another. Twenty-seven
+  faults put into the identity code and the guard's rescaling on
+  purpose are each caught, six of them only after tests were added,
+  except two that change nothing: the ledger already hands statements
+  over in the order they were received.
+- A legal outcome that carries 1e-18 or 1e-300 of a forecast is kept
+  and then carries all of it, and two cases that each keep a share
+  below 1e-300 keep their proportion to each other.
 - Twenty-four faults put into this release's code on purpose are each
   caught. One, a strict reading that did not require the serve mark in
   a tiebreak, was caught only after a test was added for it.
@@ -1602,6 +1761,22 @@ replication and adds no evidence about any model.
 - History is descriptive. `standing` and the totals are counts of the
   games in the ledger, with no shrinkage and no uncertainty, and nothing
   about them has been evaluated as a forecast.
+- Identity keeps judgments and makes none. It has no rule for matching
+  names, no check that a person is on one team at a time, and no way to
+  say two things must never be joined: taking a judgment back leaves
+  them joined if others connect them through a third.
+- The engine's forecasts, grading and questions of the past do not use
+  identity yet. `engine.merged` and `involving` are the only places a
+  reading meets the games. Fields such as a player's or a team's
+  record as a group of a question are not built.
+- An identity reading loads every statement received by its cutoff.
+  The tennis archive's 74,017 rows take about 20 seconds to store,
+  judge and read three times. Every statement is kept, so a source
+  that repeats a name at every poll should be recorded when the name
+  changes and not at every poll.
+- Two statements about one thing received at the very same time are
+  put in order by their text, which is arbitrary but the same on every
+  run.
 - The event grammar has rules for basketball, American football and
   tennis only.
 - No tennis points are in the repository. The check against real
