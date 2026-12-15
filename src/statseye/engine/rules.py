@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, replace
 
-from .grammar import SIDES, Action, Illegal, SportRules, State, timed_final
+from .grammar import SIDES, Action, Illegal, SportRules, State, timed_final, timed_result
 from .sports import BASKETBALL, FOOTBALL, Sport
 from .tennis import TENNIS_RULES, TennisRules, tennis
 
@@ -39,6 +39,11 @@ class ClockRules:
     def valid_final(self, state, home: int, away: int, *, regulation: bool = False) -> bool:
         """A score never falls, and only regulation or a sport with draws may end level."""
         return timed_final(self.sport, state, home, away, regulation=regulation)
+
+    def valid_result(
+        self, state, result, home=None, away=None, *, regulation: bool = False
+    ) -> bool:
+        return timed_result(self.sport, state, result, home, away, regulation=regulation)
 
     def length(self, period: int) -> float:
         regular = self.sport.periods
@@ -131,6 +136,21 @@ FOOTBALL_RULES = ClockRules(
 RULES: dict[str, SportRules] = {
     rules.sport.key: rules for rules in (BASKETBALL_RULES, FOOTBALL_RULES, TENNIS_RULES)
 }
+
+
+def default_rules(sport: Sport) -> SportRules | None:
+    """The rules a sport is played by when none were named, or None when that is not known.
+
+    The registered rules serve a sport of their own format. Tennis of
+    another length gets tennis rules of that length: which final scores
+    can happen depends on the number of sets alone.
+    """
+    known = RULES.get(sport.key)
+    if known is not None and known.sport.structure == sport.structure:
+        return known
+    if sport.key == TENNIS_RULES.sport.key and not sport.clock and len(sport.periods) % 2:
+        return TennisRules(sport)
+    return None
 
 
 def rules_for(sport: Sport | str) -> SportRules:

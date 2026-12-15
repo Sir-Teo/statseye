@@ -10,7 +10,7 @@ import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from math import fsum
+from math import expm1, fsum, log1p
 from types import MappingProxyType
 from typing import NamedTuple
 
@@ -649,10 +649,10 @@ class Future:
         forecast. A forecast that loses nothing is returned as it is, and
         one left with nothing is refused.
         """
-        branches, changed = [], False
+        branches, removed = [], []
         for branch in self.branches:
-            blocks, chance = list(branch.blocks), 1.0
-            while chance > 0:
+            blocks, lost = list(branch.blocks), []
+            while not lost or lost[-1] < 1:
                 # One block at a time: removing from it reweights those that share a quantity.
                 found = None
                 for source in blocks:
@@ -664,7 +664,8 @@ class Future:
                     break
                 source, keep = found
                 share = float(source.weights[keep].sum())
-                chance *= share
+                # However small the part removed, it is counted: the part kept may round to 1.
+                lost.append(1.0 if share <= 0 else float(source.weights[~keep].sum()))
                 if share > 0:
                     kept = Block(
                         {k: v[keep] for k, v in source.columns.items()},
@@ -673,30 +674,35 @@ class Future:
                         source.exact,
                     )
                     blocks, _ = self._propagate(blocks, source, kept, None, "independent")
-            if chance == 1.0:
+            if not lost:
                 branches.append(branch)
                 continue
-            changed = True
-            if chance > 0:
+            # The share of this case removed: one less the product of what each step kept.
+            gone = 1.0 if lost[-1] >= 1 else -expm1(fsum(log1p(-part) for part in lost))
+            removed.append(branch.weight * gone)
+            if gone < 1:
                 # A point estimate described the forecast before anything was removed.
                 branches.append(
                     replace(
-                        branch, weight=branch.weight * chance, blocks=tuple(blocks), estimates={}
+                        branch,
+                        weight=branch.weight * (1 - gone),
+                        blocks=tuple(blocks),
+                        estimates={},
                     )
                 )
-        if not changed:
+        if not removed:
             return self
-        if not branches:
-            raise Unsupported(f"this forecast leaves no outcome that {rule}")
         left = fsum(b.weight for b in branches)
+        if not left > 0:
+            raise Unsupported(f"this forecast leaves no outcome that {rule}")
         branches = [replace(b, weight=b.weight / left) for b in branches]
-        removed = round(1 - left, 12)
+        removed = fsum(removed)
         provenance = replace(
             self.provenance,
             warnings=(
                 *self.provenance.warnings,
-                f"{removed:.4f} of the model's probability lay on outcomes outside the rule "
-                f"that {rule}. They were removed and the rest rescaled",
+                f"{removed:.4g} of the model's probability lay on outcomes other than those "
+                f"{rule}. They were removed and the rest rescaled",
             ),
             references={**self.provenance.references, "removed_by_rules": removed},
         )

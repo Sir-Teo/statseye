@@ -1,5 +1,6 @@
 """Legal outcomes: what the rules allow as a final score, whatever a model says is likely."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from itertools import product
 
@@ -10,6 +11,8 @@ import numpy as np
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from statseye import Ledger
+from statseye.core import Scope
 from statseye.engine import (
     AWAY,
     BASKETBALL,
@@ -34,7 +37,13 @@ from statseye.engine import (
 )
 from statseye.engine.adapters import final_rule, lawful
 from statseye.engine.grammar import SportRules, timed_final
-from statseye.engine.rules import BASKETBALL_RULES, FOOTBALL_RULES, TENNIS_RULES, tennis
+from statseye.engine.rules import (
+    BASKETBALL_RULES,
+    FOOTBALL_RULES,
+    TENNIS_RULES,
+    default_rules,
+    tennis,
+)
 from statseye.finish import Finish
 
 T = datetime(2026, 11, 1, 23, tzinfo=UTC)
@@ -112,11 +121,16 @@ def test_rules_say_which_final_scores_can_happen():
     assert not nba(None, 0, 0) and nba(None, 0, 0, regulation=True)
     # Football and soccer may end level. Soccer needs no event rules to say so.
     assert FOOTBALL_RULES.valid_final(at, 50, 50) and not FOOTBALL_RULES.valid_final(at, 49, 50)
-    soccer = final_rule(SOCCER)
+    soccer = final_rule(SOCCER).valid_final
     assert soccer(GameState(2700.0, 1, 0), 1, 1) and not soccer(GameState(2700.0, 1, 0), 0, 1)
     assert timed_final(SOCCER, None, 0, 0) and not timed_final(BASKETBALL, None, 0, 0)
     # Without a clock only the event rules know, and without them nothing is checked.
-    assert final_rule(TENNIS) is None and final_rule(TENNIS, TENNIS_RULES) is not None
+    # Without rules of its own a competition gets the sport's, of its own length.
+    assert final_rule(TENNIS) is TENNIS_RULES and final_rule(TENNIS, tennis(5)).sets == 3
+    assert final_rule(TENNIS_FIVE).sets == 3 and final_rule(TENNIS).sets == 2
+    curling = replace(TENNIS, key="curling")
+    assert default_rules(curling) is None and not hasattr(final_rule(curling), "valid_final")
+    assert default_rules(BASKETBALL) is BASKETBALL_RULES and default_rules(SOCCER) is None
     three, five = TENNIS_RULES.valid_final, tennis(5).valid_final
     start = None
     assert {s for s in product(range(5), repeat=2) if three(start, *s)} == {
@@ -200,7 +214,7 @@ def test_a_forecast_keeps_only_the_scores_the_rules_allow():
     assert legal.probability(home.wins()) == pytest.approx(3 / 7)
     assert legal.probability(home.score == away.score) == 0
     assert legal.provenance.references["removed_by_rules"] == pytest.approx(0.3)
-    assert "0.3000 of the model's probability" in legal.provenance.warnings[0]
+    assert "0.3 of the model's probability" in legal.provenance.warnings[0]
     assert legal.forecast_id != future.forecast_id and not legal.provenance.counterfactual
     # Simulated games go the same way: the draws that cannot happen are dropped.
     drawn = Future([Branch(1.0, (scores(rows, exact=False),))], told(GAME))
@@ -208,7 +222,9 @@ def test_a_forecast_keeps_only_the_scores_the_rules_allow():
     assert set(mass(sampled)) == {(101, 99), (98, 104), (90, 95)}
     assert not sampled.branches[0].blocks[0].exact
     # At the end of regulation the same level scores are legal, and nothing is touched.
-    regulation = Future([Branch(1.0, (scores(rows),))], told(GAME, "regulation"))
+    block = scores(rows)
+    block = Block({k: block.columns[k] for k in (HOME, AWAY)}, block.weights, block.source)
+    regulation = Future([Branch(1.0, (block,))], told(GAME, "regulation"))
     assert asked(BASKETBALL, regulation, key="nba").forecast("pregame") is regulation
     # A score below the one already on the board is never legal.
     state = GameState(1440.0, 95, 97)
@@ -243,7 +259,7 @@ def test_what_is_removed_carries_through_branches_and_linked_blocks():
         [Branch(0.5, (first, linked), {("game", "pace"): 99.0}), Branch(0.5, (second,))],
         told(GAME),
     )
-    legal = lawful(future, BASKETBALL_RULES.valid_final)
+    legal = lawful(future, BASKETBALL_RULES)
     # Each case is weighed by how much of it was possible.
     weights = [b.weight for b in legal.branches]
     assert weights == pytest.approx([0.1 / 0.6, 0.5 / 0.6])
@@ -262,12 +278,142 @@ def test_what_is_removed_carries_through_branches_and_linked_blocks():
     assert not changed.estimates and legal.branches[1].blocks == (second,)
     # A case with nothing possible drops out, and the forecast is the other case.
     gone = Future([Branch(0.5, (scores([(90, 90, 1.0)]),)), Branch(0.5, (second,))], told(GAME))
-    only = lawful(gone, BASKETBALL_RULES.valid_final)
+    only = lawful(gone, BASKETBALL_RULES)
     assert [b.weight for b in only.branches] == [1.0]
     assert only.provenance.references["removed_by_rules"] == pytest.approx(0.5)
     # Blocks that hold no final score are left alone.
     winner = Future(
         [Branch(1.0, (Block({RESULT: np.array([1, -1])}, np.array([0.5, 0.5]), "w"),))], told(GAME)
     )
-    assert lawful(winner, BASKETBALL_RULES.valid_final) is winner
+    assert lawful(winner, BASKETBALL_RULES) is winner
     assert lawful(future, None) is future
+
+
+def test_a_result_goes_with_its_score_and_scores_are_whole():
+    nba, three = BASKETBALL_RULES.valid_result, TENNIS_RULES.valid_result
+    # The side ahead at the end has won, whether the end is of regulation or of the event.
+    assert nba(None, 1, 101, 99) and not nba(None, -1, 101, 99) and not nba(None, 0, 101, 99)
+    assert nba(None, -1, 99, 101, regulation=True) and not nba(None, 1, 99, 101, regulation=True)
+    # Level after regulation leaves the winner to overtime. Basketball has no draw at all.
+    assert nba(None, 1, 100, 100, regulation=True) and nba(None, -1, 100, 100, regulation=True)
+    assert not nba(None, 0, 100, 100, regulation=True) and not nba(None, 0)
+    assert nba(None, 1) and not nba(None, 2) and not nba(None, 0.5)
+    # Football may end level: then it is a draw, and after regulation anything may follow.
+    nfl = FOOTBALL_RULES.valid_result
+    assert nfl(None, 0, 20, 20) and not nfl(None, 1, 20, 20)
+    assert nfl(None, 1, 20, 20, regulation=True) and nfl(None, 0, 20, 20, regulation=True)
+    assert not nfl(None, 0, 21, 20)
+    # Tennis has a winner, the one with more sets, and a match already won keeps its winner.
+    assert three(None, 1, 2, 1) and not three(None, -1, 2, 1) and not three(None, 0)
+    assert three(GameState(2.0, 2, 0), 1) and not three(GameState(2.0, 2, 0), -1)
+    # No score is a fraction.
+    assert not BASKETBALL_RULES.valid_final(None, 99.5, 99)
+    assert BASKETBALL_RULES.valid_final(None, 100.0, 99)
+    assert not TENNIS_RULES.valid_final(None, 2, 1.5) and TENNIS_RULES.valid_final(None, 2.0, 1.0)
+    assert not timed_final(SOCCER, None, 1, 0.5)
+
+    def held(rows, horizon="final", event=GAME):
+        home_, away_, result_, weight = map(np.array, zip(*rows, strict=True))
+        columns = {HOME: home_, AWAY: away_, RESULT: result_}
+        return Future(
+            [Branch(1.0, (Block(columns, weight / weight.sum(), "c"),))], told(event, horizon)
+        )
+
+    def alone(columns, weights, event=GAME):
+        block = Block(columns, np.array(weights), "c")
+        return Future([Branch(1.0, (block,))], told(event))
+
+    # A legal score with the wrong winner is no outcome. Beside a right one it is removed.
+    with pytest.raises(Unsupported, match="leaves no outcome"):
+        asked(BASKETBALL, held([(101, 99, -1, 1.0)]), key="nba").forecast("pregame")
+    mixed = held([(101, 99, -1, 0.25), (101, 99, 1, 0.5), (98, 104, -1, 0.25)])
+    legal = asked(BASKETBALL, mixed, key="nba").forecast("pregame")
+    assert legal.probability(home.wins()) == pytest.approx(2 / 3)
+    assert legal.probability(home.wins() & (home.score < away.score)) == 0
+    assert legal.provenance.references["removed_by_rules"] == pytest.approx(0.25)
+    # After regulation a level score may go either way, and to no draw in basketball.
+    level = held([(100, 100, 1, 0.4), (100, 100, -1, 0.4), (100, 100, 0, 0.2)], "regulation")
+    kept = asked(BASKETBALL, level, key="nba").forecast("pregame")
+    assert kept.probability(home.wins()) == pytest.approx(0.5)
+    assert kept.provenance.references["removed_by_rules"] == pytest.approx(0.2)
+    # A fraction of a point or of a set is removed like any other impossible score.
+    parts = alone({HOME: np.array([99.5, 101.0]), AWAY: np.array([99.0, 99.0])}, [0.5, 0.5])
+    assert mass(asked(BASKETBALL, parts, key="nba").forecast("pregame")) == {(101, 99): 1.0}
+    sets = alone({HOME: np.array([2.0, 2.0]), AWAY: np.array([1.5, 1.0])}, [0.5, 0.5], MATCH)
+    assert mass(asked(TENNIS, sets).forecast("pregame")) == {(2, 1): 1.0}
+    # A result with no score beside it still has to be one the sport has.
+    for sport, event, key in ((BASKETBALL, GAME, "nba"), (TENNIS, MATCH, "atp")):
+        drawn = alone({RESULT: np.array([1, 0, -1])}, [0.5, 0.25, 0.25], event)
+        decided = asked(sport, drawn, key=key).forecast("pregame")
+        assert decided.probability(home.wins()) == pytest.approx(2 / 3)
+        assert decided.provenance.references["removed_by_rules"] == pytest.approx(0.25)
+    soccer = EventKey("soccer", "epl", "2027", "s1")
+    as_given = alone({RESULT: np.array([1, 0, -1])}, [0.5, 0.25, 0.25], soccer)
+    assert asked(SOCCER, as_given).forecast("pregame") is as_given
+
+
+def test_a_competition_gets_rules_of_its_own_format(tmp_path):
+    def scored(home_sets, away_sets):
+        return Future([Branch(1.0, (scores([(home_sets, away_sets, 1.0)]),))], told(MATCH, "event"))
+
+    # Tennis registered with no event rules is still played by tennis rules of its length.
+    for sport, fine, wrong in (
+        (TENNIS, (2, 1), [(2, 2), (3, 0), (1, 1)]),
+        (TENNIS_FIVE, (3, 0), [(2, 0), (3, 3)]),
+    ):
+        given = scored(*fine)
+        assert asked(sport, given).forecast("pregame") is given
+        for score in wrong:
+            with pytest.raises(Unsupported, match="leaves no outcome"):
+                asked(sport, scored(*score)).forecast("pregame")
+    # Rules of one length are refused for a sport of another, at registration and in a table.
+    scope = Scope("tennis", "atp", "2027")
+    with Ledger(tmp_path / "t.sqlite") as db:
+        for sport, rules in (
+            (TENNIS, tennis(5)),
+            (TENNIS_FIVE, tennis(3)),
+            (TENNIS_FIVE, TENNIS_RULES),
+        ):
+            adapter = Careless(sport, "pregame", scored(2, 0))
+            with pytest.raises(ValueError, match="of another format than the one registered"):
+                Engine().register(
+                    "atp", sport, [adapter], view=db.view(scope), source="f", rules=rules
+                )
+            with pytest.raises(ValueError, match="as this adapter plays it"):
+                FinishLive(sport, {"end 1S": Finish(3, 3, reflect=False)}, rules=rules)
+        # Rules that differ only inside a set are of the same format.
+        engine = Engine()
+        engine.register(
+            "atp",
+            TENNIS_FIVE,
+            [Careless(TENNIS_FIVE, "pregame", scored(3, 1))],
+            view=db.view(scope),
+            source="f",
+            rules=tennis(5, final=10),
+        )
+        assert mass(engine.event("atp", "m1").forecast("pregame")) == {(3, 1): 1.0}
+
+
+def test_cases_and_outcomes_of_no_or_next_to_no_probability():
+    legal, illegal = scores([(101, 99, 1.0)]), scores([(100, 100, 1.0)])
+    # A possible case that carries no probability cannot stand in for one that does.
+    empty = Future([Branch(0.0, (legal,)), Branch(1.0, (illegal,))], told(GAME))
+    with pytest.raises(Unsupported, match="leaves no outcome"):
+        lawful(empty, BASKETBALL_RULES)
+    # An impossible outcome is removed however little it carries, and the share is recorded.
+    columns = {HOME: np.array([101, 100]), AWAY: np.array([99, 100])}
+    for speck in (1e-18, 1e-12, 1e-300):
+        block = Block(columns, np.array([1 - speck, speck]), "c")
+        clean = lawful(Future([Branch(1.0, (block,))], told(GAME)), BASKETBALL_RULES)
+        assert mass(clean) == {(101, 99): 1.0}
+        assert clean.provenance.references["removed_by_rules"] == pytest.approx(speck, rel=1e-3)
+        assert clean.provenance.references["removed_by_rules"] > 0
+        assert not clean.provenance.warnings[-1].startswith("0 ")
+    # An impossible outcome that carries nothing is no reason to change a forecast.
+    same = Future([Branch(1.0, (Block(columns, np.array([1.0, 0.0]), "c"),))], told(GAME))
+    assert lawful(same, BASKETBALL_RULES) is same
+    # A case of no probability with only impossible outcomes drops out and nothing is lost.
+    mixed = Future([Branch(1.0, (legal,)), Branch(0.0, (illegal,))], told(GAME))
+    kept = lawful(mixed, BASKETBALL_RULES)
+    assert [b.weight for b in kept.branches] == [1.0]
+    assert kept.provenance.references["removed_by_rules"] == 0

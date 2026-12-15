@@ -144,6 +144,7 @@ rescaled, whatever adapter it came from.
 from statseye.engine.rules import TENNIS_RULES, BASKETBALL_RULES
 
 TENNIS_RULES.valid_final(state, 2, 1)       # can a best-of-three match end 2-1 from here?
+TENNIS_RULES.valid_result(state, -1, 2, 1)  # and the away side be its winner? No
 BASKETBALL_RULES.valid_final(state, 100, 100, regulation=True)   # level, at the end of regulation
 
 future = engine.event("atp", "m12").forecast("end 1S")
@@ -151,16 +152,32 @@ future.provenance.references["removed_by_rules"]   # the share of the model's pr
 future.provenance.warnings                          # says so in words
 ```
 
-- **The rule.** `SportRules.valid_final(state, home, away)` says whether
-  the event, played to its end, can finish at that score. In a sport of
-  timed periods a score never falls, and it is level only at the end of
-  regulation or in a sport with draws. In tennis one side has exactly
-  the sets that win the match, neither has fewer than now, and a match
-  already won gains no set. A competition registered without event
-  rules still gets the timed rule. A sport without a clock needs its
-  rules.
-- **What is removed.** Rows of a block that holds both sides' scores.
-  A block that shares a quantity with it follows, as in
+- **The score.** `SportRules.valid_final(state, home, away)` says whether
+  the event, played to its end, can finish at that score. A score is a
+  whole number. In a sport of timed periods it never falls, and it is
+  level only at the end of regulation or in a sport with draws. In
+  tennis one side has exactly the sets that win the match, neither has
+  fewer than now, and a match already won gains no set.
+- **The result.** `SportRules.valid_result(state, result, home, away)`
+  says whether a result, 1 for a home win, -1 for an away win and 0 for
+  a draw, can go with that score. The side ahead at the end has won. A
+  level final score is a draw, where the sport has draws. A score level
+  at the end of regulation leaves the result to the extra periods, so
+  a regulation forecast may give either side the win from it, and a
+  draw where the sport has them. Without a score the result must still
+  be one the sport has: no draw in basketball or tennis.
+- **Whose rules.** The competition's event rules. Registered without
+  any, it gets the sport's own where they are known, so tennis of three
+  or of five sets is checked by tennis rules of that length whatever
+  the adapter. Otherwise a sport of timed periods still gets the timed
+  rules above. Only the final scores of a sport with no clock and no
+  known rules go unchecked. Event rules must be of the registered
+  sport's format: the same periods, clock, draws and level. Rules for
+  five sets are refused for a competition of three, at registration
+  and in a table.
+- **What is removed.** Rows of a block that holds both sides' scores,
+  the result, or both. A block that shares a quantity with it follows,
+  as in
   `given(..., assume="independent")`. Each case of a forecast with
   several is reweighed by how much of it was possible. Simulated draws
   that cannot happen are dropped. A point estimate of a changed case
@@ -168,13 +185,17 @@ future.provenance.warnings                          # says so in words
 - **What is recorded.** The share removed is in the forecast's
   references and a warning, so the forecast ID changes with it. A
   forecast that holds nothing forbidden is returned as it was, with the
-  same ID. One left with no legal score raises `Unsupported`.
+  same ID. One left with no legal outcome raises `Unsupported`, as
+  does one whose only legal cases carry no probability. An impossible
+  outcome is removed however little it carries, and the share recorded
+  stays above zero.
 - **What it is not.** It is no model and fits nothing. It does not make
   a forecast better calibrated: the legal scores keep the proportions
   the model gave them. Nothing is removed from any forecast of the
   existing NBA, NFL and soccer models, so their saved hashes and scores
   reproduce as before. It does not check a block that holds one side's
-  score alone, or a result with no scores.
+  score alone, or a score held in one block against a result held in
+  another.
 
 `FinishLive` applies the same rule when called directly. Its tables hold
 what followed in earlier games from any lead, which in tennis includes
@@ -571,11 +592,11 @@ actions whose times are estimates.
 | `TENNIS_RULES` | Best of three sets, no clock | 1, a point | No | Server, games by set, points in the game, tiebreaks |
 
 Rules implement `SportRules`: `initial`, `legal`, `apply`, `terminal`,
-`elapsed`, `complete`, `winner` and `valid_final`. `elapsed` is progress
+`elapsed`, `complete`, `winner`, `valid_final` and `valid_result`. `elapsed` is progress
 in the sport's own measure, seconds of regulation or sets completed.
 `complete` says whether an event ran its course and did not end early,
-`winner` names who won however it ended, and `valid_final` says which
-final scores can still happen, which
+`winner` names who won however it ended, and `valid_final` and
+`valid_result` say which final scores and results can still happen, which
 [bounds every forecast](#only-outcomes-the-rules-allow). [Tennis](#a-sport-without-a-clock-tennis)
 is the first sport here with no clock.
 
@@ -1081,7 +1102,7 @@ What the shared layers needed to take tennis in:
 |---|---|
 | `Action`, `State`, ledger facts, versions and corrections, the intake | none |
 | `Sport` | `clock` and `level` flags. Without a clock each period counts 1 and the moments are period ends |
-| `SportRules` | `complete`, `winner` and `valid_final`, which timed sports answer from the phase and the score |
+| `SportRules` | `complete`, `winner`, `valid_final` and `valid_result`, which timed sports answer from the phase and the score |
 | Reducers | one rule in one function: an event that ran its course has its final score at every later moment of regulation |
 | Game summary | a score change is recorded when the score changes, not at every scoring action. The winner comes from the rules, with `early` for an early end |
 | Results | an event that ended early gives a winner and no score |
@@ -1127,16 +1148,26 @@ description of its notation.
 | Challengers, 2012 to 2015 | 18,136 | 17,839 | 98.4% |
 | Futures and ITF, 2012 to 2015 | 25,619 | 6,479 | 25.3% |
 | All levels, 2010 and 2011 | 6,763 | 3,250 | 48.1% |
-| **Every match** | **74,017** | **50,542** | **68.3%** |
+| **Every row** | **74,017** | **50,542** | **68.3%** |
 
-- **What was read is right.** All 50,542 matches read whole give the
+- **A row is not a match.** The archive repeats itself. Its 74,017 rows
+  are 73,165 distinct ones, and the 50,542 read whole are 50,425
+  distinct. Among distinct rows, the same two players on the same day
+  appear in 73,003 ways: 162 more rows differ from another only in the
+  tournament's spelling, the points, the score or the ace flag. The
+  figures here count rows, as stored. Nothing is merged: which rows are
+  one match is a question of identity, which this release does not
+  answer.
+- **What was read is right.** All 50,542 rows read whole give the
   archive's own winner, every set score and every tiebreak score. None
   was read as some other match.
-- **The two readers agree on every match**, on which they refuse as
-  well as on what they read. So the 23,475 not read are matches whose
-  points, as written, are not a match that ends at the listed score
-  under the rules of tennis. The archive says of itself that its
-  scores were checked and its points were not.
+- **The two readers agree on every row**, on which they refuse as well
+  as on what they read. The 23,475 not read stay unresolved. Under the
+  notation as both readers take it, their points are not a match that
+  ends at the listed score, and the archive says of itself that its
+  scores were checked and its points were not. But two readers written
+  from one description can share a wrong reading of it, so their
+  agreement does not show the fault is the source's.
 - **Why they are not read.** 3,567 stop before the match is over, and
   for 3,104 of those one more point gives exactly the listed score:
   the files of 2010 and 2011 mostly leave out the last point. In the
@@ -1526,6 +1557,13 @@ seasons.
   and soccer, as a forecast and as simulated draws, through linked
   blocks and several cases. With both local archives, no forecast of
   the existing models loses anything.
+- A legal score with the wrong winner, a draw in a sport without one, a
+  fraction of a point or of a set, and a drawn tennis match registered
+  with no rules are each removed or refused. Rules of another length
+  are refused at registration. A forecast whose only legal case
+  carries no probability is refused, and an impossible outcome
+  carrying 1e-18 or 1e-300 is removed with its share on record.
+  Thirteen faults put into that code on purpose are each caught.
 - Pages: a list taken in pages, each reaching back to the last action
   held or naming it, gives the same actions and state as the list taken
   whole, at every step. For generated places and pages no two actions
@@ -1571,18 +1609,21 @@ replication and adds no evidence about any model.
   without one. That archive has no retirements, no receipt times and no
   doubles, so early ends, timing and doubles formats are still checked
   on generated matches only.
-- 23,475 of the archive's 74,017 matches are not read, because their
-  points as written do not make the listed match. Most are in the
-  lower-level files, where what the ace and double-fault letters mean
-  was not established. Nothing is repaired or guessed: a missing last
-  point is counted, not added.
+- 23,475 of the archive's 74,017 rows are not read and their cause is
+  unresolved. Most are in the lower-level files, where what the ace
+  and double-fault letters mean was not established. Nothing is
+  repaired or guessed: a missing last point is counted, not added.
+- The archive's rows are not distinct matches: 852 repeat another row
+  exactly and at least 162 more nearly. They are counted as stored and
+  not merged.
 - `pointbypoint_format` knows the formats of that archive's years. It
   does not know later rule changes, and it cannot see a match the
   archive files under the wrong draw.
-- The legal-outcome rule covers final scores. It does not check a block
-  with one side's score alone, a result with no scores, or quantities
-  such as player statistics against the score. A model whose legal
-  scores are badly weighted stays badly weighted.
+- The legal-outcome rule covers final scores and results. It does not
+  check a block with one side's score alone, a score in one block
+  against a result in another, or quantities such as player statistics
+  against the score. A model whose legal outcomes are badly weighted
+  stays badly weighted.
 - A page is refused when its longest run of unmoved actions leaves a
   moved one at its edge, even where another choice of run would have
   placed it. Show a neighbour on each side.

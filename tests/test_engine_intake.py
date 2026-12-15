@@ -633,8 +633,9 @@ def test_a_page_never_puts_two_actions_in_one_place(data):
     # Every play stands where the source's list has it, the ones left out included.
     line = sorted(merged, key=merged.get)
     assert line == [n for n in target if n in merged]
-    if set(placed) == set(page):
+    if set(placed) == set(page) and set(held) - set(page):
         # Nothing renumbered: what the page left out, and what it showed unchanged, stay.
+        # A page that shows everything may renumber it all and still place only its own.
         assert all(placed[n] == held[n] for n in page if n in held)
     # Arranging the same page again changes nothing.
     assert arrange(merged, page, partial=True, after=after) == {n: merged[n] for n in page}

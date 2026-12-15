@@ -102,6 +102,11 @@ class Sport:
         return sum(self.periods)
 
     @property
+    def structure(self) -> tuple:
+        """What rules, adapters and a registration must share to be of one format."""
+        return self.key, self.periods, self.clock, self.draws, self.level
+
+    @property
     def horizon(self) -> str:
         """What a forecast of the final score runs to."""
         return "regulation" if self.level else "event"

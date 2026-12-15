@@ -37,6 +37,7 @@ PINNED = {
         "refused": 63,
         "unfinished": 18,
         "read as another match": 0,
+        "distinct rows": 1710,
     },
     True: {
         "matches": 74017,
@@ -49,6 +50,9 @@ PINNED = {
         "lower level, aces noted 0, exact": 1904,
         "lower level, aces noted 1": 19643,
         "lower level, aces noted 1, exact": 635,
+        "distinct rows": 73165,
+        "distinct rows read whole": 50425,
+        "distinct by day and players": 73003,
     },
 }
 PINNED_GROUPS = {
@@ -301,7 +305,11 @@ def level(name, row):
 def test_the_engine_reads_real_matches_as_a_second_reader_does():
     names = sorted(p.name for p in Path(ARCHIVE).glob("pbp_matches_*.csv")) if FULL else TOUR_2015
     tally, groups = Counter(), {}
+    # A row is not a match: the archive repeats some. Rows are counted, and so is what is distinct.
+    seen, seen_exact, played = set(), set(), set()
     for name, row in rows(names):
+        seen.add(tuple(row.values()))
+        played.add((row["date"], row["server1"], row["server2"]))
         # The format comes from where the match was played, never from its points or score.
         rules = pointbypoint_format(row["tny_name"], row["tour"], row["draw"])
         first = engine_reading(row["pbp"], rules)
@@ -329,9 +337,13 @@ def test_the_engine_reads_real_matches_as_a_second_reader_does():
         if agrees(first, row):
             tally["exact"] += 1
             group["exact"] += 1
+            seen_exact.add(tuple(row.values()))
             tally[f"lower level, aces noted {row['adf_flag']}, exact"] += marked
         else:
             tally["read as another match"] += 1
+    tally["distinct rows"], tally["distinct rows read whole"] = len(seen), len(seen_exact)
+    # The same two players on the same day, in rows that differ: a spelling, a score, the points.
+    tally["distinct by day and players"] = len(played)
     print(dict(tally), {k: dict(v) for k, v in sorted(groups.items())})
     # Whatever the archive holds: a match both readers read whole is the match it lists.
     assert tally["read as another match"] == 0 and tally["exact"] > 0.5 * tally["matches"]

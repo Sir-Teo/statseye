@@ -27,7 +27,7 @@ a third that was never played. A match that ended early has none.
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from .grammar import SIDES, Action, Illegal, State
+from .grammar import SIDES, Action, Illegal, State, whole
 from .sports import TENNIS, TENNIS_FIVE, Sport
 
 ENDINGS = ("retired", "walkover", "default")
@@ -105,12 +105,25 @@ class TennisRules:
         early has a winner and no final score.
         """
         now = (state.home, state.away) if state else (0, 0)
-        if home < now[0] or away < now[1]:
+        if not (whole(home) and whole(away)) or home < now[0] or away < now[1]:
             return False
         if max(now) >= self.sets:
             # Already won: no set is played after the last.
             return (home, away) == now
         return max(home, away) == self.sets and min(home, away) < self.sets
+
+    def valid_result(
+        self, state, result, home=None, away=None, *, regulation: bool = False
+    ) -> bool:
+        """A match has a winner, the one with more sets, and one already won keeps its winner."""
+        if result not in (-1, 1):
+            return False
+        now = (state.home, state.away) if state else (0, 0)
+        if max(now) >= self.sets and result != (1 if now[0] > now[1] else -1):
+            return False
+        if home is None or away is None:
+            return True
+        return result == (home > away) - (home < away)
 
     def elapsed(self, state: State) -> float:
         """Sets completed."""

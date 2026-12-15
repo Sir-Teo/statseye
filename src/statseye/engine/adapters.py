@@ -18,9 +18,10 @@ import numpy as np
 
 from ..core import canonical, digest, identifier, instant, stamp
 from .future import Ambiguous, Block, Branch, EventKey, Future, Provenance, Unsupported
-from .grammar import remainder, scoreboard, timed_final, timeline
+from .grammar import remainder, scoreboard, timed_final, timed_result, timeline
 from .protocols import INTERFACE
 from .query import RESULT, Key
+from .rules import default_rules
 from .sports import PREGAME, Checkpoint, GameState, Known, Sport
 
 HOME: Key = ("side", "home", "score")
@@ -625,14 +626,9 @@ class FinishLive:
         track: Mapping[str, Mapping] | None = None,
         rules=None,
     ):
-        if rules is None and not sport.clock:
-            from .rules import RULES
-
-            known = RULES.get(sport.key)
-            rules = known if known is not None and known.sport == sport else None
-        if rules is not None and rules.sport != sport:
+        if rules is not None and rules.sport.structure != sport.structure:
             raise ValueError(f"expected event rules for {sport.key} as this adapter plays it")
-        self._valid = final_rule(sport, rules)
+        self._legal = final_rule(sport, rules)
         self.sport = sport
         self.name = name
         self._tables = {sport.checkpoint(k): _Released(v) for k, v in tables.items()}
@@ -838,49 +834,71 @@ class FinishLive:
         )
         block = Block(columns, mass, f"{self.name} score")
         future = Future([Branch(1.0, (block,))], provenance, absent=absent, track=self.track)
-        return lawful(future, self._valid, state)
+        return lawful(future, self._legal, state)
 
 
-LEGAL = "the sport's rules allow as a final score"
+LEGAL = "the sport's rules allow as a final score and result"
+
+
+class _Timed:
+    """What a sport alone says of final scores and results, with no event rules."""
+
+    def __init__(self, sport: Sport):
+        self.sport = sport
+        if sport.clock:
+            self.valid_final = self._final
+
+    def _final(self, state, home, away, *, regulation=False):
+        return timed_final(self.sport, state, home, away, regulation=regulation)
+
+    def valid_result(self, state, result, home=None, away=None, *, regulation=False):
+        return timed_result(self.sport, state, result, home, away, regulation=regulation)
 
 
 def final_rule(sport: Sport, rules=None):
-    """What says whether a final score can happen: the event rules, or the sport alone.
+    """What says whether a final score and a result can happen: event rules, or the sport alone.
 
-    A sport of timed periods needs no event rules for this. One without
-    a clock does, and without them nothing is checked.
+    Without rules of its own a competition gets the sport's default
+    ones where they are known, as tennis of either length is. Otherwise
+    a sport of timed periods still says that a score never falls and
+    when it may be level, and any sport says whether it has draws. Only
+    the final scores of a sport without a clock and without known rules
+    go unchecked.
     """
-    if rules is not None:
-        return rules.valid_final
-    if not sport.clock:
-        return None
-
-    def valid(state, home, away, *, regulation=False):
-        return timed_final(sport, state, home, away, regulation=regulation)
-
-    return valid
+    return rules or default_rules(sport) or _Timed(sport)
 
 
-def lawful(future: Future, valid, state=None) -> Future:
-    """A forecast with the final scores the sport's rules forbid removed and the rest rescaled.
+def lawful(future: Future, legal, state=None) -> Future:
+    """A forecast with the outcomes the sport's rules forbid removed and the rest rescaled.
 
-    ``valid`` is a rules' ``valid_final`` and ``state`` the score the
-    forecast starts from, or None before play. This is independent of
-    the model: it says nothing of how likely a legal score is. A forecast
-    that holds no forbidden score is returned as it is, and one with no
-    legal score left raises ``Unsupported``.
+    ``legal`` is the sport's event rules, or what ``final_rule`` gives,
+    and ``state`` the score the forecast starts from, or None before
+    play. A final score must be one the rules allow, in whole numbers. A
+    result must be one the sport has, and where a block holds it beside
+    the final score the two must go together. This is independent of the
+    model: it says nothing of how likely a legal outcome is. A forecast
+    that holds nothing forbidden is returned as it is, and one with
+    nothing legal left raises ``Unsupported``.
     """
-    if valid is None:
+    if legal is None:
         return future
     regulation = future.provenance.horizon == "regulation"
+    final = getattr(legal, "valid_final", None)
 
     def allowed(columns):
-        if HOME not in columns or AWAY not in columns:
+        scored = HOME in columns and AWAY in columns
+        keys = ([HOME, AWAY] if scored else []) + ([RESULT] if RESULT in columns else [])
+        if not keys:
             return None
-        pairs, where = np.unique(
-            np.stack([columns[HOME], columns[AWAY]]), axis=1, return_inverse=True
-        )
-        fine = [valid(state, h.item(), a.item(), regulation=regulation) for h, a in pairs.T]
+        rows, where = np.unique(np.stack([columns[k] for k in keys]), axis=1, return_inverse=True)
+        fine = []
+        for row in rows.T:
+            values = [v.item() for v in row]
+            home, away = values[:2] if scored else (None, None)
+            good = not scored or final is None or final(state, home, away, regulation=regulation)
+            if good and RESULT in columns:
+                good = legal.valid_result(state, values[-1], home, away, regulation=regulation)
+            fine.append(bool(good))
         return np.array(fine, dtype=bool)[where.reshape(-1)]
 
     return future.restrict(allowed, rule=LEGAL)

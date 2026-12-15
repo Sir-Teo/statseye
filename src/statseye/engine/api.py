@@ -280,6 +280,11 @@ class Engine:
                 raise ValueError("event rules need a ledger view to read actions from")
             if not isinstance(rules, SportRules) or rules.sport.key != sport.key:
                 raise ValueError(f"expected event rules for {sport.key}")
+            if rules.sport.structure != sport.structure:
+                raise ValueError(
+                    f"the event rules are for {sport.key} of another format than the one "
+                    f"registered: periods {rules.sport.periods}, not {sport.periods}"
+                )
             actions = identifier(source if actions is None else actions)
         for adapter in adapters:
             check(adapter)

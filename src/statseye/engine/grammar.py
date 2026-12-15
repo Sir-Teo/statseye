@@ -292,6 +292,16 @@ class SportRules(Protocol):
         a forecast may give any legal score any probability.
         """
 
+    def valid_result(
+        self, state, result, home=None, away=None, *, regulation: bool = False
+    ) -> bool:
+        """Whether the event can end with this result: 1 a home win, -1 an away win, 0 a draw.
+
+        With a final score, whether the two can go together. With
+        ``regulation`` the score is the one regulation ends with and the
+        result is still the event's, so a level score decides nothing.
+        """
+
 
 def timed_final(sport: Sport, state, home, away, *, regulation: bool = False) -> bool:
     """What every sport of timed periods says of a final score, with or without event rules.
@@ -299,9 +309,36 @@ def timed_final(sport: Sport, state, home, away, *, regulation: bool = False) ->
     A score never falls, and it is level only where regulation ends or
     in a sport with draws.
     """
+    if not (whole(home) and whole(away)):
+        return False
     if home < (state.home if state else 0) or away < (state.away if state else 0):
         return False
     return home != away or regulation or sport.draws
+
+
+def whole(value) -> bool:
+    """Whether a score is a whole number, however it is stored."""
+    return isinstance(value, Real) and float(value).is_integer()
+
+
+def timed_result(
+    sport: Sport, state, result, home=None, away=None, *, regulation: bool = False
+) -> bool:
+    """What every sport of timed periods says of a result, alone or beside a final score.
+
+    A result is a home win, an away win or, in a sport with draws, a
+    draw. The side ahead at the end has won. A level score at the end of
+    the event is a draw. A level score at the end of regulation leaves
+    the result open, since the extra periods decide it.
+    """
+    if result not in (-1, 0, 1) or (result == 0 and not sport.draws):
+        return False
+    if home is None or away is None:
+        return True
+    ahead = (home > away) - (home < away)
+    if ahead:
+        return result == ahead
+    return regulation or result == 0
 
 
 class Moment(NamedTuple):
