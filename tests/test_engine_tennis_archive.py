@@ -2,12 +2,16 @@
 
 The archive is not in this repository. Point ``STATSEYE_TENNIS_POINTS``
 at a checkout of it to run the tests that read it. They use the 2015
-tour-level files, and every file with ``STATSEYE_FULL_ARCHIVE=1``. The
-second reader below shares no code with the engine's rules. It also
-runs without the archive, on generated matches with faults put in.
+tour-level files, and every file with ``STATSEYE_FULL_ARCHIVE=1``. Each
+file is checked against the list of SHA-256 sums beside this test
+before it is read, so the pinned figures are only ever compared with
+the bytes they were counted from. The second reader below shares no
+code with the engine's rules. It also runs without the archive, on
+generated matches with faults put in.
 """
 
 import csv
+import hashlib
 import os
 import random
 from collections import Counter
@@ -29,6 +33,33 @@ ARCHIVE = os.environ.get("STATSEYE_TENNIS_POINTS")
 FULL = os.environ.get("STATSEYE_FULL_ARCHIVE") == "1"
 MATCH = EventKey("tennis", "archive", "all", "m")
 TOUR_2015 = ("pbp_matches_atp_main_current.csv", "pbp_matches_wta_main_current.csv")
+COMMIT = "3d3bfc6"
+SUMS = Path(__file__).with_name(f"tennis_pointbypoint-{COMMIT}.sha256")
+"""Every file of the mirror at that commit and its SHA-256, as ``shasum -a 256`` writes them."""
+
+
+def sums(listing=SUMS) -> dict[str, str]:
+    found = {}
+    for line in Path(listing).read_text().splitlines():
+        digest, name = line.split("  ")
+        assert name not in found, f"{name} is listed twice"
+        found[name] = digest
+    return found
+
+
+def pinned(folder, name, listing=SUMS) -> Path:
+    """The named file of a checkout, once its bytes are the ones the figures were counted from."""
+    expected = sums(listing).get(name)
+    assert expected is not None, f"{name} is not a file of the archive at commit {COMMIT}"
+    path = Path(folder) / name
+    found = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert found == expected, (
+        f"{name} is not the file of commit {COMMIT} that the figures here were counted from: "
+        f"its SHA-256 is {found}, and the list has {expected}"
+    )
+    return path
+
+
 # Figures for the archive as it stood at commit 3d3bfc6 of the mirror named in the docs.
 PINNED = {
     False: {
@@ -290,7 +321,7 @@ def agrees(read, row) -> bool:
 
 def rows(names):
     for name in names:
-        with open(Path(ARCHIVE) / name, newline="", encoding="utf-8", errors="replace") as file:
+        with open(pinned(ARCHIVE, name), newline="", encoding="utf-8", errors="replace") as file:
             for row in csv.DictReader(file):
                 yield name, row
 
@@ -301,9 +332,40 @@ def level(name, row):
     return tier, "2010-11" if row["date"][-2:] <= "11" else "2012-15"
 
 
+def test_the_archive_s_files_are_listed_with_their_sums_and_a_changed_file_is_refused(tmp_path):
+    listed = sums()
+    tours, draws, ages = ("atp", "ch", "fu", "itf", "wta"), ("main", "qual"), ("archive", "current")
+    assert sorted(listed) == sorted(
+        f"pbp_matches_{tour}_{draw}_{age}.csv" for tour in tours for draw in draws for age in ages
+    )
+    assert set(TOUR_2015) <= set(listed)
+    assert all(len(d) == 64 and set(d) <= set("0123456789abcdef") for d in listed.values())
+    assert len(set(listed.values())) == len(listed)
+    # A small list of its own, so this runs without the archive.
+    (tmp_path / "a.csv").write_bytes(b"pbp_id,date\n1,28 Jul 11\n")
+    (tmp_path / "b.csv").write_bytes(b"other\n")
+    digest = hashlib.sha256(b"pbp_id,date\n1,28 Jul 11\n").hexdigest()
+    (tmp_path / "list").write_text(f"{digest}  a.csv\n{digest}  b.csv\n")
+    assert pinned(tmp_path, "a.csv", tmp_path / "list") == tmp_path / "a.csv"
+    # The right name over other bytes, a single byte more, and a name the list does not have.
+    with pytest.raises(AssertionError, match="b.csv is not the file of commit 3d3bfc6"):
+        pinned(tmp_path, "b.csv", tmp_path / "list")
+    (tmp_path / "a.csv").write_bytes(b"pbp_id,date\n1,28 Jul 11\n\n")
+    with pytest.raises(AssertionError, match=f"and the list has {digest}"):
+        pinned(tmp_path, "a.csv", tmp_path / "list")
+    with pytest.raises(AssertionError, match="c.csv is not a file of the archive"):
+        pinned(tmp_path, "c.csv", tmp_path / "list")
+    (tmp_path / "twice").write_text(f"{digest}  a.csv\n{digest}  a.csv\n")
+    with pytest.raises(AssertionError, match="a.csv is listed twice"):
+        sums(tmp_path / "twice")
+
+
 @pytest.mark.skipif(not ARCHIVE, reason="set STATSEYE_TENNIS_POINTS to a point-by-point archive")
 def test_the_engine_reads_real_matches_as_a_second_reader_does():
     names = sorted(p.name for p in Path(ARCHIVE).glob("pbp_matches_*.csv")) if FULL else TOUR_2015
+    if FULL:
+        # Every file of the commit and no other: a file added to the checkout would be counted.
+        assert names == sorted(sums())
     tally, groups = Counter(), {}
     # A row is not a match: the archive repeats some. Rows are counted, and so is what is distinct.
     seen, seen_exact, played = set(), set(), set()

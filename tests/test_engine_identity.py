@@ -723,8 +723,13 @@ PINNED = {
 def test_repeated_rows_of_a_real_archive_are_kept_and_resolved_as_events(tmp_path):
     """Every row is stored as the source gave it. Which rows are one match is judged apart."""
     rows = {}
+    from test_engine_tennis_archive import pinned
+
     for path in sorted(Path(ARCHIVE).glob("pbp_matches_*.csv")):
-        with open(path, newline="", encoding="utf-8", errors="replace") as file:
+        # Only the bytes the figures were counted from.
+        with open(
+            pinned(ARCHIVE, path.name), newline="", encoding="utf-8", errors="replace"
+        ) as file:
             for number, row in enumerate(csv.DictReader(file)):
                 rows[Ref("pointbypoint", "event", f"{path.name}:{number}")] = row
     alike, played, either = {}, {}, {}

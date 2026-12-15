@@ -1160,7 +1160,15 @@ each match's tournament, winner and score. The figures here are for
 that mirror at commit `3d3bfc6`. It is not in this repository. Point
 `STATSEYE_TENNIS_POINTS` at a checkout and
 `tests/test_engine_tennis_archive.py` reads its 2015 tour-level files,
-or every file with `STATSEYE_FULL_ARCHIVE=1`.
+or every file with `STATSEYE_FULL_ARCHIVE=1`. The SHA-256 of each of
+that commit's twenty files is listed in
+[`tests/tennis_pointbypoint-3d3bfc6.sha256`](../tests/tennis_pointbypoint-3d3bfc6.sha256).
+The test checks a file against the list before reading it and stops
+on any other bytes, so the figures below are never compared with a
+different copy. From a checkout's folder,
+`shasum -a 256 -c tennis_pointbypoint-3d3bfc6.sha256` checks the same.
+The list says which bytes were read. It says nothing of who may use
+them: the checkout has no licence file and its README names none.
 
 ```python
 from statseye.engine.translate import pointbypoint_format, tennis_points, tennis_score
