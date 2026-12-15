@@ -15,7 +15,7 @@ from .grammar import first as first_shown
 from .sports import Checkpoint
 
 CHECKS = {
-    "unread": "a stored action cannot be read, and the event is read only before it",
+    "unread": "a stored action could not be read, and the event was not read while it stood",
     "illegal": "actions the sport's rules do not allow",
     "unfinished": "the actions stop before the event ends",
     "score": "the derived final score differs from the reference",
@@ -82,24 +82,23 @@ def examine(
             found["periods"] = f"period {n + 1}: derived {ours}, reference {theirs}"
     if all(a.available_at is not None for a in versions):
         # An action is timed by its first arrival. A later correction is not a late action.
-        came: dict[int, datetime] = {}
+        came: dict[str, datetime] = {}
         for action in versions:
-            held_at = came.get(action.sequence)
+            held_at = came.get(action.id)
             if held_at is None or action.available_at < held_at:
-                came[action.sequence] = action.available_at
-        closed = {a.period: came[a.sequence] for a in held if a.kind == "period_end"}
+                came[action.id] = action.available_at
+        closed = {a.period: came[a.id] for a in held if a.kind == "period_end"}
         late = sum(
-            a.kind == "score" and a.period in closed and came[a.sequence] > closed[a.period]
-            for a in held
+            a.kind == "score" and a.period in closed and came[a.id] > closed[a.period] for a in held
         )
         if late:
             found["late"] = f"{late} score(s)"
         back, latest = 0, None
         for action in held:
-            if latest is not None and came[action.sequence] < latest:
+            if latest is not None and came[action.id] < latest:
                 back += 1
             else:
-                latest = came[action.sequence]
+                latest = came[action.id]
         if back:
             found["order"] = f"{back} action(s)"
         hidden = [

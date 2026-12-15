@@ -371,7 +371,8 @@ def test_the_availability_check_catches_a_score_dated_too_early(monkeypatch):
 
     def careless(versions, through):
         # Date a score by the action that proved the moment, ignoring corrections under it.
-        return versions[through].available_at, versions[through].basis
+        proof = next(v for v in versions.values() if v.sequence == through)
+        return proof.available_at, proof.basis
 
     monkeypatch.setattr(grammar, "_evidence", careless)
     assert conformance.scoreboard is grammar.scoreboard
@@ -791,7 +792,7 @@ def test_an_action_that_cannot_be_read_stops_only_its_own_event_from_its_arrival
             assert report.summary()["unread"] == 1 and report.flagged("unread") == [bad.event_id]
             assert "unknown kind" in report.findings["unread"][bad.event_id] or (
                 "unexpected keyword" in report.findings["unread"][bad.event_id]
-                or "invalid literal" in report.findings["unread"][bad.event_id]
+                or "neither a key nor a sequence number" in report.findings["unread"][bad.event_id]
             )
             assert stamp(at) in report.findings["unread"][bad.event_id]
             assert "unread" not in broken.audit("nba", until=before).findings

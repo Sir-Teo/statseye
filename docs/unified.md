@@ -448,6 +448,15 @@ distance. `groups` names larger units the action belongs to, such as a
 drive, and those need not nest. `origin` says whether the source
 reported the action or a translator inferred it.
 
+An action has two names that used to be one. `sequence` is its place in
+the order of the game. `key` is the source's own stable name for the
+play, when it has one. A correction or a withdrawal is a higher revision
+of the same key, and a correction may move the action to another place.
+Without a key the sequence number is the identity, as before, and every
+ledger written that way reads unchanged. A keyed action is filed in the
+ledger as `key:` and its key, so a source's numeric play ID is never
+taken for a sequence number.
+
 State is never stored. The rules of a sport derive it from the actions.
 
 ```python
@@ -517,7 +526,10 @@ running totals, so comparing the derived score with those totals is an
 independent check. Both use file order as the sequence, because the
 sources' own play numbers are not always increasing. They infer period
 starts the sources omit, drop a repeated end marker, and place a play
-listed after its period's end marker just before it.
+listed after its period's end marker just before it. With `keys=True`,
+`espn_basketball` keys each action by the source's play ID and each
+inferred action by its kind and period, so two snapshots of one game
+can be matched play by play.
 
 Neither source records when a play reached its readers. ESPN stamps each
 play with a wall-clock time. The translator keeps it as `effective_at`
@@ -586,11 +598,15 @@ Ledger ─▶ versioned actions ─▶ sport rules ─▶ derived state ─▶ a
   model to a competition never turns a graded forecast into a pending
   one.
 - **An action that cannot be read.** A stored action the grammar cannot
-  read, such as an unknown kind, ends the reading of its own event from
+  read, such as an unknown kind, stops the reading of its own event from
   the time it arrived. What the event showed before then stays, every
   other event is read as before, and no reading bounded earlier
   changes. `game.actions` and `game.state` raise `ValueError` for that
-  event from that time on, and the audit lists it as `unread`.
+  event while the action stands, and the audit lists it as `unread`.
+  The event is read again from the time a later revision of that action
+  can be read or withdraws it. What arrived for the event in between
+  counts from that time, the first at which the engine could use it, so
+  a moment that passed meanwhile is first shown then.
 - **Time basis.** A forecast records how the time of its score is known,
   as `state_basis` in its references. A view in `recorded` mode leaves
   out actions whose times are estimates, so an archive with source
@@ -620,7 +636,7 @@ engine.register("nba-clean", BASKETBALL, [in_play], view=view, source="espn",
 
 | Check | A game is flagged when |
 |---|---|
-| `unread` | one of its stored actions cannot be read, so it is read only before that |
+| `unread` | one of its stored actions could not be read, so it was not read while that stood |
 | `illegal` | the sport's rules reject one of its actions |
 | `unfinished` | its actions stop before the event ends |
 | `score` | its derived final score differs from the reference in `finals` |
@@ -668,6 +684,77 @@ cover.moments["halftime"]["pending"]
 would return. `first` and `last` give the span of action arrivals and
 `bases` how those times are known. A competition without event rules
 reports its pregame moments and leaves the action counts as None.
+
+## Take snapshots of a source
+
+A source that is polled shows its whole play list each time. Between
+two polls it may add plays, correct one in place, move one, drop one, or
+show the same list again. `statseye.engine.intake` turns a run of such
+snapshots into versioned actions, offline, in a ledger of its own.
+
+```python
+from statseye import Ledger
+from statseye.engine.intake import Intake
+from statseye.engine.translate import espn_basketball
+
+with Ledger("intake-test.sqlite") as db:            # a ledger only the intake writes
+    intake = Intake(db, scope, "espn")
+    for received, summary in snapshots:             # each with its recorded receipt time
+        actions = espn_basketball(summary, key, keys=True)
+        taken = intake.take(key.event_id, actions, received=received,
+                            provenance={"sha256": checksum})
+        taken.status                                # taken, repeat or stale
+        taken.inserted, taken.corrected, taken.moved, taken.withdrawn, taken.unchanged
+    intake.taken(key.event_id)                      # every snapshot taken, and what it changed
+
+    engine.register("nba", BASKETBALL, [in_play], view=db.view(scope),
+                    source="espn", rules=BASKETBALL_RULES)
+```
+
+`take` compares the snapshot with what the ledger holds for the event
+and writes only what changed, each as a new revision of the action with
+that key:
+
+| The snapshot | The ledger gets |
+|---|---|
+| shows a key it has not seen, or one withdrawn earlier | an insertion |
+| shows a known key with other content or another source time | a correction |
+| shows a known key at another place in the order | a move |
+| no longer shows a key it holds | a withdrawal, unless `complete=False` |
+| shows nothing new | no action fact, and a record that it was seen |
+
+- **Order.** The snapshot's own order is the order. Places are numbered
+  with gaps, and an action keeps its place for as long as the new order
+  allows: an insertion takes a free place between its neighbours, and
+  among plays that changed order the longest run still in order stays
+  put. Only when no place is free between two neighbours is the event
+  renumbered.
+- **Three times.** `received` is when the snapshot was received. It is
+  stored as each fact's `received_at` and is the time the action could
+  first be used. The source's own time for a play is its
+  `effective_at`, which never bounds a reading. The time the intake ran
+  is kept with the batch, and as `processed_at` beside `received_at` in
+  its provenance. None of the three is derived from another, and a
+  forecast ID does not depend on when the intake ran.
+- **No made-up receipt times.** `take` needs a receipt time and has no
+  default. An archive that never recorded one stays on the translators'
+  `estimated` path and is read in `historical` mode.
+- **Idempotent and restartable.** Each snapshot taken leaves a record
+  in the ledger. The same snapshot offered again is a `repeat` and one
+  received before the last taken is `stale`: neither writes anything.
+  So a run that stops can start again from its first snapshot. Two
+  different snapshots of one event with the same receipt time raise
+  `Conflict`. A snapshot is written in one transaction or not at all.
+- **A ledger of its own.** An intake refuses a ledger that holds a batch
+  some other writer made, when it opens and again before each write. No
+  collector calls it and it opens no collector's files.
+
+The intake follows `statseye.prospective.capture`: one response is one
+transaction, revisions are allocated inside the ledger's write lock, and
+an unchanged value writes nothing. It shares that module's lookup of the
+last revision. It does not call `capture` itself, which stamps each fact
+with the clock at the time of writing. For a snapshot recorded earlier
+that would move its availability to the day of the offline run.
 
 ## Read history from the actions
 
@@ -922,7 +1009,7 @@ volume and shape. It does not check the original receipt times.
 
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py`.
 Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
 the two archive tests rebuild about one NBA game in twelve and two NFL
 seasons.
@@ -1062,7 +1149,42 @@ seasons.
   then reads exactly as one whose ledger never held that event's
   actions from that instant on. Generated leagues with such an action
   at a random time, in a random game or in none, pass the temporal
-  check.
+  check. Once a correction arrives, the event's state and learning equal
+  those of a ledger that never held the unreadable revision, and every
+  reading from before the correction equals one from a ledger without
+  it.
+- Generated games polled as growing lists, with plays corrected,
+  swapped, dropped for one poll or for good, brought back and renamed,
+  are taken snapshot by snapshot into one ledger, with restarts and old
+  snapshots offered again. At generated cutoffs, and at the last
+  receipt, that ledger reads the same as one rebuilt from only the
+  snapshots received by the cutoff: the same events, states, answers
+  and forecast IDs. A reader that stores each snapshot by position,
+  with no keys and no reconciliation, gives the same states, answers,
+  histories and coverage, and each state equals the reduction of the
+  last snapshot received by then.
+- Generated keyed games whose scores are later fixed, withdrawn, delayed
+  and moved to other periods keep every earlier derivation: a score
+  holds at the time it is dated, a decision is the first score the feed
+  showed, and what a game teaches when read version by version equals
+  what it teaches from scratch at every arrival.
+- Each of six faults put into the code on purpose is caught: never
+  withdrawing a dropped play, leaving a moved play at its old place,
+  dating a score without the place an action used to hold, reading
+  version by version without it, dating what waited behind an
+  unreadable action by its arrival, and writing a repeated snapshot
+  again.
+- With the locally recorded ESPN summary responses, read on 2026-12-15:
+  548 snapshots of 25 NBA games, each taken with the receipt time its
+  poll logged, between 2026-12-13 and 2026-12-15. Every game was first
+  seen whole, after it ended. Of the 523 later snapshots, 21 changed
+  something, in 14 games: 54 plays corrected under the ID they first
+  had, 5 inserted and 7 withdrawn, none moved without other change. At
+  each of those receipt times the ledger holds exactly the play list
+  that response showed. Offered again from the start after a restart,
+  the snapshots write nothing. The test reads the stored responses and
+  the poll log and writes only to a temporary ledger. Those files grow
+  while the collector runs, so the counts will differ on a later day.
 - With `STATSEYE_FULL_ARCHIVE=1`, all 1,584 archived NBA games load into
   one ledger as 778,757 action facts. The audit finds the five games
   whose scores do not rebuild, without being told which, the one whose
@@ -1114,9 +1236,7 @@ replication and adds no evidence about any model.
   about them has been evaluated as a forecast.
 - The event grammar has rules for basketball and American football only.
   No model forecasts from an action list: an in-play forecast still uses
-  only the score and the time played. A sequence number is a position
-  in the source file, so a source that inserts a play mid-file needs
-  its own stable identity before corrections can be matched.
+  only the score and the time played.
 - A competition's actions are read from a view pinned when it was
   registered. Register again over a new view to take in later actions.
   The engine decodes every action in the view once and keeps them in
@@ -1129,8 +1249,22 @@ replication and adds no evidence about any model.
   is unchanged, since the one decode happens there. No wall-clock figure
   for the whole archive is recorded here: the runs shared the machine
   with other work.
-- No collector writes action facts yet. The archived plays reach a
+- No collector writes action facts, and nothing takes snapshots while a
+  game is played. The intake is offline: it reads snapshots it is
+  handed and writes a ledger of its own. The archived plays reach a
   ledger only through the translators, with estimated times.
+- The snapshots recorded so far were all received after their games
+  ended, so they show a source correcting a finished play list. A list
+  growing during play has been tested only on generated snapshots.
+- A play the source drops and issues again under a new ID is a
+  withdrawal and an insertion. Nothing links the two. Whether a
+  source's IDs stay stable during play is not known from these
+  recordings.
+- The intake orders an event by the snapshot's own order. A translator
+  that reorders plays, as `espn_basketball` does around a period's end
+  marker, decides that order before the intake sees it.
+- An intake checks that the ledger is its own by the writer named in
+  each batch. It is a guard against a mistake, not a permission.
 - Five NBA games in the archive cannot be rebuilt from their play lists.
   Four of them still look finished, so a league learns their wrong
   scores unless they are excluded. `engine.audit` finds them only when
@@ -1141,10 +1275,15 @@ replication and adds no evidence about any model.
   to choose games by yet. Rates and means are the only measures.
   Intervals treat games as independent and alike, and are not adjusted
   when many groups are described.
-- An event with a stored action that cannot be read is read only up to
-  that action, for good. A later correction or withdrawal of the same
-  action does not resume the reading. Exclude the event, or store its
+- An event with a stored action that cannot be read is not read from
+  that action's arrival until a later revision of the same action can
+  be read or withdraws it. Everything that arrived for the event in
+  between is then dated at the correction, later than it arrived.
+  Without a correction the event stays unread: exclude it, or store its
   actions again under another source.
+- An action read without all its earlier versions is dated as if it may
+  have stood anywhere before, so a score derived from such a partial
+  list can be dated later than it was available. Read every version.
 - An adapter's released result replaces the actions' result whole. The
   two are not merged, so a result that names only the winner leaves a
   question about the score unscored for that event.

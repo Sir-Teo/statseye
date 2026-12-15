@@ -261,13 +261,19 @@ def own_game_hidden(
             shown = decision(rules, arrived, moment)
             if shown is None:
                 raise AssertionError(f"{event} has a {moment} forecast the feed never showed")
-            # The shortest run of the event's own actions that shows the same moment.
+            # The shortest run of the event's own actions that shows the same moment. An
+            # action counts from the earliest place any version of it has held.
+            low: dict[str, int] = {}
+            for a in own.values():
+                if not a.withdrawn:
+                    low[a.id] = min(low.get(a.id, a.sequence), a.sequence)
+            places = sorted({low[a.id] for a in arrived if a.id in low})
             through = next(
                 s
-                for s in sorted({a.sequence for a in arrived})
-                if decision(rules, [a for a in arrived if a.sequence <= s], moment) == shown
+                for s in places
+                if decision(rules, [a for a in arrived if low.get(a.id, s) <= s], moment) == shown
             )
-            hidden = {i for i, a in own.items() if a.sequence > through}
+            hidden = {i for i, a in own.items() if low.get(a.id, through) > through}
             engine = build([f for i, f in enumerate(facts) if i not in hidden])
             try:
                 again = _described(engine.event(key, event).forecast(moment, at=cutoff), questions)

@@ -49,49 +49,84 @@ class _League:
         self._log: tuple[list[Action], list[datetime]] | None = None
         self._games: dict[str, tuple[list[Action], list[datetime]]] = {}
         self._shown: dict[tuple[Checkpoint, bool], dict[EventKey, Moment]] = {}
-        self.unread: dict[str, tuple[datetime, str]] = {}
+        self.unread: dict[str, list[tuple[datetime, datetime | None, str]]] = {}
+        """For each event, the spans during which a stored action could not be read."""
 
     def _read(self):
         """Decode the feed's actions once. A view is pinned, so they cannot change.
 
         A stored action that cannot be read stops the reading of its own
         event from the time it arrived, and of no other. What the event
-        showed before stays, so no reading bounded earlier changes.
+        showed before stays, so no reading bounded earlier changes. Once
+        a later revision of that action can be read, or withdraws it, the
+        event is read again: what arrived for it in between counts from
+        that time, when it first could be used.
         """
         if self._log is None:
-            log, games, unread = [], {}, {}
+            log, games = [], {}
+            bad: dict[str, set[str]] = {}
+            waiting: dict[str, list[Action]] = {}
+            spans: dict[str, list[list]] = {}
+
+            def keep(action):
+                log.append(action)
+                games.setdefault(action.event.event_id, []).append(action)
+
             for fact in self.view.changes(FOREVER, kind=FACT):
-                if fact.source != self.feed or fact.event_id in unread:
+                if fact.source != self.feed:
                     continue
+                event, at = fact.event_id, fact.available_at
                 try:
                     action = Action.of(fact)
                 except (ValueError, TypeError) as error:
-                    at = fact.available_at
-                    unread[fact.event_id] = (at, f"action {fact.subject}: {error}")
-                    # Whatever else arrived for the event at that instant goes with it.
-                    held = games.get(fact.event_id, [])
-                    while held and held[-1].available_at == at:
-                        held.pop()
-                    tail = len(log)
-                    while tail and log[tail - 1].available_at == at:
-                        tail -= 1
-                    log[tail:] = [a for a in log[tail:] if a.event.event_id != fact.event_id]
+                    if event not in bad:
+                        bad[event] = set()
+                        spans.setdefault(event, []).append(
+                            [at, None, f"action {fact.subject}: {error}"]
+                        )
+                        # Whatever else arrived for the event at that instant waits with it.
+                        mine, held = games.get(event, []), []
+                        while mine and mine[-1].available_at == at:
+                            held.append(mine.pop())
+                        waiting[event] = held[::-1]
+                        tail = len(log)
+                        while tail and log[tail - 1].available_at == at:
+                            tail -= 1
+                        log[tail:] = [a for a in log[tail:] if a.event.event_id != event]
+                    bad[event].add(fact.subject)
                     continue
-                log.append(action)
-                games.setdefault(fact.event_id, []).append(action)
+                if event in bad:
+                    # A view yields only rising revisions, so this one replaces the unreadable.
+                    bad[event].discard(fact.subject)
+                    if bad[event]:
+                        waiting[event].append(action)
+                        continue
+                    del bad[event]
+                    spans[event][-1][1] = at
+                    for held in waiting.pop(event):
+                        keep(replace(held, available_at=at))
+                keep(action)
             self._log = (log, [a.available_at for a in log])
             self._games = {e: (v, [a.available_at for a in v]) for e, v in games.items()}
-            self.unread = unread
+            self.unread = {e: [tuple(span) for span in found] for e, found in spans.items()}
         return self._log
+
+    def blocked(self, event_id: str, at: datetime):
+        """The time an event stopped being readable, if it was unreadable at a time."""
+        self._read()
+        for start, end, reason in self.unread.get(event_id, ()):
+            if start <= at and (end is None or at < end):
+                return start, reason
+        return None
 
     def readable(self, event_id: str, at: datetime) -> None:
         """Refuse to read an event at a time when one of its actions could not be read."""
-        self._read()
-        stopped = self.unread.get(event_id)
-        if stopped is not None and stopped[0] <= at:
+        stopped = self.blocked(event_id, at)
+        if stopped is not None:
             raise ValueError(
                 f"{event_id} has a stored action the engine cannot read, received "
-                f"{stamp(stopped[0])} ({stopped[1]}). The event is read only before then"
+                f"{stamp(stopped[0])} ({stopped[1]}). The event is read only before then, "
+                "until a correction to that action arrives"
             )
 
     def stream(self, until, event_id=None, *, everything=False) -> Iterator[Action]:
@@ -384,9 +419,15 @@ class Engine:
                 found["refused"] = taught["skipped"][event_id]
             for name, detail in found.items():
                 findings.setdefault(name, {})[event_id] = detail
-        for event_id, (at, reason) in sorted(league.unread.items()):
-            if at <= bound:
-                findings.setdefault("unread", {})[event_id] = f"{reason}, received {stamp(at)}"
+        for event_id, spans in sorted(league.unread.items()):
+            told = [
+                f"{reason}, received {stamp(start)}"
+                + (f", read again from {stamp(end)}" if end is not None and end <= bound else "")
+                for start, end, reason in spans
+                if start <= bound
+            ]
+            if told:
+                findings.setdefault("unread", {})[event_id] = "; ".join(told)
         references = {"score": finals, "periods": periods}
         return Audit(
             competition=key,
@@ -486,7 +527,7 @@ class Engine:
                 "action_versions": sum(map(len, games.values())),
                 "bases": dict(Counter(a.basis for v in games.values() for a in v)),
                 "excluded": sorted(league.excluded),
-                "unread": sorted(e for e, (at, _) in league.unread.items() if at <= bound),
+                "unread": sorted(e for e in league.unread if league.blocked(e, bound)),
             }
             told = history(league.rules, games, until=bound)
             found.append(replace(told, origin=(origin,)))

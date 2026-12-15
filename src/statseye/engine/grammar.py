@@ -7,8 +7,12 @@ what a sport's rules produce by applying actions in order, so the score at
 any moment follows from the plays that led to it.
 
 Actions are versioned like ledger facts. A correction is a higher revision
-of the same sequence number, and a withdrawal removes it. ``current`` picks
-what was accepted at a cutoff, so state can be derived as of any time.
+of the same action, and a withdrawal removes it. ``current`` picks what
+was accepted at a cutoff, so state can be derived as of any time.
+
+An action is identified by its ``key`` when the source gives each play a
+stable one, and by its sequence number otherwise. ``sequence`` is then
+only the action's place in the order, and a correction may move it.
 
 Two times matter for a score at a named moment. ``scoreboard`` gives the
 score as the actions now describe it, available once every action it rests
@@ -24,7 +28,7 @@ from numbers import Real
 from types import MappingProxyType
 from typing import NamedTuple, Protocol, runtime_checkable
 
-from ..core import Fact, Scope, instant
+from ..core import Fact, Scope, identifier, instant
 from .future import EventKey
 from .sports import Checkpoint, GameState, Sport
 
@@ -47,6 +51,8 @@ PHASES = ("pregame", "live", "break", "final")
 BASES = ("recorded", "reported", "estimated")
 """How a time of arrival is known, strongest first. The ledger's own terms."""
 FACT = "action"
+KEYED = "key:"
+"""What the ledger name of a keyed action starts with."""
 _TIMES = {"recorded": "received_at", "reported": "published_at", "estimated": "ready_at"}
 
 
@@ -62,8 +68,11 @@ def _frozen(mapping) -> Mapping:
 class Action:
     """One thing that happened in an event.
 
-    ``sequence`` orders the event's actions and identifies one for
-    corrections. ``side`` and ``points`` mean the same in every sport.
+    ``sequence`` orders the event's actions. ``key`` is the source's own
+    stable name for the action, when it has one: corrections and
+    withdrawals then follow the key, and a correction may change the
+    sequence. Without a key the sequence number is the identity.
+    ``side`` and ``points`` mean the same in every sport.
     ``detail`` holds what only one sport has, such as down and distance.
     ``groups`` names the larger units an action belongs to, such as a
     drive or a lineup stint. They need not nest. ``origin`` says whether
@@ -93,10 +102,13 @@ class Action:
     withdrawn: bool = False
     basis: str = "recorded"
     effective_at: datetime | None = None
+    key: str | None = None
 
     def __post_init__(self):
         if not isinstance(self.event, EventKey):
             raise ValueError("an action belongs to an EventKey")
+        if self.key is not None:
+            object.__setattr__(self, "key", identifier(str(self.key)))
         for name in ("sequence", "period", "points", "revision"):
             value = getattr(self, name)
             if type(value) is not int or value < 0:
@@ -120,8 +132,32 @@ class Action:
             if getattr(self, name) is not None:
                 object.__setattr__(self, name, instant(getattr(self, name)))
 
+    @property
+    def id(self) -> str:
+        """What a correction or withdrawal must match, and the name its ledger fact is filed under.
+
+        A keyed action is filed as ``key:`` and its key, so a source's
+        numeric play ID is never taken for a sequence number.
+        """
+        return f"{self.sequence:08d}" if self.key is None else KEYED + self.key
+
+    @property
+    def name(self) -> str:
+        """The action as a person would point at it: its key, or its sequence number."""
+        return str(self.sequence) if self.key is None else self.key
+
     def value(self) -> dict:
-        """The action's content, as stored in a ledger fact."""
+        """The action's content, as stored in a ledger fact.
+
+        A keyed action stores its sequence here, since its fact is filed
+        under the key.
+        """
+        body = self._content()
+        if self.key is not None:
+            body["sequence"] = self.sequence
+        return body
+
+    def _content(self) -> dict:
         return {
             "kind": self.kind,
             "period": self.period,
@@ -143,7 +179,7 @@ class Action:
             event_id=self.event.event_id,
             source=source,
             kind=FACT,
-            subject=f"{self.sequence:08d}",
+            subject=self.id,
             revision=self.revision,
             basis=self.basis,
             effective_at=self.effective_at,
@@ -159,9 +195,21 @@ class Action:
             raise ValueError(f"expected an action fact, not {fact.kind}")
         body = dict(kind="play") if fact.withdrawn else dict(fact.data)
         body["actors"] = tuple(body.get("actors", ()))
+        if fact.subject.startswith(KEYED):
+            body["key"] = fact.subject[len(KEYED) :]
+            if fact.withdrawn:
+                # A withdrawal holds no content. Its place in the order no longer matters.
+                body["sequence"] = 0
+            elif "sequence" not in body:
+                raise ValueError(f"keyed action {body['key']!r} has no sequence")
+        elif "sequence" in body:
+            raise ValueError("an action filed under its sequence number carries no other")
+        elif fact.subject.isascii() and fact.subject.isdigit():
+            body["sequence"] = int(fact.subject)
+        else:
+            raise ValueError(f"action {fact.subject!r} has neither a key nor a sequence number")
         return cls(
             event=EventKey.of(fact.scope, fact.event_id),
-            sequence=int(fact.subject),
             revision=fact.revision,
             available_at=fact.available_at,
             withdrawn=fact.withdrawn,
@@ -244,14 +292,65 @@ class Moment(NamedTuple):
 
 def _same(a: Action, b: Action) -> bool:
     if a != b:
-        raise ValueError(f"{a.event} #{a.sequence} has two versions of revision {a.revision}")
+        raise ValueError(f"{a.event} #{a.name} has two versions of revision {a.revision}")
     return True
 
 
-def _versions(actions: Iterable[Action], cutoff: datetime | None = None) -> dict[int, Action]:
-    """The version in force for each sequence number at a cutoff, withdrawals included."""
+class _Held(dict):
+    """The version in force for each action, by identity, and how far back each has stood.
+
+    ``low`` is the earliest place in the order any version of an action
+    has held. ``seen`` holds the revisions supplied for each action: when
+    some are missing, that place is not known.
+    """
+
+    __slots__ = ("low", "seen")
+
+    def __init__(self):
+        super().__init__()
+        self.low: dict[str, int] = {}
+        self.seen: dict[str, set[int]] = {}
+
+    def take(self, action: Action) -> bool:
+        """Note one version. True when it now stands for its action."""
+        name = action.id
+        held = self.get(name)
+        if held is not None and action.revision == held.revision:
+            _same(action, held)
+            return False
+        self.seen.setdefault(name, set()).add(action.revision)
+        if not action.withdrawn:
+            low = self.low.get(name)
+            if low is None or action.sequence < low:
+                self.low[name] = action.sequence
+        if held is not None and action.revision < held.revision:
+            return False
+        self[name] = action
+        return True
+
+    def ordered(self) -> list[Action]:
+        """The accepted actions in order. Two at one place fall in the order of their names."""
+        return sorted((a for a in self.values() if not a.withdrawn), key=_place)
+
+    def rests(self, name: str, through: int) -> bool:
+        """Whether a reduction up to one place in the order depends on this action's versions."""
+        version = self[name]
+        low = self.low.get(name)
+        if low is not None and low <= through:
+            return True
+        # A keyed action may have stood earlier in a version that was not supplied.
+        unknown = version.key is not None and len(self.seen[name]) < version.revision
+        return unknown or (low is None and version.sequence <= through)
+
+
+def _place(action: Action):
+    return action.sequence, action.id
+
+
+def _versions(actions: Iterable[Action], cutoff: datetime | None = None) -> _Held:
+    """The version in force for each action at a cutoff, withdrawals included."""
     bound = None if cutoff is None else instant(cutoff)
-    best: dict[int, Action] = {}
+    best = _Held()
     event = None
     for action in actions:
         if bound is not None:
@@ -263,33 +362,31 @@ def _versions(actions: Iterable[Action], cutoff: datetime | None = None) -> dict
             event = action.event
         elif action.event != event:
             raise ValueError("actions from more than one event")
-        held = best.get(action.sequence)
-        if held is None or action.revision > held.revision:
-            best[action.sequence] = action
-        elif action.revision == held.revision:
-            _same(action, held)
+        best.take(action)
     return best
 
 
 def current(actions: Iterable[Action], cutoff: datetime | None = None) -> list[Action]:
     """The actions accepted at a cutoff, in order.
 
-    For each sequence number the highest revision available by the cutoff
-    wins. A withdrawal removes it. The result does not depend on the order
-    the actions arrive in.
+    For each action the highest revision available by the cutoff wins. A
+    withdrawal removes it. The result does not depend on the order the
+    actions arrive in.
     """
-    best = _versions(actions, cutoff)
-    return sorted((a for a in best.values() if not a.withdrawn), key=lambda a: a.sequence)
+    return _versions(actions, cutoff).ordered()
 
 
-def _evidence(versions: Mapping[int, Action], through: int):
-    """When everything up to one sequence number had arrived, and on what basis.
+def _evidence(versions: _Held, through: int):
+    """When everything up to one place in the order had arrived, and on what basis.
 
     Every version counts, a withdrawal too: the reduction would differ
-    without it.
+    without it. So does a correction that moved an action from before that
+    place to after it.
     """
-    used = [v for v in versions.values() if v.sequence <= through]
+    used = [v for name, v in versions.items() if versions.rests(name, through)]
     if any(v.available_at is None for v in used):
+        return None, None
+    if not used:
         return None, None
     return (
         max(v.available_at for v in used),
@@ -353,7 +450,7 @@ class _Seek:
 
     def __init__(self, rules: "SportRules", target: float):
         self.rules, self.target = rules, target
-        self.versions: dict[int, Action] = {}
+        self.versions = _Held()
         self.top = -1
         self.stale = False
         self._reset()
@@ -364,18 +461,24 @@ class _Seek:
         self.found = None
 
     def add(self, action: Action) -> None:
-        held = self.versions.get(action.sequence)
-        if held is not None and action.revision <= held.revision:
-            if action.revision == held.revision:
-                _same(action, held)
+        held = self.versions.get(action.id)
+        if not self.versions.take(action):
             return
-        self.versions[action.sequence] = action
-        if held is None and action.sequence > self.top:
-            self.top = action.sequence
-            if not (self.stale or action.withdrawn):
+        fresh = held is None and not action.withdrawn and action.sequence > self.top
+        if not action.withdrawn:
+            self.top = max(self.top, action.sequence)
+        if fresh:
+            if not self.stale:
                 self._step(action)
-        elif self.found is None or action.sequence <= self.found[0]:
+        elif self.found is None or self._reaches(held, action):
             self.stale = True
+
+    def _reaches(self, held: Action | None, action: Action) -> bool:
+        """Whether a correction touches the part of the order the found moment rests on."""
+        through = self.found[0]
+        places = [v.sequence for v in (held, action) if v is not None and not v.withdrawn]
+        # A withdrawal of something never seen here says nothing about where it stood.
+        return not places or min(places) <= through
 
     def _step(self, action: Action) -> None:
         if self.found or self.broken or self.lost:
@@ -404,9 +507,8 @@ class _Seek:
         if self.stale:
             self._reset()
             self.stale = False
-            for sequence in sorted(self.versions):
-                if not self.versions[sequence].withdrawn:
-                    self._step(self.versions[sequence])
+            for action in self.versions.ordered():
+                self._step(action)
         if self.found is None:
             return None
         through, state = self.found
@@ -464,10 +566,7 @@ def scoreboard(
     target = _target(rules, checkpoint)
     versions = _versions(actions, cutoff)
     held = rules.initial()
-    for sequence in sorted(versions):
-        action = versions[sequence]
-        if action.withdrawn:
-            continue
+    for action in versions.ordered():
         state = rules.apply(held, action)
         elapsed = rules.elapsed(state)
         if elapsed > target or (elapsed == target and state.phase != "live"):
@@ -483,11 +582,11 @@ def scoreboard(
     return None
 
 
-def _over(rules: "SportRules", versions: dict[int, Action]) -> bool:
+def _over(rules: "SportRules", versions: _Held) -> bool:
     """Whether these versions already show regulation has ended."""
     end = _Seek(rules, float(rules.sport.regulation))
-    for sequence in sorted(versions):
-        end.add(versions[sequence])
+    for action in sorted(versions.values(), key=_place):
+        end.add(action)
     return end.moment() is not None
 
 

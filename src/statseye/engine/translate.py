@@ -68,9 +68,10 @@ def _seconds(text: str) -> float | None:
 class _Order:
     """Assign sequence numbers in file order, with periods opened and closed properly."""
 
-    def __init__(self, event: EventKey, basis: str):
+    def __init__(self, event: EventKey, basis: str, keys: bool = False):
         self.event = event
         self.basis = basis
+        self.keys = keys
         self.stamp: datetime | None = None
         """The source's own time for the row being read."""
         self.actions: list[Action] = []
@@ -80,7 +81,10 @@ class _Order:
         self._closed = 0
         self._late = 0
 
-    def add(self, sequence, kind, period, at, **fields):
+    def add(self, sequence, kind, period, at, *, name=None, **fields):
+        if self.keys:
+            # An inferred action is named for what it is: one start and one end per period.
+            fields["key"] = f"{kind}-{period}" if name is None else str(name)
         self.actions.append(
             Action(
                 event=self.event,
@@ -135,6 +139,7 @@ def espn_basketball(
     *,
     available: datetime | None = None,
     basis: str = "estimated",
+    keys: bool = False,
 ) -> list[Action]:
     """Actions from an ESPN game summary's play list.
 
@@ -143,10 +148,14 @@ def espn_basketball(
     time for the whole game. ``basis`` says how those times are known. The
     source has no period starts, so each is inferred before the period's
     first play. The per-play running score in the source is not used.
+
+    With ``keys``, each action is keyed by the source's own play ID, so
+    successive snapshots of one game can be matched play by play. An
+    inferred action is keyed by its kind and period.
     """
     teams = summary["header"]["competitions"][0]["competitors"]
     sides = {team["team"]["id"]: team["homeAway"] for team in teams}
-    order = _Order(event, basis)
+    order = _Order(event, basis, keys)
     for i, play in enumerate(summary["plays"]):
         kind = play["type"]["text"]
         stamp = play.get("wallclock")
@@ -154,12 +163,12 @@ def espn_basketball(
         at = order.stamp if available is None else available
         detail = {"type": kind, "id": play["id"]}
         if kind == "End Game":
-            order.finish(i, at, detail=detail)
+            order.finish(i, at, detail=detail, name=play["id"])
             continue
         order.enter(i, play["period"]["number"], at)
         clock = _seconds(play["clock"]["displayValue"])
         if kind == "End Period":
-            order.close(i, at, clock=clock, detail=detail)
+            order.close(i, at, clock=clock, detail=detail, name=play["id"])
             continue
         side = sides.get(play.get("team", {}).get("id"))
         points = 0
@@ -188,6 +197,7 @@ def espn_basketball(
             points=points,
             actors=tuple(p["athlete"]["id"] for p in play.get("participants", ())),
             detail=detail,
+            name=play["id"],
         )
     return sorted(order.actions, key=lambda a: a.sequence)
 
