@@ -1226,6 +1226,132 @@ description of its notation.
   archive files 16 matches dated two days before the 2015 Australian
   Open began under its men's main draw, 11 of them over in two sets.
 
+## Soccer: added time, extra time and kicks from the mark
+
+Soccer has a clock, but a half runs past its set length for as long as
+the referee adds, a cup tie plays on from a level score, and kicks from
+the mark pick a winner without changing the score.
+`statseye.engine.soccer` holds all three in the shared state.
+
+```python
+from statseye.engine.grammar import reduce, scoreboard
+from statseye.engine.lineups import lineups
+from statseye.engine.rules import SOCCER_RULES, soccer
+from statseye.engine.translate import wyscout_cast, wyscout_format, wyscout_soccer
+
+rules = wyscout_format(competition, match)       # a league match or a cup tie, from the listing
+actions = wyscout_soccer(match, events, key, rules=rules)
+state = reduce(rules, actions, strict=True)
+state.home, state.away                # goals, with no kick from the mark among them
+state.periods                         # goals by period
+state.extras["dismissed"]             # players sent off, home then away
+state.extras["kicks"]                 # kicks taken and scored, once any is taken
+rules.winner(state)                   # by the score, else by the kicks
+
+scoreboard(rules, actions, "halftime")           # or "60'" or "90'"
+cup = soccer()                        # two periods of 15 minutes, then five kicks each
+soccer(extra=())                      # straight to the kicks
+lineups(rules, actions, starters)     # eleven a side, fewer after a sending off
+```
+
+| Shared state | In soccer |
+|---|---|
+| `home`, `away` | goals, an own goal counted for the side it went to |
+| `period` | 1 and 2 are the halves, then each period of extra time, then the kicks |
+| `clock` | seconds left of the period's set length, 0 through added time |
+| `periods` | goals by period |
+| `extras["dismissed"]` | players sent off so far |
+| `extras["kicks"]` | each side's kicks from the mark, taken and scored |
+
+- **Added time.** The clock counts down the set length and stands at 0
+  for as long as the half goes on. A goal then counts before the half
+  ends, and `scoreboard(..., "halftime")` has it. An action may carry
+  the seconds actually played in `detail["second"]`.
+- **Formats.** `SOCCER_RULES` is a league match: two halves, and it may
+  end level. `soccer()` plays on from a level score through the whole
+  of extra time and then to kicks from the mark, and cannot end level.
+  The rules refuse extra time after a score that is not level, an end
+  before extra time is played out, and an end while it is still level
+  and kicks are to come.
+- **Kicks from the mark are not goals.** A kick is an `attempt` that
+  says whether it was `scored`. The match's score stays level and
+  `winner` reads the kicks. They are decided as soon as one side leads
+  by more than the other can still score, in the first five each and
+  then kick for kick, and the rules refuse a kick after that or an end
+  before it.
+- **Own goals and cards.** An own goal is a `score` for the side it
+  went to, names the player who put it in and says `own_goal`. A card
+  is in the action's `detail`, and a red or a second yellow says
+  `sent_off`. `lineups` takes that player off with nobody coming on,
+  and checks an own goal against the side whose player it was.
+- **Not followed.** How many substitutions a side may make, two-legged
+  ties and away goals, a golden or silver goal, and a match abandoned
+  or awarded.
+
+### Real matches
+
+The [soccer match event data set](https://doi.org/10.6084/m9.figshare.c.4415000.v5)
+of Pappalardo, Cintia, Rossi, Massucco, Ferragina, Pedreschi and
+Giannotti (*Scientific Data* 6:236, 2019) lists every event of 1,941
+matches: the 2017/18 seasons of the top divisions of England, France,
+Germany, Italy and Spain, the 2018 World Cup and the 2016 European
+Championship. Its paper says it is released under CC BY 4.0, which asks
+for that credit. It is not in this repository. Point
+`STATSEYE_SOCCER_EVENTS` at a folder of its unpacked JSON files and
+`tests/test_engine_soccer.py` reads the two cups, or all seven
+competitions with `STATSEYE_FULL_ARCHIVE=1`. The SHA-256 of each of
+its 18 files is listed in
+[`tests/soccer_match_event_dataset.sha256`](../tests/soccer_match_event_dataset.sha256),
+and the test stops on any other bytes.
+
+The source has no period starts or ends and no end of the match, so
+`wyscout_soccer` infers each where the period changes and marks it
+`inferred`. Substitutions are not among its events. The match record
+lists each with its minute alone, so one is placed within that minute,
+after the last thing the player going off did in it, and its detail
+says `placed`. The source records no time at which anything reached a
+reader, and none is made up: its actions have no time of arrival.
+
+- **Every match is a legal one.** All 1,941 reduce under `strict=True`
+  by the rules of their own format, chosen from the competition and
+  the round alone. The 31 knockout matches of the two cups are read as
+  cup ties: 21 ended in ninety minutes, 3 in extra time and 7 on kicks
+  from the mark, each exactly as far as its record says.
+- **Scores.** The final score from the events is the record's in 1,940
+  matches. In one, Chelsea v Manchester City on 30 September 2017, the
+  events hold no goal and the record says 0-1. Nothing more is asked of
+  that match. In the 1,940, the score after ninety minutes is the
+  record's every time, the kicks scored are the record's in all 7, and
+  the half-time score is the record's in all but 3.
+- **Scorers and cards.** The 1,940 records list 74,062 players. The
+  goals found for a player are the goals listed for all but 4 of them,
+  a yellow card for all but 21 and a sending off for all but 3. Every
+  goal names a scorer among those listed: 5,055 goals and 168 own
+  goals.
+- **Two fields of the record are not relied on.** The winner named
+  contradicts the record's own score in 7 matches, so the winner is
+  read from the scores. The own goals listed for a player agree with
+  the events for all 5,211 players in the cups, but the league files
+  say 2 for 7,053 players of whom 7,025 put none in.
+- **Tables.** For each of the seven competitions, every side's games,
+  wins, draws, losses and goals for and against, read from the actions
+  through the identity registry, equal a tally of the record's scores.
+  The champions' lines for France, Germany, Italy and Spain equal the
+  published final tables: 93, 84, 95 and 93 points. England's is not
+  compared, since the match above is one of the champions'.
+- **Who was on the pitch.** Six records give one side's substitutions
+  as unknown. Of the other 1,934, the lineups agree with the events in
+  1,918. Each side starts with eleven and 325 sides end with fewer. In
+  16 matches a player shoots, scores or loses the ball when the listed
+  substitutions say he was not on the pitch, or comes on when he was:
+  23 faults, listed and not repaired.
+- **Minutes.** The data set has its own file of minutes played. For
+  46,358 players in sound matches the lineups' minutes are within one
+  of it for 45,954. Of the rest, 249 were sent off, 139 have minutes in
+  the file that are below zero or longer than the match, and 16 came on
+  or went off. That file is worked out from the same substitutions, so
+  this checks the reading and not the facts.
+
 ## Who is who across sources
 
 A source has its own name for a player, a team, a competition and a
@@ -1476,6 +1602,12 @@ told.faults                        # where the play list and its lineups disagre
   itself: a change nobody recorded, with nothing after it to give it
   away. Such a game passes as sound.
 
+- **Soccer.** The same code follows a soccer match from its eleven
+  starters a side: `wyscout_cast` gives them. A player sent off leaves
+  with nobody coming on, so a side's stints only ever shrink. The
+  [real matches](#real-matches-1) say how often the source's
+  substitutions and its events agree.
+
 These describe games already played. A player's plus-minus is the
 score while they were on the floor and says nothing of why.
 
@@ -1610,7 +1742,7 @@ rules allow.
 
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py tests/test_engine_relative.py tests/test_engine_capabilities.py tests/test_engine_lineups.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py tests/test_engine_relative.py tests/test_engine_capabilities.py tests/test_engine_lineups.py tests/test_engine_soccer.py`.
 Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
 the two archive tests rebuild about one NBA game in twelve and two NFL
 seasons.
@@ -1978,6 +2110,16 @@ seasons.
 - Twenty-four faults put into this release's code on purpose are each
   caught. One, a strict reading that did not require the serve mark in
   a tiebreak, was caught only after a test was added for it.
+- Soccer matches written by hand and generated ones reduce to a tally
+  kept apart from the rules: goals by period, players sent off, and
+  kicks taken and scored. Generated kicks end exactly when no run of
+  the kicks left could change the winner, against a search of every
+  such run. The 1,941 real matches give the figures in
+  [Real matches](#real-matches-1).
+- Forty-seven faults were put into the soccer rules, the translator
+  and the lineup changes on purpose. Forty-five were caught as they
+  stood and one after a test was added. The last showed a line that
+  did nothing, which was removed.
 
 The tests that need local archives skip in a checkout without `.data`.
 Rerunning saved inputs checks the interface. It is not a fresh
@@ -2139,6 +2281,12 @@ replication and adds no evidence about any model.
   times would be the evidence.
 - NFL and tennis have pregame result models only. No in-play NFL or
   tennis table is fitted.
+- Soccer events come from one data set of one season and two cups.
+  Its substitutions have a minute and no second, its periods have no
+  recorded start or end, and nothing in it says when an event was
+  first known, so its actions cannot be read at a past cutoff. No
+  in-play soccer table is taught from them: that would be a new
+  learned model, which the E1 freeze holds back.
 - Pregame soccer is result-only. The team-specific goal models remain in
   [research](../research/teamplay/README.md).
 - In-play forecasts ignore team strength and lineups after the score is

@@ -1,6 +1,6 @@
-"""Turn two public play-by-play formats into actions. Pure functions, no I/O.
+"""Turn public play-by-play formats into actions. Pure functions, no I/O.
 
-Both sources list plays in file order, and that order is the sequence.
+The sources list plays in file order, and that order is the sequence.
 Their own play numbers are not always increasing. Play ``i`` of a file
 becomes sequence ``100 i + 50``, which leaves room for three repairs:
 
@@ -19,10 +19,11 @@ estimate of arrival. Every time of arrival is therefore marked
 
 import re
 from collections.abc import Iterable, Mapping
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from .future import EventKey
 from .grammar import SIDES, Action
+from .soccer import SOCCER_RULES, SoccerRules, soccer
 from .tennis import TENNIS_RULES, TennisRules, tennis
 
 STRIDE = 100
@@ -261,6 +262,218 @@ def espn_cast(summary: Mapping) -> dict:
         "teams": teams,
         "players": players,
     }
+
+
+WYSCOUT_PERIODS = ("1H", "2H", "E1", "E2", "P")
+"""The match periods of the public soccer event data set, in order. ``P`` is the kicks."""
+_GOAL, _OWN_GOAL = 101, 102
+_CARDS = {1701: "red", 1702: "yellow", 1703: "second yellow"}
+
+
+def wyscout_format(competition: Mapping, match: Mapping) -> SoccerRules:
+    """The rules a match of the public soccer event data set was played by.
+
+    Read from where the match was played and never from how it went: a
+    league match and a cup's group match may end level, and a cup
+    match outside the groups goes to extra time and then to kicks. The
+    data set numbers a cup's group rounds from 1 and gives its other
+    matches round 0.
+    """
+    if competition["format"] == "Domestic league" or match["gameweek"]:
+        return SOCCER_RULES
+    return soccer()
+
+
+def _minute(minute: int, extra: bool) -> tuple[int, float, bool]:
+    """Where a substitution's listed minute falls: its period, the second its minute
+    begins, and whether the minute is a half's last, which also stands for added time."""
+    if minute <= 45:
+        return 1, 60.0 * max(minute - 1, 0), minute == 45
+    if minute <= 90 or not extra:
+        return 2, 60.0 * (minute - 46), minute >= 90
+    if minute <= 105:
+        return 3, 60.0 * (minute - 91), minute == 105
+    return 4, 60.0 * (minute - 106), minute >= 120
+
+
+def wyscout_soccer(
+    match: Mapping,
+    events: Iterable[Mapping],
+    event: EventKey,
+    *,
+    rules: SoccerRules = SOCCER_RULES,
+    available: datetime | None = None,
+    basis: str = "estimated",
+    keys: bool = False,
+) -> list[Action]:
+    """Actions from one match of the public soccer event data set, in file order.
+
+    ``match`` is the match's own record and ``events`` its events.
+    ``rules`` say how long each period is and which period the kicks
+    are, so pass the match's own from ``wyscout_format``. A goal is a
+    shot or a free kick tagged as one. An own goal counts for the other
+    side and names the player who put it in. A kick from the mark is an
+    attempt that says whether it was scored. A card is kept in the
+    action's detail, and a red or second yellow says ``sent_off``. The
+    goalkeeper's own record of a goal conceded is not a second goal.
+
+    The clock is the seconds left of the period's set length, 0 through
+    added time, and ``detail["second"]`` keeps the seconds played.
+
+    The source has no period starts or ends and no end of the match.
+    Each is inferred where the period changes, and the end only for a
+    match the record says was played. Substitutions are not among the
+    events. The match record lists each with its minute alone, so one
+    is placed within that minute: after the last thing the player going
+    off did in it, or at its start. A half's last minute also stands
+    for its added time. ``detail["placed"]`` says so.
+
+    The source records no time at which anything reached its readers.
+    Nothing is made up for it: an action has a time of arrival only if
+    ``available`` gives one for the whole match.
+    """
+    sides = {str(team): data["side"] for team, data in match["teamsData"].items()}
+    if sorted(sides.values()) != ["away", "home"]:
+        raise ValueError(f"{event}: a match has a home side and an away side")
+    other = {"home": "away", "away": "home"}
+    rows = list(events)
+    period_of = dict(zip(WYSCOUT_PERIODS[:-1], range(1, len(WYSCOUT_PERIODS)), strict=True))
+    kicks = rules.mark if rules.mark is not None else rules.last + 1
+    periods = [
+        kicks if row["matchPeriod"] == "P" else period_of[row["matchPeriod"]] for row in rows
+    ]
+    extra = any(2 < period <= rules.last for period in periods)
+    # Each substitution gets the row it follows, or the row it comes before at a period's start.
+    after: dict[int, list] = {}
+    before: dict[int, list] = {}
+    for team, data in match["teamsData"].items():
+        listed = data.get("formation", {}).get("substitutions") or ()
+        for change in listed if isinstance(listed, list) else ():
+            period, begins, last = _minute(int(change["minute"]), extra)
+            within = [i for i, found in enumerate(periods) if found == period]
+            if not within:
+                raise ValueError(f"{event}: a substitution in period {period}, which has no events")
+            low, high = within[0], within[-1] + 1
+            first = next((i for i in within if rows[i]["eventSec"] >= begins), high)
+            until = float("inf") if last else begins + 60.0
+            done = [
+                i
+                for i in range(first, high)
+                if rows[i]["eventSec"] < until and rows[i]["playerId"] == change["playerOut"]
+            ]
+            place = done[-1] + 1 if done else first
+            second = rows[done[-1]]["eventSec"] if done else begins
+            made = dict(
+                period=period,
+                clock=max(rules.length(period) - second, 0.0),
+                side=sides[str(team)],
+                actors=(change["playerIn"], change["playerOut"]),
+                detail={
+                    "type": "Substitution",
+                    "minute": int(change["minute"]),
+                    "second": second,
+                    "placed": "within its minute",
+                },
+                name=f"substitution-{change['playerIn']}-{change['playerOut']}",
+            )
+            if place == low:
+                before.setdefault(place, []).append(made)
+            else:
+                after.setdefault(place - 1, []).append(made)
+    order = _Order(event, basis, keys)
+    at = available
+    for i, row in enumerate(rows):
+        period = periods[i]
+        order.enter(i, period, at)
+        for n, made in enumerate(before.get(i, ())):
+            order.add(STRIDE * i + 10 + n, "substitution", at=at, **made)
+        tags = {tag["id"] for tag in row["tags"]}
+        side = sides.get(str(row["teamId"]))
+        detail = {
+            "type": row["eventName"],
+            "subtype": row["subEventName"],
+            "id": row["id"],
+            "second": row["eventSec"],
+        }
+        for tag, card in _CARDS.items():
+            if tag in tags:
+                detail["card"] = card
+                if card != "yellow":
+                    detail["sent_off"] = True
+        shot = row["eventName"] == "Shot" or row["subEventName"] in ("Free kick shot", "Penalty")
+        goal = _GOAL in tags and row["eventName"] in ("Shot", "Free Kick")
+        points = 0
+        if period == kicks:
+            shared = "attempt" if row["subEventName"] == "Penalty" else "play"
+            if shared == "attempt":
+                detail["scored"] = goal
+        elif _OWN_GOAL in tags and side:
+            shared, points, side = "score", 1, other[side]
+            detail["own_goal"] = True
+        elif goal and side:
+            shared, points = "score", 1
+        elif shot:
+            shared = "attempt"
+        elif row["eventName"] == "Foul":
+            shared = "foul"
+        elif row["eventName"] == "Offside":
+            shared = "turnover"
+        elif row["eventName"] == "Interruption":
+            shared = "stoppage"
+        else:
+            shared = "play"
+        order.add(
+            order.place(i),
+            shared,
+            period,
+            at,
+            clock=None if period == kicks else max(rules.length(period) - row["eventSec"], 0.0),
+            side=side,
+            points=points,
+            actors=(row["playerId"],) if row["playerId"] else (),
+            detail=detail,
+            name=row["id"],
+        )
+        for n, made in enumerate(after.get(i, ())):
+            order.add(STRIDE * i + 60 + n, "substitution", at=at, **made)
+    if rows and match.get("status") == "Played":
+        order.finish(len(rows), at, origin="inferred")
+    return sorted(order.actions, key=lambda a: a.sequence)
+
+
+def wyscout_cast(match: Mapping) -> dict:
+    """Who took part in a match of the public soccer event data set.
+
+    The same shape as ``espn_cast``: when it started, its two sides,
+    and each player with their team, whether they started and whether
+    they played. A player on the bench played if a substitution brought
+    them on. ``on`` and ``off`` are the listed minutes they came on and
+    went off, None for one who started or stayed to the end.
+    """
+    sides, teams, players = {}, {}, []
+    for team, data in match["teamsData"].items():
+        sides[data["side"]] = str(team)
+        teams[str(team)] = {"side": data["side"]}
+        formation = data.get("formation") or {}
+        listed = formation.get("substitutions") or ()
+        listed = listed if isinstance(listed, list) else ()
+        on = {str(c["playerIn"]): int(c["minute"]) for c in listed}
+        off = {str(c["playerOut"]): int(c["minute"]) for c in listed}
+        for starter, group in ((True, "lineup"), (False, "bench")):
+            for player in formation.get(group) or ():
+                id = str(player["playerId"])
+                players.append(
+                    {
+                        "id": id,
+                        "team": str(team),
+                        "starter": starter,
+                        "played": starter or id in on,
+                        "on": on.get(id),
+                        "off": off.get(id),
+                    }
+                )
+    starts = datetime.strptime(match["dateutc"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC)
+    return {"starts": starts, "sides": sides, "teams": teams, "players": players}
 
 
 def _scores(row, sides):
@@ -511,4 +724,7 @@ __all__ = [
     "pointbypoint_format",
     "tennis_points",
     "tennis_score",
+    "wyscout_cast",
+    "wyscout_format",
+    "wyscout_soccer",
 ]

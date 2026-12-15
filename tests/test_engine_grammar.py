@@ -94,8 +94,9 @@ def test_football_and_tennis_have_their_own_structure():
         and rules_for("american-football").sport is FOOTBALL
     )
     assert rules_for(TENNIS).sport is TENNIS
-    with pytest.raises(KeyError, match="no event rules for soccer"):
-        rules_for("soccer")
+    assert rules_for("soccer").sport.key == "soccer"
+    with pytest.raises(KeyError, match="no event rules for cricket"):
+        rules_for("cricket")
     assert isinstance(BASKETBALL_RULES, SportRules)
 
 

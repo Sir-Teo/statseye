@@ -119,7 +119,7 @@ def test_rules_say_which_final_scores_can_happen():
     assert not nba(at, 49, 60) and not nba(at, 60, 47) and not nba(None, -1, 3)
     assert not nba(at, 100, 100) and nba(at, 100, 100, regulation=True)
     assert not nba(None, 0, 0) and nba(None, 0, 0, regulation=True)
-    # Football and soccer may end level. Soccer needs no event rules to say so.
+    # Football and soccer may end level, with or without event rules to say so.
     assert FOOTBALL_RULES.valid_final(at, 50, 50) and not FOOTBALL_RULES.valid_final(at, 49, 50)
     soccer = final_rule(SOCCER).valid_final
     assert soccer(GameState(2700.0, 1, 0), 1, 1) and not soccer(GameState(2700.0, 1, 0), 0, 1)
@@ -130,7 +130,11 @@ def test_rules_say_which_final_scores_can_happen():
     assert final_rule(TENNIS_FIVE).sets == 3 and final_rule(TENNIS).sets == 2
     curling = replace(TENNIS, key="curling")
     assert default_rules(curling) is None and not hasattr(final_rule(curling), "valid_final")
-    assert default_rules(BASKETBALL) is BASKETBALL_RULES and default_rules(SOCCER) is None
+    assert default_rules(BASKETBALL) is BASKETBALL_RULES
+    # A league match has the sport's own rules. One that must have a winner has none
+    # until its competition says whether extra time comes before the kicks.
+    assert default_rules(SOCCER).sport is SOCCER and not default_rules(SOCCER).shootout
+    assert default_rules(replace(SOCCER, draws=False)) is None
     three, five = TENNIS_RULES.valid_final, tennis(5).valid_final
     start = None
     assert {s for s in product(range(5), repeat=2) if three(start, *s)} == {

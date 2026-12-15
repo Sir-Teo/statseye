@@ -3,6 +3,7 @@
 from dataclasses import dataclass, replace
 
 from .grammar import SIDES, Action, Illegal, SportRules, State, timed_final, timed_result
+from .soccer import SOCCER_RULES, SoccerRules, soccer
 from .sports import BASKETBALL, FOOTBALL, Sport
 from .tennis import TENNIS_RULES, TennisRules, tennis
 
@@ -134,7 +135,8 @@ FOOTBALL_RULES = ClockRules(
     FOOTBALL, frozenset({1, 2, 3, 6}), overtime=900, tracked=("down", "distance", "yardline")
 )
 RULES: dict[str, SportRules] = {
-    rules.sport.key: rules for rules in (BASKETBALL_RULES, FOOTBALL_RULES, TENNIS_RULES)
+    rules.sport.key: rules
+    for rules in (BASKETBALL_RULES, FOOTBALL_RULES, SOCCER_RULES, TENNIS_RULES)
 }
 
 
@@ -143,7 +145,9 @@ def default_rules(sport: Sport) -> SportRules | None:
 
     The registered rules serve a sport of their own format. Tennis of
     another length gets tennis rules of that length: which final scores
-    can happen depends on the number of sets alone.
+    can happen depends on the number of sets alone. Soccer that must
+    have a winner gets none here, since whether extra time is played
+    before the kicks is the competition's to say: name ``soccer(...)``.
     """
     known = RULES.get(sport.key)
     if known is not None and known.sport.structure == sport.structure:
@@ -165,9 +169,12 @@ __all__ = [
     "BASKETBALL_RULES",
     "FOOTBALL_RULES",
     "RULES",
+    "SOCCER_RULES",
     "TENNIS_RULES",
     "ClockRules",
+    "SoccerRules",
     "TennisRules",
     "rules_for",
+    "soccer",
     "tennis",
 ]

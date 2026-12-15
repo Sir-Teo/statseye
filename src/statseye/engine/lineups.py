@@ -19,6 +19,10 @@ disagree with its own play list somewhere, and says so. A play list
 can also be wrong and agree with itself: a change nobody recorded,
 followed by nothing that gives it away. That cannot be seen from here.
 
+A player sent off, in a sport where that leaves a side short, goes off
+with nobody coming on: an action whose detail says ``sent_off`` takes
+its first actor off the floor from then.
+
 A free throw is counted for the players on the floor when the foul was
 called, since substitutions are made between the foul and the shots. A
 technical free throw is counted for those on the floor when it is
@@ -281,10 +285,20 @@ def lineups(
             credited[OTHER[side]].conceded += action.points
         if action.kind in ACTS and side is not None and action.actors:
             # Whoever shoots or loses the ball is on the floor, or was when the foul
-            # that brought the play about was called.
+            # that brought the play about was called. An own goal is scored by a
+            # player of the side it counts against.
             who = action.actors[0]
-            if who not in floor[side].players and who not in fouled[side].players:
+            own = OTHER[side] if action.detail.get("own_goal") else side
+            if who not in floor[own].players and who not in fouled[own].players:
                 fault(f"{who} {ACTS[action.kind]} and was not on the floor")
+        if action.detail.get("sent_off") and side is not None and action.actors:
+            # A player sent off leaves and nobody comes on. One sent off from the bench,
+            # or after being taken off, changes nothing on the floor.
+            held = floor[side].players
+            if action.actors[0] in held:
+                floor[side].end = now
+                done.append(floor[side])
+                floor[side] = _Open(side, held - {action.actors[0]}, now)
         if action.kind == "substitution":
             if side is None or len(action.actors) != 2:
                 fault("a substitution without its side or without both players")
