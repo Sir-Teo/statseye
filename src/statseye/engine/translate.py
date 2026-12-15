@@ -204,6 +204,63 @@ def espn_basketball(
     return sorted(order.actions, key=lambda a: a.sequence)
 
 
+def espn_cast(summary: Mapping) -> dict:
+    """Who took part in an ESPN game summary: its two sides and each team's players.
+
+    Returns ``starts``, the scheduled start, ``neutral``, whether the
+    source calls the site neutral, ``sides``, the home and away team IDs,
+    ``teams``, each team's ``short`` and full ``name`` by ID, and
+    ``players``: one record per athlete in the box score with ``id``,
+    ``name``, ``team``, ``starter``, ``played`` and ``minutes``. A few
+    athletes are listed with no minutes and not marked as having sat
+    out. The source does not say whether they played, so ``played`` is
+    None for them, and ``minutes`` is None for anyone without a figure.
+    Every ID is the source's own. Teams and
+    athletes are numbered apart, so a team and an athlete can share a
+    number: keep the two kinds apart when storing them.
+    """
+    game = summary["header"]["competitions"][0]
+    sides = {team["homeAway"]: team["team"]["id"] for team in game["competitors"]}
+    if set(sides) != set(SIDES) or sides["home"] == sides["away"]:
+        raise ValueError("expected one home and one away side")
+    teams = {
+        team["team"]["id"]: {
+            "short": team["team"].get("abbreviation"),
+            "name": team["team"].get("displayName"),
+        }
+        for team in game["competitors"]
+    }
+    players = []
+    for group in summary.get("boxscore", {}).get("players", ()):
+        team = group["team"]["id"]
+        if team not in teams:
+            raise ValueError(f"the box score lists team {team}, which is not a side of the game")
+        for table in group.get("statistics", ()):
+            column = table["names"].index("MIN") if "MIN" in table.get("names", ()) else None
+            for row in table.get("athletes", ()):
+                stats = row.get("stats") or ()
+                told = stats[column] if column is not None and len(stats) > column else ""
+                minutes = int(told) if told.isdigit() else None
+                played = False if row.get("didNotPlay") else (None if minutes is None else True)
+                players.append(
+                    {
+                        "id": row["athlete"]["id"],
+                        "name": row["athlete"].get("displayName"),
+                        "team": team,
+                        "starter": bool(row.get("starter")),
+                        "played": played,
+                        "minutes": None if played is False else minutes,
+                    }
+                )
+    return {
+        "starts": datetime.fromisoformat(game["date"].replace("Z", "+00:00")),
+        "neutral": bool(game.get("neutralSite")),
+        "sides": sides,
+        "teams": teams,
+        "players": players,
+    }
+
+
 def _scores(row, sides):
     """Each score on one nflverse row, as (side, points)."""
     found = []
@@ -447,6 +504,7 @@ def tennis_score(text: str) -> tuple[tuple[int, int, int | None], ...]:
 __all__ = [
     "NFLVERSE",
     "espn_basketball",
+    "espn_cast",
     "nflverse",
     "pointbypoint_format",
     "tennis_points",

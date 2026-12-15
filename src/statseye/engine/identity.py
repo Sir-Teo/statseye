@@ -23,6 +23,7 @@ import hashlib
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import cached_property
 from numbers import Real
 
 from ..core import Fact, Scope, canonical, digest, identifier, instant, stamp
@@ -908,10 +909,65 @@ class Merged:
     ``same``, ``reversed``, or ``unknown`` where the sources' records do not say."""
     disagreements: tuple[Disagreement, ...]
 
+    def _key(self, game: Summary | EventKey) -> EventKey:
+        key = game.event if isinstance(game, Summary) else EventKey(*game)
+        if key not in self.events:
+            raise ValueError(f"{tuple(key)} is not one of this merged history's games")
+        return key
+
+    @cached_property
+    def _places(self) -> dict[EventKey, tuple[dict[str, str], dict[str, str | None]]]:
+        """For each game, its sides as listed and the side of everyone who took part."""
+        found = {}
+        for key, event in self.events.items():
+            listed = self.reading.sides(Ref.event(self.sources[key], key))
+            cast: dict[str, set] = {}
+            for appearance in self.reading.cast(event):
+                teams = cast.setdefault(appearance.participant, set())
+                if appearance.team:
+                    teams.add(appearance.team)
+            placed = {}
+            for who, teams in cast.items():
+                # A side itself, or a player by the team they appeared for.
+                mine = [side for side, held in listed.items() if held == who] or [
+                    side for side, held in listed.items() if held in teams
+                ]
+                placed[who] = mine[0] if len(mine) == 1 else None
+            found[key] = (listed, placed)
+        return found
+
     def sides(self, game: Summary | EventKey) -> dict[str, str]:
         """Who was home and who away, as the game's own source listed them."""
-        key = game.event if isinstance(game, Summary) else EventKey(*game)
-        return self.reading.sides(Ref.event(self.sources[key], key))
+        return dict(self._places[self._key(game)][0])
+
+    def took_part(self, participant, game: Summary | EventKey) -> bool:
+        """Whether a participant took part in a game: as a side of it, or by appearing in it."""
+        return self.reading.identity(participant) in self._places[self._key(game)][1]
+
+    def side(self, participant, game: Summary | EventKey) -> str | None:
+        """The side a participant had in a game: ``home`` or ``away`` as the game lists them.
+
+        A side itself, or a player by the team they appeared for. None
+        where they took no part, and where the sides or their team are
+        not on record.
+        """
+        return self._places[self._key(game)][1].get(self.reading.identity(participant))
+
+    def participants(self) -> tuple[str, ...]:
+        """Everyone listed as a side of one of the games, in order."""
+        return tuple(
+            sorted({who for listed, _ in self._places.values() for who in listed.values()})
+        )
+
+    def of(self, participant):
+        """The games as one participant saw them: their results, scores and leads.
+
+        Returns a ``Perspective``. Its fields turn each game to face the
+        participant, whichever side they had.
+        """
+        from .relative import Perspective
+
+        return Perspective(self, participant)
 
     def involves(self, participant, *, side: str | None = None):
         """A field that says whether a participant took part in a game: yes, no or unknown.
@@ -931,16 +987,10 @@ class Merged:
         who = self.reading.identity(participant)
 
         def took_part(game: Summary):
-            cast = [a for a in self.reading.cast(self.events[game.event]) if a.participant == who]
-            if side is None or not cast:
-                return bool(cast)
-            listed = self.sides(game)
-            if listed.get(side) is None:
-                return None
-            if who in listed.values():
-                return listed[side] == who
-            teams = {a.team for a in cast if a.team}
-            return listed[side] in teams if teams else None
+            if side is None or not self.took_part(who, game):
+                return self.took_part(who, game)
+            had = self.side(who, game)
+            return None if had is None else had == side
 
         named = f"involving {who}" + (f" {side}" if side else "")
         return field(f"{named} (identity {self.reading.id})", took_part, "flag")
@@ -951,7 +1001,7 @@ class Merged:
 
     def team(self, participant, game: Summary | EventKey) -> tuple[str, ...]:
         """The teams a player appeared for in a game."""
-        key = game.event if isinstance(game, Summary) else EventKey(*game)
+        key = self._key(game)
         who = self.reading.identity(participant)
         cast = self.reading.cast(self.events[key])
         return tuple(sorted({a.team for a in cast if a.participant == who and a.team}))

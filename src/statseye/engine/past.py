@@ -67,6 +67,8 @@ class Condition:
     bind: Callable[[Sport], Callable[[Summary], bool | None]]
     define: Callable[[Sport], dict] | None = None
     """The definition for one sport. None for a test built from your own function."""
+    views: tuple = ()
+    """The participants' views of the games this test reads, if any."""
 
     def __and__(self, other) -> "Condition":
         return _both(self, _condition(other), all, "all", " and ")
@@ -87,7 +89,8 @@ class Condition:
 
             return test
 
-        return Condition(f"not ({self.name})", bind, _spec(self, lambda s: {"not": s}))
+        made = _spec(self, lambda s: {"not": s})
+        return Condition(f"not ({self.name})", bind, made, self.views)
 
     def __bool__(self):
         raise TypeError(
@@ -130,7 +133,8 @@ def _both(first: Condition, second: Condition, rule, word, joiner) -> Condition:
                 parts += part[word] if set(part) == {word} else [part]
             return {word: parts}
 
-    return Condition(f"({first.name}{joiner}{second.name})", bind, define)
+    views = (*first.views, *(v for v in second.views if v not in first.views))
+    return Condition(f"({first.name}{joiner}{second.name})", bind, define, views)
 
 
 @dataclass(frozen=True, eq=False)
@@ -148,6 +152,8 @@ class Field:
     define: Callable[[Sport], dict] | None = None
     order: Callable[[object], object] | None = None
     """Sorts this field's values in a grouped answer. Their own order by default."""
+    views: tuple = ()
+    """The participant's view of the games this field belongs to, if any."""
 
     def __post_init__(self):
         if self.kind not in KINDS:
@@ -170,6 +176,7 @@ class Field:
             name or f"{self.name} {op} {value!r}",
             bind,
             _spec(self, lambda s: {**s, "op": op, "value": value}),
+            self.views,
         )
 
     def __lt__(self, value):
@@ -221,6 +228,7 @@ class Field:
             f"{self.name} between {low!r} and {high!r}",
             bind,
             _spec(self, lambda s: {**s, "op": "between", "value": [low, high]}),
+            self.views,
         )
 
     def isin(self, values: Iterable) -> Condition:
@@ -242,6 +250,7 @@ class Field:
             f"{self.name} in {allowed!r}",
             bind,
             _spec(self, lambda s: {**s, "op": "in", "value": allowed}),
+            self.views,
         )
 
     def cut(self, *edges: Real) -> "Field":
@@ -274,10 +283,24 @@ class Field:
             bind,
             _spec(self, lambda s: {"field": "cut", "of": s, "edges": list(edges)}),
             order=labels.index,
+            views=self.views,
         )
 
     def __repr__(self):
         return f"Field({self.name})"
+
+
+class View:
+    """One participant's side of the games: fields that say how each game went for them.
+
+    A question that uses such a field names the view in its definition.
+    To ask a stored question again, pass an equal view to ``Query.of``.
+    """
+
+    name: str
+
+    def field(self, name: str, moment=None) -> Field:
+        raise NotImplementedError
 
 
 def _condition(what) -> Condition:
@@ -783,7 +806,8 @@ class Query:
         """Rebuild a question from its definition.
 
         ``custom`` supplies again, under the same names, the fields and
-        conditions that were built from your own functions.
+        conditions that were built from your own functions, and each
+        participant's view of the games the question reads.
         """
         own = {part.name: part for part in custom}
         return cls(
@@ -812,6 +836,14 @@ def _own(spec, own, kind):
 def _read_field(spec: Mapping, own: Mapping) -> Field:
     if "custom" in spec:
         return _own(spec, own, Field)
+    if "view" in spec:
+        view = own.get(spec["view"])
+        if not isinstance(view, View):
+            raise ValueError(
+                f"{spec['view']!r} is one participant's view of the games. Make it again "
+                "from an identity reading that knew the same, and pass it as custom=[...]"
+            )
+        return view.field(spec.get("field"), spec.get("moment"))
     name = spec.get("field")
     if name == "cut":
         return _read_field(spec["of"], own).cut(*spec["edges"])
@@ -876,9 +908,10 @@ def settled(part, sport: Sport):
         return Measure(name, part.kind, inner)
     if part.define is None:
         return part
+    own = {view.name: view for view in part.views}
     if isinstance(part, Field):
-        return _read_field(part.define(sport), {})
-    return _read_condition(part.define(sport), {})
+        return _read_field(part.define(sport), own)
+    return _read_condition(part.define(sport), own)
 
 
 def _describe(history: History, fields, measures, level) -> Description:
@@ -956,6 +989,7 @@ __all__ = [
     "Measure",
     "Query",
     "Row",
+    "View",
     "away_points",
     "away_win",
     "away_win_rate",

@@ -1301,6 +1301,75 @@ merged.history.group_by(merged.involves(boston)).describe(win_rate)
   with different points at 0.5. That reads as 73,165, 73,074 or 73,002
   events from 74,017 rows, by the bar.
 
+## One participant's side of the games
+
+The fields of [questions about the past](#ask-questions-of-the-past)
+count the home side first. Most questions are about someone: how a team
+does when behind at the half, how a player's teams have done since a
+trade. `merged.of(participant)` turns each game to face one
+participant, whichever side they had, so one question covers their home
+and away games alike.
+
+```python
+merged = engine.merged(known, "nba")          # games and who is who, at one cutoff
+boston = merged.of(celtics)                   # a Ref, or an entity ID
+
+boston.describe(boston.win_rate, boston.margin, boston.points_for)
+boston.where(boston.lead("halftime") < 0).describe(boston.win_rate)
+boston.group_by(boston.side).describe(boston.win_rate)          # home and away
+boston.where(boston.against(knicks)).describe(boston.margin)    # head to head
+
+jo = merged.of(player)                        # a player, through a trade
+jo.group_by(jo.team).describe(jo.win_rate)    # by the team they appeared for
+merged.history.where(jo.won & boston.lost)    # two views in one question
+```
+
+| Field | Value for one game |
+|---|---|
+| `took_part` | whether they took part. Never missing |
+| `side`, `at_home` | `home` or `away` as the game lists its sides, and whether it was home |
+| `team` | whose side it was: themselves, or the team a player appeared for |
+| `opponent` | who had the other side |
+| `result` | `won`, `drew` or `lost` |
+| `won`, `lost`, `drew` | flags, with `win_rate`, `loss_rate` and `draw_rate` to describe them |
+| `points_for`, `points_against`, `margin` | final scores and their difference, negative for a defeat |
+| `largest_lead`, `largest_deficit` | the most they led and trailed by |
+| `longest_run`, `trailed`, `share_led` | their own run, whether they were ever behind, the share of regulation they led |
+| `lead(moment)`, `standing(moment)` | their lead at a moment of regulation, and `ahead`, `level` or `behind` |
+
+- **Whose side.** A team is on the side its game lists it on. A player
+  is on the side of the team they appeared for in that game, so their
+  games follow them from club to club. Both come from the
+  [identity reading](#who-is-who-across-sources) the games were merged
+  with: either source's name for the participant gives the same view,
+  and a view made at an earlier cutoff says what was known then.
+- **Not on record is not a loss.** Where a game's sides are not
+  listed, or a player appeared for no team on record or for both,
+  every field but `took_part` lacks a value. Each figure counts the
+  game under `missing`. A game the participant took no part in has no
+  value either, so a view's field can choose from the whole history.
+- **Early endings.** A match that ended by a retirement keeps its
+  winner, so `won` and `lost` hold. It has no margin and no points, as
+  in every other question about the past.
+- **Stored questions.** A field's definition names its view: the
+  participant and the `id` of the identity reading. `Query.of(stored,
+  custom=[merged.of(celtics)])` asks the question again and answers it
+  the same when the view is made from a reading that knew the same. A
+  view of what is known now, if that differs, is refused under its
+  other name. A question run against games that are not the merged
+  history's own is refused too.
+- **Home is what the source lists first.** In a sport with no home
+  side, such as tennis, `home` is the participant the source names
+  first, and `at_home` says no more than that.
+
+These describe the past. Nothing here is a forecast, and a team's
+record is not adjusted for whom it played.
+
+`espn_cast(summary)` in `statseye.engine.translate` reads an archived
+NBA game's sides and box-score players in the source's own IDs, ready
+to state in a registry. Teams and athletes are numbered apart, so keep
+the two kinds apart when storing them.
+
 ## Conformance
 
 Three properties protect a historical forecast, and
@@ -1432,7 +1501,7 @@ rules allow.
 
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py tests/test_engine_relative.py`.
 Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
 the two archive tests rebuild about one NBA game in twelve and two NFL
 seasons.
@@ -1731,6 +1800,30 @@ seasons.
   purpose are each caught, six of them only after tests were added,
   except two that change nothing: the ledger already hands statements
   over in the order they were received.
+- A participant's side: on 1,579 archived NBA games of two seasons,
+  each of the 30 teams' wins, home wins, points for and against, and
+  record when ahead at the half equal a tally kept straight from the
+  games' headers and line scores. So do the games and wins of each of
+  654 players for each team they appeared for, 170 of whom appeared
+  for more than one. No side is missing. By default the test reads the
+  first 158 of those games.
+- Each field of a participant's view equals the home side's field of
+  the same game told from the other end, for the score, the margin,
+  the lead at three moments and the share of time in the lead. In
+  generated seasons with sides left unlisted and players appearing for
+  either team or neither, each view equals a tally kept by hand, and
+  the teams' wins and losses each equal the number of games with sides
+  on record.
+- A stored question that reads two views, through `where`, `group_by`
+  with a cut and three measures, rebuilds from JSON against the
+  registry as it stood and gives the same answer. It is refused
+  without each view, with a field of your own under a view's name, and
+  with a view of a reading that knew something else.
+- Seventeen of 41,501 box-score rows in that archive give no minutes
+  and do not say the player sat out. They are read as not known to
+  have played, and are not counted as appearances. Thirty-one faults
+  put into the view, the side lookup and the cast reader on purpose
+  are each caught, nine of them only after tests were added.
 - A legal outcome that carries 1e-18 or 1e-300 of a forecast is kept
   and then carries all of it, and two cases that each keep a share
   below 1e-300 keep their proportion to each other.
@@ -1774,6 +1867,14 @@ replication and adds no evidence about any model.
   judge and read three times. Every statement is kept, so a source
   that repeats a name at every poll should be recorded when the name
   changes and not at every poll.
+- A participant's view rests on what the registry was told. The
+  archive tests state each game's cast as received when the archive is
+  read, since the archive does not record when it was first known. A
+  reading at any earlier cutoff then knows no sides, which is the
+  truth about the registry and says nothing about the games.
+- A record seen from one side is not adjusted for opponents, rest or
+  who was available, and compares nothing. Home means the side a
+  source lists as home, which in tennis is only the first name.
 - Two statements about one thing received at the very same time are
   put in order by their text, which is arbitrary but the same on every
   run.

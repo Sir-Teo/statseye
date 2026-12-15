@@ -39,6 +39,7 @@ from .query import (
     result,
     total,
 )
+from .relative import Perspective
 from .scoring import Scorecard
 from .simulation import NBAPaths, PathsGame
 from .sports import (
@@ -89,6 +90,7 @@ __all__ = [
     "NBAPregame",
     "OnlineOutcome",
     "PathsGame",
+    "Perspective",
     "ProbabilityEstimate",
     "Provenance",
     "Quantity",
