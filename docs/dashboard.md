@@ -1,6 +1,6 @@
 # A night on one page
 
-[A projection kept up to date](timeline.md) · [Seasons](seasons.md) · [Trajectories](trajectories.md) · [Nights](../src/statseye/engine/season/night.py) · [Document](../src/statseye/engine/season/dashboard.py) · [Page](../src/statseye/engine/season/dashboard.html) · [Tests](../tests/test_engine_season_dashboard.py)
+[A projection kept up to date](timeline.md) · [Seasons](seasons.md) · [Trajectories](trajectories.md) · [Nights](../src/statseye/engine/season/night.py) · [Document](../src/statseye/engine/season/dashboard.py) · [Page](../src/statseye/engine/season/dashboard.html) · [Tests](../tests/test_engine_season_dashboard.py) · [One answer](../tests/test_engine_season_parity.py)
 
 A whole night of simultaneous games is replayed, and the season's chances move as each recorded action arrives.
 
@@ -8,7 +8,7 @@ A whole night of simultaneous games is replayed, and the season's chances move a
 python -m statseye.engine.season night --out night
 ```
 
-This needs no data and no network. It invents eight games at once in a league of thirty, plays them, projects the season every two minutes and writes `night/dashboard.html` and `night/dashboard.json`. It took about two and a half minutes here, and `--size four` takes five seconds with four teams and two games. Open the page and press Play.
+This needs no data and no network. It invents eight games at once in a league of thirty, plays them, projects the season every two minutes and writes `night/dashboard.html` and `night/dashboard.json`. It took about three and a half minutes here, and `--size four` takes seven seconds with four teams and two games. Open the page and press Play.
 
 A past night of the NBA comes from the local archive and the saved play lists:
 
@@ -42,11 +42,17 @@ Every number with a line under it opens what it rests on: the share of seasons a
 
 A projection is made every `--every` seconds. A few of them, the moments, are also asked what needs the season played again: what each game is worth, every set of results of the laboratory, the routes, and which game moved what since the moment before. Six are spread over the night, and one more is taken among the projections a correction proved wrong. A view that rests on a moment says which.
 
+The title timeline explains the change between any two moments. Its error is that of those two, found season by season. The moments share their random numbers, so the errors of the steps between them do not add up to it.
+
+A possession is grouped as it was known at the clock. An arrival that moves earlier ones to another possession, such as a basket taken back, does so from then on. The document keeps both: `unit` is what an arrival was known to belong to when it came, and `regroup` is what a later one changed. A scoreboard the source takes back says nothing from then on, and nor does the one before it.
+
 What a possession did to a season is worked out between the two: how far it moved the game's chance, times the difference the game makes to the season. The games going on beside it are taken as they stood.
 
 ## The scenario laboratory
 
-Up to six games. Each way they can all go is put in and the season played again from the same random numbers, so five games are 32 simulations. The other 211 settings leave some game open, and there each simulated season keeps the result it had. Every answer is paired with the season as it stands, season by season, and the error shown is that of the difference.
+Up to six games. Each can be put in either way or left as it may go, so five games have 243 settings. Every setting is played on its own from the same random numbers, with just those results put in, as `future.scenario(force=…)` plays it. Only the seasons a result changes are played again, which gives the same answer sooner. No setting is worked out from the others. A game left open keeps all it had, its margin too, and a margin can settle a tie. Every answer is paired with the season as it stands, season by season, and the error shown is that of the difference.
+
+Where a tie the rules do not settle here leaves every season without an answer, the laboratory says there is none. That is not a chance of 0 %. Where it leaves some, it says how many.
 
 A game that nobody can turn any more is not offered. `--together` names the games. Otherwise they are those whose results move the title most.
 

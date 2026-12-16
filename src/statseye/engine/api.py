@@ -186,12 +186,13 @@ class _League:
 
     def beside(self, kind: str, event_id: str, until=FOREVER) -> list:
         """What an intake left beside an event's actions by a time, in order: its facts
-        of one kind from the action source. Empty in a ledger no intake wrote."""
+        of one kind from the action source. Empty in a ledger no intake wrote. One that
+        withdraws a scoreboard is among them, since the one before it says nothing after that."""
         if self._beside is None:
             found: dict[str, dict[str, list]] = {SNAPSHOT: {}, BOARD: {}}
             for name, by_event in found.items():
                 for fact in self.view.changes(FOREVER, kind=name):
-                    if fact.source == self.feed and not fact.withdrawn:
+                    if fact.source == self.feed and (name == BOARD or not fact.withdrawn):
                         by_event.setdefault(fact.event_id, []).append(fact)
             self._beside = found
         return [f for f in self._beside[kind].get(event_id, ()) if f.available_at <= until]
@@ -776,7 +777,10 @@ class Engine:
             versions,
             moments=moments,
             snapshots=[f.available_at for f in league.beside(SNAPSHOT, event_id, bound)] or None,
-            boards=[(f.available_at, f.data) for f in league.beside(BOARD, event_id, bound)],
+            boards=[
+                (f.available_at, None if f.withdrawn else f.data)
+                for f in league.beside(BOARD, event_id, bound)
+            ],
             polls=polls,
             read=read,
             until=bound,

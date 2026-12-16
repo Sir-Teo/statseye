@@ -18,7 +18,7 @@ from statseye.core import Fact, Scope, stamp
 from statseye.engine.future import EventKey, Unsupported
 from statseye.engine.grammar import Action
 from statseye.engine.identity import Identity, Ref
-from statseye.engine.intake import Intake
+from statseye.engine.intake import BOARD, Intake
 from statseye.engine.rules import BASKETBALL_RULES
 from statseye.engine.season import (
     Competition,
@@ -930,6 +930,41 @@ def test_a_doubted_account_gives_way_to_another_source(tmp_path):
         f = records.read(at).season.fixture(GAME)
         assert f.result == Result.score(3, 0) and not f.disputed
         assert any("its own scoreboard shows 0-3" in n for n in f.notes)
+    night.close()
+
+
+def test_a_scoreboard_taken_back_says_nothing_and_nor_does_the_one_before_it(tmp_path):
+    night = Night(tmp_path, night=False)
+    at = night.first.starts + 2 * HOUR
+
+    def board(n, when, value):
+        night.plays.append([Fact(
+            scope=SCOPE, event_id=GAME, source="espn", kind=BOARD, basis="recorded", revision=n,
+            received_at=when, withdrawn=value is None, value=value,
+        )])  # fmt: skip
+
+    read = lambda t: night.records.read(t)  # noqa: E731
+    Intake(night.plays, SCOPE, "espn").take(
+        GAME, ended(night.event), received=at, board={"home": 1, "away": 2}
+    )
+    board(2, at + MINUTE, {"home": 2, "away": 3})
+    board(3, at + 2 * MINUTE, None)
+    board(4, at + 4 * MINUTE, {"home": 0, "away": 9})
+    projector = night.projector()
+    for t, shown in (
+        (at, {"home": 1, "away": 2}), (at + MINUTE, {"home": 2, "away": 3}),
+        (at + 2 * MINUTE, None), (at + 3 * MINUTE, None),
+        (at + 4 * MINUTE, {"home": 0, "away": 9}),
+    ):  # fmt: skip
+        reading, p = read(t), projector.at(t)
+        assert reading.board(GAME) == shown
+        f = reading.season.fixture(GAME)
+        if shown is None:
+            # It ended as its actions say, and that was known once the scoreboard was gone.
+            assert f.result == Result.score(2, 0) and p.complete and not f.disputed
+            assert f.known_at == at + 2 * MINUTE
+        else:
+            assert f.result is None and p.refused
     night.close()
 
 

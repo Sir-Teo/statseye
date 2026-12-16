@@ -265,7 +265,7 @@ def feed_health(
     *,
     moments: Sequence = (),
     snapshots: Sequence[datetime] | None = None,
-    boards: Sequence[tuple[datetime, Mapping]] = (),
+    boards: Sequence[tuple[datetime, Mapping | None]] = (),
     polls: Sequence[Mapping] | None = None,
     read: Callable[[Mapping], Sequence[Action]] | None = None,
     until: datetime | None = None,
@@ -276,7 +276,8 @@ def feed_health(
     ``snapshots`` are the receipt times of each snapshot taken for it,
     whether or not it changed anything, as an intake records them.
     ``boards`` are the source's own scoreboards with their receipt
-    times, each a mapping with ``home`` and ``away``. ``polls`` are the
+    times, each a mapping with ``home`` and ``away``, or None from when
+    it was withdrawn. ``polls`` are the
     lines of a follower's poll log for the event, and ``read`` turns one
     of those lines into the actions of the answer it names, raising
     ``ValueError`` when the kept bytes are not what they are named for.
@@ -376,7 +377,9 @@ def feed_health(
         gaps["longest_from"] = max(played, key=lambda span: span[1])[0]
 
     board = None
-    shown = sorted(((instant(t), dict(b)) for t, b in boards), key=lambda row: row[0])
+    shown = sorted(
+        ((instant(t), None if b is None else dict(b)) for t, b in boards), key=lambda row: row[0]
+    )
     if shown:
         board = dict(compared=0, agree=0, disagree=0, leader=0, board_ahead=0, actions_ahead=0)
         widest, i, held = None, 0, None

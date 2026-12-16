@@ -23,8 +23,8 @@ give the same document.
 
 import json
 from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
-from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -35,11 +35,12 @@ from ..future import Unsupported
 from ..grammar import current
 from ..intake import BOARD
 from ..units import units
-from .change import explain_changes, replay
+from .change import explain_changes
 from .explore import _round, describe
 from .night import Night
 from .page import render
 from .questions import exits, routes, wanted, ways
+from .refresh import refresh
 from .timeline import UNUSABLE, _asked, _plays
 
 FORMAT = 1
@@ -118,7 +119,7 @@ def gather(
         "limits": {"seen": SEEN, "wide": WIDE, "graded": LEAST},
     }
     body["moments"] = _moments(projector, moments, main, together, tell)
-    body["why"] = _why(projector, body["moments"], main, tell)
+    body["why"], body["apart"] = _why(projector, body["moments"], main, tell)
     tell("what the games before the night show")
     body["analytics"] = _analytics(night, reading.season)
     body["trust"] = _trust(night, games)
@@ -192,7 +193,12 @@ def _mark(projector, at: datetime, cause, ids) -> dict:
 
 
 def _game(night: Night, projector, reading, id: str) -> dict:
-    """One game: every arrival with where it left the game, and the home side's chance then."""
+    """One game: every arrival with where it left the game, and the home side's chance then.
+
+    Each arrival has the possession it belonged to as known when it
+    came. A later one that moves it to another says so in ``regroup``,
+    as the place of the earlier arrival and its possession from then on.
+    """
     f = reading.season.fixture(id)
     versions, feed, key = reading.versions(id)
     body = {
@@ -211,17 +217,28 @@ def _game(night: Night, projector, reading, id: str) -> dict:
     if not versions:
         return body
     policy = _plays(projector.provider, reading.season, f)
-    number = _possessions(feed.rules, versions, body)
+    body["totals"], body["doubts"] = _made(feed.rules, versions)
     arrived: dict[datetime, list] = {}
     for a in versions:
         arrived.setdefault(a.available_at, []).append(a)
     held: list = []
+    first: list[tuple[str, ...]] = []  # The actions each arrival was the first to tell of.
+    told: list = []  # The possession each arrival belongs to, as known so far.
     for at in sorted(arrived):
         new = arrived[at]
         held += new
         row = {"at": stamp(at), "items": [_item(night, a) for a in sorted(new, key=_order)]}
-        told = [number[a.id] for a in new if a.id in number and a.revision == 1]
-        row["unit"] = max(told) if told else None
+        first.append(tuple(a.id for a in new if a.revision == 1))
+        number = _possessions(feed.rules, held)
+        if number is None:
+            told.append(None)
+        else:
+            was = told
+            told = [max((number[x] for x in ids if x in number), default=None) for ids in first]
+            moved = [[n, told[n]] for n, unit in enumerate(was) if told[n] != unit]
+            if moved:
+                row["regroup"] = moved
+        row["unit"] = told[-1]
         try:
             now = current(held)
             state = policy.begin(feed.rules, now)
@@ -232,8 +249,8 @@ def _game(night: Night, projector, reading, id: str) -> dict:
             row["unreadable"] = str(why)
         body["rows"].append(row)
     for fact in feed.said(reading.season.cutoff, key, BOARD):
-        if not fact.withdrawn:
-            body["boards"].append({"at": stamp(fact.available_at), **fact.data})
+        said = {"withdrawn": True} if fact.withdrawn else fact.data
+        body["boards"].append({"at": stamp(fact.available_at), **said})
     for fact in feed.view.changes(reading.season.cutoff, kind="result", event_id=key):
         if fact.source == feed.source:
             said = None if fact.withdrawn else fact.data
@@ -266,19 +283,13 @@ def _item(night: Night, a) -> dict:
     return body
 
 
-def _possessions(rules, versions, body: dict) -> dict[str, int]:
-    """Which possession each action belongs to, and what each side made of them in all."""
+def _possessions(rules, versions) -> dict[str, int] | None:
+    """Which possession each action belongs to by these versions. None where they cannot be read."""
     actions = current(versions)
     try:
-        told = units(rules, actions)
+        level = units(rules, actions).level("possession")
     except (ValueError, TypeError):
-        return {}
-    level = told.level("possession")
-    body["totals"] = {
-        side: {k: v for k, v in rate.items() if isinstance(v, (int, float, type(None)))}
-        for side, rate in told.rates().items()
-    }
-    body["doubts"] = [str(x) for x in told.faults[:5]]
+        return None
     found, at = {}, 0
     for a in actions:
         while at < len(level) and level[at].last < a.sequence:
@@ -286,6 +297,18 @@ def _possessions(rules, versions, body: dict) -> dict[str, int]:
         if at < len(level) and level[at].first <= a.sequence:
             found[a.id] = level[at].number
     return found
+
+
+def _made(rules, versions) -> tuple[dict | None, list[str]]:
+    """What each side made of its possessions in all, as told by the end, and what is doubtful."""
+    try:
+        told = units(rules, current(versions))
+    except (ValueError, TypeError):
+        return None, []
+    return {
+        side: {k: v for k, v in rate.items() if isinstance(v, (int, float, type(None)))}
+        for side, rate in told.rates().items()
+    }, [str(x) for x in told.faults[:5]]
 
 
 # The moments: what needs the season played again.
@@ -400,12 +423,14 @@ def standing(future, event) -> dict:
 
 
 def _together(future, asked, worth, named) -> dict | None:
-    """Every way a few games can go together, each with every way to leave some of them open.
+    """Every way a few games can go together, with every way to leave some of them open.
 
-    Each full set of results is put in and the season played again from
-    the same random numbers. Where a game is left open each simulated
-    season keeps the result it had, so the answer is a mixture of the
-    sets that were played.
+    Each setting is its own intervention: the season played again from
+    the same random numbers with just those results put in, as
+    ``SeasonFuture.scenario`` plays it. A setting that leaves a game open
+    leaves it all it had, its margin too. So no setting is worked out
+    from the others, which would give a game left open a score it was
+    given for being put in.
     """
     # One that nobody can turn any more goes one way only, and there is nothing to ask of it.
     open_ = [id for id, told in worth.items() if id in future._place and len(told["results"]) > 1]
@@ -420,91 +445,141 @@ def _together(future, asked, worth, named) -> dict | None:
         chosen = sorted(open_, key=lambda id: (-pull[id], id))[:TOGETHER]
     if not chosen:
         return None
-    season, teams = future.season, future.competition.ids
+    season, teams, plan = future.season, future.competition.ids, future.plan
     ids = sorted(chosen, key=lambda id: (season.fixture(id).starts, id))[: TOGETHER + 1]
     sides = [(season.fixture(id).home, season.fixture(id).away) for id in ids]
-    sets = list(product((0, 1), repeat=len(ids)))
-    held = {what: np.zeros((len(sets), future.rows, len(teams)), bool) for what in asked}
-    open_seasons = {what: np.zeros_like(h) for what, h in held.items()}
-    for n, way in enumerate(sets):
-        force = {id: pair[w] for id, pair, w in zip(ids, sides, way, strict=True)}
-        after = replay(future, season.scenario(force=force))
-        for what in asked:
-            for t, team in enumerate(teams):
-                event = _asked(after, team)[what]
-                held[what][n, :, t] = event.holds(after.columns)
-                open_seasons[what][n, :, t] = after._unknown(event.needs)
     went = np.stack([future._outcome(future._place[id]) < 0 for id in ids], axis=1)
-    weight = 2 ** np.arange(len(ids))[::-1]
-    base = {}
-    for what, events in asked.items():
-        base[what] = [
-            np.stack([events[t].holds(future.columns) for t in teams], axis=1),
-            np.stack([future._unknown(events[t].needs) for t in teams], axis=1),
-        ]
-    rows, found = np.arange(future.rows), []
-    for way in product((None, 0, 1), repeat=len(ids)):
-        put = [k for k, w in enumerate(way) if w is not None]
-        taken = went.copy()
-        for k in put:
-            taken[:, k] = way[k] == 1
-        share = float(np.all(went[:, put] == taken[:, put], axis=1).mean()) if put else 1.0
-        at, told = taken @ weight, {}
-        for what in asked:
-            yes, unknown = base[what] if not put else (
-                held[what][at, rows], open_seasons[what][at, rows]
-            )  # fmt: skip
-            p, pull = _share(yes, unknown)
-            _, was = _share(*base[what])
-            told[what] = [p.tolist(), np.sqrt(((pull - was) ** 2).sum(axis=0)).tolist()]
-        found.append({"way": list(way), "share": share, **told})
+    how = {"provider": plan.provider, "live": plan.live, "play": plan.play, "partial": plan.partial}
+
+    def told(played) -> dict:
+        return {what: [_share(played, events[t]) for t in teams] for what, events in asked.items()}
+
+    base = told(future)
+    plan.warm()  # Before several threads read it.
+
+    def settings(way: tuple, played):
+        """This setting, and each one that puts in more of the games after it."""
+        if len(way) == len(ids):
+            put = [k for k, w in enumerate(way) if w is not None]
+            row = {"way": list(way), "share": float((went[:, put] == [way[k] for k in put])
+                                                    .all(axis=1).mean())}  # fmt: skip
+            for what, held in told(played).items():
+                pairs = list(zip(base[what], held, strict=True))
+                row[what] = [[p for p, _, _ in held], [_apart(*pair) for pair in pairs],
+                             [left for _, _, left in held]]  # fmt: skip
+            return [row]
+
+        def put(side):
+            now = (*way, side)
+            if side is None:
+                return settings(now, played)
+            force = {id: pair[w] for id, pair, w in zip(ids, sides, now, strict=False)
+                     if w is not None}  # fmt: skip
+            # Only the seasons the last result changes are played again. The answer is the same.
+            after, _ = refresh(played, season.scenario(force=force), **how)
+            return settings(now, after)
+
+        each = pool.map if not way else map
+        return [row for rows in each(put, (None, 0, 1)) for row in rows]
+
+    with ThreadPoolExecutor(3) as pool:
+        found = settings((), future)
     return {
         "games": ids,
         "chosen": "named" if named is not None else "those that move the title most",
-        "played": len(sets),
+        "played": 3 ** len(ids),
         "teams": list(teams),
         "sets": found,
     }
 
 
-def _share(yes, unknown):
-    """Each column's share of the seasons that answer, and how far each season pulls it."""
-    known = np.maximum((~unknown).sum(axis=0), 1)
-    p = (yes & ~unknown).sum(axis=0) / known
-    return p, np.where(unknown, 0.0, yes - p) / known
+def _share(future, event) -> tuple:
+    """An event's share of the seasons that answer, how far each pulls it, and those that do not.
+
+    Where a tie leaves it open in every season there is no share. That is not a share of none.
+    """
+    try:
+        told = future.estimate(event)
+    except Unsupported:
+        return None, None, 1.0
+    return told.probability, future._pulls(event), told.unresolved
+
+
+def _apart(one: tuple, two: tuple) -> float | None:
+    """The sampling error of the change from one answer to another, season by season."""
+    if one[0] is None or two[0] is None:
+        return None
+    return float(np.sqrt(((two[1] - one[1]) ** 2).sum()))
 
 
 # Which game moved what.
 
 
-def _why(projector, moments, main, tell) -> list[dict]:
+def _why(projector, moments, main, tell) -> tuple[list[dict], dict]:
     """Between one moment and the next, what each game moved every team's chances.
 
     As the projections were made, and where one of the two is known to
     have rested on something wrong, also as both would have been with it
-    told as it is now.
+    told as it is now. Then the sampling error between any two moments.
+    The moments share their random numbers, so that error is found from
+    the two themselves and never added up from the steps between them.
     """
     marks, found = projector.marks(), []
     teams = projector.records.competition.ids
-    for one, two in zip(moments, moments[1:], strict=False):
-        a, b = (projector.projections[m["projection"]] for m in (one, two))
-        tell(f"which game moved what, {stamp(a.at)[11:16]} to {stamp(b.at)[11:16]}")
-        body = {"from": one["projection"], "to": two["projection"]}
-        body["then"] = _moved(projector.future(a), projector.future(b), teams, main)
-        wrong = [p for p in (a, b) if p.id in marks and marks[p.id].matters]
-        if wrong:
+    made = [projector.projections[m["projection"]] for m in moments]
+    then, now = [projector.future(p) for p in made], []
+    for p, future in zip(made, then, strict=True):
+        if p.id in marks and marks[p.id].matters:
             try:
-                ends = [projector.retold(p) if p in wrong else projector.future(p) for p in (a, b)]
-                body["now"] = _moved(*ends, teams, main)
+                future = projector.retold(p)
             except Unsupported as why:
-                body["now"] = {"refused": str(why)}
+                future = str(why)
+        now.append(future)
+    for k, (one, two) in enumerate(zip(moments, moments[1:], strict=False)):
+        tell(f"which game moved what, {stamp(made[k].at)[11:16]} to {stamp(made[k + 1].at)[11:16]}")
+        body = {"from": one["projection"], "to": two["projection"]}
+        body["then"] = _moved(*then[k : k + 2], teams, main)
+        if any(a is not b for a, b in zip(then[k : k + 2], now[k : k + 2], strict=True)):
+            body["now"] = _moved(*now[k : k + 2], teams, main)
         found.append(body)
-    return found
+    return found, {"then": _errors(then, teams, main), "now": _errors(now, teams, main)}
+
+
+def _errors(futures, teams, main) -> dict:
+    """The sampling error of the change between any two of some futures.
+
+    For each question and team a row for each future, with the error
+    from it to each one after it.
+    """
+    held = [
+        None if isinstance(f, str)
+        else {(what, t): _share(f, _asked(f, t)[what]) for what in main for t in teams}
+        for f in futures
+    ]  # fmt: skip
+    return {
+        what: {
+            t: [
+                [
+                    None if one is None or two is None else _apart(one[what, t], two[what, t])
+                    for two in held[k + 1 :]
+                ]
+                for k, one in enumerate(held)
+            ]
+            for t in teams
+        }
+        for what in main
+    }
 
 
 def _moved(before, after, teams, main) -> dict:
     asked = {(what, t): _asked(after, t)[what] for what in main for t in teams}
-    told = explain_changes(before, after, asked, by="game")
+    try:
+        for future in (before, after):
+            if isinstance(future, str):
+                raise Unsupported(future)
+        told = explain_changes(before, after, asked, by="game")
+    except Unsupported as why:
+        return {"refused": str(why)}
     names = list(next(iter(told.values())).forward)
     return {
         "games": names,

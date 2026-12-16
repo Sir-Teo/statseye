@@ -14,11 +14,12 @@ import numpy as np
 import pytest
 
 from statseye import Ledger
+from statseye.core import Fact, stamp
 from statseye.engine.future import EventKey, Unsupported
+from statseye.engine.intake import BOARD
 from statseye.engine.rules import BASKETBALL_RULES
 from statseye.engine.season import dashboard, synthetic
 from statseye.engine.season.__main__ import main
-from statseye.engine.season.change import SeasonComparison
 from statseye.engine.season.night import archived, invented
 from statseye.engine.season.outlook import SeasonFuture
 from statseye.engine.season.page import render
@@ -94,10 +95,57 @@ def test_what_was_shown_early_does_not_depend_on_what_came_later(shown, tmp_path
     for id, game in shown.body["games"].items():
         then = [r for r in game["rows"] if when(r["at"]) <= last]
         kept = early.body["games"][id]["rows"]
-        # Which possession an action was in is told with all the game in hand.
-        bare = lambda rows: [{k: v for k, v in r.items() if k != "unit"} for r in rows]  # noqa: E731
-        assert bare(kept) == bare(then)
+        assert kept == then
     assert not early.body["found"] and shown.body["found"]
+
+
+def grouped(rows):
+    """The possession of each arrival as known after the last of them, as the page works it out."""
+    told = []
+    for row in rows:
+        for n, unit in row.get("regroup", ()):
+            told[n] = unit
+        told.append(row["unit"])
+    return told
+
+
+def test_possessions_are_grouped_by_what_was_known_at_the_time(tmp_path):
+    """A basket taken back joins two possessions, from then on and not before."""
+    with Ledger(tmp_path / "n.sqlite") as ledger:
+        night = invented(ledger, synthetic.four(), games=2)
+        projector, id = night.projector(draws=10), night.games[0]
+        versions, feed, key = night.records.read(night.end).versions(id)
+        baskets = [a for a in versions if a.kind == "score" and a.period == 1 and a.revision == 1]
+        gone, later = baskets[3], baskets[12].available_at
+        taken = replace(gone, revision=2, withdrawn=True, available_at=later + timedelta(seconds=1))
+        ledger.append([taken.fact(feed.source)])
+        tell = lambda t: dashboard._game(night, projector, night.records.read(t), id)["rows"]  # noqa: E731
+        before, after = tell(later), tell(night.end + timedelta(minutes=1))
+        assert after[: len(before)] == before
+        moves = [r for r in after if "regroup" in r]
+        assert moves and "withdrawn" in {i["said"] for i in moves[0]["items"]}
+        assert grouped(after[: after.index(moves[0]) + 1])[: len(before)] != grouped(before)
+        # At every arrival it is what the actions known by then say, and nothing else.
+        for k in (len(before) - 1, after.index(moves[0]), len(after) - 1):
+            held = [a for a in night.records.read(when(after[k]["at"])).versions(id)[0]]
+            number = dashboard._possessions(feed.rules, held)
+            for row, unit in zip(after[: k + 1], grouped(after[: k + 1]), strict=True):
+                names = {i["key"] for i in row["items"] if i["revision"] == 1}
+                told = [number[a.id] for a in held if a.name in names and a.id in number]
+                assert unit == max(told, default=None)
+
+
+def test_a_scoreboard_taken_back_is_shown_to_be(tmp_path):
+    with Ledger(tmp_path / "n.sqlite") as ledger:
+        night = invented(ledger, synthetic.four(), games=2)
+        projector, id, at = night.projector(draws=10), night.games[0], night.end
+        _, feed, key = night.records.read(at).versions(id)
+        ledger.append([Fact(
+            scope=feed.view.scope, event_id=key, source=feed.source, kind=BOARD, revision=9,
+            basis="recorded", received_at=at, withdrawn=True, value=None,
+        )])  # fmt: skip
+        told = dashboard._game(night, projector, night.records.read(at), id)["boards"]
+        assert "home" in told[0] and told[-1] == {"at": stamp(at), "withdrawn": True}
 
 
 def test_each_game_stands_at_a_projection_where_its_last_arrival_left_it(shown):
@@ -194,44 +242,21 @@ def test_what_each_game_is_worth_is_what_rooting_says(shown):
         assert wanted(future, target, ways(future, others)) == told
 
 
-def test_games_put_in_together_are_the_seasons_played_with_them(shown):
-    moment = shown.body["moments"][1]
-    future = shown.projector.future(shown.projector.projections[moment["projection"]])
-    told, teams = moment["together"], moment["together"]["teams"]
-    assert len(told["sets"]) == 3 ** len(told["games"]) and told["played"] == 2 ** len(
-        told["games"]
-    )
-    sets = {tuple(s["way"]): s for s in told["sets"]}
-    open_ = sets[(None, None)]
-    assert open_["share"] == 1 and set(open_["champion"][1]) == {0}
-    for t, team in enumerate(teams):
-        assert open_["champion"][0][t] == pytest.approx(
-            future.estimate(future.team(team).champion).probability, abs=1e-5
-        )
-    games = [future.season.fixture(id) for id in told["games"]]
-    # A game under way that is put in keeps what is known of its margin, which can settle a tie.
-    laws = future.plan.live
-    assert set(laws) == {f.id for f in games}
-    for way in ((0, 0), (0, 1), (1, 0), (1, 1)):
-        force = {f.id: f.sides[w] for f, w in zip(games, way, strict=True)}
-        after = future.season.scenario(force=force).simulate(
-            DRAWS, seed=5, provider=future.provider, live=laws
-        )
-        both = SeasonComparison(future, after)
-        for t, team in enumerate(teams):
-            told = both.probability(after.team(team).champion)
-            chance, error = (held[t] for held in sets[way]["champion"])
-            assert chance == pytest.approx(told.after, abs=1e-5)
-            assert error == pytest.approx(told.standard_error, rel=0.01, abs=1e-5)
-    # One left open is as often each way as it was, and the ways add up.
-    assert sum(sets[w]["share"] for w in ((0, 0), (0, 1), (1, 0), (1, 1))) == pytest.approx(
-        1, abs=1e-5
-    )
-    assert sets[(0, None)]["share"] == pytest.approx(
-        sets[(0, 0)]["share"] + sets[(0, 1)]["share"], abs=2e-6
-    )
-    first = future._outcome(future._place[games[0].id]) < 0
-    assert sets[(1, None)]["share"] == pytest.approx(first.mean(), abs=1e-6)
+def test_the_ways_games_can_go_together_add_up(shown):
+    """What each setting answers is checked against the engine in test_engine_season_parity."""
+    for moment in shown.body["moments"]:
+        told = moment["together"]
+        if told is None or len(told["games"]) != 2:
+            continue
+        future = shown.projector.future(shown.projector.projections[moment["projection"]])
+        assert len(told["sets"]) == told["played"] == 9
+        share = {tuple(s["way"]): s["share"] for s in told["sets"]}
+        assert share[None, None] == 1
+        full = [share[w] for w in ((0, 0), (0, 1), (1, 0), (1, 1))]
+        assert sum(full) == pytest.approx(1, abs=1e-5)
+        assert share[0, None] == pytest.approx(full[0] + full[1], abs=2e-6)
+        first = future._outcome(future._place[told["games"][0]]) < 0
+        assert share[1, None] == pytest.approx(first.mean(), abs=1e-6)
 
 
 def test_a_game_that_is_out_of_reach_is_not_put_in_the_other_way(shown):

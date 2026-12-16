@@ -101,6 +101,13 @@ class Feed:
         source, view = self.actions or self.source, self.plays or self.view
         return [f for f in view.changes(cutoff, kind=kind, event_id=id) if f.source == source]
 
+    def board(self, cutoff, id: str):
+        """The last fact told of a game's own scoreboard by a cutoff. It may be that it was withdrawn.
+
+        One that was withdrawn says nothing any more, and nor does the one before it.
+        """
+        return max(self.said(cutoff, id, BOARD), key=lambda f: f.available_at, default=None)
+
     def listings(self, cutoff) -> Iterable[Listing]:
         cutoff = instant(cutoff)
         results = {
@@ -170,11 +177,11 @@ class Feed:
                 # A game with an action nobody can read is under way for all that is known.
                 state = None
             if state is not None and self.rules.terminal(state):
-                shown = [f for f in self.said(cutoff, id, BOARD) if not f.withdrawn]
-                board = max(shown, key=lambda f: f.available_at, default=None)
+                board = self.board(cutoff, id)
                 if board is not None:
                     arrived = max(arrived, board.available_at)
-                doubt, stands = doubts(self.rules, state, skipped, board and board.data)
+                shown = None if board is None or board.withdrawn else board.data
+                doubt, stands = doubts(self.rules, state, skipped, shown)
             found[id] = state, arrived, doubt, stands
         return found
 

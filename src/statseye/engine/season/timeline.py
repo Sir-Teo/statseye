@@ -39,7 +39,7 @@ import numpy as np
 from ...core import Scope, canonical, digest, instant, parse_json, stamp
 from ..future import Unsupported
 from ..grammar import Action, SportRules, current
-from ..intake import BOARD, CURSOR
+from ..intake import CURSOR
 from .change import explain_changes
 from .competition import REGULAR, Competition
 from .feeds import Feed, read_season
@@ -127,8 +127,8 @@ class Reading:
             id = listed.get(feed.source)
             if feed.rules is None or id is None or not feed.history(self.season.cutoff, id):
                 continue
-            shown = [f for f in feed.said(self.season.cutoff, id, BOARD) if not f.withdrawn]
-            return max(shown, key=lambda f: f.available_at).data if shown else None
+            last = feed.board(self.season.cutoff, id)
+            return None if last is None or last.withdrawn else last.data
         return None
 
 

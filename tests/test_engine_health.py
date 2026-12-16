@@ -19,7 +19,7 @@ from test_engine_grammar import SECOND, T, espn, summary
 from test_engine_state import tables
 
 from statseye import Ledger
-from statseye.core import Scope, canonical
+from statseye.core import Fact, Scope, canonical
 from statseye.engine import BASKETBALL, Engine, EventKey, Unsupported, total
 from statseye.engine.api import FOREVER
 from statseye.engine.follow import Follower, Response, polls, retake
@@ -458,6 +458,26 @@ def test_a_feed_health_report_reads_one_game_s_collection_from_the_ledger(night)
         engine.feed_health("nba", "zz")
     with pytest.raises(ValueError, match="Pass keep= with it"):
         engine.feed_health("nba", "b1", translate=translate)
+
+
+def test_a_scoreboard_taken_back_is_compared_with_nothing(tmp_path):
+    rows = plays()
+    with Ledger(tmp_path / "follow.sqlite") as db:
+        feed = Feed(db, tmp_path / "kept")
+        feed.show("h1", 5, rows[:1])
+        feed.show("h1", 25, rows[:2], score=(2, 3))
+        # The next answer has the plays and no scoreboard.
+        more = translate(summary(rows[:3]), EventKey.of(SCOPE, "h1"))
+        Intake(db, SCOPE, "espn").take("h1", more, received=at(705))
+        db.append([Fact(scope=SCOPE, event_id="h1", source="espn", kind="scoreboard", revision=9,
+                        basis="recorded", received_at=at(26), withdrawn=True, value=None)])  # fmt: skip
+        engine = Engine()
+        engine.register("nba", BASKETBALL, [tables()], view=db.view(SCOPE), source="espn",
+                        rules=BASKETBALL_RULES)  # fmt: skip
+        told = engine.feed_health("nba", "h1", until=at(900)).scoreboard
+        # Two answers had a scoreboard to compare, and the third had none any more.
+        assert (told["compared"], told["disagree"]) == (2, 1)
+        assert told["widest"]["at"] == at(25)
 
 
 def test_the_report_counts_failures_disagreement_and_what_changed_after_the_end(tmp_path):

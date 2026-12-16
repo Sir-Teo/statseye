@@ -271,7 +271,7 @@ function ofGame(id,t){return ()=>{const g=D.games[id],k=last(g.rows,t);
  el("p",{},r.chance==null?`It cannot be read: ${r.unreadable}`:`${name(g.home)} wins ${odds(r)} of the time from here, worked out exactly from the chances of each possession.`),
  rows([["Game",code(id)],["Source",[`${g.source}, where it is `,code(g.key)]],["Actions heard",`${g.rows.slice(0,k+1).reduce((n,x)=>n+x.items.filter(i=>i.said==="new").length,0)}, the last at ${sharp(r.t)}`],
  ["Times are",g.basis.join(", ")+(g.basis.includes("estimated")?": when each thing happened, taken for when it could be read":"")],
- board&&["Its scoreboard",`${board.away}–${board.home} at ${at(ms(board.at))}`],res&&["Result",`${JSON.stringify(res.said&&Object.fromEntries(Object.entries(res.said.score||{}).map(([a,b])=>[name(a),b])))} at ${at(ms(res.at))}`]]),
+ board&&["Its scoreboard",`${board.withdrawn?"taken back":`${board.away}–${board.home}`} at ${at(ms(board.at))}`],res&&["Result",`${!res.said?"taken back":JSON.stringify(Object.fromEntries(Object.entries(res.said.score||{}).map(([a,b])=>[name(a),b])))} at ${at(ms(res.at))}`]]),
  el("h3",{},"The last actions behind it"),g.rows.slice(Math.max(0,k-4),k+1).reverse().map(x=>el("div",{class:"row"},
   button(says(g,x),()=>ofRow(id,x)()),el("span",{class:"small"},sharp(x.t))))]}}
 function ofRow(id,r){return ()=>{const g=D.games[id];return [el("p",{},match(g)),el("p",{class:"big"},says(g,r)),
@@ -405,12 +405,14 @@ function trace(g,t){const W=220,H=34,list=g.rows.filter(r=>r.t<=t&&r.chance!=nul
  return el("svg",{viewBox:`0 0 ${W} ${H}`,"aria-hidden":"true"},el("line",{class:"line",x1:0,x2:W,y1:H/2,y2:H/2}),
   el("path",{class:"trace",stroke:"var(--s1)",d:"M"+list.map(r=>`${x(r).toFixed(1)} ${y(r).toFixed(1)}`).join("L")}),
   el("circle",{class:"dot",cx:x(list[list.length-1]),cy:y(list[list.length-1]),r:4,fill:"var(--s1)"}))}
+const possession=(g,k)=>{const told=[];for(let i=0;i<=k;i++){for(const [n,unit] of g.rows[i].regroup||[])told[n]=unit;told.push(g.rows[i].unit)}return told};
 function possessions(id){const g=D.games[id],k=last(g.rows,S.t);
  if(k<0)return section(match(g),`It is to begin at ${at(g.begin)}.`);
- const groups=[];let prev=null;
+ // Grouped as known by now: an arrival may have moved earlier ones to another possession.
+ const groups=[],units=possession(g,k);let prev=null;
  for(let i=0;i<=k;i++){const r=g.rows[i],late=r.items.every(x=>x.said!=="new"),cur=groups[groups.length-1];
-  if(cur&&!late&&!cur.late&&r.unit!=null&&cur.unit===r.unit)cur.rows.push(r);
-  else groups.push({unit:r.unit,late,rows:[r],before:prev});
+  if(cur&&!late&&!cur.late&&units[i]!=null&&cur.unit===units[i])cur.rows.push(r);
+  else groups.push({unit:units[i],late,rows:[r],before:prev});
   if(r.chance!=null)prev=r.chance}
  const start=g.rows[0].chance;
  const teams=[...new Set([g.away,g.home,S.team])],list=groups.reverse(),most=S.all?list.length:14;
@@ -445,17 +447,18 @@ draw.timeline=()=>{const n=frame(),teams=[S.team,...movers(S.what)],colors=["var
    el("div",{class:"row",role:"group","aria-label":"Told from when"},[[false,"As known then"],[true,"As corrected now"]].map(([v,t])=>el("button",{class:S.now===v?"on":null,"aria-pressed":String(S.now===v),on:{click(){S.now=v;paint()}}},t)))),
   from<to?moved(from,to):card(el("p",{},"Let the night run on to a later moment, and there will be something to explain.")))]};
 function moved(a,b){const parts=D.why.slice(a,b),held=parts.map(w=>S.now&&w.now?w.now:w.then),no=held.find(h=>h.refused);
- if(no)return card(el("p",{},`It cannot be told as corrected: ${no.refused}`));
- const sum={},low={},high={};let rest=0,err=0;
+ if(no)return card(el("p",{},`It cannot be told${S.now?" as corrected":""}: ${no.refused}`));
+ const sum={},low={},high={};let rest=0;
  for(const h of held){const x=h[S.what][S.team];h.games.forEach((g,i)=>{sum[g]=(sum[g]||0)+x.forward[i];const other=x.backward[i];
-  low[g]=(low[g]||0)+Math.min(x.forward[i],other);high[g]=(high[g]||0)+Math.max(x.forward[i],other)});rest+=x.residual;err+=x.error**2}
+  low[g]=(low[g]||0)+Math.min(x.forward[i],other);high[g]=(high[g]||0)+Math.max(x.forward[i],other)});rest+=x.residual}
  const first=held[0][S.what][S.team],end=held[held.length-1][S.what][S.team],all=Object.keys(sum).sort((p,q)=>Math.abs(sum[q])-Math.abs(sum[p])),list=all.filter(g=>Math.abs(sum[g])>=5e-5||Math.max(Math.abs(low[g]),Math.abs(high[g]))>=5e-5);
  const label=g=>D.games[g]?match(D.games[g]):g,make=g=>()=>[el("p",{},`${label(g)}, and the chance that ${name(S.team)} ${asks(S.what)}`),el("p",{class:"big"},`${pts(sum[g])} points`),
   el("p",{},`Its news was put into the earlier season and the rest played again from the same random numbers. Put in first rather than last it would be between ${pts(low[g])} and ${pts(high[g])}.`),
   rows(held.map((h,i)=>[`${at(P[parts[i].from].t)} to ${at(P[parts[i].to].t)}`,[code(h.simulations[0])," to ",code(h.simulations[1])]])),D.games[g]&&el("div",{class:"row"},button("The game then",ofGame(g,P[parts[parts.length-1].to].t)))];
  const gaps=held.slice(1).reduce((s,h,i)=>s+h[S.what][S.team].before-held[i][S.what][S.team].after,0);
- const total=end.after-first.before;
- return card(el("div",{class:"row"},el("p",{},`From ${pct(first.before)} to ${pct(end.after)}: ${pts(total)} points, give or take ${(200*Math.sqrt(err)).toFixed(2)} for the number of seasons.`)),
+ // The two ends share their random numbers, so the error is theirs and not the steps' added up.
+ const total=end.after-first.before,apart=D.apart[S.now?"now":"then"][S.what][S.team][a][b-a-1];
+ return card(el("div",{class:"row"},el("p",{},`From ${pct(first.before)} to ${pct(end.after)}: ${pts(total)} points, give or take ${(200*apart).toFixed(2)} for the number of seasons.`)),
   list.length?sides(list.slice(0,12).map(g=>[label(g),sum[g],null,make(g)]),"What each game moved"):el("p",{},"No news between these two moved it."),
   el("p",{class:"small"},`${list.length>12?`${list.length-12} more moved it less. `:""}${all.length>list.length?`${plural(all.length-list.length,"other game")} moved it by nothing that shows. `:""}Left over: ${pts(rest+gaps)}. ${S.now?`Told as it was known at the end of the night${parts.some(w=>w.now)?"":", and nothing these rest on was corrected"}.`:`Nothing found out after ${at(P[parts[parts.length-1].to].t)} has a part in it.`}`),
   asTable("The same as a table",["Game","Moved it","In the other order"],list.map(g=>cells([label(g),pts(sum[g]),pts(low[g]+high[g]-sum[g])]))))}
@@ -463,19 +466,22 @@ function moved(a,b){const parts=D.why.slice(a,b),held=parts.map(w=>S.now&&w.now?
 draw.lab=()=>{const n=good(frame()),k=moment(n),m=M[k],x=m.together,won=settled(n);
  if(!x)return section("What if these games go differently?",`${told(k)}. No game of the table is open any more. The rooting guide has the next games of the postseason.`);
  const way=x.games.map(id=>S.lab[id]??null),set=x.sets.find(s=>s.way.every((w,i)=>w===way[i])),base=x.sets.find(s=>s.way.every(w=>w===null));
- const list=x.teams.map((t,i)=>({t,was:base[S.what][0][i],p:set[S.what][0][i],e:set[S.what][1][i]})).sort((a,b)=>Math.abs(b.p-b.was)-Math.abs(a.p-a.was)||b.p-a.p);
+ const list=x.teams.map((t,i)=>({t,was:base[S.what][0][i],p:set[S.what][0][i],e:set[S.what][1][i],left:set[S.what][2][i]})).sort((a,b)=>(b.p!=null)-(a.p!=null)||Math.abs(b.p-b.was)-Math.abs(a.p-a.was)||b.p-a.p),
+  clear=list.filter(r=>r.p!=null&&r.was!=null),open=Math.max(...list.map(r=>r.left)),gone=list.length-clear.length;
  const put=way.filter(w=>w!==null).length,said=x.games.filter((id,i)=>way[i]!==null).map(id=>`${name(S.lab[id]?D.games[id]?.away??m.worth[id].away:D.games[id]?.home??m.worth[id].home)} win`).join(", ");
- const make=r=>()=>[el("p",{},`${name(r.t)} ${asks(S.what)}, if ${said||"every game goes as it may"}`),el("p",{class:"big"},pct(r.p)),
-  el("p",{},`It was ${pct(r.was)}, so ${pts(r.p-r.was)} points, give or take ${(200*r.e).toFixed(2)}. Both sides have the same luck in every other game.`),
-  rows([["Results put in",said||"none"],["How often it goes so",`${pct(set.share)} of seasons as they stand`],...behind(m.projection)])];
+ const make=r=>()=>[el("p",{},`${name(r.t)} ${asks(S.what)}, if ${said||"every game goes as it may"}`),el("p",{class:"big"},r.p==null?"No answer":pct(r.p)),
+  r.p==null||r.was==null?el("p",{},"A tie that the rules do not settle here leaves this open in every season. That is not a chance of nothing.")
+   :el("p",{},`It was ${pct(r.was)}, so ${pts(r.p-r.was)} points, give or take ${(200*r.e).toFixed(2)}. Both sides have the same luck in every other game.`),
+  rows([["Results put in",said||"none"],["How often it goes so",`${pct(set.share)} of seasons as they stand`],["Seasons a tie leaves without an answer",pct(r.left)],...behind(m.projection)])];
  return section("What if these games go differently?",`${plural(x.games.length,"game")}, ${x.chosen}. Put results in and the season is played on from them, with the same luck everywhere else. ${told(k)}.`,
   card(x.games.map(id=>{const w=m.worth[id],v=S.lab[id]??null,over=won[id],opt=(val,text)=>el("button",{class:v===val?"on":null,"aria-pressed":String(v===val),on:{click(){S.lab[id]=val;paint()}}},text);
    return el("div",{},el("div",{class:"pick",role:"group","aria-label":match(w)},opt(1,`${name(w.away)} win`),opt(null,"as it may"),opt(0,`${name(w.home)} win`)),
     over&&el("small",{class:"small"},`Over since: ${name(over.winner>0?w.home:w.away)} won`))}),
    el("div",{class:"row",style:"margin-top:12px"},el("button",{disabled:!put,on:{click(){S.lab={};paint()}}},"Leave them all open"),
     el("span",{class:"small"},put?`It goes this way in ${pct(set.share)} of the seasons as they stand.`:"Nothing is put in yet."))),
-  card(el("h3",{},`The chance that each ${asks(S.what)}`),put?list.every(r=>Math.abs(r.p-r.was)<=5e-5)?el("p",{},"It makes no difference that shows to any team."):sides(list.filter(r=>Math.abs(r.p-r.was)>5e-5).slice(0,12).map(r=>[`${name(r.t)}, now ${pct(r.p)}`,r.p-r.was,r.e,make(r)]),"Change for each team"):el("p",{},"Choose a winner above to see who gains and who loses."),
-   asTable("Every team",["Team","As it stands","Then","Change","Give or take"],list.map(r=>cells([name(r.t),pct(r.was),button(pct(r.p),make(r)),pts(r.p-r.was),(200*r.e).toFixed(2)],{class:r.t===S.team?"focus":null})))))};
+  card(el("h3",{},`The chance that each ${asks(S.what)}`),put&&open>0&&el("p",{},el("span",{class:"mark warn","data-sign":"!"},gone?`A tie the rules do not settle here leaves ${plural(gone,"team")} without an answer.`:`A tie the rules do not settle here leaves up to ${pct(open)} of seasons without an answer. The chances are of the rest.`)),
+   put?!clear.length?null:clear.every(r=>Math.abs(r.p-r.was)<=5e-5)?el("p",{},"It makes no difference that shows to any team."):sides(clear.filter(r=>Math.abs(r.p-r.was)>5e-5).slice(0,12).map(r=>[`${name(r.t)}, now ${pct(r.p)}`,r.p-r.was,r.e,make(r)]),"Change for each team"):el("p",{},"Choose a winner above to see who gains and who loses."),
+   asTable("Every team",["Team","As it stands","Then","Change","Give or take"],list.map(r=>cells([name(r.t),r.was==null?"no answer":pct(r.was),button(r.p==null?"no answer":pct(r.p),make(r)),r.p==null||r.was==null?"":pts(r.p-r.was),r.e==null?"":(200*r.e).toFixed(2)],{class:r.t===S.team?"focus":null})))))};
 
 draw.rooting=()=>{const n=good(frame()),k=moment(n),m=M[k],won=settled(n),list=Object.entries(m.worth).map(([id,w])=>({id,w,r:w.by[S.team][S.what]})).filter(x=>x.r);
  const own=list.filter(x=>[x.w.home,x.w.away].includes(S.team)),others=list.filter(x=>!own.includes(x)).sort((a,b)=>b.r.swing-a.r.swing);

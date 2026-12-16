@@ -150,6 +150,13 @@ More draws, other batches, more workers or a different order of teams give the s
 `batch`, `workers` and how a sample was added to are not part of `future.id`. Everything that may change an answer is: every chance, margin and score of every law, the rules played by, and which seasons a condition kept.
 `path.upto(n)` gives the season after `n` of its games. The same provider and seed finish it the same way.
 
+### One question, one answer
+
+Every release keeps this rule: the same sporting question, asked with the same information, assumptions and random seed, gets the same answer wherever it is asked.
+The engine, `Engine.season`, a projection kept up to date, the questions about one team, the command line, the dashboard, and the report with its tables are all checked against a season simulated on its own.
+So are the errors, the share of seasons a tie leaves open, and what is said where there is no answer.
+[The tests](../tests/test_engine_season_parity.py) must pass before anything is released. A new place to ask a question is added to them.
+
 ### How sure an answer is
 
 `future.estimate(event)` gives the probability with its sampling error and the share of seasons a tie leaves open.
