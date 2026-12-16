@@ -46,13 +46,13 @@ What an action does not show is None. Readings are never stored, and no forecast
 
 The last unit of a game in progress stays open, even after a basket, because a free throw can still belong to it.
 
-`acted` is False when the source lists nothing a side did with the ball, such as the last seconds of a quarter. `rates` leaves those out.
+`acted` is False when the source lists nothing a side did with the ball, such as the last seconds of a quarter. `rates` counts those in basketball, as the league does, and leaves them out elsewhere.
 
 ## Checked on real games
 
 | Archive | Games | Games that do not add up | Compared with the source |
 |---|---:|---:|---|
-| NBA, 2025-26 and 2026-27 | 1,584 | 0 | 115 changes of possession among about 318,000 possessions have no explanation in the play list. Derived counts run 2.8 a side below the usual estimate from shots and free throws, which does not know of rebounds credited to a team |
+| NBA, 2025-26 and 2026-27 | 1,584 | 0 | 115 changes of possession among about 318,000 possessions have no explanation in the play list. Each side's count equals the league's own in 2,706 of 3,161 team-games compared, and is within one in 3,129 |
 | NFL, 2016 and 2025 | 552 | 0 | The number of drives matches the source's own in 481 games and is one lower in 68. The source also numbers a kick run back to the end of a half |
 | World Cup 2018 and Euro 2016 | 115 | 0 | No other count to compare with |
 | ATP main draw, first 1,500 rows | 1,464 | 0 | 78% of service games outside tiebreaks were held |

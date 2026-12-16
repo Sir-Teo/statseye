@@ -99,10 +99,12 @@ def test_a_quarter_worked_out_by_hand():
     assert (period.home, period.away, period.actions) == (4, 2, 18)
     assert not found.game.closed and found.game.actions == 18
     home, away = (found.rates()[s] for s in ("home", "away"))
-    # The last one is not counted: home are not seen to do anything in it.
-    assert home["opportunities"] == 2 and home["points"] == 3 and home["points per 100"] == 150
+    # Home are not seen to do anything in the last one. The league counts it all the same.
+    assert [u.acted for u in found.level("possession")] == [True] * 4 + [False]
+    assert home["opportunities"] == 3 and home["points"] == 3 and home["points per 100"] == 100
     assert away["opportunities"] == 2 and away["points"] == 2 and away["scored in"] == 0.5
-    assert home["ended"] == {"missed": 1, "scored": 1} and home["seconds"] == 47
+    assert home["ended"] == {"missed": 1, "period end": 1, "scored": 1}
+    assert home["seconds"] == 47 + 640
     assert (home["attempts"], home["conversions"]) == (5, 2)
     body = json.loads(json.dumps(found.to_dict()))
     assert body["levels"] == ["period", "possession"] and len(body["game"]["children"]) == 1
@@ -458,12 +460,25 @@ def test_a_correction_changes_the_score_and_the_units_together():
 @pytest.mark.skipif(
     not (ROOT / ".data" / "realtime" / "plays").is_dir(), reason="local NBA play archive"
 )
-def test_archived_nba_possessions_reconcile_and_match_the_box_score(monkeypatch):
+def test_archived_nba_possessions_reconcile_and_match_the_leagues_count(monkeypatch):
+    import duckdb
+
     from research.intermission.archive import summaries
 
     monkeypatch.chdir(ROOT)
     games = possessions = doubts = apart = 0
-    off = []
+    off: Counter = Counter()
+    with duckdb.connect(config={"threads": 1}) as db:
+        league = {
+            (day, team): (count, points)
+            for year in (2026, 2027)
+            for day, team, count, points in db.execute(
+                "select g.game_date, t.nba_abbrev, g.poss, g.pts from read_parquet(?) g "
+                "join read_parquet('.data/nba/team_seasons-2027.parquet') t using (team_id)",
+                [f".data/nba/team_game_logs-{year}.parquet"],
+            ).fetchall()
+        }
+    called = {"GS": "GSW", "NO": "NOP", "NY": "NYK", "SA": "SAS", "UTAH": "UTA", "WSH": "WAS"}
     for prefix in ("previous_", ""):
         for n, (event, _, body) in enumerate(summaries(prefix)):
             if n % 20 and not EVERY:
@@ -472,20 +487,23 @@ def test_archived_nba_possessions_reconcile_and_match_the_box_score(monkeypatch)
             found = units(BASKETBALL_RULES, espn_basketball(body, key))
             assert found.check() == [], event
             rates = found.rates()
-            for team in body["boxscore"]["teams"]:
-                box = {x["name"]: x["displayValue"] for x in team["statistics"]}
-                shots = int(box["fieldGoalsMade-fieldGoalsAttempted"].split("-")[1])
-                line = int(box["freeThrowsMade-freeThrowsAttempted"].split("-")[1])
-                usual = shots + 0.44 * line - int(box["offensiveRebounds"])
-                usual += int(box["totalTurnovers"])
-                off.append(rates[team["homeAway"]]["opportunities"] - usual)
+            held = body["header"]["competitions"][0]
+            # The day in New York, near enough for a game of any hour.
+            day = (datetime.fromisoformat(held["date"]) - timedelta(hours=5)).date()
+            for team in held["competitors"]:
+                name, side = team["team"]["abbreviation"], team["homeAway"]
+                count, points = league.get((day, called.get(name, name)), (None, None))
+                if points == getattr(found.state, side):
+                    off[rates[side]["opportunities"] - count] += 1
             apart = max(apart, abs(rates["home"]["opportunities"] - rates["away"]["opportunities"]))
             games += 1
             doubts += len(found.faults)
             possessions += len(found.level("possession"))
     assert games >= (1584 if EVERY else 75) and apart <= 4
-    # The usual estimate does not know of rebounds credited to a team, so it runs high.
-    assert -4 < sum(off) / len(off) < -2
+    # Two counts of the same play, the league's made by its own scorers.
+    compared = sum(off.values())
+    assert compared >= (3150 if EVERY else 140)
+    assert off[0] > 0.8 * compared and off[0] + off[1] + off[-1] > 0.98 * compared
     assert doubts < possessions / 1000
     if EVERY:
         assert (games, doubts) == (1584, 115)

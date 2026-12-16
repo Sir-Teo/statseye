@@ -171,12 +171,14 @@ class Units:
     def rates(self, per: int = 100) -> dict[str, dict]:
         """Each side's scoring by the opportunity, which a fast game and a slow one share.
 
-        Only opportunities in which the side did something are counted,
-        so a side that let the last seconds of a quarter run out is not
-        charged with one. In tennis the opportunities are service games
-        and what is counted is holding them.
+        In basketball every possession counts, as the league counts
+        them, the one that lets a quarter run out too. Elsewhere only
+        those in which the side did something do, so a football kick
+        that is only received is no drive. In tennis the opportunities
+        are service games and what is counted is holding them.
         """
-        own = [u for u in self.level(self.opportunity) if u.acted and u.closed]
+        every = self.opportunity == "possession"
+        own = [u for u in self.level(self.opportunity) if u.closed and (u.acted or every)]
         found = {}
         for side in SIDES:
             mine = [u for u in own if u.side == side]
