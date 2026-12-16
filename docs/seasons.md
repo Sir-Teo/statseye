@@ -162,8 +162,14 @@ A simulated chance of 1 is not a proof. `season.certain("CLE", 6)` is.
 It looks at every way the remaining games can go, uses no probability and counts ties against the claim.
 It answers `clinched`, `eliminated` or `open`, with the fewest wins that make the place certain.
 `open` includes cases that only a tie-break settles.
-`season.combinations("CLE", 6, fixtures)` does the same for every result of up to ten games.
-Both need a table ordered by wins, without draws, in which every team plays as many games.
+
+| Call | Answers |
+|---|---|
+| `season.combinations("CLE", 6, fixtures)` | Every way up to ten games can go, and whether the place is then certain |
+| `season.guarantees("CLE", 6, fixtures)` | Each smallest set of results that makes it certain, the shortest first. `({},)` is certain already, and `()` is not possible from these games alone |
+
+A table ordered by wins must have no draws, and every team must play as many games.
+A table ordered by points is counted way by way, so it answers once at most 12 games are left, which covers a league's last day. The figures are then points.
 
 ## The postseason
 
@@ -251,6 +257,45 @@ The two agree when games tell nothing about each other. They differ when strengt
 
 `explain_change` plays the earlier season again with the revisions, results, schedule, rosters, games that stand another way and provider put in one after another, in two orders.
 What each is worth depends on the order, so it reports both and what is left over.
+
+## Questions about one team
+
+```python
+from statseye.engine.season import brief
+
+print(brief(future, "CLE", earlier=yesterday))
+```
+
+```bash
+python -m statseye.engine.season demo --size league --ask redfield
+```
+
+A brief answers the questions below and marks each with its kind. One that cannot be answered says why.
+
+| Question | Call | Kind |
+|---|---|---|
+| How likely is the title? | `future.estimate(cle.champion)` | probability |
+| Which five games matter most to it? | `future.leverage(cle.champion, top=5)` | conditional |
+| Whom should Cleveland want to win tonight? | `future.rooting("CLE")` | intervention |
+| What is the easiest plausible way to the Finals? | `future.routes("CLE", "finals", by="through", plausible=0.005)` | probability |
+| Who is likeliest to knock it out? | `future.exits("CLE")` | probability |
+| How likely is one Finals pairing? | `future.matchup("CLE", "OKC", round="finals")` | probability |
+| What changed since yesterday? | `explain_change(yesterday, future, cle.champion)` | attribution |
+| Which results together would settle a place? | `season.guarantees("CLE", 6, fixtures)` | proof |
+
+The kinds are not interchangeable:
+
+- **probability**: how often it happens in the simulated seasons.
+- **conditional**: how often, among seasons in which something else also happened. It includes what that tells about who is strong.
+- **intervention**: how often, once a result is put in and the rest played again with the same luck.
+- **attribution**: how much of a change each piece of news accounts for.
+- **proof**: true in every way the season can go, with no probability in it.
+
+`rooting` puts each result in, since wanting a result is about the result. It names every result that cannot be told from the best, and none where nothing stands out at three standard errors.
+In a route, `offered` is how often the way is open, `through` how often the team comes through it, and `chance` the two together. A way seen in fewer than 100 seasons is left out, so long routes need many draws.
+
+`future.scenario(force={id: "CLE"})` plays a changed season from the same random numbers.
+`a.compare(b)` is always `b` less `a`, so `future.compare(scenario)` is what the scenario adds.
 
 ## The report
 

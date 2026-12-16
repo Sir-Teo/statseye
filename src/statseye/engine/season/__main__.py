@@ -2,6 +2,7 @@
 
 python -m statseye.engine.season demo --out season-report
 python -m statseye.engine.season nba 2026 --as-of 2026-01-15T17:00:00Z --out report
+python -m statseye.engine.season demo --size league --ask redfield
 """
 
 import argparse
@@ -14,6 +15,7 @@ from pathlib import Path
 from ..future import Unsupported
 from .explore import explain, save
 from .providers import Strengths
+from .questions import brief
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -35,6 +37,10 @@ def _parser() -> argparse.ArgumentParser:
         help="play a fixture whose result is not known, as if still to come. May be given again",
     )  # fmt: skip
     shared.add_argument("--partial", action="store_true", help="leave out games listed nowhere")
+    shared.add_argument(
+        "--ask", metavar="TEAM",
+        help="answer the questions worth asking for one team, and write no report",
+    )  # fmt: skip
     shared.add_argument("--out", type=Path, help="write the report, JSON and CSV into this folder")
     demo = commands.add_parser("demo", parents=[shared], help="a made-up season. Needs no data")
     demo.add_argument("--size", choices=list(SIZES), default="nba", help="; ".join(SIZES.values()))
@@ -148,6 +154,11 @@ def _run(args) -> int:
         play = [f.id for f in season.fixtures if f.id in args.play and f.status == "unresolved"]
         futures.append(season.simulate(**how, play=play))
     last = futures[-1]
+    if args.ask:
+        earlier = futures[-2] if len(futures) > 1 else None
+        print(f"{note}\n\n{brief(last, args.ask, earlier=earlier)}")
+        print(f"\nsnapshot   {last.season.id}\nsimulation {last.id}")
+        return 0
     print(last.season.audit())
     print()
     if last.competition.ranking is not None:

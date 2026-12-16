@@ -716,8 +716,38 @@ class SeasonFuture:
 
         return leverage(self, target, **how)
 
+    def rooting(self, team: str, target: Event | None = None, **how):
+        """How a team should want the next games of others to go."""
+        from .questions import rooting
+
+        return rooting(self, team, target, **how)
+
+    def routes(self, team: str, round: str | None = None, **how):
+        """The ways a team reaches a round, or the title: the likeliest or the easiest first."""
+        from .questions import routes
+
+        return routes(self, team, round, **how)
+
+    def exits(self, team: str):
+        """Who is likeliest to knock a team out."""
+        from .questions import exits
+
+        return exits(self, team)
+
+    def scenario(self, **changes) -> "SeasonFuture":
+        """The season with something changed, played again with the same luck in all the rest.
+
+        Takes what ``Season.scenario`` takes. What was said of games under
+        way is kept.
+        """
+        from .change import replay
+
+        if self.conditions:
+            raise Unsupported("change the whole sample, before any condition")
+        return replay(self, self.season.scenario(**changes))
+
     def compare(self, alternative: "SeasonFuture"):
-        """This season against another, such as a scenario of it."""
+        """Another season against this one, such as a scenario of it: the other less this."""
         from .change import SeasonComparison
 
         return SeasonComparison(self, alternative)

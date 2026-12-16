@@ -11,16 +11,19 @@ from .outlook import Chance, SeasonFuture, TeamOutlook
 from .path import Path
 from .proof import Claim
 from .providers import Goals, Law, Margins, Matchup, Matrix, Provider, Strengths
+from .questions import Brief, Exits, Rooting, Route, brief
 from .ranking import Ranking, Standings, Step, Table, rank, rank_many
 from .snapshot import Fixture, Listing, Result, Row, Season, SeasonAudit, freeze
 
 __all__ = [
     "Bracket",
+    "Brief",
     "Bye",
     "Chance",
     "Claim",
     "Competition",
     "Entrant",
+    "Exits",
     "Explanation",
     "Feed",
     "Fixture",
@@ -37,6 +40,8 @@ __all__ = [
     "REGULAR",
     "Ranking",
     "Result",
+    "Rooting",
+    "Route",
     "Row",
     "Season",
     "SeasonAudit",
@@ -52,6 +57,7 @@ __all__ = [
     "TeamOutlook",
     "Tie",
     "Winner",
+    "brief",
     "explain_change",
     "freeze",
     "knockout",

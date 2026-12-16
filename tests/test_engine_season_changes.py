@@ -420,7 +420,7 @@ def test_certain_is_said_of_proof_and_not_of_every_draw():
             season.certain("a", wrong)
     with pytest.raises(ValueError, match="not still to come"):
         season.combinations("a", 1, ["d0"])
-    with pytest.raises(Unsupported, match="without draws"):
+    with pytest.raises(Unsupported, match="a draw counts as part"):
         league(draws=True).certain("ANT", 1)
     uneven = race(["a", "b", "c"], done, left[:1], 1)
     with pytest.raises(Unsupported, match="as many games"):

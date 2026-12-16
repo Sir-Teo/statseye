@@ -821,6 +821,12 @@ class Season:
 
         return combinations(self, team, place, list(fixtures))
 
+    def guarantees(self, team: str, place: int, fixtures: Iterable[str]) -> tuple[dict, ...]:
+        """The fewest results, of some games, that together make a team certain of a place."""
+        from .proof import guarantees
+
+        return guarantees(self, team, place, list(fixtures))
+
     def difficulty(self, provider=None) -> dict[str, dict]:
         """How hard each team's remaining games are, the hardest first.
 

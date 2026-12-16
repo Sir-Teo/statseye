@@ -13,6 +13,7 @@ from ...core import identifier, instant
 from ..future import Unsupported
 from ..grammar import FACT, Action, SportRules, current, reduce
 from .competition import REGULAR, Competition
+from .proof import FEW
 from .snapshot import Listing, Result, Season, freeze
 
 
@@ -137,6 +138,15 @@ class Feed:
         }
 
 
+def _provable(rules: Competition):
+    """Whether a place can be proved, or when."""
+    if rules.ranking is None:
+        return False
+    if rules.ranking.order == "points":
+        return f"once at most {FEW} games are left"
+    return not rules.draws
+
+
 class Seasons:
     """A competition's seasons, each with its rules and the ledgers it is read from."""
 
@@ -181,7 +191,7 @@ class Seasons:
                         "can": {
                             "season": True,
                             "simulate": "a provider must be passed" if provider is None else True,
-                            "certain": rules.ranking is not None and not rules.draws,
+                            "certain": _provable(rules),
                             "champion": bool(rounds),
                         },
                     }
