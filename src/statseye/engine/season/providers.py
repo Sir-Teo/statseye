@@ -11,7 +11,7 @@ of one team rise and fall together.
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
-from math import erf, sqrt
+from math import erf, exp, fsum, sqrt
 
 import numpy as np
 
@@ -421,4 +421,84 @@ class Margins(Provider):
         return {"provider": self.name, "sd": self.sd, "chances": self.chances.to_dict()}
 
 
-__all__ = ["MISSING", "Law", "Margins", "Matchup", "Matrix", "Provider", "Strengths"]
+class Goals(Provider):
+    """Goals for two sides, each a Poisson count of its own, so that games can end level.
+
+    ``attack`` is how many times an average side's goals a team scores,
+    and ``concede`` how many times an average side's it lets in. The away
+    side of an average game scores ``base`` and the home side ``home``
+    times that. The two counts are independent given these. Real scores
+    are a little less so, with more low draws than this gives.
+    """
+
+    name = "goals"
+    scores = True
+
+    def __init__(
+        self,
+        attack: Mapping[str, float],
+        concede: Mapping[str, float],
+        *,
+        base: float,
+        home: float,
+        note: str = "supplied",
+    ):
+        self.attack = {t: float(v) for t, v in attack.items()}
+        self.concede = {t: float(v) for t, v in concede.items()}
+        self.base, self.home, self.note = float(base), float(home), note
+        numbers = [*self.attack.values(), *self.concede.values(), self.base, self.home]
+        if set(self.attack) != set(self.concede):
+            raise ValueError("give each team an attack and what it concedes")
+        if not (np.isfinite(numbers).all() and min(numbers) > 0):
+            raise ValueError("every rate is above zero")
+        self.assumptions = (
+            "each team's rates stay as they are for the rest of the season",
+            "the two sides' goals are independent Poisson counts given their rates",
+            "the rates are exactly as given",
+        )
+
+    def rates(self, matchup: Matchup) -> tuple[float, float]:
+        """Goals the home and the away side score on average."""
+        self.refuse(matchup)
+        for team in (matchup.home, matchup.away):
+            if team not in self.attack:
+                raise Unsupported(f"no rates are given for {team}")
+        edge = 1.0 if matchup.neutral else self.home
+        return (
+            self.base * edge * self.attack[matchup.home] * self.concede[matchup.away],
+            self.base * self.attack[matchup.away] * self.concede[matchup.home],
+        )
+
+    def law(self, matchup: Matchup) -> Law:
+        if not matchup.level:
+            raise Unsupported(
+                "goals in normal time do not say who goes through. Nothing here plays extra time"
+            )
+        found = []
+        for rate in self.rates(matchup):
+            chance, k = [exp(-rate)], 0
+            # Until what is left out is too little to matter. It goes with the last count.
+            while k < rate or chance[-1] > 1e-12:
+                k += 1
+                chance.append(chance[-1] * rate / k)
+            chance[-1] += max(0.0, 1 - fsum(chance))
+            found.append(np.array(chance))
+        one, two = found
+        home, away = (held.ravel() for held in np.indices((len(one), len(two))))
+        order = np.lexsort((home, home - away))
+        home, away = home[order], away[order]
+        chance = one[home] * two[away]
+        return Law(np.sign(home - away), chance / chance.sum(), home, away)
+
+    def to_dict(self) -> dict:
+        return {
+            "provider": self.name,
+            "attack": dict(sorted(self.attack.items())),
+            "concede": dict(sorted(self.concede.items())),
+            "base": self.base,
+            "home": self.home,
+            "note": self.note,
+        }
+
+
+__all__ = ["MISSING", "Goals", "Law", "Margins", "Matchup", "Matrix", "Provider", "Strengths"]

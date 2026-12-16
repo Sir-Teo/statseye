@@ -37,7 +37,7 @@ def _parser() -> argparse.ArgumentParser:
     shared.add_argument("--partial", action="store_true", help="leave out games listed nowhere")
     shared.add_argument("--out", type=Path, help="write the report, JSON and CSV into this folder")
     demo = commands.add_parser("demo", parents=[shared], help="a made-up season. Needs no data")
-    demo.add_argument("--size", choices=["four", "nba"], default="nba", help="four teams or thirty")
+    demo.add_argument("--size", choices=list(SIZES), default="nba", help="; ".join(SIZES.values()))
     nba = commands.add_parser("nba", parents=[shared], help="a season of the local NBA archive")
     nba.add_argument("season", type=int, help="the year it ends in")
     nba.add_argument("--data", type=Path, default=Path(".data/nba"))
@@ -61,6 +61,12 @@ def _seasons(args) -> tuple[list, str]:
 
         if args.size == "four":
             return [synthetic.four(days) for days in (7, 14)], "Invented teams and results."
+        if args.size == "league":
+            return [synthetic.league(played) for played in (20, 30)], (
+                "Twenty invented clubs under the Premier League's rules. No match was ever played."
+            )
+        if args.size == "draw":
+            return [synthetic.draw()], "An invented draw on the tennis tour's lines."
         return [synthetic.nba_format(days) for days in (45, 85)], (
             "Thirty invented teams under the NBA's rules. No game here was ever played."
         )
@@ -79,9 +85,22 @@ def _seasons(args) -> tuple[list, str]:
     )
 
 
-def _aim(team, args):
-    """What the demonstration asks of a team: the playoffs, or the title where all four play on."""
-    return team.champion if getattr(args, "size", "nba") == "four" else team.makes_playoffs
+SIZES = {
+    "four": "four: four teams and a short postseason",
+    "nba": "nba: thirty teams in the NBA's format",
+    "league": "league: twenty soccer clubs and no postseason",
+    "draw": "draw: a tennis knockout of 28",
+}
+
+
+def _aim(args) -> str:
+    """What the demonstration asks of a team: the playoffs, staying up, or the title."""
+    size = getattr(args, "size", "nba")
+    return {"nba": "makes_playoffs", "league": "place:relegated"}.get(size, "champion")
+
+
+def _asked(team, aim: str):
+    return team.finishes(aim[6:]) if aim.startswith("place:") else getattr(team, aim)
 
 
 def _bench(args) -> int:
@@ -131,7 +150,8 @@ def _run(args) -> int:
     last = futures[-1]
     print(last.season.audit())
     print()
-    print(last.season.standings())
+    if last.competition.ranking is not None:
+        print(last.season.standings())
     focus = last.team(args.focus).id if args.focus else None
     scenario = None
     if args.force:
@@ -140,13 +160,20 @@ def _run(args) -> int:
             fixture, _, team = text.partition("=")
             force[fixture] = last.competition.team(team).id
         scenario = last.season.scenario(force=force).simulate(**how, play=play)
+    elif args.command == "demo" and not last.season.remaining:
+        # A knockout has no table. Ask what becomes of it without its favourite.
+        focus = focus or next(iter(last.championship_odds()))
+        scenario = last.season.scenario(withdrawn=[focus]).simulate(**how, play=play)
     elif args.command == "demo":
         # Something to compare: a team that may or may not make it, and the result that says most.
         focus = focus or min(
             last.competition.ids,
-            key=lambda t: (abs(last.estimate(_aim(last.team(t), args)).probability - 0.5), t),
+            key=lambda t: (
+                abs(last.estimate(_asked(last.team(t), _aim(args))).probability - 0.5),
+                t,
+            ),
         )
-        lever = last.leverage(_aim(last.team(focus), args), top=1)[0]
+        lever = last.leverage(_asked(last.team(focus), _aim(args)), top=1)[0]
         best = max(lever.branches, key=lambda b: b.then)
         scenario = last.season.scenario(force={lever.fixture: best.winner}).simulate(
             **how, play=play
@@ -154,8 +181,7 @@ def _run(args) -> int:
     print()
     for team, chance in list(last.championship_odds().items())[:10]:
         print(f"  {last.competition.team(team).name:14} {chance}")
-    target = "champion" if getattr(args, "size", "nba") == "four" else "makes_playoffs"
-    body = explain(futures, scenario=scenario, focus=focus, target=target, note=note)
+    body = explain(futures, scenario=scenario, focus=focus, target=_aim(args), note=note)
     print(f"\nsnapshot   {last.season.id}\nsimulation {last.id}\nreport     {body['id']}")
     if args.out:
         for path in save(body, args.out).values():

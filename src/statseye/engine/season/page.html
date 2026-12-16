@@ -125,7 +125,7 @@ season.json and the CSV files beside it.</noscript>
 const D=JSON.parse(document.getElementById("data").textContent),C=D.competition,T=C.teams;
 const root=document.getElementById("root"),tip=document.getElementById("tip"),
  why=document.getElementById("why");
-const has=C.rounds.length>0;
+const has=C.rounds.length>0,titled=has||!!C.places.champion;
 const state={look:D.looks.length-1,team:D.focus,target:D.target,round:null,draw:null};
 // Text only ever goes in as text. Names come from outside.
 function el(tag,at={},...kids){const n=document.createElement(tag);
@@ -139,6 +139,7 @@ function sv(tag,at={},...kids){const n=document.createElementNS("http://www.w3.o
 const name=id=>id?T[id].name:"not decided";
 const say=s=>s.replace("play_in","play-in").replaceAll("_"," ");
 const title=s=>{s=say(s);return s[0].toUpperCase()+s.slice(1)};
+const zones=Object.keys(C.places).filter(p=>p!=="champion").map(p=>["place:"+p,title(p)]);
 function pc(p){if(p==null)return"–";if(p===0)return"0%";if(p===1)return"100%";
  if(p<.001)return"<0.1%";if(p>.999)return">99.9%";return(100*p).toFixed(1)+"%"}
 const fine=p=>(100*p).toFixed(p>0&&p<1&&(p<.001||p>.999)?4:1)+"%";
@@ -152,7 +153,9 @@ const exact=()=>look().provenance.exact;
 const groupOf=id=>Object.keys(C.groups).find(g=>C.groups[g].includes(id));
 const targetName={makes_playoffs:"making the playoffs",champion:"winning the title",
  first:"finishing first"};
+for(const[e,t]of zones)targetName[e]="finishing "+t.toLowerCase();
 const eventName=e=>e==="champion"?"win the title":e==="direct"?"qualify without a play-in":
+ e.startsWith("place:")?"finish "+say(e.slice(6)):
  "play in the "+say(e.slice(3));
 function wilson(k,n){const z=1.959964,p=k/n,d=1+z*z/n,m=(p+z*z/(2*n))/d,
  h=z/d*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return[Math.max(0,m-h),Math.min(1,m+h)]}
@@ -252,10 +255,11 @@ function tiles(){const L=look(),id=state.team,r=L.standings.find(r=>r.team===id)
    el("span",{},was(e)||`between ${pc(c[e].low)} and ${pc(c[e].high)}`)):null;
  const b=before&&before.standings.find(x=>x.team===id);
  return el("section",{},el("h2",{},name(id)),el("div",{class:"tiles"},
-  el("div",{class:"tile"},el("span",{},"Wins at the end"),el("b",{},r.wins.toFixed(1)),
+  !C.ranked?null:el("div",{class:"tile"},el("span",{},"Wins at the end"),el("b",{},r.wins.toFixed(1)),
    el("span",{},`${r.wins_low} to ${r.wins_high} in 90% of seasons`+(b?`. ${
     b.wins.toFixed(1)} on ${day(before.cutoff)}`:""))),
-  has?tile(`Plays in the ${say(C.field)}`,"in:"+C.field):null,tile("Wins the title","champion")),
+  has?tile(`Plays in the ${say(C.field)}`,"in:"+C.field):null,titled?tile("Wins the title","champion"):null,
+  ...zones.map(([e,t])=>tile("Finishes "+t.toLowerCase(),e))),
   certain(id))}
 function certain(id){const held=look().certain[id];if(!held||!held.length)return null;
  return el("ul",{},held.map(c=>el("li",{},`First ${c.place>1?c.place+" ":""}in ${c.group}: `+
@@ -266,21 +270,24 @@ function certain(id){const held=look().certain[id];if(!held||!held.length)return
 
 function standings(){const L=look(),drawn=L.standings.some(r=>r.drew);
  const order=L.now?Object.fromEntries(Object.values(L.now.orders).flat(1).map((t,i)=>[t[0],i])):{};
- const cols=has?C.rounds.map(r=>["in:"+r,title(r)]).concat([["champion","Title"]]):[];
- return el("section",{},el("h2",{},"Standings, now and at the end"),
-  el("p",{},"Won and lost are results. Everything to their right is simulated. "+
+ const cols=[...C.rounds.map(r=>["in:"+r,title(r)]),...(titled?[["champion","Title"]]:[]),...zones];
+ const scored=L.standings.some(r=>r.points!=null),by=r=>scored?r.points:C.ranked?r.wins:r.champion;
+ const own=r=>[r.won,...(drawn?[r.drew]:[]),r.lost,...(scored?[r.points.toFixed(1)]:[]),
+  r.wins.toFixed(1),`${r.wins_low} to ${r.wins_high}`];
+ return el("section",{},el("h2",{},C.ranked?"Standings, now and at the end":"How far each goes"),
+  el("p",{},(C.ranked?"Won and lost are results. Everything to their right is simulated. ":"")+
    "Open any chance to see what it stands on."),
   Object.keys(C.groups).map(g=>{const rows=L.standings.filter(r=>r.group===g||
-    C.groups[g].includes(r.team)).sort((a,b)=>b.wins-a.wins);
+    C.groups[g].includes(r.team)).sort((a,b)=>by(b)-by(a));
    return el("div",{class:"card"},Object.keys(C.groups).length>1?el("h3",{},g):null,
-    table([ "Team","Won",...(drawn?["Drawn"]:[]),"Lost","Wins at the end","90% of seasons",
-     ...cols.map(c=>c[1])],rows.map(r=>row([name(r.team),r.won,...(drawn?[r.drew]:[]),r.lost,
-     r.wins.toFixed(1),`${r.wins_low} to ${r.wins_high}`,...cols.map(([e])=>{
+    table(["Team",...(C.ranked?["Won",...(drawn?["Drawn"]:[]),"Lost",...(scored?["Points at the end"]:
+     []),"Wins at the end","90% of seasons"]:[]),
+     ...cols.map(c=>c[1])],rows.map(r=>row([name(r.team),...(C.ranked?own(r):[]),...cols.map(([e])=>{
       const c=L.chances[r.team]?.[e];return c?pill(c.p,()=>evidence(
        `${name(r.team)} ${eventName(e)}`,c,null,L.examples[r.team]?.[e])):"–"})],
      r.team===state.team))))}))}
 
-function wins(){const held=look().wins[state.team],n=look().provenance.draws,
+function wins(){if(!C.ranked)return null;const held=look().wins[state.team],n=look().provenance.draws,
   xs=Object.keys(held).map(Number).sort((a,b)=>a-b),lo=xs[0],hi=xs[xs.length-1],
   top=Math.max(...Object.values(held)),W=1080,H=220,L=44,B=28,slot=(W-L)/(hi-lo+1),
   bar=Math.min(24,Math.max(2,slot-2)),y=p=>H-B-(H-B-12)*p/top;
@@ -333,20 +340,23 @@ function season(){const L=look(),p=L.paths[state.draw];if(!p)return null;
      {class:"series"},el("div",{class:"won"},el("span",{},name(x.winner)),"bye"));
     const line=t=>el("div",{class:t===x.winner?"won":null},el("span",{},name(t)),
      x.games.filter(g=>g[2]===t).length);
-    return el("div",{class:"series"},line(x.a),line(x.b),el("small",{},x.observed
-     ?`${x.observed} of ${x.length} really played`:"simulated"))}))}):[];
+    const how=x.how?", "+x.how:"";
+    return el("div",{class:"series"},line(x.a),line(x.b),el("small",{},(x.observed
+     ?`${x.observed} of ${x.length} really played`:"simulated")+how))}))}):[];
  const note=t=>`${t.tied.map(name).join(", ")} level${t.group?" in "+t.group:""}. ${
    title(t.text)}: ${t.result==="not applicable"?"does not apply":t.result==="level"
    ?"still level":"separates them"}.`;
  return el("section",{},el("h2",{id:"season"},`One whole season: number ${state.draw}`),
-  el("p",{},(p.champion?`${name(p.champion)} win the title. `:"")+`Its ${
-   p.games.toLocaleString("en")} remaining games were each played once, and the table and every `+
-   "later round follow from them. It is one way things could go, not a forecast."),
+  el("p",{},(p.champion?`${name(p.champion)} win the title. `:"")+(C.ranked?`Its ${
+   p.games.toLocaleString("en")} remaining games were each played once, and the table`+
+   (has?" and every later round follow":" follows")+" from them. ":"")+"It is one way things could go, not a forecast."),
   has?el("div",{class:"card"},el("div",{class:"rounds"},columns)):null,
   s?el("div",{class:"card"},el("div",{class:"two"},Object.entries(s.orders).map(([g,tiers])=>{
-    let at=0;return el("div",{},el("h3",{},`${g}, final table`),table(["","Team","Won","Lost"],
+    let at=0;return el("div",{},el("h3",{},`${g}, final table`),table(["","Team","Won",...(s.points?["Drawn"]:[]),"Lost",
+     ...(s.points?["Points"]:[])],
      tiers.flatMap(t=>{const n=at+1;at+=t.length;return t.map(id=>row([t.length>1?n+"=":n,
-      name(id),s.records[id][0],s.records[id][2]],id===state.team))}),{class:"places"}))})),
+      name(id),s.records[id][0],...(s.points?[s.records[id][1]]:[]),s.records[id][2],
+      ...(s.points?[s.points[id]]:[])],id===state.team))}),{class:"places"}))})),
    ties.length?el("details",{},el("summary",{},`How ${ties.length} steps separated level teams`),
     el("ul",{},ties.map(t=>el("li",{},note(t))))):null):null)}
 
@@ -436,6 +446,7 @@ function scenario(){const s=D.scenario;if(!s)return null;const held=s[state.targ
     `${name(c.home)} and ${name(c.away)} draw (${f})`}
   if(c.change==="unavailable")return`${c.player} misses ${c.fixtures.length} games for ${
    name(c.team)}`;
+  if(c.change==="withdraw")return`${name(c.team)} withdraw`;
   return c.change==="move"?`${f} is played on ${day(c.starts)}`:`${f} is called off`});
  const W=1080,L=200,R=70,h=28,H=rows.length*h+8,most=Math.max(...rows.map(r=>Math.abs(r[1].delta)),1e-9),
   mid=L+(W-L-R)/2,k=(W-L-R)/2/most;

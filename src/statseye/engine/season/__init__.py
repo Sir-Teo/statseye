@@ -10,7 +10,7 @@ from .feeds import Feed, Seasons, read_result
 from .outlook import Chance, SeasonFuture, TeamOutlook
 from .path import Path
 from .proof import Claim
-from .providers import Law, Margins, Matchup, Matrix, Provider, Strengths
+from .providers import Goals, Law, Margins, Matchup, Matrix, Provider, Strengths
 from .ranking import Ranking, Standings, Step, Table, rank, rank_many
 from .snapshot import Fixture, Listing, Result, Row, Season, SeasonAudit, freeze
 
@@ -24,6 +24,7 @@ __all__ = [
     "Explanation",
     "Feed",
     "Fixture",
+    "Goals",
     "Law",
     "Lever",
     "Listing",

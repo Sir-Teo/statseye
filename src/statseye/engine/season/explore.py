@@ -46,6 +46,14 @@ def _chance(held) -> dict:
 
 def _targets(future: SeasonFuture, team) -> dict:
     if future.plan.bracket is None:
+        places = future.competition.places
+        if places:
+            # The title first, then what else a place can mean.
+            names = sorted(places, key=lambda name: (name != "champion", name))
+            return {
+                name if name == "champion" else f"place:{name}": team.finishes(name)
+                for name in names
+            }
         return {"first": team.seed == 1} if future.competition.ranking else {}
     found = {"makes_playoffs": team.makes_playoffs, "champion": team.champion}
     if all(side.place is None for tie in future.bracket.ties for side in (tie.a, tie.b)):
@@ -67,6 +75,8 @@ def _look(future: SeasonFuture, focus: str | None) -> dict:
         if staged:
             asked |= {f"in:{name}": team.reaches(name) for name in future.bracket.rounds}
             asked |= {"direct": team.qualifies_directly, "champion": team.champion}
+        elif rules.places:
+            asked |= _targets(future, team)
         chances[team.id], examples[team.id] = {}, {}
         for name, event in asked.items():
             try:
@@ -177,6 +187,8 @@ def explain(
             "sources": list(rules.sources),
             "notes": list(rules.notes),
             "rounds": [] if rules.bracket is None else list(rules.bracket.rounds),
+            "ranked": rules.ranking is not None,
+            "places": {name: list(at) for name, at in rules.places.items()},
             "field": None if rules.bracket is None else rules.bracket.field,
             "ties": [] if rules.bracket is None else [t.key for t in rules.bracket.ties],
             "teams": {t.id: {"name": t.name, "groups": dict(t.groups)} for t in rules.teams},
@@ -248,8 +260,9 @@ def tables(body: Mapping) -> dict[str, list[dict]]:
     if body["scenario"]:
         found["scenario"] = [
             {"team": names[team], "measure": measure, **change}
-            for measure in ("wins", "makes_playoffs", "champion")
-            for team, change in body["scenario"].get(measure, {}).items()
+            for measure, held in sorted(body["scenario"].items())
+            if measure in ("wins", "makes_playoffs", "champion") or measure.startswith("place:")
+            for team, change in held.items()
         ]
     return {name: rows for name, rows in found.items() if rows}
 

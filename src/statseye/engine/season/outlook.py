@@ -162,8 +162,18 @@ class TeamOutlook:
 
     @property
     def champion(self) -> Event:
+        """Wins the bracket, or the table where its first place is the title."""
+        if self.future.plan.bracket is None and "champion" in self.future.competition.places:
+            return self.finishes("champion")
         self.future.bracket  # noqa: B018
         return self._is("champion", "is champion")
+
+    def finishes(self, places: str) -> Event:
+        """Ends in some of the table's places, by what the competition calls them."""
+        known = self.future.competition.places
+        if places not in known:
+            raise Unsupported(f"no places are called {places!r}. Known: {list(known)}")
+        return self._is(f"place:{places}", f"finishes {places}")
 
     def reaches(self, round: str) -> Event:
         """Plays in a round."""
@@ -294,6 +304,8 @@ class SeasonFuture:
                 if "seed" not in held:
                     raise Unsupported(self.competition.capabilities()["ranking"]["why"])
                 return held["seed"][:, i]
+            if what.startswith("place:"):
+                return self._zone(team, what[6:])[0]
             self.bracket  # noqa: B018
             if what == "champion":
                 return (held["winner"][:, -1] == i).astype(np.int8)
@@ -315,6 +327,25 @@ class SeasonFuture:
             t = [tie.key for tie in self.bracket.ties].index(key[1])
             return held[key[2]][:, t]
         raise KeyError(key)
+
+    def _zone(self, team: str, name: str) -> tuple[np.ndarray, np.ndarray]:
+        """Whether a team ends in some places, and where a tie leaves that open.
+
+        Level teams share all the places of their tie. Where every one of
+        those means the same, the tie does not matter.
+        """
+        at, held = self.plan.at, self._held
+        groups = self.competition.groups(self.competition.ranking.level)
+        mates = next(g for g in groups.values() if team in g)
+        seed = held["seed"][:, at[team]].astype(int)
+        level = held["seed"][:, [at[t] for t in mates]] == seed[:, None]
+        size = np.where(held["tied"][:, at[team]], level.sum(1), 1)
+        inside = np.zeros(len(mates) + 2, int)
+        inside[list(self.competition.places[name])] = 1
+        # How many of the places seed to seed + size - 1 are among them.
+        sums = np.concatenate([[0], np.cumsum(inside)])
+        count = sums[seed + size] - sums[seed]
+        return (count == size).astype(np.int8), (count > 0) & (count < size)
 
     def _in(self, round: str) -> list[int]:
         return [t for t, tie in enumerate(self.bracket.ties) if tie.round == round]
@@ -344,6 +375,8 @@ class SeasonFuture:
         for key in needs:
             if key[0] == "team" and key[2] == "seed":
                 found |= self._held["tied"][:, self.plan.at[key[1]]]
+            elif key[0] == "team" and key[2].startswith("place:"):
+                found |= self._zone(key[1], key[2][6:])[1]
             elif key[0] == "tie" or (
                 key[0] == "team" and (key[2] in ("champion", "direct") or key[2].startswith("in:"))
             ):
@@ -468,14 +501,16 @@ class SeasonFuture:
     def standings(self) -> list[dict]:
         """Each team's outlook, by group and then by the wins it is expected to have."""
         share, held = self._share, self._held
-        wins = share @ held["wins"]
+        wins = order = share @ held["wins"]
+        if self.competition.points is not None:
+            order = np.array([self.team(t).points.mean() for t in self.plan.teams])
         rows = []
         ranked, level = "seed" in held, None
         if ranked:
             level = self.competition.ranking.level
         groups = self.competition.groups(level)
         for group, members in groups.items():
-            for team in sorted(members, key=lambda t: (-wins[self.plan.at[t]], t)):
+            for team in sorted(members, key=lambda t: (-order[self.plan.at[t]], t)):
                 i = self.plan.at[team]
                 now = self._now[team]
                 row = {
@@ -495,6 +530,14 @@ class SeasonFuture:
                     row["seed"] = (
                         float(share[clear] @ held["seed"][clear, i] / whole) if whole else None
                     )
+                for name in self.competition.places:
+                    asked = self.team(team).finishes(name)
+                    try:
+                        row[f"place:{name}"] = self.probability(asked)
+                    except Unsupported:
+                        row[f"place:{name}"] = None
+                if "champion" in self.competition.places:
+                    row["champion"] = row.pop("place:champion")
                 if self.plan.bracket is not None and not held["open"].all():
                     outlook = self.team(team)
                     row["direct"] = self.probability(outlook.qualifies_directly)
@@ -516,9 +559,9 @@ class SeasonFuture:
     def playoff_picture(self) -> dict[str, dict[str, float]]:
         """For each team, its chance of each way of qualifying and of playing in each round."""
         found = {}
+        self.bracket  # noqa: B018
         for row in self.standings():
             if "champion" not in row:
-                self.bracket  # noqa: B018
                 raise Unsupported("a tie leaves the bracket open in every season")
             rounds = {k[3:]: v for k, v in row.items() if k.startswith("in:")}
             found[row["team"]] = {"direct": row["direct"], **rounds, "champion": row["champion"]}

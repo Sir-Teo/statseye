@@ -25,6 +25,7 @@ CRITERIA = {
     "conference": "record within the conference",
     "eligible_own": "record against the teams eligible for the postseason in the conference",
     "eligible_other": "record against the teams eligible for the postseason in the others",
+    "each_other_away": "points scored away in the games among the tied teams",
     "margin": "points scored less points conceded, in all games",
     "scored": "points scored, in all games",
     "wins": "games won",
@@ -50,6 +51,8 @@ class Ranking:
     level: str | None = None
     two: tuple[str, ...] = ()
     many: tuple[str, ...] = ()
+    last: tuple[str, ...] = ()
+    """Criteria after those, used only once every team has played all its games."""
     leaders: str | None = None
     eligible: int | None = None
     lots: str = ""
@@ -58,17 +61,23 @@ class Ranking:
     def __post_init__(self):
         if self.order not in ("pct", "points"):
             raise ValueError("a table is ordered by pct or points")
-        for code in (*self.two, *self.many):
+        for code in self.codes:
             if code not in CRITERIA:
                 raise ValueError(f"unknown criterion {code!r}. Known: {sorted(CRITERIA)}")
-        used = {*self.two, *self.many}
+        used = set(self.codes)
         if "leader" in used and self.leaders is None:
             raise ValueError("the leader criterion needs the level whose leaders count")
         if used & {"eligible_own", "eligible_other"} and self.eligible is None:
             raise ValueError("say how many are eligible for the postseason")
 
+    @property
+    def codes(self) -> tuple[str, ...]:
+        """Every criterion these rules can come to."""
+        return tuple(dict.fromkeys((*self.two, *self.many, *self.last)))
+
     def to_dict(self) -> dict:
         return {
+            **({"last": list(self.last)} if self.last else {}),
             "order": self.order,
             "level": self.level,
             "two": list(self.two),
@@ -92,12 +101,15 @@ class Table:
     draws: np.ndarray
     margin: np.ndarray | None = None
     scored: np.ndarray | None = None
+    away: np.ndarray | None = None
+    """``away[a, b]`` is what a scored in its games away to b."""
 
     @classmethod
     def of(cls, competition: Competition, settled: Iterable[Fixture]) -> "Table":
         index = {team: i for i, team in enumerate(competition.ids)}
         n = len(index)
         wins, draws = np.zeros((n, n), np.int64), np.zeros((n, n), np.int64)
+        away = np.zeros((n, n), np.int64)
         margin, scored, whole = np.zeros(n, np.int64), np.zeros(n, np.int64), True
         for fixture in settled:
             a, b, result = index[fixture.home], index[fixture.away], fixture.result
@@ -114,7 +126,8 @@ class Table:
                 margin[b] -= result.margin
                 scored[a] += result.home
                 scored[b] += result.away
-        return cls(wins, draws, margin if whole else None, scored if whole else None)
+                away[b, a] += result.away
+        return cls(wins, draws, *((margin, scored, away) if whole else (None, None, None)))
 
     @property
     def games(self) -> np.ndarray:
@@ -170,6 +183,8 @@ class Standings:
     margins: Mapping[str, int] | None = None
     names: Mapping[str, str] = field(default_factory=dict)
     """What each team is called, where that is not its ID."""
+    points: Mapping[str, int] | None = None
+    """Each team's points, where the table goes by them."""
 
     @property
     def resolved(self) -> bool:
@@ -206,6 +221,7 @@ class Standings:
         return {
             "orders": {g: [list(p) for p in order] for g, order in self.orders.items()},
             "records": {t: list(r) for t, r in self.records.items()},
+            **({} if self.points is None else {"points": dict(self.points)}),
             "leaders": dict(self.leaders),
             "margins": None if self.margins is None else dict(self.margins),
             "resolved": self.resolved,
@@ -220,7 +236,13 @@ class Standings:
             for place in order:
                 for team in place:
                     won, drew, lost = self.records[team]
-                    record = f"{won}-{lost}" if not drew else f"{won}-{drew}-{lost}"
+                    record = (
+                        f"{won}-{lost}"
+                        if not drew and self.points is None
+                        else f"{won}-{drew}-{lost}"
+                    )
+                    if self.points is not None:
+                        record += f"  {self.points[team]}"
                     lead = " *" if team in self.leaders.values() else ""
                     lines.append(
                         f"  {at if len(place) == 1 else '=':>2}  {self.names.get(team, team)}  {record}{lead}"
@@ -239,6 +261,8 @@ class _Sheet:
         self.table = table
         self.games = table.games
         self.worth = competition.points
+        full = competition.games is not None and (self.games.sum(1) == competition.games).all()
+        self.last = self.rules.last if full else ()
         if self.rules.order == "points" and self.worth is None:
             raise ValueError("a table ordered by points needs what a win and a draw are worth")
         self.groups = competition.groups(self.rules.level)
@@ -300,6 +324,11 @@ class _Sheet:
             return {team: (int(held[self.at[team]]),) * 2 for team in tied}
         if code == "wins":
             return {team: (self.record(team)[0],) * 2 for team in tied}
+        if code == "each_other_away":
+            if self.table.away is None:
+                return {team: (None, None) for team in tied}
+            at = [self.at[t] for t in tied]
+            return {team: (int(self.table.away[self.at[team], at].sum()),) * 2 for team in tied}
         if code == "each_other":
             field = {team: tied for team in tied}
         elif code == "division":
@@ -330,7 +359,7 @@ class _Sheet:
         """The places of some tied teams, best first, by the criteria in order."""
         if len(tied) == 1:
             return [tied]
-        for code in self.rules.two if len(tied) == 2 else self.rules.many:
+        for code in (*(self.rules.two if len(tied) == 2 else self.rules.many), *self.last):
             if purpose == "leader" and code == "leader":
                 # Nobody leads a division until this tie is broken.
                 continue
@@ -384,6 +413,9 @@ def rank(competition: Competition, table: Table) -> Standings:
         if table.margin is None
         else {t: int(table.margin[i]) for t, i in sheet.at.items()},
         names={t.id: t.name for t in competition.teams if t.name != t.id},
+        points={t: sheet.points(t, sheet.ids) for t in sheet.ids}
+        if sheet.rules.order == "points"
+        else None,
     )
 
 
@@ -418,6 +450,7 @@ def rank_many(
     draws: np.ndarray | None = None,
     margin: np.ndarray | None = None,
     scored: np.ndarray | None = None,
+    away: np.ndarray | None = None,
 ) -> Places:
     """The places ``rank`` would give in each of many tables, worked out together.
 
@@ -452,6 +485,9 @@ def rank_many(
     ask = _Asking(
         competition, wins, level, games, half, margin, scored, group, divisions, leader, eligible
     )
+    ask.away = away
+    owed = competition.games
+    ask.last = rules.last if owed is not None and (games.sum(2) == owed).all() else ()
     if rules.leaders is not None:
         split = [np.array([at[t] for t in h]) for h in competition.groups(rules.leaders).values()]
         for d, held in enumerate(split):
@@ -479,6 +515,9 @@ def _points(worth, wins, draws, games):
 
 class _Asking:
     """The criteria over many tables at once."""
+
+    away: np.ndarray | None = None
+    last: tuple[str, ...] = ()
 
     def __init__(
         self,
@@ -511,7 +550,7 @@ class _Asking:
         step = np.zeros((rows, g), np.int64)
         stuck = np.zeros((rows, g), bool)
         lists = [
-            tuple(c for c in codes if lead or c != "leader")
+            tuple(c for c in (*codes, *self.last) if lead or c != "leader")
             for codes in (self.rules.two, self.rules.many)
         ]
         while True:
@@ -552,7 +591,7 @@ class _Asking:
         mates = pair[:, :, None] & pair[:, None, :]
         found = np.zeros(len(rows), np.int8)
         going = np.ones(len(rows), bool)
-        for code in self.rules.two:
+        for code in (*self.rules.two, *self.last):
             value, doubt = self.figure(code, rows, everyone, mates)
             going &= ~doubt[line, first]
             gap = np.sign(value[line, first] - value[line, second]).astype(np.int8)
@@ -572,6 +611,10 @@ class _Asking:
             if total is None:
                 return np.zeros(shape), ~sure
             return total[rows][:, held].astype(float), sure
+        if code == "each_other_away":
+            if self.away is None:
+                return np.zeros(shape), ~sure
+            return (self.away[np.ix_(rows, held, held)] * mates).sum(2).astype(float), sure
         if code == "wins":
             return self.wins[rows][:, held].sum(2).astype(float), sure
         whole = (slice(None), held)

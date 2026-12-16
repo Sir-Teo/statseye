@@ -111,6 +111,11 @@ class Plan:
         return getattr(self.provider, "error", None) is not None
 
     @cached_property
+    def out(self) -> frozenset[str]:
+        """Entrants a scenario withdraws. Whoever meets one goes through."""
+        return frozenset(c["team"] for c in self.season.changes if c["change"] == "withdraw")
+
+    @cached_property
     def missing(self) -> dict[str, dict[str, tuple[str, ...]]]:
         """Players out, by fixture, then by team. A key of None is every later round."""
         found: dict = {}
@@ -178,7 +183,7 @@ class Plan:
         from .ranking import Table
 
         table = Table.of(self.season.competition, self.season.settled)
-        return table.wins, table.draws, table.margin, table.scored
+        return table.wins, table.draws, table.margin, table.scored, table.away
 
     @cached_property
     def bracket(self):
@@ -202,7 +207,10 @@ class Plan:
         stages = {tie.stage for tie in self.bracket.ties}
         found: dict = {}
         for f in self.season.fixtures:
-            if f.stage not in stages or f.status in ("upcoming", "conditional", "postponed"):
+            put = self.forced.get(f.id)
+            if f.stage not in stages:
+                continue
+            if put is None and f.status in ("upcoming", "conditional", "postponed"):
                 continue
             if f.status == "canceled":
                 continue
@@ -212,7 +220,9 @@ class Plan:
                 raise Unsupported(
                     f"{f.id} of a later round has begun while the table still has games to come"
                 )
-            if f.status == "in_progress":
+            if put is not None:
+                won = 1.0 if put.winner > 0 else 0.0
+            elif f.status == "in_progress":
                 if f.id not in self.live:
                     raise Unsupported(f"{f.id} is under way. Give its chance in live")
                 won = self.live[f.id].wins()
@@ -232,10 +242,20 @@ class Plan:
         if key not in self._tables:
             n = len(self.teams)
             table = np.full((n, n), np.nan)
-            missing = self.missing.get(None, {})
+            missing, out = self.missing.get(None, {}), self.out
             for i, home in enumerate(self.teams):
                 for j, away in enumerate(self.teams):
                     if i == j:
+                        continue
+                    if home in out or away in out:
+                        if home in out and away in out:
+                            self._why[stage, neutral, i, j] = (
+                                f"{home} and {away} both withdrew, so nobody goes through"
+                            )
+                            continue
+                        # A walkover. With strengths drawn, an edge no number overcomes.
+                        sure = 1.0 if away in out else 0.0
+                        table[i, j] = (np.inf if sure else -np.inf) if self.drawn else sure
                         continue
                     gone = {t: p for t, p in missing.items() if t in (home, away)}
                     ask = Matchup(home, away, stage, neutral, missing=gone)
@@ -376,7 +396,7 @@ class _Run:
     def play(self) -> dict[str, np.ndarray]:
         plan, held = self.plan, self.held
         n, season = len(plan.teams), plan.season
-        wins, draws, margin, scored = plan.base
+        wins, draws, margin, scored, away = plan.base
         strengths = None
         if plan.drawn:
             if self.exact:
@@ -423,9 +443,9 @@ class _Run:
             self.held["outcome"][:, k] = np.sign(gap)
             if plan.scores:
                 self.held["gap"][:, k] = gap
-        return self._table(wins, draws, margin, scored, n, season)
+        return self._table(wins, draws, margin, scored, away, n, season)
 
-    def _table(self, wins, draws, margin, scored, n, season):
+    def _table(self, wins, draws, margin, scored, visited, n, season):
         plan, held, rows = self.plan, self.held, self.rows
         home = np.array([plan.at[f.home] for f in plan.games], int)
         away = np.array([plan.at[f.away] for f in plan.games], int)
@@ -448,15 +468,22 @@ class _Run:
         totals = {"margin": None, "scored": None}
         if plan.scores:
             totals["margin"] = np.tile(margin.astype(np.int32), (rows, 1))
+        visits = None
         if plan.goals:
             totals["scored"] = np.tile(scored.astype(np.int32), (rows, 1))
+            ranking = season.competition.ranking
+            if ranking is not None and "each_other_away" in ranking.codes:
+                visits = np.broadcast_to(visited.astype(np.int16), (rows, n, n)).copy()
         for k in range(len(plan.games)):
             if plan.scores:
                 totals["margin"][:, home[k]] += held["gap"][:, k]
                 totals["margin"][:, away[k]] -= held["gap"][:, k]
             if plan.goals:
                 totals["scored"][:, home[k]] += held["goals"][:, k]
-                totals["scored"][:, away[k]] += held["goals"][:, k] - held["gap"][:, k]
+                visitors = held["goals"][:, k] - held["gap"][:, k]
+                totals["scored"][:, away[k]] += visitors
+                if visits is not None:
+                    visits[:, away[k], home[k]] += visitors
         held["wins"] = won.sum(2, dtype=np.int16)
         held["drew"] = level.sum(2, dtype=np.int16)
         if plan.scores:
@@ -469,6 +496,7 @@ class _Run:
                 level if drawn else None,
                 totals["margin"],
                 totals["scored"],
+                visits,
             )
             held["seed"] = self.places.seed.astype(np.int8 if n < 128 else np.int16)
             held["tied"] = self.places.tied

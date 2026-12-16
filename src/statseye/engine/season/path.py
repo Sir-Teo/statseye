@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 from functools import cached_property
 
 from ..future import Unsupported
+from .bracket import Bye
 from .ranking import Standings, Table, rank
 from .simulate import NOBODY, run
 from .snapshot import Fixture, Result, Season
@@ -25,6 +26,8 @@ class SeriesPath:
     """How many of its first games had really been played by the cutoff. The rest are simulated."""
     games: tuple[tuple[str, str, str], ...] = ()
     """Each game's home side, away side and winner."""
+    how: str = ""
+    """``walkover``, ``retired`` or ``defaulted`` where that ended it, and ``bye``."""
 
     def to_dict(self) -> dict:
         return {
@@ -36,6 +39,7 @@ class SeriesPath:
             "length": self.length,
             "observed": self.observed,
             "games": [list(g) for g in self.games],
+            **({"how": self.how} if self.how else {}),
         }
 
 
@@ -101,7 +105,15 @@ class Path:
                     raise RuntimeError(f"{tie.key} of draw {d} did not come out the same again")
             real = plan.played.get((tie.stage, frozenset((a, b))), ())
             settled = sum(future.season.fixture(id).status == "settled" for _, id, *_ in real)
-            yield SeriesPath(tie.key, tie.round, a, b, won, length, min(settled, length), games)
+            ends = [future.season.fixture(id).result for _, id, *_ in real[:length]]
+            how = next((r.how for r in reversed(ends) if r is not None and r.how), "")
+            if isinstance(tie.a, Bye) or isinstance(tie.b, Bye):
+                how = "bye"
+            elif won is not None and len(real) < length and {a, b} & plan.out:
+                how = "walkover"
+            yield SeriesPath(
+                tie.key, tie.round, a, b, won, length, min(settled, length), games, how
+            )
 
     def _games(self, tie, first, second, length, strengths):
         """Each game of a tie again, from its own number. ``first`` had the choice of venue."""
@@ -126,7 +138,13 @@ class Path:
 
     @property
     def champion(self) -> str | None:
-        return self.series[-1].winner if self.series else None
+        if self.series:
+            return self.series[-1].winner
+        place = self.future.competition.places.get("champion")
+        if not place:
+            return None
+        (group,) = self.standings.orders
+        return self.standings.holder(group, place[0])
 
     @cached_property
     def season(self) -> Season:
@@ -142,7 +160,7 @@ class Path:
         rules = self.future.competition.ranking
         if (
             rules is not None
-            and "scored" in (*rules.two, *rules.many)
+            and {"scored", "each_other_away"} & set(rules.codes)
             and not self.future.plan.goals
         ):
             raise Unsupported(
@@ -206,7 +224,8 @@ class Path:
         lines = [f"season {self.draw} of {self.future!r}"]
         for s in self.series:
             need = self.future.bracket.tie(s.tie).needed
-            score = f" {need}-{s.length - need}" if s.length else ""
+            score = f" {need}-{s.length - need}" if s.length and need > 1 else ""
+            score += f" ({s.how})" if s.how not in ("", "bye") else ""
             lines.append(
                 f"  {s.round}: {called[s.a]} v {called[s.b]}, {called[s.winner]}{score}"
                 if s.a and s.b

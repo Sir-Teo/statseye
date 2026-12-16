@@ -54,6 +54,11 @@ class Competition:
     points: tuple[int, int, int] | None = None
     ranking: object | None = None
     bracket: object | None = None
+    places: Mapping[str, tuple[int, ...]] = field(default_factory=dict)
+    """What finishing in some places means, such as ``{"relegated": (18, 19, 20)}``.
+
+    Without a bracket, ``champion`` is the place that wins the title.
+    """
     zone: str = "UTC"
     """The time zone the competition's calendar days are in."""
     sources: tuple[str, ...] = ()
@@ -71,6 +76,17 @@ class Competition:
             raise ValueError("every team is in a group at each level, or none is")
         if self.games is not None and (type(self.games) is not int or self.games < 1):
             raise ValueError("games is how many each team plays")
+        held = {name: tuple(sorted(at)) for name, at in sorted(self.places.items())}
+        object.__setattr__(self, "places", MappingProxyType(held))
+        if held and self.ranking is None:
+            raise ValueError("places mean something only where a ranking gives them")
+        most = min(len(g) for g in self.groups(self.ranking.level).values()) if held else 0
+        for name, at in held.items():
+            identifier(name)
+            if not at or len(set(at)) != len(at) or not 1 <= at[0] <= at[-1] <= most:
+                raise ValueError(f"{name} is some of the places 1 to {most}, each once")
+        if "champion" in held and self.bracket is not None:
+            raise ValueError("the bracket decides the champion, not a place in the table")
         if self.points is not None and len(self.points) != 3:
             raise ValueError("points are for a win, a draw and a loss")
         ZoneInfo(self.zone)
@@ -103,7 +119,10 @@ class Competition:
         return None if self.games is None else self.games * len(self.teams) // 2
 
     def to_dict(self) -> dict:
+        # Left out where there are none, so that older declarations keep their IDs.
+        places = {"places": {k: list(v) for k, v in self.places.items()}} if self.places else {}
         return {
+            **places,
             "sport": self.sport,
             "competition": self.key,
             "season": self.season,
@@ -137,6 +156,10 @@ class Competition:
             "records": {"supported": True, "why": None},
             "ranking": said(self.ranking, "no ranking rules are declared for this season"),
             "postseason": said(self.bracket, "no bracket is declared for this season"),
+            "title": said(
+                self.bracket or self.places.get("champion"),
+                "no bracket is declared, and no place in the table wins the title",
+            ),
             "obligations": said(self.games, "the format does not say how many each team plays"),
         }
 

@@ -3,8 +3,11 @@
 ``four`` is small enough to follow every outcome. ``nba_format`` has the
 NBA's size and rules: thirty invented teams, 82 games each shared out as
 the league shares them, the same tie-breaks, play-in and playoffs.
+``league`` is twenty clubs in the Premier League's format, and ``draw``
+a tennis knockout of 28 on the tour's lines.
 """
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import numpy as np
@@ -172,4 +175,103 @@ def four(days: int = 14):
     return season
 
 
-__all__ = ["fixtures", "four", "nba_format", "strengths", "teams"]
+CLUBS = tuple(name for names in CITIES.values() for name in names)[:20]
+
+
+def rounds(teams) -> list[list[tuple[str, str]]]:
+    """Every team against every other at home and away, each playing once a round."""
+    held, half = list(teams), []
+    if len(held) % 2:
+        raise ValueError("an even number of teams, so that each plays every round")
+    for turn in range(len(held) - 1):
+        pairs = [(held[i], held[-1 - i]) for i in range(len(held) // 2)]
+        half.append([(b, a) if (turn + i) % 2 else (a, b) for i, (a, b) in enumerate(pairs)])
+        held = [held[0], held[-1], *held[1:-1]]
+    return half + [[(b, a) for a, b in pairs] for pairs in half]
+
+
+def league(played: int = 30):
+    """Twenty invented clubs in the Premier League's format, some rounds in."""
+    from .providers import Goals, Matchup
+    from .soccer import premier_league
+
+    where = ("soccer", "league-format", "2027")
+    ids = [name.lower().replace(" ", "-") for name in CLUBS]
+    drawn = lambda t, what: float(normal(uniforms(1, where, t, what, 0, 1))[0])  # noqa: E731
+    given = Goals(
+        {t: round(1.2 ** drawn(t, "invented attack"), 2) for t in ids},
+        {t: round(1.2 ** drawn(t, "invented defence"), 2) for t in ids},
+        base=1.2,
+        home=1.25,
+        note="invented for the example",
+    )
+    rules = premier_league(2027, [Team(id, name) for id, name in zip(ids, CLUBS, strict=True)])
+    rules = replace(
+        rules, key="league-format", notes=("twenty invented clubs under the league's rules",)
+    )
+    listings, cutoff = [], START + timedelta(days=7 * played, hours=-6)
+    for number, pairs in enumerate(rounds(ids)):
+        starts = START + timedelta(days=7 * number)
+        for home, away in pairs:
+            id, result = f"round-{number + 1:02}-{home}", None
+            if starts < cutoff:
+                law = given.law(Matchup(home, away, "regular", level=True))
+                at = int(law.pick(uniforms(1, where, id, "invented result", 0, 1))[0])
+                result = Result.score(int(law.home[at]), int(law.away[at]))
+            listings.append(
+                Listing(
+                    source="invented", id=id, home=home, away=away, starts=starts,
+                    result=result, basis="synthetic",
+                )
+            )  # fmt: skip
+    season = freeze(rules, listings, cutoff, origin={"synthetic": "league", "played": played})
+    object.__setattr__(season, "provider", given)
+    return season
+
+
+def draw():
+    """An invented draw of 28: four byes, a walkover, a retirement, and a round still to finish."""
+    from .tennis import Serves, tour_draw
+
+    seeds = [f"seed-{n}" for n in range(1, 9)]
+    lines: list = [""] * 32
+    for seed, line in zip(seeds, (1, 32, 9, 24, 8, 16, 17, 25), strict=True):
+        lines[line - 1] = seed
+    for line in (2, 31, 10, 23):
+        lines[line - 1] = None
+    others = iter(f"player-{n:02}" for n in range(9, 29))
+    lines = [next(others) if line == "" else line for line in lines]
+    rules = tour_draw("tour-draw", 2027, lines, seeds)
+    skill = {p: round(0.03 - 0.002 * int(p.split("-")[1]), 3) for p in rules.ids}
+    given = Serves(skill, dict.fromkeys(skill, 0.0), base=0.64, note="invented for the example")
+    # By the place of the match in the draw.
+    ends = {
+        5: Result(-1, how="walkover"),
+        6: Result(1, 1, 1, how="retired"),
+        8: Result(-1, 1, 2),
+    }
+    listings = []
+    for n in range(16):
+        one, two = lines[2 * n], lines[2 * n + 1]
+        if one is None or two is None:
+            continue
+        done = n < 12
+        listings.append(
+            Listing(
+                source="invented",
+                id=f"match-{n + 1:02}",
+                home=one,
+                away=two,
+                starts=START + timedelta(hours=3 * n),
+                result=ends.get(n, Result(1, 2, n % 2)) if done else None,
+                neutral=True,
+                stage="knockout",
+                basis="synthetic",
+            )
+        )
+    season = freeze(rules, listings, START + timedelta(hours=34), origin={"synthetic": "draw"})
+    object.__setattr__(season, "provider", given)
+    return season
+
+
+__all__ = ["draw", "fixtures", "four", "league", "rounds", "nba_format", "strengths", "teams"]

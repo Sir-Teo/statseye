@@ -293,6 +293,10 @@ class SeasonComparison:
                 t: c._asdict() for t, c in self.table(lambda team: team.makes_playoffs).items()
             }
             body["champion"] = {t: c._asdict() for t, c in self.table().items()}
+        for name in self.before.competition.places:
+            held = self.table(lambda team, name=name: team.finishes(name))
+            key = name if name == "champion" else f"place:{name}"
+            body[key] = {t: c._asdict() for t, c in held.items()}
         return body
 
 

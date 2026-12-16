@@ -121,6 +121,8 @@ A provider answers for any two teams on either floor, including pairs with no ga
 | `Matrix` | Chances supplied for each pair, with draws if given | No |
 | `Margins(provider, sd=)` | The same chances, with a normal margin of a stated spread | Yes |
 | `Strengths` | Points each team is better than average, home advantage, and spread | Yes |
+| `Goals` | How many times an average side's goals each team scores and concedes. Goals are Poisson counts, so games can end level | Yes |
+| `Serves` | What each tennis player adds to a point served and a point returned, on one surface | No |
 | `Strengths.learned(season, scale=, home=)` | The existing [rating filter](../src/statseye/strength.py), run over results settled by the cutoff with parameters you give. Nothing is fitted | Yes |
 
 With an `error` for each team, `Strengths` draws each team's strength once per simulated season.
@@ -176,6 +178,45 @@ Games already played are kept, and one that has no place in the bracket is an er
 Each is a share of all seasons whose bracket is resolved. A season is open when no rule separates teams that the bracket needs apart, or decides home court.
 Home court in the NBA Finals on level records is an assumption, since the league's own text for it was not found. It is listed with the others.
 
+## Soccer and tennis
+
+A league with draws and a tennis knockout run on the same code. The rules are in the declaration.
+
+```python
+from statseye.engine.season import synthetic
+from statseye.engine.season.soccer import archive
+
+held = archive("soccer-match-event-dataset", as_of="2018-03-01T12:00:00Z")
+league = synthetic.league().simulate(10_000)
+league.team("pelham").finishes("relegated")
+league.team("tallgrass").champion
+
+draw = synthetic.draw()
+draw.scenario(withdrawn=["seed-2"]).simulate(10_000)
+```
+
+**Premier League.** The table goes by points, then goal difference, then goals scored.
+Once all 380 games are played, clubs still level are parted by points in their own two games, then by goals scored away in them. After that the league holds a play-off, so the tie is reported.
+These are rules C.4 to C.7 and C.17 of the 2024/25 handbook, [as the league quotes them](https://www.premierleague.com/en/news/4183163), read on 2026-12-16. Other seasons' handbooks were not read.
+The league uses the last two steps only where the title, relegation or another competition hangs on them. Here they order every place.
+
+`places` names what finishing somewhere means. `champion` and `relegated` are declared. European places also depend on cups and other leagues, so add them yourself for one season.
+A tie matters to a question only when it crosses the line the question is about.
+
+The 2017-18 table, worked out from the 380 results of the public archive, is checked in the tests. Goal difference was the only tie-break that season needed.
+
+**Tennis draws.** `tour_draw` takes a draw that has been made and checks its size, seeds and byes against sections 7.15 to 7.18 of the ATP's 2026 rulebook. It never draws one.
+
+| Case | What happens |
+|---|---|
+| A bye | The player goes through with no match counted |
+| `Result(1, how="walkover")` | The other goes on. No score |
+| `Result(-1, 1, 0, how="retired")` | The side that retired has lost, whatever the score |
+| A player replaced before the first round | The substitute is on that line of the draw |
+| `scenario(withdrawn=[player])` | Whoever was to meet the player goes through |
+
+`Match(home, away, rules).chance(state)` gives the exact chance of a match from any score, for every format the event rules can play. It treats each point on one player's serve as alike.
+
 ## Scenarios
 
 There are three separate operations.
@@ -216,7 +257,7 @@ python -m statseye.engine.season demo --out season-report
 ```
 
 Open `season-report/index.html`. It holds its own data and asks the network for nothing.
-The season is invented: thirty teams in the NBA's format, with every round played. `--size four` uses four teams.
+The season is invented: thirty teams in the NBA's format, with every round played. `--size` takes `four`, `league` for twenty soccer clubs, or `draw` for a tennis knockout.
 
 | File | Holds |
 |---|---|

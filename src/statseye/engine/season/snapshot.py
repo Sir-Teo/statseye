@@ -41,6 +41,7 @@ The first three are the ledger's own. ``archive`` is a file put together
 later, which cannot say what was known when. ``hypothetical`` is a
 change someone asked for, and ``synthetic`` a made-up example.
 """
+EARLY = ("retired", "defaulted", "walkover")
 CLOSE = timedelta(hours=18)
 """Two unlinked games of the same teams that start this near each other may be one."""
 
@@ -53,8 +54,16 @@ class Result:
     """1 the home side, -1 the away side, 0 a draw."""
     home: int | None = None
     away: int | None = None
+    how: str = ""
+    """``retired``, ``defaulted`` or ``walkover`` where the loser could not go on or start."""
 
     def __post_init__(self):
+        if self.how not in ("", *EARLY):
+            raise ValueError(f"how a game ended early is one of {EARLY}")
+        if self.how and not self.winner:
+            raise ValueError("a side that could not go on has lost")
+        if self.how == "walkover" and self.home is not None:
+            raise ValueError("a walkover has no score")
         if self.winner not in (-1, 0, 1):
             raise ValueError("winner is 1, 0 or -1, from the home side")
         if (self.home is None) != (self.away is None):
@@ -63,7 +72,7 @@ class Result:
             if any(type(v) is not int or v < 0 for v in (self.home, self.away)):
                 raise ValueError("a score is a nonnegative integer")
             ahead = (self.home > self.away) - (self.home < self.away)
-            if ahead and ahead != self.winner:
+            if ahead and ahead != self.winner and not self.how:
                 raise ValueError("the side ahead at the end has won")
 
     @classmethod
@@ -76,10 +85,11 @@ class Result:
 
     def turned(self) -> "Result":
         """The same result with the sides the other way round."""
-        return Result(-self.winner, self.away, self.home)
+        return Result(-self.winner, self.away, self.home, self.how)
 
     def to_dict(self) -> dict:
-        return {"winner": self.winner, "home": self.home, "away": self.away}
+        told = {"winner": self.winner, "home": self.home, "away": self.away}
+        return {**told, "how": self.how} if self.how else told
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -653,6 +663,7 @@ class Season:
         duration_games: int | None = None,
         move: Mapping | None = None,
         cancel: Iterable[str] = (),
+        withdrawn: Iterable[str] = (),
         counterfactual: bool = False,
     ) -> "Season":
         """This season with something changed, to be simulated beside it.
@@ -663,7 +674,8 @@ class Season:
         ``duration_games``. Their teams are read from the rosters, or
         given as a mapping. Only a provider told what a player is worth
         can play such a season. ``move`` gives fixtures a new date and
-        ``cancel`` calls them off.
+        ``cancel`` calls them off. ``withdrawn`` takes entrants out of a
+        knockout: whoever was to meet one goes through.
 
         A settled result is changed only with ``counterfactual=True``,
         which says that history is being rewritten. Every change is kept
@@ -681,7 +693,11 @@ class Season:
                         f"{id} is settled. counterfactual=True says history is to be rewritten"
                     )
                 held[id] = replace(fixture, result=result, basis="hypothetical")
-            elif fixture not in self.regular or not fixture.remaining or None in fixture.sides:
+            elif (
+                not (fixture in self.regular or fixture.stage in self._stages)
+                or not fixture.remaining
+                or None in fixture.sides
+            ):
                 raise Unsupported(f"{id} is {fixture.status} and has no result to choose")
             changes.append(
                 {
@@ -707,6 +723,8 @@ class Season:
                 raise Unsupported(f"{id} is {fixture.status} and cannot be called off")
             held[id] = replace(fixture, status="canceled", basis="hypothetical")
             changes.append({"change": "cancel", "fixture": id})
+        for name in sorted(withdrawn):
+            changes.append({"change": "withdraw", "team": self._withdraw(name)})
         season = replace(self, fixtures=tuple(held.values()), changes=tuple(changes))
         who = dict(unavailable) if isinstance(unavailable, Mapping) else {}
         for player in [] if who else unavailable:
@@ -744,6 +762,30 @@ class Season:
         if len(changes) == len(self.changes):
             raise ValueError("say what to change")
         return replace(season, changes=tuple(changes))
+
+    @cached_property
+    def _stages(self) -> frozenset[str]:
+        """The stages the bracket's games are listed under."""
+        bracket = self.competition.bracket
+        return frozenset() if bracket is None else frozenset(t.stage for t in bracket.ties)
+
+    def _withdraw(self, name: str) -> str:
+        from .bracket import Entrant
+
+        team, bracket = self.competition.team(name).id, self.competition.bracket
+        entered = set()
+        for tie in bracket.ties if bracket else ():
+            entered |= {side.team for side in (tie.a, tie.b) if isinstance(side, Entrant)}
+        if team not in entered:
+            raise Unsupported("only an entrant of a drawn knockout can withdraw from it")
+        for f in self.fixtures:
+            if team not in f.sides or f.stage not in self._stages:
+                continue
+            if f.status == "in_progress":
+                raise Unsupported(f"{f.id} is under way. Force its result instead")
+            if f.status == "settled" and f.result.winner != (1 if f.home == team else -1):
+                raise Unsupported(f"{team} is already out")
+        return team
 
     def _won(self, fixture: Fixture, winner: str | None) -> Result:
         if winner is None:
