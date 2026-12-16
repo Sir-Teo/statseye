@@ -719,6 +719,94 @@ def first(
     return None, False
 
 
+QUALITIES = ("observed", "backlog", "delayed", "hindsight", "unavailable")
+"""How a feed came to show a moment, from the best for judging a forecast's timing to the worst."""
+
+
+class Sighting(NamedTuple):
+    """How a feed came to show one moment of an event.
+
+    ``quality`` says whether a forecast dated at the showing was one that
+    could have been made in time:
+
+    - ``observed``: an earlier receipt showed the event short of the
+      moment, so it was crossed while the feed was being followed.
+    - ``backlog``: the first thing received for the event already showed
+      the moment passed. The score is right. When it was reached is not
+      known, only that it was before collection began.
+    - ``delayed``: crossed while followed, and shown more than the
+      allowed time after the source's own time for it, or after a gap
+      in collection longer than that.
+    - ``hindsight``: first shown together with the end of regulation.
+    - ``unavailable``: the times are not receipts, or the actions break
+      the rules or cannot place the moment.
+
+    ``before`` is the last receipt before the showing and ``waited`` the
+    seconds between the two: the moment was crossed, as the source told
+    it, somewhere in that span. ``lag`` is the seconds from the source's
+    own time for the action that showed it to its receipt. It measures
+    the source's stamps as much as its delay, and is None without one.
+    """
+
+    quality: str
+    moment: Moment | None = None
+    before: datetime | None = None
+    waited: float | None = None
+    lag: float | None = None
+
+
+def sighting(
+    rules: SportRules,
+    actions: Iterable[Action],
+    checkpoint: Checkpoint | str,
+    *,
+    until: datetime | None = None,
+    receipts: Iterable[datetime] | None = None,
+    late: float = 120.0,
+) -> Sighting | None:
+    """How the feed came to show a moment, or None while it has not.
+
+    ``first`` says when a moment was first shown. This says what that
+    time is worth. Pass every version of the event's actions.
+    ``receipts`` are the times anything was received for the event,
+    such as each snapshot an intake took, whether or not it changed an
+    action: with them a quiet stretch of play is not taken for a gap in
+    collection. Without them the times the actions arrived stand in,
+    and only the source's own stamps can show a delay. ``late`` is the
+    most seconds a showing may trail and still count as observed.
+    """
+    if not late > 0:
+        raise ValueError("late is a positive number of seconds")
+    seek = _Seek(rules, _target(rules, checkpoint))
+    earlier = None
+    for at, group in _arrivals(actions, until):
+        for action in group:
+            seek.add(action)
+        found = seek.moment()
+        if found is None:
+            earlier = at
+            continue
+        if _over(rules, seek.versions):
+            return Sighting("hindsight", found)
+        if found.basis != "recorded":
+            return Sighting("unavailable", found)
+        if receipts is not None:
+            earlier = max((instant(r) for r in receipts if instant(r) < at), default=None)
+        if earlier is None:
+            return Sighting("backlog", found)
+        waited = (at - earlier).total_seconds()
+        through = seek.found[0]
+        told = next(
+            (a.effective_at for a in seek.versions.ordered() if a.sequence == through), None
+        )
+        lag = None if told is None else (at - told).total_seconds()
+        slow = (lag is not None and lag > late) or (receipts is not None and waited > late)
+        return Sighting("delayed" if slow else "observed", found, earlier, waited, lag)
+    if seek.broken or seek.lost:
+        return Sighting("unavailable")
+    return None
+
+
 def decisions(
     rules: SportRules,
     arrivals: Iterable[Action],
@@ -870,10 +958,12 @@ __all__ = [
     "KINDS",
     "ORIGINS",
     "PHASES",
+    "QUALITIES",
     "SIDES",
     "Action",
     "Illegal",
     "Moment",
+    "Sighting",
     "SportRules",
     "State",
     "current",
@@ -885,6 +975,7 @@ __all__ = [
     "reduce",
     "remainder",
     "scoreboard",
+    "sighting",
     "timeline",
     "trace",
     "versions",

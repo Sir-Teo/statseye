@@ -16,6 +16,12 @@ to the ledger. A response that cannot be read is kept on disk and not
 taken. Every poll, whatever came of it, leaves a line in a poll log
 beside the kept responses.
 
+A play list that comes back empty or cut short would withdraw every
+play it lacks. Such an answer is kept and doubted, not taken, until
+the source has shown it that way several answers running. The kept
+answers and the poll log are enough to take a game again into another
+ledger with the times each answer arrived: ``retake``.
+
 It is a writer of its own. It opens no collector's files, imports no
 collector, and takes only into a ledger that holds nothing but
 intakes' batches, which ``Intake`` checks.
@@ -26,7 +32,7 @@ import gzip
 import hashlib
 import json
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -38,14 +44,14 @@ from ..core import Scope, instant, stamp
 from ..ledger import Ledger
 from .future import EventKey
 from .grammar import Action, SportRules, current, reduce
-from .intake import Intake, Taken
+from .intake import Intake, Shrunk, Taken
 from .rules import BASKETBALL_RULES
-from .translate import espn_basketball
+from .translate import espn_basketball, espn_board
 
 ESPN_NBA = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
 LIMIT = 8 * 1024 * 1024
 """The most bytes one response may have."""
-STATUSES = ("taken", "repeat", "stale", "unreadable", "failed")
+STATUSES = ("taken", "repeat", "stale", "doubted", "unreadable", "failed")
 
 
 def espn_summary(event_id: str, *, base: str = ESPN_NBA) -> str:
@@ -129,9 +135,11 @@ class Polled:
     """What came of one poll.
 
     ``status`` is the intake's ``taken``, ``repeat`` or ``stale``, or
-    ``unreadable`` for an answer that was kept and could not be read
-    as a play list, or ``failed`` when no answer arrived. Only the
-    first three have a receipt time that reached the ledger.
+    ``doubted`` for a play list kept and held back because it lacks too
+    much of what is held, or ``unreadable`` for an answer that was kept
+    and could not be read as a play list, or ``failed`` when no answer
+    arrived. Only the first three have a receipt time that reached the
+    ledger.
     """
 
     event: str
@@ -145,6 +153,8 @@ class Polled:
     error: str | None = None
     final: bool | None = None
     """Whether the rules say the event has ended, when rules were given."""
+    served: datetime | None = None
+    """The source's own time for its answer. Never the receipt time."""
 
     @property
     def changed(self) -> int:
@@ -154,6 +164,8 @@ class Polled:
         told = {"event": self.event, "asked": stamp(self.asked), "status": self.status}
         if self.received is not None:
             told["received"] = stamp(self.received)
+        if self.served is not None:
+            told["served"] = stamp(self.served)
         if self.sha256 is not None:
             told.update(sha256=self.sha256, bytes=self.size)
         if self.taken is not None:
@@ -181,6 +193,18 @@ class Follower:
     is a directory for the answers themselves, each stored once under
     its SHA-256, and for the poll log. Without it nothing but the
     ledger is written, and an answer that could not be read is lost.
+
+    ``board`` reads the source's own scoreboard from a decoded answer,
+    such as ``espn_board``. It is stored beside the actions as a second
+    observation with the same receipt time, and never corrects them.
+
+    An answer whose play list lacks every held action, or more than
+    both ``few`` of them and a ``share`` of them, is doubted: kept, and
+    not taken. Sources do return a list empty or cut short for a
+    moment, and taking one would withdraw the game. The ``confirm``-th
+    such answer with none taken in between is taken as it stands, so a
+    source that really has dropped its plays is believed, dated at the
+    answer that confirmed it.
     """
 
     def __init__(
@@ -191,9 +215,18 @@ class Follower:
         fetch: Callable[[str], Response] | None = None,
         keep: str | Path | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        board: Callable[[Mapping], Mapping | None] | None = None,
+        few: int = 5,
+        share: float = 0.1,
+        confirm: int = 3,
     ):
+        if few < 0 or not 0 <= share <= 1 or confirm < 1:
+            raise ValueError("few is a count, share a fraction and confirm at least one answer")
         self.intake = intake
         self.translate = translate
+        self.board = board
+        self.few, self.share, self.confirm = few, share, confirm
+        self._doubts: dict[str, int] = {}
         self.clock = clock
         self.fetch = fetch if fetch is not None else (lambda url: get(url, clock=clock))
         self.keep = None if keep is None else Path(keep)
@@ -213,10 +246,11 @@ class Follower:
         """An answer kept earlier, checked against the SHA-256 it is stored under."""
         if self.keep is None:
             raise ValueError("this follower keeps no answers")
-        body = gzip.decompress((self.keep / "raw" / f"{digest}.gz").read_bytes())
-        if hashlib.sha256(body).hexdigest() != digest:
-            raise ValueError(f"the kept answer {digest} is not the bytes it is named for")
-        return body
+        return kept(self.keep, digest)
+
+    def _plausible(self, missing: int, held: int) -> bool:
+        """Whether a play list that lacks this many of the held actions is taken at once."""
+        return missing < held and missing <= max(self.few, held * self.share)
 
     def _log(self, polled: Polled, url: str) -> Polled:
         if self.keep is not None:
@@ -235,31 +269,64 @@ class Follower:
             failed = Polled(event.event_id, asked, "failed", error=_said(error))
             return self._log(failed, url)
         digest = hashlib.sha256(response.body).hexdigest()
-        seen = dict(received=response.received, sha256=digest, size=len(response.body))
         if self.keep is not None:
             # Before anything is taken: no fact is ever without the bytes it came from.
             self._store(response.body, digest)
+        return self._log(self.take(event, response, asked=asked, rules=rules), url)
+
+    def take(
+        self,
+        event: EventKey,
+        response: Response,
+        *,
+        asked: datetime | None = None,
+        rules: SportRules | None = None,
+    ) -> Polled:
+        """Take an answer that has arrived, with the receipt time it carries.
+
+        ``poll`` does this with each answer. Nothing is kept or logged
+        here. Never raises for what the answer holds.
+        """
+        asked = response.received if asked is None else asked
+        digest = hashlib.sha256(response.body).hexdigest()
+        seen = dict(
+            received=response.received,
+            sha256=digest,
+            size=len(response.body),
+            served=response.served,
+        )
         try:
-            actions = self.translate(json.loads(response.body), event)
+            answer = json.loads(response.body)
+            actions = self.translate(answer, event)
+            board = None if self.board is None else self.board(answer)
         except (ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
-            unread = Polled(event.event_id, asked, "unreadable", error=_said(error), **seen)
-            return self._log(unread, url)
-        provenance = {"sha256": digest, "bytes": len(response.body), "url": url}
+            return Polled(event.event_id, asked, "unreadable", error=_said(error), **seen)
+        provenance = {"sha256": digest, "bytes": len(response.body), "url": response.url}
         if response.served is not None:
             provenance["served_at"] = stamp(response.served)
+        # The answer that would be the last of the run needed is taken as it stands.
+        confirmed = self._doubts.get(event.event_id, 0) + 1 >= self.confirm
         try:
             taken = self.intake.take(
-                event.event_id, actions, received=response.received, provenance=provenance
+                event.event_id,
+                actions,
+                received=response.received,
+                provenance=provenance,
+                allow=None if confirmed else self._plausible,
+                board=board,
             )
+        except Shrunk as error:
+            # A list that lost this much at once may only be cut short: kept, and not taken.
+            self._doubts[event.event_id] = self._doubts.get(event.event_id, 0) + 1
+            return Polled(event.event_id, asked, "doubted", error=_said(error), **seen)
         except ValueError as error:
             # Read as a play list, and not one the intake can place: kept, and not taken.
-            unread = Polled(event.event_id, asked, "unreadable", error=_said(error), **seen)
-            return self._log(unread, url)
+            return Polled(event.event_id, asked, "unreadable", error=_said(error), **seen)
+        self._doubts.pop(event.event_id, None)
         final = None
         if rules is not None:
             final = rules.terminal(reduce(rules, current(actions), strict=False))
-        polled = Polled(event.event_id, asked, taken.status, taken=taken, final=final, **seen)
-        return self._log(polled, url)
+        return Polled(event.event_id, asked, taken.status, taken=taken, final=final, **seen)
 
     def follow(
         self,
@@ -304,7 +371,9 @@ class Follower:
 
         Sources go on correcting plays after the end. So an event is
         left when ``settle`` polls in a row found it ended and changed
-        nothing. After a poll that failed, that event's wait doubles
+        nothing. A poll that failed, or whose answer was doubted or
+        could not be read, is not one of them and the count starts
+        again. After a poll that failed, that event's wait doubles
         each time up to ``patience`` seconds, and returns to
         ``interval`` at its next answer, while the others keep their
         own pace. ``limit`` stops after that many rounds whatever was
@@ -325,9 +394,11 @@ class Follower:
                 polls[event].append(polled)
                 if polled.status == "failed":
                     wait[event] = min(wait[event] * 2, float(patience))
+                    # Nothing was seen, so the run of unchanged answers is broken.
+                    quiet[event] = 0
                 else:
                     wait[event] = float(interval)
-                    still = polled.final and not polled.changed and polled.status != "unreadable"
+                    still = polled.final and not polled.changed and polled.taken is not None
                     quiet[event] = quiet[event] + 1 if still else 0
                     if quiet[event] >= settle:
                         open_.remove(event)
@@ -338,6 +409,68 @@ class Follower:
                 sleep(step)
                 waited += step
         return polls
+
+
+def polls(keep: str | Path, event_id: str | None = None) -> list[dict]:
+    """The lines of a follower's poll log, in the order they were written.
+
+    Each is one poll: when it was asked, what arrived and when, and
+    what was done with it. Name an event to read only its polls. A
+    last line still being written is left out.
+    """
+    text = (Path(keep) / "polls.jsonl").read_text(encoding="utf-8")
+    whole = text[: text.rfind("\n") + 1]
+    lines = [json.loads(line) for line in whole.splitlines() if line]
+    return [line for line in lines if event_id is None or line["event"] == event_id]
+
+
+def kept(keep: str | Path, digest: str) -> bytes:
+    """An answer a follower kept, checked against the SHA-256 it is stored under."""
+    if len(digest) != 64 or not all(c in "0123456789abcdef" for c in digest):
+        raise ValueError("an answer is named by its SHA-256")
+    body = gzip.decompress((Path(keep) / "raw" / f"{digest}.gz").read_bytes())
+    if hashlib.sha256(body).hexdigest() != digest:
+        raise ValueError(f"the kept answer {digest} is not the bytes it is named for")
+    return body
+
+
+def retake(
+    keep: str | Path,
+    follower: Follower,
+    *,
+    events: Iterable[str] | None = None,
+    rules: SportRules | None = None,
+) -> list[Polled]:
+    """Take a follower's kept answers again, each with the time it arrived.
+
+    Reads the poll log in ``keep`` in order and gives ``follower`` every
+    answer it names, with the receipt time the log recorded for it.
+    The follower's ledger is then what following would have written,
+    by the rules this code has now: build one over a new ledger to
+    rebuild a night, or to read it with a translator or a scoreboard
+    reader the night did not have. A poll that got no answer has
+    nothing to take. Every answer is checked against its SHA-256, and
+    nothing is asked of the source. ``events`` limits it to those IDs.
+    """
+    wanted = None if events is None else set(events)
+    taken = []
+    for line in polls(keep):
+        if "sha256" not in line or (wanted is not None and line["event"] not in wanted):
+            continue
+        served = line.get("served")
+        response = Response(
+            kept(keep, line["sha256"]),
+            _time(line["received"]),
+            line["url"],
+            None if served is None else _time(served),
+        )
+        event = EventKey.of(follower.intake.scope, line["event"])
+        taken.append(follower.take(event, response, asked=_time(line["asked"]), rules=rules))
+    return taken
+
+
+def _time(text: str) -> datetime:
+    return instant(datetime.fromisoformat(text.replace("Z", "+00:00")))
 
 
 def nba_season(day: str) -> str:
@@ -362,6 +495,12 @@ def main(
     parser.add_argument("--keep", required=True, help="a folder for the answers and the poll log")
     parser.add_argument("--day", help="YYYYMMDD. The source's current day if left out")
     parser.add_argument("--interval", type=float, default=10.0)
+    parser.add_argument(
+        "--settle",
+        type=int,
+        default=3,
+        help="leave a game after this many answers in a row found it over and unchanged",
+    )
     parser.add_argument("--rounds", type=int, help="stop after this many rounds")
     parser.add_argument(
         "--wait",
@@ -399,11 +538,13 @@ def main(
             fetch=fetch,
             keep=args.keep,
             clock=clock,
+            board=espn_board,
         )
         watched = follower.watch(
             events,
             rules=BASKETBALL_RULES,
             interval=args.interval,
+            settle=args.settle,
             limit=args.rounds,
             after=after,
             sleep=sleep,
@@ -430,8 +571,11 @@ __all__ = [
     "espn_scoreboard",
     "espn_summary",
     "get",
+    "kept",
     "main",
     "nba_season",
+    "polls",
+    "retake",
 ]
 
 

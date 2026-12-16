@@ -42,6 +42,8 @@ from .grammar import FACT, KEYED, Action
 WRITER = "statseye-intake-v1"
 CURSOR = "intake"
 """The kind of the fact that records each snapshot taken for an event."""
+BOARD = "scoreboard"
+"""The kind of the fact that holds a source's own scoreboard, kept apart from its actions."""
 STEP = 1024
 """The gap left between places, so later insertions need not move their neighbours."""
 
@@ -152,6 +154,19 @@ def arrange(
     return {name: STEP * (m + 1) for m, name in enumerate(line)}
 
 
+class Shrunk(ValueError):
+    """A complete snapshot lacks more of the held actions than the caller allows.
+
+    Nothing was written. ``missing`` of the ``held`` actions were not shown.
+    """
+
+    def __init__(self, event_id: str, missing: int, held: int):
+        super().__init__(
+            f"{event_id}: a complete snapshot lacks {missing} of the {held} actions held"
+        )
+        self.missing, self.held = missing, held
+
+
 @dataclass(frozen=True)
 class Taken:
     """What one snapshot did to the ledger.
@@ -255,6 +270,8 @@ class Intake:
         complete: bool = True,
         after: str | None = None,
         provenance: Mapping | None = None,
+        allow: Callable[[int, int], bool] | None = None,
+        board: Mapping | None = None,
     ) -> Taken:
         """Take one snapshot of an event's actions, as the source showed them at one time.
 
@@ -272,6 +289,15 @@ class Intake:
         put two actions in one and lose a score. ``provenance`` is kept
         with the batch, for instance the address asked and a checksum of
         the response.
+
+        A complete snapshot that is cut short would withdraw everything
+        it lacks. ``allow`` guards against that: it is asked with the
+        number of held actions the snapshot lacks and the number held,
+        and when it answers False the snapshot raises ``Shrunk`` and
+        nothing is written. ``board`` is the source's own scoreboard as
+        this snapshot showed it, any mapping. It is stored as a fact of
+        its own kind when it differs from the last one stored, with the
+        snapshot's receipt time, and is never mixed with the actions.
         """
         event_id = identifier(event_id)
         received = instant(received)
@@ -292,6 +318,7 @@ class Intake:
         if after is not None and complete:
             raise ValueError("after places a page. Pass complete=False with it")
         mark = digest(canonical([content, complete] + ([after] if after is not None else [])))
+        board = None if board is None else dict(board)
         counts = dict(inserted=0, corrected=0, moved=0, withdrawn=0, unchanged=0)
         status, checked = ["taken"], [self._checked]
 
@@ -323,6 +350,10 @@ class Intake:
                 return
             held = self._held(event_id)
             live = {name: fact for name, fact in held.items() if not fact.withdrawn}
+            if complete and allow is not None:
+                gone = len(live.keys() - set(names))
+                if gone and not allow(gone, len(live)):
+                    raise Shrunk(event_id, gone, len(live))
             places = {name: fact.data["sequence"] for name, fact in live.items()}
             try:
                 placed = arrange(places, names, partial=not complete, after=after)
@@ -364,6 +395,10 @@ class Intake:
                         value={**fact.data, "sequence": placed[name]},
                         effective_at=fact.effective_at,
                     )
+            if board is not None:
+                shown_before = _last(self.ledger, self.scope, (event_id, self.source, BOARD, "_"))
+                if shown_before is None or shown_before.data != parse_json(canonical(board)):
+                    yield version(shown_before, kind=BOARD, value=board)
             yield version(
                 last,
                 kind=CURSOR,
@@ -407,4 +442,4 @@ class Intake:
         return found
 
 
-__all__ = ["CURSOR", "STEP", "WRITER", "Intake", "Taken", "arrange"]
+__all__ = ["BOARD", "CURSOR", "STEP", "WRITER", "Intake", "Shrunk", "Taken", "arrange"]

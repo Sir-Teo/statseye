@@ -18,6 +18,8 @@ from urllib.error import URLError
 import pytest
 
 pytest.importorskip("numpy")
+from dataclasses import replace
+
 from test_engine_grammar import SECOND, T, espn, summary
 
 from statseye import Ledger
@@ -32,11 +34,14 @@ from statseye.engine.follow import (
     espn_scoreboard,
     espn_summary,
     get,
+    kept,
+    polls,
+    retake,
 )
 from statseye.engine.grammar import Action, current, reduce
-from statseye.engine.intake import Intake
+from statseye.engine.intake import BOARD, Intake, Shrunk
 from statseye.engine.rules import BASKETBALL_RULES
-from statseye.engine.translate import espn_basketball
+from statseye.engine.translate import espn_basketball, espn_board
 
 GAME = EventKey("basketball", "nba", "2027", "g1")
 SCOPE = (
@@ -491,7 +496,21 @@ def test_a_day_s_games_that_have_started_are_followed_from_the_command(tmp_path,
     with Ledger(ledger) as db:
         facts = list(db.view(Scope("basketball", "nba", "2027")).changes(START + timedelta(days=1)))
         assert {f.event_id for f in facts} == {"401"} and len(facts) >= len(PLAYS)
+        # The command keeps the source's own scoreboard beside the actions.
+        assert [f.data["home"] for f in facts if f.kind == BOARD] == [5]
     assert len((keep / "polls.jsonl").read_text().splitlines()) == 4
+    # How many unchanged answers end a game is the caller's to say.
+    asked.clear()
+    patient = [
+        "--ledger",
+        str(tmp_path / "p.sqlite"),
+        "--keep",
+        str(tmp_path / "p"),
+        "--settle",
+        "5",
+    ]
+    assert module.main([*patient, "--day", "20261215"], fetch=fetch, sleep=lambda _: None) == 0
+    assert len(asked) == 7 and capsys.readouterr().out == "NYK at BOS (401): 6 taken, ended\n"
     # Named games are followed whatever their state, for as many rounds as asked.
     asked.clear()
     again = ["--ledger", str(tmp_path / "b.sqlite"), "--keep", str(tmp_path / "b"), "--rounds", "1"]
@@ -561,6 +580,7 @@ def test_the_follower_is_a_writer_of_its_own():
         "taken",
         "repeat",
         "stale",
+        "doubted",
         "unreadable",
         "failed",
     )
@@ -571,3 +591,289 @@ def test_a_follower_refuses_a_ledger_some_other_writer_has_written(tmp_path):
         db.append([espn_basketball(summary(PLAYS[:2]), GAME)[1].fact("espn")])
         with pytest.raises(ValueError, match="holds a batch"):
             Follower(Intake(db, SCOPE, "espn"), translate)
+
+
+def test_a_play_list_that_comes_back_empty_or_cut_short_is_doubted_before_it_is_taken(tmp_path):
+    empty = shown([])
+    source = Source(
+        shown(PLAYS[:8]),
+        # The source answers with no plays at all, once.
+        empty,
+        shown(PLAYS[:8]),
+        # One play dropped is a correction like any other.
+        shown([*PLAYS[:5], *PLAYS[6:8]]),
+        # Cut short to its first two plays, twice.
+        shown(PLAYS[:2]),
+        shown(PLAYS[:2]),
+        shown(PLAYS[:9]),
+        # Empty for as long as it takes to be believed.
+        empty,
+        URLError("down"),
+        empty,
+        empty,
+        shown(PLAYS),
+    )
+    keep = tmp_path / "kept"
+    with Ledger(tmp_path / "follow.sqlite") as db:
+        follower = Follower(
+            Intake(db, SCOPE, "espn"), translate, fetch=source.fetch, keep=keep, clock=source.clock
+        )
+
+        def score(at):
+            state = reduce(BASKETBALL_RULES, held(db, at))
+            return state.home, state.away
+
+        first = follower.poll(GAME, URL)
+        mark, n = db.watermark, first.taken.inserted
+        assert (first.status, score(first.received)) == ("taken", (7, 3))
+        gone = follower.poll(GAME, URL)
+        # Nothing is withdrawn and nothing written: the game is as it was.
+        assert (gone.status, gone.taken, gone.changed) == ("doubted", None, 0)
+        assert gone.error == f"Shrunk: g1: a complete snapshot lacks {n} of the {n} actions held"
+        assert db.watermark == mark and score(gone.received) == (7, 3)
+        # The answer is kept all the same, and the poll has its line.
+        assert follower.kept(gone.sha256) == empty and gone.received is not None
+        back = follower.poll(GAME, URL)
+        assert (back.status, back.changed, back.taken.unchanged) == ("taken", 0, n)
+        dropped = follower.poll(GAME, URL)
+        assert (dropped.status, dropped.taken.withdrawn) == ("taken", 1)
+        assert score(dropped.received) == (5, 3)
+        short = [follower.poll(GAME, URL), follower.poll(GAME, URL)]
+        assert [p.status for p in short] == ["doubted", "doubted"]
+        assert score(short[-1].received) == (5, 3)
+        # A whole answer after them is taken, and the count of doubts starts again.
+        whole = follower.poll(GAME, URL)
+        assert (whole.status, whole.taken.withdrawn, score(whole.received)) == ("taken", 0, (7, 3))
+        held_now = sum(not a.withdrawn for a in current(held(db, whole.received)))
+        believed = [follower.poll(GAME, URL) for _ in range(4)]
+        assert [p.status for p in believed] == ["doubted", "failed", "doubted", "taken"]
+        # The third answer in a row that lacks them is taken as it stands, dated when
+        # it arrived. Until then the plays stood.
+        assert believed[-1].taken.withdrawn == held_now
+        assert score(believed[2].received) == (7, 3) and score(believed[-1].received) == (0, 0)
+        again = follower.poll(GAME, URL)
+        assert (again.status, score(again.received)) == ("taken", (7, 3))
+        lines = polls(keep, "g1")
+        doubted = [line for line in lines if line["status"] == "doubted"]
+        assert len(doubted) == 5 and all("received" in d and "sha256" in d for d in doubted)
+    # However few are held, a list that lacks them all is doubted.
+    source = Source(shown(PLAYS[:2]), shown([]), shown(PLAYS[:2]))
+    with Ledger(tmp_path / "early.sqlite") as db:
+        follower = Follower(
+            Intake(db, SCOPE, "espn"), translate, fetch=source.fetch, clock=source.clock
+        )
+        found = [follower.poll(GAME, URL) for _ in range(3)]
+        assert [p.status for p in found] == ["taken", "doubted", "taken"]
+        assert (found[0].taken.inserted, found[2].taken.unchanged) == (3, 3)
+    # How much may go at once is the caller's to say.
+    source = Source(shown(PLAYS), shown(PLAYS[:5]), shown(PLAYS[:5]), shown(PLAYS[:5]))
+    with Ledger(tmp_path / "strict.sqlite") as db:
+        intake = Intake(db, SCOPE, "espn")
+        trusting = Follower(intake, translate, fetch=source.fetch, clock=source.clock, share=0.9)
+        assert [trusting.poll(GAME, URL).status for _ in range(2)] == ["taken", "taken"]
+        wary = Follower(intake, translate, fetch=source.fetch, clock=source.clock, few=0, share=0)
+        assert wary.poll(GAME, URL).status == "taken"
+        source.answers = [shown(PLAYS[:4]), shown(PLAYS[:4])]
+        once = Follower(intake, translate, fetch=source.fetch, clock=source.clock, confirm=1)
+        assert wary.poll(GAME, URL).status == "doubted" and once.poll(GAME, URL).status == "taken"
+        for bad in (dict(few=-1), dict(share=1.5), dict(confirm=0)):
+            with pytest.raises(ValueError, match="few is a count"):
+                Follower(intake, translate, **bad)
+        # The intake's own guard: refused whole, and only when asked to judge.
+        actions = translate(summary(PLAYS[:2]), GAME)
+        at = START + timedelta(hours=1)
+        mark = db.watermark
+        with pytest.raises(Shrunk, match="lacks 3 of the 6 actions held") as refused:
+            intake.take("g1", actions, received=at, allow=lambda missing, held: False)
+        assert (refused.value.missing, refused.value.held, db.watermark) == (3, 6, mark)
+        asked = []
+        taken = intake.take(
+            "g1", actions, received=at, allow=lambda *counts: asked.append(counts) or True
+        )
+        assert (taken.withdrawn, asked) == (3, [(3, 6)])
+        # A page withdraws nothing, so there is nothing to judge.
+        page = intake.take(
+            "g1",
+            actions[:1],
+            received=at + SECOND,
+            complete=False,
+            allow=lambda *counts: False,
+        )
+        assert page.status == "taken"
+
+
+def test_a_poll_that_fails_or_is_doubted_breaks_the_run_of_unchanged_answers(tmp_path):
+    over = shown(PLAYS)
+    source = Source(over, over, over, URLError("down"), over, over, over, over)
+    with Ledger(tmp_path / "failed.sqlite") as db:
+        follower = Follower(
+            Intake(db, SCOPE, "espn"), translate, fetch=source.fetch, clock=source.clock
+        )
+        found = follower.follow(GAME, URL, rules=BASKETBALL_RULES, sleep=lambda wait: None)
+        # Two unchanged answers, a failure, and then three in a row are still needed.
+        assert [p.status for p in found] == ["taken"] * 3 + ["failed"] + ["taken"] * 3
+        assert [p.changed for p in found[-3:]] == [0, 0, 0] and len(source.answers) == 1
+    source = Source(over, over, over, shown([]), over, over, over, over)
+    with Ledger(tmp_path / "doubted.sqlite") as db:
+        follower = Follower(
+            Intake(db, SCOPE, "espn"), translate, fetch=source.fetch, clock=source.clock
+        )
+        found = follower.follow(GAME, URL, rules=BASKETBALL_RULES, sleep=lambda wait: None)
+        assert [p.status for p in found] == ["taken"] * 3 + ["doubted"] + ["taken"] * 3
+        assert len(source.answers) == 1
+
+
+def test_the_source_s_scoreboard_is_kept_beside_the_actions_and_never_mixed_with_them(tmp_path):
+    def answer(plays, score, **status):
+        body = summary(plays, final=score)
+        body["header"]["competitions"][0]["status"] = status
+        return json.dumps(body).encode()
+
+    live = dict(period=1, displayClock="11:40", type={"state": "in"})
+    source = Source(
+        answer(PLAYS[:2], (2, 0), **live),
+        # The scoreboard moves on before the play list does.
+        answer(PLAYS[:2], (2, 3), **live),
+        answer(PLAYS[:2], (2, 3), **live),
+        answer(PLAYS[:4], (2, 3), period=2, displayClock="11:00", type={"state": "in"}),
+        json.dumps({"header": {"competitions": [{"competitors": []}]}, "plays": []}).encode(),
+    )
+    with Ledger(tmp_path / "board.sqlite") as db:
+        follower = Follower(
+            Intake(db, SCOPE, "espn"),
+            translate,
+            fetch=source.fetch,
+            clock=source.clock,
+            board=espn_board,
+        )
+        found = [follower.poll(GAME, URL) for _ in range(4)]
+        assert [p.status for p in found] == ["taken"] * 4
+        boards = list(db.view(SCOPE).changes(found[-1].received, kind=BOARD, event_id="g1"))
+        # Stored when it changes, with the receipt time of the answer that showed it.
+        assert [(f.revision, f.received_at) for f in boards] == [
+            (1, found[0].received),
+            (2, found[1].received),
+            (3, found[3].received),
+        ]
+        assert boards[1].data == {"home": 2, "away": 3, "period": 1, "clock": 700.0, "state": "in"}
+        assert boards[2].data["period"] == 2 and all(f.source == "espn" for f in boards)
+        # The second answer changed no action, and the actions never took the scoreboard's word.
+        assert (found[1].changed, found[2].changed) == (0, 0)
+        state = reduce(BASKETBALL_RULES, held(db, found[2].received))
+        assert (state.home, state.away) == (2, 0)
+        # An unchanged scoreboard is not stored again: the third answer wrote only its record.
+        third = [
+            f
+            for f in db.view(SCOPE).changes(found[2].received)
+            if f.received_at == found[2].received
+        ]
+        assert [f.kind for f in third] == ["intake"]
+        # A header with no score has no scoreboard to keep.
+        assert espn_board(summary(PLAYS[:2], final=("", ""))) is None
+        bare = summary(PLAYS[:2])
+        del bare["header"]["competitions"][0]["competitors"][0]["score"]
+        assert espn_board(bare) is None
+        assert espn_board(summary(PLAYS[:2])) == {
+            "home": 5,
+            "away": 3,
+            "period": None,
+            "clock": None,
+            "state": None,
+        }
+        # With nothing held, an empty list is a game that has not begun.
+        other = EventKey("basketball", "nba", "2027", "g2")
+        assert follower.poll(other, URL).status == "taken"
+        assert not list(
+            db.view(SCOPE).changes(START + timedelta(hours=1), kind=BOARD, event_id="g2")
+        )
+
+
+def test_kept_answers_are_taken_again_with_the_times_they_arrived(tmp_path):
+    amended = [dict(p) for p in PLAYS]
+    amended[1] = espn(9, "Jump Shot", 1, "11:40", 20, team="18", value=3, shot=True)
+    source = Source(
+        shown(PLAYS[:3]),
+        URLError("down"),
+        b"<html>Service Unavailable</html>",
+        shown(PLAYS[:6]),
+        shown([]),
+        shown(PLAYS[:8]),
+        shown(amended),
+        shown(amended),
+    )
+    keep = tmp_path / "kept"
+
+    def stored(db, kind):
+        rows = db.view(SCOPE).changes(START + timedelta(hours=1), kind=kind)
+        return [(f.key, f.revision, f.received_at, f.effective_at, f.data) for f in rows]
+
+    with Ledger(tmp_path / "night.sqlite") as night, Ledger(tmp_path / "again.sqlite") as again:
+        follower = Follower(
+            Intake(night, SCOPE, "espn"),
+            translate,
+            fetch=source.fetch,
+            keep=keep,
+            clock=source.clock,
+        )
+        first = [follower.poll(GAME, URL, rules=BASKETBALL_RULES) for _ in range(8)]
+        assert [p.status for p in first] == [
+            "taken",
+            "failed",
+            "unreadable",
+            "taken",
+            "doubted",
+            "taken",
+            "taken",
+            "taken",
+        ]
+        asked = len(source.asked)
+        # A second follower, over a ledger of its own, with a reader the night did not have.
+        second = Follower(
+            Intake(again, SCOPE, "espn"),
+            translate,
+            fetch=source.fetch,
+            clock=source.clock,
+            board=espn_board,
+        )
+        taken = retake(keep, second, rules=BASKETBALL_RULES)
+        # Every answer that arrived, in order. The poll that got none has nothing to take.
+        answered = [p for p in first if p.status != "failed"]
+        assert [(p.status, p.received, p.asked, p.sha256, p.final) for p in taken] == [
+            (p.status, p.received, p.asked, p.sha256, p.final) for p in answered
+        ]
+        assert [p.taken for p in taken] == [
+            p.taken and replace(p.taken, watermark=q.taken.watermark)
+            for p, q in zip(answered, taken, strict=True)
+        ]
+        # The same actions, versions and receipt times, and the same record of snapshots.
+        assert stored(again, "action") == stored(night, "action")
+        assert stored(again, "intake") == stored(night, "intake")
+        assert len(stored(again, BOARD)) == 1 and not stored(night, BOARD)
+        # The source's own time comes back too, and nothing was asked or written to the log.
+        notes = [batch["provenance"] for batch in again.batches()]
+        assert {note["served_at"] for note in notes} == {"2026-11-01T23:55:00.000000Z"}
+        assert {note["url"] for note in notes} == {URL}
+        assert len(source.asked) == asked and len(polls(keep)) == 8
+        assert not (tmp_path / "again").exists()
+        # Taking them again changes nothing, and one event can be asked for alone.
+        mark = again.watermark
+        assert {p.status for p in retake(keep, second) if p.taken} == {"repeat", "stale"}
+        assert again.watermark == mark
+        assert retake(keep, second, events=["g2"]) == []
+        assert len(polls(keep, "g1")) == 8 and polls(keep, "g2") == []
+        # A line still being written is left out.
+        with (keep / "polls.jsonl").open("a") as log:
+            log.write('{"event": "g1", "asked": "2026-11-02T0')
+        assert len(polls(keep)) == 8
+        # Kept bytes that are not what they are named for stop the retaking.
+        name = first[3].sha256
+        assert kept(keep, name) == shown(PLAYS[:6])
+        (keep / "raw" / f"{name}.gz").write_bytes(gzip.compress(b"other"))
+        with Ledger(tmp_path / "third.sqlite") as third:
+            fresh = Follower(Intake(third, SCOPE, "espn"), translate)
+            with pytest.raises(ValueError, match="is not the bytes it is named for"):
+                retake(keep, fresh)
+            # What came before the bad answer was taken, and nothing after it.
+            assert len(stored(third, "intake")) == 1
+        with pytest.raises(ValueError, match="named by its SHA-256"):
+            kept(keep, "../polls")

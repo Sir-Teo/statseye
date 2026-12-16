@@ -753,6 +753,7 @@ print(cover)
 #   3 games with actions, 2 finished, 0 excluded
 #   halftime: 2 reached, 0 hindsight, 1 forecast, 0 graded, 1 pending
 cover.moments["halftime"]["pending"]
+cover.timing["halftime"]            # the events reached, by how the feed came to show them
 ```
 
 | Count | Events |
@@ -768,6 +769,38 @@ would return. `first` and `last` give the span of action arrivals and
 `bases` how those times are known. A competition without event rules
 reports its pregame moments and leaves the action counts as None.
 
+`timing` says what the showings are worth. A score can be right and its
+time still say nothing about what a forecast could have known. Each
+event reached and not in hindsight is one of four, and the printed line
+for a moment ends with the classes that have any, as in
+`(2 observed, 1 backlog, 2 delayed)`:
+
+| Class | The feed |
+|---|---|
+| `observed` | showed the event short of the moment in an earlier answer, so it was crossed while the feed was being followed |
+| `backlog` | already showed the moment passed in the first thing received for the event |
+| `delayed` | showed it more than two minutes after the source's own time for it, or after that long with nothing received |
+| `unavailable` | has times that are not receipts, as an archive's estimates are |
+
+`game.sighting("halftime")` gives one event's class with the receipt
+before the showing, the seconds between them and the seconds from the
+source's own time for the play to its receipt. A showing never moves
+once made, and neither does its class. A forecast from a backlog or a
+delayed showing is still made, since the score is right and the game
+is worth reading, and its `provenance.warnings` says which it is. Pass
+`faithful=True` to `events`, `replay` or `score` to keep only the
+observed ones:
+
+```python
+engine.events("nba", "halftime", faithful=True)       # decisions a forecast could have met
+engine.score("nba", questions, as_of="halftime", faithful=True)
+```
+
+Everything the archives hold is `unavailable`, so a faithful score over
+them is empty. That is the point of the word: those times are
+estimates, and only games followed while they were played can say how
+a forecast does on what it knew when.
+
 ### Ask what a competition supports
 
 `engine.capabilities()` says what each registered competition can be
@@ -782,7 +815,7 @@ engine.capabilities("nba")["competitions"]["nba"]
 #  "adapters": [{"name": "finish-v1", "capabilities": ["in_play", "learning", "actions"], ...}],
 #  "moments": {"halftime": {"model": "finish-v1", "simulator": None, "listed": True,
 #                           "score": "ledger", "scenarios": []}},
-#  "can": {"known": True, "actions": True, "history": True, "audit": True,
+#  "can": {"known": True, "actions": True, "history": True, "audit": True, "timing": True,
 #          "learn_from_actions": True, "results": ["actions"]},
 #  "excluded": 0}
 ```
@@ -874,6 +907,17 @@ that key:
   So a run that stops can start again from its first snapshot. Two
   different snapshots of one event with the same receipt time raise
   `Conflict`. A snapshot is written in one transaction or not at all.
+- **A list cut short.** A complete snapshot withdraws whatever it
+  lacks, so a play list that comes back empty would withdraw the game.
+  `allow=` guards against it: a function asked with the number of held
+  actions the snapshot lacks and the number held. When it answers
+  False, `take` raises `Shrunk` and writes nothing. The intake has no
+  opinion of its own about how many is too many. The follower does.
+- **The source's own scoreboard.** `board=` takes any mapping, such as
+  `espn_board(summary)` gives from a summary's header. It is stored as a
+  fact of kind `scoreboard` with the snapshot's receipt time, when it
+  differs from the last one stored. No reading of the actions uses it.
+  It is a second account of the game, kept so the two can be compared.
 - **A ledger of its own.** An intake refuses a ledger that holds a batch
   some other writer made, when it opens and again inside each write.
   What it remembers as checked moves only when a write commits. A write
@@ -904,7 +948,8 @@ games = espn_games(json.loads(get(espn_scoreboard("20261215")).body))   # that d
 with Ledger("follow-nba.sqlite") as db:                 # a ledger only this writes
     follower = Follower(Intake(db, scope, "espn"),
                         lambda body, key: espn_basketball(body, key, keys=True),
-                        keep="follow-nba")              # the answers and the poll log
+                        keep="follow-nba",              # the answers and the poll log
+                        board=espn_board)               # the source's own scoreboard, kept apart
     polled = follower.poll(key, espn_summary("401910104"))
     polled.status, polled.received, polled.sha256, polled.changed
     follower.follow(key, espn_summary("401910104"), rules=BASKETBALL_RULES)
@@ -933,25 +978,128 @@ its listed start.
   with it. A failed poll and an unreadable answer are lines too.
 - **When it stops.** A source goes on correcting plays after the end.
   A game is left when `settle` polls in a row found it over by the
-  sport's rules and changed nothing, and a correction starts that count
-  again. A play list that says it is over when the rules say it is not
-  is not believed. After a failed poll the wait for that game doubles
-  each time up to `patience` seconds, while other games keep their own
-  pace.
+  sport's rules and changed nothing. A correction starts that count
+  again, and so does a poll that failed or whose answer was doubted or
+  could not be read: nothing was seen, so the run is broken. A play
+  list that says it is over when the rules say it is not is not
+  believed. After a failed poll the wait for that game doubles each
+  time up to `patience` seconds, while other games keep their own pace.
+  `--settle` sets the count from the command line.
+- **A list that comes back empty or cut short is doubted.** Taken as it
+  stood it would withdraw every play it lacks. An answer whose play
+  list lacks all of the held actions, or more than both five of them
+  and a tenth of them, is kept, logged as `doubted` and not taken. The
+  next whole answer is taken as usual. The third such answer with
+  none taken in between is taken as it stands, so a source that really
+  has dropped its plays is believed, with the withdrawals dated at the
+  answer that confirmed it. `few`, `share` and `confirm` set the
+  three numbers. They are choices, not measurements: the largest
+  number of plays withdrawn by one answer in the game on record is two.
+- **Two accounts of the score.** With `board=`, each answer's own
+  scoreboard is stored beside the actions when it changes, with the
+  same receipt time. The actions never take its word and it never
+  takes theirs.
+- **A night can be taken again.** `retake(keep, follower)` reads the
+  poll log and gives a follower every kept answer with the receipt
+  time the log recorded, after checking each against its SHA-256.
+  Over a new ledger that rebuilds the night without asking the source
+  anything, by the code as it is now: with a scoreboard reader the
+  night did not have, or a translator since corrected. `polls(keep)`
+  and `kept(keep, sha256)` read the log and an answer on their own.
 - **A writer of its own.** It imports no collector and opens no
   collector's files. It takes into a ledger that holds only intakes'
   batches, which `Intake` checks, so it cannot write into a collector's
   ledger by mistake. E1, its journals and the existing collectors are
   as they were.
 
-One run against the public source is on record. On 15 December 2026 a
-finished game, Toronto at Charlotte, was asked for four times five
+Two runs against the public source are on record. On 15 December 2026
+a finished game, Toronto at Charlotte, was asked for four times five
 seconds apart. The first answer gave 480 actions, which reduce by the
 rules to 110-99, the source's own final. The next three changed
-nothing, though the fourth differed in its bytes. Every receipt time in
-that ledger is one of the four moments an answer arrived. No game was
-being played at the time, so this run says nothing yet about a list
-that grows during play.
+nothing, though the fourth differed in its bytes.
+
+That night San Antonio at Cleveland was followed while it was played,
+every 20 seconds from 2:14 into the third quarter to a minute after
+the end: 210 answers, none failed, 197 of them distinct. The first
+held 273 actions. The other 209 added 235 more across 106 answers,
+corrected 74 already taken and withdrew 6, and at every one of the 210
+receipts the ledger reduced to the same score, period by period, as
+that answer's play list reduced alone. The end is 117-113 to San
+Antonio by quarters of 34-34, 31-25, 24-28 and 28-26, the source's own
+line. What that game shows about the source is in the next section.
+
+## How a game was collected
+
+A ledger of followed games holds more than their scores: when each
+answer arrived, what it changed, and the source's own time for every
+play. `engine.feed_health` reads that back for one event. Nothing is
+asked of any source and nothing is written.
+
+```python
+report = engine.feed_health("nba", "401910115", keep="follow-nba", translate=translate)
+print(report)
+# nba 2027 401910115 by 2026-12-16T03:51:46.000000Z
+#   collected 2026-12-16T02:41:25.181818Z to 2026-12-16T03:51:45.191909Z: 210 snapshots, times recorded
+#   backlog: 273 actions already there, 1574 s of play into period 3 at 67-67
+#   polls: 210 asked (210 taken), 0.0% failed
+#   gaps between receipts: median 20.2, p95 20.3, max 20.4 s
+#   delay from the source's time to receipt, 234 plays: min 17.8, median 43.5, p95 87.7, max 577.0 s
+#   after the first receipt: 235 inserted, 74 corrected, 0 moved, 6 withdrawn
+#   scoreboard against actions at 210 receipts: 156 agree, 54 disagree (51 scoreboard ahead, 2 actions ahead), 11 with a different leader or tie
+#   end 1Q: backlog at 2026-12-16T02:41:25.181818Z, 34-34
+#   halftime: backlog at 2026-12-16T02:41:25.181818Z, 59-65
+#   end 3Q: observed at 2026-12-16T03:05:55.353380Z, 87-89, 21.4 s after the source's time, 20.2 s after the receipt before
+#   4Q 02:00: observed at 2026-12-16T03:39:37.403619Z, 111-112, 42.4 s after the source's time, 20.2 s after the receipt before
+#   over at 2026-12-16T03:50:44.477430Z 113-117, last change 2026-12-16T03:50:44.477430Z, 0 changes after, score unchanged, watched 61 s after
+#   kept answers: 210 read (197 distinct), 0 failed their checksum, 0 unreadable, 0 disagree with the ledger
+#   timing-faithful: end 3Q, 4Q 02:00
+#     end 1Q: already passed when collection began
+#     halftime: already passed when collection began
+report.to_dict()                         # the same as plain data
+```
+
+That is the real game, rebuilt from its kept answers.
+
+| Part | What it counts |
+|---|---|
+| `collection` | the first and last receipt, and the snapshots taken |
+| `backlog` | what the first receipt already showed: its actions, and how far into the event they went |
+| `polls` | the polls asked by what came of each, and the share that failed. Needs `keep=` |
+| `gaps` | seconds between one receipt and the next |
+| `delays` | seconds from the source's own time for a play to its first receipt, over plays the source reported and stamped that arrived after the backlog |
+| `changes` | insertions, corrections, moves and withdrawals after the first receipt |
+| `scoreboard` | at each receipt, the score the actions give against the source's own scoreboard |
+| `moments` | how the feed came to show each moment: its class, the receipt before, and the two delays |
+| `final` | when the actions first showed the event over, when the list last changed, what changed in between and whether the score was revised |
+| `reconstruction` | each kept answer checked against its SHA-256 and reduced on its own, against what the ledger held at that receipt. Needs `keep=` and `translate=` |
+| `faithful` | the moments a forecast could have been made at in time, with the reason for each that is not |
+
+Two things in that game could not have been learned from any number of
+finished ones.
+
+- **A play arrives well after its own time.** Half of the 234 plays
+  first seen during collection were received more than 43.5 seconds
+  after the source's own stamp for them, one in twenty more than 87.7
+  seconds after (by linear interpolation between ranks), and one 577
+  seconds after. Those seconds hold the source's delay in publishing,
+  the error of its stamps, up to 20 seconds of waiting for the next
+  poll, and the network. They cannot be taken apart from one game, and
+  none of them is when the play happened. An archive that dates each
+  play at the source's stamp would have had a forecast know every one
+  of them that much too soon.
+- **The source's two accounts disagree.** At 54 of the 210 receipts
+  the scoreboard in the answer's header gave another score than its
+  own play list reduces to, and at 11 of them it named another leader
+  or a tie where the plays gave a lead. The scoreboard was the one
+  ahead 51 times. The actions are what the rules can check, so the
+  engine reads them. The scoreboard is kept so the gap can be
+  measured, and neither is corrected to the other.
+
+The first half of that game is a backlog. Its half-time score, 65-59,
+is right, and the ledger dates it at 02:41:25Z because that is when it
+was first received, well into the third quarter. `coverage` counts it
+as a backlog, a forecast from it carries the warning, and a faithful
+replay leaves it out.
 
 ## Read history from the actions
 
@@ -2194,6 +2342,42 @@ seasons.
   rules and gone quiet, and two games are asked at their own pace.
   Thirty-two faults put into it on purpose are each caught, three of
   them only after tests were added.
+- Against the same scripted source: an empty play list and one cut
+  short are doubted, kept and not taken, and the game stands as it
+  was. One dropped play is still a withdrawal. The third such answer
+  running is taken. A failed or doubted poll breaks the run of
+  unchanged answers that ends a game. The scoreboard is stored when it
+  changes and no action changes with it. A night's kept answers, taken
+  again into a second ledger, give the same actions, versions and
+  receipt times, and a kept answer that is not the bytes it is named
+  for stops the retaking. Before these changes the committed follower
+  took the empty list and withdrew all four actions held, and left a
+  game after two unchanged answers, a failure and a third.
+- Each class of showing is produced on a scripted game and told from
+  the others: an answer ten seconds before the half ended and one five
+  seconds after is observed, the same with nothing received for eleven
+  minutes before is delayed, as is one the source showed 200 seconds
+  after its own time, a first answer in the third quarter is a
+  backlog, a whole game in one answer is hindsight, and a translator's
+  estimated times are unavailable. A later correction to the first
+  half moves neither the showing nor its class. Five followed games
+  give the counts in `coverage`, the warning on each stale forecast
+  and a faithful score of the one game shown in time.
+- The report's figures are checked on scripted games where each is
+  known: the backlog, the gaps, the delays, a scoreboard ahead of the
+  plays and then behind them, a failed poll, a point taken off a
+  basket after the end, and a kept answer whose bytes were changed.
+  Bounded at a time, the report equals the one from a ledger that
+  stopped there.
+- With `STATSEYE_FOLLOWED` set to the follower's folder, the Cleveland
+  game is rebuilt from its 210 kept answers, whose poll log lines are
+  pinned by a SHA-256, and every figure quoted above is asserted.
+- Fifty-seven faults were put into the doubting, the retaking, the
+  classes of showing, the faithful replay and the report on purpose.
+  Forty-six were caught as the tests stood and nine after tests were
+  added. The other two change nothing that can be observed: a report
+  bounds its own receipts whether or not the engine has, and a score
+  that differs always differs in a period score too.
 
 The tests that need local archives skip in a checkout without `.data`.
 Rerunning saved inputs checks the interface. It is not a fresh
@@ -2307,14 +2491,47 @@ replication and adds no evidence about any model.
   a game is played, into a ledger of its own, and only when it is run:
   nothing starts it. The archived plays reach a ledger only through
   the translators, with estimated times.
-- The snapshots recorded so far, the follower's one real run among
-  them, were all received after their games ended, so they show a
-  source correcting a finished play list. A list growing during play
-  has been tested only on generated snapshots and a scripted source.
+- One game followed while it was played is on record, joined in its
+  third quarter. What is said here about a list growing during play
+  rests on that game, on generated snapshots and on a scripted source.
+  Its first half is a backlog, and the follower left it a minute after
+  the end, so whatever the source corrected later is not in it. One
+  more poll of a finished game records that, with its own receipt
+  time.
 - The follower asks one address per game and takes each answer whole.
-  It knows one source, ESPN's NBA summaries. Nothing yet rebuilds a
-  ledger from the kept answers and the poll log, though they hold what
-  that needs.
+  It knows one source, ESPN's NBA summaries. `retake` takes only
+  answers that arrived: a failed poll left no bytes. The source's own
+  time for an answer is in the poll log from this version on. For the
+  first night it is only in that night's ledger.
+- A doubted answer is not taken at all, so a new play it also showed
+  waits for the next whole answer and is dated then. A real withdrawal
+  of many plays is dated at the third answer that showed it, later
+  than it was first seen. The count of doubts is kept in memory and
+  starts again with the process. Five, a tenth and three are choices
+  made from one game in which no answer withdrew more than two plays.
+- The scoreboard is stored when it changes and only with an answer
+  that was taken. The scoreboard of a doubted or unreadable answer is
+  in the kept bytes and not in the ledger.
+- The classes of showing rest on a tolerance of two minutes, which is
+  a choice. `observed` says the feed was being followed when the
+  moment was crossed and showed it within that time. It does not say
+  a forecast was made then or could have been acted on. The delay it
+  is judged by is measured from the source's own stamp, which has an
+  error of its own, and for a moment inside a period it is the delay
+  of the first play after it. Without a record of snapshots only that
+  delay is judged, since a quiet stretch of play cannot be told from a
+  gap in collection.
+- A forecast's warning is part of what identifies it. Forecasts from
+  a backlog or a delayed showing have other IDs than they would have
+  had before the warning existed. No stored forecast was one.
+- `feed_health` compares a kept answer with the ledger by score,
+  period scores and phase, not action by action. Its delays leave out
+  the actions a translator inferred and those the first answer held.
+  Without the poll log its gaps are between snapshots taken, and a
+  failed poll is invisible to it.
+- The figures for delay and for the scoreboard come from one game of
+  one source on one night. They are a measurement of that game. No
+  model was fitted to them or scored on them.
 - A play the source drops and issues again under a new ID is a
   withdrawal and an insertion. Nothing links the two. Whether a
   source's IDs stay stable during play is not known from these
@@ -2356,9 +2573,11 @@ replication and adds no evidence about any model.
   only a time the caller supplies for the whole game.
 - ESPN play times are the source's own stamps, used as estimates of when
   a play arrived. Rebuilding the final score exactly says nothing about
-  whether those times are right. The follower records receipt times,
-  and a game followed while it is played would be the evidence. None
-  has been yet.
+  whether those times are right. In the one game followed while it
+  was played, half the plays were received more than 43.5 seconds
+  after their stamps, so an archive dated by those stamps runs ahead
+  of what a forecast could have known. See
+  [How a game was collected](#how-a-game-was-collected).
 - NFL and tennis have pregame result models only. No in-play NFL or
   tennis table is fitted.
 - Soccer events come from one data set of one season and two cups.

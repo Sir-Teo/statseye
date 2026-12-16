@@ -6,7 +6,7 @@ something false, and nothing downstream will say so.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from ..core import stamp
@@ -174,6 +174,12 @@ class Coverage:
     ``hindsight``, those with a ``forecast``, and how many of these are
     ``graded`` or still ``pending`` a result. Counts that need event
     rules are None for a competition registered without them.
+
+    ``timing`` says what those showings are worth: for each moment, the
+    events reached and not in hindsight by how the feed came to show
+    them, ``observed``, ``backlog``, ``delayed`` or ``unavailable``. See
+    ``Sighting``. Only the observed ones are forecasts that could have
+    been made in time.
     """
 
     competition: str
@@ -185,6 +191,7 @@ class Coverage:
     last: datetime | None
     bases: Mapping[str, int]
     moments: Mapping[str, Mapping[str, int]]
+    timing: Mapping[str, Mapping[str, int]] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {
@@ -197,6 +204,7 @@ class Coverage:
             "last": self.last and stamp(self.last),
             "bases": dict(self.bases),
             "moments": {m: dict(row) for m, row in self.moments.items()},
+            "timing": {m: dict(row) for m, row in self.timing.items()},
         }
 
     def __str__(self):
@@ -207,7 +215,9 @@ class Coverage:
                 f"{self.excluded} excluded"
             )
         for moment, row in self.moments.items():
-            lines.append(f"  {moment}: " + ", ".join(f"{n} {name}" for name, n in row.items()))
+            line = f"  {moment}: " + ", ".join(f"{n} {name}" for name, n in row.items())
+            how = [f"{n} {name}" for name, n in self.timing.get(moment, {}).items() if n]
+            lines.append(line + (f" ({', '.join(how)})" if how else ""))
         return "\n".join(lines)
 
 

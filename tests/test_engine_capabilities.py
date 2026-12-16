@@ -118,6 +118,7 @@ def test_the_record_is_plain_data_and_says_what_was_registered():
             "actions": True,
             "history": True,
             "audit": True,
+            "timing": True,
             "learn_from_actions": True,
             "results": ["actions"],
         }
@@ -175,6 +176,7 @@ def verify(name, engine):
     assert refused(lambda: engine.history("nba")) != can["history"], name
     assert refused(lambda: engine.audit("nba")) != can["audit"], name
     assert refused(lambda: engine.learned("nba")) != can["audit"], name
+    assert refused(lambda: event.sighting("halftime", at=END)) != can["timing"], name
     if can["learn_from_actions"]:
         assert engine.learned("nba")["games"] == 2
     # No model forecasts from a moment the record does not list.

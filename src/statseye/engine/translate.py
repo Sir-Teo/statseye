@@ -207,6 +207,30 @@ def espn_basketball(
     return sorted(order.actions, key=lambda a: a.sequence)
 
 
+def espn_board(summary: Mapping) -> dict | None:
+    """The scoreboard in an ESPN summary's header, read apart from its play list.
+
+    Each side's score, the period, the seconds left in it and the
+    source's own word for where the game stands: ``pre``, ``in`` or
+    ``post``. None while the header gives no score. A source updates
+    this and its play list separately, so the two can disagree at one
+    moment, and neither is corrected to the other.
+    """
+    game = summary["header"]["competitions"][0]
+    scores = {team["homeAway"]: team.get("score") for team in game["competitors"]}
+    if scores.get("home") in (None, "") or scores.get("away") in (None, ""):
+        return None
+    status = game.get("status", {})
+    clock = status.get("displayClock")
+    return {
+        "home": int(scores["home"]),
+        "away": int(scores["away"]),
+        "period": status.get("period"),
+        "clock": None if clock is None else _seconds(str(clock)),
+        "state": status.get("type", {}).get("state"),
+    }
+
+
 def espn_cast(summary: Mapping) -> dict:
     """Who took part in an ESPN game summary: its two sides and each team's players.
 
