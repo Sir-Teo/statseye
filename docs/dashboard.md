@@ -1,6 +1,6 @@
 # A night on one page
 
-[A projection kept up to date](timeline.md) · [Seasons](seasons.md) · [Trajectories](trajectories.md) · [Nights](../src/statseye/engine/season/night.py) · [Document](../src/statseye/engine/season/dashboard.py) · [Page](../src/statseye/engine/season/dashboard.html) · [Tests](../tests/test_engine_season_dashboard.py) · [One answer](../tests/test_engine_season_parity.py)
+[A projection kept up to date](timeline.md) · [A season on one page](chronicle.md) · [Seasons](seasons.md) · [Trajectories](trajectories.md) · [Nights](../src/statseye/engine/season/night.py) · [Document](../src/statseye/engine/season/dashboard.py) · [Page](../src/statseye/engine/season/dashboard.html) · [Tests](../tests/test_engine_season_dashboard.py) · [One answer](../tests/test_engine_season_parity.py)
 
 A whole night of simultaneous games is replayed, and the season's chances move as each recorded action arrives.
 

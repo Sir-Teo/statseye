@@ -329,7 +329,7 @@ def _moments(projector, count: int, main, together, tell) -> list[dict]:
     return found
 
 
-def _moment(future, main, together) -> dict:
+def _moment(future, main, together, most: int = TOGETHER) -> dict:
     rules, season = future.competition, future.season
     made = ways(future)
     asked = {what: {t: _asked(future, t)[what] for t in rules.ids} for what in main}
@@ -361,7 +361,7 @@ def _moment(future, main, together) -> dict:
         "played": {t: table[t].played for t in rules.ids},
         "places": future.seed_table() if rules.ranking else {},
         "worth": worth,
-        "together": _together(future, asked, worth, together),
+        "together": _together(future, asked, worth, together, most),
         "routes": {t: _ways(future, t) for t in rules.ids} if rules.bracket else {},
         "exits": {t: _leaves(future, t) for t in rules.ids} if rules.bracket else {},
         "standing": {
@@ -422,7 +422,7 @@ def standing(future, event) -> dict:
     return {"word": word, "why": why, **body}
 
 
-def _together(future, asked, worth, named) -> dict | None:
+def _together(future, asked, worth, named, most: int = TOGETHER) -> dict | None:
     """Every way a few games can go together, with every way to leave some of them open.
 
     Each setting is its own intervention: the season played again from
@@ -442,7 +442,7 @@ def _together(future, asked, worth, named) -> dict | None:
             id: sum(told[first]["swing"] for told in worth[id]["by"].values() if first in told)
             for id in open_
         }
-        chosen = sorted(open_, key=lambda id: (-pull[id], id))[:TOGETHER]
+        chosen = sorted(open_, key=lambda id: (-pull[id], id))[:most]
     if not chosen:
         return None
     season, teams, plan = future.season, future.competition.ids, future.plan

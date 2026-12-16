@@ -5,6 +5,8 @@ python -m statseye.engine.season nba 2026 --as-of 2026-01-15T17:00:00Z --out rep
 python -m statseye.engine.season demo --size league --ask redfield
 python -m statseye.engine.season night --out night
 python -m statseye.engine.season night --day 2026-04-12 --out night
+python -m statseye.engine.season year --out year
+python -m statseye.engine.season year --season 2026 --out year
 """
 
 import argparse
@@ -78,6 +80,26 @@ def _parser() -> argparse.ArgumentParser:
              "most, unless given",
     )  # fmt: skip
     night.add_argument("--out", type=Path, required=True, help="the folder for the page and JSON")
+    year = commands.add_parser(
+        "year", help="replay a whole season day by day as a page. Invented, unless --season"
+    )
+    year.add_argument("--season", metavar="YEAR", help="a past NBA season, from local files")
+    year.add_argument("--data", type=Path, default=Path(".data/nba"))
+    year.add_argument("--plays", type=Path, default=Path(".data/realtime/plays"))
+    year.add_argument(
+        "--size", choices=["four", "nba"], default="four",
+        help="the invented season: four teams, or thirty",
+    )  # fmt: skip
+    year.add_argument("--every", type=int, default=1, help="days between projections (1)")
+    year.add_argument("--look", type=int, default=7, help="days between full questions (7)")
+    year.add_argument(
+        "--until", metavar="DATE", help="the last day to replay. The end, if not given"
+    )
+    year.add_argument("--draws", type=int, default=4_000, help="simulated seasons (4,000)")
+    year.add_argument("--seed", type=int, default=42)
+    year.add_argument("--workers", type=int, default=4, help="days explained at once (4)")
+    year.add_argument("--focus", help="the team the page opens on, by name or ID")
+    year.add_argument("--out", type=Path, required=True, help="the folder for the page and JSON")
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -187,6 +209,39 @@ def _night(args) -> int:
     return 0
 
 
+def _year(args) -> int:
+    from datetime import UTC, datetime, timedelta
+
+    from ...ledger import Ledger
+    from .chronicle import archived, gather, invented
+    from .chronicle import save as write
+    from .synthetic import nba_format
+
+    until = None
+    if args.until:
+        until = datetime.fromisoformat(args.until).replace(tzinfo=UTC) + timedelta(days=1)
+    args.out.mkdir(parents=True, exist_ok=True)  # Before the work, if it cannot be written.
+    began = time.perf_counter()
+    tell = lambda text: print(f"{time.perf_counter() - began:6.0f} s  {text}", flush=True)  # noqa: E731
+    with tempfile.TemporaryDirectory() as folder, Ledger(Path(folder) / "year.sqlite") as ledger:
+        if args.season:
+            year = archived(ledger, args.season, data=args.data, plays=args.plays)
+        else:
+            year = invented(ledger, nba_format(-1) if args.size == "nba" else None)
+        if args.focus:
+            year.records.competition.team(args.focus)  # Refused now and not at the end.
+        print(f"{year.title}, {len(year.days(args.every))} projections\n{year.note}\n")
+        projector = year.projector(draws=args.draws, seed=args.seed, keep=2)
+        body = gather(
+            year, projector, every=args.every, look=args.look, focus=args.focus, until=until,
+            workers=args.workers, tell=tell,
+        )  # fmt: skip
+        tell("done")
+    for path in write(body, args.out).values():
+        print(path)
+    return 0
+
+
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -203,6 +258,8 @@ def _run(args) -> int:
         return _bench(args)
     if args.command == "night":
         return _night(args)
+    if args.command == "year":
+        return _year(args)
     seasons, note = _seasons(args)
     how = dict(draws=args.draws, seed=args.seed, workers=args.workers)
     how["partial"] = args.partial

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+__KIT_CSS__
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps>li{counter-increment:s}
+.steps>li>h2::before{content:counter(s) ". ";color:var(--ink-2)}
+.since{border-left:3px solid var(--warn)}
+</style>
+</head>
+<body>
+<div class="viz-root"><main class="wrap" id="root"></main></div>
+<div class="viz-root" style="min-height:0"><dialog id="why" aria-label="Where a number comes from"></dialog>
+<div id="tip"></div></div>
+<noscript>This page draws itself with a script that it holds. The same numbers are in
+season.json beside it.</noscript>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("data").textContent),C=D.competition,T=C.teams;
+const root=document.getElementById("root"),tip=document.getElementById("tip"),
+ why=document.getElementById("why");
+__KIT_JS__
+const P=D.projections,ids=D.teams,ms=x=>Date.parse(x),TITLE=D.main[0],WEEK=7*864e5;
+for(const p of P)p.t=ms(p.at);
+for(const f of D.found)f.t=ms(f.at);
+for(const g of Object.values(D.games)){g.begin=g.starts?ms(g.starts):null;for(const r of g.results)r.t=ms(r[0])}
+const T0=P[0].t,T1=P[P.length-1].t,FIRST=P.findIndex(p=>!p.refused);
+const VIEWS=[["table","Projected table"],["race","Title race"],["week","The week’s games"],
+ ["others","Others’ results"],["routes","Playoff routes"],["whatif","What if"],["trace","Trace a chance"],
+ ["known","What was known"]];
+const S={view:"table",t:T0,team:D.focus,what:TITLE,playing:false,days:5,from:null,lab:{},now:false};
+const full=new Intl.DateTimeFormat("en-US",{timeZone:D.zone||"UTC",month:"short",day:"numeric",year:"numeric"}),
+ on=t=>full.format(t),brief=t=>day.format(t),when=t=>`${brief(t)}, ${at(t)}`;
+const COLORS=["var(--s1)","var(--s2)","var(--s3)","var(--s4)"];
+
+// What was known on the day shown. Nothing that came later has a part in it.
+const frame=()=>Math.max(0,last(P,S.t));
+function good(n){while(n>=0&&P[n].refused)n--;return n}
+const back=(n,span=WEEK)=>{let k=n;while(k>FIRST&&(P[n].t-P[k].t<span||P[k].refused))k--;return k};
+const value=(team,what,n)=>{const v=n<0||P[n].refused?null:D.chances[team][what][n];
+ return v==null?null:Array.isArray(v)?{p:v[0],open:v[1]}:{p:v,open:0}};
+const p0=(team,what,n)=>{const v=value(team,what,n);return v?v.p:null};
+const look=n=>{let k=0;D.looks.forEach((m,i)=>{if(m.projection<=n)k=i});return k};
+const error=v=>Math.sqrt(Math.max(0,v.p*(1-v.p))/(D.draws*(1-v.open)));
+const result=(id,t=S.t)=>{const g=D.games[id];let r=null;for(const x of g.results)if(x.t<=t)r=x;return r&&r[1]};
+const score=(id,t=S.t)=>{const r=result(id,t);return r?`${r[1]}–${r[0]}`:"no result yet"};
+const starts=(id,t=S.t)=>{const g=D.games[id];let s=g.starts;if(g.dates)for(const d of g.dates)if(ms(d[0])<=t)s=d[1];return ms(s)};
+function record(team,t){let w=0,l=0;for(const [id,g] of Object.entries(D.games)){if(g.stage!=="regular"||g.home!==team&&g.away!==team)continue;
+ const r=result(id,t);if(!r)continue;((r[0]>r[1])===(g.home===team))?w++:l++}return [w,l]}
+// Each piece of news between two projections, and what it did for one team, in points of one.
+const M6=x=>x==null?null:x/1e6;
+function moves(team,what,a,b){const i=ids.indexOf(team),out=[];
+ for(const s of D.steps)if(s.projection>a&&s.projection<=b)for(const x of s.steps){const r=(x.by[what]||[]).find(r=>r[0]===i);
+  if(r)out.push({id:x.fixture,kind:x.kind,news:x.news,n:s.projection,table:M6(r[1]),learned:M6(r[2]),sum:M6(r[1]+r[2]),other:M6(r[3]),error:M6(r[4]),apart:M6(r[5])})}
+ return out}
+// All the news of a stretch, with how much of the chance changed hands.
+function stirs(what,a,b){const out=[];for(const s of D.steps)if(s.projection>a&&s.projection<=b)for(const x of s.steps){
+  const rows=(x.by[what]||[]).map(r=>({team:ids[r[0]],sum:M6(r[1]+r[2]),table:M6(r[1]),learned:M6(r[2]),other:M6(r[3]),error:M6(r[4])})).sort((p,q)=>q.sum-p.sum);
+  if(rows.length)out.push({id:x.fixture,kind:x.kind,n:s.projection,rows,size:rows.reduce((v,r)=>v+Math.abs(r.sum),0)/2})}return out}
+// What the home side winning rather than losing did for a team, by the table alone.
+function stake(id,team,what){for(const s of D.steps)for(const x of s.steps)if(x.fixture===id&&x.kind==="results"){
+  const r=(x.by[what]||[]).find(r=>r[0]===ids.indexOf(team)),score=D.games[id].results.filter(y=>y[1]&&ms(y[0])<=P[s.projection].t).pop();
+  if(!r)return {v:0,n:s.projection};if(r[3]==null)return null;
+  const d=M6(r[1]-r[3]);return {v:score[1][0]>score[1][1]?d:-d,e:M6(r[5]),n:s.projection}}return null}
+const marks=(n,t=S.t)=>D.found.filter(f=>f.t<=t&&f.projections.includes(n));
+const gameOf=x=>x.id?match(D.games[x.id]):"everything else";
+const said=x=>x.kind==="revisions"?"corrected":x.kind==="other"?"dates, listings and what else changed":score(x.id,P[x.n].t);
+
+// Where a number comes from.
+function behind(n){const p=P[n];return [["Projection",code(p.id)],["Made from",`what was known by ${on(p.t)}, ${at(p.t)}`],
+ ["Simulation",[code(p.simulation),` ${D.draws.toLocaleString("en-US")} seasons, seed ${D.seed}`]],["Season as read",code(p.season)],
+ ["Chances from",[code(p.provider),` ${D.provider.name}`]],["Ledger stood at",code(JSON.stringify(p.watermarks))]]}
+function cautions(n){const p=P[n],bad=marks(n).filter(f=>f.matters),later=D.found.filter(f=>f.t>S.t&&f.matters&&f.projections.includes(n));
+ return [p.flags.length>0&&el("h3",{},"To be wary of"),p.flags.map(f=>el("p",{},el("span",{class:"mark "+(f[0]==="blocked"?"bad":"warn"),"data-sign":"!"},named(f[2])))),
+  bad.map(f=>el("p",{},el("span",{class:"mark bad","data-sign":"↻"},`${match(D.games[f.fixture])} was corrected by ${brief(f.t)}`))),
+  later.map(f=>el("p",{},el("span",{class:"mark warn","data-sign":"↻"},`Not known on this day: ${match(D.games[f.fixture])} was to be corrected, by ${brief(f.t)}`)))]}
+function ofChance(team,what,n){return ()=>{const v=value(team,what,n);
+ if(!v)return [el("p",{},`${name(team)} ${asks(what)}`),el("p",{class:"big"},"No answer"),el("p",{},P[n].refused?named(P[n].refused):"A tie leaves it open in every season."),rows([["Asked",on(P[n].t)]]),cautions(n)];
+ const yes=Math.round(v.p*D.draws*(1-v.open));
+ return [el("p",{},`${name(team)} ${asks(what)}, as of ${on(P[n].t)}`),el("p",{class:"big"},pct(v.p)),
+  el("p",{},v.p===0||v.p===1?`In ${v.p?"every":"none"} of the simulated seasons. That does not prove it.`:
+   `In ${yes.toLocaleString("en-US")} of ${Math.round(D.draws*(1-v.open)).toLocaleString("en-US")} simulated seasons. Give or take ${(200*error(v)).toFixed(2)} points for the number of seasons, and nothing for the chances being wrong.`),
+  rows([v.open>0&&["Ties",`${pct(v.open)} of seasons have no answer`],...behind(n)]),cautions(n),
+  el("div",{class:"row",style:"margin-top:12px"},D.main.includes(what)&&el("button",{on:{click(){why.close();S.team=team;S.what=what;S.t=P[n].t;S.view="trace";paint()}}},"Trace it to the games"))]}}
+const chance=(team,what,n)=>{const v=value(team,what,n);return button(v?pct(v.p):"no answer",ofChance(team,what,n))};
+function ofMove(x,team,what){return ()=>[el("p",{},`${gameOf(x)}, and the chance that ${name(team)} ${asks(what)}`),el("p",{class:"big"},`${pts(x.sum)} points`),
+ x.id?el("p",{},`${pts(x.table)} for what it did to the table, with every other game as likely as before. ${pts(x.learned)} for what it said of how strong the sides are. Give or take ${(200*x.error).toFixed(2)} for the number of seasons.`)
+  :el("p",{},"What changed without any one result being the cause."),
+ x.other!=null&&el("p",{},`Had the other side won by the same score, the table alone would have made it ${pts(x.other)}.`),
+ el("p",{class:"small"},"The news of a day is put in one piece at a time, corrections first and then games in the order they began. Put in another order the parts could differ a little. Their sum could not."),
+ rows([["News",said(x)],["Between",`${on(P[good(x.n-1)].t)} and ${on(P[x.n].t)}`],x.news&&["What changed",Object.entries(x.news).map(([k,v])=>`${k}: ${[].concat(v).map(i=>D.games[i]?match(D.games[i]):i).join(", ")}`).join("; ")],...behind(x.n).slice(0,3)]),
+ x.id&&el("div",{class:"row",style:"margin-top:12px"},button("How the game went",ofGame(x.id,P[x.n].t)))]}
+function ofGame(id,t){return ()=>{const g=D.games[id],r=result(id,t),k=g.told;
+ if(!r)return [el("p",{},match(g)),el("p",{class:"big"},"No result known"),rows([["On the calendar for",when(starts(id,t))],["Game",code(id)]])];
+ const said=g.results.filter(x=>ms(x[0])<=t),later=g.results.filter(x=>ms(x[0])>t);
+ return [el("p",{},`${match(g)}, ${on(starts(id,t))}`),el("p",{class:"big"},`${r[1]}–${r[0]}`),
+  k?el("p",{},`${name(g.home)} began it with ${pct(k.opened)} to win, by the same strengths turned into possessions.`):el("p",{},g.unreadable?`Its play list cannot be read: ${g.unreadable}`:"There is no play list of this game, so it is traced no further than its result."),
+  k&&!(k.score[0]===r[0]&&k.score[1]===r[1])&&el("p",{},el("span",{class:"mark warn","data-sign":"!"},`The play list ends ${k.score[1]}–${k.score[0]}, and the result on record here is ${r[1]}–${r[0]}. The projections go by the result.`)),
+  k&&lines([{name:name(g.home),color:"var(--s1)",smooth:true,points:k.minutes.map(m=>({t:m[0]*1e3,v:m[1]}))}],{height:190,low:0,high:1,from:0,till:k.minutes[k.minutes.length-1][0]*1e3,upto:Infinity,ends:false,head:q=>`${Math.floor(q/6e4)} minutes played`,axis:q=>`${Math.round(q/6e4)} min`}),
+  k&&el("p",{class:"small"},`The chance that ${name(g.home)} win, minute by minute.`),
+  k&&el("h3",{},`The possessions that moved it most, of ${k.possessions}`),
+  k&&k.swings.map(w=>el("div",{class:"row"},button(`${pts(w.by)} ${says(g,w)}`,ofSwing(id,w)),el("span",{class:"small"},`${turn(w.period)} ${left(w.clock)||"0 s"}, ${w.away}–${w.home}`))),
+  rows([["Game",code(id)],["Result heard",said.map(x=>`${x[1]?`${x[1][1]}–${x[1][0]}`:"taken back"} on ${when(ms(x[0]))}`).join(", then ")],
+   g.dates&&["Dates",g.dates.filter(d=>ms(d[0])<=t).map(d=>when(ms(d[1]))).join(", then ")],
+   k&&["Play list",[`${k.source}, where it is `,code(k.key),`, ${k.actions} actions, times ${k.basis.join(" and ")}`]]]),
+  later.length>0&&el("p",{},el("span",{class:"mark warn","data-sign":"↻"},`Not known on this day: told as ${later[later.length-1][1]?`${later[later.length-1][1][1]}–${later[later.length-1][1][0]}`:"taken back"} from ${when(ms(later[later.length-1][0]))}`))]}}
+function ofSwing(id,w){return ()=>{const g=D.games[id],worth=D.main.map(q=>[q,stake(id,S.team,q)]).filter(x=>x[1]&&x[1].n<=frame());
+ return [el("p",{},`${match(g)}, ${turn(w.period)} ${left(w.clock)||"0 s"}`),el("p",{class:"big"},`${pts(w.by)} points to ${name(g.home)} winning`),
+ el("p",{},`Possession ${w.n} of the game, ${w.side?`${name(g[w.side])}’s`:"nobody’s"}. It left the score ${w.away}–${w.home}. The chance when it ended, less the chance when the one before it did.`),
+ worth.map(([q,s])=>el("p",{},`Worth ${pts(w.by*s.v)} points to the chance that ${name(S.team)} ${asks(q)}, as far as the table goes: ${name(g.home)} winning rather than losing was worth ${pts(s.v)}.`)),
+ el("h3",{},"The actions on record"),w.items.map(i=>rows([["Action",[code(i.key),` from ${g.told.source}, revision ${i.revision}`]],
+  ["Says",says(g,{items:[i]})],["On the clock",`${turn(i.period)} ${left(i.clock)}`],i.happened&&["Happened",when(ms(i.happened))]]))]}}
+
+const tile=(label,big,small,make)=>el("button",{class:"tile",on:{click:()=>show(make)}},el("span",{},label),el("b",{},big),el("span",{},small));
+const asked=k=>`Asked on ${on(P[D.looks[k].projection].t)}`;
+const stopped=n=>n!==frame()&&el("p",{style:"margin-top:12px"},el("span",{class:"mark bad","data-sign":"!"},`Nothing can be projected on this day: ${named(P[frame()].refused)}. The last that could be is shown, from ${on(P[n].t)}.`));
+const pickTeam=t=>el("button",{class:"link",on:{click(){S.team=t;paint()}}},name(t));
+const draw={};
+draw.table=()=>{const n=good(frame()),w=back(n),m=D.looks[look(n)],one=value(S.team,S.what,n);
+ const places=Math.max(...Object.values(C.groups).map(g=>g.length)),step=p=>p>=.6?6:p>=.4?5:p>=.2?4:p>=.1?3:p>=.03?2:1;
+ const wins=t=>D.table[t].wins[n],seed=t=>D.table[t].seed[n],rec=Object.fromEntries(ids.map(t=>[t,record(t,P[n].t)]));
+ return [stopped(n),el("div",{class:"tiles"},D.main.map(q=>tile(`${name(S.team)} ${asks(q)}`,pct(p0(S.team,q,n)),n>w?`${pts(p0(S.team,q,n)-p0(S.team,q,w))} points since ${brief(P[w].t)}`:"on the first day",ofChance(S.team,q,n))),
+   tile("Won and lost",rec[S.team].join("–"),`heading for ${num(wins(S.team))} wins`,()=>[el("p",{},name(S.team)),el("p",{class:"big"},`${num(wins(S.team))} wins on average`),el("p",{},`Among the simulated seasons. It had ${rec[S.team].join("–")} by then.`),rows(behind(n))])),
+  section("Where everyone is heading",`Average final wins and the chances, as projected on ${on(P[n].t)}. The small numbers are the change since ${brief(P[w].t)}.`,
+   Object.entries(C.groups).map(([g,list])=>card(el("h3",{},g),table([el("th",{},"Team"),"Won–lost","Final wins","",...D.main.flatMap(q=>[cap(short(q)),""])].map(h=>h.nodeType?h:el("th",{},h)),
+    list.slice().sort((a,b)=>(seed(a)??99)-(seed(b)??99)||wins(b)-wins(a)).map(t=>cells([el("td",{},pickTeam(t)),rec[t].join("–"),num(wins(t)),el("td",{class:"small",style:"display:table-cell"},n>w?signed(wins(t)-D.table[t].wins[w]):""),
+     ...D.main.flatMap(q=>[el("td",{},chance(t,q,n)),el("td",{class:"small",style:"display:table-cell"},n>w?pts(p0(t,q,n)-p0(t,q,w)):"")])],{class:t===S.team?"focus":null})))))),
+  section("The chance of each place",`${asked(look(n))}. Each cell is a chance in hundredths, darker for likelier. A dot is less than one half.`,
+   Object.entries(C.groups).map(([g,list])=>card(el("h3",{},g),table([el("th",{},"Team"),...Array.from({length:places},(_,i)=>el("th",{class:"cell"},i+1))],
+    list.slice().sort((a,b)=>(seed(a)??99)-(seed(b)??99)||wins(b)-wins(a)).map(t=>el("tr",{class:t===S.team?"focus":null},el("td",{},pickTeam(t)),Array.from({length:places},(_,i)=>{const p=(m.places[t]||{})[i+1]||0;
+     return el("td",{class:"cell",style:p>0?`background:var(--h${step(p)});color:var(--t${step(p)});border-radius:3px`:""},p>0?button(p<.005?"·":Math.round(100*p),()=>[el("p",{},`${name(t)} finish ${i+1} in the ${g}`),el("p",{class:"big"},pct(p)),
+      el("p",{},`In ${Math.round(p*D.draws).toLocaleString("en-US")} of ${D.draws.toLocaleString("en-US")} simulated seasons.`),rows(behind(m.projection))]):"")}))),{class:"heat"}))))]};
+const signed=(v,k=1)=>Math.abs(v)<.5*10**-k?num(0,k):(v>0?"+":"")+num(v,k);
+
+draw.race=()=>{const n=frame(),g=good(n),lead=ids.slice().sort((a,b)=>p0(b,S.what,g)-p0(a,S.what,g)).filter(t=>t!==S.team).slice(0,3),teams=[S.team,...lead];
+ const series=teams.map((t,i)=>({name:name(t),color:COLORS[i],smooth:true,points:P.slice(0,n+1).map((p,k)=>({t:p.t,v:p0(t,S.what,k),mark:i===0&&marks(k).some(f=>f.matters)}))}));
+ const weeks=P.slice(0,n+1).map((p,k)=>k).filter(k=>k===n||!((n-k)%7)).reverse();
+ const open=P.map((p,k)=>k).filter(k=>k<g&&!P[k].refused&&(k===FIRST||!((g-k)%7))),a=S.from!=null&&S.from<g&&!P[S.from].refused?S.from:back(g);
+ return [stopped(g),section(`The chance that each ${asks(S.what)}`,`${name(S.team)} and the three likeliest others on this day. Every point is a projection made from what was known that day. Choose one to go there.`,
+   card(lines(series,{onpick:t=>{S.t=t;paint()},head:on,low:S.what===TITLE?null:0,high:S.what===TITLE?null:1,from:T0,till:Math.max(S.t,T0+WEEK)}),
+    el("p",{class:"small"},"A ring is a projection that had been found by this day to rest on a result since corrected. A gap is where nothing could be projected."),
+    asTable("The same as a table, week by week",["Made on",...teams.map(name)],weeks.map(k=>cells([on(P[k].t),...teams.map(t=>chance(t,S.what,k))]))))),
+  section(`Why ${name(S.team)}’s changed`,"Each result was put in on its own, so its part is its own.",
+   el("div",{class:"filters"},el("label",{},"Since",el("select",{on:{change(e){S.from=+e.target.value;paint()}}},[...new Set([...open,a])].sort((x,y)=>y-x).filter(k=>k<g).map(k=>el("option",{value:k,selected:k===a},on(P[k].t)))))),
+   a<g?parts(S.team,S.what,a,g):card(el("p",{},"This is the first day. Let the season run on, and there will be something to explain.")))]};
+function parts(team,what,a,b,most=12){const list=moves(team,what,a,b),A=p0(team,what,a),B=p0(team,what,b),total=list.reduce((v,x)=>v+x.sum,0);
+ const sorted=list.slice().sort((p,q)=>Math.abs(q.sum)-Math.abs(p.sum)),shown=sorted.slice(0,most).filter(x=>Math.abs(x.sum)>=5e-5),rest=sorted.slice(shown.length),
+  own=x=>x.id&&[D.games[x.id].home,D.games[x.id].away].includes(team),sum=f=>list.filter(f).reduce((v,x)=>v+x.sum,0);
+ return card(el("p",{},`From ${pct(A)} on ${on(P[a].t)} to ${pct(B)} on ${on(P[b].t)}: ${pts(B-A)} points. Its own games account for ${pts(sum(own))}, games of others for ${pts(sum(x=>x.id&&!own(x)))}, and everything else for ${pts(sum(x=>!x.id)+(B-A-total))}.`),
+  shown.length?sides(shown.map(x=>[gameOf(x)+(x.kind==="revisions"?", corrected":""),x.sum,x.error,ofMove(x,team,what)]),"What each game moved"):el("p",{},"Nothing between these two moved it."),
+  rest.length>0&&el("p",{class:"small"},`${plural(rest.length,"other piece","other pieces")} of news moved it by ${pts(rest.reduce((v,x)=>v+x.sum,0))} together.`),
+  asTable("Every piece, with its two parts",["News","Told","By","Moved it","By the table","By strength learned","Give or take"],sorted.slice(0,200).map(x=>cells([button(gameOf(x),ofMove(x,team,what),{class:"num link"}),said(x),brief(P[x.n].t),pts(x.sum),pts(x.table),pts(x.learned),(200*x.error).toFixed(2)]))))}
+
+draw.week=()=>{const n=good(frame()),w=back(n),list=stirs(S.what,w,n).filter(x=>x.id).sort((a,b)=>b.size-a.size),most=Math.max(1e-9,...list.map(x=>x.size));
+ if(n===w)return section("The week’s games","This is the first day. Nothing has been played.");
+ const span=`between ${on(P[w].t)} and ${on(P[n].t)}`;
+ const ofStir=x=>()=>[el("p",{},`${gameOf(x)}, ${said(x)}`),el("p",{class:"big"},`${(100*x.size).toFixed(2)} points changed hands`),el("p",{},`Of the chance that each ${asks(S.what)}: half of what every team gained and lost, added up.`),
+  table([el("th",{},"Team"),"Moved","By the table","By strength","Had it gone the other way"],x.rows.slice().sort((p,q)=>Math.abs(q.sum)-Math.abs(p.sum)).slice(0,12).map(r=>cells([name(r.team),pts(r.sum),pts(r.table),pts(r.learned),r.other==null?"":pts(r.other)]))),
+  el("p",{class:"small"},"The last is by the table alone, to be set beside the second."),el("div",{class:"row",style:"margin-top:12px"},button("How the game went",ofGame(x.id,P[x.n].t)))];
+ const plays=[];for(const x of list){const g=D.games[x.id];if(!g.told||x.kind!=="results")continue;const r=result(x.id,P[x.n].t);if(!r)continue;const won=r[0]>r[1]?1:-1;
+  const held=x.rows.filter(q=>q.other!=null).map(q=>({team:q.team,v:won*(q.table-q.other)})),size=held.reduce((v,q)=>v+Math.abs(q.v),0)/2,top=held.sort((p,q)=>Math.abs(q.v)-Math.abs(p.v))[0];
+  if(top)for(const k of g.told.swings)plays.push({id:x.id,g,k,size:size*Math.abs(k.by),top,v:top.v*k.by})}
+ plays.sort((a,b)=>b.size-a.size);const best=x=>x.rows[0],worst=x=>x.rows[x.rows.length-1];
+ return [stopped(n),section("The games that mattered most",`By how much of the chance that each ${asks(S.what)} changed hands, over all teams, ${span}.`,
+   card(list.length?table([el("th",{},"Game"),"Score","",el("th",{},"Points changed hands"),el("th",{class:"left"},"Gained most"),el("th",{class:"left"},"Lost most")],list.slice(0,12).map(x=>cells([el("td",{class:"left"},gameOf(x)),x.kind==="revisions"?"corrected":said(x),
+    el("td",{style:"width:16%"},el("div",{class:"span",style:`width:${100*x.size/most}%`})),button((100*x.size).toFixed(2),ofStir(x)),el("td",{class:"left"},best(x).sum>0?`${name(best(x).team)} ${pts(best(x).sum)}`:""),el("td",{class:"left"},worst(x).sum<0?`${name(worst(x).team)} ${pts(worst(x).sum)}`:"")]))):el("p",{},"No result came in."))),
+  section("The possessions that mattered most",`How far each moved its own game, times what that game’s result was worth, ${span}.`,card(plays.length?table([el("th",{},"Possession"),"Clock",el("th",{class:"left"},"Game"),"In its game","Changed hands",el("th",{class:"left"},"Most for")],plays.slice(0,12).map(x=>cells([
+    el("td",{class:"left"},button(says(x.g,x.k),ofSwing(x.id,x.k),{class:"num link"})),`${turn(x.k.period)} ${left(x.k.clock)||"0 s"}`,el("td",{class:"left"},button(match(x.g),ofGame(x.id,P[n].t),{class:"num link"})),pts(x.k.by),(100*x.size).toFixed(2),el("td",{class:"left"},`${name(x.top.team)} ${pts(x.v)}`)]))):el("p",{},"There are no play lists of these games, or the question no longer turns on them."),
+   el("p",{class:"small",style:"margin-top:8px"},"“In its game” is in points of the home side’s chance to win. What the result was worth is by the table alone, with the same score to either side. It leaves out what the possession said of the two sides.")))]};
+
+draw.others=()=>{const n=good(frame()),w=back(n),mine=x=>x.id&&![D.games[x.id].home,D.games[x.id].away].includes(S.team),all=moves(S.team,S.what,FIRST,n).filter(mine),help=all.slice().sort((a,b)=>b.sum-a.sum);
+ const lost=x=>{const g=D.games[x.id],r=result(x.id,P[x.n].t);return r?r[0]>r[1]?g.away:g.home:null};
+ const by={};for(const x of all){const l=lost(x);if(l)by[l]=(by[l]||0)+x.sum}const rivals=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+ const week=[];for(const x of stirs(S.what,w,n))if(x.id&&x.kind==="results"){const l=lost(x),g=D.games[x.id];if(l)for(const r of x.rows)if(r.sum>0&&r.team!==g.home&&r.team!==g.away)week.push({...x,loser:l,r})}
+ week.sort((a,b)=>b.r.sum-a.r.sum);const bar=x=>[`${name(lost(x)||"")} lose, ${gameOf(x)}`.replace(/^nobody lose, /,""),x.sum,x.error,ofMove(x,S.team,S.what)];
+ const up=help.filter(x=>x.sum>5e-5).slice(0,6),down=help.filter(x=>x.sum<-5e-5).slice(-6);
+ return [stopped(n),section(`What others’ results did for ${name(S.team)}`,`Games ${name(S.team)} had no part in, from the first day to ${on(P[n].t)}, and the chance that it ${asks(S.what)}.`,
+   card(el("p",{},`${pts(all.reduce((v,x)=>v+x.sum,0))} points in all, over ${plural(all.length,"game")} that moved it.`),up.length+down.length?sides([...up,...down].map(bar),"Results of others"):el("p",{},"None moved it by anything that shows."))),
+  rivals.length>0&&section("Whose defeats they were",`The same, added up by who lost. A defeat is also somebody’s win, so a rival’s can help or hurt.`,card(sides([...rivals.slice(0,6),...rivals.slice(6).slice(-4)].map(([t,v])=>[`when ${name(t)} lost`,v,null,()=>[el("p",{},`${name(t)} losing, and the chance that ${name(S.team)} ${asks(S.what)}`),el("p",{class:"big"},`${pts(v)} points`),
+   table([el("th",{},"Game"),"Moved it"],all.filter(x=>lost(x)===t).sort((a,b)=>Math.abs(b.sum)-Math.abs(a.sum)).slice(0,20).map(x=>cells([button(gameOf(x),ofMove(x,S.team,S.what),{class:"num link"}),pts(x.sum)])))]]),"By who lost"))),
+  section("Who gained most from a game they were not in",`Over all teams, between ${on(P[w].t)} and ${on(P[n].t)}.`,card(week.length?table([el("th",{},"Gained"),"Points",el("th",{class:"left"},"When"),el("th",{class:"left"},"Game"),"By the table","By strength"],week.slice(0,12).map(x=>cells([name(x.r.team),button(pts(x.r.sum),ofMove({...x,...x.r},x.r.team,S.what)),el("td",{class:"left"},`${name(x.loser)} lost`),el("td",{class:"left"},gameOf(x)),pts(x.r.table),pts(x.r.learned)]))):el("p",{},"No such game this week.")))]};
+
+const roundName=r=>cap(r.replace(/_/g," "));
+draw.routes=()=>{const n=good(frame()),k=look(n),m=D.looks[k],qs=D.questions.filter(q=>q.startsWith("reaches ")||q===TITLE),hue=i=>`var(--h${Math.min(6,2+i)})`;
+ qs.sort((a,b)=>(a===TITLE?99:C.rounds.indexOf(a.slice(8)))-(b===TITLE?99:C.rounds.indexOf(b.slice(8))));
+ const series=qs.map((q,i)=>({name:q===TITLE?"title":short(q),color:hue(qs.length<5?i+1:i),smooth:true,points:P.slice(0,n+1).map((p,j)=>({t:p.t,v:p0(S.team,q,j)}))}));
+ const met=m.opponents?m.opponents[S.team]:{},early=D.looks[Math.max(0,k-4)],past=early.opponents?early.opponents[S.team]:{},x=m.exits[S.team]||{};
+ const outs=x.by?[["wins the title",x.champion],["plays no postseason game",x.misses],...x.by.map(e=>[`out to ${name(e.opponent)}`,e.chance,e.meets])]:[],top=Math.max(1e-9,...outs.map(o=>o[1]));
+ return [stopped(n),section(`How far ${name(S.team)} go`,"The chance of reaching each round, day by day. The darker, the later the round, or the lighter on a dark page.",card(lines(series,{low:0,high:1,head:on,from:T0,till:Math.max(S.t,T0+WEEK)}),
+   asTable("The same as a table",["Made on",...qs.map(q=>cap(short(q)))],P.slice(0,n+1).map((p,j)=>j).filter(j=>j===n||!((n-j)%7)).reverse().map(j=>cells([on(P[j].t),...qs.map(q=>chance(S.team,q,j))]))))),
+  section("Whom they would meet",`${asked(k)}. The chance to meet each in the round, and to come through if they do.`,el("div",{class:"two"},C.rounds.map(r=>{const g=met[r];if(!g||!g.reaches)return card(el("h3",{},roundName(r)),el("p",{},"In no simulated season."));
+   const was=past[r]&&past[r].by[0];return card(el("h3",{},`${roundName(r)}: ${pct(g.reaches)}`),table([el("th",{},"Against"),"They meet","They come through"],g.by.map(([t,p,w])=>cells([name(t),button(pct(p),()=>[el("p",{},`${name(S.team)} meet ${name(t)} in the ${r.replace(/_/g," ")}`),el("p",{class:"big"},pct(p)),
+     el("p",{},`In ${Math.round(p*D.draws).toLocaleString("en-US")} of ${D.draws.toLocaleString("en-US")} simulated seasons, and they come through ${pct(w)} of those.`),rows(behind(m.projection))]),pct(w)]))),g.more>0&&el("p",{class:"small"},`${plural(g.more,"other team")} come up less often.`),
+    early!==m&&was&&el("p",{class:"small"},`On ${brief(P[early.projection].t)} the likeliest was ${name(was[0])}, in ${pct(was[1])}.`))}))),
+  outs.length>0&&section("How their season ends",`${asked(k)}. Every ending. They add up to one.`,card(outs.filter(o=>o[1]>0).map(([t,p,meets])=>el("div",{class:"track"},el("span",{},cap(t)),el("div",{class:"span",style:`width:${100*p/top}%`}),button(pct(p),()=>[el("p",{},`${name(S.team)}: ${t}`),el("p",{class:"big"},pct(p)),meets!=null&&el("p",{},`They meet in ${pct(meets)} of seasons.`),rows(behind(m.projection))]))),x.more>0&&el("p",{class:"small"},`${plural(x.more,"other team")} put them out less often.`)))]};
+
+draw.whatif=()=>{const n=good(frame()),w=back(n),k=look(n),m=D.looks[k],x=m.together,out=[stopped(n)];
+ if(x){const way=x.games.map(id=>S.lab[id]??null),set=x.sets.find(s=>s.way.every((v,i)=>v===way[i])),base=x.sets.find(s=>s.way.every(v=>v===null)),put=way.filter(v=>v!==null).length;
+  const list=x.teams.map((t,i)=>({t,was:base[S.what][0][i],p:set[S.what][0][i],e:set[S.what][1][i],left:set[S.what][2][i]})).sort((a,b)=>(b.p!=null)-(a.p!=null)||Math.abs(b.p-b.was)-Math.abs(a.p-a.was)||b.p-a.p),clear=list.filter(r=>r.p!=null&&r.was!=null);
+  const make=r=>()=>[el("p",{},`${name(r.t)} ${asks(S.what)}, if these go so`),el("p",{class:"big"},r.p==null?"No answer":pct(r.p)),r.p!=null&&r.was!=null&&el("p",{},`It was ${pct(r.was)}, so ${pts(r.p-r.was)} points, give or take ${(200*r.e).toFixed(2)}. Both have the same luck in every other game.`),rows([["How often it goes so",`${pct(set.share)} of seasons`],...behind(m.projection)])];
+  out.push(section("What if the next games go this way?",`${plural(x.games.length,"game")} still to come when it was asked (${x.chosen}). ${asked(k)}.`,card(x.games.map(id=>{const g=m.worth[id],v=S.lab[id]??null,opt=(val,text)=>el("button",{class:v===val?"on":null,"aria-pressed":String(v===val),on:{click(){S.lab[id]=val;paint()}}},text);
+    return el("div",{},el("div",{class:"pick",role:"group","aria-label":match(g)},opt(1,`${name(g.away)} win`),opt(null,"as it may"),opt(0,`${name(g.home)} win`)),result(id)&&el("small",{class:"small"},`Over since: ${score(id)}`))}),
+    el("div",{class:"row",style:"margin-top:12px"},el("button",{disabled:!put,on:{click(){S.lab={};paint()}}},"Leave them all open"),el("span",{class:"small"},put?`It goes this way in ${pct(set.share)} of the seasons.`:"Nothing is put in yet."))),
+   card(el("h3",{},`The chance that each ${asks(S.what)}`),put?!clear.length?el("p",{},"A tie the rules do not settle leaves every team without an answer."):clear.every(r=>Math.abs(r.p-r.was)<=5e-5)?el("p",{},"It makes no difference that shows to any team."):sides(clear.filter(r=>Math.abs(r.p-r.was)>5e-5).slice(0,12).map(r=>[`${name(r.t)}, now ${pct(r.p)}`,r.p-r.was,r.e,make(r)]),"Change for each team"):el("p",{},"Choose a winner above to see who gains and who loses."),
+    asTable("Every team",["Team","As it stands","Then","Change"],list.map(r=>cells([name(r.t),r.was==null?"no answer":pct(r.was),button(r.p==null?"no answer":pct(r.p),make(r)),r.p==null||r.was==null?"":pts(r.p-r.was)],{class:r.t===S.team?"focus":null})))))) }
+ else out.push(section("What if the next games go this way?",`${asked(k)}. No game that could be put in was open then.`));
+ const next=Object.entries(m.worth).map(([id,g])=>({id,g,r:g.by[S.team][S.what]})).filter(y=>y.r).sort((a,b)=>b.r.swing-a.r.swing).slice(0,8);
+ if(next.length)out.push(section(`The next games, for ${name(S.team)}`,`${asked(k)}. The chance that it ${asks(S.what)}, under each result.`,card(table([el("th",{},"Game"),"If the visitors win","If the home side win","Apart","Give or take",el("th",{class:"left"},"Want")],next.map(({id,g,r})=>cells([match(g),r.options[g.away]==null?"":pct(r.options[g.away]),r.options[g.home]==null?"":pct(r.options[g.home]),(100*r.swing).toFixed(2),(200*r.error).toFixed(2),el("td",{class:"left"},r.want.length?r.want.map(name).join(" or "):"too close to tell")]))))));
+ const past=moves(S.team,S.what,w,n).filter(y=>y.kind==="results"&&y.other!=null).sort((a,b)=>Math.abs(b.table-b.other)-Math.abs(a.table-a.other)).slice(0,8);
+ if(past.length)out.push(section("Had this week gone differently",`The last seven days’ results, each turned round on its own with the same score to the other side, and what that would have done for ${name(S.team)}. By the table alone.`,card(table([el("th",{},"Game"),"Score","As it went","The other way","Apart","Give or take"],past.map(y=>cells([button(gameOf(y),ofMove(y,S.team,S.what),{class:"num link"}),said(y),pts(y.table),pts(y.other),(100*Math.abs(y.table-y.other)).toFixed(2),(200*y.apart).toFixed(2)]))))));
+ return out};
+
+draw.trace=()=>{const n=good(frame()),k=look(n),m=D.looks[k],v=value(S.team,S.what,n),A=p0(S.team,S.what,FIRST),e=m.example&&m.example[S.team],s=m.strength&&m.strength[S.team],met=m.opponents?m.opponents[S.team]:{};
+ if(!v)return [stopped(n),section("Trace a chance","There is no answer on this day to trace.")];
+ const yes=Math.round(v.p*D.draws*(1-v.open)),games=moves(S.team,S.what,FIRST,n).sort((a,b)=>Math.abs(b.sum)-Math.abs(a.sum)),whole=Object.values(games.reduce((h,x)=>{if(x.id){h[x.id]=h[x.id]||{id:x.id,sum:0};h[x.id].sum+=x.sum}return h},{})).sort((a,b)=>Math.abs(b.sum)-Math.abs(a.sum)),
+  most=whole.find(x=>D.games[x.id].told&&result(x.id)),
+  step=(title,text,...kids)=>el("li",{},section(title,text,...kids));
+ const g=most&&D.games[most.id];
+ return [stopped(n),el("ol",{class:"steps"},
+  step("The chance",`That ${name(S.team)} ${asks(S.what)}, on ${on(P[n].t)}.`,card(el("div",{class:"row"},el("b",{style:"font-size:34px;font-weight:600"},pct(v.p)),button("Where it comes from",ofChance(S.team,S.what,n))),el("p",{},`${name(S.team)} do so in ${yes.toLocaleString("en-US")} of ${Math.round(D.draws*(1-v.open)).toLocaleString("en-US")} simulated seasons.`),cautions(n))),
+  step("The simulated seasons behind it",`${asked(k)}.`,card(e?[el("p",{},`The first of them with the title is season ${e.draw.toLocaleString("en-US")}. There they win ${e.wins}${e.seed?`, finish ${e.seed===1?"first":`number ${e.seed}`} in their group`:""}, and then:`),
+    el("div",{class:"route"},el("ol",{},e.series.map(([r,t,a,b,o])=>el("li",{title:roundName(r)},`${name(t)} ${a}–${b}${o?`, ${plural(o,"game")} of it already played`:""}`)))),el("p",{class:"small"},`Any season can be played again by its number: seed ${D.seed}, season ${e.draw} of simulation ${P[m.projection].simulation.slice(0,12)}.`)]:el("p",{},"They win the title in none of the seasons, so there is none to show."))),
+  step("The matchups in them",`${asked(k)}. How often each round brings them whom, and how often they come through.`,card(s&&el("p",{},`Their strength was put at ${signed(s[0])} points against an average side${s[1]!=null?`, give or take ${num(2*s[1])}`:""}, from ${plural(m.played[S.team]||0,"game")} of this season${D.invented?"":" and the season before"}.`),
+    table([el("th",{},"Round"),"Reached",el("th",{class:"left"},"Likeliest to meet"),"They meet","Through, if so",...(s?["Their strength"]:[])],C.rounds.filter(r=>met[r]&&met[r].reaches).map(r=>{const q=met[r],[t,p,w]=q.by[0];return cells([roundName(r),pct(q.reaches),el("td",{class:"left"},name(t)),pct(p),pct(w),...(s?[signed(m.strength[t][0])]:[])])})))),
+  step("The games that brought it here",`It was ${pct(A)} on the first day, ${on(P[FIRST].t)}. Everything since adds up to the rest.`,n>FIRST?parts(S.team,S.what,FIRST,n,10):card(el("p",{},"Nothing has been played yet."))),
+  step("The possessions and actions of one of them",most?`The game with a play list that moved it most: ${match(g)}, ${score(most.id)}, for ${pts(most.sum)} points, with any correction of it.`:"No game so far has a play list and moved it.",most&&card(table([el("th",{},"Possession"),"Clock","Score after","In its game",`For ${name(S.team)}`,el("th",{class:"left"},"Actions on record")],
+   g.told.swings.map(w=>{const q=stake(most.id,S.team,S.what);return cells([el("td",{class:"left"},button(says(g,w),ofSwing(most.id,w),{class:"num link"})),`${turn(w.period)} ${left(w.clock)||"0 s"}`,`${w.away}–${w.home}`,pts(w.by),q?pts(w.by*q.v):"",el("td",{class:"left"},w.items.map((i,j)=>[j?", ":"",code(i.key)]))])})),
+   el("div",{class:"row",style:"margin-top:12px"},button("The whole game",ofGame(most.id,S.t)),el("span",{class:"small"},"Any other game can be opened from the step above.")))))]};
+
+draw.known=()=>{const n=frame(),p=P[n],g=good(n),t=p.t,m=D.looks[look(g)],gs=Object.entries(D.games),heard=gs.filter(([id])=>result(id,t)),fresh=p.news.filter(x=>x.fixture),found=D.found.filter(f=>f.t<=S.t),later=D.found.filter(f=>f.t>S.t),refused=P.slice(0,n+1).filter(x=>x.refused);
+ const lacking=gs.filter(([id])=>starts(id,t)<t-864e5/4&&!result(id,t)&&P[n].t>starts(id,t));
+ const tells=f=>cells([on(f.t),el("td",{class:"left"},button(match(D.games[f.fixture]),ofGame(f.fixture,Math.max(f.t,S.t)),{class:"num link"})),el("td",{class:"wrapit"},f.matters?named(f.why):"something was told another way, and it stood as it had"),f.projections.length]);
+ const changed=Object.entries(D.now).filter(([i])=>+i<=n),one=changed.map(([i,x])=>({i:+i,x,f:D.found.find(f=>f.matters&&f.projections.includes(+i))}));
+ return [stopped(g),el("div",{class:"tiles"},tile("Results known",heard.length,"since the season began",()=>[el("p",{},"Results known by then"),el("p",{class:"big"},heard.length),rows(behind(n))]),
+   tile("New on this day",fresh.length,fresh.length?"pieces of news":"nothing came in",()=>[el("p",{},`What came in by ${on(t)}`),fresh.length?fresh.map(x=>el("div",{class:"row"},button(D.games[x.fixture]?match(D.games[x.fixture]):x.fixture,D.games[x.fixture]?ofGame(x.fixture,t):()=>[el("p",{},x.fixture)]),el("span",{class:"small"},`${x.kind}${x.result&&x.result.home!=null?` ${x.result.away}–${x.result.home}`:""}`))):el("p",{},"Nothing.")]),
+   tile("Begun, and not heard of",lacking.length,lacking.length?"without a result":"none missing",()=>[el("p",{},"Games that should have been over by then, with no result known"),lacking.map(([id])=>el("div",{class:"row"},button(match(D.games[id]),ofGame(id,t)),el("span",{class:"small"},when(starts(id,t)))))]),
+   tile("Days without a projection",refused.length,`of ${n+1} so far`,()=>[el("p",{},"Days nothing could be projected"),refused.length?refused.map(x=>rows([[on(x.t),named(x.refused)]])):el("p",{},"None so far.")])),
+  p.flags.length>0&&section("To be wary of on this day",null,card(p.flags.map(f=>el("p",{},el("span",{class:"mark "+(f[0]==="blocked"?"bad":"warn"),"data-sign":"!"},named(f[2])))))),
+  section("Corrected by this day","A projection is never rewritten. Those that rested on something since corrected are marked.",card(found.length?table([el("th",{},"Found by"),el("th",{class:"left"},"Game"),el("th",{class:"left"},"What"),"Projections resting on it"],found.slice().reverse().map(tells)):el("p",{},"Nothing so far."))),
+  (later.length>0||one.length>0)&&section("Found out since","Not known on the day shown. It is here to say which answers were to change.",el("div",{class:"card since"},
+   later.length>0&&table([el("th",{},"Found by"),el("th",{class:"left"},"Game"),el("th",{class:"left"},"What"),"Projections resting on it"],later.map(tells)),
+   one.length>0&&[el("h3",{style:"margin-top:12px"},`${name(S.team)}: the chance that it ${asks(S.what)}, as told and as corrected`),table([el("th",{},"Made on"),"As told then","As corrected now","Change",el("th",{class:"left"},"Because of")],one.slice().reverse().slice(0,40).map(({i,x,f})=>{const was=p0(S.team,S.what,i),is=x.refused?null:x[S.team][S.what];return cells([on(P[i].t),chance(S.team,S.what,i),is==null?"no answer":pct(is),was==null||is==null?"":pts(is-was),el("td",{class:"left"},f?match(D.games[f.fixture]):"")])}))])),
+  section("How far to trust it",null,card(D.main.map(q=>{const z=m.standing[S.team][q];return el("p",{},el("span",{class:"mark "+({enough:"good",thin:"warn",none:"bad"})[z.word],"data-sign":({enough:"✓",thin:"!",none:"×"})[z.word]},`${name(S.team)} ${asks(q)}: ${z.why}`))}),
+   el("h3",{style:"margin-top:16px"},"What the chances take for granted"),D.provider.assumptions.map(a=>el("p",{},cap(a)+".")),el("p",{},`The chance inside a game comes from another reading of the same strengths, possession by possession, and leaves out the doubt about them. So it can differ from the season’s.`),
+   D.lacks.length>0&&[el("h3",{style:"margin-top:16px"},"What is not in these records"),D.lacks.map(a=>el("p",{},cap(a)+"."))],
+   D.planned.length>0&&[el("h3",{style:"margin-top:16px"},"Made to go wrong in this invented season"),D.planned.map(a=>el("p",{},named(a)+"."))])),
+  section("Where it comes from",null,card(rows([...D.sources.map(s=>["Source",`${s.name}, ${s.mode==="historical"?"with estimated times of arrival":"with recorded times of arrival"}`]),["Rules",`${C.key} ${C.version}`],["Chances",`${D.provider.name}. On the first day: ${D.provider.note}`],...behind(n).slice(0,4),["This document",code(D.id)]])))]};
+
+// The frame around them.
+const slider=el("input",{type:"range",min:0,max:P.length-1,step:1,"aria-label":"Day of the season"}),now=el("output",{}),state=el("div",{class:"status"}),play=el("button",{class:"play"}),body=el("div",{id:"view",role:"tabpanel",tabindex:-1}),
+ tabs=el("div",{class:"tabs",role:"tablist"},VIEWS.map(([v,t])=>el("button",{role:"tab",id:"tab-"+v,"aria-controls":"view",on:{click(){S.view=v;paint()},keydown(e){
+  const i=VIEWS.findIndex(x=>x[0]===S.view),j=e.key==="ArrowRight"?i+1:e.key==="ArrowLeft"?i-1:-1;if(VIEWS[j]){S.view=VIEWS[j][0];paint();document.getElementById("tab-"+S.view).focus()}}}},t))),
+ pace=el("select",{"aria-label":"How fast",on:{change(e){S.days=+e.target.value}}},[[1,"A day a second"],[5,"5 days a second"],[10,"10 days a second"]].map(([v,t])=>el("option",{value:v,selected:v===S.days},t))),
+ team=el("select",{on:{change(e){S.team=e.target.value;paint()}}},ids.slice().sort((a,b)=>name(a)<name(b)?-1:1).map(t=>el("option",{value:t},name(t)))),
+ ask=el("select",{on:{change(e){S.what=e.target.value;paint()}}},D.main.map(w=>el("option",{value:w},asks(w))));
+root.append(el("h1",{},D.title),el("p",{},D.note),el("div",{class:"bar"},el("div",{class:"transport"},play,slider,now,pace),state,tabs),
+ el("div",{class:"filters"},el("label",{},"Team",team),el("label",{},"Chance that it",ask)),body);
+function bring(){const p=new URLSearchParams(location.hash.slice(1));if(draw[p.get("view")])S.view=p.get("view");if(T[p.get("team")])S.team=p.get("team");
+ if(D.main.includes(p.get("what")))S.what=p.get("what");const t=ms(p.get("day")||"");if(t)S.t=P[Math.max(0,last(P,Math.min(T1,t+864e5-1)))].t}
+let held="";
+function paint(){const n=frame(),p=P[n];slider.value=n;slider.setAttribute("aria-valuetext",on(p.t));now.textContent=on(p.t);play.textContent=S.playing?"❚❚ Pause":"▶ Play";team.value=S.team;ask.value=S.what;
+ const r=p.news.filter(x=>x.result).length;state.replaceChildren(p.refused?el("span",{class:"mark bad","data-sign":"!"},"Nothing can be projected on this day. The last that could be is shown."):el("span",{},`Day ${n+1} of ${P.length}. As known at ${at(p.t)}${r?`, with ${plural(r,"new result")}`:""}.`));
+ for(const [v] of VIEWS){const b=document.getElementById("tab-"+v),q=v===S.view;b.setAttribute("aria-selected",q);b.tabIndex=q?0:-1}
+ body.setAttribute("aria-labelledby","tab-"+S.view);
+ const focus=document.activeElement&&body.contains(document.activeElement)?[...body.querySelectorAll("button,select,summary")].indexOf(document.activeElement):-1,opened=[...body.querySelectorAll("details")].map(d=>d.open),same=held===S.view;
+ hush();body.replaceChildren(...draw[S.view]().flat(9).filter(x=>x!=null&&x!==false));
+ if(same){const list=[...body.querySelectorAll("details")];if(list.length===opened.length)list.forEach((d,i)=>{d.open=opened[i]});const e=focus<0?null:body.querySelectorAll("button,select,summary")[focus];if(e)e.focus({preventScroll:true})}
+ held=S.view;if(!S.playing)history.replaceState(null,"","#"+new URLSearchParams({view:S.view,day:p.at.slice(0,10),team:S.team,what:S.what}))}
+let timer=null;
+function stop(){S.playing=false;clearTimeout(timer)}
+function tick(){if(!S.playing)return;const n=frame()+1;if(n>=P.length){stop();paint();return}S.t=P[n].t;if(n===P.length-1)stop();paint();if(S.playing)timer=setTimeout(tick,1e3/S.days)}
+play.addEventListener("click",()=>{if(S.playing){stop();paint();return}S.playing=true;if(S.t>=T1)S.t=T0;paint();timer=setTimeout(tick,1e3/S.days)});
+slider.addEventListener("input",()=>{S.t=P[+slider.value].t;paint()});
+addEventListener("hashchange",()=>{bring();paint()});
+bring();paint();
+</script>
+</body>
+</html>

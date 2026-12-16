@@ -19,7 +19,7 @@ import pytest
 
 from statseye import Ledger
 from statseye.engine import Engine
-from statseye.engine.season import Matrix, dashboard, synthetic
+from statseye.engine.season import Matrix, chronicle, dashboard, synthetic
 from statseye.engine.season.__main__ import main
 from statseye.engine.season.change import SeasonComparison, leverage, replay
 from statseye.engine.season.explore import explain, save
@@ -232,6 +232,46 @@ def test_an_answer_no_season_has_is_not_an_answer_of_none():
             assert sum(p) == pytest.approx(1)
             some += 1
     assert none and some
+
+
+def test_the_page_of_a_whole_season(tmp_path):
+    """Its chances, next games, settings and places, against the season simulated on its own."""
+    with Ledger(tmp_path / "y.sqlite") as ledger:
+        year = chronicle.invented(ledger)
+        projector = year.projector(draws=DRAWS, seed=SEED, keep=2)
+        body = chronicle.gather(year, projector, every=3, look=3)
+        asked = 0
+        for look in body["looks"]:
+            n = look["projection"]
+            p = projector.projections[n]
+            season = year.records.read(p.at, p.record["watermarks"]).season
+            provider = year.provider(season)
+            future = season.simulate(DRAWS, seed=SEED, provider=provider)
+            for t in body["teams"]:
+                for what, event in _asked(future, t).items():
+                    v = body["chances"][t][what][n]
+                    right = future.estimate(event).probability
+                    assert (v[0] if isinstance(v, list) else v) == pytest.approx(right, abs=PLACES)
+                for place, share in look["places"][t].items():
+                    right = future.team(t).seed_distribution().get(int(place), 0.0)
+                    assert share == pytest.approx(right, abs=PLACES)
+            lab = look["together"]
+            forces = [({id: w}, by) for id, worth in look["worth"].items()
+                      for w in worth["results"] for by in [worth["by"]]]  # fmt: skip
+            for force, by in forces:
+                after = replay(future, season.scenario(force=force))
+                ((id, winner),) = force.items()
+                for t in body["teams"]:
+                    right = after.estimate(_asked(future, t)["champion"]).probability
+                    assert by[t]["champion"]["options"][winner] == pytest.approx(right, abs=PLACES)
+                    asked += 1
+                    if lab and id in lab["games"]:
+                        side = season.fixture(id).sides.index(winner)
+                        way = [side if g == id else None for g in lab["games"]]
+                        row = next(s for s in lab["sets"] if s["way"] == way)
+                        got = row["champion"][0][lab["teams"].index(t)]
+                        assert got == pytest.approx(right, abs=PLACES)
+        assert asked > 30
 
 
 def javascript(source: str, folder: Path) -> str:

@@ -9,7 +9,13 @@ from importlib.resources import files
 
 @cache
 def _page(name: str) -> str:
-    return files(__package__).joinpath(name).read_text(encoding="utf-8")
+    """A page with the styles and the helpers that pages share put in where it asks for them."""
+    read = lambda n: files(__package__).joinpath(n).read_text(encoding="utf-8")  # noqa: E731
+    text = read(name)
+    for mark, part in (("__KIT_CSS__", "kit.css"), ("__KIT_JS__", "kit.js")):
+        if mark in text:
+            text = text.replace(mark, read(part))
+    return text
 
 
 def render(body: Mapping, page: str = "page.html") -> str:

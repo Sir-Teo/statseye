@@ -27,7 +27,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from math import prod, sqrt
-from typing import ClassVar
+from typing import ClassVar, NamedTuple
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -37,6 +37,7 @@ from ..future import Unsupported
 from ..query import Event
 from .change import SeasonComparison, explain_change, replay
 from .competition import REGULAR
+from .refresh import refresh
 
 KINDS = ("probability", "conditional", "intervention", "attribution", "proof")
 DRAW = "draw"
@@ -137,7 +138,7 @@ def ways(future, fixtures: Iterable[str] | None = None, *, intervene: bool = Tru
             try:
                 if intervene:
                     put = {id: None if way == 0 else name}
-                    made[name] = replay(future, future.season.scenario(force=put))
+                    made[name] = _put(future, future.season.scenario(force=put))
                 else:
                     event = Event(f"{id} goes to {name}", {key}, lambda c, w=way, k=key: c[k] == w)
                     made[name] = future.given(event)
@@ -145,6 +146,15 @@ def ways(future, fixtures: Iterable[str] | None = None, *, intervene: bool = Tru
                 continue  # It cannot go that way.
         found[id] = made
     return found
+
+
+def _put(future, season):
+    """A scenario of a season, played again only where it goes another way if that can be told."""
+    if future.exact:
+        return replay(future, season)
+    plan = future.plan
+    how = {"provider": plan.provider, "live": plan.live, "play": plan.play, "partial": plan.partial}
+    return refresh(future, season, **how)[0]
 
 
 def wanted(future, target: Event, held: Mapping) -> tuple[Rooting, ...]:
@@ -298,6 +308,45 @@ def routes(
         if route.offered >= plausible and (fewest is None or fewest >= least):
             found.append(route)
     return tuple(sorted(found, key=lambda r: (-getattr(r, by), [s.opponent for s in r.steps])))
+
+
+class Met(NamedTuple):
+    """How often a team plays in a round, how often it comes through, and against whom."""
+
+    reaches: float
+    through: float
+    by: tuple[tuple[str, float, float], ...]
+    """Each opponent, how often they meet in this round, and how often it then comes through."""
+
+
+def opponents(future, team: str) -> dict[str, Met]:
+    """Whom a team meets in each round of the postseason, the likeliest first.
+
+    The chances are of the season and not of one another: an opponent
+    met in three seasons of ten has 0.3, however often the round is
+    reached. A round with two ties for one team, as a play-in has, counts
+    each opponent for itself.
+    """
+    team = future.competition.team(team).id
+    found: dict[str, dict] = {r: {} for r in future.bracket.rounds}
+    reached, through = dict.fromkeys(found, 0.0), dict.fromkeys(found, 0.0)
+    for steps, weight, _ in _runs(future, team):
+        for r in {s.round for s in steps}:
+            held = [s for s in steps if s.round == r]
+            reached[r] += weight
+            through[r] += weight * held[-1].won
+            for s in held:
+                tally = found[r].setdefault(s.opponent, [0.0, 0.0])
+                tally[0] += weight
+                tally[1] += weight * s.won
+    return {
+        r: Met(
+            reached[r], through[r],
+            tuple((t, p, won / p) for t, (p, won) in
+                  sorted(held.items(), key=lambda kv: (-kv[1][0], kv[0]))),
+        )
+        for r, held in found.items()
+    }  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -522,6 +571,6 @@ def brief(
 
 
 __all__ = [
-    "DRAW", "KINDS", "Brief", "Exit", "Exits", "Rooting", "Route", "Step", "brief", "exits",
-    "next_games", "rooting", "routes", "wanted", "ways",
+    "DRAW", "KINDS", "Brief", "Exit", "Exits", "Met", "Rooting", "Route", "Step", "brief", "exits",
+    "next_games", "opponents", "rooting", "routes", "wanted", "ways",
 ]  # fmt: skip

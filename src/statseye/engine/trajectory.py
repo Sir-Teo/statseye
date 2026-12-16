@@ -592,6 +592,9 @@ class Possessions(Policy):
         ahead = fsum(p for m, p in extra.items() if m > 0)
         ended = np.where(leads > 0, 1.0, 0.0)
         ended[LEADS] = ahead / (1 - extra.get(0, 0.0))
+        # Where each score takes the lead, which past the last one kept stays there.
+        to = {(way, points): np.clip(np.arange(len(leads)) + way * points, 0, len(leads) - 1)
+              for way in (1, -1) for points in (2, 3)}  # fmt: skip
         over, live = np.zeros((regular + 2, len(leads))), [None] * (regular + 2)
         over[regular + 1] = over[regular] = ended
         for period in range(regular + 1, 0, -1):
@@ -608,8 +611,7 @@ class Possessions(Policy):
                         part = (attack.lost + attack.missed * (1 - attack.again)) * theirs
                         part += attack.missed * attack.again * mine
                         for points, chance in ((2, attack.two), (3, attack.three)):
-                            to = np.clip(np.arange(len(leads)) + way * points, 0, len(leads) - 1)
-                            part += chance * theirs[to]
+                            part += chance * theirs[to[way, points]]
                         table[left, i] += often * part
             live[period] = table
             if period <= regular:

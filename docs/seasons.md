@@ -153,7 +153,7 @@ More draws, other batches, more workers or a different order of teams give the s
 ### One question, one answer
 
 Every release keeps this rule: the same sporting question, asked with the same information, assumptions and random seed, gets the same answer wherever it is asked.
-The engine, `Engine.season`, a projection kept up to date, the questions about one team, the command line, the dashboard, and the report with its tables are all checked against a season simulated on its own.
+The engine, `Engine.season`, a projection kept up to date, the questions about one team, the command line, the dashboard, the page of a season, and the report with its tables are all checked against a season simulated on its own.
 So are the errors, the share of seasons a tie leaves open, and what is said where there is no answer.
 [The tests](../tests/test_engine_season_parity.py) must pass before anything is released. A new place to ask a question is added to them.
 
@@ -357,7 +357,7 @@ reuse.seasons                  # how many had to be played again
 
 `refresh` plays again only the seasons in which the news moved a result, and gives exactly what a new simulation would. [Projections kept up to date](timeline.md) does this through a night, keeps what each one said, and marks those a later correction changes.
 
-[A night on one page](dashboard.md) replays a whole evening of games and shows what each did to the season.
+[A night on one page](dashboard.md) replays a whole evening of games and shows what each did to the season. [A season on one page](chronicle.md) does the same for a whole season, day by day.
 
 ## Check a season of your own
 

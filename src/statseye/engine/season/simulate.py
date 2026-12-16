@@ -26,7 +26,7 @@ from .competition import REGULAR
 from .providers import Law, Matchup, Provider, phi
 from .ranking import rank_many
 from .snapshot import Result
-from .streams import SAMPLER, normal, uniforms
+from .streams import SAMPLER, normal, normals, uniforms
 
 BATCH = 8192
 MOST = 2_000_000
@@ -367,6 +367,13 @@ class _Run:
             self.plan.seed, (c.sport, c.key, c.season), slot, purpose, self.start, self.count
         )
 
+    def normal(self, slot: str, purpose: str) -> np.ndarray:
+        """The standard normal values of the same numbers."""
+        c = self.plan.season.competition
+        return normals(
+            self.plan.seed, (c.sport, c.key, c.season), slot, purpose, self.start, self.count
+        )
+
     def _grow(self, index: np.ndarray, share: np.ndarray) -> None:
         """Follow several outcomes of each row: ``index`` is where each new row comes from."""
         if len(index) > MOST:
@@ -397,7 +404,7 @@ class _Run:
             u = self.uniform(slot, "outcome")
             won = u >= 1 - chance
             if edge is not None:
-                won = np.where(np.isnan(chance), normal(u) >= -edge, won)
+                won = np.where(np.isnan(chance), self.normal(slot, "outcome") >= -edge, won)
             return won & live
         chance = np.where(live, chance, 0.0)
         home, away = np.flatnonzero(chance > 0), np.flatnonzero(chance < 1)
@@ -422,7 +429,7 @@ class _Run:
         p = plan.provider
         return np.stack(
             [
-                p.rating[t] + p.error[t] * normal(self.uniform(f"strength {t}", "strength"))
+                p.rating[t] + p.error[t] * self.normal(f"strength {t}", "strength")
                 for t in plan.teams
             ],
             axis=1,
@@ -443,13 +450,15 @@ class _Run:
             )
         h, a = plan.at[f.home], plan.at[f.away]
         edge = self.strengths[:, h] - self.strengths[:, a] + law
-        u = self.uniform(f.id, "outcome")
         put = plan.forced.get(f.id)
-        if put is not None:
+        if put is None:
+            luck = self.normal(f.id, "outcome")
+        else:
+            u = self.uniform(f.id, "outcome")
             # The margin as it is once the winner is known, at the same point of its range.
             lose = np.array([phi(-e / plan.provider.sd) for e in edge])
-            u = lose + u * (1 - lose) if put.winner > 0 else u * lose
-        gap = edge + plan.provider.sd * normal(u)
+            luck = normal(lose + u * (1 - lose) if put.winner > 0 else u * lose)
+        gap = edge + plan.provider.sd * luck
         # Away from zero to the next whole point: nobody draws.
         gap = np.where(gap >= 0, np.maximum(np.ceil(gap), 1), np.floor(gap)).astype(np.int16)
         if put is not None:
@@ -502,16 +511,18 @@ class _Run:
             ranking = season.competition.ranking
             if ranking is not None and "each_other_away" in ranking.codes:
                 visits = np.broadcast_to(visited.astype(np.int16), (rows, n, n)).copy()
-        for k in range(len(plan.games)):
-            if plan.scores:
-                totals["margin"][:, home[k]] += held["gap"][:, k]
-                totals["margin"][:, away[k]] -= held["gap"][:, k]
-            if plan.goals:
-                totals["scored"][:, home[k]] += held["goals"][:, k]
-                visitors = held["goals"][:, k] - held["gap"][:, k]
-                totals["scored"][:, away[k]] += visitors
-                if visits is not None:
-                    visits[:, away[k], home[k]] += visitors
+        if plan.scores and len(plan.games):
+            # Whole numbers far below where a float would round one.
+            sides = np.zeros((len(plan.games), n))
+            np.add.at(sides, (np.arange(len(home)), home), 1.0)
+            np.add.at(sides, (np.arange(len(away)), away), -1.0)
+            totals["margin"] += (held["gap"].astype(float) @ sides).astype(np.int32)
+        for k in range(len(plan.games) if plan.goals else 0):
+            totals["scored"][:, home[k]] += held["goals"][:, k]
+            visitors = held["goals"][:, k] - held["gap"][:, k]
+            totals["scored"][:, away[k]] += visitors
+            if visits is not None:
+                visits[:, away[k], home[k]] += visitors
         held["wins"] = won.sum(2, dtype=np.int16)
         held["drew"] = level.sum(2, dtype=np.int16)
         if plan.scores:

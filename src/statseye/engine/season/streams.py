@@ -8,6 +8,7 @@ scenarios with one seed give every game the same luck.
 """
 
 import hashlib
+from collections import OrderedDict
 
 import numpy as np
 
@@ -105,4 +106,26 @@ def normal(u):
     return np.where(inside, near, np.where(q < 0, -far, far))
 
 
-__all__ = ["SAMPLER", "normal", "uniforms"]
+KEPT = 2**27
+"""Bytes of standard normal values kept to be read again. One scenario after another asks for
+the same ones, since every game keeps its luck."""
+_kept: OrderedDict[tuple, np.ndarray] = OrderedDict()
+
+
+def normals(seed: int, competition, slot: str, purpose: str, start: int, count: int):
+    """``normal`` of ``uniforms``, read again where it was asked for lately. Not to be changed."""
+    key = seed, tuple(competition), slot, purpose, start, count
+    found = _kept.pop(key, None)
+    if found is None:
+        found = normal(uniforms(seed, competition, slot, purpose, start, count))
+        found.setflags(write=False)
+    _kept[key] = found
+    for _ in range(max(0, len(_kept) - KEPT // max(1, found.nbytes))):
+        try:
+            _kept.popitem(last=False)
+        except KeyError:
+            break  # Another thread has let go of it.
+    return found
+
+
+__all__ = ["SAMPLER", "normal", "normals", "uniforms"]

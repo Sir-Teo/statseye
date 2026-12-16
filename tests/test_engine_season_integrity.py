@@ -419,24 +419,22 @@ def _seen(fault, what, monkeypatch, under_way):
 def test_parts_that_do_not_join_are_seen(monkeypatch):
     from statseye.engine.season import simulate
 
-    real = simulate._Run.uniform
+    def lumpy(real):
+        return lambda self, slot, purpose: real(self, slot, purpose)[::-1]
 
-    def lumpy(self, slot, purpose):
-        return real(self, slot, purpose)[::-1]
-
-    monkeypatch.setattr(simulate._Run, "uniform", lumpy)
+    for name in ("uniform", "normal"):
+        monkeypatch.setattr(simulate._Run, name, lumpy(getattr(simulate._Run, name)))
     assert any("came out" in w for w in problems(synthetic.four(), draws=240))
 
 
 def test_an_intervention_that_stirs_other_games_is_seen(monkeypatch):
     from statseye.engine.season import simulate
 
-    real = simulate._Run.uniform
+    def stirred(real):
+        return lambda self, slot, purpose: real(self, slot + str(len(self.plan.forced)), purpose)
 
-    def stirred(self, slot, purpose):
-        return real(self, slot + str(len(self.plan.forced)), purpose)
-
-    monkeypatch.setattr(simulate._Run, "uniform", stirred)
+    for name in ("uniform", "normal"):
+        monkeypatch.setattr(simulate._Run, name, stirred(getattr(simulate._Run, name)))
     assert any(w.startswith("putting in") for w in problems(synthetic.four(), draws=240))
 
 

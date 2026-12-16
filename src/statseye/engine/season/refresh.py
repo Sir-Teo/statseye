@@ -48,6 +48,9 @@ class _Some(_Run):
     def uniform(self, slot, purpose):
         return super().uniform(slot, purpose)[self.index]
 
+    def normal(self, slot, purpose):
+        return super().normal(slot, purpose)[self.index]
+
 
 def refresh(earlier, season, *, provider=None, live=None, play=(), partial=False):
     """A later reading of a season, simulated from what an earlier simulation already holds.

@@ -1,6 +1,6 @@
 # A projection kept up to date
 
-[Seasons](seasons.md) · [Trajectories](trajectories.md) · [A night on one page](dashboard.md) · [Check the whole engine](evaluation.md) · [Timeline](../src/statseye/engine/season/timeline.py) · [Refresh](../src/statseye/engine/season/refresh.py) · [Runnable night](../examples/projection_timeline.py) · [Tests](../tests/test_engine_season_timeline.py)
+[Seasons](seasons.md) · [Trajectories](trajectories.md) · [A night on one page](dashboard.md) · [A season on one page](chronicle.md) · [Check the whole engine](evaluation.md) · [Timeline](../src/statseye/engine/season/timeline.py) · [Refresh](../src/statseye/engine/season/refresh.py) · [Runnable night](../examples/projection_timeline.py) · [Tests](../tests/test_engine_season_timeline.py)
 
 A season simulated once is out of date at the next basket. A `Projector` makes one projection after another, each from the one before, and keeps what every one of them said, rested on and turned out to have wrong.
 
