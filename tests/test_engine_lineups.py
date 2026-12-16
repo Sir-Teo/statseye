@@ -245,6 +245,10 @@ def test_a_reading_at_a_cutoff_is_the_game_as_it_stood_and_takes_corrections():
         assert event.lineups(STARTERS, as_of=actions[-1].available_at) == lineups(
             BASKETBALL_RULES, actions, STARTERS
         )
+        from statseye.engine.units import units
+
+        seen = event.units(as_of=actions[7].available_at)
+        assert seen == units(BASKETBALL_RULES, actions[:8]) and seen.check() == []
 
 
 ROSTER = {"home": [f"h{n}" for n in range(1, 6)], "away": [f"a{n}" for n in range(1, 6)]}

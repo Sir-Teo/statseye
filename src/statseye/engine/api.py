@@ -46,6 +46,7 @@ from .season.feeds import Seasons
 from .season.snapshot import Season
 from .sports import Checkpoint, GameState, Known, Sport, decisions, known, reached
 from .timing import TIMING, Timing, policy
+from .units import Units, units
 
 FOREVER = datetime(9999, 12, 31, tzinfo=UTC)
 SNAPSHOT, BOARD = "intake", "scoreboard"
@@ -1065,6 +1066,14 @@ class Game:
         identifiers the actions use. See ``statseye.engine.lineups``.
         """
         return lineups(self._rules(), self.actions(as_of), starters)
+
+    def units(self, as_of="now") -> Units:
+        """This event as periods and possessions, drives, sequences or service games.
+
+        Built from its actions as they stood at one instant, so a unit
+        still going on then is left open. See ``statseye.engine.units``.
+        """
+        return units(self._rules(), self.actions(as_of))
 
     def scenario(self, **changes) -> "Game":
         """A hypothetical version of this event. Its forecasts are marked counterfactual."""
