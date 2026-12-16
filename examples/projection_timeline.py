@@ -166,15 +166,20 @@ def _run(args, folder: Path) -> dict:
                   + "".join(f"\n             {f.kind}: {f.why}" for f in p.flags))  # fmt: skip
 
         print("\n2. What was corrected since, and which projections rest on it")
-        for told in dict.fromkeys(projector.corrected.values()):
-            n = sum(w == told for w in projector.corrected.values())
-            print(f"   {told.why}: {n} projections, marked and left as they were")
+        causes = [c for told in projector.corrected.values() for c in told.causes]
+        for cause in dict.fromkeys(causes):
+            n = causes.count(cause)
+            print(f"   {cause.why}: {n} projections, marked and left as they were")
         if not projector.corrected:
             print("   nothing")
 
         print("\n3. Why the title chance moved, from the first that still stands to the last")
         told = projector.explain(first.home, since=projector.projections[0].at)
         print("   " + str(told).replace("\n", "\n   "))
+        if projector.corrected:
+            print("   And with everything corrected since put right at both ends")
+            right = projector.explain(first.home, since=projector.projections[0].at, corrected=True)
+            print("   " + str(right).replace("\n", "\n   "))
 
         print("\n4. Opened again from disk, as after a restart")
         clock = time.perf_counter()
@@ -192,7 +197,7 @@ def _run(args, folder: Path) -> dict:
         print(f"   every projection has the same ID: {one == two}")
         size = sum(f.stat().st_size for f in (folder / "projections").rglob("*") if f.is_file())
         print(f"   kept on disk: {size / 1e6:.1f} MB for {len(one)} projections")
-        return {"ids": one, "same": one == two, "corrected": {k: c._asdict() for k, c in projector.corrected.items()},
+        return {"ids": one, "same": one == two, "corrected": {k: c.to_dict() for k, c in projector.corrected.items()},
                 "history": [p._asdict() for p in projector.history(first.home)],
                 "explained": json.loads(json.dumps(told.to_dict()))}  # fmt: skip
 

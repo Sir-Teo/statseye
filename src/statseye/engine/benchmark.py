@@ -4,10 +4,12 @@
     python -m statseye.engine.benchmark --protocols      # what would be asked of real ones
 
 Forecasts from a single action to a whole tournament are put in one
-form, a ``Case``, so one ``audit`` reads them all. It asks five things:
-do the chances come true as often as they say, is each result the right
-event's, was everything known when it is said to have been, do things
-that hang together hang together, and are the stated errors honest.
+form, a ``Case``, so one ``audit`` reads them all. It asks six things:
+is there enough there to judge by, do the chances come true as often as
+they say, is each result the right event's, was everything known when it
+is said to have been, do things that hang together hang together, and
+are the stated errors honest. What could not be judged has not passed,
+and ``verdict`` says which of the two it was.
 
 ``PROTOCOLS`` say what each level's forecasts would be held to. They are
 designs. No real outcome is read here, no model is graded or compared,
@@ -27,7 +29,7 @@ from copy import copy
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
-from math import erf, fsum, sqrt
+from math import erf, fsum, isfinite, sqrt
 from pathlib import Path
 from typing import NamedTuple
 
@@ -41,7 +43,9 @@ from .trajectory import Attack, Possessions, play
 
 LIMIT = 4.0
 """How many standard errors off is too many. One fair check in 16,000 is so far off by luck."""
-KINDS = ("probabilities", "identities", "timestamps", "dependencies", "uncertainty")
+LEAST = 30
+"""How many independent observations, or sampled chances, a check needs to say anything."""
+KINDS = ("evidence", "probabilities", "identities", "timestamps", "dependencies", "uncertainty")
 
 
 # What would be asked of real forecasts.
@@ -194,6 +198,8 @@ class Row(NamedTuple):
     total: float = 1.0
     both: tuple[float, float] | None = None
     """Where it is the chance of two things together, the chance of each."""
+    void: str = ""
+    """Why there is no outcome and never will be. One missing for no stated reason is a fault."""
 
 
 class Span(NamedTuple):
@@ -236,6 +242,39 @@ class Finding(NamedTuple):
     why: str
 
 
+THIN = "enough"
+"""The check that says some other could not be made."""
+
+
+def verdict(findings: Iterable[Finding]) -> str:
+    """``failed``, ``insufficient`` where nothing is wrong and not all could be judged, or
+    ``passed``."""
+    checks = {f.check for f in findings}
+    return "failed" if checks - {THIN} else "insufficient" if checks else "passed"
+
+
+def _evidence(case: Case):
+    missing = [r for r in case.rows if r.happened is None and not r.void]
+    if missing:
+        yield (
+            "outcomes",
+            f"{len(missing)} of {len(case.rows)} forecasts have no outcome and no reason why, "
+            f"such as {missing[0].unit}",
+        )
+    bad = [r for r in case.rows if r.void and r.happened is not None]
+    if bad:
+        yield "outcomes", f"{len(bad)} have an outcome and a reason for none, as {bad[0].unit}"
+    graded = [r for r in case.rows if r.happened is not None]
+    for what, held in (
+        ("chances", {r.cluster for r in graded if r.both is None}),
+        ("chances of two things", {r.cluster for r in graded if r.both is not None}),
+        ("intervals", {s.cluster for s in case.spans}),
+        ("sampled chances", range(len(case.sampled))),
+    ):
+        if len(held) < LEAST:
+            yield THIN, f"{what} were not judged: {len(held)} apart, and it takes {LEAST}"
+
+
 def _errors(sums: np.ndarray, least: float = 0.0) -> float:
     """How many standard errors a total is from nothing, given each cluster's part of it.
 
@@ -260,7 +299,7 @@ def judged(rows: np.ndarray, *, bins: int = 5, floor: bool = False) -> tuple[flo
     cuts = [(k / bins, (k + 1) / bins + (k == bins - 1) * 1e-4) for k in range(bins)]
     for low, high in [(0.0, 1.0001), *cuts]:
         here = rows[(rows[:, 1] >= low) & (rows[:, 1] < high)]
-        if len(here) < 30:
+        if len(here) < LEAST:
             continue
         gap = here[:, 2] - here[:, 1]
         _, which = np.unique(here[:, 0], return_inverse=True)
@@ -277,15 +316,16 @@ def judged(rows: np.ndarray, *, bins: int = 5, floor: bool = False) -> tuple[flo
 
 def _probabilities(case: Case):
     rows = [r for r in case.rows if r.both is None]
-    bad = [r for r in case.rows if not 0 <= r.chance <= 1]
+    bad = [r.chance for r in case.rows if not 0 <= r.chance <= 1]
+    bad += [p for r in case.rows if r.both is not None for p in r.both if not 0 <= p <= 1]
     if bad:
-        yield "range", f"{len(bad)} chances are not from 0 to 1, such as {bad[0].chance:g}"
+        yield "range", f"{len(bad)} chances are not from 0 to 1, such as {bad[0]:g}"
     sums: dict[str, list[Row]] = {}
     for r in rows:
         if r.group is not None:
             sums.setdefault(r.group, []).append(r)
     off = [g for g, held in sums.items()
-           if abs(fsum(r.weight * r.chance for r in held) - held[0].total) > 1e-6]  # fmt: skip
+           if not abs(fsum(r.weight * r.chance for r in held) - held[0].total) <= 1e-6]  # fmt: skip
     if off:
         yield "sums", f"{len(off)} of {len(sums)} groups do not add up, such as {off[0]}"
     worst = _judge(rows)
@@ -345,7 +385,7 @@ def _bound(rows: list[Row]) -> float:
     little more alike, which is where leaving that out shows best.
     """
     held = [r for r in rows if r.happened is not None and 0 < r.chance < 1]
-    if len(held) < 30:
+    if len(held) < LEAST:
         return 0.0
     c = np.array([r.chance for r in held])
     p, q = np.array([r.both for r in held]).T
@@ -373,27 +413,49 @@ def _dependencies(case: Case):
 
 
 def _uncertainty(case: Case):
+    bad = [
+        s for s in case.spans
+        if not (isfinite(s.low) and isfinite(s.high) and isfinite(s.value) and s.low <= s.high
+                and 0 < s.share <= 1 + 1e-9)
+    ]  # fmt: skip
+    if bad:
+        yield "intervals", f"{len(bad)} intervals cannot be ones, such as that of {bad[0].unit}"
     sums: dict[str, float] = {}
     for s in case.spans:
         sums[s.cluster] = sums.get(s.cluster, 0.0) + (s.low <= s.value <= s.high) - s.share
     off = np.array(list(sums.values()))
-    if len(off) >= 30 and abs(far := _errors(off)) > LIMIT:
+    if len(off) >= LEAST and abs(far := _errors(off)) > LIMIT:
         held = np.mean([s.low <= s.value <= s.high for s in case.spans])
         said = np.mean([s.share for s in case.spans])
         yield "coverage", f"intervals hold {held:.2f} for {said:.2f}, {abs(far):.1f} errors off"
+    # A chance found by drawing has an error unless every draw came out one way.
+    bad = [
+        s for s in case.sampled
+        if not (0 <= s.said <= 1 and 0 <= s.exact <= 1 and 0 <= s.error <= 1)
+        or (s.error == 0 and 0 < s.said < 1)
+    ]  # fmt: skip
+    if bad:
+        yield "errors", f"{len(bad)} sampled chances have no error they could, as {tuple(bad[0])}"
+        return
     # Taken together: the error of one small chance, itself drawn, may be far from what it was.
     miss = np.array([(s.said - s.exact) ** 2 for s in case.sampled])
     said = np.array([s.error**2 for s in case.sampled])
-    if len(said) >= 30 and said.sum():
-        square, many = miss.sum() / said.sum(), said.sum() ** 2 / (said**2).sum()
-        if abs(square - 1) > LIMIT * sqrt(2 / many):
-            yield (
-                "sampling",
-                f"sampled chances miss by {sqrt(square):.2f} times the error they state",
-            )
+    if len(said) < LEAST:
+        return
+    if not said.sum():
+        if miss.sum():
+            yield "sampling", "sampled chances miss, and state no error at all"
+        return
+    square, many = miss.sum() / said.sum(), said.sum() ** 2 / (said**2).sum()
+    if abs(square - 1) > LIMIT * sqrt(2 / many):
+        yield (
+            "sampling",
+            f"sampled chances miss by {sqrt(square):.2f} times the error they state",
+        )
 
 
 CHECKS: dict[str, Callable] = {
+    "evidence": _evidence,
     "probabilities": _probabilities,
     "identities": _identities,
     "timestamps": _timestamps,
@@ -403,7 +465,10 @@ CHECKS: dict[str, Callable] = {
 
 
 def audit(case: Case) -> list[Finding]:
-    """Everything wrong with a case that its own records can show. Sound ones give none."""
+    """Everything wrong with a case that its own records can show, and what could not be judged.
+
+    Nothing is given only for a sound case with enough in it to say so.
+    """
     return [Finding(kind, *told) for kind, look in CHECKS.items() for told in look(case)]
 
 
@@ -748,6 +813,7 @@ def _scenario(rng) -> Case:
                 rows.append(_row(f"it is champion if {SIDES[side == away]} wins", n, t, (t,),
                                  then.probability(title), came.holds(title) if happened else None,
                                  at=0.0, lasts=86400.0, group=f"w{n} {t}",
+                                 void="" if happened else "the condition did not come about",
                                  weight=future.probability(given),
                                  total=future.probability(title)))  # fmt: skip
                 if happened:
@@ -898,6 +964,13 @@ def _joint(to):
     return do
 
 
+def _few(held: Case, n: int) -> Case:
+    """A case with only its first events, and all that was said of them."""
+    names = set(list(dict.fromkeys(r.cluster for r in held.rows))[:n])
+    return replace(held, rows=tuple(r for r in held.rows if r.cluster in names),
+                   spans=held.spans[:n], sampled=held.sampled[:n])  # fmt: skip
+
+
 def _another_result(held: Case, rng, size) -> Case:
     """Outcomes handed round between events, each under the name of the one it was given to."""
     rows, by = list(held.rows), {}
@@ -947,10 +1020,32 @@ HOUR = timedelta(hours=1)
 FEW = 0.002
 """The share of records a fault of record keeping is put in. One is enough to be found."""
 _graded = lambda r: r.happened is not None  # noqa: E731
+
+
+def _states(error):
+    """A fault in the error a share of the sampled chances states."""
+
+    def do(held: Case, rng, size) -> Case:
+        open_ = [i for i, s in enumerate(held.sampled) if 0 < s.said < 1]
+        picked = set(rng.choice(open_, max(1, round(size * len(open_))), replace=False).tolist())
+        return replace(held, sampled=tuple(
+            s._replace(error=error(s.error)) if i in picked else s
+            for i, s in enumerate(held.sampled)
+        ))  # fmt: skip
+
+    return do
+
+
 _single = lambda r: r.both is None  # noqa: E731
 _grouped = lambda r: r.both is None and r.group is not None  # noqa: E731
 
 FAULTS = (
+    Fault("evidence", "outcomes left out", "outcomes",
+          _some(lambda r: r._replace(happened=None), where=_graded), FEW),
+    Fault("evidence", "no outcome of anything, each with a reason", THIN,
+          _some(lambda r: r._replace(happened=None, void=r.void or "it was not played")), 1.0),
+    Fault("evidence", "only ten events to judge by", THIN,
+          lambda held, rng, size: _few(held, 10), 1.0),
     Fault("probabilities", "too sure", "calibration", _sharper(1.0), 1.0),
     Fault("probabilities", "too unsure", "calibration", _sharper(-0.6), 1.0),
     Fault("probabilities", "knows the result", "calibration", _every(_knows), 0.4),
@@ -987,6 +1082,13 @@ FAULTS = (
     Fault("uncertainty", "intervals too wide", "coverage", _wider(3.0), 1.0),
     Fault("uncertainty", "sampling error too small", "sampling", _surer(1 / 3), 1.0),
     Fault("uncertainty", "sampling error too large", "sampling", _surer(3.0), 1.0),
+    Fault("uncertainty", "sampling error left at nothing", "errors", _states(lambda e: 0.0), FEW),
+    Fault("uncertainty", "sampling error below nothing", "errors", _states(lambda e: -e), FEW),
+    Fault("uncertainty", "sampling error not a number", "errors",
+          _states(lambda e: float("nan")), FEW),
+    Fault("uncertainty", "an interval with its ends the wrong way round", "intervals",
+          lambda held, rng, size: replace(held, spans=(
+              held.spans[0]._replace(low=held.spans[0].high + 1), *held.spans[1:])), FEW),
 )  # fmt: skip
 
 
@@ -1021,7 +1123,10 @@ UNSEEN = {
 """Faults that leave every record consistent, and why no audit of the records can find them."""
 
 SIZES = (0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0)
-GRADED = tuple(f for f in FAULTS if f.size == 1.0 and f.check != "issue") + (FAULTS[2],)
+GRADED = tuple(
+    f for f in FAULTS
+    if f.check in ("calibration", "together", "coverage", "sampling")
+)  # fmt: skip
 """The faults that can be put in by degrees, where a small one may go unseen."""
 
 
@@ -1158,6 +1263,7 @@ __all__ = [
     "benchmark",
     "case",
     "judged",
+    "verdict",
 ]
 
 if __name__ == "__main__":

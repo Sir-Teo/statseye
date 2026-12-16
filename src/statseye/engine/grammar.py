@@ -525,6 +525,16 @@ def reduce(
     return state
 
 
+def refused(rules: SportRules, actions: Iterable[Action]) -> tuple[State, list[Action]]:
+    """The state with every illegal action passed over, and those that were."""
+    state, found = rules.initial(), []
+    for action, after, accepted in _walk(rules, actions, None, False):
+        state = after
+        if not accepted:
+            found.append(action)
+    return state, found
+
+
 class _Seek:
     """An event's actions arriving over time, reduced until they show one moment has passed.
 

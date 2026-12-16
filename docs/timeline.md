@@ -51,13 +51,29 @@ Chances fitted to the season as it goes are of the last kind. Each new result th
 | Flag | Meaning | Projected anyway |
 |---|---|---|
 | `quiet` | nothing heard of a game under way for 5 minutes | yes, from where it last stood |
-| `differs` | a source's own scoreboard and its list of plays give different scores | yes, from the plays |
+| `differs` | a source's own scoreboard and its list of plays give different scores, and who won is not in doubt | yes, from the plays |
 | `late` | a game should have begun and there is no word | yes, as if still to come, for 4 hours |
 | `overdue` | a game under way should have begun over 5 hours ago | yes |
+| `open` | ties leave more than 2% of the simulated seasons without an answer to some question | yes, with the bounds that leaves |
 | `unreadable` | a game under way has no actions, or ones its rules refuse | no |
 | `blocked` | no projection could be made, and why | no |
 
-A poll that brought nothing new counts as having heard. `Limits` changes the times. A refused projection is still recorded, with no chances in it.
+A poll that brought nothing new counts as having heard. `Limits` changes the times and the 2%.
+
+Every refusal is recorded like any other projection, with the reason and no chances in it. That includes a season that cannot be read, chances that cannot be had, and ties that leave every question open in every season. Asking wrongly, such as for a time before the last projection, raises an error and records nothing.
+
+### A game that is over
+
+Where no result has been received, a game may be over by its actions. One game settled wrongly goes into every simulated season, so it is first held against whatever else the source says: its own scoreboard, and any scores its rules refused.
+
+- If every count of them gives the same winner, the game is settled and flagged `differs` until a result arrives.
+- If any gives another winner, or none, it is not settled, and nothing is projected until a result arrives or the source agrees with itself.
+
+Another source's result, or this one's own, goes before any of this.
+
+### How much was answered
+
+`projection.answer(team, what)` has the chance and its error, how many seasons had an answer, the share that had none because a tie stands, and the least and most the chance could be over all of them. They are in the record for every team and question, however small the share is.
 
 A play a source leaves out shows up only as a scoreboard that differs, and only if the scoreboard is kept. The [follower](unified.md#follow-a-live-source) keeps it.
 
@@ -69,9 +85,24 @@ This replays the answers kept from a real game, San Antonio at Cleveland on 15 D
 
 ## Corrections
 
-No projection is rewritten. When a result or an action it rested on is told another way later, it is marked in `projector.corrected` and in `history`. The mark says whether it matters: a three that becomes a two does, another name on a rebound does not. `explain` starts from projections whose score and table still stand.
+No projection is rewritten. When a result or an action it rested on is told another way later, it is marked in `projector.corrected` and in `history`. The mark keeps every cause: which game, whether its result or its actions, and whether it matters. A three that becomes a two does, another name on a rebound does not. The mark matters if any of its causes does.
 
 Actions are looked at again for three days after a projection, and results for as long as the timeline lasts.
+
+## Then and now
+
+A question about the past can be asked in two ways, and they answer differently.
+
+```python
+projector.explain("CLE", since=start, until=moment)                    # as it was known then
+projector.explain("CLE", since=start, until=moment, corrected=True)    # as it is told now
+```
+
+**As known then** uses the projections made by that moment and the corrections found by then. Nothing received or found out later has a part in it, so the answer is the same whenever it is asked, also after a restart. `marks(until)`, `history(team, until=...)` and `latest(now)` keep to the same rule.
+
+**As corrected now** makes both projections again from the results and actions that were on record at their times, as they are told at the last projection. A late basket counts if its place in the game is before the last action heard of by then. Nothing that happened afterwards is put in. It is refused if a result was taken back and none is given in its place.
+
+The answer's `note` says which of the two it is. With nothing corrected they agree.
 
 ## What is kept
 

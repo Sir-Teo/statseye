@@ -327,6 +327,8 @@ class Explanation:
     residual: float
     """What is left of the change once all the news is in. It should be nothing."""
     standard_error: float
+    note: str = ""
+    """From whose point of view it is told, where that was asked for."""
 
     @property
     def order_dependence(self) -> float:
@@ -344,10 +346,12 @@ class Explanation:
             "residual": self.residual,
             "order_dependence": self.order_dependence,
             "standard_error": self.standard_error,
+            **({"note": self.note} if self.note else {}),
         }
 
     def __str__(self):
-        lines = [f"{self.label}: {self.before:.4f} to {self.after:.4f}"]
+        head = f"{self.label}: {self.before:.4f} to {self.after:.4f}"
+        lines = [head + (f", {self.note}" if self.note else "")]
         for cause in self.forward:
             one, two = self.forward[cause], self.backward[cause]
             lines.append(

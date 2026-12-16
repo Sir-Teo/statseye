@@ -11,7 +11,8 @@ from dataclasses import dataclass
 
 from ...core import identifier, instant
 from ..future import Unsupported
-from ..grammar import FACT, Action, SportRules, current, reduce
+from ..grammar import FACT, Action, SportRules, State, current, refused
+from ..intake import BOARD
 from .competition import REGULAR, Competition
 from .proof import FEW
 from .snapshot import Listing, Result, Season, freeze
@@ -42,6 +43,38 @@ def _won(winner, home, away) -> int:
     if winner not in (home, away):
         raise ValueError("the winner is neither side")
     return 1 if winner == home else -1
+
+
+def doubts(rules: SportRules, state: State, skipped: Iterable[Action], board) -> tuple[str, bool]:
+    """What else a source says of a game its actions show over, and if the winner still stands.
+
+    Nothing is said where its scoreboard gives the same score and the
+    rules refused none of its scores. Scores they refused may each have
+    counted or not, so the winner stands only if no count of them, and
+    no scoreboard, gives another one.
+    """
+    won = rules.winner(state)
+    way = 0 if won is None else 1 if won == "home" else -1
+    told, accounts = [], []
+    lost = [a for a in skipped if a.points]
+    if lost:
+        points = {side: sum(a.points for a in lost if a.side == side) for side in ("home", "away")}
+        told.append(
+            f"its rules refuse {len(lost)} of its scores, worth {points['away']}-{points['home']}"
+        )
+        accounts += [
+            (state.home + points["home"], state.away), (state.home, state.away + points["away"]),
+        ]  # fmt: skip
+    shown = (board or {}).get("home"), (board or {}).get("away")
+    if None not in shown and shown != (state.home, state.away):
+        told.append(f"its own scoreboard shows {shown[1]}-{shown[0]}")
+        accounts.append(shown)
+    # Where points do not add up to the score, as in tennis, a lost one may have turned anything.
+    stands = all((h > a) - (h < a) == way for h, a in accounts)
+    stands = stands and (not lost or rules.sport.clock)
+    if not told:
+        return "", True
+    return f"its actions end {state.away}-{state.home}, and " + " and ".join(told), bool(stands)
 
 
 @dataclass(frozen=True)
@@ -80,18 +113,20 @@ class Feed:
             value, id = fact.data, fact.event_id
             sides = [*value.get("participants", ()), None, None][:2]
             facts, status = [fact], value["status"]
-            result = None
+            result, doubt = None, ""
             if id in results:
                 facts.append(results[id])
                 result = read_result(results[id].data, *sides)
             elif id in states:
-                state = states[id][0]
+                state, _, doubt, stands = states[id]
                 if state is None:
                     status = "started"
                 elif self.rules.terminal(state):
-                    won = self.rules.winner(state)
-                    way = 0 if won is None else 1 if won == "home" else -1
-                    result = Result(way, state.home, state.away)
+                    status = "final"
+                    if stands:
+                        won = self.rules.winner(state)
+                        way = 0 if won is None else 1 if won == "home" else -1
+                        result = Result(way, state.home, state.away)
                 elif state.phase != "pregame":
                     status = "started"
             stage, counts = self.stage(id, value)
@@ -113,6 +148,7 @@ class Feed:
                 basis=fact.basis,
                 known_at=max(known),
                 revision=fact.revision,
+                doubt=doubt,
             )
 
     def history(self, cutoff, id: str) -> list[Action]:
@@ -127,13 +163,19 @@ class Feed:
             facts = self.said(cutoff, id)
             if not facts:
                 continue
-            arrived = max(f.available_at for f in facts)
+            arrived, doubt, stands = max(f.available_at for f in facts), "", True
             try:
-                state = reduce(self.rules, current([Action.of(f) for f in facts]), strict=False)
+                state, skipped = refused(self.rules, current([Action.of(f) for f in facts]))
             except (ValueError, TypeError):
                 # A game with an action nobody can read is under way for all that is known.
                 state = None
-            found[id] = state, arrived
+            if state is not None and self.rules.terminal(state):
+                shown = [f for f in self.said(cutoff, id, BOARD) if not f.withdrawn]
+                board = max(shown, key=lambda f: f.available_at, default=None)
+                if board is not None:
+                    arrived = max(arrived, board.available_at)
+                doubt, stands = doubts(self.rules, state, skipped, board and board.data)
+            found[id] = state, arrived, doubt, stands
         return found
 
     def origin(self) -> dict:

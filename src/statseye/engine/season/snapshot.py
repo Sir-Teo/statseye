@@ -117,6 +117,8 @@ class Listing:
     known_at: datetime | None = None
     """When the last of what this listing says arrived."""
     revision: int = 1
+    doubt: str = ""
+    """What the source says against its own account of how it ended."""
 
     def __post_init__(self):
         identifier(self.source)
@@ -150,6 +152,8 @@ class Fixture:
     notes: tuple[str, ...] = ()
     listed: tuple[tuple[str, str], ...] = field(default=(), compare=False, repr=False)
     """Each source's own ID for it. Not part of what the season says."""
+    disputed: str = ""
+    """Why its score is in doubt though its winner is not, where no result says better."""
 
     @property
     def sides(self) -> tuple[str | None, str | None]:
@@ -174,6 +178,7 @@ class Fixture:
             "basis": self.basis,
             "sources": list(self.sources),
             "notes": list(self.notes),
+            **({"disputed": self.disputed} if self.disputed else {}),
         }
 
 
@@ -344,6 +349,10 @@ def _reconcile(
         trouble.append("both sides are the same team")
     unsided: list[str] = []
     results: list[tuple[str, Result]] = []
+    # An account its own source contradicts counts only where no other says how it ended.
+    sure = any(x.result is not None and not x.doubt for x in listings)
+    doubted = [f"{x.source}: {x.doubt}" for x in listings if x.doubt]
+    notes += doubted
     for listing, pair in zip(listings, sides, strict=True):
         way = "same" if pair == (home, away) else "reversed" if pair == (away, home) else "unknown"
         if way == "reversed":
@@ -353,7 +362,7 @@ def _reconcile(
                 notes.append(f"{listing.source} does not say which side is which")
             else:
                 trouble.append(f"{listing.source} gives it other teams")
-        if listing.result is None:
+        if listing.result is None or (listing.doubt and sure):
             continue
         if way == "unknown":
             unsided.append(f"{listing.source} gives a result with the sides unknown")
@@ -397,7 +406,7 @@ def _reconcile(
         status = "in_progress"
     elif said == "final":
         status = "unresolved"
-        trouble.append(f"{first.source} has it over, with no result")
+        trouble.append(f"{first.source} has it over, with no result that stands")
     elif starts is not None and starts <= cutoff:
         status = "unresolved"
         trouble.append("its start has passed, with nothing heard since")
@@ -422,6 +431,7 @@ def _reconcile(
         known_at=max(known, default=None),
         notes=tuple(dict.fromkeys(trouble + notes)),
         listed=tuple((x.source, x.id) for x in listings),
+        disputed="; ".join(doubted) if status == "settled" and not sure else "",
     )
 
 

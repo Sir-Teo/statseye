@@ -47,10 +47,11 @@ def test_what_no_audit_can_find_is_not_claimed(cases, level):
 
 def test_every_kind_has_faults_and_every_fault_a_check_there_is():
     assert {f.kind for f in FAULTS} == set(bm.KINDS) == set(bm.CHECKS)
-    assert len({(f.kind, f.name) for f in FAULTS}) == len(FAULTS) == 22
+    assert len({(f.kind, f.name) for f in FAULTS}) == len(FAULTS) == 29
     assert {f.check for f in FAULTS} == {
         "range", "sums", "calibration", "names", "sides", "repeats", "inputs", "issue", "results",
-        "bounds", "together", "clusters", "coverage", "sampling",
+        "bounds", "together", "clusters", "coverage", "sampling", "outcomes", "enough", "errors",
+        "intervals",
     }  # fmt: skip
 
 
@@ -77,7 +78,8 @@ def row(n=0, **how):
 
 
 def found(*rows, spans=(), sampled=()):
-    return checks(Case("game", rows, tuple(spans), tuple(sampled)))
+    """What is wrong with a few records, leaving out that they are few."""
+    return checks(Case("game", rows, tuple(spans), tuple(sampled))) - {bm.THIN}
 
 
 def test_records_that_meet_exactly_are_in_order():
@@ -92,7 +94,7 @@ def test_what_belongs_to_what():
     assert found(row(), row(1)) == set()
     assert found(row(result_of="u1")) == {"names"}
     # One without an outcome has none to be wrong.
-    assert found(row(result_of="u1", happened=None)) == set()
+    assert found(row(result_of="u1", happened=None, void="called off")) == set()
     assert found(row(result_sides=("b", "a"))) == {"sides"}
     assert found(row(), row()) == {"repeats"}
     assert found(row(), row(unit="other", result_of="other")) == {"repeats"}
@@ -176,7 +178,84 @@ def test_intervals_and_errors_are_held_to_what_they_say():
     assert found(sampled=told(0.01)) == found(sampled=told(0.04)) == {"sampling"}
     assert found(sampled=told(0.01)[:29]) == set()
     with np.errstate(all="raise"):
-        assert found(sampled=told(0.0)) == set()
+        for error in (0.0, -0.02, float("nan"), float("inf"), 1.5):
+            assert found(sampled=told(error)) == {"errors"}
+            # One is enough, and it keeps nothing else from being looked at.
+            one = [told(error)[0], *told(0.02)[1:]]
+            assert found(sampled=one, spans=spans(0.9)) == {"errors", "coverage"}
+        for said, exact in ((float("nan"), 0.5), (0.5, float("nan")), (1.1, 0.5), (0.5, -0.1)):
+            assert found(sampled=[Sampled(said, 0.02, exact)]) == {"errors"}
+        # All draws one way have no error of their own, and may be right.
+        assert found(sampled=[Sampled(1.0, 0.0, 1.0)] * 40) == set()
+        assert found(sampled=[Sampled(1.0, 0.0, 0.99)] * 40) == {"sampling"}
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [dict(low=2), dict(low=float("nan")), dict(high=float("inf")), dict(value=float("nan")),
+     dict(share=0.0), dict(share=1.1), dict(share=float("nan"))],
+)  # fmt: skip
+def test_an_interval_is_two_ends_in_order_and_a_share(bad):
+    fine = Span("u", "c", 0, 1, 1 + 1e-12, 0)
+    assert found(spans=[fine]) == found(spans=[fine._replace(high=0)]) == set()
+    assert found(spans=[fine._replace(**bad)]) == {"intervals"}
+
+
+def enough(n=30):
+    """A little of everything, as much of each as it takes to be judged."""
+    draws = np.random.default_rng(5)
+    rows = [row(k) for k in range(n)]
+    rows += [row(k, question="both", both=(0.7, 0.7), chance=0.5) for k in range(n)]
+    spans = [Span(f"u{k}", f"u{k}", 0, 1, 0.8, float(k % 5 == 0) * 2) for k in range(n)]
+    drawn = [Sampled(0.5 + m, 0.02, 0.5) for m in draws.normal(0, 0.02, n)]
+    return Case("game", tuple(rows), tuple(spans), tuple(drawn))
+
+
+def test_too_little_to_judge_by_is_neither_wrong_nor_passed():
+    whole = enough()
+    assert bm.audit(whole) == [] and bm.verdict([]) == "passed"
+    single = [r for r in whole.rows if r.both is None]
+    pairs = [r for r in whole.rows if r.both is not None]
+    for change, what in (
+        (dict(rows=(*single[1:], *pairs)), "chances were not judged: 29 apart"),
+        (dict(rows=(*single, *pairs[1:])), "chances of two things were not judged: 29 apart"),
+        (dict(spans=whole.spans[1:]), "intervals were not judged: 29 apart"),
+        (dict(sampled=whole.sampled[1:]), "sampled chances were not judged: 29 apart"),
+    ):
+        (told,) = bm.audit(replace(whole, **change))
+        assert (told.kind, told.check) == ("evidence", bm.THIN) and what in told.why
+        assert bm.verdict([told]) == "insufficient"
+        worse = [told, bm.Finding("identities", "names", "wrong")]
+        assert bm.verdict(worse) == bm.verdict(worse[1:]) == "failed"
+    # Many questions of one night are one.
+    night = tuple(r._replace(whole="n", cluster="n") for r in whole.rows)
+    told = bm.audit(replace(whole, rows=night))
+    assert [f.why.partition(" were")[0] for f in told] == ["chances", "chances of two things"]
+    (told,) = bm.audit(replace(whole, spans=tuple(s._replace(cluster="n") for s in whole.spans)))
+    assert told.why.startswith("intervals were not judged: 1 apart")
+
+
+def test_an_outcome_is_there_or_there_is_a_reason_why_not():
+    whole = enough(40)
+    held = whole.rows
+    gone = (held[0]._replace(happened=None), *held[1:])
+    (told,) = bm.audit(replace(whole, rows=gone))
+    assert told.check == "outcomes" and "1 of 80 forecasts" in told.why
+    said = (gone[0]._replace(void="it was called off"), *held[1:])
+    assert bm.audit(replace(whole, rows=said)) == []
+    (told,) = bm.audit(replace(whole, rows=(held[0]._replace(void="called off"), *held[1:])))
+    assert told.check == "outcomes" and "a reason for none" in told.why
+    # With a reason for every one nothing is wrong, and nothing was shown.
+    none = tuple(r._replace(happened=None, void="it was called off") for r in held)
+    assert bm.verdict(bm.audit(replace(whole, rows=none))) == "insufficient"
+
+
+def test_what_is_not_a_number_passes_nothing():
+    nan = float("nan")
+    assert "range" in found(row(chance=nan)) and "range" in found(row(both=(nan, 0.5)))
+    assert "range" in found(row(both=(1.2, 0.5)))
+    for how in (dict(weight=nan), dict(total=nan)):
+        assert found(row(group="g", chance=1.0, **how)) == {"sums"}
 
 
 def test_a_fault_that_is_missed_or_a_false_alarm_fails_the_run(monkeypatch, capsys, tmp_path):
@@ -184,7 +263,7 @@ def test_a_fault_that_is_missed_or_a_false_alarm_fails_the_run(monkeypatch, caps
     assert bm.main(["--level", "possession", "--out", str(out)]) == 0
     text, told = capsys.readouterr().out, json.loads(out.read_text())
     assert (
-        "22 of 22 caught, 0 false alarms" in text
+        "29 of 29 caught, 0 false alarms" in text
         and told["ok"]
         and set(told["unseen"]) == set(UNSEEN)
     )

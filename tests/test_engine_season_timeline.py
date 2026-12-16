@@ -32,9 +32,12 @@ from statseye.engine.season import (
     rank_many,
     synthetic,
 )
+from statseye.engine.season.feeds import doubts
 from statseye.engine.season.refresh import Reuse, refresh
 from statseye.engine.season.story import Attacks
 from statseye.engine.season.timeline import (
+    NOTHING,
+    Cause,
     Limits,
     Projector,
     Records,
@@ -335,7 +338,10 @@ def test_each_projection_goes_from_the_actions_to_the_title(night):
         assert p.record["simulation"] == anew.id and p.record["season"] == season.id
         for team in season.competition.ids:
             told = anew.estimate(anew.team(team).champion)
-            assert p.record["chances"][team]["champion"] == [told.probability, told.standard_error]
+            kept = p.answer(team)
+            assert kept == (told.probability, told.standard_error, told.draws, told.unresolved,
+                            told.low, told.high)  # fmt: skip
+            assert p.record["chances"][team]["champion"] == list(kept)
             assert p.chance(team) == told.probability
         assert {"read", "games", "simulate"} <= p.cost.keys() and p.record["simulated"] is True
         assert p.record["after"] == projector.projections[-2].id
@@ -478,7 +484,7 @@ def test_a_correction_of_long_ago_is_not_looked_for(night):
     assert projector.corrected == {}
 
 
-def test_the_worse_of_two_corrections_is_the_one_told(night):
+def test_every_cause_is_told_and_the_worst_of_them_counts(night):
     projector, at = night.projector(draws=50), night.times[-1]
     first, back = projector.at(at), synthetic.four().fixtures[0]
     # At once a result it counted is turned round, and a name in the game changes.
@@ -492,7 +498,13 @@ def test_the_worse_of_two_corrections_is_the_one_told(night):
     Intake(night.plays, SCOPE, "espn").take(GAME, rows, received=at + MINUTE)
     projector.at(at + 2 * MINUTE)
     told = projector.corrected[first.id]
-    assert told.matters and told.why == f"the result of {back.id} was corrected"
+    assert told.matters and told.causes == (
+        Cause(back.id, "result", True), Cause(GAME, "actions", False),
+    )  # fmt: skip
+    assert told.why == (
+        f"the result of {back.id} was corrected; "
+        f"actions of {GAME} were corrected, and it stood as was said"
+    )
 
 
 def test_a_place_in_the_sources_numbering_is_no_part_of_what_was_said(night):
@@ -654,6 +666,435 @@ def test_chances_that_are_learned_from_the_season_are_news(night):
     p = projector.at(end + 2 * MINUTE)
     assert "provider" in {n["kind"] for n in p.record["news"]} and "later rounds" in p.reuse.why
     assert made
+
+
+# The past, as it was known then and as it is told now.
+
+
+def told_right(folder):
+    """The same night from a source that never had the two that it first called a three."""
+    real = Intake.take
+
+    def take(self, event, rows, **how):
+        three = next(a for a in rows if a.kind == "score")
+        rows = [replace(a, points=2) if a == three else a for a in rows]
+        return real(self, event, rows, **how)
+
+    Intake.take = take
+    try:
+        return Night(folder)
+    finally:
+        Intake.take = real
+
+
+def test_what_was_known_then_is_the_same_whenever_it_is_asked(night, tmp_path):
+    projector = night.projector(store=Store(tmp_path / "held"))
+    times, asked = night.times, {}
+
+    def ask(made, until, since):
+        try:
+            return made.explain(night.home, until=until, since=since)
+        except Unsupported as why:
+            return str(why)
+
+    for n, at in enumerate(times):
+        projector.at(at)
+        # Also at a moment between two projections, and from each one before.
+        for until in (at, at + timedelta(seconds=30)):
+            for since in (None, *times[: n + 1]):
+                asked[until, since] = ask(projector, until, since)
+        asked[at] = projector.marks(at), projector.history(night.home, until=at)
+        assert projector.latest(at)[0].at == at
+    assert projector.corrected and any(isinstance(v, str) for v in asked.values())
+    for made in (projector, night.projector(store=Store(tmp_path / "held"))):
+        for key, answer in asked.items():
+            if isinstance(key, tuple):
+                assert ask(made, *key) == answer
+            else:
+                assert (made.marks(key), made.history(night.home, until=key)) == answer
+                found, age = made.latest(key + MINUTE)
+                assert (found.at, age) == (key, 60.0)
+    assert projector.latest(times[0] - MINUTE) is None and projector.marks(times[0]) == {}
+    # One projection is not set against itself.
+    with pytest.raises(Unsupported, match="no two projections"):
+        projector.explain(night.home, since=times[1], until=times[1])
+
+
+def test_as_corrected_it_is_the_night_told_right_from_the_start(night, tmp_path):
+    (tmp_path / "right").mkdir()
+    other = told_right(tmp_path / "right")
+    one, two = night.projector(draws=2_000), other.projector(draws=2_000)
+    for made in (one, two):
+        replay(made, night.times)
+    assert one.corrected and not two.corrected
+    moved = 0
+    for i, since in enumerate(night.times):
+        for until in night.times[i + 1 :]:
+            told = one.explain(night.home, since=since, until=until, corrected=True)
+            right = two.explain(night.home, since=since, until=until)
+            assert (told.before, told.after, told.forward, told.backward) == (
+                right.before, right.after, right.forward, right.backward,
+            )  # fmt: skip
+            assert "as corrected by what was known at" in told.note
+            moved += told.before != one.projections[i].chance(night.home)
+    assert moved  # It did change what those times would have said.
+    # Nothing that happened later is in it: with nothing to correct it is what was said.
+    assert two.explain(night.home, until=night.times[3], corrected=True).after == (
+        two.projections[3].chance(night.home)
+    )
+    other.close()
+
+
+def test_as_corrected_a_result_is_the_one_given_now(night):
+    projector, at = night.projector(draws=2_000), night.times[-1]
+    back = synthetic.four().fixtures[0]
+    replay(projector, [at, at + MINUTE])
+    first = projector.projections[0].chance(night.home)
+
+    def say(revision, **how):
+        night.games.append(
+            [Fact(scope=SCOPE, event_id=back.id, source="espn", kind="result", revision=revision,
+                  basis="recorded", received_at=at + revision * MINUTE, **how)]
+        )  # fmt: skip
+
+    say(2, value={"score": {back.home: 1, back.away: 99}})
+    projector.at(at + 2 * MINUTE)
+    told = projector.explain(night.home, until=at + MINUTE, corrected=True)
+    assert told.before == told.after != first
+    anew = night.projector(draws=2_000).at(at + 2 * MINUTE)
+    assert told.before == anew.chance(night.home)
+    # Then it was not known, so as it was known nothing is different.
+    assert projector.explain(night.home, until=at + MINUTE).before == first
+    say(3, value=None, withdrawn=True)
+    projector.at(at + 3 * MINUTE)
+    with pytest.raises(Unsupported, match="was taken back, and none is given now"):
+        projector.explain(night.home, until=at + MINUTE, corrected=True)
+
+
+def test_as_corrected_a_game_ends_at_the_last_action_heard_of_by_then(night):
+    projector, at = night.projector(draws=50), night.times[-1]
+    rows = shown(night, at)
+    projector.at(at)
+    take = Intake(night.plays, SCOPE, "espn").take
+    late = replace(rows[-1], key="late", sequence=rows[-1].sequence + 1, kind="score", side="home",
+                   points=3, clock=rows[-1].clock - 1)  # fmt: skip
+    # The last action is taken back, and another is heard of only afterwards.
+    take(GAME, [*rows[:-1], late], received=at + MINUTE)
+    projector.at(at + 2 * MINUTE)
+    made = projector._told_now(projector.projections[0])
+    policy = night.provider.policy(Matchup(night.home, night.away, "regular"))
+    law = policy.law(policy.begin(BASKETBALL_RULES, rows[:-1]), rows[-2])
+    assert made.plan.live[GAME].to_dict() == law.to_dict()
+    # With none of it left there is nothing to go by.
+    take(GAME, [replace(late, kind="period_start", side=None, points=0, clock=None)],
+         received=at + 3 * MINUTE)  # fmt: skip
+    projector.at(at + 4 * MINUTE)
+    with pytest.raises(Unsupported, match="nothing that was on record"):
+        projector._told_now(projector.projections[0])
+
+
+def two_games(night):
+    """A second game under way, with the actions of the first. Returns its ID and the actions."""
+    at, other = night.times[-1], night.season.remaining[1]
+    night.games.append(
+        [Fact(scope=SCOPE, event_id=other.id, source="espn", kind="schedule", basis="recorded",
+              revision=2, received_at=at - MINUTE, value={
+                  "participants": list(other.sides), "starts_at": stamp(night.first.starts),
+                  "status": "scheduled"})]
+    )  # fmt: skip
+    rows = shown(night, at)
+    theirs = [replace(a, event=a.event._replace(event_id=other.id)) for a in rows]
+    Intake(night.plays, SCOPE, "espn").take(other.id, theirs, received=at)
+    return other.id, rows, theirs
+
+
+@pytest.mark.parametrize("worse", ["first", "second", "both", "neither"])
+@pytest.mark.parametrize("together", [True, False])
+def test_every_cause_is_kept_whichever_game_it_is_of(night, tmp_path, worse, together):
+    other, rows, theirs = two_games(night)
+    at, take = night.times[-1], Intake(night.plays, SCOPE, "espn").take
+    projector = night.projector(store=Store(tmp_path / "held"), draws=50)
+    first = projector.at(at)
+    assert len(first.record["live"]) == 2
+    named = lambda rows: [*rows[:-1], replace(rows[-1], actors=("someone",))]  # noqa: E731
+    change = {True: _points("home"), False: named}
+    bad = {GAME: worse in ("first", "both"), other: worse in ("second", "both")}
+    for n, (id, held) in enumerate([(GAME, rows), (other, theirs)]):
+        take(id, change[bad[id]](held), received=at + (1 + n) * MINUTE)
+        if not together:
+            projector.at(at + (1 + n) * MINUTE)
+    projector.at(at + 3 * MINUTE)
+    told = projector.corrected[first.id]
+    assert set(told.causes) == {Cause(id, "actions", m) for id, m in bad.items()}
+    assert told.matters is (worse != "neither") and len(told.causes) == 2
+    assert told.to_dict()["matters"] is told.matters and all(c.why in told.why for c in told.causes)
+    if worse in ("first", "second"):
+        assert told.why.startswith(next(c.why for c in told.causes if c.matters))
+    again = night.projector(store=Store(tmp_path / "held"), draws=50)
+    assert again.corrected == projector.corrected and again.marks(at) == {}
+
+
+# A game that is over by its actions.
+
+
+def ended(event, home=2, away=0, skipped=()):
+    """Four periods with points in the first, and points of a period gone in the second."""
+    rows = []
+
+    def add(kind, period, **how):
+        rows.append(Action(event, len(rows) + 1, kind, period=period, key=f"x{len(rows)}", **how))
+
+    for period in range(1, 5):
+        add("period_start", period)
+        if period == 1:
+            for side, points in (("home", home), ("away", away)):
+                for n in range(points):
+                    add("score", 1, side=side, points=1, clock=700 - n)
+        if period == 2:
+            for side, points in skipped:
+                add("score", 1, side=side, points=points, clock=5)
+        add("period_end", period, clock=0)
+    add("end", 4)
+    return rows
+
+
+@pytest.mark.parametrize(
+    ("skipped", "board", "stands", "said"),
+    [
+        ((), None, True, ()),
+        ((), {"home": 2, "away": 0}, True, ()),
+        ((), {"home": None, "away": 3}, True, ()),
+        ((), {"home": 2, "away": 3}, False, ("shows 3-2",)),
+        ((), {"home": 2, "away": 2}, False, ("shows 2-2",)),
+        ((), {"home": 9, "away": 4}, True, ("shows 4-9",)),
+        ([("away", 1)], None, True, ("refuse 1 of its scores, worth 1-0",)),
+        ([("away", 2)], None, False, ("worth 2-0",)),
+        ([("away", 1), ("away", 2)], None, False, ("refuse 2 of its scores, worth 3-0",)),
+        ([("home", 3)], None, True, ("worth 0-3",)),
+        # The home side's may not have counted, and the other's may.
+        ([("home", 3), ("away", 3)], None, False, ("worth 3-3",)),
+        ([("away", 1)], {"home": 2, "away": 1}, True, ("worth 1-0", "shows 1-2")),
+        ([("home", 3)], {"home": 2, "away": 3}, False, ("worth 0-3", "shows 3-2")),
+    ],
+)
+def test_a_game_over_by_its_actions_is_held_against_the_rest_of_what_is_said(
+    tmp_path, skipped, board, stands, said
+):
+    night = Night(tmp_path, night=False)
+    at = night.first.starts + 2 * HOUR
+    take = Intake(night.plays, SCOPE, "espn").take
+    take(GAME, ended(night.event, skipped=skipped), received=at, board=board)
+    projector = night.projector(draws=50)
+    p, f = projector.at(at), night.records.read(at).season.fixture(GAME)
+    assert p.complete is (not said) and bool(p.refused) is not stands
+    told = f.disputed if stands else p.refused
+    assert all(x in told for x in said) and bool(told) is bool(said)
+    if stands:
+        assert (f.status, f.result) == ("settled", Result.score(2, 0))
+        assert [x.kind for x in p.flags] == ["differs"] * bool(said)
+        assert ("disputed" in f.to_dict()) is bool(said)
+    else:
+        assert (f.status, f.result) == ("unresolved", None) and not f.disputed
+    if said:
+        assert any(said[0] in note for note in f.notes)
+    assert f.known_at == at
+    if board:
+        # What was heard last is the scoreboard.
+        take(GAME, ended(night.event, skipped=skipped), received=at + MINUTE / 2,
+             board={**board, "clock": 0})  # fmt: skip
+        assert night.records.read(at + MINUTE).season.fixture(GAME).known_at == at + MINUTE / 2
+    # A result given by the source settles it, whatever the actions and the board say.
+    night.result(2, 3, at + MINUTE)
+    p = projector.at(at + 2 * MINUTE)
+    assert p.complete and night.records.read(at + MINUTE).season.fixture(GAME).result.winner == -1
+    night.close()
+
+
+def test_a_doubted_account_gives_way_to_another_source(tmp_path):
+    night = Night(tmp_path, night=False)
+    at = night.first.starts + 2 * HOUR
+    Intake(night.plays, SCOPE, "espn").take(
+        GAME, ended(night.event), received=at, board={"home": 3, "away": 0}
+    )
+    f = night.records.read(at).season.fixture(GAME)
+    assert f.result == Result.score(2, 0) and f.disputed
+    with Ledger(tmp_path / "theirs.sqlite") as theirs:
+        said = dict(scope=SCOPE, event_id=GAME, source="rival", basis="recorded", revision=1,
+                    received_at=at)  # fmt: skip
+        theirs.append(
+            [Fact(**said, kind="schedule", value={"participants": [night.home, night.away],
+                  "starts_at": stamp(night.first.starts), "status": "scheduled"}),
+             Fact(**said, kind="result", value={"score": {night.home: 3, night.away: 0}})]
+        )  # fmt: skip
+        records = Records(night.season.competition, [night.source, Source(theirs, SCOPE, "rival")])
+        f = records.read(at).season.fixture(GAME)
+        assert f.result == Result.score(3, 0) and not f.disputed
+        assert any("its own scoreboard shows 0-3" in n for n in f.notes)
+    night.close()
+
+
+def test_where_points_are_no_sum_a_lost_one_leaves_the_winner_open():
+    from types import SimpleNamespace
+
+    state = SimpleNamespace(home=2, away=0)
+    rules = lambda clock: SimpleNamespace(  # noqa: E731
+        winner=lambda s: "home", sport=SimpleNamespace(clock=clock)
+    )
+    lost = [SimpleNamespace(points=1, side="home")]
+    assert doubts(rules(True), state, lost, None)[1] is True
+    assert doubts(rules(False), state, lost, None)[1] is False
+    assert doubts(rules(False), state, [SimpleNamespace(points=0, side=None)], None) == ("", True)
+    # Level at the end and drawn: any other count of it has a winner.
+    drawn = SimpleNamespace(winner=lambda s: None, sport=SimpleNamespace(clock=True))
+    level = SimpleNamespace(home=1, away=1)
+    assert doubts(drawn, level, [], {"home": 2, "away": 2}) == (
+        "its actions end 1-1, and its own scoreboard shows 2-2", True,
+    )  # fmt: skip
+    assert doubts(drawn, level, lost, None)[1] is False
+
+
+# What no answer was found for.
+
+
+def test_what_a_tie_leaves_open_is_recorded_and_said(night, tmp_path):
+    at, level = night.times[0] - HOUR, Matrix({}, default=0.5)
+    make = lambda **how: Projector(night.records, level, draws=1_000, **how)  # noqa: E731
+    projector = make(store=Store(tmp_path / "held"))
+    p = projector.at(at)
+    assert not p.refused and [f.kind for f in p.flags] == ["open"]
+    assert "of seasons without an answer, as of whether" in p.flags[0].why
+    a, told = p.answer(night.home), p.future.estimate(p.future.team(night.home).champion)
+    assert a.unresolved == told.unresolved > 0.5 and a.draws == told.draws < 500
+    assert a.low == told.low < a.probability < told.high == a.high
+    assert a.high - a.low == pytest.approx(a.unresolved)
+    (point,) = projector.history(night.home)
+    assert (point.unresolved, point.low, point.high) == (a.unresolved, a.low, a.high)
+    again = make(store=Store(tmp_path / "held")).projections[0]
+    assert again.answer(night.home) == a and again.flags == p.flags
+    # The worst of them is the one named, and one question left open is not all of them.
+    flags, good = [], [0.5, 0.1, 10, 0.1, 0.4, 0.6]
+    some = {night.home: {"champion": good, "reaches final": good[:3] + [0.3, 0.3, 0.7]},
+            night.away: {"champion": good, "reaches final": list(NOTHING)}}  # fmt: skip
+    assert projector._open(some, flags) == "" and "up to 100.0% of seasons" in flags[0].why
+    assert projector.records.competition.team(night.away).name in flags[0].why
+    assert flags[0].why.endswith("reaches final") and projector._open({}, flags) == ""
+    del some[night.away]["reaches final"]
+    assert projector._open(some, flags) == "" and "up to 30.0% of seasons" in flags[1].why
+    # How much is worth saying is a setting. How much there was is recorded either way.
+    p = make(limits=Limits(open=0.9)).at(at)
+    assert p.complete and p.answer(night.home) == a
+
+
+def test_every_refusal_is_recorded_and_the_next_one_goes_on(night, tmp_path):
+    from statseye.engine.season import timeline
+
+    at, home = night.times[0] - HOUR, night.home
+    given = {"now": night.provider}
+
+    class Broken(Matrix):
+        def law(self, matchup):
+            raise ZeroDivisionError("no chance of it")
+
+    def provider(season):
+        if isinstance(given["now"], Exception):
+            raise given["now"]
+        return given["now"]
+
+    def make():
+        return Projector(night.records, provider, draws=50, store=Store(tmp_path / "held"))
+
+    projector = make()
+    good = projector.at(at)
+    # Chances that leave every season open, that fail, and that are no chances at all.
+    wrong = [
+        (Matrix({}, default=1.0), "a tie leaves every question open in every season"),
+        (KeyError("a team"), "there are no chances for the season: KeyError: 'a team'"),
+        (Broken({}, default=0.5), "ZeroDivisionError: no chance of it"),
+    ]
+    for n, (bad, why) in enumerate(wrong, 1):
+        try:
+            given["now"] = bad
+            p = projector.at(at + n * MINUTE)
+        finally:
+            given["now"] = night.provider
+        assert p.refused and why in p.refused and p.flags[-1] == ("blocked", None, p.refused)
+        assert not p.complete and p.record["chances"] == {} and p.record["simulation"] is None
+        assert p.answer(home) == timeline.NOTHING and p.chance(home) is None
+    # A result nobody can read: no season, and a place in the log all the same.
+    back = synthetic.four().fixtures[0]
+    say = dict(scope=SCOPE, event_id=back.id, source="espn", kind="result", basis="recorded")
+    night.games.append([Fact(**say, revision=2, received_at=at + 5 * MINUTE,
+                             value={"winner": "nobody"})])  # fmt: skip
+    p = projector.at(at + 5 * MINUTE)
+    assert p.refused == "the season cannot be read: the winner is neither side"
+    assert p.record["season"] is None and p.record["watermarks"][0][0] == night.games.watermark
+    assert p.record["news"] == [] and projector.corrected == {}
+    # It is put right with another score. What counted the first is found although a reading failed.
+    night.games.append([Fact(**say, revision=3, received_at=at + 6 * MINUTE,
+                             value={"score": {back.home: 1, back.away: 99}})])  # fmt: skip
+    p = projector.at(at + 6 * MINUTE)
+    assert not p.refused and {n["kind"] for n in p.record["news"]} >= {"corrected result"}
+    assert projector.corrected[good.id].causes == (Cause(back.id, "result", True),)
+    assert [x.id for x in make().projections] == [x.id for x in projector.projections]
+    assert len(projector.projections) == 6
+    # What is asked of it wrongly is no refusal, and is not recorded as one.
+    with pytest.raises(ValueError, match="a watermark for each"):
+        projector.at(at + 7 * MINUTE, watermarks=[None])
+    assert len(projector.projections) == 6
+
+
+def test_actions_corrected_while_there_were_no_chances_are_found_after(night):
+    given, at = {"now": night.provider}, night.times[-1]
+
+    def provider(season):
+        if given["now"] is None:
+            raise ValueError("not now")
+        return given["now"]
+
+    projector = Projector(night.records, provider, draws=50)
+    first = projector.at(at)
+    Intake(night.plays, SCOPE, "espn").take(
+        GAME, _points("home")(shown(night, at)), received=at + MINUTE
+    )
+    given["now"], back = None, synthetic.four().fixtures[0]
+    assert "not now" in projector.at(at + 2 * MINUTE).refused and projector.corrected == {}
+    # A result needs none to be told another way, and no later projection would see that it was.
+    night.games.append(
+        [Fact(scope=SCOPE, event_id=back.id, source="espn", kind="result", revision=2,
+              basis="recorded", received_at=at + 2.5 * MINUTE,
+              value={"score": {back.home: 1, back.away: 99}})]
+    )  # fmt: skip
+    assert projector.at(at + 3 * MINUTE).refused
+    assert projector.corrected[first.id].causes == (Cause(back.id, "result", True),)
+    given["now"] = night.provider
+    assert not projector.at(at + 4 * MINUTE).refused
+    assert projector.corrected[first.id].causes[1:] == (Cause(GAME, "actions", True),)
+
+
+def test_a_game_under_way_does_not_begin_again_after_a_reading_that_failed(night):
+    at, back = night.times[0], synthetic.four().fixtures[0]
+    projector = night.projector(draws=50)
+    assert {"kind": "begun", "fixture": GAME} in projector.at(at).record["news"]
+    for n, value in enumerate(({"winner": "nobody"}, {"score": {back.home: 90, back.away: 80}})):
+        night.games.append(
+            [Fact(scope=SCOPE, event_id=back.id, source="espn", kind="result", revision=2 + n,
+                  basis="recorded", received_at=at + (1 + n) * MINUTE, value=value)]
+        )  # fmt: skip
+    assert projector.at(at + MINUTE).record["season"] is None
+    again = projector.at(at + 2 * MINUTE)
+    assert GAME in again.record["live"] and GAME not in {n["fixture"] for n in again.record["news"]}
+
+
+def test_one_that_cannot_be_made_again_does_not_stop_the_next(night, tmp_path):
+    store = lambda: Store(tmp_path / "held", most=1)  # noqa: E731
+    night.projector(store=store()).at(night.times[0])
+    other = replace(night.provider.attacks[night.home], two=0.5)
+    changed = Attacks({**night.provider.attacks, night.home: other}, home=0.015)
+    later = Projector(night.records, changed, draws=400, seed=5, store=store())
+    p = later.at(night.times[1])
+    assert p.reuse.why == "the one before cannot be made again" and not p.refused
+    anew = Projector(night.records, changed, draws=400, seed=5).at(night.times[1])
+    assert p.record["simulation"] == anew.record["simulation"]
 
 
 # What is kept.
