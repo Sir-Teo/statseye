@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+ content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>__TITLE__</title>
+<style>
+.viz-root{color-scheme:light;--plane:#f9f9f9;--surface:#fff;--ink:#191919;--ink-2:#666;
+--grid:#e7e7e7;--axis:#c2c2c2;--border:rgba(11,11,11,.10);--wash:rgba(11,11,11,.04);
+--series-1:#257de0;--series-2:#f47230;--less:#ec4647;--more:#257de0;
+--h1:#cce3fd;--h2:#9dc8f7;--h3:#6aabf1;--h4:#338ced;--h5:#2370cd;--h6:#0f4a96;
+--t1:#191919;--t2:#191919;--t3:#191919;--t4:#191919;--t5:#fff;--t6:#fff}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{
+color-scheme:dark;--plane:#0b0b0b;--surface:#191919;--ink:#efefef;--ink-2:#9c9c9c;
+--grid:#303030;--axis:#474747;--border:rgba(255,255,255,.10);--wash:rgba(255,255,255,.06);
+--series-1:#338ced;--series-2:#e76624;--less:#eb6263;--more:#338ced;
+--h1:#0e3d7e;--h2:#1757ac;--h3:#2370cd;--h4:#519ced;--h5:#84b9f3;--h6:#cce3fd;
+--t1:#fff;--t2:#fff;--t3:#fff;--t4:#0b0b0b;--t5:#0b0b0b;--t6:#0b0b0b}}
+:root[data-theme="dark"] .viz-root{
+color-scheme:dark;--plane:#0b0b0b;--surface:#191919;--ink:#efefef;--ink-2:#9c9c9c;
+--grid:#303030;--axis:#474747;--border:rgba(255,255,255,.10);--wash:rgba(255,255,255,.06);
+--series-1:#338ced;--series-2:#e76624;--less:#eb6263;--more:#338ced;
+--h1:#0e3d7e;--h2:#1757ac;--h3:#2370cd;--h4:#519ced;--h5:#84b9f3;--h6:#cce3fd;
+--t1:#fff;--t2:#fff;--t3:#fff;--t4:#0b0b0b;--t5:#0b0b0b;--t6:#0b0b0b}
+html,body{margin:0}
+*{box-sizing:border-box}
+.viz-root{background:var(--plane);color:var(--ink);min-height:100vh;
+font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1160px;margin:0 auto;padding:32px 24px 64px}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+h2{font-size:16px;font-weight:600;margin:40px 0 2px;scroll-margin-top:84px}
+h3{font-size:14px;font-weight:600;margin:0 0 8px}
+p{margin:0;color:var(--ink-2);max-width:75ch}
+ul{margin:8px 0 0;padding-left:18px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;
+margin-top:12px}
+.scroll{overflow-x:auto}
+.filters{position:sticky;top:0;z-index:2;background:var(--plane);display:flex;flex-wrap:wrap;
+gap:8px 16px;padding:12px 0;margin-top:20px;border-bottom:1px solid var(--grid)}
+.filters label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-2)}
+select,button{font:inherit;color:var(--ink);background:var(--surface);
+border:1px solid var(--axis);border-radius:6px;padding:5px 8px}
+button{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:2px solid var(--series-1);outline-offset:1px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;
+margin-top:16px}
+.tile{display:block;text-align:left;background:var(--surface);border:1px solid var(--border);
+border-radius:8px;padding:14px 16px;width:100%}
+.tile span{display:block;color:var(--ink-2);font-size:13px}
+.tile b{display:block;font-size:28px;font-weight:600;line-height:1.3}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{font-weight:500;color:var(--ink-2);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+tr.focus td{background:var(--wash);font-weight:600}
+td button{border:0;background:none;padding:0 2px;text-decoration:underline;
+text-decoration-color:var(--axis);text-underline-offset:3px;font-variant-numeric:tabular-nums}
+td.left,.places :is(td,th):nth-child(2),.ids th{text-align:left}
+.places :is(td,th):first-child{width:36px}
+.heat{border-collapse:separate;border-spacing:2px;width:auto}
+.heat td,.heat th{border:0;padding:0;height:26px;min-width:40px;text-align:center}
+.heat td:first-child,.heat th:first-child{text-align:left;padding-right:10px}
+.heat td button{width:100%;height:26px;padding:0 4px;text-decoration:none;border-radius:3px;
+font-size:12px;color:inherit}
+.heat td button:hover{outline:2px solid var(--ink);outline-offset:-1px}
+.heat tr.focus td{background:none}
+.heat tr.focus td:first-child{font-weight:600}
+.heat .tall{vertical-align:bottom;height:auto;padding-bottom:6px;font-size:12px}
+.heat .tall span{writing-mode:vertical-rl;transform:rotate(180deg)}
+.key{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;color:var(--ink-2);
+font-size:12px;margin-bottom:10px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.key i.box{border-radius:2px;width:22px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink-2)}
+svg text.name{fill:var(--ink)}
+.line{stroke:var(--grid);stroke-width:1}
+.base{stroke:var(--axis);stroke-width:1}
+.ref{stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:6 4}
+.join{stroke:var(--axis);stroke-width:2}
+.dot{stroke:var(--surface);stroke-width:2}
+.hit{fill:transparent;outline:none}
+.mark:hover .bar,.hit:focus+.bar{opacity:.75}
+.mark:hover .join,.hit:focus~.join{stroke:var(--ink-2)}
+.rounds{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(178px,1fr);gap:16px;
+overflow-x:auto;padding-bottom:4px}
+.series{border:1px solid var(--border);border-radius:6px;padding:8px 10px;margin-bottom:8px;
+font-size:13px;background:var(--surface)}
+.series div{display:flex;justify-content:space-between;gap:8px;color:var(--ink-2)}
+.series div.won{color:var(--ink);font-weight:600}
+.series small,.small{color:var(--ink-2);font-size:12px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0 16px}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--ink-2)}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+dialog{border:1px solid var(--border);border-radius:10px;background:var(--surface);
+color:var(--ink);max-width:460px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog .big{font-size:34px;font-weight:600;line-height:1.25;color:var(--ink)}
+dialog p{margin-top:8px}
+dialog .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);
+border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;
+box-shadow:0 4px 16px rgba(0,0,0,.16);display:none;z-index:5;max-width:320px}
+#tip b{display:block;font-size:14px;font-weight:600}
+#tip span{color:var(--ink-2);display:block}
+@media (max-width:700px){.filters{position:static}.wrap{padding:20px 14px 48px}
+h2{scroll-margin-top:12px}.card:has(>svg){overflow-x:auto}.card>svg{min-width:760px}}
+</style>
+</head>
+<body>
+<div class="viz-root"><main class="wrap" id="root"></main></div>
+<div class="viz-root" style="min-height:0"><dialog id="why"></dialog>
+<div id="tip" role="status"></div></div>
+<noscript>This report draws itself with a script that it holds. The same numbers are in
+season.json and the CSV files beside it.</noscript>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("data").textContent),C=D.competition,T=C.teams;
+const root=document.getElementById("root"),tip=document.getElementById("tip"),
+ why=document.getElementById("why");
+const has=C.rounds.length>0;
+const state={look:D.looks.length-1,team:D.focus,target:D.target,round:null,draw:null};
+// Text only ever goes in as text. Names come from outside.
+function el(tag,at={},...kids){const n=document.createElement(tag);
+ for(const[k,v]of Object.entries(at)){if(v==null||v===false)continue;
+  if(k.startsWith("on"))n.addEventListener(k.slice(2),v);else n.setAttribute(k,v===true?"":v)}
+ n.append(...kids.flat(9).filter(k=>k!=null).map(k=>k instanceof Node?k:String(k)));return n}
+function sv(tag,at={},...kids){const n=document.createElementNS("http://www.w3.org/2000/svg",tag);
+ for(const[k,v]of Object.entries(at)){if(v==null)continue;
+  if(k.startsWith("on"))n.addEventListener(k.slice(2),v);else n.setAttribute(k,v)}
+ n.append(...kids.flat(9).filter(k=>k!=null));return n}
+const name=id=>id?T[id].name:"not decided";
+const say=s=>s.replace("play_in","play-in").replaceAll("_"," ");
+const title=s=>{s=say(s);return s[0].toUpperCase()+s.slice(1)};
+function pc(p){if(p==null)return"–";if(p===0)return"0%";if(p===1)return"100%";
+ if(p<.001)return"<0.1%";if(p>.999)return">99.9%";return(100*p).toFixed(1)+"%"}
+const fine=p=>(100*p).toFixed(p>0&&p<1&&(p<.001||p>.999)?4:1)+"%";
+const sign=d=>d>0?"+":d<0?"−":"";
+const pts=d=>{const v=100*Math.abs(d);return v&&v<.05?sign(d)+v.toFixed(2):sign(d)+v.toFixed(1)};
+const day=s=>new Date(s).toLocaleDateString("en-GB",{day:"numeric",month:"short",
+ year:"numeric",timeZone:"UTC"});
+const stamp=s=>day(s)+", "+s.slice(11,16)+" UTC";
+const look=()=>D.looks[state.look];
+const exact=()=>look().provenance.exact;
+const groupOf=id=>Object.keys(C.groups).find(g=>C.groups[g].includes(id));
+const targetName={makes_playoffs:"making the playoffs",champion:"winning the title",
+ first:"finishing first"};
+const eventName=e=>e==="champion"?"win the title":e==="direct"?"qualify without a play-in":
+ "play in the "+say(e.slice(3));
+function wilson(k,n){const z=1.959964,p=k/n,d=1+z*z/n,m=(p+z*z/(2*n))/d,
+ h=z/d*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return[Math.max(0,m-h),Math.min(1,m+h)]}
+// Hover and focus say the same.
+function hint(node,value,...lines){const show=e=>{tip.replaceChildren(el("b",{},value),
+  ...lines.filter(Boolean).map(t=>el("span",{},t)));tip.style.display="block";
+  const r=node.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+  const x=e.clientX??r.left+r.width/2,y=e.clientX==null?r.top:e.clientY;
+  tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x+14))+"px";
+  tip.style.top=Math.max(8,y-h-12<8?y+18:y-h-12)+"px"};
+ const hide=()=>{tip.style.display="none"};
+ node.addEventListener("pointermove",show);node.addEventListener("focus",show);
+ node.addEventListener("pointerleave",hide);node.addEventListener("blur",hide);return node}
+function table(head,rows,at={}){return el("div",{class:"scroll"},el("table",at,
+ el("thead",{},el("tr",{},head.map(h=>el("th",{scope:"col"},h)))),el("tbody",{},rows)))}
+const row=(cells,focus)=>el("tr",{class:focus?"focus":null},cells.map(c=>el("td",{},c)));
+const twin=(head,rows,label="The same as a table")=>el("details",{},el("summary",{},label),
+ table(head,rows.map(r=>row(r))));
+// What stands behind a probability, and a season in which it happened.
+function evidence(text,held,find,example,code){const L=look();let draw=null;
+ for(const[d,p]of Object.entries(L.paths))if(find&&find(p)){draw=d;break}
+ if(draw==null&&example!=null&&L.paths[example])draw=String(example);
+ const given=exact()?"Exact: every way the season can go was followed, each with its own weight."
+  :`${held.successes.toLocaleString("en")} of ${held.draws.toLocaleString("en")} simulated `+
+   `seasons. Chance alone would put it between ${fine(held.low)} and ${fine(held.high)} `+
+   "19 times in 20.";
+ why.replaceChildren(...[el("h3",{},text),el("p",{class:"big"},pc(held.p)),el("p",{},given),
+  held.unresolved?el("p",{},`${pc(held.unresolved)} of seasons are left open by a tie that no `+
+   "rule settles, and are counted neither way."):null,
+  el("p",{},"This says what follows from the chances given to each game. "+
+   "It does not say that those chances are right."),
+  draw==null&&example!=null?el("p",{},"It first happens in season "+example+". Open it with ",
+   el("code",{},`future.path(${example})`)):null,
+  code&&draw==null?el("p",{},"No season kept on this page has it. In Python: ",
+   el("code",{},code)):null,
+  el("div",{class:"row"},draw!=null?el("button",{onclick:()=>{why.close();state.draw=draw;
+   draw_();document.getElementById("season").scrollIntoView({behavior:"smooth"})}},
+   `Open season ${draw}, in which it happens`):null,
+   el("button",{onclick:()=>why.close()},"Close"))].filter(Boolean));why.showModal()}
+const count=(p,L=look())=>{const n=L.provenance.draws,k=Math.round(p*n);
+ const[low,high]=wilson(k,n);return{p,low,high,successes:k,draws:n,unresolved:0}};
+function pill(p,open){return el("button",{onclick:open},pc(p))}
+const shade=(p,top)=>{if(!p)return"";const k=Math.min(6,1+Math.floor(6*p/top*.9999));
+ return`background:var(--h${k});color:var(--t${k})`};
+const scale=top=>el("div",{class:"key"},[1,2,3,4,5,6].map(k=>el("span",{},
+ el("i",{class:"box",style:`background:var(--h${k})`}),
+ `${k===1?"above 0":pc(top*(k-1)/6)} to ${pc(top*k/6)}`)));
+const ceil=p=>[.06,.12,.3,.6,1.0001].find(x=>p<=x);
+
+function rests(){const a=look().audit,v=look().provenance,gaps=[];
+ const n=x=>Array.isArray(x)?x.length:Object.keys(x||{}).length;
+ const synthetic=a.bases.synthetic;
+ if(synthetic)gaps.push("The fixtures and results are invented. Nothing here happened.");
+ for(const t of a.blocks||[])gaps.push(t);
+ if(n(a.unresolved))gaps.push(`${n(a.unresolved)} fixtures are unresolved.`);
+ if(n(a.in_progress))gaps.push(`${n(a.in_progress)} games were under way at the cutoff.`);
+ if(n(a.short))gaps.push(`${n(a.short)} teams have fewer games listed than they are owed.`);
+ if(n(a.over))gaps.push(`${n(a.over)} teams have more games listed than they are owed.`);
+ if(v.unresolved)gaps.push(`${pc(v.unresolved)} of seasons end in a tie that no rule settles.`);
+ if(n(a.postponed))gaps.push(`${n(a.postponed)} games are postponed with no new date.`);
+ if(!a.prospective&&!synthetic)gaps.push("The remaining schedule was written down later. It is "+
+  "not known that every game in it was known at the cutoff.");
+ const s=a.statuses,notes=n(a.notes);
+ if(notes)gaps.push(`${notes} fixtures carry a note. See season.json.`);
+ const how=look().provider;
+ return el("section",{class:"card"},el("h3",{},"What this rests on"),
+  gaps.length?el("ul",{},gaps.map(t=>el("li",{},t))):el("p",{},"No gaps were found."),
+  el("p",{style:"margin-top:8px"},`${(s.settled||0).toLocaleString("en")} games settled by `+
+   `${stamp(look().cutoff)}, ${(s.upcoming||0).toLocaleString("en")} to come. `+(exact()
+   ?`${v.draws.toLocaleString("en")} outcomes, all that there are.`
+   :`${v.draws.toLocaleString("en")} simulated seasons, seed ${v.seed}.`)),
+  el("details",{},el("summary",{},`${v.assumptions.length} assumptions`),
+   el("ul",{},v.assumptions.map(t=>el("li",{},t)))),
+  how?el("details",{},el("summary",{},"Where each game's chances come from"),
+   el("pre",{class:"scroll"},el("code",{},JSON.stringify(how,null,1)))):null)}
+
+function pick(label,key,options,change){const s=el("select",{onchange:e=>{state[key]=e.target.value;
+  if(change)change();draw_(key)},"data-key":key},options.map(([v,t])=>el("option",{value:v,
+  selected:String(state[key])===String(v)},t)));return el("label",{},label,s)}
+function filters(){const L=look(),teams=Object.keys(T).sort((a,b)=>name(a).localeCompare(name(b)));
+ const targets=Object.keys(L.leverage[state.team]||{});
+ const rounds=C.rounds.filter(r=>L.matchups[r]),draws=Object.keys(L.paths);
+ return el("div",{class:"filters"},
+  pick("Seen from","look",D.looks.map((l,i)=>[i,day(l.cutoff)]),()=>{state.look=+state.look;
+   state.draw=null}),
+  pick("Team","team",teams.map(t=>[t,name(t)])),
+  targets.length>1?pick("Chance of","target",targets.map(t=>[t,targetName[t]])):null,
+  rounds.length?pick("Round","round",rounds.map(r=>[r,title(r)])):null,
+  pick("Simulated season","draw",draws.map(d=>[d,has?`${d}: ${name(L.paths[d].champion)}`:d])))}
+
+function tiles(){const L=look(),id=state.team,r=L.standings.find(r=>r.team===id),
+  c=L.chances[id]||{},ex=L.examples[id]||{},before=state.look>0?D.looks[state.look-1]:null;
+ const was=e=>{if(!before)return null;const b=before.chances[id]?.[e];
+  return b?`${pts(c[e].p-b.p)} points since ${day(before.cutoff)}`:null};
+ const tile=(label,e)=>c[e]?el("button",{class:"tile",onclick:()=>evidence(`${name(id)} ${
+   eventName(e)}`,c[e],null,ex[e])},el("span",{},label),el("b",{},pc(c[e].p)),
+   el("span",{},was(e)||`between ${pc(c[e].low)} and ${pc(c[e].high)}`)):null;
+ const b=before&&before.standings.find(x=>x.team===id);
+ return el("section",{},el("h2",{},name(id)),el("div",{class:"tiles"},
+  el("div",{class:"tile"},el("span",{},"Wins at the end"),el("b",{},r.wins.toFixed(1)),
+   el("span",{},`${r.wins_low} to ${r.wins_high} in 90% of seasons`+(b?`. ${
+    b.wins.toFixed(1)} on ${day(before.cutoff)}`:""))),
+  has?tile(`Plays in the ${say(C.field)}`,"in:"+C.field):null,tile("Wins the title","champion")),
+  certain(id))}
+function certain(id){const held=look().certain[id];if(!held||!held.length)return null;
+ return el("ul",{},held.map(c=>el("li",{},`First ${c.place>1?c.place+" ":""}in ${c.group}: `+
+  (c.status==="clinched"?"certain already.":c.status==="eliminated"?"no longer possible.":
+   c.guarantee==null?"no number of its own wins makes it certain.":
+   `certain with ${c.guarantee} wins, ${c.number} more.`))),
+  el("li",{},"These follow from every way the games left can go, not from simulation."))}
+
+function standings(){const L=look(),drawn=L.standings.some(r=>r.drew);
+ const order=L.now?Object.fromEntries(Object.values(L.now.orders).flat(1).map((t,i)=>[t[0],i])):{};
+ const cols=has?C.rounds.map(r=>["in:"+r,title(r)]).concat([["champion","Title"]]):[];
+ return el("section",{},el("h2",{},"Standings, now and at the end"),
+  el("p",{},"Won and lost are results. Everything to their right is simulated. "+
+   "Open any chance to see what it stands on."),
+  Object.keys(C.groups).map(g=>{const rows=L.standings.filter(r=>r.group===g||
+    C.groups[g].includes(r.team)).sort((a,b)=>b.wins-a.wins);
+   return el("div",{class:"card"},Object.keys(C.groups).length>1?el("h3",{},g):null,
+    table([ "Team","Won",...(drawn?["Drawn"]:[]),"Lost","Wins at the end","90% of seasons",
+     ...cols.map(c=>c[1])],rows.map(r=>row([name(r.team),r.won,...(drawn?[r.drew]:[]),r.lost,
+     r.wins.toFixed(1),`${r.wins_low} to ${r.wins_high}`,...cols.map(([e])=>{
+      const c=L.chances[r.team]?.[e];return c?pill(c.p,()=>evidence(
+       `${name(r.team)} ${eventName(e)}`,c,null,L.examples[r.team]?.[e])):"–"})],
+     r.team===state.team))))}))}
+
+function wins(){const held=look().wins[state.team],n=look().provenance.draws,
+  xs=Object.keys(held).map(Number).sort((a,b)=>a-b),lo=xs[0],hi=xs[xs.length-1],
+  top=Math.max(...Object.values(held)),W=1080,H=220,L=44,B=28,slot=(W-L)/(hi-lo+1),
+  bar=Math.min(24,Math.max(2,slot-2)),y=p=>H-B-(H-B-12)*p/top;
+ const step=[.01,.02,.05,.1,.2,.5].find(s=>top/s<=4)||.5,ticks=[];
+ for(let v=step;v<=top;v+=step)ticks.push(v);
+ const every=Math.max(1,Math.ceil((hi-lo+1)/16)),g=[];
+ for(let w=lo;w<=hi;w++){const p=held[w]||0,x=L+(w-lo+.5)*slot,t=y(p),r=Math.min(4,bar/2,H-B-t);
+  g.push(sv("g",{class:"mark"},hint(sv("rect",{class:"hit",tabindex:0,x:x-slot/2,y:0,width:slot,
+   height:H-B,"aria-label":`${w} wins: ${pc(p)}`}),pc(p),`${w} wins`),
+   p?sv("path",{class:"bar",fill:"var(--series-1)","pointer-events":"none",
+    d:`M${x-bar/2} ${H-B}V${t+r}q0 ${-r} ${r} ${-r}h${bar-2*r}q${r} 0 ${r} ${r}V${H-B}z`}):null,
+   (w-lo)%every===0?sv("text",{x,y:H-8,"text-anchor":"middle"},w):null))}
+ return el("section",{},el("h2",{},`How many games ${name(state.team)} win`),
+  el("p",{},"The share of simulated seasons that end on each number of wins."),
+  el("div",{class:"card"},sv("svg",{viewBox:`0 0 ${W} ${H}`,role:"group",
+   "aria-label":`Distribution of wins, ${lo} to ${hi}`},
+   ticks.map(v=>[sv("line",{class:"line",x1:L,x2:W,y1:y(v),y2:y(v)}),
+    sv("text",{x:L-8,y:y(v)+4,"text-anchor":"end"},Math.round(v*100)+"%")]),
+   sv("line",{class:"base",x1:L,x2:W,y1:H-B,y2:H-B}),g),
+   twin(["Wins","Chance","Seasons"],xs.map(w=>[w,pc(held[w]),exact()?"exact":
+    Math.round(held[w]*n).toLocaleString("en")]))))}
+
+function seeds(){const L=look(),g=groupOf(state.team),ids=C.groups[g],n=ids.length;
+ if(!Object.keys(L.seeds).length)return null;
+ const mean=id=>Object.entries(L.seeds[id]||{}).reduce((s,[k,p])=>s+k*p,0)/
+  (Object.values(L.seeds[id]||{}).reduce((a,b)=>a+b,0)||1);
+ const order=[...ids].sort((a,b)=>mean(a)-mean(b));
+ const top=ceil(Math.max(...ids.flatMap(id=>Object.values(L.seeds[id]||{}))));
+ return el("section",{},el("h2",{},`Where each team finishes${
+   Object.keys(C.groups).length>1?" in "+g:""}`),
+  el("p",{},"The chance of each place in the table, by the league's own order for ties."),
+  el("div",{class:"card"},scale(top),el("div",{class:"scroll"},el("table",{class:"heat"},
+   el("thead",{},el("tr",{},el("th",{scope:"col"},"Team"),ids.map((_,i)=>
+    el("th",{scope:"col"},i+1)))),
+   el("tbody",{},order.map(id=>el("tr",{class:id===state.team?"focus":null},
+    el("td",{},name(id)),ids.map((_,i)=>{const p=(L.seeds[id]||{})[i+1]||0;
+     return el("td",{},p?hint(el("button",{style:shade(p,top),"aria-label":
+      `${name(id)} finish ${i+1}: ${pc(p)}`,onclick:()=>evidence(`${name(id)} finish ${i+1} of ${n}`,
+       count(p),q=>q.standings&&placeOf(q,id)===i+1,null,
+       `future.first_draw(future.team("${id}").seed == ${i+1})`)},p<.005?"<1":Math.round(100*p)),
+      pc(p),`${name(id)} finish ${i+1}`):"")})))))),
+   el("p",{class:"small",style:"margin-top:8px"},"In percent. An empty cell was never reached."))) }
+function placeOf(path,id){for(const tiers of Object.values(path.standings.orders)){let at=1;
+  for(const t of tiers){if(t.includes(id))return t.length===1?at:null;at+=t.length}}return null}
+
+function season(){const L=look(),p=L.paths[state.draw];if(!p)return null;
+ const s=p.standings,ties=s?s.steps:[];
+ const columns=has?C.rounds.map(r=>{const held=p.series.filter(x=>x.round===r);
+   return el("div",{},el("h3",{},title(r)),held.map(x=>{if(!x.a||!x.b)return el("div",
+     {class:"series"},el("div",{class:"won"},el("span",{},name(x.winner)),"bye"));
+    const line=t=>el("div",{class:t===x.winner?"won":null},el("span",{},name(t)),
+     x.games.filter(g=>g[2]===t).length);
+    return el("div",{class:"series"},line(x.a),line(x.b),el("small",{},x.observed
+     ?`${x.observed} of ${x.length} really played`:"simulated"))}))}):[];
+ const note=t=>`${t.tied.map(name).join(", ")} level${t.group?" in "+t.group:""}. ${
+   title(t.text)}: ${t.result==="not applicable"?"does not apply":t.result==="level"
+   ?"still level":"separates them"}.`;
+ return el("section",{},el("h2",{id:"season"},`One whole season: number ${state.draw}`),
+  el("p",{},(p.champion?`${name(p.champion)} win the title. `:"")+`Its ${
+   p.games.toLocaleString("en")} remaining games were each played once, and the table and every `+
+   "later round follow from them. It is one way things could go, not a forecast."),
+  has?el("div",{class:"card"},el("div",{class:"rounds"},columns)):null,
+  s?el("div",{class:"card"},el("div",{class:"two"},Object.entries(s.orders).map(([g,tiers])=>{
+    let at=0;return el("div",{},el("h3",{},`${g}, final table`),table(["","Team","Won","Lost"],
+     tiers.flatMap(t=>{const n=at+1;at+=t.length;return t.map(id=>row([t.length>1?n+"=":n,
+      name(id),s.records[id][0],s.records[id][2]],id===state.team))}),{class:"places"}))})),
+   ties.length?el("details",{},el("summary",{},`How ${ties.length} steps separated level teams`),
+    el("ul",{},ties.map(t=>el("li",{},note(t))))):null):null)}
+
+function matrix(){const L=look(),grid=L.matchups[state.round];if(!grid)return null;
+ const ids=Object.keys(T),sum=id=>Object.values(grid[id]||{}).reduce((a,b)=>a+b,0);
+ const cross=Object.keys(C.groups).length===2&&ids.every(a=>Object.keys(grid[a]||{})
+  .every(b=>groupOf(a)!==groupOf(b)));
+ const groups=Object.keys(C.groups),mine=groupOf(state.team),most=12;
+ const best=list=>list.filter(id=>sum(id)>0).sort((a,b)=>sum(b)-sum(a)).slice(0,most);
+ const rows=best(C.groups[mine]),cols=cross?best(C.groups[groups.find(g=>g!==mine)]):rows;
+ if(!rows.length)return null;
+ const top=ceil(Math.max(...rows.flatMap(a=>cols.map(b=>(grid[a]||{})[b]||0))));
+ const left=ids.filter(id=>sum(id)>0&&!rows.includes(id)&&!cols.includes(id)).length;
+ const met=(a,b)=>q=>q.series.some(x=>x.round===state.round&&[x.a,x.b].includes(a)&&
+  [x.a,x.b].includes(b));
+ return el("section",{},el("h2",{},`Who meets whom: ${say(state.round)}`),
+  el("p",{},"The chance that each pair play each other in this round."),
+  el("div",{class:"card"},scale(top),el("div",{class:"scroll"},el("table",{class:"heat"},
+   el("thead",{},el("tr",{},el("th",{scope:"col"},"Team"),cols.map(b=>el("th",{scope:"col",
+    class:"tall"},el("span",{},name(b)))))),
+   el("tbody",{},rows.map(a=>el("tr",{class:a===state.team?"focus":null},el("td",{},name(a)),
+    cols.map(b=>{const p=(grid[a]||{})[b]||0;return el("td",{},p?hint(el("button",{
+      style:shade(p,top),"aria-label":`${name(a)} meet ${name(b)}: ${pc(p)}`,onclick:()=>evidence(
+      `${name(a)} meet ${name(b)} in the ${say(state.round)}`,count(p),met(a,b),null,
+      `future.first_draw(future.meets("${a}", "${b}", round="${state.round}"))`)},
+      p<.005?"<1":Math.round(100*p)),pc(p),`${name(a)} and ${name(b)}`):"")})))))),
+   el("p",{class:"small",style:"margin-top:8px"},"In percent."+(left?` ${left} more teams can `+
+    "get here. Choose one of them, or see matchups.csv.":""))))}
+
+function leverage(){const held=(look().leverage[state.team]||{})[state.target];
+ if(!held||!held.length)return null;
+ const W=1080,L=330,R=56,row_=34,H=held.length*row_+44,all=held.flatMap(x=>x.branches.map(b=>b.then))
+  .concat(held[0].baseline).filter(v=>v!=null);
+ const span=Math.max(...all)-Math.min(...all)||.02,lo=Math.max(0,Math.min(...all)-span*.15),
+  hi=Math.min(1,Math.max(...all)+span*.15),x=p=>L+(W-L-R)*(p-lo)/(hi-lo);
+ const step=[.001,.002,.005,.01,.02,.05,.1,.2,.5].find(s=>(hi-lo)/s<=6)||.5,ticks=[];
+ for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9;v+=step)ticks.push(v);
+ const base=held[0].baseline,own=held.filter(v=>[v.home,v.away].includes(state.team)).length;
+ const dot=(v,c)=>v.then==null?null:sv("circle",{class:"dot",cx:x(v.then),r:6,fill:c});
+ return el("section",{},el("h2",{},`The results that say most about ${name(state.team)} ${
+   targetName[state.target]}`),
+  el("p",{},"Each game left splits the simulated seasons in two. The dots show the chance in each "+
+   `part. ${held.length-own||"None"} of these ${held.length} are between other teams.`+
+   (look().provider.error?" Part of a gap is news: a win also says how good the winners are. "+
+    "“What if” below puts one result in without that news.":"")),
+  el("div",{class:"card"},el("div",{class:"key"},
+   el("span",{},el("i",{style:"background:var(--series-1)"}),"If the home team wins"),
+   el("span",{},el("i",{style:"background:var(--series-2)"}),"If the away team wins")),
+   sv("svg",{viewBox:`0 0 ${W} ${H}`,role:"group","aria-label":"Games by how far they move it"},
+    ticks.map(v=>[sv("line",{class:"line",x1:x(v),x2:x(v),y1:20,y2:H-22}),
+     sv("text",{x:x(v),y:H-6,"text-anchor":"middle"},(100*v).toFixed(step<.01?1:0)+"%")]),
+    sv("line",{class:"ref",x1:x(base),x2:x(base),y1:20,y2:H-22}),
+    sv("text",{x:x(base),y:12,"text-anchor":"middle"},`now ${pc(base)}`),
+    held.map((v,i)=>{const y=20+row_*(i+.5),home=v.branches.find(b=>b.winner===v.home),
+      away=v.branches.find(b=>b.winner===v.away);
+     return sv("g",{class:"mark",transform:`translate(0 ${y})`},
+      hint(sv("rect",{class:"hit",tabindex:0,x:0,y:-row_/2,width:W,height:row_,"aria-label":
+       `${name(v.away)} at ${name(v.home)}, ${day(v.starts)}: ${pc(home.then)} if ${name(v.home)
+       } win, ${pc(away.then)} if ${name(v.away)} win`}),
+       `${pc(home.then)} or ${pc(away.then)}`,`${name(v.away)} at ${name(v.home)}, ${day(v.starts)}`,
+       `${pc(home.then)} if ${name(v.home)} win (${pc(home.chance)} likely)`,
+       `${pc(away.then)} if ${name(v.away)} win (${pc(away.chance)} likely)`,
+       `Sampling error of the gap: ${(100*v.standard_error).toFixed(1)} points`,
+       v.clear?null:"The gap may be chance"),
+      sv("text",{class:"name",x:0,y:4,"pointer-events":"none"},`${name(v.away)} at ${name(v.home)}`),
+      sv("text",{x:L-16,y:4,"text-anchor":"end","pointer-events":"none"},
+       day(v.starts).replace(/ \d{4}$/,"")+(v.clear?"":" ?")),
+      home.then!=null&&away.then!=null?sv("line",{class:"join","pointer-events":"none",
+       x1:x(home.then),x2:x(away.then),y1:0,y2:0}):null,
+      sv("g",{"pointer-events":"none"},dot(home,"var(--series-1)"),dot(away,"var(--series-2)")))})),
+   held.some(v=>!v.clear)?el("p",{class:"small"},"? The gap is less than three times its sampling "+
+    "error. Picked as the largest of many, it may be chance."):null,
+   twin(["Game","Date","If home win","If away win","Gap","Error"],held.map(v=>{
+    const at=t=>pc(v.branches.find(b=>b.winner===t).then);
+    return[`${name(v.away)} at ${name(v.home)}`,day(v.starts),at(v.home),at(v.away),
+     pts(v.swing),(100*v.standard_error).toFixed(1)]}))))}
+
+function scenario(){const s=D.scenario;if(!s)return null;const held=s[state.target]||s.champion||s.wins;
+ const measure=s[state.target]?targetName[state.target]:s.champion?targetName.champion:"wins";
+ const unit=measure==="wins"?v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2):pts;
+ const rows=Object.entries(held).sort((a,b)=>
+   Math.abs(b[1].delta)-Math.abs(a[1].delta)).filter(([id,c],i)=>id===state.team||
+   i<12&&Math.abs(c.delta)>0);
+ const what=s.changes.map(c=>{const f=c.fixture;
+  if(c.change==="force"||c.change==="rewrite"){const w=c.result.winner;
+   return w?`${name(w>0?c.home:c.away)} beat ${name(w>0?c.away:c.home)} (${f})`:
+    `${name(c.home)} and ${name(c.away)} draw (${f})`}
+  if(c.change==="unavailable")return`${c.player} misses ${c.fixtures.length} games for ${
+   name(c.team)}`;
+  return c.change==="move"?`${f} is played on ${day(c.starts)}`:`${f} is called off`});
+ const W=1080,L=200,R=70,h=28,H=rows.length*h+8,most=Math.max(...rows.map(r=>Math.abs(r[1].delta)),1e-9),
+  mid=L+(W-L-R)/2,k=(W-L-R)/2/most;
+ return el("section",{},el("h2",{},`What if: ${what.join(", ")}`),
+  el("p",{},`The change in the chance of ${measure}, against the latest cutoff. `+(s.paired
+   ?"Both sides use the same random numbers, so only what the change touches differs."
+   :"The two sides do not share random numbers.")+(measure==="wins"?"":` ${name(state.team)} go `+
+    `from ${pc(held[state.team].before)} to ${pc(held[state.team].after)}.`)),
+  el("div",{class:"card"},rows.length?sv("svg",{viewBox:`0 0 ${W} ${H}`,role:"group",
+   "aria-label":"Change for each team"},
+   sv("line",{class:"base",x1:mid,x2:mid,y1:0,y2:H}),
+   rows.map(([id,c],i)=>{const y=i*h+h/2+4,w=Math.max(1,Math.abs(c.delta)*k),up=c.delta>0,r=Math.min(4,w);
+    const d=up?`M${mid+1} ${-8}h${w-r}q${r} 0 ${r} ${r}v${16-2*r}q0 ${r} ${-r} ${r}h${-(w-r)}z`
+     :`M${mid-1} ${-8}h${-(w-r)}q${-r} 0 ${-r} ${r}v${16-2*r}q0 ${r} ${r} ${r}h${w-r}z`;
+    return sv("g",{class:"mark",transform:`translate(0 ${y})`},hint(sv("rect",{class:"hit",tabindex:0,
+      x:0,y:-h/2,width:W,height:h,"aria-label":`${name(id)}: ${unit(c.delta)}`}),
+      unit(c.delta)+(measure==="wins"?"":" points"),name(id),
+      measure==="wins"?`${c.before.toFixed(2)} to ${c.after.toFixed(2)}`:
+       `${pc(c.before)} to ${pc(c.after)}`,
+      `Sampling error: ${(measure==="wins"?c.standard_error:100*c.standard_error).toFixed(2)}`),
+     sv("path",{class:"bar","pointer-events":"none",d,fill:up?"var(--more)":"var(--less)"}),
+     sv("text",{class:"name",x:0,y:4,"pointer-events":"none"},name(id)),
+     sv("text",{x:up?mid+w+8:mid-w-8,y:4,"text-anchor":up?"start":"end","pointer-events":"none"},
+      unit(c.delta)))})):el("p",{},"It changes nothing here."),
+   twin(["Team","Before","After","Change","Error"],Object.entries(held).sort((a,b)=>
+     b[1].delta-a[1].delta).map(([id,c])=>measure==="wins"
+     ?[name(id),c.before.toFixed(2),c.after.toFixed(2),unit(c.delta),c.standard_error.toFixed(2)]
+     :[name(id),pc(c.before),pc(c.after),unit(c.delta),(100*c.standard_error).toFixed(2)]))))}
+
+function foot(){const v=look().provenance;return el("section",{},el("h2",{},"Make it again"),
+ el("p",{},"The same snapshot, provider, seed and number of draws give the same seasons and the "+
+  "same IDs."),
+ el("div",{class:"card"},table(["What","ID"],[["Report",D.id],["Snapshot",v.snapshot_id],
+  ["Simulation",v.simulation_id],["Rules",`${v.competition_id} (${C.version})`]]
+  .map(([a,b])=>el("tr",{},el("td",{},a),el("td",{class:"left"},el("code",{},b||"–")))),
+  {class:"ids"}),
+  C.sources.length?el("details",{},el("summary",{},"Where the rules were read"),
+   el("ul",{},C.sources.map(t=>el("li",{},t)))):null))}
+
+function settle(){const L=look(),targets=Object.keys(L.leverage[state.team]||{});
+ if(!targets.includes(state.target))state.target=targets[0]||"champion";
+ const rounds=C.rounds.filter(r=>L.matchups[r]);
+ if(!rounds.includes(state.round))state.round=rounds[rounds.length-1]||null;
+ if(!L.paths[state.draw])state.draw=Object.keys(L.paths)[0]}
+function draw_(focus){settle();const y=scrollY;tip.style.display="none";
+ root.replaceChildren(...[el("header",{},el("h1",{},D.title),D.note?el("p",{},D.note):null),
+  rests(),filters(),tiles(),standings(),wins(),seeds(),leverage(),scenario(),matrix(),season(),
+  foot()].filter(Boolean));scrollTo(0,y);
+ if(focus)root.querySelector(`select[data-key="${focus}"]`)?.focus({preventScroll:true})}
+draw_();
+</script>
+</body>
+</html>

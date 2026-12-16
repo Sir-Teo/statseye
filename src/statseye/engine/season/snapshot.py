@@ -687,6 +687,8 @@ class Season:
                 {
                     "change": "rewrite" if fixture.status == "settled" else "force",
                     "fixture": id,
+                    "home": fixture.home,
+                    "away": fixture.away,
                     "result": result.to_dict(),
                 }
             )

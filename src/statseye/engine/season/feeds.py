@@ -161,6 +161,33 @@ class Seasons:
     def listed(self) -> list[tuple[str, str]]:
         return sorted(self._held)
 
+    def capabilities(self, key: str | None = None) -> dict[str, list[dict]]:
+        """What can be asked of each season registered. Nothing is read to say so."""
+        found: dict[str, list[dict]] = {}
+        for (name, season), (rules, feeds, identity, _, provider) in sorted(
+            self._held.items(), key=lambda item: item[0]
+        ):
+            if key is None or name == key:
+                rounds = [] if rules.bracket is None else list(rules.bracket.rounds)
+                found.setdefault(name, []).append(
+                    {
+                        "season": season,
+                        "rules": rules.version,
+                        "sources": [feed.source for feed in feeds],
+                        "places": rules.ranking is not None,
+                        "rounds": rounds,
+                        "rosters": identity is not None,
+                        "provider": None if provider is None else provider.to_dict()["provider"],
+                        "can": {
+                            "season": True,
+                            "simulate": "a provider must be passed" if provider is None else True,
+                            "certain": rules.ranking is not None and not rules.draws,
+                            "champion": bool(rounds),
+                        },
+                    }
+                )
+        return found
+
     def read(self, key: str, season: str, as_of, *, confidence: float = 1.0) -> Season:
         if (key, str(season)) not in self._held:
             raise Unsupported(

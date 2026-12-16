@@ -207,6 +207,48 @@ The two agree when games tell nothing about each other. They differ when strengt
 `explain_change` plays the earlier season again with the revisions, results, schedule, rosters and provider put in one after another, in two orders.
 What each is worth depends on the order, so it reports both and what is left over.
 
+## The report
+
+One command makes the whole report, offline and with no data:
+
+```bash
+python -m statseye.engine.season demo --out season-report
+```
+
+Open `season-report/index.html`. It holds its own data and asks the network for nothing.
+The season is invented: thirty teams in the NBA's format, with every round played. `--size four` uses four teams.
+
+| File | Holds |
+|---|---|
+| `index.html` | What the projection rests on, the table, chances of every round, wins, places, games by how far they move a chance, a scenario, who meets whom, and whole simulated seasons |
+| `season.json` | Everything the page shows, with provenance and IDs |
+| `standings.csv`, `wins.csv`, `seeds.csv`, `matchups.csv`, `leverage.csv`, `scenario.csv` | The same numbers as tables |
+
+Any chance on the page opens to show the count behind it and a simulated season in which it happened. That season lists its bracket, final table and tie-break steps.
+The same command writes the same bytes again. Times and machine details are kept out of the files.
+
+For real results, use the local NBA archive:
+
+```bash
+python -m statseye.engine.season nba 2026 --as-of 2025-12-15T17:00:00Z --as-of 2026-01-15T17:00:00Z --focus CLE --force 0022500947=CLE --out cleveland
+```
+
+Each `--as-of` becomes a date to choose on the page. `--force` puts a result in and compares.
+A season that cannot be projected as it stands is refused, with what to pass. `--play FIXTURE` plays one whose result is not known.
+
+The archive was put together later, so the page says that the remaining schedule may not have been known at the cutoff.
+The rating filter's chances have not been tested on how seasons end. Treat them as a demonstration.
+
+From Python:
+
+```python
+from statseye.engine.season.explore import explain, save
+
+save(explain([december, january], scenario=other, focus="CLE"), "cleveland")
+```
+
+`python -m statseye.engine.season bench` times the invented season on your machine.
+
 ## Speed
 
 Measured on an Apple M6 with 16 GB, Python 3.12 and NumPy 2.5, for the NBA from 2026-01-15: 628 games left, then the whole postseason.

@@ -468,6 +468,31 @@ def test_seasons_refuse_what_they_cannot_hold(desk):
             toy(**wrong)
 
 
+def test_the_engine_says_what_each_season_can_be_asked(desk):
+    from statseye.engine.season import Matrix
+
+    engine = desk.engine()
+    (held,) = engine.capabilities()["seasons"]["toy"]
+    other = Competition("basketball", "other", "2027", "1", (Team("a"), Team("b")))
+    view = desk.facts.view(SCOPE)
+    engine.register_season(other, [Feed(view, "alpha")])
+    assert set(engine._seasons.capabilities("toy")) == {"toy"}
+    assert set(engine.capabilities()["seasons"]) == {"other", "toy"}
+    assert held["season"] == "2027" and held["places"] and held["rounds"] == []
+    assert held["can"]["simulate"] == "a provider must be passed" and held["provider"] is None
+    assert not held["can"]["champion"]
+    with pytest.raises(Unsupported, match="pass a provider"):
+        engine.season("toy", "2027", as_of=D).simulate(5)
+    old = desk.facts.view(Scope("basketball", "toy", "2026"))
+    even = Matrix({}, default=0.5)
+    engine.register_season(toy(season="2026"), [Feed(old, "alpha")], provider=even)
+    one = engine.capabilities()["seasons"]["toy"][0]
+    assert (
+        one["season"] == "2026" and one["provider"] == "matrix" and one["can"]["simulate"] is True
+    )
+    assert engine.season("toy", "2026", as_of=D).provider is even
+
+
 def test_results_are_read_in_each_form_the_sources_store():
     assert read_result({"teams": {"a": {"pts": 3}, "b": {"pts": 1}}}, "a", "b") == Result(1, 3, 1)
     assert read_result({"score": {"a": 1, "b": 2}}, "a", "b") == Result(-1, 1, 2)

@@ -21,6 +21,8 @@ class SeriesPath:
     winner: str | None
     length: int = 0
     """How many games it took. None are played where a side has a bye."""
+    observed: int = 0
+    """How many of its first games had really been played by the cutoff. The rest are simulated."""
     games: tuple[tuple[str, str, str], ...] = ()
     """Each game's home side, away side and winner."""
 
@@ -32,6 +34,7 @@ class SeriesPath:
             "b": self.b,
             "winner": self.winner,
             "length": self.length,
+            "observed": self.observed,
             "games": [list(g) for g in self.games],
         }
 
@@ -76,7 +79,7 @@ class Path:
     _gap = None
 
     def _series(self, held):
-        plan, d = self.future.plan, self.draw
+        future, plan, d = self.future, self.future.plan, self.draw
         name = lambda i: None if i == NOBODY else plan.teams[int(i)]  # noqa: E731
         strengths = None
         if plan.drawn:
@@ -96,7 +99,9 @@ class Path:
                 games = tuple(self._games(tie, first, second, length, strengths))
                 if sum(g[2] == won for g in games) != tie.needed:
                     raise RuntimeError(f"{tie.key} of draw {d} did not come out the same again")
-            yield SeriesPath(tie.key, tie.round, a, b, won, length, games)
+            real = plan.played.get((tie.stage, frozenset((a, b))), ())
+            settled = sum(future.season.fixture(id).status == "settled" for _, id, *_ in real)
+            yield SeriesPath(tie.key, tie.round, a, b, won, length, min(settled, length), games)
 
     def _games(self, tie, first, second, length, strengths):
         """Each game of a tie again, from its own number. ``first`` had the choice of venue."""

@@ -497,6 +497,13 @@ def test_rounds_already_played_are_kept():
         one, _, final = sampled.path(draw).series
         assert [g[2] for g in one.games] == ["DOG", "DOG"]
         assert final.games[0][0] == ("BEE" if "BEE" in (final.a, final.b) else "CAT")
+    # How many of a round's games had really been played, whoever was at home in them.
+    path = season.simulate(5, provider=Matrix(UNEVEN)).path(0)
+    for x in path.series:
+        real = [f for f in started if {f.home, f.away} == {x.a, x.b}]
+        assert x.observed == sum(f.result is not None for f in real) <= x.length
+    assert {x.observed for x in path.series} >= {0, 2}
+    assert [x["observed"] for x in path.to_dict()["series"]] == [x.observed for x in path.series]
     # Whoever was at home, the winner is the one who won.
     moved = [late("s1", "DOG", "ANT", 8, "DOG"), late("s2", "ANT", "DOG", 9, "DOG"), *started[2:]]
     held = league(DONE, rules=rules, extra=moved).simulate(exact=True, provider=Matrix(UNEVEN))

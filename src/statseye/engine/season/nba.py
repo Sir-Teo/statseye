@@ -204,6 +204,9 @@ def archive(folder, season: int | str, *, as_of=None, results: str = "team_game_
     import duckdb
 
     year, folder = int(season), Path(folder)
+    for name in ("schedule", results):
+        if not (folder / f"{name}-{year}.parquet").is_file():
+            raise FileNotFoundError(f"{folder} holds no {name}-{year}.parquet")
     with duckdb.connect(config={"threads": 1}) as db:
         games = db.execute(
             "SELECT game_id, epoch_us(start_time), home_team_id, away_team_id, neutral_site, "

@@ -405,10 +405,15 @@ class Engine:
         supports. Nothing is forecast or read from the ledger to say
         so, and a call the record says is supported is not refused for
         lack of a registered part: it may still have no event to answer
-        about.
+        about. ``seasons`` says the same of those ``register_season``
+        added.
         """
         keys = sorted(self._leagues) if key is None else [key]
-        return {"interface": INTERFACE, "competitions": {k: self._can(k) for k in keys}}
+        return {
+            "interface": INTERFACE,
+            "competitions": {k: self._can(k) for k in keys},
+            "seasons": self._seasons.capabilities(key),
+        }
 
     def _can(self, key) -> dict:
         league = self._league(key)

@@ -1,0 +1,167 @@
+"""Simulate a season and write its report, from the command line. No network requests.
+
+python -m statseye.engine.season demo --out season-report
+python -m statseye.engine.season nba 2026 --as-of 2026-01-15T17:00:00Z --out report
+"""
+
+import argparse
+import platform
+import resource
+import sys
+import time
+from pathlib import Path
+
+from ..future import Unsupported
+from .explore import explain, save
+from .providers import Strengths
+
+
+def _parser() -> argparse.ArgumentParser:
+    root = argparse.ArgumentParser(
+        prog="python -m statseye.engine.season", description="Simulate the rest of a season."
+    )
+    commands = root.add_subparsers(dest="command", required=True)
+    shared = argparse.ArgumentParser(add_help=False)
+    shared.add_argument("--draws", type=int, default=20_000, help="simulated seasons (20,000)")
+    shared.add_argument("--seed", type=int, default=42)
+    shared.add_argument("--workers", type=int, default=1)
+    shared.add_argument("--focus", help="the team the report opens on, by name or ID")
+    shared.add_argument(
+        "--force", action="append", default=[], metavar="FIXTURE=TEAM",
+        help="put a result in and compare. May be given again",
+    )  # fmt: skip
+    shared.add_argument(
+        "--play", action="append", default=[], metavar="FIXTURE",
+        help="play a fixture whose result is not known, as if still to come. May be given again",
+    )  # fmt: skip
+    shared.add_argument("--partial", action="store_true", help="leave out games listed nowhere")
+    shared.add_argument("--out", type=Path, help="write the report, JSON and CSV into this folder")
+    demo = commands.add_parser("demo", parents=[shared], help="a made-up season. Needs no data")
+    demo.add_argument("--size", choices=["four", "nba"], default="nba", help="four teams or thirty")
+    nba = commands.add_parser("nba", parents=[shared], help="a season of the local NBA archive")
+    nba.add_argument("season", type=int, help="the year it ends in")
+    nba.add_argument("--data", type=Path, default=Path(".data/nba"))
+    nba.add_argument(
+        "--as-of", action="append", required=True, metavar="TIME",
+        help="the cutoff. Give several to look back from one to another",
+    )  # fmt: skip
+    nba.add_argument(
+        "--scale", type=float, default=13.0, help="points of spread in the rating filter (13)"
+    )
+    nba.add_argument("--home", type=float, default=2.0, help="points for the home floor (2)")
+    bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
+    bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
+    bench.add_argument("--workers", type=int, default=1)
+    return root
+
+
+def _seasons(args) -> tuple[list, str]:
+    if args.command == "demo":
+        from . import synthetic
+
+        if args.size == "four":
+            return [synthetic.four(days) for days in (7, 14)], "Invented teams and results."
+        return [synthetic.nba_format(days) for days in (45, 85)], (
+            "Thirty invented teams under the NBA's rules. No game here was ever played."
+        )
+    from .nba import archive
+
+    found = []
+    for at in args.as_of:
+        season = archive(args.data, args.season, as_of=at)
+        provider = Strengths.learned(season, scale=args.scale, home=args.home)
+        object.__setattr__(season, "provider", provider)
+        found.append(season)
+    return found, (
+        "Real results to the cutoff, from an archive put together later. Chances are the "
+        "repository's rating filter with the parameters shown. They have not been tested on "
+        "how seasons end."
+    )
+
+
+def _aim(team, args):
+    """What the demonstration asks of a team: the playoffs, or the title where all four play on."""
+    return team.champion if getattr(args, "size", "nba") == "four" else team.makes_playoffs
+
+
+def _bench(args) -> int:
+    from .synthetic import nba_format
+
+    season = nba_format()
+    print(f"{platform.machine()} {platform.system()}, Python {platform.python_version()}")
+    print(f"{len(season.remaining)} games left, then the postseason")
+    first = None
+    for draws in sorted(args.draws):
+        began = time.perf_counter()
+        future = season.simulate(draws, seed=42, workers=args.workers)
+        took = time.perf_counter() - began
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        peak /= 2**20 if sys.platform == "darwin" else 2**10
+        same = first is None or (future._held["wins"][: len(first)] == first).all()
+        first = future._held["wins"][: min(args.draws)].copy()
+        print(
+            f"{draws:>9,} draws {took:7.2f} s  peak {peak:6.0f} MB  {future.id[:12]}"
+            f"  first draws {'the same' if same else 'DIFFERENT'}"
+        )
+    return 0
+
+
+def main(argv=None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        return _run(args)
+    except (Unsupported, ValueError, KeyError, FileNotFoundError) as why:
+        # Said on one line: what is missing and what to pass, not where it was noticed.
+        text = why.args[0] if isinstance(why, KeyError) else why
+        print(f"refused: {text}", file=sys.stderr)
+        return 2
+
+
+def _run(args) -> int:
+    if args.command == "bench":
+        return _bench(args)
+    seasons, note = _seasons(args)
+    how = dict(draws=args.draws, seed=args.seed, workers=args.workers)
+    how["partial"] = args.partial
+    futures = []
+    for season in seasons:
+        # One fixture can be unresolved at one cutoff and still to come at another.
+        play = [f.id for f in season.fixtures if f.id in args.play and f.status == "unresolved"]
+        futures.append(season.simulate(**how, play=play))
+    last = futures[-1]
+    print(last.season.audit())
+    print()
+    print(last.season.standings())
+    focus = last.team(args.focus).id if args.focus else None
+    scenario = None
+    if args.force:
+        force = {}
+        for text in args.force:
+            fixture, _, team = text.partition("=")
+            force[fixture] = last.competition.team(team).id
+        scenario = last.season.scenario(force=force).simulate(**how, play=play)
+    elif args.command == "demo":
+        # Something to compare: a team that may or may not make it, and the result that says most.
+        focus = focus or min(
+            last.competition.ids,
+            key=lambda t: (abs(last.estimate(_aim(last.team(t), args)).probability - 0.5), t),
+        )
+        lever = last.leverage(_aim(last.team(focus), args), top=1)[0]
+        best = max(lever.branches, key=lambda b: b.then)
+        scenario = last.season.scenario(force={lever.fixture: best.winner}).simulate(
+            **how, play=play
+        )
+    print()
+    for team, chance in list(last.championship_odds().items())[:10]:
+        print(f"  {last.competition.team(team).name:14} {chance}")
+    target = "champion" if getattr(args, "size", "nba") == "four" else "makes_playoffs"
+    body = explain(futures, scenario=scenario, focus=focus, target=target, note=note)
+    print(f"\nsnapshot   {last.season.id}\nsimulation {last.id}\nreport     {body['id']}")
+    if args.out:
+        for path in save(body, args.out).values():
+            print(f"wrote {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
