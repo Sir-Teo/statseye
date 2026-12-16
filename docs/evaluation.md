@@ -12,9 +12,10 @@ One run, about half a minute, with no data and no network. `--quick` takes small
 |---|---|
 | Identity | Four invented seasons and three invented games give the numbers frozen in [`frozen.json`](../src/statseye/engine/frozen.json). Batches, workers and extending a run change nothing |
 | Coherence | Title chances add up to 1, each game's branches give back the chance before it, and a season made again from its actions alone has the same table and champion |
+| Integrity | Each invented season passes [`problems`](seasons.md#check-a-season-of-your-own): legal endings, the same seasons however drawn, paths that meet their condition, honest errors |
 | Accuracy | Sampled chances against the same season worked out in every way it can go |
 | Calibration | Of things given a chance of a third in 400 invented seasons, about a third happened |
-| Coverage | 95% intervals hold the exact answer 95% of the time, and wins fall evenly across their forecasts |
+| Coverage | 95% intervals of a chance, and of a difference, hold the exact answer 95% of the time, and wins fall evenly across their forecasts |
 | Data | The local archives are the bytes that were pinned |
 | Timing, resources | Seconds and memory on this machine. Reported, never passed or failed |
 

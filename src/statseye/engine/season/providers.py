@@ -8,7 +8,7 @@ can also draw each team's strength once per season, and then the games
 of one team rise and fall together.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from math import erf, exp, fsum, sqrt
@@ -40,13 +40,28 @@ class Matchup:
     """Players a scenario takes out of this game, by team."""
 
 
+MOST = 30_000
+"""The largest margin a season keeps room for."""
+
+
+def _whole(value, what: str) -> np.ndarray:
+    """Whole numbers as given. One that is not is refused and never cut to one."""
+    held = np.array(value)
+    if held.dtype.kind not in "iu":
+        as_float = held.astype(float)
+        if not (np.isfinite(as_float).all() and (as_float == np.floor(as_float)).all()):
+            raise ValueError(f"{what} is a whole number")
+    return held.astype(np.int64)
+
+
 @dataclass(frozen=True)
 class Law:
     """Every way a game can end and the chance of each, from the away side's best up.
 
     The order matters: one number between 0 and 1 picks the outcome, so a
     game whose home side gets better keeps that number and moves only
-    towards the home side.
+    towards the home side. An ending with no chance is left out, so two
+    laws that say the same are the same.
     """
 
     winner: np.ndarray
@@ -56,8 +71,8 @@ class Law:
     margin: np.ndarray | None = None
 
     def __post_init__(self):
-        winner = np.asarray(self.winner, np.int8)
-        chance = np.asarray(self.chance, float)
+        winner = _whole(self.winner, "a winner")
+        chance = np.array(self.chance, float)
         if winner.ndim != 1 or winner.shape != chance.shape or not len(winner):
             raise ValueError("give one chance for each outcome")
         if not (np.isfinite(chance).all() and (chance >= 0).all()):
@@ -66,15 +81,37 @@ class Law:
             raise ValueError("the chances of a game add up to 1")
         if (np.diff(winner) < 0).any():
             raise ValueError("outcomes go from the away side's win to the home side's")
-        object.__setattr__(self, "winner", winner)
-        object.__setattr__(self, "chance", chance / chance.sum())
-        if self.home is not None and self.margin is None:
-            object.__setattr__(self, "margin", np.asarray(self.home) - np.asarray(self.away))
-        if self.margin is not None:
-            way = np.sign(self.margin)
+        if not np.isin(winner, (-1, 0, 1)).all():
+            raise ValueError("a winner is 1, 0 or -1, from the home side")
+        if (self.home is None) != (self.away is None):
+            raise ValueError("give both scores or neither")
+        held = {"winner": winner.astype(np.int8), "chance": chance / chance.sum()}
+        for name in ("home", "away", "margin"):
+            value = getattr(self, name)
+            held[name] = None if value is None else _whole(value, f"a {name} score")
+            if value is not None and held[name].shape != winner.shape:
+                raise ValueError("give one score for each outcome")
+        if held["home"] is not None:
+            if min(held["home"].min(), held["away"].min()) < 0:
+                raise ValueError("a score is not below zero")
+            gap = held["home"] - held["away"]
+            if held["margin"] is not None and (gap != held["margin"]).any():
+                raise ValueError("a margin is the home score less the away score")
+            held["margin"] = gap
+        if held["margin"] is not None:
+            if np.abs(held["margin"]).max() > MOST:
+                raise ValueError(f"a margin is no more than {MOST:,}")
+            way = np.sign(held["margin"])
             # A level score may still have a winner, settled by something else.
             if ((way != winner) & (way != 0)).any():
                 raise ValueError("a margin and a winner disagree")
+        some = chance > 0
+        for name, value in held.items():
+            if value is not None:
+                # Nobody can change a law after something was worked out from it.
+                value = value[some]
+                value.setflags(write=False)
+            object.__setattr__(self, name, value)
 
     @classmethod
     def of(cls, value) -> "Law":
@@ -98,6 +135,43 @@ class Law:
         """The home side's chance."""
         return float(self.chance[self.winner > 0].sum())
 
+    @property
+    def level(self) -> bool:
+        """Whether the game may end level."""
+        return bool((self.winner == 0).any())
+
+    def turned(self) -> "Law":
+        """The same game from the other side."""
+        cut = lambda held, way=1: None if held is None else way * held[::-1]  # noqa: E731
+        return Law(
+            cut(self.winner, -1), cut(self.chance), cut(self.away), cut(self.home),
+            cut(self.margin, -1),
+        )  # fmt: skip
+
+    def to_dict(self) -> dict:
+        """Everything it says, so that two laws with one name are one law."""
+        plain = lambda held: None if held is None else held.tolist()  # noqa: E731
+        return {
+            name: plain(getattr(self, name))
+            for name in ("winner", "chance", "margin", "home", "away")
+        }
+
+    def apart(self, other: "Law") -> float:
+        """The most the chance of any ending differs, in everything this one tells of it.
+
+        One where the other says less: no ending of this one's can be checked.
+        """
+        kinds = {1: "winner", 2: "margin", 3: "home"}
+        depth = 3 if self.home is not None else 2 if self.margin is not None else 1
+        if getattr(other, kinds[depth]) is None:
+            return 1.0
+        held: dict[tuple, float] = {}
+        for law, way in ((self, 1), (other, -1)):
+            names = [n for n in ("winner", "margin", "home")[:depth]]
+            for *key, p in zip(*(getattr(law, n).tolist() for n in names), law.chance, strict=True):
+                held[tuple(key)] = held.get(tuple(key), 0.0) + way * float(p)
+        return max(abs(v) for v in held.values())
+
     def given(self, winner: int) -> "Law":
         """The same game once it is known who wins it."""
         keep = self.winner == winner
@@ -113,6 +187,29 @@ class Law:
         upper = 1 - np.cumsum(self.chance[::-1])[::-1]
         at = np.searchsorted(upper, u, side="right") - 1
         return np.clip(at, 0, len(upper) - 1)
+
+
+def mix(parts: Iterable[tuple[float, Law]]) -> Law:
+    """One law from several, each with its share."""
+    held: dict[tuple, float] = {}
+    for share, law in parts:
+        blank = [None] * len(law.winner)
+        columns = [blank if c is None else c.tolist() for c in (law.margin, law.home, law.away)]
+        for winner, chance, *score in zip(law.winner.tolist(), law.chance, *columns, strict=True):
+            held[winner, *score] = held.get((winner, *score), 0.0) + share * chance
+    # Where some of the laws say less than the others, all are read for what they share.
+    known = min(sum(v is not None for v in key) for key in held)
+    if any(sum(v is not None for v in key) > known for key in held):
+        bare: dict[tuple, float] = {}
+        for key, chance in held.items():
+            key = (*key[:2], None, None) if known == 2 else (key[0], None, None, None)
+            bare[key] = bare.get(key, 0.0) + chance
+        held = bare
+    order = sorted(held, key=lambda k: tuple(-1 if v is None else v for v in k))
+    columns = list(zip(*order, strict=True))
+    margin, home, away = (None if None in c else np.array(c) for c in columns[1:])
+    chance = np.array([held[k] for k in order])
+    return Law(np.array(columns[0]), chance / chance.sum(), home, away, margin)
 
 
 class Provider:
@@ -183,16 +280,14 @@ class Matrix(Provider):
     def law(self, matchup: Matchup) -> Law:
         self.refuse(matchup)
         pair = matchup.home, matchup.away
-        whole = any(0 in v.winner for v in self.chances.values())
+        whole = any(v.level for v in self.chances.values())
         if not matchup.level and whole and self.decided is None:
             raise Unsupported("chances of a draw say nothing of who goes through. Supply decided")
         held = self.decided if not matchup.level and whole else self.chances
         if matchup.neutral:
             if self.neutral == "average":
                 one, two = self._at(held, pair), self._at(held, pair[::-1])
-                if len(one.winner) == len(two.winner):
-                    return Law(one.winner, (one.chance + two.chance[::-1]) / 2)
-                raise Unsupported(f"the two floors of {pair} have different outcomes")
+                return mix([(0.5, one), (0.5, two.turned())])
             if self.neutral is None:
                 raise Unsupported(f"no chance is supplied for {pair} on neither floor")
             held = self.neutral
@@ -208,20 +303,16 @@ class Matrix(Provider):
         def said(held):
             if held is None or isinstance(held, str):
                 return held
-            return [[*pair, _plain(law)] for pair, law in sorted(held.items())]
+            return [[*pair, held[pair].to_dict()] for pair in sorted(held)]
 
         return {
             "provider": self.name,
             "chances": said(self.chances),
             "neutral": said(self.neutral),
             "decided": said(self.decided),
-            "default": None if self.default is None else _plain(self.default),
+            "default": None if self.default is None else self.default.to_dict(),
             "note": self.note,
         }
-
-
-def _plain(law: Law) -> list:
-    return [[int(w), float(p)] for w, p in zip(law.winner, law.chance, strict=True)]
 
 
 def phi(x):
@@ -403,7 +494,7 @@ class Margins(Provider):
         from .streams import normal
 
         given = self.chances.law(matchup)
-        if 0 in given.winner:
+        if given.level:
             raise Unsupported("a normal margin leaves no room for a draw")
         p = given.wins()
         if p in (0.0, 1.0):
@@ -511,4 +602,6 @@ class Goals(Provider):
         }
 
 
-__all__ = ["MISSING", "Goals", "Law", "Margins", "Matchup", "Matrix", "Provider", "Strengths"]
+__all__ = [
+    "MISSING", "Goals", "Law", "Margins", "Matchup", "Matrix", "Provider", "Strengths", "mix",
+]  # fmt: skip

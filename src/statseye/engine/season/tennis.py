@@ -13,6 +13,7 @@ from functools import lru_cache
 
 from ..future import Unsupported
 from ..grammar import State
+from ..rules import described
 from ..tennis import TENNIS_RULES, TennisRules
 from .bracket import knockout
 from .competition import Competition, Team
@@ -296,21 +297,12 @@ class Serves(Provider):
         return Law.of(self.match(matchup.home, matchup.away).chance())
 
     def to_dict(self) -> dict:
-        r = self.rules
         return {
             "provider": self.name,
             "serving": dict(sorted(self.serving.items())),
             "returning": dict(sorted(self.returning.items())),
             "base": self.base,
-            "rules": {
-                "sets": len(r.sport.periods),
-                "games": r.games,
-                "tiebreak": r.tiebreak,
-                "final": r.final,
-                "final_at": r.final_at,
-                "decider": r.decider,
-                "no_ad": r.no_ad,
-            },
+            "rules": described(self.rules),
             "surface": self.surface,
             "note": self.note,
         }

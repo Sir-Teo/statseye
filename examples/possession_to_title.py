@@ -135,7 +135,10 @@ def main(argv=None) -> dict:
 
     title = lambda future: future.team(team).champion  # noqa: E731
     rival = f.away if team == f.home else f.home
-    won, lost = (season.scenario(force={fixture: side}).simulate(**how) for side in (team, rival))
+    won, lost = (
+        season.scenario(force={fixture: side}).simulate(live={fixture: law}, **how)
+        for side in (team, rival)
+    )
     change = lost.compare(won).probability(title(won))
     print(f"\n4. {name(team)}'s title with this game lost and won, and the same luck in all others")
     print(f"   {change.before:.4f} and {change.after:.4f}: {change.delta:+.4f} "

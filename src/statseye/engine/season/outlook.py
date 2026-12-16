@@ -11,6 +11,7 @@ tie leaves open, with no rule left to break it, has no seeds for the
 teams in it and no bracket. Such seasons are counted and kept apart.
 """
 
+import hashlib
 from collections.abc import Mapping
 from functools import cached_property
 from math import sqrt
@@ -256,9 +257,11 @@ class SeasonFuture:
     @cached_property
     def id(self) -> str:
         """Names this answer by what it was made from, and not by when or how fast."""
-        return digest(
-            canonical([self.plan.id, "exact" if self.exact else self.draws, list(self.conditions)])
-        )
+        body = [self.plan.id, "exact" if self.exact else self.draws, list(self.conditions)]
+        if self._kept is not None:
+            # A condition is what it keeps. Two may be called the same.
+            body.append(hashlib.sha256(np.packbits(self._kept).tobytes()).hexdigest())
+        return digest(canonical(body))
 
     @property
     def bracket(self):
@@ -455,6 +458,21 @@ class SeasonFuture:
         else:
             chance = np.bincount(at, minlength=len(found)) / keep.sum()
         return Distribution(found, chance, self.exact)
+
+    def _pulls(self, asked: Event | Quantity) -> np.ndarray:
+        """How far each season pulls the answer from its mean. Squared and added, its variance.
+
+        The answer is over the seasons that have one, so a season that has
+        none pulls nothing. Two answers from the same random numbers differ
+        by the difference of these, whichever seasons each could use.
+        """
+        if isinstance(asked, Event):
+            values = asked.holds(self.columns).astype(float)
+        else:
+            values = np.asarray(asked.values(self.columns), float)
+        clear = (self._share > 0) & ~self._unknown(asked.needs)
+        values = np.where(clear, values, 0.0)
+        return np.where(clear, values - values.sum() / clear.sum(), 0.0) / clear.sum()
 
     def mean(self, quantity: Quantity) -> Mean:
         values, share, left = self._values(quantity)
@@ -663,10 +681,22 @@ class SeasonFuture:
 
     # One season.
 
-    def path(self, draw: int = 0) -> Path:
-        """One whole simulated season, game by game."""
+    def path(self, draw: int | None = None) -> Path:
+        """One whole simulated season, game by game: the first, or one by its number.
+
+        A season keeps its number under a condition. One that the
+        condition left out is refused.
+        """
+        kept = self._share > 0
+        if draw is None:
+            draw = int(kept.argmax())
         if not 0 <= draw < self.rows:
             raise IndexError(f"there are {self.rows:,} seasons, from 0")
+        if not kept[draw]:
+            raise ValueError(
+                f"season {draw} is not one in which {' and '.join(self.conditions)}. "
+                f"The first that is has number {int(kept.argmax())}"
+            )
         return Path.of(self, int(draw))
 
     def explain_seed(self, team: str, *, draw: int):

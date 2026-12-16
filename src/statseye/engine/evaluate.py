@@ -7,6 +7,7 @@
 | --- | --- |
 | identity | do the same inputs give the same seasons, however they are run, and the same as before |
 | coherence | does every answer agree with every other |
+| integrity | does every season hold what any must: legal, named, kept to its condition and record |
 | accuracy | do sampled chances agree with chances worked out in full |
 | calibration | of things given a chance of a third, did a third happen |
 | coverage | do intervals hold what they should as often as they say |
@@ -38,12 +39,12 @@ import numpy as np
 
 from ..core import canonical, digest
 from .manifest import load
-from .season import Matrix, Strengths, synthetic
+from .season import Law, Matrix, Strengths, synthetic
 from .season.story import Attacks, tell
 from .trajectory import Attack, Minutes, Points, Possessions, mix, play, prospects
 
 AREAS = (
-    "identity", "coherence", "accuracy", "calibration", "coverage", "data", "timing", "resources",
+    "identity", "coherence", "integrity", "accuracy", "calibration", "coverage", "data", "timing", "resources",
 )  # fmt: skip
 SEASONS = {
     "four": synthetic.four,
@@ -255,6 +256,19 @@ def coherence(quick: bool) -> list[Check]:
     return found
 
 
+def integrity(quick: bool) -> list[Check]:
+    """What must hold of any season, of each sport and kind of provider. See ``season.integrity``."""
+    from .season.integrity import problems
+
+    found = []
+    for name, make in SEASONS.items():
+        season = make()
+        wrong = problems(season, draws=200 if quick else 1_000)
+        found.append(Check("integrity", name, not wrong, len(wrong), "no problems",
+                           "; ".join(wrong[:3])))  # fmt: skip
+    return found
+
+
 def _known(doubt: float, seed: int):
     """An invented season whose games have chances drawn with the seed, and those chances."""
     season = synthetic.four()
@@ -381,6 +395,21 @@ def coverage(quick: bool) -> list[Check]:
     share, slack = inside / runs, LIMIT * sqrt(0.95 * 0.05 / runs)
     found = [Check("coverage", f"95% intervals of a sampled chance, {runs} times",
                    abs(share - 0.95) < slack, share, f"0.95, give or take {slack:.3f}")]  # fmt: skip
+    # The same of a difference, between seasons whose ties leave different ones to answer from.
+    bare = Matrix({}, default=0.5)
+    margins = Matrix({}, default=Law([-1, 1], [0.5, 0.5], margin=[-1, 1]))
+
+    def gap(**how):
+        one, two = (season.simulate(provider=p, **how) for p in (bare, margins))
+        return one.compare(two).probability(one.team(ids[0]).champion)
+
+    target, inside = gap(exact=True).delta, 0
+    for seed in range(runs):
+        change = gap(draws=500, seed=seed)
+        inside += abs(change.delta - target) <= 1.96 * change.standard_error
+    share = inside / runs
+    found.append(Check("coverage", f"95% intervals of a difference, {runs} times",
+                       abs(share - 0.95) < slack, share, f"0.95, give or take {slack:.3f}"))  # fmt: skip
     # Where each season's wins fall in what was forecast for them, spread evenly if it is right.
     worlds, u = (100 if quick else 400), np.random.default_rng(1)
     places = []
@@ -446,6 +475,7 @@ def resources(quick: bool) -> list[Check]:
 PARTS: Mapping[str, Callable] = {
     "identity": identity,
     "coherence": coherence,
+    "integrity": integrity,
     "accuracy": accuracy,
     "calibration": calibration,
     "coverage": coverage,

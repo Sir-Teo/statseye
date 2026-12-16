@@ -1,6 +1,6 @@
 """Rules that turn actions into state for sports played in timed periods, and the registry of rules."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 
 from .grammar import SIDES, Action, Illegal, SportRules, State, timed_final, timed_result
 from .soccer import SOCCER_RULES, SoccerRules, soccer
@@ -157,6 +157,26 @@ def default_rules(sport: Sport) -> SportRules | None:
     return None
 
 
+def described(rules: SportRules) -> dict:
+    """Everything a set of rules holds, as plain data, for the name of what is played by them."""
+
+    def plain(value):
+        if isinstance(value, Sport):
+            return [value.key, plain(value.structure)]
+        if isinstance(value, (frozenset, set)):
+            return sorted(plain(v) for v in value)
+        if isinstance(value, (tuple, list)):
+            return [plain(v) for v in value]
+        if value is None or isinstance(value, (bool, int, float, str)):
+            return value
+        raise TypeError(f"{type(value).__name__} in {type(rules).__name__} has no plain form")
+
+    return {
+        "rules": type(rules).__name__,
+        **{f.name: plain(getattr(rules, f.name)) for f in fields(rules)},
+    }
+
+
 def rules_for(sport: Sport | str) -> SportRules:
     """The registered rules for a sport. Tennis gets best of three tiebreak sets."""
     key = sport if isinstance(sport, str) else sport.key
@@ -174,6 +194,7 @@ __all__ = [
     "ClockRules",
     "SoccerRules",
     "TennisRules",
+    "described",
     "rules_for",
     "soccer",
     "tennis",

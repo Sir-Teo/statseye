@@ -23,11 +23,12 @@ from functools import cached_property
 
 from ...core import canonical, digest
 from ..future import ChangeEstimate, EventKey, Unsupported
-from ..grammar import Action
+from ..grammar import Action, current
 from ..query import Event
-from ..rules import BASKETBALL_RULES, rules_for
+from ..rules import BASKETBALL_RULES, described, rules_for
 from ..trajectory import Attack, Possessions, Trajectory, play_to
 from .change import SeasonComparison
+from .competition import REGULAR
 from .providers import Law, Matchup, Provider
 from .snapshot import Fixture, Result, Season
 
@@ -77,6 +78,7 @@ class Attacks(Provider):
                 t: [a.two, a.three, a.lost, a.again] for t, a in sorted(self.attacks.items())
             },
             "home": self.home,
+            "rules": described(self.rules),
             "times": None if self.times is None else sorted([t, p] for t, p in self.times.items()),
             "note": self.note,
         }
@@ -116,8 +118,9 @@ class Story:
     path: object
     games: tuple[Told, ...]
     coherent: bool
-    """Whether the season's chances are the policies' own. Where they are not, the season
-    says who won and the policy only how it may have gone."""
+    """Whether the season's chances are the policies' own, for every ending the season tells
+    apart and from where each game stood. Where they are not, the season says who won and the
+    policy only how it may have gone."""
 
     def game(self, slot: str) -> Trajectory:
         for told in self.games:
@@ -230,6 +233,7 @@ def tell(
     ``policy`` is given a ``Matchup`` and returns what plays it. Without
     one the season's provider must have its own. ``recorded`` gives the
     actions so far of any game under way, which its story goes on from.
+    They are of that very fixture, by the competition and the fixture's ID.
     A walkover or a bye has no actions, and is not among the games.
     Where only winners were drawn and a tie for a place was left open,
     the scores told here may settle it, and ``check`` then says that
@@ -243,7 +247,15 @@ def tell(
             raise Unsupported(f"{plan.provider.name} says who wins and not how. Give a policy")
     if future.exact:
         raise Unsupported("a story is told of one draw. Simulate with draws")
-    games, coherent = [], True
+    for id, actions in recorded.items():
+        fixture, event = future.season.fixture(id), EventKey(rule.sport, rule.key, rule.season, id)
+        if fixture.status != "in_progress":
+            raise Unsupported(
+                f"{id} is {fixture.status}, and only a game under way is gone on with"
+            )
+        if other := {a.event for a in actions} - {event}:
+            raise ValueError(f"the actions recorded for {id} are of {min(other)}")
+    games, coherent = [], not plan.drawn
 
     def told(slot, matchup, fixture, winner, margin=None, home=None):
         nonlocal coherent
@@ -253,10 +265,11 @@ def tell(
         if fixture is not None and fixture.status == "in_progress" and not actions:
             raise Unsupported(f"{slot} is under way. Give its actions so far in recorded")
         event = EventKey(rule.sport, rule.key, rule.season, slot)
-        if actions:
-            event = actions[0].event
-        elif coherent:
-            coherent = _agrees(plays, plan.provider, matchup)
+        if coherent:
+            known = current(actions)
+            begun, last = (plays.begin(how, known), known[-1]) if known else (None, None)
+            said = plan.live.get(slot) if begun is not None else None
+            coherent = _agrees(plays, plan.provider, matchup, said, begun, last)
         ended = play_to(
             how, plays, event, winner, margin, home, actions=actions, seed=plan.seed,
             draw=path.draw, slot=slot,
@@ -297,11 +310,20 @@ def _listed(season, stage, home, away, games):
     return None
 
 
-def _agrees(policy, provider, matchup) -> bool:
+def _agrees(policy, provider, matchup, said, begun, last) -> bool:
+    """Whether a policy gives a game what the season gave it, from where it stood.
+
+    In the regular stage that is every ending the season tells apart. Of a
+    later round's game the season takes only who wins.
+    """
     try:
-        return abs(policy.law().wins() - provider.chance(matchup)) < 1e-9
+        said = provider.law(matchup) if said is None else said
+        own = policy.law(begun, last)
     except Unsupported:
         return False
+    if matchup.stage == REGULAR:
+        return said.apart(own) < 1e-9
+    return abs(said.wins() - own.wins()) < 1e-9
 
 
 @dataclass(frozen=True)

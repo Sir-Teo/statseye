@@ -192,12 +192,8 @@ def _put(future, target, id) -> Lever:
 def replay(future, season: Season, *, provider=None):
     """Another season played as this one was: the same seed, draws and things taken as given."""
     plan = future.plan
-    forced = {c["fixture"] for c in season.changes if c["change"] == "force"}
-    live = {
-        id: law
-        for id, law in plan.live.items()
-        if season.fixture(id).status == "in_progress" and id not in forced
-    }
+    # A game under way that is put in keeps what was said of how it may end, for its margin.
+    live = {id: law for id, law in plan.live.items() if season.fixture(id).status == "in_progress"}
     return season.simulate(
         future.draws or 1,
         seed=plan.seed,
@@ -214,10 +210,12 @@ def replay(future, season: Season, *, provider=None):
 class SeasonComparison:
     """Two futures of one competition, such as a season and a scenario of it.
 
-    Made with one seed and as many draws, each simulated season on one
-    side has its twin on the other: every game keeps its luck, and only
-    what the change touches comes out differently. The error of a
-    difference is then that of the differences draw by draw.
+    Made with one seed, each simulated season on one side has its twin on
+    the other: every game keeps its luck, and only what the change touches
+    comes out differently. The error of a difference is then that of the
+    differences season by season. It is the error of the difference that
+    is reported, also where a tie, a condition or fewer draws leaves the
+    two sides with different seasons to answer from.
     """
 
     def __init__(self, before, after):
@@ -228,11 +226,9 @@ class SeasonComparison:
 
     @property
     def paired(self) -> bool:
+        """Whether both sides drew from the same random numbers."""
         a, b = self.before, self.after
-        return not (a.exact or b.exact or a.conditions or b.conditions) and (a.seed, a.draws) == (
-            b.seed,
-            b.draws,
-        )
+        return not (a.exact or b.exact) and a.seed == b.seed
 
     def probability(self, event: Event) -> ChangeEstimate:
         one, two = self.before.estimate(event), self.after.estimate(event)
@@ -242,7 +238,6 @@ class SeasonComparison:
             two.probability,
             one.standard_error,
             two.standard_error,
-            lambda future: event.holds(future.columns).astype(float),
         )
 
     def mean(self, quantity: Quantity) -> ChangeEstimate:
@@ -253,18 +248,26 @@ class SeasonComparison:
             two.value,
             one.standard_error,
             two.standard_error,
-            lambda future: quantity.values(future.columns).astype(float),
         )
 
-    def _change(self, asked, first, second, error1, error2, values) -> ChangeEstimate:
+    def _change(self, asked, first, second, error1, error2) -> ChangeEstimate:
         exact = self.before.exact and self.after.exact
         if not self.paired:
             error = sqrt(error1**2 + error2**2)
             return ChangeEstimate(first, second, second - first, error, None, False, exact)
-        clear = ~(self.before._unknown(asked.needs) | self.after._unknown(asked.needs))
-        gap = values(self.after)[clear] - values(self.before)[clear]
-        error = float(gap.std() / sqrt(len(gap))) if len(gap) else None
-        return ChangeEstimate(first, second, second - first, error, len(gap), True, exact)
+        pulls = np.zeros((2, max(self.before.rows, self.after.rows)))
+        for row, future in zip(pulls, (self.before, self.after), strict=True):
+            row[: future.rows] = future._pulls(asked)
+        error = sqrt(float(((pulls[1] - pulls[0]) ** 2).sum()))
+        used = [f._share > 0 for f in (self.before, self.after)]
+        used = [
+            k & ~f._unknown(asked.needs)
+            for k, f in zip(used, (self.before, self.after), strict=True)
+        ]
+        either = np.zeros(pulls.shape[1], bool)
+        for k in used:
+            either[: len(k)] |= k
+        return ChangeEstimate(first, second, second - first, error, int(either.sum()), True, exact)
 
     def table(self, ask: Callable | None = None) -> dict[str, ChangeEstimate]:
         """Every team's change, the largest first: in the chance of the title unless asked another.
@@ -300,7 +303,7 @@ class SeasonComparison:
         return body
 
 
-CAUSES = ("revisions", "results", "schedule", "rosters", "provider")
+CAUSES = ("revisions", "results", "schedule", "rosters", "live", "provider")
 
 
 @dataclass(frozen=True)
@@ -385,13 +388,19 @@ def explain_change(before, after, target: Event) -> Explanation:
     same random numbers. The later one's own provider counts as news.
     """
     whole = SeasonComparison(before, after)
-    if not (whole.paired or (before.exact and after.exact)):
+    alike = not (before.conditions or after.conditions) and before.draws == after.draws
+    if not (alike and (whole.paired or (before.exact and after.exact))):
         raise Unsupported("play both seasons with one seed and as many draws, without conditions")
     if before.season.cutoff > after.season.cutoff:
         raise ValueError("give the earlier season first")
     news = _news(before.season, after.season, before.provider.id != after.provider.id)
+    old, new = before.plan.live, after.plan.live
+    # A game that only came under way is news of the schedule. One that was already, and now
+    # stands another way, is news of its own.
+    news["live"] = {
+        id: law for id, law in new.items() if id in old and old[id].to_dict() != law.to_dict()
+    }
     kinds = [cause for cause in CAUSES if news[cause]]
-    live = {**before.plan.live, **after.plan.live}
     play = set(before.plan.play) | set(after.plan.play)
 
     def walk(order):
@@ -415,6 +424,7 @@ def explain_change(before, after, target: Event) -> Explanation:
                 rosters={t: r for t, r in rosters.items() if r is not None},
             )
             status = {f.id: f.status for f in season.fixtures}
+            live = {**new, **old, **(news["live"] if "live" in held else {})}
             played = season.simulate(
                 before.draws or 1,
                 seed=before.seed,

@@ -750,7 +750,7 @@ def test_providers_refuse_what_they_do_not_know():
     with pytest.raises(Unsupported, match="no room for a draw"):
         Margins(level, sd=3).law(Matchup("ANT", "BEE", "cup", level=True))
     drawish = {pair: (0.4, 0.2, 0.4) for pair in UNEVEN}
-    with pytest.raises(ValueError, match="lets g0 end level"):
+    with pytest.raises(ValueError, match="g0 cannot end level"):
         league().simulate(5, provider=Matrix(drawish, decided=drawish))
     for wrong in (
         dict(sd=0),

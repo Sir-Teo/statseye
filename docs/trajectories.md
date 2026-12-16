@@ -56,7 +56,9 @@ A path says who won each game and by how much. `tell` plays out every one of tho
 
 `story.check()` then forgets the path. It reads each result off the actions and has the competition's own rules make the table, the bracket and the champion, with a provider that refuses to decide any game. An empty list means they agree.
 
-`story.coherent` is true when the season's chances are the policies' own. With another provider the season says who won, and the policy only how it may have gone. The soccer league example is such a case: its provider counts goals as Poisson, and the policy allows one goal a minute.
+`recorded={fixture: actions}` goes on from a game under way. The actions must be of that fixture, and it must be under way in the season.
+
+`story.coherent` is true when the season's chances are the policies' own, for every margin or score the season tells apart and from where each game stood. With another provider the season says who won, and the policy only how it may have gone. The soccer league example is such a case: its provider counts goals as Poisson, and the policy allows one goal a minute.
 
 ## What one possession does to the title
 

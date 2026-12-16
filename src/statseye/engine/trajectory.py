@@ -30,8 +30,8 @@ import numpy as np
 from ..core import canonical, digest
 from .future import EventKey, Unsupported
 from .grammar import SIDES, SIMULATED, Action, Illegal, SportRules, State, current, reduce
-from .rules import BASKETBALL_RULES, SOCCER_RULES
-from .season.providers import Law
+from .rules import BASKETBALL_RULES, SOCCER_RULES, described
+from .season.providers import Law, mix
 from .season.streams import SAMPLER, uniforms
 from .season.tennis import Match
 
@@ -162,6 +162,7 @@ class Trajectory:
             "simulated": True,
             "event": list(self.event),
             "policy": self.policy.to_dict(),
+            "rules": described(self.rules),
             "sampler": SAMPLER,
             "seed": self.seed,
             "draw": self.draw,
@@ -252,6 +253,10 @@ def play(
     the policy's own.
     """
     recorded = tuple(current(actions))
+    if rules.sport.key != event.sport:
+        raise ValueError(f"{event.event_id} is {event.sport}, and the rules are {rules.sport.key}")
+    if any(SIMULATED in a.groups for a in recorded):
+        raise ValueError("a recorded action was made up. Play on only from what was recorded")
     if any(a.event != event for a in recorded):
         raise ValueError("the recorded actions are of another event")
     begun = state = policy.begin(rules, recorded)
@@ -282,7 +287,7 @@ def play(
 
 def play_to(
     rules: SportRules, policy: Policy, event: EventKey, winner: int, margin: int | None = None,
-    home: int | None = None, *, most: int = 2_000, **how,
+    home: int | None = None, *, actions: Iterable[Action] = (), most: int = 2_000, **how,
 ) -> Trajectory:  # fmt: skip
     """A trajectory that ends with a given winner, and margin or score where one is given.
 
@@ -310,7 +315,9 @@ def play_to(
             and home in (None, ended.home)
         )
 
-    begun = policy.begin(rules, current(how.get("actions", ())))
+    # Read once and held: a source that can be read only once would leave nothing for the play.
+    how["actions"] = actions = tuple(actions)
+    begun = policy.begin(rules, current(actions))
     try:
         law = Law.of(_ended(rules, begun)) if rules.terminal(begun) else policy.law(begun)
     except Unsupported:
@@ -328,29 +335,6 @@ def play_to(
         if holds(told):
             return told
     raise Unsupported(f"none of {most:,} trajectories of {event.event_id} ended that way")
-
-
-def mix(parts: Iterable[tuple[float, Law]]) -> Law:
-    """One law from several, each with its share."""
-    held: dict[tuple, float] = {}
-    for share, law in parts:
-        blank = [None] * len(law.winner)
-        columns = [blank if c is None else c.tolist() for c in (law.margin, law.home, law.away)]
-        for winner, chance, *score in zip(law.winner.tolist(), law.chance, *columns, strict=True):
-            held[winner, *score] = held.get((winner, *score), 0.0) + share * chance
-    # Where some of the laws say less than the others, all are read for what they share.
-    known = min(sum(v is not None for v in key) for key in held)
-    if any(sum(v is not None for v in key) > known for key in held):
-        bare: dict[tuple, float] = {}
-        for key, chance in held.items():
-            key = (*key[:2], None, None) if known == 2 else (key[0], None, None, None)
-            bare[key] = bare.get(key, 0.0) + chance
-        held = bare
-    order = sorted(held, key=lambda k: tuple(-1 if v is None else v for v in k))
-    columns = list(zip(*order, strict=True))
-    margin, home, away = (None if None in c else np.array(c) for c in columns[1:])
-    chance = np.array([held[k] for k in order])
-    return Law(np.array(columns[0]), chance / chance.sum(), home, away, margin)
 
 
 class Prospect(NamedTuple):
@@ -574,6 +558,7 @@ class Possessions(Policy):
             "policy": self.name,
             **{side: [a.two, a.three, a.lost, a.again] for side, a in sorted(self.attacks.items())},
             "times": [[t, p] for t, p in self.times.items()],
+            "rules": described(self.rules),
             "note": self.note,
         }
 
@@ -619,11 +604,10 @@ class Points(Policy):
         return Law.of(self.match.chance(state))
 
     def to_dict(self) -> dict:
-        r = self.rules
         return {
             "policy": self.name,
             "on_serve": [self.match.on["home"], self.match.on["away"]],
-            "rules": [len(r.sport.periods), r.games, r.tiebreak, r.final, r.final_at, r.no_ad],
+            "rules": described(self.rules),
             "note": self.note,
         }
 
@@ -701,7 +685,12 @@ class Minutes(Policy):
         return Law(np.sign(one - two), held / held.sum(), one, two)
 
     def to_dict(self) -> dict:
-        return {"policy": self.name, "goals": list(self.goals), "note": self.note}
+        return {
+            "policy": self.name,
+            "goals": list(self.goals),
+            "rules": described(self.rules),
+            "note": self.note,
+        }
 
 
 __all__ = [

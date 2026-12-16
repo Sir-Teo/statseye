@@ -60,7 +60,7 @@ class Path:
     @classmethod
     def of(cls, future, draw: int) -> "Path":
         plan, held = future.plan, future._held
-        again = None if future.exact else run(plan, draw, 1)
+        again = None if future.exact else run(plan, draw, 1, detail=True)
         ended = {}
         for k, f in enumerate(plan.games):
             winner = int(future._outcome(k)[draw])

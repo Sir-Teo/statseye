@@ -146,7 +146,9 @@ Whatever is passed is kept in `future.provenance()["assumptions"]`.
 
 A random number is addressed by the seed, competition, game or bracket slot, purpose and draw.
 More draws, other batches, more workers or a different order of teams give the same seasons. `future.extend(draws)` adds to a sample.
-`future.path(draw)` opens one season, and `path.upto(n)` gives the season after `n` of its games. The same provider and seed finish it the same way.
+`future.path(draw)` opens one season. Under a condition a season keeps its number, `path()` opens the first that meets it, and one that does not is refused.
+`batch`, `workers` and how a sample was added to are not part of `future.id`. Everything that may change an answer is: every chance, margin and score of every law, the rules played by, and which seasons a condition kept.
+`path.upto(n)` gives the season after `n` of its games. The same provider and seed finish it the same way.
 
 ### How sure an answer is
 
@@ -234,7 +236,9 @@ change = future.compare(hurt.simulate(100_000, seed=42, provider=provider))
 change.probability(cle.champion)
 ```
 
-With one seed and as many draws, each season has a twin in the other future, and only what the change touches differs.
+With one seed, each season has a twin in the other future, and only what the change touches differs.
+The error given is that of the difference itself. It holds also where a tie, a condition or fewer draws leaves the two sides with different seasons to answer from.
+A winner put into a game under way keeps the margins its `live` chances allow, so pass `live` to the scenario as well. Without it the margin is one from before the game began, and the assumptions say so.
 A player's absence needs `Strengths(players={player: points})`. The value is yours to supply, and a provider without one refuses.
 A settled result is changed only with `counterfactual=True`.
 
@@ -245,7 +249,7 @@ Each branch comes with its own chance, and the branches put together give the ba
 `intervene=True` puts each result in and replays the season.
 The two agree when games tell nothing about each other. They differ when strengths are drawn, because a win is then also news about who is strong.
 
-`explain_change` plays the earlier season again with the revisions, results, schedule, rosters and provider put in one after another, in two orders.
+`explain_change` plays the earlier season again with the revisions, results, schedule, rosters, games that stand another way and provider put in one after another, in two orders.
 What each is worth depends on the order, so it reports both and what is left over.
 
 ## The report
@@ -289,6 +293,27 @@ save(explain([december, january], scenario=other, focus="CLE"), "cleveland")
 ```
 
 `python -m statseye.engine.season bench` times the invented season on your machine.
+
+## Check a season of your own
+
+```python
+from statseye.engine.season.integrity import alike, problems
+
+problems(season, provider, live={id: law}, recorded={id: actions})   # []
+alike([provider, another], matchups)                                 # []
+```
+
+Run `problems` on a competition or provider you write, before you trust what it says. It plays the season a few hundred times and returns, in words, every place where one of these fails:
+
+- no game has a chance of an ending its rules do not allow
+- seasons drawn in parts, or added later, are the same seasons
+- a path meets the condition it was picked under
+- putting in one result leaves every other game's luck alone
+- another chance for a game under way changes the ID
+- the error of a difference agrees with one found by leaving out blocks of seasons
+- a game under way goes on from exactly what was recorded
+
+`alike` finds providers that share an ID and not their chances. An empty list says nothing about whether the chances are right.
 
 ## Speed
 

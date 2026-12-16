@@ -25,7 +25,7 @@ def test_every_area_is_looked_at_and_holds(quick):
         assert quick.area(area), area
     # What a machine is timed at is never passed or failed.
     assert all(c.ok is None for a in ("timing", "resources") for c in quick.area(a))
-    assert all(c.ok for a in ("identity", "coherence", "accuracy", "calibration", "coverage")
+    assert all(c.ok for a in ("identity", "coherence", "integrity", "accuracy", "calibration", "coverage")
                for c in quick.area(a))  # fmt: skip
     with pytest.raises(ValueError, match="the areas are"):
         quick.area("luck")
@@ -94,7 +94,7 @@ def test_wrong_chances_fail_coverage(monkeypatch):
 
     monkeypatch.setattr(ev, "_known", skewed)
     # The first asked for is the truth, and each forecast after it has the sides turned round.
-    assert not ev.coverage(True)[1].ok
+    assert not _named(ev.coverage(True), "where wins fall").ok
 
 
 def test_answers_that_disagree_fail_coherence(monkeypatch):
@@ -109,7 +109,30 @@ def test_an_interval_that_stops_short_fails_coverage(monkeypatch):
     from statseye.engine.season.outlook import Chance
 
     monkeypatch.setattr(Chance, "interval", property(lambda self: (0.0, self.probability)))
-    assert not ev.coverage(True)[0].ok
+    assert not _named(ev.coverage(True), "a sampled chance").ok
+
+
+def test_an_error_that_is_too_small_fails_coverage(monkeypatch):
+    from statseye.engine.season.change import SeasonComparison
+
+    real = SeasonComparison._change
+    monkeypatch.setattr(
+        SeasonComparison, "_change",
+        lambda self, *given: (c := real(self, *given))._replace(standard_error=c.standard_error / 2),
+    )  # fmt: skip
+    assert not _named(ev.coverage(True), "a difference").ok
+
+
+def test_a_season_that_breaks_a_property_fails_integrity(monkeypatch):
+    from statseye.engine.season import integrity
+
+    monkeypatch.setattr(integrity, "_names", lambda *_: ["something is wrong"])
+    assert not any(c.ok for c in ev.integrity(True))
+
+
+def _named(checks, part):
+    (found,) = [c for c in checks if part in c.name]
+    return found
 
 
 def test_pins_hold_names_numbers_and_bytes(tmp_path):

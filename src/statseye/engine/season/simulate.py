@@ -20,6 +20,7 @@ import numpy as np
 
 from ...core import canonical, digest
 from ..future import Unsupported
+from ..rules import RULES
 from .bracket import Bye, Entrant, Loser, Seed
 from .competition import REGULAR
 from .providers import Law, Matchup, Provider, phi
@@ -79,9 +80,22 @@ class Plan:
             refused.append(f"games of the regular stage are conditional: {', '.join(waiting[:5])}")
         if refused:
             raise Unsupported("the season cannot be projected: " + "; ".join(refused))
-        for id in self.live:
+        for id, law in self.live.items():
             if self.season.fixture(id).status != "in_progress":
                 raise ValueError(f"{id} is not under way, so it has no live chance")
+            self._legal(law, self.season.fixture(id).stage, id)
+
+    def _legal(self, law: Law, stage: str, what: str) -> Law:
+        """A law none of whose endings the competition or its sport rules out."""
+        if law.level and not (self.season.competition.draws and stage == REGULAR):
+            raise ValueError(f"{what} cannot end level, and is given a chance to")
+        rules = RULES.get(self.season.competition.sport)
+        # A later round's game may be level and settled by kicks, and a match without a clock may
+        # be given up at any score.
+        if stage == REGULAR and rules is not None and rules.sport.clock and law.margin is not None:
+            if ((law.margin == 0) & (law.winner != 0)).any():
+                raise ValueError(f"{what} is given a winner at a level score")
+        return law
 
     @cached_property
     def forced(self) -> dict[str, Result]:
@@ -155,12 +169,11 @@ class Plan:
                     self.provider._rated(team)
                 found.append(self.provider.bonus(self.matchup(f)))
             else:
-                law = self.provider.law(self.matchup(f))
-                if 0 in law.winner and not self.season.competition.draws:
-                    raise ValueError(f"{self.provider.name} lets {f.id} end level")
-                found.append(law)
+                found.append(self.provider.law(self.matchup(f)))
             if put is not None and put.home is None and isinstance(found[-1], Law):
                 found[-1] = found[-1].given(put.winner)
+            if isinstance(found[-1], Law):
+                self._legal(found[-1], f.stage, f.id)
         return found
 
     @cached_property
@@ -268,7 +281,7 @@ class Plan:
 
     def _decided(self, matchup) -> float:
         law = self.provider.law(matchup)
-        if 0 in law.winner and law.chance[law.winner == 0].sum() > 0:
+        if law.level:
             raise Unsupported(f"{self.provider.name} lets an elimination game end level")
         return law.wins()
 
@@ -291,12 +304,12 @@ class Plan:
     def id(self) -> str:
         """Names the inputs: the season as it was read, the provider and what was taken as given."""
         body = {
-            "format": 1,
+            "format": 2,
             "season": self.season.id,
             "provider": self.provider.to_dict(),
             "sampler": SAMPLER,
             "seed": self.seed,
-            "live": {id: _law(law) for id, law in sorted(self.live.items())},
+            "live": {id: law.to_dict() for id, law in sorted(self.live.items())},
             "play": sorted(self.play),
             "partial": self.partial,
         }
@@ -312,6 +325,16 @@ class Plan:
             )
         if self.forced:
             found.append(f"{len(self.forced)} results are put in by the scenario")
+            begun = [
+                id for id, put in self.forced.items()
+                if put.home is None and id not in self.live
+                and self.season.fixture(id).status == "in_progress"
+            ]  # fmt: skip
+            if begun:
+                found.append(
+                    f"{len(begun)} of them are of games under way whose standing was not given, so "
+                    "by how much is as before they began"
+                )
         if self.live:
             found.append(f"{len(self.live)} games under way end by the chances supplied")
         if self.play:
@@ -327,14 +350,6 @@ class Plan:
             found += self.bracket.assumptions
             found.append("later rounds are played with no rest or travel taken into account")
         return tuple(found)
-
-
-def _law(law: Law) -> list:
-    return [
-        law.winner.tolist(),
-        law.chance.tolist(),
-        None if law.margin is None else law.margin.tolist(),
-    ]
 
 
 class _Run:
@@ -647,12 +662,15 @@ class _Run:
         return set()
 
 
-def run(plan: Plan, start: int, count: int, *, exact: bool = False) -> dict:
-    """Some consecutive draws, or every outcome. The arrays have a row for each."""
+def run(plan: Plan, start: int, count: int, *, exact: bool = False, detail: bool = False) -> dict:
+    """Some consecutive draws, or every outcome. The arrays have a row for each.
+
+    Each game's own margin and score take room, and are left out but for ``detail``.
+    """
     one = _Run(plan, start, count, exact)
     held = one.play()
     for name in ("gap", "goals", "place"):
-        if name in held and count > 1:
+        if name in held and not detail:
             held.pop(name)
     if not plan.season.competition.draws:
         held["outcome"] = np.packbits(held["outcome"] > 0, axis=1)
