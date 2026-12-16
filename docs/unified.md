@@ -975,7 +975,9 @@ its listed start.
   named for. An answer that is not a play list is kept and not taken.
 - **Every poll leaves a line** in `polls.jsonl` beside the answers:
   when it was asked, what arrived and when, and what the intake did
-  with it. A failed poll and an unreadable answer are lines too.
+  with it. A failed poll and an unreadable answer are lines too, and a
+  failure says when it was given up. A line a stopped process left
+  unfinished is passed over and spoils none after it.
 - **When it stops.** A source goes on correcting plays after the end.
   A game is left when `settle` polls in a row found it over by the
   sport's rules and changed nothing. A correction starts that count
@@ -989,10 +991,18 @@ its listed start.
   stood it would withdraw every play it lacks. An answer whose play
   list lacks all of the held actions, or more than both five of them
   and a tenth of them, is kept, logged as `doubted` and not taken. The
-  next whole answer is taken as usual. The third such answer with
-  none taken in between is taken as it stands, so a source that really
-  has dropped its plays is believed, with the withdrawals dated at the
-  answer that confirmed it. `few`, `share` and `confirm` set the
+  next whole answer is taken as usual. Each missing play is counted by
+  its own ID over the doubted answers, each received later than the one
+  before, and a play that shows up again starts over. An answer is taken
+  as it stands once every play it lacks has been missing from three
+  running, so a source that really has dropped its plays is believed,
+  with the withdrawals dated at the answer that confirmed it. Three
+  lists cut short in different places confirm nothing. Until every one
+  is confirmed none is withdrawn, since some withdrawn and some kept
+  would be a list the source never showed. A follower started again on
+  the same ledger and folder counts again what the last one had
+  doubted. An answer a cache repeats is counted as another answer when
+  it arrives later. `few`, `share` and `confirm` set the
   three numbers. They are choices, not measurements: the largest
   number of plays withdrawn by one answer in the game on record is two.
 - **Two accounts of the score.** With `board=`, each answer's own
@@ -1058,14 +1068,22 @@ print(report)
 report.to_dict()                         # the same as plain data
 ```
 
-That is the real game, rebuilt from its kept answers.
+That is the real game, rebuilt from its kept answers. Denver at
+Portland the same night, followed from before its first play, is pinned
+up to three minutes after the half. A home turnover of the second
+quarter was first shown at 05:12:44.582Z, 81 seconds after the half was
+at 05:11:23.881Z. The half-time forecast, its ID and the turnovers it
+could count, eight a side, are the same with and without it. The
+collection slept for 4,760 seconds before that game began. It is
+reported as `waiting`, and the longest gap in play was 22.9 seconds.
 
 | Part | What it counts |
 |---|---|
 | `collection` | the first and last receipt, and the snapshots taken |
 | `backlog` | what the first receipt already showed: its actions, and how far into the event they went |
-| `polls` | the polls asked by what came of each, and the share that failed. Needs `keep=` |
-| `gaps` | seconds between one receipt and the next |
+| `polls` | the polls asked, and of those known to have come to something by then, what came of each and the share that failed. Needs `keep=` |
+| `gaps` | seconds between one receipt and the next, once play was first shown |
+| `waiting` | the same before play was first shown, when there was nothing yet to miss |
 | `delays` | seconds from the source's own time for a play to its first receipt, over plays the source reported and stamped that arrived after the backlog |
 | `changes` | insertions, corrections, moves and withdrawals after the first receipt |
 | `scoreboard` | at each receipt, the score the actions give against the source's own scoreboard |
@@ -1073,6 +1091,20 @@ That is the real game, rebuilt from its kept answers.
 | `final` | when the actions first showed the event over, when the list last changed, what changed in between and whether the score was revised |
 | `reconstruction` | each kept answer checked against its SHA-256 and reduced on its own, against what the ledger held at that receipt. Needs `keep=` and `translate=` |
 | `faithful` | the moments a forecast could have been made at in time, with the reason for each that is not |
+
+Everything is bounded by when it arrived. Of a poll asked by the cutoff
+whose answer came after it, only the asking is known: it is counted
+`in_flight`, and its status, its contents and its SHA-256 are left out.
+At 02:44:21.604Z ten answers had been asked for in that game and nine
+had come. A failure in a log written before failures were timed is
+`untimed`.
+
+One policy says how late a showing may be and still count as observed:
+`Timing(late=120.0)`, given to `register(timing=)`. Sightings,
+coverage, the warnings on a forecast, faithful replays and scores, and
+this report all go by it, and `capabilities` names it. Two minutes is a
+choice and not a measurement. What a showing is worth is settled when it
+happens: records of receipts that begin later change nothing about it.
 
 Two things in that game could not have been learned from any number of
 finished ones.
@@ -1955,7 +1987,7 @@ rules allow.
 
 ## What was verified
 
-Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py tests/test_engine_relative.py tests/test_engine_capabilities.py tests/test_engine_lineups.py tests/test_engine_soccer.py tests/test_engine_follow.py`.
+Run `uv run --locked pytest -q tests/test_engine.py tests/test_engine_adapters.py tests/test_engine_conformance.py tests/test_engine_simulation.py tests/test_engine_grammar.py tests/test_engine_state.py tests/test_engine_analytics.py tests/test_engine_past.py tests/test_engine_intake.py tests/test_engine_tennis.py tests/test_engine_tennis_archive.py tests/test_engine_legal.py tests/test_engine_identity.py tests/test_engine_relative.py tests/test_engine_capabilities.py tests/test_engine_lineups.py tests/test_engine_soccer.py tests/test_engine_follow.py tests/test_engine_health.py tests/test_engine_timing.py`.
 Set `STATSEYE_FULL_ARCHIVE=1` to rebuild every archived game. Without it
 the two archive tests rebuild about one NBA game in twelve and two NFL
 seasons.

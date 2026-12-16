@@ -18,7 +18,7 @@ beside the kept responses.
 
 A play list that comes back empty or cut short would withdraw every
 play it lacks. Such an answer is kept and doubted, not taken, until
-the source has shown it that way several answers running. The kept
+every play it lacks has been missing from several answers running. The kept
 answers and the poll log are enough to take a game again into another
 ledger with the times each answer arrived: ``retake``.
 
@@ -155,6 +155,8 @@ class Polled:
     """Whether the rules say the event has ended, when rules were given."""
     served: datetime | None = None
     """The source's own time for its answer. Never the receipt time."""
+    completed: datetime | None = None
+    """When a poll that got no answer was given up. An answer's is ``received``."""
 
     @property
     def changed(self) -> int:
@@ -166,6 +168,8 @@ class Polled:
             told["received"] = stamp(self.received)
         if self.served is not None:
             told["served"] = stamp(self.served)
+        if self.completed is not None:
+            told["completed"] = stamp(self.completed)
         if self.sha256 is not None:
             told.update(sha256=self.sha256, bytes=self.size)
         if self.taken is not None:
@@ -185,6 +189,41 @@ class Polled:
         return told
 
 
+class _Doubts:
+    """How many doubted answers running have lacked each of an event's actions."""
+
+    def __init__(self):
+        self.clear()
+
+    def clear(self) -> None:
+        self.counts: dict[str, int] = {}
+        self.last: datetime | None = None
+
+    def _next(self, missing: Iterable[str], received: datetime) -> dict[str, int]:
+        if self.last is not None and received <= self.last:
+            # The same answer again, or an older one: it says nothing new.
+            return self.counts
+        return {name: self.counts.get(name, 0) + 1 for name in missing}
+
+    def after(self, missing: frozenset[str], received: datetime, confirm: int) -> bool:
+        """Whether this answer would confirm every action it lacks."""
+        counts = self._next(missing, received)
+        return all(counts.get(name, 0) >= confirm for name in missing)
+
+    def note(self, missing: Iterable[str], received: datetime) -> None:
+        self.counts = self._next(missing, received)
+        self.last = received if self.last is None else max(self.last, received)
+
+    def explain(self, confirm: int) -> str:
+        sure = sum(n >= confirm for n in self.counts.values())
+        if not sure:
+            return ""
+        return (
+            f". {sure} have been missing from {confirm} answers running and "
+            f"{len(self.counts) - sure} have not, so none is withdrawn yet"
+        )
+
+
 class Follower:
     """Polls one source and takes what it shows into an intake's ledger.
 
@@ -201,10 +240,19 @@ class Follower:
     An answer whose play list lacks every held action, or more than
     both ``few`` of them and a ``share`` of them, is doubted: kept, and
     not taken. Sources do return a list empty or cut short for a
-    moment, and taking one would withdraw the game. The ``confirm``-th
-    such answer with none taken in between is taken as it stands, so a
-    source that really has dropped its plays is believed, dated at the
-    answer that confirmed it.
+    moment, and taking one would withdraw the game. Each missing action
+    is counted by its own ID over the doubted answers, each received
+    after the one before, and one that shows up again starts over. Once
+    every action an answer lacks has been missing from ``confirm`` of
+    them running, that answer is taken as it stands, so a source that
+    really has dropped its plays is believed, dated at the answer that
+    confirmed it. Until then nothing of it is taken: some withdrawn and
+    some kept would be a list the source never showed, in an order it
+    never gave.
+
+    A follower that starts on a ledger and a ``keep`` that an earlier one
+    left counts again what that one had doubted since its last taken
+    answer, so a restart decides as if there had been none.
     """
 
     def __init__(
@@ -226,7 +274,7 @@ class Follower:
         self.translate = translate
         self.board = board
         self.few, self.share, self.confirm = few, share, confirm
-        self._doubts: dict[str, int] = {}
+        self._doubts: dict[str, _Doubts] = {}
         self.clock = clock
         self.fetch = fetch if fetch is not None else (lambda url: get(url, clock=clock))
         self.keep = None if keep is None else Path(keep)
@@ -252,10 +300,45 @@ class Follower:
         """Whether a play list that lacks this many of the held actions is taken at once."""
         return missing < held and missing <= max(self.few, held * self.share)
 
+    def _doubted(self, event: EventKey, before: datetime) -> "_Doubts":
+        """What has been doubted for an event since its last taken answer.
+
+        Counted again from the poll log and the kept answers the first
+        time an event is seen, as far as an earlier follower left them.
+        """
+        found = self._doubts.get(event.event_id)
+        if found is not None:
+            return found
+        found = self._doubts[event.event_id] = _Doubts()
+        if self.keep is None or not (self.keep / "polls.jsonl").exists():
+            return found
+        live, last = self.intake.held(event.event_id)
+        for line in polls(self.keep, event.event_id):
+            if line["status"] != "doubted":
+                continue
+            received = _time(line["received"])
+            if received >= before or (last is not None and received <= last):
+                continue
+            try:
+                answer = json.loads(self.kept(line["sha256"]))
+                shown = {action.key for action in self.translate(answer, event)}
+            except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
+                # It cannot be read back, so it is no evidence for dropping anything.
+                found.clear()
+                continue
+            found.note(live - shown, received)
+        return found
+
     def _log(self, polled: Polled, url: str) -> Polled:
         if self.keep is not None:
-            with (self.keep / "polls.jsonl").open("a", encoding="utf-8") as log:
-                log.write(json.dumps({**polled.to_dict(), "url": url}, sort_keys=True) + "\n")
+            line = json.dumps({**polled.to_dict(), "url": url}, sort_keys=True) + "\n"
+            with (self.keep / "polls.jsonl").open("a+b") as log:
+                if log.tell():
+                    log.seek(-1, 2)
+                    if log.read(1) != b"\n":
+                        # A process stopped part-way through its last line. Leave it there.
+                        line = "\n" + line
+                log.write(line.encode())
         return polled
 
     def poll(self, event: EventKey, url: str, *, rules: SportRules | None = None) -> Polled:
@@ -266,7 +349,10 @@ class Follower:
         except (OSError, HTTPException, ValueError) as error:
             # No whole answer arrived, so there is no receipt and nothing for the ledger.
             # A connection that drops part-way through the body is one of these.
-            failed = Polled(event.event_id, asked, "failed", error=_said(error))
+            completed = instant(self.clock())
+            failed = Polled(
+                event.event_id, asked, "failed", error=_said(error), completed=completed
+            )
             return self._log(failed, url)
         digest = hashlib.sha256(response.body).hexdigest()
         if self.keep is not None:
@@ -304,25 +390,33 @@ class Follower:
         provenance = {"sha256": digest, "bytes": len(response.body), "url": response.url}
         if response.served is not None:
             provenance["served_at"] = stamp(response.served)
-        # The answer that would be the last of the run needed is taken as it stands.
-        confirmed = self._doubts.get(event.event_id, 0) + 1 >= self.confirm
+        doubts = self._doubted(event, response.received)
+
+        def allow(missing: frozenset[str], held: int) -> bool:
+            # Asked only of an answer later than the last taken, inside the ledger's write.
+            if self._plausible(len(missing), held):
+                return True
+            return doubts.after(missing, response.received, self.confirm)
+
         try:
             taken = self.intake.take(
                 event.event_id,
                 actions,
                 received=response.received,
                 provenance=provenance,
-                allow=None if confirmed else self._plausible,
+                allow=allow,
                 board=board,
             )
         except Shrunk as error:
             # A list that lost this much at once may only be cut short: kept, and not taken.
-            self._doubts[event.event_id] = self._doubts.get(event.event_id, 0) + 1
-            return Polled(event.event_id, asked, "doubted", error=_said(error), **seen)
+            doubts.note(error.names, response.received)
+            said = _said(error) + doubts.explain(self.confirm)
+            return Polled(event.event_id, asked, "doubted", error=said, **seen)
         except ValueError as error:
             # Read as a play list, and not one the intake can place: kept, and not taken.
             return Polled(event.event_id, asked, "unreadable", error=_said(error), **seen)
-        self._doubts.pop(event.event_id, None)
+        if taken.status == "taken":
+            doubts.clear()
         final = None
         if rules is not None:
             final = rules.terminal(reduce(rules, current(actions), strict=False))
@@ -416,11 +510,18 @@ def polls(keep: str | Path, event_id: str | None = None) -> list[dict]:
 
     Each is one poll: when it was asked, what arrived and when, and
     what was done with it. Name an event to read only its polls. A
-    last line still being written is left out.
+    last line still being written is left out, and so is one that a
+    stopped process left unfinished: its answer is kept, and nothing
+    says what became of it.
     """
     text = (Path(keep) / "polls.jsonl").read_text(encoding="utf-8")
     whole = text[: text.rfind("\n") + 1]
-    lines = [json.loads(line) for line in whole.splitlines() if line]
+    lines = []
+    for line in whole.splitlines():
+        try:
+            lines.append(json.loads(line))
+        except ValueError:
+            continue
     return [line for line in lines if event_id is None or line["event"] == event_id]
 
 

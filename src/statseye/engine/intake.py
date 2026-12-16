@@ -157,14 +157,15 @@ def arrange(
 class Shrunk(ValueError):
     """A complete snapshot lacks more of the held actions than the caller allows.
 
-    Nothing was written. ``missing`` of the ``held`` actions were not shown.
+    Nothing was written. ``names`` are the keys of the actions not shown,
+    ``missing`` how many there are, of the ``held``.
     """
 
-    def __init__(self, event_id: str, missing: int, held: int):
+    def __init__(self, event_id: str, names: frozenset[str], held: int):
         super().__init__(
-            f"{event_id}: a complete snapshot lacks {missing} of the {held} actions held"
+            f"{event_id}: a complete snapshot lacks {len(names)} of the {held} actions held"
         )
-        self.missing, self.held = missing, held
+        self.names, self.missing, self.held = names, len(names), held
 
 
 @dataclass(frozen=True)
@@ -270,7 +271,7 @@ class Intake:
         complete: bool = True,
         after: str | None = None,
         provenance: Mapping | None = None,
-        allow: Callable[[int, int], bool] | None = None,
+        allow: Callable[[frozenset[str], int], bool] | None = None,
         board: Mapping | None = None,
     ) -> Taken:
         """Take one snapshot of an event's actions, as the source showed them at one time.
@@ -292,7 +293,7 @@ class Intake:
 
         A complete snapshot that is cut short would withdraw everything
         it lacks. ``allow`` guards against that: it is asked with the
-        number of held actions the snapshot lacks and the number held,
+        keys of the held actions the snapshot lacks and the number held,
         and when it answers False the snapshot raises ``Shrunk`` and
         nothing is written. ``board`` is the source's own scoreboard as
         this snapshot showed it, any mapping. It is stored as a fact of
@@ -351,7 +352,7 @@ class Intake:
             held = self._held(event_id)
             live = {name: fact for name, fact in held.items() if not fact.withdrawn}
             if complete and allow is not None:
-                gone = len(live.keys() - set(names))
+                gone = frozenset(live.keys() - set(names))
                 if gone and not allow(gone, len(live)):
                     raise Shrunk(event_id, gone, len(live))
             places = {name: fact.data["sequence"] for name, fact in live.items()}
@@ -427,6 +428,13 @@ class Intake:
             # Committed: every batch up to this one was checked inside the write.
             self._checked = checked[0]
         return Taken(event_id, received, status[0], mark, receipt.watermark, **counts)
+
+    def held(self, event_id: str) -> tuple[frozenset[str], datetime | None]:
+        """The keys of the actions that stand for an event, and when its last snapshot came."""
+        event_id = identifier(event_id)
+        last = _last(self.ledger, self.scope, (event_id, self.source, CURSOR, "_"))
+        live = {name for name, fact in self._held(event_id).items() if not fact.withdrawn}
+        return frozenset(live), None if last is None else last.received_at
 
     def taken(self, event_id: str) -> list[dict]:
         """Every snapshot taken for an event, in order: when received and what it changed."""

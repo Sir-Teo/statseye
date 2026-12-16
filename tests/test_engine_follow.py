@@ -164,7 +164,7 @@ def test_each_answer_is_kept_and_taken_with_the_time_it_arrived(tmp_path):
         # The inferred start of the period takes its time from the first play, so it
         # is corrected too.
         assert (late.status, late.taken.corrected, late.taken.withdrawn) == ("taken", 2, 1)
-        assert late.taken.inserted == 3 and late.received == START + 11 * SECOND
+        assert late.taken.inserted == 3 and late.received == START + 12 * SECOND
         assert reduce(BASKETBALL_RULES, held(db, late.received)).home == 3
         # What was known before the correction arrived is still what it was.
         assert reduce(BASKETBALL_RULES, held(db, again.received)).home == 2
@@ -690,7 +690,7 @@ def test_a_play_list_that_comes_back_empty_or_cut_short_is_doubted_before_it_is_
         taken = intake.take(
             "g1", actions, received=at, allow=lambda *counts: asked.append(counts) or True
         )
-        assert (taken.withdrawn, asked) == (3, [(3, 6)])
+        assert (taken.withdrawn, [(len(gone), n) for gone, n in asked]) == (3, [(3, 6)])
         # A page withdraws nothing, so there is nothing to judge.
         page = intake.take(
             "g1",

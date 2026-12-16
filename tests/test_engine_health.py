@@ -340,6 +340,9 @@ def test_a_feed_health_report_reads_one_game_s_collection_from_the_ledger(night)
     assert report.backlog == {"actions": 9, "elapsed": 1560.0, "period": 3, "home": 4, "away": 3}
     assert report.polls == {
         "asked": 8,
+        "known": 8,
+        "in_flight": 0,
+        "untimed": 0,
         "by_status": {"taken": 8},
         "failed": 0.0,
         "first": at(6605),

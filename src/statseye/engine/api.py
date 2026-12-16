@@ -42,13 +42,12 @@ from .protocols import (
 from .query import RESULT
 from .scoring import Scorecard
 from .sports import Checkpoint, GameState, Known, Sport, decisions, known, reached
+from .timing import TIMING, Timing, policy
 
 FOREVER = datetime(9999, 12, 31, tzinfo=UTC)
 SNAPSHOT, BOARD = "intake", "scoreboard"
 """The kinds of fact an intake leaves beside the actions: each snapshot taken, and the
 source's own scoreboard. Named here as the intake names them, so reading needs no writer."""
-LATE = 120.0
-"""The most seconds a moment's showing may trail and still count as observed."""
 
 
 def _seen(moment: Moment) -> tuple[datetime, GameState]:
@@ -59,7 +58,9 @@ def _seen(moment: Moment) -> tuple[datetime, GameState]:
 
 
 class _League:
-    def __init__(self, sport, adapters, view, source, rules=None, feed=None, excluded=()):
+    def __init__(
+        self, sport, adapters, view, source, rules=None, feed=None, excluded=(), timing=TIMING
+    ):
         self.sport = sport
         self.adapters = tuple(adapters)
         self.view = view
@@ -67,11 +68,12 @@ class _League:
         self.rules = rules
         self.feed = feed
         self.excluded = frozenset(excluded)
+        self.timing = timing
         self.taught: dict | None = None
         self._log: tuple[list[Action], list[datetime]] | None = None
         self._games: dict[str, tuple[list[Action], list[datetime]]] = {}
         self._shown: dict[tuple[Checkpoint, bool], dict[EventKey, Moment]] = {}
-        self._sighted: dict[tuple[Checkpoint, float], dict[EventKey, Sighting]] = {}
+        self._sighted: dict[Checkpoint, dict[EventKey, Sighting]] = {}
         self._beside: dict[str, dict[str, list]] | None = None
         self.unread: dict[str, list[tuple[datetime, datetime | None, str]]] = {}
         """For each event, the spans during which a stored action could not be read."""
@@ -190,13 +192,14 @@ class _League:
             self._beside = found
         return [f for f in self._beside[kind].get(event_id, ()) if f.available_at <= until]
 
-    def sighted(self, checkpoint: Checkpoint, late: float = LATE) -> dict[EventKey, Sighting]:
+    def sighted(self, checkpoint: Checkpoint) -> dict[EventKey, Sighting]:
         """How the feed came to show a moment, for every event it showed there.
 
-        Found once for the whole view, like the decisions. A showing never
-        moves once made, and neither does what it is worth.
+        Found once for the whole view, like the decisions, by the timing
+        policy the competition was registered with. A showing never moves
+        once made, and neither does what it is worth.
         """
-        if (checkpoint, late) not in self._sighted:
+        if checkpoint not in self._sighted:
             timely, found = self.shown(checkpoint), {}
             for event, moment in self.shown(checkpoint, in_play=False).items():
                 if event not in timely:
@@ -210,10 +213,10 @@ class _League:
                         self.stream(FOREVER, event.event_id, everything=True),
                         checkpoint,
                         receipts=[f.available_at for f in taken] or None,
-                        late=late,
+                        late=self.timing.late,
                     ) or Sighting("unavailable", moment)
-            self._sighted[checkpoint, late] = found
-        return self._sighted[checkpoint, late]
+            self._sighted[checkpoint] = found
+        return self._sighted[checkpoint]
 
     def games(self, until, *, everything=False) -> dict[str, list[Action]]:
         """Each event's versions received by a time."""
@@ -312,6 +315,7 @@ class Engine:
         rules: SportRules | None = None,
         actions: str | None = None,
         exclude: Iterable[str] = (),
+        timing: Timing = TIMING,
     ) -> None:
         """Add a competition. Earlier adapters take precedence at a shared moment.
 
@@ -326,6 +330,9 @@ class Engine:
         schedule source. Do not also teach those games by hand. ``exclude``
         names events whose actions are not to be trusted, as ``audit`` may
         show: they are not learned from, listed, forecast in play or graded.
+        ``timing`` says how late a moment may be shown and still count as
+        observed. Sightings, coverage, warnings, faithful replays and
+        scores, and feed health all go by it.
         """
         if identifier(key) in self._leagues:
             raise ValueError(f"{key} is already registered")
@@ -349,7 +356,9 @@ class Engine:
             actions = identifier(source if actions is None else actions)
         for adapter in adapters:
             check(adapter)
-        self._leagues[key] = _League(sport, adapters, view, source, rules, actions, exclude)
+        if not isinstance(timing, Timing):
+            raise ValueError("timing is a Timing")
+        self._leagues[key] = _League(sport, adapters, view, source, rules, actions, exclude, timing)
 
     def capabilities(self, key: str | None = None) -> dict:
         """What can be asked of each registered competition, as plain data.
@@ -436,6 +445,7 @@ class Engine:
                 "results": ["adapter"] * holds + ["actions"] * (league.rules is not None),
             },
             "excluded": len(league.excluded),
+            "timing": league.timing.to_dict(),
         }
 
     def _league(self, key):
@@ -682,7 +692,7 @@ class Engine:
         keep=None,
         translate=None,
         until=None,
-        late: float = LATE,
+        late: float | None = None,
     ) -> FeedHealth:
         """How one event was collected, and what its times are worth.
 
@@ -715,7 +725,7 @@ class Engine:
         if keep is not None:
             from . import follow
 
-            polls = [p for p in follow.polls(keep, event_id) if _time(p["asked"]) <= bound]
+            polls = follow.polls(keep, event_id)
             if translate is not None:
                 event = EventKey.of(league.view.scope, event_id)
 
@@ -733,7 +743,7 @@ class Engine:
             polls=polls,
             read=read,
             until=bound,
-            late=late,
+            late=policy(league.timing, late).late,
         )
 
     def history(self, *keys: str, until=None) -> History:
@@ -1103,13 +1113,13 @@ class Game:
             sport=league.sport,
         )
 
-    def sighting(self, as_of, *, at=None, late: float = LATE) -> Sighting | None:
+    def sighting(self, as_of, *, at=None, late: float | None = None) -> Sighting | None:
         """How the feed came to show this event at a named moment, or None while it has not.
 
         ``observed`` when an earlier receipt showed the event short of the
         moment, ``backlog`` when the first thing received already showed it
         passed, ``delayed`` when it was shown more than ``late`` seconds
-        behind, ``hindsight`` when it came with the result, ``unavailable``
+        behind (the competition's own allowance when left out), ``hindsight`` when it came with the result, ``unavailable``
         when the times are not receipts. ``at`` bounds the reading. A
         forecast from a backlog has the right score and a time that says
         only when collection began.
@@ -1125,7 +1135,7 @@ class Game:
             league.stream(bound, self.event_id, everything=True),
             checkpoint,
             receipts=[f.available_at for f in taken] or None,
-            late=late,
+            late=policy(league.timing, late).late,
         )
 
     def _hindsight(self, checkpoint, until) -> bool:
@@ -1221,7 +1231,7 @@ def _marked(future: Future, league, checkpoint, event) -> Future:
     seen = league.sighted(checkpoint).get(event)
     if seen is None or seen.quality not in STALE:
         return future
-    note = STALE[seen.quality].format(moment=checkpoint, late=LATE)
+    note = STALE[seen.quality].format(moment=checkpoint, late=league.timing.late)
     provenance = replace(future.provenance, warnings=(*future.provenance.warnings, note))
     return Future(
         future.branches,

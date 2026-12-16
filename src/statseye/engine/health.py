@@ -24,6 +24,7 @@ from math import floor
 from ..core import instant, stamp
 from .future import EventKey
 from .grammar import Action, SportRules, current, reduce, sighting
+from .timing import TIMING, policy
 
 
 def _quantile(ordered: Sequence[float], p: float) -> float:
@@ -93,9 +94,16 @@ class FeedHealth:
       and how far into the event they went, as ``elapsed`` seconds of
       play, the ``period`` and the score. An event followed from before
       its start has none.
-    - ``polls``: the polls asked, by what came of each, and the share
-      that ``failed``. None without a poll log.
-    - ``gaps``: seconds between one receipt and the next.
+    - ``polls``: the polls ``asked``, those ``known`` to have come to
+      something by the time reported on, ``by_status``, and the share of
+      the known that ``failed``. One asked by then whose answer had not
+      arrived is ``in_flight``, and nothing else is said of it. One that
+      failed at a time nobody wrote down is ``untimed``. None without a
+      poll log.
+    - ``gaps``: seconds between one receipt and the next, from the last
+      one before play was first shown on.
+    - ``waiting``: the same before play was first shown, when there was
+      nothing yet to miss. None when nothing was received then.
     - ``delays``: seconds from the source's own time for a play to its
       first receipt, over plays first received after the backlog that
       the source reported and stamped. It holds the source's delay in
@@ -138,7 +146,8 @@ class FeedHealth:
     scoreboard: Mapping | None = None
     final: Mapping | None = None
     reconstruction: Mapping | None = None
-    late: float = 120.0
+    waiting: Mapping | None = None
+    late: float = TIMING.late
     notes: tuple[str, ...] = field(default=())
 
     def to_dict(self) -> dict:
@@ -179,7 +188,12 @@ class FeedHealth:
         if self.polls is not None:
             p = self.polls
             what = ", ".join(f"{n} {name}" for name, n in p["by_status"].items())
+            for name in ("in_flight", "untimed"):
+                if p[name]:
+                    what += f", {p[name]} {name.replace('_', ' ')}"
             lines.append(f"  polls: {p['asked']} asked ({what}), {p['failed']:.1%} failed")
+        if self.waiting is not None:
+            lines.append(f"  waiting for the start: {secs(self.waiting, 'median', 'p95', 'max')}")
         if self.gaps is not None:
             lines.append(f"  gaps between receipts: {secs(self.gaps, 'median', 'p95', 'max')}")
         if self.delays is not None:
@@ -255,7 +269,7 @@ def feed_health(
     polls: Sequence[Mapping] | None = None,
     read: Callable[[Mapping], Sequence[Action]] | None = None,
     until: datetime | None = None,
-    late: float = 120.0,
+    late: float | None = None,
 ) -> FeedHealth:
     """Report on one event from every version of its actions.
 
@@ -266,9 +280,12 @@ def feed_health(
     lines of a follower's poll log for the event, and ``read`` turns one
     of those lines into the actions of the answer it names, raising
     ``ValueError`` when the kept bytes are not what they are named for.
-    ``until`` bounds everything. ``late`` is the most seconds a moment's
-    showing may trail and still count as observed.
+    ``until`` bounds everything by when it was received: of a poll whose
+    answer had not arrived by then, only that it was asked is known.
+    ``late`` is the most seconds a moment's showing may trail and still
+    count as observed, as the default ``Timing`` has it when left out.
     """
+    late = policy(TIMING, late).late
     bound = None if until is None else instant(until)
     versions = [v for v in versions if bound is None or v.available_at <= bound]
     if not versions:
@@ -281,11 +298,11 @@ def feed_health(
     bases = {v.basis for v in versions}
     basis = bases.pop() if len(bases) == 1 else "mixed"
     arrivals = sorted({v.available_at for v in versions})
-    recorded = snapshots is not None
-    receipts = sorted({instant(t) for t in snapshots} if recorded else arrivals)
-    receipts = [t for t in receipts if bound is None or t <= bound]
-    if not receipts:
-        raise ValueError("no receipt by that time")
+    record = {instant(t) for t in snapshots or ()}
+    record = {t for t in record if bound is None or t <= bound}
+    recorded = bool(record)
+    # An action that arrived was received, whether or not a record was kept of it.
+    receipts = sorted(record.union(arrivals))
     notes = []
     if basis != "recorded":
         notes.append(
@@ -323,25 +340,40 @@ def feed_health(
     if delays is not None:
         delays["ahead"] = sum(w < 0 for w in waits)
 
-    told = None
+    told, known = None, []
     arrived = receipts
     if polls is not None:
-        by_status = Counter(p["status"] for p in polls)
-        failed = by_status.get("failed", 0)
+        polls = [p for p in polls if bound is None or _when(p["asked"]) <= bound]
+        flying = untimed = 0
+        for poll in polls:
+            done = poll.get("received", poll.get("completed"))
+            if bound is None or (done is not None and _when(done) <= bound):
+                known.append(poll)
+            elif done is None:
+                untimed += 1
+            else:
+                flying += 1
+        by_status = Counter(p["status"] for p in known)
         told = {
             "asked": len(polls),
+            "known": len(known),
+            "in_flight": flying,
+            "untimed": untimed,
             "by_status": dict(by_status),
-            "failed": failed / len(polls) if polls else 0.0,
+            "failed": by_status["failed"] / len(known) if known else 0.0,
             "first": _when(polls[0]["asked"]) if polls else None,
             "last": _when(polls[-1]["asked"]) if polls else None,
         }
         # An answer that arrived was a look at the source, whatever was done with it.
-        arrived = sorted(_when(p["received"]) for p in polls if "received" in p) or receipts
-    between = [(b - a).total_seconds() for a, b in zip(arrived, arrived[1:], strict=False)]
-    gaps = spread(between)
+        arrived = sorted(_when(p["received"]) for p in known if "received" in p) or receipts
+    # Until play was first shown there was nothing to miss, so that wait is no gap.
+    began = next((t for t in receipts if states[t].phase != "pregame"), None)
+    spans = [(a, (b - a).total_seconds(), b) for a, b in zip(arrived, arrived[1:], strict=False)]
+    played = [(a, s) for a, s, b in spans if began is not None and b >= began]
+    waiting = spread(s for _, s, b in spans if began is None or b < began)
+    gaps = spread(s for _, s in played)
     if gaps is not None:
-        widest = max(range(len(between)), key=between.__getitem__)
-        gaps["longest_from"] = arrived[widest]
+        gaps["longest_from"] = max(played, key=lambda span: span[1])[0]
 
     board = None
     shown = sorted(((instant(t), dict(b)) for t, b in boards), key=lambda row: row[0])
@@ -372,7 +404,7 @@ def feed_health(
     seen = {}
     for label in moments:
         name = str(rules.sport.checkpoint(label))
-        found = sighting(rules, versions, label, receipts=receipts if recorded else None, late=late)
+        found = sighting(rules, versions, label, receipts=record or None, late=late)
         if found is None:
             seen[name] = {"quality": None}
             continue
@@ -410,7 +442,7 @@ def feed_health(
             raise ValueError("read turns poll lines into actions. Pass polls with it")
         rebuilt = dict(answers=0, distinct=0, checksum=0, unreadable=0, disagree=0)
         named = set()
-        for line in polls:
+        for line in known:
             if line["status"] != "taken":
                 continue
             rebuilt["answers"] += 1
@@ -443,12 +475,13 @@ def feed_health(
         collection={
             "first": receipts[0],
             "last": receipts[-1],
-            "snapshots": len(receipts),
+            "snapshots": len(record) if recorded else len(receipts),
             "recorded": recorded,
         },
         backlog=backlog,
         polls=told,
         gaps=gaps,
+        waiting=waiting,
         delays=delays,
         changes=counted,
         scoreboard=board,

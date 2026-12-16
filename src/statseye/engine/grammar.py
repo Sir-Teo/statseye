@@ -31,6 +31,7 @@ from typing import NamedTuple, Protocol, runtime_checkable
 from ..core import Fact, Scope, identifier, instant
 from .future import EventKey
 from .sports import Checkpoint, GameState, Sport
+from .timing import TIMING, policy
 
 KINDS = (
     "period_start",
@@ -762,7 +763,7 @@ def sighting(
     *,
     until: datetime | None = None,
     receipts: Iterable[datetime] | None = None,
-    late: float = 120.0,
+    late: float | None = None,
 ) -> Sighting | None:
     """How the feed came to show a moment, or None while it has not.
 
@@ -772,11 +773,14 @@ def sighting(
     such as each snapshot an intake took, whether or not it changed an
     action: with them a quiet stretch of play is not taken for a gap in
     collection. Without them the times the actions arrived stand in,
-    and only the source's own stamps can show a delay. ``late`` is the
-    most seconds a showing may trail and still count as observed.
+    and only the source's own stamps can show a delay. Only the receipts
+    up to the showing say anything about it: records that begin later
+    leave it judged by the arrivals, as it was before they began.
+    ``late`` is the most seconds a showing may trail and still count as
+    observed, as the default ``Timing`` has it when left out.
     """
-    if not late > 0:
-        raise ValueError("late is a positive number of seconds")
+    allowed = policy(TIMING, late)
+    looked = None if receipts is None else [instant(r) for r in receipts]
     seek = _Seek(rules, _target(rules, checkpoint))
     earlier = None
     for at, group in _arrivals(actions, until):
@@ -790,17 +794,20 @@ def sighting(
             return Sighting("hindsight", found)
         if found.basis != "recorded":
             return Sighting("unavailable", found)
-        if receipts is not None:
-            earlier = max((instant(r) for r in receipts if instant(r) < at), default=None)
-        if earlier is None:
+        # What was recorded after the showing cannot say how it came about.
+        record = [r for r in looked or () if r <= at]
+        # An action that arrived was received too, whether or not a record was kept of it.
+        before = [r for r in record if r < at] + ([] if earlier is None else [earlier])
+        if not before:
             return Sighting("backlog", found)
+        earlier = max(before)
         waited = (at - earlier).total_seconds()
         through = seek.found[0]
         told = next(
             (a.effective_at for a in seek.versions.ordered() if a.sequence == through), None
         )
         lag = None if told is None else (at - told).total_seconds()
-        slow = (lag is not None and lag > late) or (receipts is not None and waited > late)
+        slow = allowed.slow(lag, waited if record else None)
         return Sighting("delayed" if slow else "observed", found, earlier, waited, lag)
     if seek.broken or seek.lost:
         return Sighting("unavailable")
