@@ -19,7 +19,7 @@ reached. Made-up actions say so in ``groups`` and have no time of
 arrival, and a ledger refuses them.
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import cached_property
 from math import fsum
@@ -112,6 +112,8 @@ class Trajectory:
     state: State
     tries: int = 1
     """How many were drawn before one ended as it was asked to."""
+    guided: bool = False
+    """Whether each step was drawn given the ending, by the exact chance of still reaching it."""
 
     @property
     def actions(self) -> tuple[Action, ...]:
@@ -164,6 +166,7 @@ class Trajectory:
             "seed": self.seed,
             "draw": self.draw,
             "tries": self.tries,
+            "guided": self.guided,
             "recorded": len(self.recorded),
             "actions": [{"sequence": a.sequence, **a.value()} for a in self.actions],
             "chances": list(self.chances),
@@ -200,6 +203,29 @@ def _checked(policy, state, last) -> Sequence[Choice]:
     return offered
 
 
+class _Given(NamedTuple):
+    """A choice with its chance given an ending, and the one it had without."""
+
+    chance: float
+    label: str
+    action: Mapping
+    own: float
+
+
+def _given(rules, offered, state, toward, event, sequence) -> list[_Given]:
+    """The choices, each weighed by the chance that the ending is reached after it."""
+    found = []
+    for c in offered:
+        if c.chance > 0:
+            after = Action(event, sequence, groups={SIMULATED: 0}, **c.action)
+            reach = toward(rules.apply(state, after), after)
+            found.append(_Given(c.chance * reach, c.label, c.action, c.chance))
+    whole = fsum(c.chance for c in found)
+    if not whole > 0:
+        raise Unsupported("that ending cannot be reached from here")
+    return [c._replace(chance=c.chance / whole) for c in found]
+
+
 def play(
     rules: SportRules,
     policy: Policy,
@@ -210,6 +236,7 @@ def play(
     draw: int = 0,
     slot: str = "",
     attempt: int = 0,
+    toward: Callable[[State, Action], float] | None = None,
 ) -> Trajectory:
     """Play an event on from its recorded actions until the rules say it is over.
 
@@ -219,6 +246,10 @@ def play(
     given to the others. A policy that goes on for ever is stopped with
     an error, and no unfinished event is returned as finished. ``slot``
     names what the random numbers are for, where that is not the event.
+
+    ``toward`` gives the exact chance of some ending after each choice.
+    The choices are then drawn given that ending. ``chances`` still holds
+    the policy's own.
     """
     recorded = tuple(current(actions))
     if any(a.event != event for a in recorded):
@@ -230,53 +261,71 @@ def play(
     while not rules.terminal(state):
         if len(made) >= MOST:
             raise RuntimeError(f"{policy.name} has not ended {event.event_id} in {MOST:,} actions")
-        choice = _pick(_checked(policy, state, last), next(numbers))
+        offered = _checked(policy, state, last)
         sequence += 1
+        if toward is not None:
+            offered = _given(rules, offered, state, toward, event, sequence)
+        choice = _pick(offered, next(numbers))
         last = Action(event, sequence, groups={SIMULATED: draw}, **choice.action)
         why = rules.legal(state, last)
         if why is not None:
             raise Illegal(f"{policy.name} offers {choice.label}: {why}")
         state = rules.apply(state, last)
         made.append(last)
-        chances.append(choice.chance)
+        chances.append(choice.chance if toward is None else choice.own)
         labels.append(choice.label)
     return Trajectory(
         event, rules, policy, seed, draw, recorded, tuple(made), tuple(chances), tuple(labels),
-        begun, state, attempt + 1,
+        begun, state, attempt + 1, toward is not None,
     )  # fmt: skip
 
 
 def play_to(
     rules: SportRules, policy: Policy, event: EventKey, winner: int, margin: int | None = None,
-    home: int | None = None, *, most: int = 20_000, **how,
+    home: int | None = None, *, most: int = 2_000, **how,
 ) -> Trajectory:  # fmt: skip
-    """The first trajectory that ends with a given winner, and margin or score where one is given.
+    """A trajectory that ends with a given winner, and margin or score where one is given.
 
     Whole trajectories are drawn until one does, so it comes from the
-    policy's own chances given that ending. Nothing is bent on the way.
-    An ending the policy's law gives no chance is refused at once.
+    policy's own chances given that ending. An ending so rare that none
+    of ``most`` has it is drawn step by step instead, each choice weighed
+    by the exact chance of still reaching it. That is the same
+    distribution, worked out where the other is found by trying. An
+    ending the policy's law gives no chance is refused at once.
     """
-    try:
-        begun = policy.begin(rules, current(how.get("actions", ())))
-        law = None if rules.terminal(begun) else policy.law(begun)
-    except Unsupported:
-        law = None
-    if law is not None:
+
+    def reach(law: Law) -> float:
         keep = law.winner == winner
         if margin is not None and law.margin is not None:
             keep &= law.margin == margin
         if home is not None and law.home is not None:
             keep &= law.home == home
-        if not law.chance[keep].sum() > 0:
-            raise Unsupported(f"{policy.name} gives that ending no chance")
-    for attempt in range(most):
-        told = play(rules, policy, event, attempt=attempt, **how)
+        return float(law.chance[keep].sum())
+
+    def holds(told: Trajectory) -> bool:
         ended = told.state
-        if (
+        return (
             told.winner == winner
             and margin in (None, ended.home - ended.away)
             and home in (None, ended.home)
-        ):
+        )
+
+    begun = policy.begin(rules, current(how.get("actions", ())))
+    try:
+        law = Law.of(_ended(rules, begun)) if rules.terminal(begun) else policy.law(begun)
+    except Unsupported:
+        law = None
+    if law is not None and not reach(law) > 0:
+        raise Unsupported(f"{policy.name} gives that ending no chance")
+    for attempt in range(most):
+        told = play(rules, policy, event, attempt=attempt, **how)
+        if holds(told):
+            return told
+    if law is not None:
+        told = play(
+            rules, policy, event, attempt=most, toward=lambda s, a: reach(policy.law(s, a)), **how
+        )
+        if holds(told):
             return told
     raise Unsupported(f"none of {most:,} trajectories of {event.event_id} ended that way")
 

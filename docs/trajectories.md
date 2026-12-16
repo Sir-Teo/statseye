@@ -1,6 +1,6 @@
 # From the next action to the champion
 
-[Engine guide](unified.md) · [Seasons](seasons.md) · [Possessions and other units](units.md) · [Trajectories](../src/statseye/engine/trajectory.py) · [Stories](../src/statseye/engine/season/story.py) · [Tests](../tests/test_engine_trajectory.py)
+[Engine guide](unified.md) · [Seasons](seasons.md) · [From a possession to the title, runnable](../examples/possession_to_title.py) · [Possessions and other units](units.md) · [Trajectories](../src/statseye/engine/trajectory.py) · [Stories](../src/statseye/engine/season/story.py) · [Tests](../tests/test_engine_trajectory.py)
 
 A policy says what may come next in a game and with what chance. The runtime draws one, the sport's rules check it, and it asks again until the rules say the game is over.
 
@@ -52,7 +52,7 @@ story.game("final | game 3").units().level("possession")
 story.check()       # []
 ```
 
-A path says who won each game and by how much. `tell` plays out every one of those games. It draws whole games from the policy until one ends that way, so nothing is bent to fit.
+A path says who won each game and by how much. `tell` plays out every one of those games. It draws whole games from the policy until one ends that way. For a score too rare to wait for, it draws each step given that score, by the exact chance of still reaching it. Both give the policy's own distribution given the result, and `guided` says which was used.
 
 `story.check()` then forgets the path. It reads each result off the actions and has the competition's own rules make the table, the bracket and the champion, with a provider that refuses to decide any game. An empty list means they agree.
 

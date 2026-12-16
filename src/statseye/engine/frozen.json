@@ -1,0 +1,40 @@
+{
+ "draws": 2000,
+ "seed": 42,
+ "seasons": {
+  "four": {
+   "snapshot": "f6d6c2f04679d9c015c4c6d618c8216ee9c48f7adc1539972d265f99a5684e2b",
+   "simulation": "c993cee4ddc851fdafa33c444ae99e9fa4c0bc1f35a8fe5976ec726c0eeed33c",
+   "contents": "edc2c002a9fc2097b53f9048c849b0f69b5ec28c755e188a419af520c79a5f0d"
+  },
+  "league": {
+   "snapshot": "d3ba4c56f19c855770c323c36f10fc0353b0631cfea9438c3d3027a80bfaa326",
+   "simulation": "dbb1cf28b5d92d55135c3e7a2b28e9e96d2490ae80f00a92a877f65c3c526c29",
+   "contents": "f012ba8108c0e5e5654c9d8aa08e3c6f9220dc6f89f8b615a2daa3f277cfd625"
+  },
+  "draw": {
+   "snapshot": "9e0454ee11f6b773842255bdf00130b2b317047e9a9c7bcf603e7222777485b9",
+   "simulation": "fd090d4d6c6547ada9514ffcf4d3eb5d1bb01edbe71a12fdabc71e715a7299f1",
+   "contents": "8b7438b4ae48df444ce73c536c63137ccb76ed17fa6ef20b146667cd3055188d"
+  },
+  "nba": {
+   "snapshot": "684b777013c601573772537d3a52541b4275fa0d68130edfe95a17c0adfe899c",
+   "simulation": "b2f5dfcf4bc9919f041968fd2a3d4b7bb59336a8fca6abdd805ab72554c45970",
+   "contents": "58ceea18b9e6882aceaecd9ad6bb659cdc0c0cecde6139ffc9544e8d445ef203"
+  }
+ },
+ "games": {
+  "basketball": {
+   "policy": "979475cb34e7720d",
+   "trajectory": "e9e4526bb47e7946f39e71f8f17b463b94479443c890eebc3385b141443e3a5a"
+  },
+  "soccer": {
+   "policy": "8772a15fc716290d",
+   "trajectory": "2504743b42fdc676fdc88924d4270c6c480b671fbeae48b3c14b9e1e48975337"
+  },
+  "tennis": {
+   "policy": "0da4a00b3d51610c",
+   "trajectory": "f442f0df6090045434a9c26501c54753b2763e3572088e2be61547d4d62b68e6"
+  }
+ }
+}

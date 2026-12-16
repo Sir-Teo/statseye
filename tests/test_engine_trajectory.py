@@ -338,8 +338,46 @@ def test_a_game_told_to_an_ending_is_one_that_could_have_been():
     assert told.tries > 1
     with pytest.raises(Unsupported, match="no chance"):
         play_to(SOCCER_RULES, policy, event, 1, 200)
+    policy.law = Odd().law
     with pytest.raises(Unsupported, match="none of 1 "):
         play_to(SOCCER_RULES, policy, event, 1, 6, most=1)
+
+
+def test_a_rare_ending_is_drawn_from_the_same_chances_step_by_step():
+    # Nine goals, six to three: about one match in forty thousand.
+    policy, event = Minutes(1.4, 1.0), key("soccer")
+    rare = play_to(SOCCER_RULES, policy, event, 1, 3, 6, most=3)
+    assert rare.guided and (rare.state.home, rare.state.away) == (6, 3)
+    assert rare.replay() == rare.state
+    # What a step is recorded to have had is the policy's own chance, not the one given the end.
+    goals = [
+        chance for action, chance in zip(rare.simulated, rare.chances, strict=True)
+        if action.kind == "score"
+    ]  # fmt: skip
+    assert len(goals) == 9 and max(goals) < 1.5 / 90
+    assert rare.to_dict()["guided"] is True
+    # Where both ways can be had they agree: when the first goal comes in a match that ends 2-0.
+    tiny = Possessions(Attack(0.5, 0.2, 0.1), Attack(0.4, 0.3, 0.2), times={9: 0.5, 14: 0.5},
+                       rules=short((40.0,)))  # fmt: skip
+    ball = key("basketball")
+    law = tiny.law()
+    margin = int(law.margin[law.chance.argmax()])
+    way = int(np.sign(margin))
+    counts = []
+    for most in (2_000, 0):
+        games = [
+            play_to(short((40.0,)), tiny, ball, way, margin, most=most, draw=d) for d in range(900)
+        ]
+        assert {g.guided for g in games} == {most == 0}
+        counts.append(
+            [np.mean([g.state.periods[0][0] for g in games]),
+             np.mean([len(g.simulated) for g in games]),
+             np.mean([g.simulated[1].side == "home" for g in games])]
+        )  # fmt: skip
+        spread = [np.std([g.state.periods[0][0] for g in games]),
+                  np.std([len(g.simulated) for g in games]), 0.5]  # fmt: skip
+    for one, two, sd in zip(*counts, spread, strict=True):
+        assert abs(one - two) < 4 * sd * (2 / 900) ** 0.5
 
 
 def test_laws_put_together_keep_what_they_share():

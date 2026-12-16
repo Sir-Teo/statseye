@@ -1,0 +1,195 @@
+{
+ "format": 1,
+ "archives": [
+  {
+   "name": "nba",
+   "source": "NBA schedules, box scores and injury reports, put together after the seasons",
+   "covers": "The seasons ending in 2022 to 2026. The one under way is not pinned",
+   "id": "c0dc9903dd0c1bfbab7913d7b816cf422e939834cc40d906eb60c4d7fab97519",
+   "pins": [
+    {
+     "path": ".data/nba/injury_report-2022.parquet",
+     "files": 1,
+     "size": 156240,
+     "sha256": "23cd501d24486962abb8f60c16de02e2df624b2f031098755cfb053934be9824"
+    },
+    {
+     "path": ".data/nba/injury_report-2023.parquet",
+     "files": 1,
+     "size": 157846,
+     "sha256": "20e4af785250f3900b7f4bd9576be3fdad87de77b1e7fad02196f726a217430b"
+    },
+    {
+     "path": ".data/nba/injury_report-2024.parquet",
+     "files": 1,
+     "size": 156896,
+     "sha256": "6a5adc88b5d3fe2cbe89f0e5233e81efe66bbb70d9834f30fd99823d4686f7db"
+    },
+    {
+     "path": ".data/nba/injury_report-2025.parquet",
+     "files": 1,
+     "size": 162665,
+     "sha256": "8ed46aa22ca432ac63cbca2ae47ea86bfc515f98d69311c0330bbfe0f29b8428"
+    },
+    {
+     "path": ".data/nba/injury_report-2026.parquet",
+     "files": 1,
+     "size": 187093,
+     "sha256": "51be2de52c60a6a5fcc7754c31679825c8bc0a330e6d70ee02add7fa36329949"
+    },
+    {
+     "path": ".data/nba/player_game_logs-2022.parquet",
+     "files": 1,
+     "size": 1622132,
+     "sha256": "6cea151853bbd901b84ddff93100eb571c6f8ca73d7124bcf0d127d6a06deb0e"
+    },
+    {
+     "path": ".data/nba/player_game_logs-2023.parquet",
+     "files": 1,
+     "size": 1608541,
+     "sha256": "5f378f06b35f36bf2aa928d2fb77c4d14ed87a4f43161f43b4e4de30c601638e"
+    },
+    {
+     "path": ".data/nba/player_game_logs-2024.parquet",
+     "files": 1,
+     "size": 1637665,
+     "sha256": "73ad4a13099b63e3ba4d3bc3d8b2da0b400aea556b265af5004fc1a17452e851"
+    },
+    {
+     "path": ".data/nba/player_game_logs-2025.parquet",
+     "files": 1,
+     "size": 1651318,
+     "sha256": "e974d0e94025b1bbb00af90441f943938230122304c9677c850dc134cff1d3bb"
+    },
+    {
+     "path": ".data/nba/player_game_logs-2026.parquet",
+     "files": 1,
+     "size": 1673418,
+     "sha256": "df9cd24ad752c306a08ef2dbd7bd9160335db507b96efa9ce1650d951392f801"
+    },
+    {
+     "path": ".data/nba/schedule-2022.parquet",
+     "files": 1,
+     "size": 18625,
+     "sha256": "4c488653b3be47252e5a1e7d2b8787928bb49604bc2eefb2ed9671483c9730eb"
+    },
+    {
+     "path": ".data/nba/schedule-2023.parquet",
+     "files": 1,
+     "size": 19124,
+     "sha256": "4231cadf223096b101f953c2d5fd49539a706af492c067648e8a21b896ec7b71"
+    },
+    {
+     "path": ".data/nba/schedule-2024.parquet",
+     "files": 1,
+     "size": 19675,
+     "sha256": "5dc2a68455d7de26e72f4a6917edb8f6110fb90fa7dc72c316a91cd33c3796c1"
+    },
+    {
+     "path": ".data/nba/schedule-2025.parquet",
+     "files": 1,
+     "size": 20111,
+     "sha256": "c45aad8cd05b807f8a788f072f5ed355799846f5a5f275ab982ed23c839eb5c6"
+    },
+    {
+     "path": ".data/nba/schedule-2026.parquet",
+     "files": 1,
+     "size": 20558,
+     "sha256": "e1e69a838d2663ba1d4a303893aeff8d513beff7411ebd8199af8adf30130609"
+    },
+    {
+     "path": ".data/nba/team_game_logs-2022.parquet",
+     "files": 1,
+     "size": 158877,
+     "sha256": "ebfe309962d4d6c31550b25f4d2816d341946f8c2d6e58246faad237ba63f99c"
+    },
+    {
+     "path": ".data/nba/team_game_logs-2023.parquet",
+     "files": 1,
+     "size": 157942,
+     "sha256": "bd3b4a9f745249c970970beffd27813ce2ed7e235a9df20228fde042535a6c43"
+    },
+    {
+     "path": ".data/nba/team_game_logs-2024.parquet",
+     "files": 1,
+     "size": 160365,
+     "sha256": "25abfb7b0d94034193c7d848515ff8b70346e7fe07cf26694ca4936bc4b332c6"
+    },
+    {
+     "path": ".data/nba/team_game_logs-2025.parquet",
+     "files": 1,
+     "size": 161071,
+     "sha256": "eb3d357ecf0914211c3d62bfd56a020fd61c4853efa925949a4ad9cf0b570397"
+    },
+    {
+     "path": ".data/nba/team_game_logs-2026.parquet",
+     "files": 1,
+     "size": 161353,
+     "sha256": "78cb539ad03d9facac58837f0d1938e734fcd62b35d6e5f86206a570c645b2e3"
+    }
+   ]
+  },
+  {
+   "name": "nba-plays",
+   "source": "ESPN game summaries with their play lists, as saved",
+   "covers": "Games of 2025-26 and of 2026-27 to December",
+   "id": "d6830ec0d79cd73c663b19e0f67f6d98384f6b08701009d2e6b94b406a78de67",
+   "pins": [
+    {
+     "path": ".data/realtime/plays/*",
+     "files": 1797,
+     "size": 88168432,
+     "sha256": "5bd4a6d08e4ca24245ff0cc67614e0cf9171e5ae91a61be99a7343d47ccb5eca"
+    }
+   ]
+  },
+  {
+   "name": "nfl-plays",
+   "source": "nflverse play-by-play",
+   "covers": "The 2016 and 2025 seasons",
+   "id": "95d77782d6acb90f95b0b2cc317f2bc579d151f5e0fd63b208f8effdcb526372",
+   "pins": [
+    {
+     "path": ".data/field/2016.parquet",
+     "files": 1,
+     "size": 21141040,
+     "sha256": "38d95978904775106a5687e35595049da688df73b820c7f654631aacc28edf2a"
+    },
+    {
+     "path": ".data/field/2025.parquet",
+     "files": 1,
+     "size": 22156333,
+     "sha256": "4137176d4fd558c95a9d857509452ac22c1b3d043a963471aff5fb66c666c7ce"
+    }
+   ]
+  },
+  {
+   "name": "soccer-events",
+   "source": "The public soccer match event data set of Pappalardo and others",
+   "covers": "Five leagues of 2017-18, Euro 2016 and the World Cup of 2018",
+   "id": "b7da4ed737672b49d4df34e1df5e0814db5894ff0e3fa45020f310d6ca319d22",
+   "pins": [
+    {
+     "path": ".archives/soccer-match-event-dataset/*.json",
+     "files": 18,
+     "size": 973043475,
+     "sha256": "9583f030e89f5b6017a5a4fbfdb61404264e1eb6f8cc6e61ebba21e62ea67cf1"
+    }
+   ]
+  },
+  {
+   "name": "tennis-points",
+   "source": "Jeff Sackmann's tennis_pointbypoint",
+   "covers": "Professional matches written point by point",
+   "id": "7051f8a006a05b7436e493bc390930b8f0bc840408d67487cf84424fa2587956",
+   "pins": [
+    {
+     "path": ".archives/tennis_pointbypoint/*.csv",
+     "files": 20,
+     "size": 18739936,
+     "sha256": "8c63e7b8257bd3fef6170d6abd9efbdb505dbab603901c15192b68ab025b9593"
+    }
+   ]
+  }
+ ]
+}
