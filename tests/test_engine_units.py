@@ -192,6 +192,40 @@ def test_fouls_that_give_the_ball_back_and_balls_nobody_is_seen_to_win():
     assert found.level("possession")[-2].ended == "lost"
 
 
+def test_a_jump_ball_and_a_second_rebound_say_who_has_the_ball():
+    start = ("period_start", 1, None, None, None)
+    cases = {
+        # A missed shot nobody held, tipped off and taken by the side that defended it.
+        "missed": [
+            ("attempt", 1, 700, "home", "Jump Shot"), ("play", 1, 698, "away", "Jumpball"),
+            ("play", 1, 698, "away", "Defensive Rebound"),
+        ],
+        # Held by both during a possession, and won by the other side.
+        "jump ball": [
+            ("attempt", 1, 700, "home", "Jump Shot"), ("play", 1, 699, "home", "Offensive Rebound"),
+            ("attempt", 1, 695, "home", "Free Throw - 1 of 2"), ("play", 1, 690, "away", "Jumpball"),
+            ("play", 1, 690, "away", "Defensive Rebound"),
+        ],
+    }  # fmt: skip
+    for how, rows in cases.items():
+        found = units(BASKETBALL_RULES, plays(start, *rows, ("turnover", 1, 680, "away", "Travel")))
+        assert [(u.side, u.ended) for u in found.level("possession")] == [
+            ("home", how), ("away", None),
+        ], how  # fmt: skip
+        assert found.faults == () and found.check() == []
+    # One miss, kept alive by the side that shot and then taken by the other.
+    twice = plays(
+        start,
+        ("attempt", 1, 700, "home", "Jump Shot"),
+        ("play", 1, 699, "home", "Offensive Rebound"),
+        ("play", 1, 697, "away", "Defensive Rebound"),
+        ("score", 1, 680, "away", "Dunk Shot", {"points": 2}),
+    )
+    found = units(BASKETBALL_RULES, twice)
+    assert [told(u)[:3] for u in found.level("possession")] == [("home", 0, 23), ("away", 23, 40)]
+    assert found.level("possession")[0].ended == "missed" and found.faults == ()
+
+
 def test_drives_run_on_over_a_quarter_and_hold_the_tries_they_bring():
     ball = lambda side, **more: {"possession": side, **more}  # noqa: E731
     down = dict(down=1, distance=10)
@@ -454,7 +488,7 @@ def test_archived_nba_possessions_reconcile_and_match_the_box_score(monkeypatch)
     assert -4 < sum(off) / len(off) < -2
     assert doubts < possessions / 1000
     if EVERY:
-        assert (games, doubts) == (1584, 117)
+        assert (games, doubts) == (1584, 115)
 
 
 @pytest.mark.skipif(not (ROOT / ".data" / "field" / "2025.parquet").exists(), reason="NFL plays")

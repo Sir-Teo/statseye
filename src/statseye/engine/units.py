@@ -275,6 +275,8 @@ class _Follow:
         self.fouled: str | None = None
         self.why: str | None = None
         """What left the ball with nobody, until one side is seen to have it."""
+        self.miss = False
+        """Whether a miss is the last thing done with the ball, however many rebounds followed."""
 
     def step(self, r: Reading):
         kind = r.action.kind
@@ -309,7 +311,12 @@ class _Follow:
     def _control(self, r: Reading, before: float):
         """Who has the ball for this action, and whether a new unit opens on it."""
         unit, side = self.unit, r.after if r.outcome == "won" else r.control
-        if r.outcome == "won" and self.sport == "basketball" and self.why != "missed":
+        if (
+            r.outcome == "won"
+            and self.why is None
+            and not self.miss
+            and "Rebound" in (r.action.detail.get("type") or "")
+        ):
             # Sources list a rebound after a dead ball too. Nobody won the ball with it.
             side = None
         if side is None:
@@ -331,6 +338,9 @@ class _Follow:
                 self._change(how, reach, side)
         elif side != unit.side:
             how = self.why
+            if how is None and r.outcome == "won":
+                # A held ball, or a second rebound of one miss.
+                how = "missed" if self.miss else "jump ball"
             if how is None and r.continues and self.fouled == unit.side:
                 how = "foul"  # The side with the ball fouled, and the other went to the line.
             if how is None:
@@ -341,7 +351,9 @@ class _Follow:
         unit = self.unit
         if r.control is not None:
             unit.acted = True
-            self.why = None
+            self.why, self.miss = None, False
+        elif r.attempt:
+            self.miss = False  # A technical foul's shot. What came before it is done with.
         elif r.outcome == "won":
             self.why = None
         self._ends(r, unit)
@@ -349,7 +361,9 @@ class _Follow:
     def _ends(self, r: Reading, unit: _Open):
         """Whether the unit seems to be over after this action, and how."""
         if r.after == LOOSE:
-            self.why = r.outcome or "jump ball"
+            # A jump ball for a missed shot leaves it a missed shot.
+            self.miss = self.miss or r.outcome == "missed"
+            self.why = "missed" if self.miss else "jump ball"
         over = None
         if r.outcome == "won":
             return

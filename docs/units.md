@@ -52,7 +52,7 @@ The last unit of a game in progress stays open, even after a basket, because a f
 
 | Archive | Games | Games that do not add up | Compared with the source |
 |---|---:|---:|---|
-| NBA, 2025-26 and 2026-27 | 1,584 | 0 | 117 changes of possession among about 318,000 possessions have no explanation in the play list. Derived counts run 2.8 a side below the usual estimate from shots and free throws, which does not know of rebounds credited to a team |
+| NBA, 2025-26 and 2026-27 | 1,584 | 0 | 115 changes of possession among about 318,000 possessions have no explanation in the play list. Derived counts run 2.8 a side below the usual estimate from shots and free throws, which does not know of rebounds credited to a team |
 | NFL, 2016 and 2025 | 552 | 0 | The number of drives matches the source's own in 481 games and is one lower in 68. The source also numbers a kick run back to the end of a half |
 | World Cup 2018 and Euro 2016 | 115 | 0 | No other count to compare with |
 | ATP main draw, first 1,500 rows | 1,464 | 0 | 78% of service games outside tiebreaks were held |
