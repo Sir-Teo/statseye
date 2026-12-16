@@ -1,12 +1,12 @@
 # Check the whole engine
 
-[Engine guide](unified.md) · [Seasons](seasons.md) · [Trajectories](trajectories.md) · [Harness](../src/statseye/engine/evaluate.py) · [Manifests](../src/statseye/engine/manifest.py) · [Tests](../tests/test_engine_evaluate.py)
+[Engine guide](unified.md) · [Seasons](seasons.md) · [Trajectories](trajectories.md) · [Can the grading fail](benchmark.md) · [Harness](../src/statseye/engine/evaluate.py) · [Manifests](../src/statseye/engine/manifest.py) · [Tests](../tests/test_engine_evaluate.py)
 
 ```bash
 python -m statseye.engine.evaluate
 ```
 
-One run, about half a minute, with no data and no network. `--quick` takes smaller samples and wider allowances. `--area` runs one part, and `--out` writes every check as JSON. The exit code is 1 if anything failed.
+One run, about a minute, with no data and no network. `--quick` takes smaller samples and wider allowances. `--area` runs one part, and `--out` writes every check as JSON. The exit code is 1 if anything failed.
 
 | Area | What is checked |
 |---|---|
@@ -16,6 +16,7 @@ One run, about half a minute, with no data and no network. `--quick` takes small
 | Accuracy | Sampled chances against the same season worked out in every way it can go |
 | Calibration | Of things given a chance of a third in 400 invented seasons, about a third happened |
 | Coverage | 95% intervals of a chance, and of a difference, hold the exact answer 95% of the time, and wins fall evenly across their forecasts |
+| Faults | Forecasts of every level [spoiled on purpose](benchmark.md) are found out, and sound ones are not |
 | Data | The local archives are the bytes that were pinned |
 | Timing, resources | Seconds and memory on this machine. Reported, never passed or failed |
 

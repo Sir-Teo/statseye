@@ -11,6 +11,7 @@
 | accuracy | do sampled chances agree with chances worked out in full |
 | calibration | of things given a chance of a third, did a third happen |
 | coverage | do intervals hold what they should as often as they say |
+| faults | are forecasts spoiled on purpose found out, at every level. See ``benchmark`` |
 | data | are the archives the bytes they were |
 | timing, resources | how long it takes here and how much memory. Measured, never passed or failed |
 
@@ -38,13 +39,16 @@ from pathlib import Path
 import numpy as np
 
 from ..core import canonical, digest
+from .benchmark import KINDS, LEVELS, LIMIT, benchmark
+from .benchmark import judged as _judged
 from .manifest import load
 from .season import Law, Matrix, Result, Strengths, refresh, synthetic
 from .season.story import Attacks, tell
 from .trajectory import Attack, Minutes, Points, Possessions, mix, play, prospects
 
 AREAS = (
-    "identity", "coherence", "integrity", "accuracy", "calibration", "coverage", "data", "timing", "resources",
+    "identity", "coherence", "integrity", "accuracy", "calibration", "coverage", "faults",
+    "data", "timing", "resources",
 )  # fmt: skip
 SEASONS = {
     "four": synthetic.four,
@@ -53,8 +57,6 @@ SEASONS = {
     "nba": synthetic.nba_format,
 }
 FROZEN = Path(__file__).with_name("frozen.json")
-LIMIT = 4.0
-"""How many standard errors off is too many. One fair check in 16,000 is so far off by luck."""
 PINNED = dict(draws=2_000, seed=42)
 
 
@@ -328,32 +330,6 @@ def accuracy(quick: bool) -> list[Check]:
     return found
 
 
-def _judged(rows: np.ndarray) -> tuple[float, list[dict]]:
-    """How far outcomes fall from their chances, in standard errors that count whole seasons.
-
-    ``rows`` has a season, a chance and an outcome on each line. The
-    worst is taken over the seasons as a whole and over five bins of the
-    chance, each with the spread its own seasons show.
-    """
-    table, worst = [], 0.0
-    edges = [(0.0, 1.0001), *((k / 5, (k + 1) / 5 + (k == 4) * 1e-4) for k in range(5))]
-    for low, high in edges:
-        here = rows[(rows[:, 1] >= low) & (rows[:, 1] < high)]
-        if len(here) < 30:
-            continue
-        gap = here[:, 2] - here[:, 1]
-        _, which = np.unique(here[:, 0], return_inverse=True)
-        sums = np.bincount(which, gap)
-        spread = sqrt(float((sums**2).sum()))
-        off = float(gap.sum()) / spread if spread else 0.0
-        table.append({"low": low, "high": min(high, 1.0), "n": len(here),
-                      "chance": float(here[:, 1].mean()), "happened": float(here[:, 2].mean()),
-                      "errors": off})  # fmt: skip
-        if (low, high) != edges[0]:
-            worst = max(worst, abs(off))
-    return worst, table
-
-
 def _came(truth, event) -> bool:
     """Whether something came about in the first season whose ties leave it no doubt.
 
@@ -453,6 +429,21 @@ def coverage(quick: bool) -> list[Check]:
     return found
 
 
+def faults(quick: bool) -> list[Check]:
+    """Forecasts of each level, sound ones and the same with something wrong put in."""
+    told = benchmark(("possession", "season") if quick else LEVELS, degrees=False)
+    alarms = [f"{level}: {f.why}" for level, held in told.sound.items() for f in held]
+    found = [Check("faults", f"sound forecasts of {len(told.sound)} levels", not alarms,
+                   len(alarms), "nothing wrong with them", "; ".join(alarms[:3]))]  # fmt: skip
+    for kind in KINDS:
+        held = [t for t in told.trials if t.kind == kind]
+        missed = [f"{t.fault} at {t.level}" for t in held if not t.caught]
+        found.append(Check("faults", f"{kind} spoiled", not missed,
+                           f"{len(held) - len(missed)} of {len(held)} found", "all of them",
+                           "missed " + ", ".join(missed[:3]) if missed else ""))  # fmt: skip
+    return found
+
+
 def data(root, manifest) -> list[Check]:
     """Each archive against its manifest. One that is not here is not a failure."""
     if manifest is None:
@@ -500,6 +491,7 @@ PARTS: Mapping[str, Callable] = {
     "accuracy": accuracy,
     "calibration": calibration,
     "coverage": coverage,
+    "faults": faults,
     "timing": timing,
     "resources": resources,
 }

@@ -25,7 +25,7 @@ def test_every_area_is_looked_at_and_holds(quick):
         assert quick.area(area), area
     # What a machine is timed at is never passed or failed.
     assert all(c.ok is None for a in ("timing", "resources") for c in quick.area(a))
-    assert all(c.ok for a in ("identity", "coherence", "integrity", "accuracy", "calibration", "coverage")
+    assert all(c.ok for a in ("identity", "coherence", "integrity", "accuracy", "calibration", "coverage", "faults")
                for c in quick.area(a))  # fmt: skip
     with pytest.raises(ValueError, match="the areas are"):
         quick.area("luck")
@@ -128,6 +128,18 @@ def test_a_season_that_breaks_a_property_fails_integrity(monkeypatch):
 
     monkeypatch.setattr(integrity, "_names", lambda *_: ["something is wrong"])
     assert not any(c.ok for c in ev.integrity(True))
+
+
+def test_a_fault_let_by_and_a_false_alarm_fail_the_run(monkeypatch):
+    from statseye.engine import benchmark as bm
+
+    real = bm.CHECKS["timestamps"]
+    monkeypatch.setitem(bm.CHECKS, "timestamps", lambda case: iter(()))
+    bad = [c for c in ev.faults(True) if not c.ok]
+    assert [c.name for c in bad] == ["timestamps spoiled"] and bad[0].value == "0 of 8 found"
+    monkeypatch.setitem(bm.CHECKS, "timestamps", lambda case: [*real(case), ("issue", "a guess")])
+    (alarm,) = [c for c in ev.faults(True) if not c.ok]
+    assert alarm.name == "sound forecasts of 2 levels" and "a guess" in alarm.note
 
 
 def _named(checks, part):
