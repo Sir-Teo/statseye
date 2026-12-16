@@ -612,6 +612,203 @@ class Season:
             raise Unsupported(self.competition.capabilities()["ranking"]["why"])
         return rank(self.competition, Table.of(self.competition, self.settled))
 
+    def simulate(
+        self,
+        draws: int = 10_000,
+        *,
+        seed: int = 0,
+        provider=None,
+        exact: bool = False,
+        live: Mapping | None = None,
+        play: Iterable[str] = (),
+        partial: bool = False,
+        batch: int | None = None,
+        workers: int = 1,
+    ):
+        """The rest of the season, played out ``draws`` times, or in every way it can go.
+
+        Refused while ``audit().blocks`` holds something, unless it is
+        answered here. ``live`` gives each game under way its chance from
+        where it stands. ``play`` names unresolved fixtures to play as if
+        they were still to come. ``partial`` leaves out games that are
+        owed and listed nowhere. Each is kept with the answer.
+        ``batch`` and ``workers`` change the time it takes and nothing else.
+        """
+        from .outlook import SeasonFuture
+        from .providers import Law
+        from .simulate import BATCH, Plan
+
+        provider = self.provider if provider is None else provider
+        if provider is None:
+            raise Unsupported("say where the chances of each game come from: pass a provider")
+        laws = {id: Law.of(value) for id, value in (live or {}).items()}
+        plan = Plan(self, provider, int(seed), laws, tuple(play), partial)
+        return SeasonFuture.made(plan, draws, exact=exact, batch=batch or BATCH, workers=workers)
+
+    def scenario(
+        self,
+        *,
+        force: Mapping | None = None,
+        unavailable: Iterable[str] | Mapping[str, str] = (),
+        duration_games: int | None = None,
+        move: Mapping | None = None,
+        cancel: Iterable[str] = (),
+        counterfactual: bool = False,
+    ) -> "Season":
+        """This season with something changed, to be simulated beside it.
+
+        ``force`` names who wins a game still to come, None for a draw,
+        or gives its whole ``Result``. ``unavailable`` takes players out,
+        of every game left and the rounds after, or of their team's next
+        ``duration_games``. Their teams are read from the rosters, or
+        given as a mapping. Only a provider told what a player is worth
+        can play such a season. ``move`` gives fixtures a new date and
+        ``cancel`` calls them off.
+
+        A settled result is changed only with ``counterfactual=True``,
+        which says that history is being rewritten. Every change is kept
+        in ``changes``, and the season has an ID of its own.
+        """
+        held, changes = dict(self._by_id), list(self.changes)
+        for id, winner in sorted((force or {}).items()):
+            fixture = self.fixture(id)
+            result = winner if isinstance(winner, Result) else self._won(fixture, winner)
+            if result.winner == 0 and not (self.competition.draws and fixture.stage == REGULAR):
+                raise ValueError(f"{id} does not end level")
+            if fixture.status == "settled":
+                if not counterfactual:
+                    raise Unsupported(
+                        f"{id} is settled. counterfactual=True says history is to be rewritten"
+                    )
+                held[id] = replace(fixture, result=result, basis="hypothetical")
+            elif fixture not in self.regular or not fixture.remaining or None in fixture.sides:
+                raise Unsupported(f"{id} is {fixture.status} and has no result to choose")
+            changes.append(
+                {
+                    "change": "rewrite" if fixture.status == "settled" else "force",
+                    "fixture": id,
+                    "result": result.to_dict(),
+                }
+            )
+        for id, starts in sorted((move or {}).items()):
+            fixture = self.fixture(id)
+            if fixture.status not in ("upcoming", "postponed"):
+                raise Unsupported(f"{id} is {fixture.status} and cannot be moved")
+            starts = instant(starts)
+            if starts <= self.cutoff:
+                raise ValueError(f"{id} cannot be moved to before the cutoff")
+            held[id] = replace(fixture, starts=starts, status="upcoming", basis="hypothetical")
+            changes.append({"change": "move", "fixture": id, "starts": stamp(starts)})
+        for id in sorted(cancel):
+            fixture = self.fixture(id)
+            if not fixture.remaining:
+                raise Unsupported(f"{id} is {fixture.status} and cannot be called off")
+            held[id] = replace(fixture, status="canceled", basis="hypothetical")
+            changes.append({"change": "cancel", "fixture": id})
+        season = replace(self, fixtures=tuple(held.values()), changes=tuple(changes))
+        who = dict(unavailable) if isinstance(unavailable, Mapping) else {}
+        for player in [] if who else unavailable:
+            teams = [t for t, players in self.rosters.items() if player in players]
+            if len(teams) != 1:
+                raise Unsupported(
+                    f"{player} is on {len(teams)} rosters at the cutoff. Give a mapping to a team"
+                )
+            who[player] = teams[0]
+        if not who and duration_games is not None:
+            raise ValueError("duration_games is how long players are unavailable")
+        for player, team in sorted(who.items()):
+            team = self.competition.team(team).id
+            games = [f for f in season.remaining if team in f.sides]
+            if duration_games is not None:
+                if not 1 <= duration_games <= len(games):
+                    raise Unsupported(
+                        f"{team} has {len(games)} games left in the table, not {duration_games}. "
+                        "Leave duration_games out for the whole of what is left"
+                    )
+                if any(f.starts is None for f in games):
+                    raise Unsupported(
+                        f"a game of {team} has no date, so its next games are not known"
+                    )
+                games = games[:duration_games]
+            changes.append(
+                {
+                    "change": "unavailable",
+                    "player": player,
+                    "team": team,
+                    "fixtures": [f.id for f in games],
+                    "later_rounds": duration_games is None,
+                }
+            )
+        if len(changes) == len(self.changes):
+            raise ValueError("say what to change")
+        return replace(season, changes=tuple(changes))
+
+    def _won(self, fixture: Fixture, winner: str | None) -> Result:
+        if winner is None:
+            return Result(0)
+        winner = self.competition.team(winner).id
+        if winner not in fixture.sides:
+            raise ValueError(f"{winner} does not play in {fixture.id}")
+        return Result(1 if winner == fixture.home else -1)
+
+    def certain(self, team: str, place: int):
+        """What is proved about a team finishing in the first places of its group.
+
+        ``clinched`` or ``eliminated`` whatever happens, or the wins that
+        make it certain. No probability is used. See ``proof``.
+        """
+        from .proof import certain
+
+        return certain(self, team, place)
+
+    def combinations(self, team: str, place: int, fixtures: Iterable[str]) -> tuple[dict, ...]:
+        """Every way some games can go, and whether a team is then certain of a place."""
+        from .proof import combinations
+
+        return combinations(self, team, place, list(fixtures))
+
+    def difficulty(self, provider=None) -> dict[str, dict]:
+        """How hard each team's remaining games are, the hardest first.
+
+        ``chance`` is how often the other teams of the competition would
+        win, on average, if each stood in for this team in every game it
+        has left. The team's own strength has no part in it.
+        """
+        from .providers import Matchup
+
+        provider = self.provider if provider is None else provider
+        if provider is None:
+            raise Unsupported("say where the chances of each game come from: pass a provider")
+        ids, known, found = self.competition.ids, {}, {}
+
+        def stand_in(team, other, home, neutral):
+            key = other, home, neutral
+            if key not in known:
+                known[key] = {
+                    x: provider.chance(Matchup(x, other, REGULAR, neutral))
+                    if home
+                    else 1 - provider.chance(Matchup(other, x, REGULAR, neutral))
+                    for x in ids
+                    if x != other
+                }
+            return [p for x, p in known[key].items() if x != team]
+
+        for team in ids:
+            games = [f for f in self.remaining if team in f.sides and None not in f.sides]
+            shares = []
+            for f in games:
+                home = f.home == team
+                held = stand_in(team, f.away if home else f.home, home, f.neutral)
+                shares.append(sum(held) / len(held))
+            found[team] = {
+                "games": len(games),
+                "home": sum(f.home == team and not f.neutral for f in games),
+                "chance": sum(shares) / len(shares) if shares else None,
+            }
+        return dict(
+            sorted(found.items(), key=lambda kv: (kv[1]["chance"] is None, kv[1]["chance"], kv[0]))
+        )
+
     def audit(self) -> SeasonAudit:
         """What this season holds, what is missing and what keeps it from being projected."""
         owed = self.competition.games

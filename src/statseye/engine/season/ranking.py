@@ -395,6 +395,21 @@ class Places:
     """Counted from 1. Teams in a tie nothing broke share the first place of it."""
     tied: np.ndarray
     """Whether a tie for the team's place stands."""
+    _ask: object = field(repr=False, default=None)
+    _primary: np.ndarray | None = field(repr=False, default=None)
+
+    def ahead(self, rows: np.ndarray, first: np.ndarray, second: np.ndarray) -> np.ndarray:
+        """Which of two teams, from any groups, has the better record in each table.
+
+        1 the first, -1 the second, by the criteria for two teams where
+        the records are level, and 0 where those leave them level too.
+        """
+        one, two = self._primary[rows, first], self._primary[rows, second]
+        found = np.sign(one - two).astype(np.int8)
+        level = np.flatnonzero(found == 0)
+        if len(level):
+            found[level] = self._ask.between(rows[level], first[level], second[level])
+        return found
 
 
 def rank_many(
@@ -454,7 +469,7 @@ def rank_many(
         above = (mine[:, None, :] > mine[:, :, None]).sum(2)
         seed, tied = ask.separate(held, above, np.ones_like(above, bool), "leader")
         seeds[:, held], ties[:, held] = seed + 1, tied
-    return Places(seeds, ties)
+    return Places(seeds, ties, ask, primary)
 
 
 def _points(worth, wins, draws, games):
@@ -527,6 +542,23 @@ class _Asking:
             stuck[live] |= unknown
             step[live] = np.where(split, 0, where + busy)
         return seed, (size > 1) & among
+
+    def between(self, rows, first, second):
+        """1, -1 or 0 for pairs of teams level on record, a pair for each row."""
+        n = self.wins.shape[1]
+        everyone, line = np.arange(n), np.arange(len(rows))
+        pair = np.zeros((len(rows), n), bool)
+        pair[line, first] = pair[line, second] = True
+        mates = pair[:, :, None] & pair[:, None, :]
+        found = np.zeros(len(rows), np.int8)
+        going = np.ones(len(rows), bool)
+        for code in self.rules.two:
+            value, doubt = self.figure(code, rows, everyone, mates)
+            going &= ~doubt[line, first]
+            gap = np.sign(value[line, first] - value[line, second]).astype(np.int8)
+            found = np.where(going & (found == 0), gap, found)
+            going &= found == 0
+        return found
 
     def figure(self, code, rows, held, mates):
         """Each team's figure by a criterion, level across a tie it does not apply to."""

@@ -82,3 +82,139 @@ Places 11 to 15 decide no game, so there is nothing local to check them against.
 | Some of several tied teams separate | Those left start again from the first criterion |
 | No games to compare by a criterion | It does not apply, and the next is tried |
 | A margin is needed and a score is missing | The tie stands, marked unknown |
+
+## Play out the rest
+
+```bash
+python examples/season_tour.py
+```
+
+The tour runs offline on four made-up teams. It goes from a date and a frozen schedule to one whole simulated season.
+
+```python
+future = season.simulate(draws=100_000, seed=42, provider=provider)
+cle = future.team("CLE")
+
+future.standings()
+cle.wins.quantiles([0.05, 0.50, 0.95])
+cle.seed_distribution()
+future.probability((cle.wins >= 50) & cle.makes_playoffs)
+future.given(cle.seed <= 4).probability(cle.champion)
+future.matchup("CLE", "BOS", round="conference_finals")
+future.path(draw=1042)
+future.explain_seed("CLE", draw=1042)
+future.leverage(cle.makes_playoffs, top=5)
+```
+
+Each draw is one whole season. A game is played once in it, and the records, table, bracket and champion all follow from that outcome.
+Every answer reads the same draws, so two answers cannot contradict each other.
+`exact=True` follows every way the season can go instead, for a season with few games left.
+
+Simulated seasons live in memory. None is written to a ledger.
+
+### Where the chances come from
+
+A provider answers for any two teams on either floor, including pairs with no game between them on the schedule.
+
+| Provider | What it holds | Margins |
+|---|---|---|
+| `Matrix` | Chances supplied for each pair, with draws if given | No |
+| `Margins(provider, sd=)` | The same chances, with a normal margin of a stated spread | Yes |
+| `Strengths` | Points each team is better than average, home advantage, and spread | Yes |
+| `Strengths.learned(season, scale=, home=)` | The existing [rating filter](../src/statseye/strength.py), run over results settled by the cutoff with parameters you give. Nothing is fitted | Yes |
+
+With an `error` for each team, `Strengths` draws each team's strength once per simulated season.
+Each game then keeps the chance the rating filter itself gives it, and one team's games rise and fall together.
+Strengths do not move during the rest of the season.
+
+A winner without a margin supports records. A place that only a margin could decide is then left open.
+
+### What is refused
+
+| Gap | What to pass |
+|---|---|
+| A game under way | `live={fixture: chance}`, from where it stands. It is never replayed from tip-off |
+| An unresolved fixture | `play=[fixture]`, to play it as if still to come |
+| Games owed and listed nowhere | `partial=True`, to leave them out |
+| More games listed than owed | Nothing. Correct the schedule |
+
+Whatever is passed is kept in `future.provenance()["assumptions"]`.
+
+### The same draw every time
+
+A random number is addressed by the seed, competition, game or bracket slot, purpose and draw.
+More draws, other batches, more workers or a different order of teams give the same seasons. `future.extend(draws)` adds to a sample.
+`future.path(draw)` opens one season, and `path.upto(n)` gives the season after `n` of its games. The same provider and seed finish it the same way.
+
+### How sure an answer is
+
+`future.estimate(event)` gives the probability with its sampling error and the share of seasons a tie leaves open.
+`low` and `high` bound the answer over all seasons, whatever those ties would have given.
+Sampling error says nothing about whether the provider's chances are right.
+
+## Ranking and certainty
+
+A simulated chance of 1 is not a proof. `season.certain("CLE", 6)` is.
+It looks at every way the remaining games can go, uses no probability and counts ties against the claim.
+It answers `clinched`, `eliminated` or `open`, with the fewest wins that make the place certain.
+`open` includes cases that only a tie-break settles.
+`season.combinations("CLE", 6, fixtures)` does the same for every result of up to ten games.
+Both need a table ordered by wins, without draws, in which every team plays as many games.
+
+## The postseason
+
+The bracket is played from each draw's own table. Later games exist only once their teams are known.
+Games already played are kept, and one that has no place in the bracket is an error.
+
+| Term | Meaning |
+|---|---|
+| `qualifies_directly` | Has a place in the field by its seed alone |
+| `reaches("play_in")` | Plays in the play-in |
+| `makes_playoffs` | Plays in the first round, by either way |
+| `reaches(round)`, `champion` | Plays in that round, wins the last one |
+
+Each is a share of all seasons whose bracket is resolved. A season is open when no rule separates teams that the bracket needs apart, or decides home court.
+Home court in the NBA Finals on level records is an assumption, since the league's own text for it was not found. It is listed with the others.
+
+## Scenarios
+
+There are three separate operations.
+
+| Question | Call |
+|---|---|
+| What if it turns out that... | `future.given(event)` keeps the seasons in which it happened |
+| What if we made it so... | `season.scenario(...)`, then `simulate` and `future.compare(other)` |
+| Why did it change? | `explain_change(before, after, event)` |
+
+```python
+other = season.scenario(force={"0022500947": "CLE"})
+hurt = season.scenario(unavailable=["player-123"], duration_games=20)
+change = future.compare(hurt.simulate(100_000, seed=42, provider=provider))
+change.probability(cle.champion)
+```
+
+With one seed and as many draws, each season has a twin in the other future, and only what the change touches differs.
+A player's absence needs `Strengths(players={player: points})`. The value is yours to supply, and a provider without one refuses.
+A settled result is changed only with `counterfactual=True`.
+
+`given` refuses a condition no season meets. It says whether that was shown to be impossible or only never drawn.
+
+`future.leverage(event)` ranks every game left by how far its result moves a chance, including games the team does not play in.
+Each branch comes with its own chance, and the branches put together give the baseline back.
+`intervene=True` puts each result in and replays the season.
+The two agree when games tell nothing about each other. They differ when strengths are drawn, because a win is then also news about who is strong.
+
+`explain_change` plays the earlier season again with the revisions, results, schedule, rosters and provider put in one after another, in two orders.
+What each is worth depends on the order, so it reports both and what is left over.
+
+## Speed
+
+Measured on an Apple M6 with 16 GB, Python 3.12 and NumPy 2.5, for the NBA from 2026-01-15: 628 games left, then the whole postseason.
+
+| Draws | Time | Peak memory |
+|---:|---:|---:|
+| 1,000 | 0.10 s | 94 MB |
+| 10,000 | 0.61 s | 281 MB |
+| 100,000 | 6.1 s | 336 MB |
+
+Four and eight workers gave 5.2 s and 6.3 s at 100,000 draws, with 801 MB and 1.4 GB. One is the default.

@@ -1,0 +1,679 @@
+"""Every answer about how a season may end, read from one set of simulated seasons.
+
+    future = season.simulate(draws=100_000, seed=42, provider=strengths)
+    cle = future.team("CLE")
+    future.probability((cle.wins >= 50) & cle.makes_playoffs)
+    future.given(cle.seed <= 4).probability(cle.champion)
+
+Two questions asked of one ``SeasonFuture`` can never contradict each
+other, because the same seasons answer both. A season whose order some
+tie leaves open, with no rule left to break it, has no seeds for the
+teams in it and no bracket. Such seasons are counted and kept apart.
+"""
+
+from collections.abc import Mapping
+from functools import cached_property
+from math import sqrt
+from typing import NamedTuple
+
+import numpy as np
+
+from ...core import canonical, digest
+from ..future import Distribution, Unsupported
+from ..query import Event, Quantity
+from .bracket import Bye, Seed
+from .path import Path
+from .simulate import Plan, check, gather, merge, run
+
+Z = 1.959963984540054
+
+
+class Chance(NamedTuple):
+    """A probability, how precisely it was computed, and what was left out of it.
+
+    ``probability`` is over the seasons where the question has an answer.
+    ``unresolved`` is the share where it has none, because a tie stands,
+    and ``low`` and ``high`` are what the probability could be over all
+    of them. ``standard_error`` is the error of sampling alone. It says
+    nothing of whether the chances supplied were right.
+    """
+
+    probability: float
+    standard_error: float
+    successes: int | None
+    draws: int | None
+    unresolved: float
+    low: float
+    high: float
+    exact: bool
+
+    @property
+    def interval(self) -> tuple[float, float]:
+        """The 95% Wilson interval for sampling error. Never of no width when nothing was seen."""
+        if self.exact:
+            return self.probability, self.probability
+        n, p = self.draws, self.probability
+        mid, wide = p + Z * Z / (2 * n), Z * sqrt(p * (1 - p) / n + Z * Z / (4 * n * n))
+        whole = 1 + Z * Z / n
+        return max(0.0, (mid - wide) / whole), min(1.0, (mid + wide) / whole)
+
+    def __str__(self):
+        if self.exact:
+            text = f"{self.probability:.4f} exactly"
+        else:
+            low, high = self.interval
+            text = f"{self.probability:.4f} (95% {low:.4f} to {high:.4f}, {self.draws:,} draws)"
+        if self.unresolved:
+            text += f", {self.unresolved:.2%} of seasons left open by a tie"
+        return text
+
+
+class Mean(NamedTuple):
+    value: float
+    standard_error: float
+    draws: int | None
+    unresolved: float
+    exact: bool
+
+
+class Meeting(NamedTuple):
+    """Two teams meeting in the postseason."""
+
+    chance: Chance
+    """That they meet."""
+    first: float | None
+    """The first team's chance to go through, given that they do."""
+    games: float | None
+    """How many games it takes them, on average."""
+
+
+class Asked(Quantity):
+    """A quantity that knows which future it was asked of."""
+
+    __slots__ = ("future",)
+
+    @classmethod
+    def about(cls, future, key, label, family):
+        found = cls.column(key, label=label, family=family)
+        found.future = future
+        return found
+
+    def distribution(self) -> Distribution:
+        return self.future.distribution(self)
+
+    def mean(self) -> float:
+        return self.future.mean(self).value
+
+    def quantiles(self, levels) -> list[float]:
+        held = self.distribution()
+        return [held.quantile(q) for q in levels]
+
+
+class TeamOutlook:
+    """One team's side of a season to come. Combine its parts into questions."""
+
+    def __init__(self, future: "SeasonFuture", team):
+        self.future, self.id, self.name = future, team.id, team.name
+
+    def _count(self, what: str) -> Asked:
+        return Asked.about(self.future, ("team", self.id, what), f"{self.name} {what}", what)
+
+    def _is(self, what: str, label: str) -> Event:
+        key = ("team", self.id, what)
+        return Event(f"{self.name} {label}", {key}, lambda c: c[key] == 1, family=label)
+
+    @property
+    def wins(self):
+        return self._count("wins")
+
+    @property
+    def losses(self):
+        return self._count("losses")
+
+    @property
+    def draws(self):
+        return self._count("draws")
+
+    @property
+    def points(self):
+        """Points in the table, where the competition orders it by them."""
+        return self._count("points")
+
+    @property
+    def margin(self):
+        """Points scored less points conceded over the regular stage."""
+        return self._count("margin")
+
+    @property
+    def seed(self):
+        """Its place in its group, from 1."""
+        return self._count("seed")
+
+    @property
+    def makes_playoffs(self) -> Event:
+        """Plays in the round that makes up the field, whether by its place or through a play-in."""
+        return self.reaches(self.future.bracket.field)
+
+    @property
+    def qualifies_directly(self) -> Event:
+        """Has a place in the field by its seed alone."""
+        self.future.bracket  # noqa: B018
+        return self._is("direct", "qualifies directly")
+
+    @property
+    def champion(self) -> Event:
+        self.future.bracket  # noqa: B018
+        return self._is("champion", "is champion")
+
+    def reaches(self, round: str) -> Event:
+        """Plays in a round."""
+        if round not in self.future.bracket.rounds:
+            raise Unsupported(f"no round {round!r}. Known: {list(self.future.bracket.rounds)}")
+        return self._is(f"in:{round}", f"plays in {round}")
+
+    def seed_distribution(self) -> dict[int, float]:
+        """The chance of each place, over the seasons where it has one."""
+        held = self.seed.distribution()
+        return {int(v): float(p) for v, p in zip(held.values, held.probabilities, strict=True)}
+
+    def __repr__(self):
+        return f"TeamOutlook({self.name})"
+
+
+class _Columns(Mapping):
+    """The simulated seasons as named columns, each made when first asked for."""
+
+    def __init__(self, future):
+        self.future, self._made = future, {}
+
+    def __getitem__(self, key):
+        if key not in self._made:
+            self._made[key] = self.future._column(key)
+        return self._made[key]
+
+    def __iter__(self):
+        return iter(self._made)
+
+    def __len__(self):
+        return len(self._made)
+
+
+class SeasonFuture:
+    """The distribution of everything a season still holds. Make one with ``Season.simulate``."""
+
+    def __init__(self, plan: Plan, held: dict, *, draws, conditions=(), kept=None, batch, workers):
+        self.plan, self.season, self.provider = plan, plan.season, plan.provider
+        self.competition, self.seed = plan.season.competition, plan.seed
+        self._held, self.draws = held, draws
+        self.conditions: tuple[str, ...] = tuple(conditions)
+        self._kept = kept
+        """Which rows a condition kept, or None for all."""
+        self._batch, self._workers = batch, workers
+        self.columns = _Columns(self)
+
+    @classmethod
+    def made(cls, plan, draws, *, exact, batch, workers) -> "SeasonFuture":
+        if exact:
+            plan.warm()
+            held, draws = run(plan, 0, 1, exact=True), None
+        else:
+            if type(draws) is not int or draws < 1:
+                raise ValueError("draws is a whole number above zero")
+            if batch < 1 or workers < 1:
+                raise ValueError("batch and workers are at least one")
+            held = gather(plan, 0, draws, batch=batch, workers=workers)
+        check(plan, held)
+        return cls(plan, held, draws=draws, batch=batch, workers=workers)
+
+    def extend(self, draws: int) -> "SeasonFuture":
+        """The same seasons and more after them, up to ``draws`` in all."""
+        if self.exact or self.conditions:
+            raise Unsupported("only a whole sample can be extended")
+        if draws < self.draws:
+            raise ValueError(f"{self.draws} draws are already made")
+        if draws == self.draws:
+            return self
+        more = gather(
+            self.plan, self.draws, draws - self.draws, batch=self._batch, workers=self._workers
+        )
+        held = merge([self._held, more])
+        return SeasonFuture(self.plan, held, draws=draws, batch=self._batch, workers=self._workers)
+
+    @property
+    def exact(self) -> bool:
+        return self._held["weight"] is not None
+
+    @cached_property
+    def id(self) -> str:
+        """Names this answer by what it was made from, and not by when or how fast."""
+        return digest(
+            canonical([self.plan.id, "exact" if self.exact else self.draws, list(self.conditions)])
+        )
+
+    @property
+    def bracket(self):
+        if self.plan.bracket is None:
+            raise Unsupported(self.competition.capabilities()["postseason"]["why"])
+        return self.plan.bracket
+
+    def __repr__(self):
+        made = "every outcome" if self.exact else f"{self.draws:,} draws"
+        given = f", given {' and '.join(self.conditions)}" if self.conditions else ""
+        c = self.competition
+        return f"SeasonFuture({c.key} {c.season}, {made}{given}, {self.id[:12]})"
+
+    # What each season holds.
+
+    @property
+    def rows(self) -> int:
+        return len(self._held["wins"])
+
+    def _column(self, key):
+        held, at = self._held, self.plan.at
+        if key[0] == "team":
+            _, team, what = key
+            i = at[team]
+            if what == "wins":
+                return held["wins"][:, i]
+            if what == "draws":
+                return held["drew"][:, i]
+            if what in ("losses", "points"):
+                wins, drew = held["wins"][:, i].astype(int), held["drew"][:, i].astype(int)
+                lost = self._owed[i] - wins - drew
+                if what == "losses":
+                    return lost
+                if self.competition.points is None:
+                    raise Unsupported("this competition's table is not ordered by points")
+                worth = self.competition.points
+                return wins * worth[0] + drew * worth[1] + lost * worth[2]
+            if what == "margin":
+                if "margin" not in held:
+                    raise Unsupported(f"{self.provider.name} and the results give no margins")
+                return held["margin"][:, i]
+            if what == "seed":
+                if "seed" not in held:
+                    raise Unsupported(self.competition.capabilities()["ranking"]["why"])
+                return held["seed"][:, i]
+            self.bracket  # noqa: B018
+            if what == "champion":
+                return (held["winner"][:, -1] == i).astype(np.int8)
+            if what == "direct":
+                found = np.zeros(self.rows, bool)
+                for t, tie in enumerate(self.bracket.ties):
+                    if tie.round == self.bracket.field:
+                        for name, side in (("a", tie.a), ("b", tie.b)):
+                            if isinstance(side, Seed):
+                                found |= held[name][:, t] == i
+                return found.astype(np.int8)
+            if what.startswith("in:"):
+                ties = self._in(what[3:])
+                found = (held["a"][:, ties] == i) | (held["b"][:, ties] == i)
+                return found.any(1).astype(np.int8)
+        if key[0] == "fixture":
+            return self._outcome(self._place[key[1]])
+        if key[0] == "tie":
+            t = [tie.key for tie in self.bracket.ties].index(key[1])
+            return held[key[2]][:, t]
+        raise KeyError(key)
+
+    def _in(self, round: str) -> list[int]:
+        return [t for t, tie in enumerate(self.bracket.ties) if tie.round == round]
+
+    @cached_property
+    def _owed(self) -> np.ndarray:
+        played = np.zeros(len(self.plan.teams), int)
+        for f in (*self.season.settled, *self.plan.games):
+            for side in f.sides:
+                played[self.plan.at[side]] += 1
+        return played
+
+    @cached_property
+    def _place(self) -> dict[str, int]:
+        return {f.id: k for k, f in enumerate(self.plan.games)}
+
+    def _outcome(self, k: int) -> np.ndarray:
+        """1 where the home side won a game, -1 the away side and 0 neither."""
+        held = self._held["outcome"]
+        if self.competition.draws:
+            return held[:, k]
+        return (((held[:, k // 8] >> (7 - k % 8)) & 1).astype(np.int8) * 2 - 1).astype(np.int8)
+
+    def _unknown(self, needs) -> np.ndarray:
+        """The rows in which something asked about is left open by a tie."""
+        found = np.zeros(self.rows, bool)
+        for key in needs:
+            if key[0] == "team" and key[2] == "seed":
+                found |= self._held["tied"][:, self.plan.at[key[1]]]
+            elif key[0] == "tie" or (
+                key[0] == "team" and (key[2] in ("champion", "direct") or key[2].startswith("in:"))
+            ):
+                found |= self._held["open"]
+        return found
+
+    @cached_property
+    def _share(self) -> np.ndarray:
+        """Each row's weight. They add up to one over the rows kept."""
+        weight = self._held["weight"]
+        weight = np.ones(self.rows) if weight is None else weight
+        weight = weight if self._kept is None else weight * self._kept
+        return weight / weight.sum()
+
+    @property
+    def effective_draws(self) -> float | None:
+        return None if self.exact else 1 / float((self._share**2).sum())
+
+    # Questions.
+
+    def team(self, name: str) -> TeamOutlook:
+        return TeamOutlook(self, self.competition.team(name))
+
+    def wins_fixture(self, fixture: str, team: str) -> Event:
+        """A team wins one of the games still to come."""
+        if fixture not in self._place:
+            raise Unsupported(f"{fixture} is not one of the games still to come in the table")
+        f = self.season.fixture(fixture)
+        team = self.competition.team(team)
+        if team.id not in f.sides:
+            raise ValueError(f"{team.name} does not play in {fixture}")
+        key, way = ("fixture", fixture), 1 if team.id == f.home else -1
+        return Event(f"{team.name} wins {fixture}", {key}, lambda c: c[key] == way, family="game")
+
+    def estimate(self, event: Event) -> Chance:
+        """A probability with its sampling error and the share of seasons it cannot answer for."""
+        if not isinstance(event, Event):
+            raise TypeError("ask about an event, such as a team's wins being at least 50")
+        holds, open_ = event.holds(self.columns), self._unknown(event.needs)
+        share = self._share
+        if not self.exact:
+            # Counted in whole seasons, so that a certainty is exactly one.
+            kept = share > 0
+            whole, n = int(kept.sum()), int((kept & ~open_).sum())
+            if not n:
+                raise Unsupported(f"a tie leaves {event.label} open in every season")
+            yes = int((holds & kept & ~open_).sum())
+            p, left = yes / n, (whole - n) / whole
+            error = sqrt(p * (1 - p) / n)
+            return Chance(p, error, yes, n, left, yes / whole, (yes + whole - n) / whole, False)
+        known = float(share[~open_].sum())
+        if known <= 0:
+            raise Unsupported(f"a tie leaves {event.label} open in every season")
+        yes = float(share[holds & ~open_].sum())
+        left = float(share[open_].sum())
+        return Chance(min(1.0, yes / known), 0.0, None, None, left, yes, min(1.0, yes + left), True)
+
+    def probability(self, event: Event) -> float:
+        """A probability over the seasons that answer the question. ``estimate`` has its error."""
+        return self.estimate(event).probability
+
+    def _values(self, quantity: Quantity):
+        open_ = self._unknown(quantity.needs)
+        share = np.where(open_, 0.0, self._share)
+        known = float(share.sum())
+        if known <= 0:
+            raise Unsupported(f"a tie leaves {quantity.label} open in every season")
+        return quantity.values(self.columns), share / known, max(0.0, 1 - known)
+
+    def distribution(self, quantity: Quantity) -> Distribution:
+        values, share, _ = self._values(quantity)
+        keep = share > 0
+        found, at = np.unique(values[keep], return_inverse=True)
+        if self.exact:
+            chance = np.bincount(at, share[keep], len(found))
+        else:
+            chance = np.bincount(at, minlength=len(found)) / keep.sum()
+        return Distribution(found, chance, self.exact)
+
+    def mean(self, quantity: Quantity) -> Mean:
+        values, share, left = self._values(quantity)
+        value = float(share @ values)
+        if self.exact:
+            return Mean(value, 0.0, None, left, True)
+        n = int((share > 0).sum())
+        error = sqrt(float(share @ (values - value) ** 2) / n)
+        return Mean(value, error, n, left, False)
+
+    def given(self, event: Event) -> "SeasonFuture":
+        """Only the seasons in which something happens, their chances made whole again.
+
+        This is learning that it happened, not making it happen. Use
+        ``Season.scenario`` to change the season itself.
+        """
+        chance = self.estimate(event)
+        holds = event.holds(self.columns) & ~self._unknown(event.needs) & (self._share > 0)
+        if not holds.any():
+            if self.exact:
+                raise Unsupported(f"{event.label} is impossible: no way the season can go has it")
+            raise Unsupported(
+                f"none of {chance.draws:,} seasons has {event.label}. That puts its chance below "
+                f"about {chance.interval[1]:.1g}, and does not show that it is impossible"
+            )
+        held = SeasonFuture(
+            self.plan,
+            self._held,
+            draws=self.draws,
+            conditions=(*self.conditions, event.label),
+            kept=holds,
+            batch=self._batch,
+            workers=self._workers,
+        )
+        held.columns = self.columns
+        held.retained = chance.probability * (1 - chance.unresolved)
+        return held
+
+    retained: float = 1.0
+    """The share of the seasons before it that the last condition kept."""
+
+    # Tables.
+
+    def standings(self) -> list[dict]:
+        """Each team's outlook, by group and then by the wins it is expected to have."""
+        share, held = self._share, self._held
+        wins = share @ held["wins"]
+        rows = []
+        ranked, level = "seed" in held, None
+        if ranked:
+            level = self.competition.ranking.level
+        groups = self.competition.groups(level)
+        for group, members in groups.items():
+            for team in sorted(members, key=lambda t: (-wins[self.plan.at[t]], t)):
+                i = self.plan.at[team]
+                now = self._now[team]
+                row = {
+                    "group": group,
+                    "team": team,
+                    "name": self.competition.team(team).name,
+                    "won": now.won,
+                    "drew": now.drew,
+                    "lost": now.lost,
+                    "wins": float(wins[i]),
+                }
+                if self.competition.points is not None:
+                    row["points"] = self.team(team).points.mean()
+                if ranked:
+                    clear = ~held["tied"][:, i] & (share > 0)
+                    whole = share[clear].sum()
+                    row["seed"] = (
+                        float(share[clear] @ held["seed"][clear, i] / whole) if whole else None
+                    )
+                if self.plan.bracket is not None and not held["open"].all():
+                    outlook = self.team(team)
+                    row["direct"] = self.probability(outlook.qualifies_directly)
+                    for name in self.bracket.rounds:
+                        row[f"in:{name}"] = self.probability(outlook.reaches(name))
+                    row["champion"] = self.probability(outlook.champion)
+                rows.append(row)
+        return rows
+
+    @cached_property
+    def _now(self):
+        return self.season.table()
+
+    def championship_odds(self) -> dict[str, Chance]:
+        """Each team's chance of the title, the best first."""
+        found = {t.id: self.estimate(self.team(t.id).champion) for t in self.competition.teams}
+        return dict(sorted(found.items(), key=lambda kv: (-kv[1].probability, kv[0])))
+
+    def playoff_picture(self) -> dict[str, dict[str, float]]:
+        """For each team, its chance of each way of qualifying and of playing in each round."""
+        found = {}
+        for row in self.standings():
+            if "champion" not in row:
+                self.bracket  # noqa: B018
+                raise Unsupported("a tie leaves the bracket open in every season")
+            rounds = {k[3:]: v for k, v in row.items() if k.startswith("in:")}
+            found[row["team"]] = {"direct": row["direct"], **rounds, "champion": row["champion"]}
+        return found
+
+    def seed_table(self) -> dict[str, dict[int, float]]:
+        """The chance of each place for each team."""
+        return {t: self.team(t).seed_distribution() for t in self.plan.teams if self._placed(t)}
+
+    def _placed(self, team) -> bool:
+        return bool((self._share[~self._held["tied"][:, self.plan.at[team]]]).sum())
+
+    def _ties(self, round: str | None) -> list[int]:
+        if round is None:
+            return list(range(len(self.bracket.ties)))
+        if round not in self.bracket.rounds:
+            raise Unsupported(f"no round {round!r}. Known: {list(self.bracket.rounds)}")
+        return self._in(round)
+
+    def meets(self, first: str, second: str, *, round: str | None = None) -> Event:
+        """Two teams are drawn together in the postseason, in one round or in any."""
+        one, two = self.competition.team(first), self.competition.team(second)
+        if one.id == two.id:
+            raise ValueError("a team does not meet itself")
+        i, j, ties = self.plan.at[one.id], self.plan.at[two.id], self._ties(round)
+        needs = {("tie", self.bracket.ties[t].key, side) for t in ties for side in ("a", "b")}
+
+        def holds(columns):
+            held = columns.future._held
+            a, b = held["a"][:, ties], held["b"][:, ties]
+            return (((a == i) & (b == j)) | ((a == j) & (b == i))).any(1)
+
+        where = f" in {round}" if round else ""
+        return Event(f"{one.name} meets {two.name}{where}", needs, holds, family="meeting")
+
+    def matchup(self, first: str, second: str, *, round: str | None = None) -> Meeting:
+        """The chance two teams meet, and how it goes if they do."""
+        event = self.meets(first, second, round=round)
+        chance = self.estimate(event)
+        if chance.probability == 0:
+            return Meeting(chance, None, None)
+        i = self.plan.at[self.competition.team(first).id]
+        j = self.plan.at[self.competition.team(second).id]
+        held, share = self._held, self._share
+        met = won = games = 0.0
+        for t in self._ties(round):
+            a, b = held["a"][:, t], held["b"][:, t]
+            here = ((a == i) & (b == j)) | ((a == j) & (b == i))
+            part = share[here]
+            met += part.sum()
+            won += part[held["winner"][here, t] == i].sum()
+            games += part @ held["length"][here, t]
+        return Meeting(chance, float(won / met), float(games / met))
+
+    def matchup_matrix(self, round: str | None = None) -> dict[str, dict[str, float]]:
+        """The chance each pair of teams meets in the postseason, in one round or in any."""
+        n, held = len(self.plan.teams), self._held
+        share = np.where(held["open"], 0.0, self._share)
+        if not share.sum():
+            raise Unsupported("a tie leaves the bracket open in every season")
+        share = share / share.sum()
+        total = np.zeros(n * n)
+        pairs = []
+        for t in self._ties(round):
+            a, b = held["a"][:, t].astype(int), held["b"][:, t].astype(int)
+            both = (a >= 0) & (b >= 0)
+            pairs.append(np.where(both, np.minimum(a, b) * n + np.maximum(a, b), -1))
+        # A pair may meet twice in one season, in a play-in and after it. Count it once.
+        ordered = np.sort(np.stack(pairs, axis=1), axis=1)
+        ordered[:, 1:][ordered[:, 1:] == ordered[:, :-1]] = -1
+        for column in ordered.T:
+            some = column >= 0
+            total += np.bincount(column[some], share[some], n * n)
+        grid = total.reshape(n, n)
+        grid = grid + grid.T
+        ids = self.plan.teams
+        return {
+            x: {y: float(grid[i, j]) for j, y in enumerate(ids) if i != j}
+            for i, x in enumerate(ids)
+        }
+
+    def series_lengths(self, round: str) -> dict[int, float]:
+        """How many games a tie in a round takes."""
+        held = self._held
+        ties = [t for t in self._ties(round) if not self._walk(t)]
+        share = np.where(held["open"], 0.0, self._share)
+        count = sum(np.bincount(held["length"][:, t], share, 64) for t in ties)
+        count = count / count.sum()
+        return {int(k): float(v) for k, v in enumerate(count) if v > 0}
+
+    def _walk(self, t: int) -> bool:
+        tie = self.bracket.ties[t]
+        return isinstance(tie.a, Bye) or isinstance(tie.b, Bye)
+
+    @property
+    def unresolved(self) -> float:
+        """The share of seasons whose bracket some tie leaves open."""
+        return float(self._share[self._held["open"]].sum()) if "open" in self._held else 0.0
+
+    # One season.
+
+    def path(self, draw: int = 0) -> Path:
+        """One whole simulated season, game by game."""
+        if not 0 <= draw < self.rows:
+            raise IndexError(f"there are {self.rows:,} seasons, from 0")
+        return Path.of(self, int(draw))
+
+    def explain_seed(self, team: str, *, draw: int):
+        """The steps that decided a team's place in one simulated season."""
+        return self.path(draw).standings.explain(self.competition.team(team).id)
+
+    def first_draw(self, event: Event) -> int:
+        """The first season in which something happens, to open with ``path``."""
+        holds = event.holds(self.columns) & ~self._unknown(event.needs) & (self._share > 0)
+        if not holds.any():
+            raise Unsupported(f"no season here has {event.label}")
+        return int(holds.argmax())
+
+    def leverage(self, target: Event, **how):
+        """How much each game still to come moves a chance."""
+        from .change import leverage
+
+        return leverage(self, target, **how)
+
+    def compare(self, alternative: "SeasonFuture"):
+        """This season against another, such as a scenario of it."""
+        from .change import SeasonComparison
+
+        return SeasonComparison(self, alternative)
+
+    def provenance(self) -> dict:
+        """Where every number here came from, and what it takes for granted."""
+        from .simulate import SAMPLER
+
+        return {
+            "simulation_id": self.id,
+            "snapshot_id": self.season.id,
+            "competition_id": self.competition.id,
+            "rules": self.competition.version,
+            "provider": self.provider.name,
+            "provider_id": self.provider.id,
+            "seed": self.seed,
+            "sampler": SAMPLER,
+            "draws": self.draws,
+            "rows": self.rows,
+            "effective_draws": self.effective_draws,
+            "exact": self.exact,
+            "conditions": list(self.conditions),
+            "retained": self.retained,
+            "unresolved": self.unresolved,
+            "assumptions": list(self.plan.assumptions),
+            "changes": [dict(c) for c in self.season.changes],
+            "prospective": self.season.audit().prospective,
+            "origin": dict(self.season.origin),
+        }
+
+
+__all__ = ["Asked", "Chance", "Mean", "Meeting", "SeasonFuture", "TeamOutlook"]

@@ -1,0 +1,668 @@
+"""Play out what is left of a season, many times or in every way it can go.
+
+Each draw is one whole season. A game is played once in it, and both
+sides' records, the table, the bracket and the champion follow from that
+one outcome. Later rounds exist only once the draw has decided who is in
+them. ``exact`` follows every outcome instead of drawing some, with the
+same code, for a season with few enough games left.
+
+A draw depends on the seed, its number and the names of the games. How
+many are made, in what batches, by how many workers or after how many
+others changes nothing.
+"""
+
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from functools import cached_property
+
+import numpy as np
+
+from ...core import canonical, digest
+from ..future import Unsupported
+from .bracket import Bye, Entrant, Loser, Seed
+from .competition import REGULAR
+from .providers import Law, Matchup, Provider, phi
+from .ranking import rank_many
+from .snapshot import Result
+from .streams import SAMPLER, normal, uniforms
+
+BATCH = 8192
+MOST = 2_000_000
+"""Rows an exact answer may grow to before it is refused."""
+NOBODY = -1
+
+
+@dataclass(frozen=True, eq=False)
+class Plan:
+    """One season made ready to play: the games, the chances and what is taken as given."""
+
+    season: object
+    provider: Provider
+    seed: int
+    live: Mapping[str, Law] = field(default_factory=dict)
+    play: tuple[str, ...] = ()
+    partial: bool = False
+
+    def __post_init__(self):
+        audit = self.season.audit()
+        refused = []
+        if audit.over:
+            refused.append(f"{len(audit.over)} teams are listed for more games than they owe")
+        if audit.short and not self.partial:
+            refused.append(
+                f"{sum(audit.short.values())} team-games are owed and not listed. partial=True "
+                "projects only the games listed"
+            )
+        for id in self.play:
+            f = self.season.fixture(id)
+            if f.status != "unresolved":
+                raise ValueError(f"{id} is {f.status}. play is for fixtures that are unresolved")
+            if not set(f.sides) <= set(self.season.competition.ids):
+                raise Unsupported(f"{id} cannot be played: it is not known who is in it")
+        left = [id for id in audit.unresolved if id not in self.play]
+        if left:
+            refused.append(
+                f"fixtures are unresolved: {', '.join(left[:5])}"
+                f"{f' and {len(left) - 5} more' if len(left) > 5 else ''}. "
+                "Name them in play to have them played"
+            )
+        alive = [id for id in audit.in_progress if id not in self.live and id not in self.forced]
+        if alive:
+            refused.append(
+                f"fixtures are under way: {', '.join(alive[:5])}"
+                f"{f' and {len(alive) - 5} more' if len(alive) > 5 else ''}. Give each a chance "
+                "from where it stands in live. None is played again from its start"
+            )
+        waiting = [f.id for f in self.season.remaining if f.status == "conditional"]
+        if waiting:
+            refused.append(f"games of the regular stage are conditional: {', '.join(waiting[:5])}")
+        if refused:
+            raise Unsupported("the season cannot be projected: " + "; ".join(refused))
+        for id in self.live:
+            if self.season.fixture(id).status != "in_progress":
+                raise ValueError(f"{id} is not under way, so it has no live chance")
+
+    @cached_property
+    def forced(self) -> dict[str, Result]:
+        """Results a scenario puts in, by fixture. The last one said of a game stands."""
+        return {
+            c["fixture"]: Result(**c["result"])
+            for c in self.season.changes
+            if c["change"] == "force"
+        }
+
+    @cached_property
+    def teams(self) -> tuple[str, ...]:
+        return self.season.competition.ids
+
+    @cached_property
+    def at(self) -> dict[str, int]:
+        return {team: i for i, team in enumerate(self.teams)}
+
+    @cached_property
+    def games(self) -> tuple:
+        """The regular stage's games still to be decided, in the order of their IDs."""
+        return tuple(sorted(self.season.remaining, key=lambda f: f.id))
+
+    @cached_property
+    def drawn(self) -> bool:
+        """Whether each season draws its own strengths."""
+        return getattr(self.provider, "error", None) is not None
+
+    @cached_property
+    def missing(self) -> dict[str, dict[str, tuple[str, ...]]]:
+        """Players out, by fixture, then by team. A key of None is every later round."""
+        found: dict = {}
+        for change in self.season.changes:
+            if change["change"] != "unavailable":
+                continue
+            ids = [*change["fixtures"], *([None] if change["later_rounds"] else [])]
+            for id in ids:
+                held = found.setdefault(id, {})
+                held[change["team"]] = (*held.get(change["team"], ()), change["player"])
+        return found
+
+    def matchup(self, fixture) -> Matchup:
+        return Matchup(
+            fixture.home,
+            fixture.away,
+            fixture.stage,
+            fixture.neutral,
+            level=self.season.competition.draws and fixture.stage == REGULAR,
+            starts=fixture.starts,
+            fixture=fixture.id,
+            missing=self.missing.get(fixture.id, {}),
+        )
+
+    @cached_property
+    def laws(self) -> list:
+        """For each game its law, or its bonus where the strengths are drawn."""
+        found = []
+        for f in self.games:
+            put = self.forced.get(f.id)
+            if put is not None and put.home is not None:
+                found.append(Law.of(put))
+            elif f.id in self.live:
+                found.append(self.live[f.id])
+            elif self.drawn:
+                for team in f.sides:
+                    self.provider._rated(team)
+                found.append(self.provider.bonus(self.matchup(f)))
+            else:
+                law = self.provider.law(self.matchup(f))
+                if 0 in law.winner and not self.season.competition.draws:
+                    raise ValueError(f"{self.provider.name} lets {f.id} end level")
+                found.append(law)
+            if put is not None and put.home is None and isinstance(found[-1], Law):
+                found[-1] = found[-1].given(put.winner)
+        return found
+
+    @cached_property
+    def scores(self) -> bool:
+        """Whether every margin is known, settled or to come."""
+        whole = all(f.result.margin is not None for f in self.season.settled)
+        return whole and all(
+            (self.provider.scores if isinstance(law, float) else law.margin is not None)
+            for law in self.laws
+        )
+
+    @cached_property
+    def goals(self) -> bool:
+        """Whether what each side scored is known too."""
+        whole = all(f.result.home is not None for f in self.season.settled)
+        return whole and all(isinstance(x, Law) and x.home is not None for x in self.laws)
+
+    @cached_property
+    def base(self) -> tuple:
+        from .ranking import Table
+
+        table = Table.of(self.season.competition, self.season.settled)
+        return table.wins, table.draws, table.margin, table.scored
+
+    @cached_property
+    def bracket(self):
+        return self.season.competition.bracket
+
+    @cached_property
+    def used(self) -> dict[str, frozenset[int]]:
+        """The places of each group the bracket takes teams from."""
+        found: dict[str, set[int]] = {}
+        for tie in self.bracket.ties if self.bracket else ():
+            for side in (tie.a, tie.b):
+                if isinstance(side, Seed):
+                    found.setdefault(side.group, set()).add(side.place)
+        return {g: frozenset(p) for g, p in found.items()}
+
+    @cached_property
+    def played(self) -> dict[tuple[str, frozenset], list]:
+        """Games of later stages that are over or under way, by stage and pair, oldest first."""
+        if self.bracket is None:
+            return {}
+        stages = {tie.stage for tie in self.bracket.ties}
+        found: dict = {}
+        for f in self.season.fixtures:
+            if f.stage not in stages or f.status in ("upcoming", "conditional", "postponed"):
+                continue
+            if f.status == "canceled":
+                continue
+            if f.status == "unresolved":
+                raise Unsupported(f"{f.id}, of a later round, is unresolved: {'; '.join(f.notes)}")
+            if self.games:
+                raise Unsupported(
+                    f"{f.id} of a later round has begun while the table still has games to come"
+                )
+            if f.status == "in_progress":
+                if f.id not in self.live:
+                    raise Unsupported(f"{f.id} is under way. Give its chance in live")
+                won = self.live[f.id].wins()
+            else:
+                won = 1.0 if f.result.winner > 0 else 0.0
+            found.setdefault((f.stage, frozenset(f.sides)), []).append(
+                (f.starts, f.id, self.at[f.home], won)
+            )
+        return {
+            key: sorted(held, key=lambda x: (x[0] is None, x[0], x[1]))
+            for key, held in found.items()
+        }
+
+    def chances(self, stage: str, neutral: bool) -> np.ndarray:
+        """The home side's chance, or its bonus, for every pair of teams in a later round."""
+        key = stage, neutral
+        if key not in self._tables:
+            n = len(self.teams)
+            table = np.full((n, n), np.nan)
+            missing = self.missing.get(None, {})
+            for i, home in enumerate(self.teams):
+                for j, away in enumerate(self.teams):
+                    if i == j:
+                        continue
+                    gone = {t: p for t, p in missing.items() if t in (home, away)}
+                    ask = Matchup(home, away, stage, neutral, missing=gone)
+                    try:
+                        table[i, j] = self.provider.bonus(ask) if self.drawn else self._decided(ask)
+                    except Unsupported as why:
+                        self._why[stage, neutral, i, j] = str(why)
+            self._tables[key] = table
+        return self._tables[key]
+
+    def _decided(self, matchup) -> float:
+        law = self.provider.law(matchup)
+        if 0 in law.winner and law.chance[law.winner == 0].sum() > 0:
+            raise Unsupported(f"{self.provider.name} lets an elimination game end level")
+        return law.wins()
+
+    @cached_property
+    def _tables(self) -> dict:
+        return {}
+
+    @cached_property
+    def _why(self) -> dict:
+        return {}
+
+    def warm(self) -> None:
+        """Work everything out before several workers read it."""
+        self.laws, self.base, self.played, self.used, self.missing  # noqa: B018
+        for tie in self.bracket.ties if self.bracket else ():
+            for host in set(tie.hosts):
+                self.chances(tie.stage, host == "N")
+
+    @cached_property
+    def id(self) -> str:
+        """Names the inputs: the season as it was read, the provider and what was taken as given."""
+        body = {
+            "format": 1,
+            "season": self.season.id,
+            "provider": self.provider.to_dict(),
+            "sampler": SAMPLER,
+            "seed": self.seed,
+            "live": {id: _law(law) for id, law in sorted(self.live.items())},
+            "play": sorted(self.play),
+            "partial": self.partial,
+        }
+        return digest(canonical(body))
+
+    @property
+    def assumptions(self) -> tuple[str, ...]:
+        season, found = self.season, list(self.provider.assumptions)
+        audit = season.audit()
+        if audit.postponed:
+            found.append(
+                f"{len(audit.postponed)} postponed games are played before the season ends"
+            )
+        if self.forced:
+            found.append(f"{len(self.forced)} results are put in by the scenario")
+        if self.live:
+            found.append(f"{len(self.live)} games under way end by the chances supplied")
+        if self.play:
+            found.append(f"{len(self.play)} unresolved fixtures are played as if still to come")
+        if self.partial and audit.short:
+            missing = sum(audit.short.values())
+            found.append(
+                f"{missing} team-games owed and not listed are left out, so records are short"
+            )
+        if not audit.prospective:
+            found.append("the remaining schedule is not known to have been known at the cutoff")
+        if self.bracket is not None:
+            found += self.bracket.assumptions
+            found.append("later rounds are played with no rest or travel taken into account")
+        return tuple(found)
+
+
+def _law(law: Law) -> list:
+    return [
+        law.winner.tolist(),
+        law.chance.tolist(),
+        None if law.margin is None else law.margin.tolist(),
+    ]
+
+
+class _Run:
+    """One batch of draws, or every way the season can go, held a row for each."""
+
+    def __init__(self, plan: Plan, start: int, count: int, exact: bool):
+        self.plan, self.start, self.count, self.exact = plan, start, count, exact
+        self.rows = 1 if exact else count
+        self.weight = np.ones(1) if exact else None
+        self.held: dict[str, np.ndarray] = {}
+
+    def uniform(self, slot: str, purpose: str) -> np.ndarray:
+        c = self.plan.season.competition
+        return uniforms(
+            self.plan.seed, (c.sport, c.key, c.season), slot, purpose, self.start, self.count
+        )
+
+    def _grow(self, index: np.ndarray, share: np.ndarray) -> None:
+        """Follow several outcomes of each row: ``index`` is where each new row comes from."""
+        if len(index) > MOST:
+            raise Unsupported(
+                f"there are more than {MOST:,} ways this can go. Give draws to sample them"
+            )
+        self.weight = self.weight[index] * share
+        self.held = {name: value[index] for name, value in self.held.items()}
+        self.rows = len(index)
+
+    def pick(self, slot: str, law: Law) -> np.ndarray:
+        """An outcome of one game with the same chances in every row."""
+        if not self.exact:
+            return law.pick(self.uniform(slot, "outcome"))
+        some = np.flatnonzero(law.chance > 0)
+        index = np.repeat(np.arange(self.rows), len(some))
+        choice = np.tile(some, self.rows)
+        self._grow(index, law.chance[choice])
+        return choice
+
+    def decide(self, slot: str, chance: np.ndarray, live: np.ndarray, edge=None) -> np.ndarray:
+        """Whether the home side wins a game with its own chance in each row. Only where live.
+
+        Where there is an ``edge``, the home side's advantage in standard
+        deviations, it decides every row whose chance is not a number.
+        """
+        if not self.exact:
+            u = self.uniform(slot, "outcome")
+            won = u >= 1 - chance
+            if edge is not None:
+                won = np.where(np.isnan(chance), normal(u) >= -edge, won)
+            return won & live
+        chance = np.where(live, chance, 0.0)
+        home, away = np.flatnonzero(chance > 0), np.flatnonzero(chance < 1)
+        index = np.concatenate([home, away])
+        won = np.concatenate([np.ones(len(home), bool), np.zeros(len(away), bool)])
+        order = np.argsort(index, kind="stable")
+        index, won = index[order], won[order]
+        self._grow(index, np.where(won, chance[index], 1 - chance[index]))
+        return won
+
+    def play(self) -> dict[str, np.ndarray]:
+        plan, held = self.plan, self.held
+        n, season = len(plan.teams), plan.season
+        wins, draws, margin, scored = plan.base
+        strengths = None
+        if plan.drawn:
+            if self.exact:
+                raise Unsupported(
+                    "strengths drawn for each season cannot be listed in full. Give draws, or a "
+                    "provider without an error"
+                )
+            p = plan.provider
+            strengths = np.stack(
+                [
+                    p.rating[t] + p.error[t] * normal(self.uniform(f"strength {t}", "strength"))
+                    for t in plan.teams
+                ],
+                axis=1,
+            )
+        self.strengths = strengths
+        held["outcome"] = np.zeros((self.rows, len(plan.games)), np.int8)
+        if plan.scores:
+            held["gap"] = np.zeros((self.rows, len(plan.games)), np.int16)
+        if plan.goals:
+            held["goals"] = np.zeros((self.rows, len(plan.games)), np.int16)
+        for k, (f, law) in enumerate(zip(plan.games, plan.laws, strict=True)):
+            if isinstance(law, Law):
+                at = self.pick(f.id, law)
+                self.held["outcome"][:, k] = law.winner[at]
+                if plan.scores:
+                    self.held["gap"][:, k] = law.margin[at]
+                if plan.goals:
+                    self.held["goals"][:, k] = law.home[at]
+                continue
+            h, a = plan.at[f.home], plan.at[f.away]
+            edge = strengths[:, h] - strengths[:, a] + law
+            u = self.uniform(f.id, "outcome")
+            put = plan.forced.get(f.id)
+            if put is not None:
+                # The margin as it is once the winner is known, at the same point of its range.
+                lose = np.array([phi(-e / plan.provider.sd) for e in edge])
+                u = lose + u * (1 - lose) if put.winner > 0 else u * lose
+            gap = edge + plan.provider.sd * normal(u)
+            # Away from zero to the next whole point: nobody draws.
+            gap = np.where(gap >= 0, np.maximum(np.ceil(gap), 1), np.floor(gap)).astype(np.int16)
+            if put is not None:
+                gap = np.maximum(np.abs(gap), 1) * put.winner
+            self.held["outcome"][:, k] = np.sign(gap)
+            if plan.scores:
+                self.held["gap"][:, k] = gap
+        return self._table(wins, draws, margin, scored, n, season)
+
+    def _table(self, wins, draws, margin, scored, n, season):
+        plan, held, rows = self.plan, self.held, self.rows
+        home = np.array([plan.at[f.home] for f in plan.games], int)
+        away = np.array([plan.at[f.away] for f in plan.games], int)
+        outcome = held["outcome"]
+        won = np.broadcast_to(wins.astype(np.int16), (rows, n, n)).copy()
+        drawn = season.competition.draws or draws.any()
+        level = np.broadcast_to(draws.astype(np.int16), (rows, n, n))
+        level = level.copy() if drawn else level
+        pairs: dict[tuple[int, int], list[int]] = {}
+        for k in range(len(plan.games)):
+            pairs.setdefault((home[k], away[k]), []).append(k)
+        for (h, a), ks in pairs.items():
+            part = outcome[:, ks]
+            won[:, h, a] += (part > 0).sum(1, dtype=np.int16)
+            won[:, a, h] += (part < 0).sum(1, dtype=np.int16)
+            if season.competition.draws:
+                even = (part == 0).sum(1, dtype=np.int16)
+                level[:, h, a] += even
+                level[:, a, h] += even
+        totals = {"margin": None, "scored": None}
+        if plan.scores:
+            totals["margin"] = np.tile(margin.astype(np.int32), (rows, 1))
+        if plan.goals:
+            totals["scored"] = np.tile(scored.astype(np.int32), (rows, 1))
+        for k in range(len(plan.games)):
+            if plan.scores:
+                totals["margin"][:, home[k]] += held["gap"][:, k]
+                totals["margin"][:, away[k]] -= held["gap"][:, k]
+            if plan.goals:
+                totals["scored"][:, home[k]] += held["goals"][:, k]
+                totals["scored"][:, away[k]] += held["goals"][:, k] - held["gap"][:, k]
+        held["wins"] = won.sum(2, dtype=np.int16)
+        held["drew"] = level.sum(2, dtype=np.int16)
+        if plan.scores:
+            held["margin"] = totals["margin"]
+        self.places = None
+        if season.competition.ranking is not None:
+            self.places = rank_many(
+                season.competition,
+                won,
+                level if drawn else None,
+                totals["margin"],
+                totals["scored"],
+            )
+            held["seed"] = self.places.seed.astype(np.int8 if n < 128 else np.int16)
+            held["tied"] = self.places.tied
+        if plan.bracket is not None:
+            self._rounds()
+        return self.held
+
+    def _holder(self, group: str, place: int) -> np.ndarray:
+        competition = self.plan.season.competition
+        held = np.array(
+            [self.plan.at[t] for t in competition.groups(competition.ranking.level)[group]]
+        )
+        here = (self.held["seed"][:, held] == place) & ~self.held["tied"][:, held]
+        return np.where(here.any(1), held[here.argmax(1)], NOBODY)
+
+    def _rounds(self) -> None:
+        """Play the bracket. A row is open once something it needs is not decided by the rules."""
+        plan, bracket = self.plan, self.plan.bracket
+        n, size = len(plan.teams), len(bracket.ties)
+        small = np.int8 if n < 128 else np.int16
+        held = self.held
+        held["row"] = np.arange(self.rows)
+        for name in ("a", "b", "winner"):
+            held[name] = np.full((self.rows, size), NOBODY, small)
+        held["length"] = np.zeros((self.rows, size), np.int8)
+        held["second"] = np.zeros((self.rows, size), bool)
+        held["place"] = np.zeros((self.rows, n), np.int16)
+        held["open"] = np.zeros(self.rows, bool)
+        index = {tie.key: t for t, tie in enumerate(bracket.ties)}
+        for tie in bracket.ties:
+            for side in (tie.a, tie.b):
+                if isinstance(side, Seed):
+                    held["open"] |= self._holder(side.group, side.place) == NOBODY
+        for t, tie in enumerate(bracket.ties):
+            for name, side in (("a", tie.a), ("b", tie.b)):
+                held = self.held
+                if isinstance(side, Bye):
+                    continue
+                if isinstance(side, Seed):
+                    who = self._holder(side.group, side.place)
+                elif isinstance(side, Entrant):
+                    who = np.full(self.rows, plan.at[side.team])
+                else:
+                    other = index[side.tie]
+                    who = held["winner"][:, other]
+                    if isinstance(side, Loser):
+                        who = np.where(
+                            who == held["a"][:, other], held["b"][:, other], held["a"][:, other]
+                        )
+                who = np.where(held["open"], NOBODY, who)
+                held[name][:, t] = who
+                if side.place is not None:
+                    some = np.flatnonzero(who >= 0)
+                    held["place"][some, who[some]] = side.place
+            if isinstance(tie.a, Bye) or isinstance(tie.b, Bye):
+                self.held["winner"][:, t] = self.held["b" if isinstance(tie.a, Bye) else "a"][:, t]
+                continue
+            self._tie(t, tie)
+        self.held.pop("row")
+
+    def _tie(self, t: int, tie) -> None:
+        plan, held = self.plan, self.held
+        turn = np.zeros(self.rows, bool)
+        fixed = set(tie.hosts) == {"N"}
+        if tie.first != "a" and not fixed:
+            a, b = held["a"][:, t].astype(int), held["b"][:, t].astype(int)
+            some = np.flatnonzero(~held["open"])
+            if tie.first == "place":
+                place = held["place"]
+                gap = place[some, b[some]] - place[some, a[some]]
+                if (gap == 0).any():
+                    raise ValueError(
+                        f"{tie.key}: both sides have one place, so neither has the choice"
+                    )
+                turn[some] = gap < 0
+            else:
+                # The tables were ranked before any row was split, so ask for the row's own.
+                ahead = self.places.ahead(held["row"][some], a[some], b[some])
+                turn[some] = ahead < 0
+                held["open"][some[ahead == 0]] = True
+                shut = held["open"]
+                for name in ("a", "b"):
+                    held[name][shut, t] = NOBODY
+        held["second"][:, t] = turn
+        held["won"], held["lost"] = np.zeros((2, self.rows), np.int8)
+        stage = tie.stage
+        known = {
+            tuple(sorted(plan.at[x] for x in pair)): games
+            for (at, pair), games in plan.played.items()
+            if at == stage
+        }
+        for g, host in enumerate(tie.hosts):
+            held = self.held
+            live = ~held["open"] & (held["won"] < tie.needed) & (held["lost"] < tie.needed)
+            if not live.any():
+                break
+            a, b = held["a"][:, t].astype(int), held["b"][:, t].astype(int)
+            first, second = (
+                np.where(held["second"][:, t], b, a),
+                np.where(held["second"][:, t], a, b),
+            )
+            home, away = (second, first) if host == "B" else (first, second)
+            chance, edge = self._chance(tie, home, away, host == "N", live)
+            for (x, y), games in known.items():
+                here = live & (np.minimum(a, b) == x) & (np.maximum(a, b) == y)
+                if here.any() and g < len(games):
+                    _, id, was, won = games[g]
+                    chance = np.where(here, np.where(home == was, won, 1 - won), chance)
+                    self.seen.add(id)
+            took = self.decide(f"{tie.key} | game {g + 1}", chance, live, edge)
+            # Following both outcomes makes new rows.
+            held = self.held
+            if self.exact:
+                live = ~held["open"] & (held["won"] < tie.needed) & (held["lost"] < tie.needed)
+            mine = took == (host != "B")
+            held["won"] += (live & mine).astype(np.int8)
+            held["lost"] += (live & ~mine).astype(np.int8)
+            held["length"][:, t] += live.astype(np.int8)
+        held = self.held
+        turn, won = held["second"][:, t], held.pop("won")
+        held.pop("lost")
+        ok = ~held["open"]
+        first = np.where(turn, held["b"][:, t], held["a"][:, t])
+        second = np.where(turn, held["a"][:, t], held["b"][:, t])
+        held["winner"][:, t] = np.where(ok, np.where(won == tie.needed, first, second), NOBODY)
+
+    def _chance(self, tie, home, away, neutral, live):
+        table = self.plan.chances(tie.stage, neutral)
+        value = np.where(live, table[home, away], 0.0)
+        bad = np.flatnonzero(np.isnan(value))
+        if len(bad):
+            why = self.plan._why[tie.stage, neutral, int(home[bad[0]]), int(away[bad[0]])]
+            raise Unsupported(f"{tie.key}: {why}")
+        if not self.plan.drawn:
+            return value, None
+        row = np.arange(self.rows)
+        gap = self.strengths[row, home] - self.strengths[row, away] + value
+        return np.full(self.rows, np.nan), gap / self.plan.provider.sd
+
+    @cached_property
+    def seen(self) -> set:
+        return set()
+
+
+def run(plan: Plan, start: int, count: int, *, exact: bool = False) -> dict:
+    """Some consecutive draws, or every outcome. The arrays have a row for each."""
+    one = _Run(plan, start, count, exact)
+    held = one.play()
+    for name in ("gap", "goals", "place"):
+        if name in held and count > 1:
+            held.pop(name)
+    if not plan.season.competition.draws:
+        held["outcome"] = np.packbits(held["outcome"] > 0, axis=1)
+    held["weight"] = one.weight
+    held["seen"] = one.seen
+    return held
+
+
+def gather(plan: Plan, start: int, draws: int, *, batch: int, workers: int) -> dict:
+    """Draws in batches, put back in order."""
+    plan.warm()
+    jobs = [(at, min(batch, start + draws - at)) for at in range(start, start + draws, batch)]
+    if workers > 1 and len(jobs) > 1:
+        with ThreadPoolExecutor(workers) as pool:
+            parts = list(pool.map(lambda job: run(plan, *job), jobs))
+    else:
+        parts = [run(plan, *job) for job in jobs]
+    return merge(parts)
+
+
+def merge(parts: list[dict]) -> dict:
+    found = {}
+    for name in parts[0]:
+        held = [part[name] for part in parts]
+        if name == "seen":
+            found[name] = set().union(*held)
+        elif held[0] is None:
+            found[name] = None
+        else:
+            found[name] = held[0] if len(held) == 1 else np.concatenate(held)
+    return found
+
+
+def check(plan: Plan, held: dict) -> None:
+    """Refuse an answer that left out a game which was played."""
+    if plan.bracket is None or held["open"].all():
+        return
+    for (stage, pair), games in plan.played.items():
+        left = [id for _, id, *_ in games if id not in held["seen"]]
+        if left:
+            raise ValueError(
+                f"{', '.join(left)} of {stage}, between {' and '.join(sorted(pair))}, has no place "
+                "in the bracket these rules make"
+            )
+
+
+__all__ = ["BATCH", "MOST", "Plan", "check", "gather", "merge", "run"]

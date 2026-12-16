@@ -4,34 +4,54 @@ See docs/seasons.md.
 """
 
 from .bracket import Bracket, Bye, Entrant, Loser, Seed, Tie, Winner, knockout
+from .change import Explanation, Lever, SeasonComparison, explain_change
 from .competition import REGULAR, Competition, Team
 from .feeds import Feed, Seasons, read_result
+from .outlook import Chance, SeasonFuture, TeamOutlook
+from .path import Path
+from .proof import Claim
+from .providers import Law, Margins, Matchup, Matrix, Provider, Strengths
 from .ranking import Ranking, Standings, Step, Table, rank, rank_many
 from .snapshot import Fixture, Listing, Result, Row, Season, SeasonAudit, freeze
 
 __all__ = [
-    "REGULAR",
     "Bracket",
     "Bye",
+    "Chance",
+    "Claim",
     "Competition",
     "Entrant",
+    "Explanation",
     "Feed",
     "Fixture",
+    "Law",
+    "Lever",
     "Listing",
     "Loser",
+    "Margins",
+    "Matchup",
+    "Matrix",
+    "Path",
+    "Provider",
+    "REGULAR",
     "Ranking",
     "Result",
     "Row",
     "Season",
     "SeasonAudit",
+    "SeasonComparison",
+    "SeasonFuture",
     "Seasons",
     "Seed",
     "Standings",
     "Step",
+    "Strengths",
     "Table",
     "Team",
+    "TeamOutlook",
     "Tie",
     "Winner",
+    "explain_change",
     "freeze",
     "knockout",
     "rank",
