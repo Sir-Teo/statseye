@@ -266,4 +266,72 @@ def archive(folder, season: int | str, *, as_of=None, results: str = "team_game_
     )
 
 
-__all__ = ["RANKING", "TEAMS", "archive", "bracket", "nba", "stage"]
+def player_lines(folder, season: int | str) -> list:
+    """Each player's time and counts in every game of the archive, known twelve hours after it began.
+
+    Preseason and exhibition games are among them. ``stage`` tells which a game's ID is.
+    """
+    from ..context import Line
+
+    counts = ("pts", "reb", "ast", "tov", "poss")
+    rows = _joined(folder, season, "player_game_logs", ("min", *counts))
+    return [
+        Line(
+            participant=player, team=team, event=game, seconds=60.0 * (minutes or 0),
+            known_at=_when(tip) + RELEASE, source="nba-archive", basis="archive",
+            counts={k: float(v) for k, v in zip(counts, held, strict=True) if v is not None},
+        )
+        for game, tip, player, team, minutes, *held in rows
+    ]  # fmt: skip
+
+
+def injury_reports(folder, season: int | str) -> list:
+    """Each line of the league's injury reports in the archive, known when its report came out."""
+    from ..context import Report
+
+    rows = _joined(
+        folder, season, "injury_report", ("epoch_us(h.report_time)", "status", "reason", "detail")
+    )
+    return [
+        Report(
+            participant=player, team=team, event=game, status=status.lower(),
+            known_at=_when(at), source="nba-injury-report", basis="archive",
+            reason=": ".join(x for x in (reason, detail) if x),
+        )
+        for game, _, player, team, at, status, reason, detail in rows
+        if None not in (at, status, player)
+    ]  # fmt: skip
+
+
+def _when(microseconds: int) -> datetime:
+    return datetime.fromtimestamp(microseconds / 1e6, UTC)
+
+
+def _joined(folder, season, name: str, columns) -> list[tuple]:
+    """Rows of one of the archive's player tables with when each game began."""
+    import duckdb
+
+    year, folder = int(season), Path(folder)
+    for part in ("schedule", name):
+        if not (folder / f"{part}-{year}.parquet").is_file():
+            raise FileNotFoundError(f"{folder} holds no {part}-{year}.parquet")
+    chosen = ", ".join(c if "(" in c else f"h.{c}" for c in columns)
+    with duckdb.connect(config={"threads": 1}) as db:
+        return db.execute(
+            f"SELECT h.game_id, epoch_us(s.start_time), h.player_id, h.team_id, {chosen} "
+            "FROM read_parquet(?) h JOIN read_parquet(?) s USING (game_id) "
+            "ORDER BY h.game_id, h.team_id, h.player_id",
+            [str(folder / f"{name}-{year}.parquet"), str(folder / f"schedule-{year}.parquet")],
+        ).fetchall()
+
+
+__all__ = [
+    "RANKING",
+    "TEAMS",
+    "archive",
+    "bracket",
+    "injury_reports",
+    "nba",
+    "player_lines",
+    "stage",
+]

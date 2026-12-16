@@ -763,6 +763,16 @@ class Season:
             raise ValueError("say what to change")
         return replace(season, changes=tuple(changes))
 
+    def context(self, fixture: str, **given):
+        """What surrounds a game to come: rest, travel, form, opponents and who can play.
+
+        Every field has a value with where it came from, or why it has
+        none. See ``statseye.engine.context``.
+        """
+        from ..context import context
+
+        return context(self, fixture, **given)
+
     @cached_property
     def _stages(self) -> frozenset[str]:
         """The stages the bracket's games are listed under."""
