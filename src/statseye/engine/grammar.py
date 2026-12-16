@@ -52,6 +52,8 @@ PHASES = ("pregame", "live", "break", "final")
 BASES = ("recorded", "reported", "estimated")
 """How a time of arrival is known, strongest first. The ledger's own terms."""
 FACT = "action"
+SIMULATED = "simulated"
+"""The group every made-up action belongs to. No such action becomes a ledger fact."""
 KEYED = "key:"
 """What the ledger name of a keyed action starts with."""
 _TIMES = {"recorded": "received_at", "reported": "published_at", "estimated": "ready_at"}
@@ -173,6 +175,8 @@ class Action:
 
     def fact(self, source: str) -> Fact:
         """This action as an immutable ledger fact of kind ``action``."""
+        if SIMULATED in self.groups:
+            raise ValueError("a simulated action is not something that was observed")
         if self.available_at is None:
             raise ValueError("a ledger fact needs the time the action became available")
         return Fact(

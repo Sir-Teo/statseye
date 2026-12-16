@@ -469,6 +469,16 @@ class Goals(Provider):
             self.base * self.attack[matchup.away] * self.concede[matchup.home],
         )
 
+    def policy(self, matchup: Matchup):
+        """The same match a minute at a time, with at most one goal in each.
+
+        Its chances are close to these and not equal to them, since a
+        Poisson count may put two goals in one minute.
+        """
+        from ..trajectory import Minutes
+
+        return Minutes(*self.rates(matchup), note=self.note)
+
     def law(self, matchup: Matchup) -> Law:
         if not matchup.level:
             raise Unsupported(

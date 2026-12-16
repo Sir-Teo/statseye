@@ -285,6 +285,12 @@ class Serves(Provider):
             self.rules,
         )
 
+    def policy(self, matchup: Matchup):
+        """The same match a point at a time. See ``statseye.engine.trajectory``."""
+        from ..trajectory import Points
+
+        return Points(self.match(matchup.home, matchup.away), note=self.note)
+
     def law(self, matchup: Matchup) -> Law:
         self.refuse(matchup)
         return Law.of(self.match(matchup.home, matchup.away).chance())

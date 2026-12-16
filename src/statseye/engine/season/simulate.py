@@ -599,13 +599,19 @@ class _Run:
                 np.where(held["second"][:, t], a, b),
             )
             home, away = (second, first) if host == "B" else (first, second)
-            chance, edge = self._chance(tie, home, away, host == "N", live)
+            # A game that is over, or under way with its own chance, needs none from the provider.
+            begun = []
             for (x, y), games in known.items():
                 here = live & (np.minimum(a, b) == x) & (np.maximum(a, b) == y)
                 if here.any() and g < len(games):
-                    _, id, was, won = games[g]
-                    chance = np.where(here, np.where(home == was, won, 1 - won), chance)
-                    self.seen.add(id)
+                    begun.append((here, *games[g][1:]))
+            asked = live.copy()
+            for here, *_ in begun:
+                asked &= ~here
+            chance, edge = self._chance(tie, home, away, host == "N", asked)
+            for here, id, was, won in begun:
+                chance = np.where(here, np.where(home == was, won, 1 - won), chance)
+                self.seen.add(id)
             took = self.decide(f"{tie.key} | game {g + 1}", chance, live, edge)
             # Following both outcomes makes new rows.
             held = self.held
