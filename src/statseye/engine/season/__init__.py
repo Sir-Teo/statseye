@@ -7,6 +7,7 @@ from .bracket import Bracket, Bye, Entrant, Loser, Seed, Tie, Winner, knockout
 from .change import Explanation, Lever, SeasonComparison, explain_change
 from .competition import REGULAR, Competition, Team
 from .feeds import Feed, Seasons, read_result
+from .night import Night
 from .outlook import Chance, SeasonFuture, TeamOutlook
 from .path import Path
 from .proof import Claim
@@ -38,6 +39,7 @@ __all__ = [
     "Margins",
     "Matchup",
     "Matrix",
+    "Night",
     "Path",
     "Projection",
     "Projector",

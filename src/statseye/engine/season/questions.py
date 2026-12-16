@@ -108,19 +108,28 @@ def rooting(
     which it happened are looked at instead, which is quick, and mixes in
     what the result tells of how strong the two sides are.
     """
-    if intervene and future.conditions:
-        raise Unsupported("put results into the whole sample, before any condition")
     team = future.competition.team(team).id
     target = future.team(team).champion if target is None else target
-    found = []
+    fixtures = next_games(future) if fixtures is None else list(fixtures)
+    others = [id for id in fixtures if team not in future.season.fixture(id).sides]
+    return wanted(future, target, ways(future, others, intervene=intervene))
+
+
+def ways(future, fixtures: Iterable[str] | None = None, *, intervene: bool = True) -> dict:
+    """The season after each result that each game may have: for a game, a future by result.
+
+    Of the next day's games unless some are named. ``rooting`` asks one
+    question of these, and any number can be asked of them.
+    """
+    if intervene and future.conditions:
+        raise Unsupported("put results into the whole sample, before any condition")
+    found = {}
     for id in next_games(future) if fixtures is None else fixtures:
         f, key = future.season.fixture(id), ("fixture", id)
         if not _open(future, f):
             raise Unsupported(f"{id} is not a game still to come between two known sides")
         if not intervene and id not in future._place:
             raise Unsupported(f"{id} is a game of the bracket, and can only be put in")
-        if team in f.sides:
-            continue
         made = {}
         for way, name in ((1, f.home), (0, DRAW), (-1, f.away)):
             if way == 0 and not (future.competition.draws and f.stage == REGULAR):
@@ -132,9 +141,23 @@ def rooting(
                 else:
                     event = Event(f"{id} goes to {name}", {key}, lambda c, w=way, k=key: c[k] == w)
                     made[name] = future.given(event)
-                made[name].estimate(target)
             except Unsupported:
-                made.pop(name, None)  # It cannot go that way, or then leaves the question open.
+                continue  # It cannot go that way.
+        found[id] = made
+    return found
+
+
+def wanted(future, target: Event, held: Mapping) -> tuple[Rooting, ...]:
+    """How to want each game to go, from what ``ways`` made of it."""
+    found = []
+    for id, after in held.items():
+        f, made = future.season.fixture(id), {}
+        for name, season in after.items():
+            try:
+                season.estimate(target)
+            except Unsupported:
+                continue  # It leaves the question open.
+            made[name] = season
         if len(made) < 2:
             continue
         options = {name: after.probability(target) for name, after in made.items()}
@@ -146,7 +169,7 @@ def rooting(
             Rooting(
                 id, f.home, f.away, f.starts, options, gap.delta, gap.standard_error,
                 want if len(want) < len(options) else (),
-                "intervention" if intervene else "conditional",
+                "conditional" if made[high].conditions else "intervention",
             )
         )  # fmt: skip
     return tuple(sorted(found, key=lambda r: (-r.swing, r.fixture)))
@@ -500,5 +523,5 @@ def brief(
 
 __all__ = [
     "DRAW", "KINDS", "Brief", "Exit", "Exits", "Rooting", "Route", "Step", "brief", "exits",
-    "next_games", "rooting", "routes",
+    "next_games", "rooting", "routes", "wanted", "ways",
 ]  # fmt: skip

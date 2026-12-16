@@ -40,7 +40,7 @@ from ...core import Scope, canonical, digest, instant, parse_json, stamp
 from ..future import Unsupported
 from ..grammar import Action, SportRules, current
 from ..intake import BOARD, CURSOR
-from .change import explain_change
+from .change import explain_changes
 from .competition import REGULAR, Competition
 from .feeds import Feed, read_season
 from .providers import Matchup
@@ -72,10 +72,12 @@ class Source:
     """The source of the actions, where that is another."""
     plays: object | None = None
     """The ledger of the actions, where that is another, such as a follower's."""
+    mode: str = "recorded"
+    """``historical`` also reads what has a reported or an estimated time of arrival."""
 
     def feed(self, watermarks=(None, None)) -> Feed:
         view, plays = (
-            None if ledger is None else ledger.view(self.scope, watermark=mark)
+            None if ledger is None else ledger.view(self.scope, mode=self.mode, watermark=mark)
             for ledger, mark in zip((self.ledger, self.plays), watermarks, strict=True)
         )
         return Feed(view, self.source, self.stage, self.rules, self.actions, plays)
@@ -96,6 +98,15 @@ class Reading:
         From the first source that has any. Polls that brought nothing
         new count as having heard, where they were recorded.
         """
+        versions, feed, id = self.versions(fixture)
+        if not versions:
+            return (), None, None
+        heard = [a.available_at for a in versions]
+        heard += [f.available_at for f in feed.said(self.season.cutoff, id, CURSOR)]
+        return tuple(current(versions)), max(heard), feed.rules
+
+    def versions(self, fixture: str) -> tuple[tuple[Action, ...], Feed | None, str | None]:
+        """All that was ever said of a game's actions, where from, and the game's ID there."""
         f, cutoff = self.season.fixture(fixture), self.season.cutoff
         for feed in self.feeds:
             id = dict(f.listed).get(feed.source)
@@ -106,9 +117,7 @@ class Reading:
                 continue
             if any(n.startswith(f"{feed.source} lists the sides the other") for n in f.notes):
                 raise ValueError(f"{feed.source} has the sides of its actions the other way round")
-            heard = [a.available_at for a in versions]
-            heard += [f.available_at for f in feed.said(cutoff, id, CURSOR)]
-            return tuple(current(versions)), max(heard), feed.rules
+            return tuple(versions), feed, id
         return (), None, None
 
     def board(self, fixture: str) -> Mapping | None:
@@ -666,6 +675,11 @@ class Projector:
         _gather(held, ((cause, ids) for at, cause, ids in self._found if at <= until))
         return held
 
+    @property
+    def found(self) -> tuple[tuple[datetime, Cause, tuple[str, ...]], ...]:
+        """Each cause of a correction when it was found, and the projections that rest on it."""
+        return tuple((at, cause, tuple(ids)) for at, cause, ids in self._found)
+
     def _remember(self, future) -> None:
         self._futures[future.id] = future
         self._futures.move_to_end(future.id)
@@ -831,6 +845,18 @@ class Projector:
         and the actions on record at its time as they are told now, and
         with nothing that happened after it.
         """
+        team = self.records.competition.team(team).id
+        how = dict(since=since, until=until, corrected=corrected)
+        return self.explanations(what, teams=[team], **how)[team]
+
+    def explanations(
+        self, what: str = "champion", *, teams: Iterable[str] | None = None, since=None,
+        until=None, corrected: bool = False, by: str = "kind",
+    ) -> dict:  # fmt: skip
+        """``explain`` for many teams at once, every one unless some are named.
+
+        ``by="game"`` says what each game moved rather than each kind of news.
+        """
         made = self.projections if until is None else _by(self.projections, until)
         good = [p for p in made if not p.refused]
         if not corrected and made:
@@ -841,14 +867,17 @@ class Projector:
         if not first or first[-1] is last[0]:
             raise Unsupported("there are no two projections to compare")
         if corrected:
-            one, two = (self._told_now(p) for p in (first[-1], last[0]))
+            one, two = (self.retold(p) for p in (first[-1], last[0]))
             note = f"as corrected by what was known at {stamp(self.projections[-1].at)}"
         else:
             one, two = self.future(first[-1]), self.future(last[0])
             note = f"as known at {stamp(made[-1].at)}"
-        return replace(explain_change(one, two, _asked(two, team)[what]), note=note)
+        teams = self.records.competition.ids if teams is None else list(teams)
+        asked = {team: _asked(two, team)[what] for team in teams}
+        told = explain_changes(one, two, asked, by=by)
+        return {team: replace(found, note=note) for team, found in told.items()}
 
-    def _told_now(self, p: Projection):
+    def retold(self, p: Projection):
         """What a projection would have been, had all it rested on been told as it is now."""
         then = self.records.read(p.at, p.record["watermarks"])
         last = next(x for x in reversed(self.projections) if x.record["season"] is not None)

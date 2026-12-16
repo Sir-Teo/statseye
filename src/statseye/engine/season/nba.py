@@ -266,6 +266,37 @@ def archive(folder, season: int | str, *, as_of=None, results: str = "team_game_
     )
 
 
+def team_lines(folder, season: int | str) -> list:
+    """Each team's counts in every game of the archive, and its opponent's beside them.
+
+    Known twelve hours after the game began. ``made`` counts a three as
+    one and a half, and ``loose`` the misses that might have been an
+    offensive rebound. What the opponent did begins with ``their_``.
+    """
+    from ..context import Line
+
+    counts = ("pts", "fgm", "fg3m", "fga", "ftm", "tov", "oreb", "dreb", "poss")
+    held: dict[str, dict] = {}
+    for game, tip, _, team, *told in _joined(folder, season, "team_game_logs", counts):
+        held.setdefault(game, {})[team] = _when(tip), dict(zip(counts, told, strict=True))
+    found = []
+    for game, sides in held.items():
+        if len(sides) != 2 or any(None in told.values() for _, told in sides.values()):
+            continue
+        for team, (tip, own) in sides.items():
+            other = next(told for t, (_, told) in sides.items() if t != team)
+            line = {}
+            for mark, one, two in (("", own, other), ("their_", other, own)):
+                more = {"made": one["fgm"] + 0.5 * one["fg3m"], "loose": one["oreb"] + two["dreb"]}
+                line |= {mark + k: float(v) for k, v in {**one, **more}.items()}
+            line["margin"] = line["pts"] - line["their_pts"]
+            found.append(
+                Line(participant=team, team=team, event=game, seconds=None,
+                     known_at=tip + RELEASE, source="nba-archive", basis="archive", counts=line)
+            )  # fmt: skip
+    return found
+
+
 def player_lines(folder, season: int | str) -> list:
     """Each player's time and counts in every game of the archive, known twelve hours after it began.
 
@@ -274,7 +305,7 @@ def player_lines(folder, season: int | str) -> list:
     from ..context import Line
 
     counts = ("pts", "reb", "ast", "tov", "poss")
-    rows = _joined(folder, season, "player_game_logs", ("min", *counts))
+    rows = _joined(folder, season, "player_game_logs", ("min", *counts), who="h.player_id")
     return [
         Line(
             participant=player, team=team, event=game, seconds=60.0 * (minutes or 0),
@@ -290,7 +321,11 @@ def injury_reports(folder, season: int | str) -> list:
     from ..context import Report
 
     rows = _joined(
-        folder, season, "injury_report", ("epoch_us(h.report_time)", "status", "reason", "detail")
+        folder,
+        season,
+        "injury_report",
+        ("epoch_us(h.report_time)", "status", "reason", "detail"),
+        who="h.player_id",
     )
     return [
         Report(
@@ -307,8 +342,8 @@ def _when(microseconds: int) -> datetime:
     return datetime.fromtimestamp(microseconds / 1e6, UTC)
 
 
-def _joined(folder, season, name: str, columns) -> list[tuple]:
-    """Rows of one of the archive's player tables with when each game began."""
+def _joined(folder, season, name: str, columns, who: str = "h.team_id") -> list[tuple]:
+    """Rows of one of the archive's tables with when each game began, and whom each is of."""
     import duckdb
 
     year, folder = int(season), Path(folder)
@@ -318,9 +353,9 @@ def _joined(folder, season, name: str, columns) -> list[tuple]:
     chosen = ", ".join(c if "(" in c else f"h.{c}" for c in columns)
     with duckdb.connect(config={"threads": 1}) as db:
         return db.execute(
-            f"SELECT h.game_id, epoch_us(s.start_time), h.player_id, h.team_id, {chosen} "
+            f"SELECT h.game_id, epoch_us(s.start_time), {who}, h.team_id, {chosen} "
             "FROM read_parquet(?) h JOIN read_parquet(?) s USING (game_id) "
-            "ORDER BY h.game_id, h.team_id, h.player_id",
+            f"ORDER BY h.game_id, h.team_id, {who}",
             [str(folder / f"{name}-{year}.parquet"), str(folder / f"schedule-{year}.parquet")],
         ).fetchall()
 
@@ -334,4 +369,5 @@ __all__ = [
     "nba",
     "player_lines",
     "stage",
+    "team_lines",
 ]

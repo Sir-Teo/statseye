@@ -1,6 +1,6 @@
 # A projection kept up to date
 
-[Seasons](seasons.md) · [Trajectories](trajectories.md) · [Check the whole engine](evaluation.md) · [Timeline](../src/statseye/engine/season/timeline.py) · [Refresh](../src/statseye/engine/season/refresh.py) · [Runnable night](../examples/projection_timeline.py) · [Tests](../tests/test_engine_season_timeline.py)
+[Seasons](seasons.md) · [Trajectories](trajectories.md) · [A night on one page](dashboard.md) · [Check the whole engine](evaluation.md) · [Timeline](../src/statseye/engine/season/timeline.py) · [Refresh](../src/statseye/engine/season/refresh.py) · [Runnable night](../examples/projection_timeline.py) · [Tests](../tests/test_engine_season_timeline.py)
 
 A season simulated once is out of date at the next basket. A `Projector` makes one projection after another, each from the one before, and keeps what every one of them said, rested on and turned out to have wrong.
 
@@ -96,6 +96,7 @@ A question about the past can be asked in two ways, and they answer differently.
 ```python
 projector.explain("CLE", since=start, until=moment)                    # as it was known then
 projector.explain("CLE", since=start, until=moment, corrected=True)    # as it is told now
+projector.explanations(since=start, until=moment, by="game")           # every team, and by game
 ```
 
 **As known then** uses the projections made by that moment and the corrections found by then. Nothing received or found out later has a part in it, so the answer is the same whenever it is asked, also after a restart. `marks(until)`, `history(team, until=...)` and `latest(now)` keep to the same rule.

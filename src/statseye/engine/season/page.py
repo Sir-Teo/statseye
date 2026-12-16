@@ -8,18 +8,21 @@ from importlib.resources import files
 
 
 @cache
-def _page() -> str:
-    return files(__package__).joinpath("page.html").read_text(encoding="utf-8")
+def _page(name: str) -> str:
+    return files(__package__).joinpath(name).read_text(encoding="utf-8")
 
 
-def render(body: Mapping) -> str:
-    """The page for one document of ``explain``. Names in it are only ever shown as text."""
+def render(body: Mapping, page: str = "page.html") -> str:
+    """The page for one document, of ``explain`` unless another is named.
+
+    Names in it are only ever shown as text.
+    """
     data = json.dumps(body, separators=(",", ":"), sort_keys=True, allow_nan=False)
     # Nothing in the data can end the element that holds it or open another.
     for mark, safe in (("<", "\\u003c"), (">", "\\u003e"), ("&", "\\u0026")):
         data = data.replace(mark, safe)
     before, middle, after = (
-        _page().replace("__TITLE__", escape(body["title"])).partition("__DATA__")
+        _page(page).replace("__TITLE__", escape(body["title"])).partition("__DATA__")
     )
     return before + (data if middle else "") + after
 

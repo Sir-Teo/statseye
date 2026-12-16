@@ -781,7 +781,7 @@ def test_as_corrected_a_game_ends_at_the_last_action_heard_of_by_then(night):
     # The last action is taken back, and another is heard of only afterwards.
     take(GAME, [*rows[:-1], late], received=at + MINUTE)
     projector.at(at + 2 * MINUTE)
-    made = projector._told_now(projector.projections[0])
+    made = projector.retold(projector.projections[0])
     policy = night.provider.policy(Matchup(night.home, night.away, "regular"))
     law = policy.law(policy.begin(BASKETBALL_RULES, rows[:-1]), rows[-2])
     assert made.plan.live[GAME].to_dict() == law.to_dict()
@@ -790,7 +790,7 @@ def test_as_corrected_a_game_ends_at_the_last_action_heard_of_by_then(night):
          received=at + 3 * MINUTE)  # fmt: skip
     projector.at(at + 4 * MINUTE)
     with pytest.raises(Unsupported, match="nothing that was on record"):
-        projector._told_now(projector.projections[0])
+        projector.retold(projector.projections[0])
 
 
 def two_games(night):

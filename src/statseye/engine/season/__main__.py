@@ -1,14 +1,17 @@
-"""Simulate a season and write its report, from the command line. No network requests.
+"""Simulate a season, or replay a night of one, from the command line. No network requests.
 
 python -m statseye.engine.season demo --out season-report
 python -m statseye.engine.season nba 2026 --as-of 2026-01-15T17:00:00Z --out report
 python -m statseye.engine.season demo --size league --ask redfield
+python -m statseye.engine.season night --out night
+python -m statseye.engine.season night --day 2026-04-12 --out night
 """
 
 import argparse
 import platform
 import resource
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -55,6 +58,26 @@ def _parser() -> argparse.ArgumentParser:
         "--scale", type=float, default=13.0, help="points of spread in the rating filter (13)"
     )
     nba.add_argument("--home", type=float, default=2.0, help="points for the home floor (2)")
+    night = commands.add_parser(
+        "night", help="replay a night of simultaneous games as a page. Invented, unless --day"
+    )
+    night.add_argument("--day", metavar="DATE", help="a past night of the NBA, from local files")
+    night.add_argument("--data", type=Path, default=Path(".data/nba"))
+    night.add_argument("--plays", type=Path, default=Path(".data/realtime/plays"))
+    night.add_argument(
+        "--size", choices=["four", "nba"], default="nba",
+        help="the invented season: thirty teams, or four and two games",
+    )  # fmt: skip
+    night.add_argument("--every", type=float, default=120, help="seconds between projections (120)")
+    night.add_argument("--draws", type=int, default=10_000, help="simulated seasons (10,000)")
+    night.add_argument("--seed", type=int, default=42)
+    night.add_argument("--focus", help="the team the page opens on, by name or ID")
+    night.add_argument(
+        "--together", action="append", metavar="FIXTURE",
+        help="a game for the scenario laboratory. May be given again. Those that move the title "
+             "most, unless given",
+    )  # fmt: skip
+    night.add_argument("--out", type=Path, required=True, help="the folder for the page and JSON")
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -131,11 +154,44 @@ def _bench(args) -> int:
     return 0
 
 
+def _night(args) -> int:
+    from ...ledger import Ledger
+    from .dashboard import gather
+    from .dashboard import save as write
+    from .night import archived, invented
+    from .synthetic import four
+
+    args.out.mkdir(parents=True, exist_ok=True)  # Before the work, if it cannot be written.
+    began = time.perf_counter()
+    tell = lambda text: print(f"{time.perf_counter() - began:6.0f} s  {text}", flush=True)  # noqa: E731
+    with tempfile.TemporaryDirectory() as folder, Ledger(Path(folder) / "night.sqlite") as ledger:
+        if args.day:
+            night = archived(ledger, args.day, data=args.data, plays=args.plays)
+        elif args.size == "four":
+            night = invented(ledger, four(), games=2)
+        else:
+            night = invented(ledger)
+        if args.focus:
+            night.records.competition.team(args.focus)  # Refused now and not at the end.
+        print(f"{night.title}, {len(night.games)} games\n{night.note}\n")
+        projector = night.projector(draws=args.draws, seed=args.seed, keep=4)
+        times = night.times(args.every)
+        for n, at in enumerate(times):
+            projector.at(at)
+            if n % max(1, len(times) // 8) == 0:
+                tell(f"projected {n + 1} of {len(times)}")
+        body = gather(night, projector, together=args.together, focus=args.focus, tell=tell)
+    print(f"\ndocument {body['id']}")
+    for path in write(body, args.out).values():
+        print(f"wrote {path}")
+    return 0
+
+
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     try:
         return _run(args)
-    except (Unsupported, ValueError, KeyError, FileNotFoundError) as why:
+    except (Unsupported, ValueError, KeyError, OSError) as why:
         # Said on one line: what is missing and what to pass, not where it was noticed.
         text = why.args[0] if isinstance(why, KeyError) else why
         print(f"refused: {text}", file=sys.stderr)
@@ -145,6 +201,8 @@ def main(argv=None) -> int:
 def _run(args) -> int:
     if args.command == "bench":
         return _bench(args)
+    if args.command == "night":
+        return _night(args)
     seasons, note = _seasons(args)
     how = dict(draws=args.draws, seed=args.seed, workers=args.workers)
     how["partial"] = args.partial

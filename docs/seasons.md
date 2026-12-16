@@ -350,6 +350,8 @@ reuse.seasons                  # how many had to be played again
 
 `refresh` plays again only the seasons in which the news moved a result, and gives exactly what a new simulation would. [Projections kept up to date](timeline.md) does this through a night, keeps what each one said, and marks those a later correction changes.
 
+[A night on one page](dashboard.md) replays a whole evening of games and shows what each did to the season.
+
 ## Check a season of your own
 
 ```python

@@ -53,6 +53,25 @@ class Attacks(Provider):
         self.rules, self.note, self._held, self._laws = rules, note, {}, {}
         self.assumptions = (*Possessions.assumptions, "each side stays as it is all season")
 
+    @classmethod
+    def rated(
+        cls, rating: Mapping[str, float], *, home: float,
+        like: Attack | None = None, note: str = "supplied", **more,
+    ) -> "Attacks":  # fmt: skip
+        """Attacks that win by as many points as ratings and a home floor say, on average.
+
+        A formula, and nothing is fitted. Two sides like ``like`` play,
+        one scores two a little more often, and the points that wins it
+        by turn points into chances for every team. All of a team's
+        rating goes into its attack, since nothing here says how it
+        defends. The ratings are taken as exact.
+        """
+        like, step = like or Attack(two=0.39, three=0.12, lost=0.13), 0.01
+        law = Possessions(replace(like, two=like.two + step), like).law()
+        points = float(law.chance @ law.margin) / step
+        attacks = {t: replace(like, two=like.two + float(r) / points) for t, r in rating.items()}
+        return cls(attacks, home=float(home) / points, note=note, **more)
+
     def policy(self, matchup: Matchup) -> Possessions:
         self.refuse(matchup)
         key = matchup.home, matchup.away, matchup.neutral

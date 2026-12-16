@@ -319,7 +319,7 @@ class Explanation:
     before: float
     after: float
     forward: Mapping[str, float]
-    """What each kind moved, in the order of ``CAUSES``."""
+    """What each kind moved, in the order of ``CAUSES``, or each game where asked by game."""
     backward: Mapping[str, float]
     """The same in the opposite order."""
     news: Mapping[str, int]
@@ -366,7 +366,8 @@ def _news(before: Season, after: Season, changed: bool) -> dict[str, dict]:
     old = {f.id: f for f in before.fixtures}
     new = {f.id: f for f in after.fixtures}
     found: dict[str, dict] = {cause: {} for cause in CAUSES}
-    for id in old.keys() | new.keys():
+    # In the seasons' own order, which is the order the news of each game is put in.
+    for id in {**old, **new}:
         one, two = old.get(id), new.get(id)
         if one == two:
             continue
@@ -378,7 +379,7 @@ def _news(before: Season, after: Season, changed: bool) -> dict[str, dict]:
             found["live"][id] = two
         else:
             found["schedule"][id] = two
-    teams = before.rosters.keys() | after.rosters.keys()
+    teams = {**before.rosters, **after.rosters}
     found["rosters"] = {
         t: after.rosters.get(t) for t in teams if before.rosters.get(t) != after.rosters.get(t)
     }
@@ -400,6 +401,17 @@ def explain_change(before, after, target: Event) -> Explanation:
     again with each kind of news put in, in two orders, always from the
     same random numbers. The later one's own provider counts as news.
     """
+    return explain_changes(before, after, {None: target})[None]
+
+
+def explain_changes(before, after, targets: Mapping, *, by: str = "kind") -> dict:
+    """The same for many chances at once, by name, from the same seasons played again.
+
+    ``by="game"`` puts the news in one game at a time, and says what each
+    moved. News that is of no one game, such as a roster, stays a kind.
+    """
+    if by not in ("kind", "game"):
+        raise ValueError('news goes in by "kind" or by "game"')
     whole = SeasonComparison(before, after)
     alike = not (before.conditions or after.conditions) and before.draws == after.draws
     if not (alike and (whole.paired or (before.exact and after.exact))):
@@ -414,22 +426,31 @@ def explain_change(before, after, target: Event) -> Explanation:
         for id, law in new.items()
         if id in old and old[id].to_dict() != law.to_dict()
     }
-    kinds = [cause for cause in CAUSES if news[cause]]
+    of_games = ("revisions", "results", "schedule", "live")
+    # What goes in together, in order: a kind of news, or what there is of one game.
+    parts = {cause: [(cause, id) for id in news[cause]] for cause in CAUSES if news[cause]}
+    if by == "game":
+        told = {}
+        for cause, items in parts.items():
+            for _, id in items:
+                told.setdefault(id if cause in of_games else cause, []).append((cause, id))
+        parts = dict(sorted(told.items(), key=lambda part: CAUSES.index(part[1][0][0])))
     play = set(before.plan.play) | set(after.plan.play)
 
     def walk(order):
-        moved, last, held = {}, before.estimate(target).probability, set()
-        for cause in order:
-            held.add(cause)
+        last = {k: before.estimate(target).probability for k, target in targets.items()}
+        moved, held = {k: {} for k in targets}, {cause: set() for cause in CAUSES}
+        for name in order:
+            for cause, id in parts[name]:
+                held[cause].add(id)
             season, provider = before.season, before.provider
             fixtures = {f.id: f for f in season.fixtures}
-            for kind in ("revisions", "results", "schedule", "live"):
-                if kind in held:
-                    fixtures.update(news[kind])
+            for kind in of_games:
+                fixtures.update({id: f for id, f in news[kind].items() if id in held[kind]})
             rosters = dict(season.rosters)
-            if "rosters" in held:
+            if held["rosters"]:
                 rosters.update(news["rosters"])
-            if "provider" in held:
+            if held["provider"]:
                 provider = after.provider
             season = replace(
                 season,
@@ -441,7 +462,7 @@ def explain_change(before, after, target: Event) -> Explanation:
             live = {
                 **new,
                 **old,
-                **({id: new[id] for id in news["live"]} if "live" in held else {}),
+                **{id: new[id] for id in held["live"]},
             }
             played = season.simulate(
                 before.draws or 1,
@@ -454,23 +475,27 @@ def explain_change(before, after, target: Event) -> Explanation:
                 batch=before._batch,
                 workers=before._workers,
             )
-            now = played.estimate(target).probability
-            moved[cause], last = now - last, now
+            for k, target in targets.items():
+                now = played.estimate(target).probability
+                moved[k][name], last[k] = now - last[k], now
         return moved, last
 
-    forward, last = walk(kinds)
-    backward, _ = walk(kinds[::-1])
-    change = whole.probability(target)
-    return Explanation(
-        label=target.label,
-        before=change.before,
-        after=change.after,
-        forward=forward,
-        backward={k: backward[k] for k in kinds},
-        news={k: len(news[k]) for k in kinds},
-        residual=change.after - last,
-        standard_error=change.standard_error,
-    )
+    forward, last = walk(list(parts))
+    backward, _ = walk(list(parts)[::-1])
+    found = {}
+    for k, target in targets.items():
+        change = whole.probability(target)
+        found[k] = Explanation(
+            label=target.label,
+            before=change.before,
+            after=change.after,
+            forward=forward[k],
+            backward={name: backward[k][name] for name in parts},
+            news={name: len(parts[name]) for name in parts},
+            residual=change.after - last[k],
+            standard_error=change.standard_error,
+        )
+    return found
 
 
 __all__ = [
@@ -479,6 +504,7 @@ __all__ = [
     "Lever",
     "SeasonComparison",
     "explain_change",
+    "explain_changes",
     "leverage",
     "replay",
 ]

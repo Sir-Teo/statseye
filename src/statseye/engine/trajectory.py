@@ -22,7 +22,7 @@ arrival, and a ledger refuses them.
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import cached_property
-from math import fsum
+from math import ceil, fsum
 from typing import NamedTuple
 
 import numpy as np
@@ -39,6 +39,8 @@ OTHER = {"home": "away", "away": "home"}
 MOST = 20_000
 """Steps after which a policy is taken never to end."""
 BLOCK = 512
+LEADS = 200
+"""Leads past this many points are looked up as this many."""
 
 
 class Choice(NamedTuple):
@@ -431,7 +433,7 @@ class Possessions(Policy):
             min(self.times.values()) >= 0 and abs(fsum(self.times.values()) - 1) < 1e-9
         ):
             raise ValueError("times are whole seconds above zero, with chances that add up to 1")
-        self.rules, self.note, self._held = rules, note, {}
+        self.rules, self.note, self._held, self._ahead = rules, note, {}, None
         for attack in (home, away):
             if not attack.two + attack.three > 0:
                 raise ValueError("a side that never scores could leave a game level for ever")
@@ -552,6 +554,67 @@ class Possessions(Policy):
             for margin, p in extra.items():
                 chance[margin] = chance.get(margin, 0.0) + level * p / open_
         return _law(chance)
+
+    def wins(self, state=None, last=None) -> float:
+        """The home side's chance from here: ``law(state, last).wins()``, to rounding.
+
+        Worked out once for every clock, lead and holder of the ball, and
+        then only looked up. For a game followed action by action.
+        """
+        rules = self.rules
+        state = rules.initial() if state is None else state
+        if rules.terminal(state) or (
+            last is not None and last.kind == "attempt" and SIMULATED in last.groups
+        ):
+            return self.law(state, last).wins()
+        if self._ahead is None:
+            self._ahead = self._looked()
+        live, over = self._ahead
+        regular, middle = len(rules.sport.periods), (over.shape[1] - 1) // 2
+        lead = middle + max(-middle, min(middle, state.lead))
+        period = min(state.period, regular + 1)
+        if state.phase != "live":
+            return float(over[period, lead])
+        # A try is made only if it ends before the period, so part of a second counts as a whole.
+        here = live[period][min(ceil(state.clock), len(live[period]) - 1)]
+        if state.possession is None or (last is not None and last.kind == "period_start"):
+            return float(here[:, lead].mean())
+        return float(here[SIDES.index(state.possession), lead])
+
+    def _looked(self) -> tuple[list, np.ndarray]:
+        """The home side's chance by period, seconds left, who has the ball and the lead.
+
+        And by the period just over and the lead. Worked back from the end.
+        """
+        rules, regular = self.rules, len(self.rules.sport.periods)
+        leads = np.arange(-LEADS, LEADS + 1)
+        extra = _add({0: 1.0}, self._lead(rules.length(regular + 1), (0.5, 0.5)))
+        ahead = fsum(p for m, p in extra.items() if m > 0)
+        ended = np.where(leads > 0, 1.0, 0.0)
+        ended[LEADS] = ahead / (1 - extra.get(0, 0.0))
+        over, live = np.zeros((regular + 2, len(leads))), [None] * (regular + 2)
+        over[regular + 1] = over[regular] = ended
+        for period in range(regular + 1, 0, -1):
+            length = int(rules.length(period))
+            table = np.zeros((length + 1, 2, len(leads)))
+            for left in range(length + 1):
+                for i, side in enumerate(SIDES):
+                    attack, way, other = self.attacks[side], 1 - 2 * i, 1 - i
+                    for t, often in self.times.items():
+                        if t >= left:
+                            table[left, i] += often * over[period]
+                            continue
+                        mine, theirs = table[left - t, i], table[left - t, other]
+                        part = (attack.lost + attack.missed * (1 - attack.again)) * theirs
+                        part += attack.missed * attack.again * mine
+                        for points, chance in ((2, attack.two), (3, attack.three)):
+                            to = np.clip(np.arange(len(leads)) + way * points, 0, len(leads) - 1)
+                            part += chance * theirs[to]
+                        table[left, i] += often * part
+            live[period] = table
+            if period <= regular:
+                over[period - 1] = table[length].mean(axis=0)
+        return live, over
 
     def to_dict(self) -> dict:
         return {

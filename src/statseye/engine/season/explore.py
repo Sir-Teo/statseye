@@ -151,6 +151,27 @@ def _look(future: SeasonFuture, focus: str | None) -> dict:
     }
 
 
+def describe(rules) -> dict:
+    """A competition as a page needs it: its teams and groups, its rounds and where it is from."""
+    return {
+        "key": rules.key,
+        "season": rules.season,
+        "version": rules.version,
+        "sources": list(rules.sources),
+        "notes": list(rules.notes),
+        "rounds": [] if rules.bracket is None else list(rules.bracket.rounds),
+        "ranked": rules.ranking is not None,
+        "places": {name: list(at) for name, at in rules.places.items()},
+        "field": None if rules.bracket is None else rules.bracket.field,
+        "ties": [] if rules.bracket is None else [t.key for t in rules.bracket.ties],
+        "teams": {t.id: {"name": t.name, "groups": dict(t.groups)} for t in rules.teams},
+        "groups": {
+            g: list(m)
+            for g, m in rules.groups(rules.ranking.level if rules.ranking else None).items()
+        },
+    }
+
+
 def explain(
     futures: SeasonFuture | Iterable[SeasonFuture],
     *,
@@ -180,23 +201,7 @@ def explain(
         "format": FORMAT,
         "title": title or f"{rules.key} {rules.season}",
         "note": note,
-        "competition": {
-            "key": rules.key,
-            "season": rules.season,
-            "version": rules.version,
-            "sources": list(rules.sources),
-            "notes": list(rules.notes),
-            "rounds": [] if rules.bracket is None else list(rules.bracket.rounds),
-            "ranked": rules.ranking is not None,
-            "places": {name: list(at) for name, at in rules.places.items()},
-            "field": None if rules.bracket is None else rules.bracket.field,
-            "ties": [] if rules.bracket is None else [t.key for t in rules.bracket.ties],
-            "teams": {t.id: {"name": t.name, "groups": dict(t.groups)} for t in rules.teams},
-            "groups": {
-                g: list(m)
-                for g, m in rules.groups(rules.ranking.level if rules.ranking else None).items()
-            },
-        },
+        "competition": describe(rules),
         "focus": focus,
         "target": target,
         "looks": [_look(f, focus) for f in futures],

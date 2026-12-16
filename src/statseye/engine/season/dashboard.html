@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+ content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>__TITLE__</title>
+<style>
+.viz-root{color-scheme:light;--plane:#f9f9f9;--surface:#fff;--ink:#191919;--ink-2:#666;
+--grid:#e7e7e7;--axis:#c2c2c2;--border:rgba(11,11,11,.10);--wash:rgba(11,11,11,.04);
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--less:#ec4647;--more:#257de0;
+--good:#0aac23;--warn:#fbb315;--bad:#dc3c3d;--up:#006c10;
+--h1:#cce3fd;--h2:#9dc8f7;--h3:#6aabf1;--h4:#338ced;--h5:#2370cd;--h6:#0f4a96;
+--t1:#191919;--t2:#191919;--t3:#191919;--t4:#191919;--t5:#fff;--t6:#fff}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{
+color-scheme:dark;--plane:#0b0b0b;--surface:#191919;--ink:#efefef;--ink-2:#9c9c9c;
+--grid:#303030;--axis:#474747;--border:rgba(255,255,255,.10);--wash:rgba(255,255,255,.06);
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--less:#eb6263;--more:#338ced;--up:#53c556;
+--h1:#0e3d7e;--h2:#1757ac;--h3:#2370cd;--h4:#519ced;--h5:#84b9f3;--h6:#cce3fd;
+--t1:#fff;--t2:#fff;--t3:#fff;--t4:#0b0b0b;--t5:#0b0b0b;--t6:#0b0b0b}}
+:root[data-theme="dark"] .viz-root{
+color-scheme:dark;--plane:#0b0b0b;--surface:#191919;--ink:#efefef;--ink-2:#9c9c9c;
+--grid:#303030;--axis:#474747;--border:rgba(255,255,255,.10);--wash:rgba(255,255,255,.06);
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--less:#eb6263;--more:#338ced;--up:#53c556;
+--h1:#0e3d7e;--h2:#1757ac;--h3:#2370cd;--h4:#519ced;--h5:#84b9f3;--h6:#cce3fd;
+--t1:#fff;--t2:#fff;--t3:#fff;--t4:#0b0b0b;--t5:#0b0b0b;--t6:#0b0b0b}
+html,body{margin:0}
+*{box-sizing:border-box}
+.viz-root{background:var(--plane);color:var(--ink);min-height:100vh;
+font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 24px 64px}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+h2{font-size:16px;font-weight:600;margin:28px 0 2px}
+h3{font-size:14px;font-weight:600;margin:0 0 8px}
+p{margin:0;color:var(--ink-2);max-width:78ch}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;
+margin-top:12px}
+.scroll{overflow-x:auto}
+.bar{position:sticky;top:0;z-index:3;background:var(--plane);border-bottom:1px solid var(--grid);
+padding:12px 0 0;margin-top:16px}
+.transport{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.transport input[type=range]{flex:1 1 260px;min-width:160px;accent-color:var(--s1)}
+.transport output{font-size:20px;font-weight:600;min-width:104px}
+.status{color:var(--ink-2);font-size:13px;margin-top:4px;min-height:19px}
+.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:8px}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;
+padding:8px 10px;color:var(--ink-2);white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-color:var(--s1)}
+.filters{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px;align-items:end}
+.filters label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-2)}
+select,button{font:inherit;color:var(--ink);background:var(--surface);
+border:1px solid var(--axis);border-radius:6px;padding:5px 10px}
+button{cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+button.on{border-color:var(--s1);box-shadow:inset 0 0 0 1px var(--s1);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.play{min-width:84px;font-weight:600}
+:focus-visible{outline:2px solid var(--s1);outline-offset:1px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;
+margin-top:12px}
+.tile{display:block;text-align:left;background:var(--surface);border:1px solid var(--border);
+border-radius:8px;padding:12px 16px;width:100%}
+.tile span{display:block;color:var(--ink-2);font-size:13px}
+.tile b{display:block;font-size:28px;font-weight:600;line-height:1.3}
+.tile b.text{font-size:18px;line-height:1.5}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{font-weight:500;color:var(--ink-2);font-size:13px}
+th:first-child,td:first-child,.left{text-align:left}
+td.wrapit{white-space:normal;min-width:200px;text-align:left}
+tr:last-child td{border-bottom:0}
+tr.focus td{background:var(--wash);font-weight:600}
+td button,.num{border:0;background:none;padding:0 2px;text-decoration:underline;border-radius:3px;
+text-decoration-color:var(--axis);text-underline-offset:3px;font-variant-numeric:tabular-nums}
+.link{text-align:left}
+.heat{border-collapse:separate;border-spacing:2px}
+.heat td,.heat th{border:0;padding:0 6px;height:26px}
+.heat td.cell,.heat th.cell{padding:0;min-width:30px;text-align:center}
+.heat td.cell button{width:100%;height:24px;padding:0;text-decoration:none;font-size:11px;
+color:inherit}
+.heat td.cell button:hover{outline:2px solid var(--ink);outline-offset:-1px}
+.key{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;color:var(--ink-2);
+font-size:12px;margin-bottom:10px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{display:inline-block;width:16px;height:2px;border-radius:1px}
+.key i.box{height:10px;border-radius:2px}
+.key i.ring{width:9px;height:9px;border-radius:50%;border:2px solid var(--ink-2)}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink-2)}
+svg text.name{fill:var(--ink)}
+.line{stroke:var(--grid);stroke-width:1}
+.base{stroke:var(--axis);stroke-width:1}
+.cross{stroke:var(--ink-2);stroke-width:1}
+.trace{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.dot{stroke:var(--surface);stroke-width:2}
+.hit{fill:transparent}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;
+margin-top:12px}
+.game{text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:8px;
+padding:12px 14px;display:block;width:100%}
+.game.on{border-color:var(--s1);box-shadow:inset 0 0 0 1px var(--s1)}
+.game .side{display:flex;justify-content:space-between;font-size:16px;gap:8px}
+.game .side b{font-weight:600;font-variant-numeric:tabular-nums}
+.game .side.lead{font-weight:600}
+.game small,.small{color:var(--ink-2);font-size:12px;display:block}
+.split{display:flex;gap:2px;height:6px;margin:8px 0 4px}
+.split i{display:block;border-radius:3px;min-width:2px}
+.flag{display:flex;gap:6px;font-size:12px;margin-top:6px;align-items:baseline;color:var(--ink)}
+.mark{display:inline-flex;align-items:center;gap:6px}
+.mark::before{content:attr(data-sign);display:inline-flex;width:16px;height:16px;flex:none;
+align-items:center;justify-content:center;border-radius:50%;font-size:11px;font-weight:700;
+color:#0b0b0b;background:var(--axis)}
+.mark.good::before{background:var(--good);color:#fff}
+.mark.warn::before{background:var(--warn)}
+.mark.bad::before{background:var(--bad);color:#fff}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;margin-top:8px;
+align-items:center;max-width:620px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:0 16px;
+align-items:start}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.route{border-bottom:1px solid var(--grid);padding:10px 0;display:grid;
+grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}
+.route:last-child{border:0}
+.route ol{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 6px}
+.route li{background:var(--wash);border-radius:6px;padding:3px 8px}
+.route li+li::before{content:"then ";color:var(--ink-2);font-size:12px}
+.span{height:8px;border-radius:0 4px 4px 0;background:var(--s1)}
+.track{display:grid;grid-template-columns:minmax(90px,160px) minmax(60px,1fr) 64px;gap:10px;
+align-items:center;padding:4px 0}
+.track>:last-child{text-align:right;font-variant-numeric:tabular-nums}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--ink-2)}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+dialog{border:1px solid var(--border);border-radius:10px;background:var(--surface);
+color:var(--ink);max-width:620px;width:calc(100% - 32px);max-height:86vh;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog .big{font-size:34px;font-weight:600;line-height:1.25;color:var(--ink)}
+dialog p{margin-top:6px}
+dialog dl{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:4px 16px;
+margin:14px 0 0}
+dialog dt{color:var(--ink-2)}
+dialog dd{margin:0;overflow-wrap:anywhere}
+dialog h3{margin:18px 0 4px}
+#tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);
+border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12px;
+box-shadow:0 4px 16px rgba(0,0,0,.16);display:none;z-index:5;max-width:320px}
+#tip b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+#tip div{display:flex;gap:8px;align-items:center}
+#tip i{width:12px;height:2px;flex:none}
+#tip span{color:var(--ink-2)}
+.hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:700px){.wrap{padding:16px 14px 48px}.bar{padding-top:8px}
+.transport output{font-size:17px;min-width:84px}.two{grid-template-columns:minmax(0,1fr)}
+.wide{overflow-x:auto}.wide>svg{min-width:640px}
+.track{grid-template-columns:minmax(84px,110px) minmax(40px,1fr) 56px}}
+</style>
+</head>
+<body>
+<div class="viz-root"><main class="wrap" id="root"></main></div>
+<div class="viz-root" style="min-height:0"><dialog id="why" aria-label="Where a number comes from"></dialog>
+<div id="tip"></div></div>
+<noscript>This page draws itself with a script that it holds. The same numbers are in
+dashboard.json beside it.</noscript>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("data").textContent),C=D.competition,T=C.teams;
+const root=document.getElementById("root"),tip=document.getElementById("tip"),
+ why=document.getElementById("why");
+const P=D.projections,M=D.moments,ids=Object.keys(T),ms=x=>Date.parse(x);
+for(const p of P)p.t=ms(p.at);
+for(const g of Object.values(D.games)){for(const r of g.rows)r.t=ms(r.at);g.begin=ms(g.starts)}
+for(const f of D.found)f.t=ms(f.at);
+const T0=P[0].t,T1=P[P.length-1].t,TITLE=D.main[0];
+const VIEWS=[["overview","Overview"],["live","Live games"],["timeline","Title timeline"],
+ ["lab","Scenario lab"],["rooting","Rooting guide"],["paths","Path explorer"],
+ ["teams","Teams and players"],["trust","How far to trust it"],["health","Data health"]];
+const S={view:"overview",t:T0,team:D.focus,what:TITLE,playing:false,speed:120,game:null,from:0,
+ to:null,now:false,lab:{},by:"chance",all:false};
+
+// Elements. Text only ever goes in as text: names come from outside.
+function el(tag,more,...kids){
+ const svg=["svg","g","path","line","rect","circle","text"].includes(tag);
+ const e=svg?document.createElementNS("http://www.w3.org/2000/svg",tag):document.createElement(tag);
+ for(const [k,v] of Object.entries(more||{})){
+  if(v==null||v===false)continue;
+  if(k==="on")for(const [n,f] of Object.entries(v))e.addEventListener(n,f);
+  else if(k==="style")e.style.cssText=v;else e.setAttribute(k,v===true?"":v)}
+ e.append(...kids.flat(9).filter(k=>k!=null&&k!==false));return e}
+const name=id=>T[id]?T[id].name:id==null?"nobody":id;
+const pct=p=>p==null?"none":p===0?"0%":p===1?"100%":p<.001?"<0.1%":p>.999?">99.9%":(100*p).toFixed(1)+"%";
+const odds=r=>r.chance==null?"unreadable":r.phase==="final"?pct(r.chance):r.chance>.999?">99.9%":r.chance<.001?"<0.1%":pct(r.chance);
+const pts=d=>d==null?"":Math.abs(d)<5e-5?"0.00":(d>0?"+":"−")+(100*Math.abs(d)).toFixed(2);
+const num=(v,n=1)=>v==null?"none":v.toFixed(n).replace("-","−");
+const clock=new Intl.DateTimeFormat("en-US",{timeZone:D.zone||"UTC",hour:"numeric",minute:"2-digit"}),
+ exact=new Intl.DateTimeFormat("en-US",{timeZone:D.zone||"UTC",hour:"numeric",minute:"2-digit",
+ second:"2-digit"}),day=new Intl.DateTimeFormat("en-US",{timeZone:D.zone||"UTC",month:"short",day:"numeric"});
+const at=t=>clock.format(t),sharp=t=>exact.format(t);
+const WORDS={champion:"wins the title"};
+const asks=w=>WORDS[w]||(w.startsWith("reaches ")?(w.slice(8)===C.field?"makes the playoffs":
+ "reaches the "+w.slice(8).replace(/_/g," ")):w.replace(/_/g," "));
+const short=w=>w==="champion"?"title":w==="reaches "+C.field?"playoffs":w.replace("reaches ","").replace(/_/g," ");
+const match=g=>`${name(g.away)} at ${name(g.home)}`;
+const named=text=>text.replace(/[\w-]+/g,w=>Object.hasOwn(D.games,w)?match(D.games[w]):w);
+const cap=w=>w[0].toUpperCase()+w.slice(1);
+const plural=(n,one,many)=>`${n} ${n===1?one:many||one+"s"}`;
+
+// What was known at the moment shown. Nothing that came later has a part in it.
+function last(list,t){let a=0,b=list.length;while(a<b){const m=a+b>>1;list[m].t<=t?a=m+1:b=m}return a-1}
+const frame=()=>Math.max(0,last(P,S.t));
+function good(n){while(n>=0&&P[n].refused)n--;return n}
+const value=(team,what,n)=>{const v=n<0?null:D.chances[team][what][n];
+ return v==null?null:Array.isArray(v)?{p:v[0],open:v[1]}:{p:v,open:0}};
+const moment=n=>{let k=0;M.forEach((m,i)=>{if(m.projection<=n)k=i});return k};
+const error=v=>Math.sqrt(Math.max(0,v.p*(1-v.p))/(D.draws*(1-v.open)));
+const marks=(n,t=S.t)=>D.found.filter(f=>f.t<=t&&f.projections.includes(n));
+function standing(id,t=S.t){const g=D.games[id],k=last(g.rows,t);return k<0?null:g.rows[k]}
+function settled(n){const held={};for(let k=0;k<=n;k++)for(const x of P[k].news)
+ if("result" in x||x.kind==="withdrawn result"){if(x.result)held[x.fixture]=x.result;else delete held[x.fixture]}
+ return held}
+const period=r=>r.phase==="final"?"Final":r.phase==="pregame"?"Not begun":r.phase==="break"?
+ (r.period===2?"Half time":`End of ${turn(r.period)}`):`${turn(r.period)} ${left(r.clock)}`;
+const turn=n=>n<=4?"Q"+n:n===5?"OT":`OT${n-4}`;
+const left=c=>c==null?"":c<60?c.toFixed(c%1?1:0)+" s":`${Math.floor(c/60)}:${String(Math.floor(c%60)).padStart(2,"0")}`;
+// What a game is worth to a team, from the last time it was asked by then.
+function worth(id,team,what,t=S.t){let found=null;
+ for(const m of M){if(P[m.projection].t>t)break;const w=m.worth[id]&&m.worth[id].by[team];
+  if(w&&w[what])found={...w[what],moment:m,kind:"intervention"}}return found}
+
+// Where a number comes from.
+function rows(list){return el("dl",{},list.filter(Boolean).map(([k,v])=>[el("dt",{},k),el("dd",{},v)]))}
+const code=t=>el("code",{},t==null?"none":String(t));
+let trail=[];
+function show(make,back){if(!back)trail.push(make);const body=make();
+ why.replaceChildren(...body.flat(9).filter(Boolean),el("div",{class:"row",style:"margin-top:16px"},
+  trail.length>1&&el("button",{on:{click(){trail.pop();show(trail[trail.length-1],true)}}},"Back"),
+  el("button",{on:{click(){why.close()}}},"Close")));
+ if(!why.open)why.showModal();why.scrollTop=0}
+why.addEventListener("close",()=>{trail=[]});
+function button(text,make,more){return el("button",{class:"num",...more,on:{click(e){e.stopPropagation();show(make)}}},text)}
+function behind(n){const p=P[n];return [
+ ["Projection",code(p.id)],["Made from",`everything known at ${sharp(p.t)}`],
+ ["Simulation",[code(p.simulation),` ${D.draws.toLocaleString("en-US")} seasons, seed ${D.seed}`]],
+ ["Season as read",code(p.season)],["Chances from",[code(p.provider),` ${D.provider.name}, ${D.provider.note}`]],
+ ["Ledger stood at",code(JSON.stringify(p.watermarks))]]}
+function games(n){const p=P[n],live=Object.entries(p.live),over=Object.entries(settled(n));
+ return [live.length>0&&el("h3",{},"Games under way then, which it rests on"),
+ live.map(([id,g])=>el("div",{class:"row"},button(`${match(D.games[id])}, ${g[1]}–${g[0]}`,ofGame(id,p.t)),
+  el("span",{class:"small"},`${name(D.games[id].home)} wins ${odds({chance:g[4]})}, from ${g[5]} actions`))),
+ over.length>0&&el("h3",{},"Results of the night it counts"),
+ over.map(([id,r])=>el("div",{class:"row"},D.games[id]?button(`${match(D.games[id])}, ${r.away}–${r.home}`,ofGame(id,p.t)):id))]}
+function cautions(n){const p=P[n],wrong=marks(n);
+ return [p.flags.length>0&&el("h3",{},"To be wary of"),p.flags.map(f=>el("p",{},
+  el("span",{class:"mark "+(f[0]==="blocked"?"bad":"warn"),"data-sign":"!"},`${f[1]&&D.games[f[1]]?match(D.games[f[1]])+": ":""}${named(f[2])}`))),
+ wrong.length>0&&el("h3",{},"Corrected or filled in since"),wrong.map(f=>el("p",{},el("span",{class:"mark "+(f.matters?"bad":""),"data-sign":"↻"},
+  `${D.games[f.fixture]?match(D.games[f.fixture]):f.fixture}: ${f.kind==="result"?"its result":"its actions"} ${f.matters?"changed where it stood":"changed, and not where it stood"}, found at ${at(f.t)}`)))]}
+function ofChance(team,what,n){return ()=>{const v=value(team,what,n);
+ if(!v)return [el("p",{},`Whether ${name(team)} ${asks(what)}`),el("p",{class:"big"},"No answer"),
+  el("p",{},(P[n].refused&&named(P[n].refused))||"A tie leaves it open in every season."),rows([["Asked at",sharp(P[n].t)]]),cautions(n)];
+ const e=error(v),yes=Math.round(v.p*D.draws*(1-v.open));
+ return [el("p",{},`${name(team)} ${asks(what)}`),el("p",{class:"big"},pct(v.p)),
+ el("p",{},v.p===0||v.p===1?`In ${v.p?"every":"none"} of the simulated seasons. That does not prove it.`:
+  `In ${yes.toLocaleString("en-US")} of ${Math.round(D.draws*(1-v.open)).toLocaleString("en-US")} simulated seasons. Give or take ${(200*e).toFixed(2)} points for the number of seasons, and nothing for the chances being wrong.`),
+ rows([v.open>0&&["Ties",`${pct(v.open)} of seasons have no answer, so it lies between ${pct(v.p*(1-v.open))} and ${pct(v.p*(1-v.open)+v.open)}`],...behind(n)]),
+ games(n),cautions(n)]}}
+function ofGame(id,t){return ()=>{const g=D.games[id],k=last(g.rows,t);
+ if(k<0)return [el("p",{},match(g)),el("p",{class:"big"},"Not begun"),rows([["To begin",sharp(g.begin)],["Game",code(id)]])];
+ const r=g.rows[k],board=g.boards.filter(b=>ms(b.at)<=t).pop(),res=g.results.filter(x=>ms(x.at)<=t).pop();
+ return [el("p",{},match(g)),el("p",{class:"big"},`${r.away}–${r.home}, ${period(r)}`),
+ el("p",{},r.chance==null?`It cannot be read: ${r.unreadable}`:`${name(g.home)} wins ${odds(r)} of the time from here, worked out exactly from the chances of each possession.`),
+ rows([["Game",code(id)],["Source",[`${g.source}, where it is `,code(g.key)]],["Actions heard",`${g.rows.slice(0,k+1).reduce((n,x)=>n+x.items.filter(i=>i.said==="new").length,0)}, the last at ${sharp(r.t)}`],
+ ["Times are",g.basis.join(", ")+(g.basis.includes("estimated")?": when each thing happened, taken for when it could be read":"")],
+ board&&["Its scoreboard",`${board.away}–${board.home} at ${at(ms(board.at))}`],res&&["Result",`${JSON.stringify(res.said&&Object.fromEntries(Object.entries(res.said.score||{}).map(([a,b])=>[name(a),b])))} at ${at(ms(res.at))}`]]),
+ el("h3",{},"The last actions behind it"),g.rows.slice(Math.max(0,k-4),k+1).reverse().map(x=>el("div",{class:"row"},
+  button(says(g,x),()=>ofRow(id,x)()),el("span",{class:"small"},sharp(x.t))))]}}
+function ofRow(id,r){return ()=>{const g=D.games[id];return [el("p",{},match(g)),el("p",{class:"big"},says(g,r)),
+ el("p",{},r.chance==null?`The game cannot be read from here: ${r.unreadable}`:`It left the game at ${r.away}–${r.home}, ${period(r)}, with ${name(g.home)} winning ${odds(r)} of the time.`),
+ r.items.map(i=>rows([["Action",[code(i.key),` from ${g.source}, revision ${i.revision}, ${i.said}`]],
+  i.kind&&["Says",[i.type||i.kind,i.side&&`, ${name(g[i.side])}`,i.points>0&&`, ${plural(i.points,"point")}`,i.who&&`, ${i.who.join(", ")}`]],
+  i.kind&&["On the clock",`${turn(i.period)} ${left(i.clock)}`],["Happened",i.happened?sharp(ms(i.happened)):sharp(r.t)],
+  ["Could be read",`${sharp(r.t)} (${g.basis.join(", ")})`]]))]}}
+const TOLD={attempt:"misses",turnover:"loses the ball",foul:"foul",period_start:"period begins",period_end:"period ends",
+ end:"game ends",stoppage:"stoppage",substitution:"substitution",play:"play"};
+function says(g,r){const i=r.items.find(i=>i.points>0)||r.items.find(i=>i.kind==="attempt"||i.kind==="turnover")||r.items[r.items.length-1];
+ if(i.said==="withdrawn")return "an action is taken back";
+ const who=i.who&&i.who[0]||i.side&&name(g[i.side]);
+ const plain=i.points>0||i.kind==="attempt"||i.kind==="turnover";
+ const what=i.points===1?"makes a free throw":i.points>0?`scores ${i.points}`:plain?TOLD[i.kind]:i.type&&i.type!=="Not Available"?i.type.toLowerCase():TOLD[i.kind]||i.kind;
+ return (i.said==="corrected"?"corrected: ":"")+(who?who+(plain?" ":", "):"")+what}
+
+// Charts.
+function tell(e,list,head){tip.replaceChildren(el("span",{},head),...list.map(([c,v,n])=>el("div",{},
+ c&&el("i",{style:`background:${c}`}),el("b",{},v),el("span",{},n))));
+ tip.style.display="block";const b=tip.getBoundingClientRect();
+ tip.style.left=Math.max(8,Math.min(innerWidth-b.width-8,e.clientX+14))+"px";
+ tip.style.top=Math.max(8,Math.min(innerHeight-b.height-8,e.clientY+14))+"px"}
+const hush=()=>{tip.style.display="none"};
+function ticks(a,b,n=4){const raw=(b-a)/n,mag=10**Math.floor(Math.log10(raw||1)),
+ step=[1,2,5,10].map(k=>k*mag).find(s=>s>=raw)||mag,out=[];
+ for(let v=Math.ceil(a/step)*step;v<=b+step*1e-9;v+=step)out.push(+v.toFixed(10));return out}
+// Lines over the night. Each series is {name,color,points:[{t,v,mark}]}, where v null is a gap.
+function lines(series,{height=260,low,high,onpick,unit=pct,upto=S.t,from=T0,till=T1,head=sharp,ends=true}={}){
+ const W=1120,H=height,L=52,R=ends?150:12,top=12,bottom=24,w=W-L-R,h=H-top-bottom;
+ const all=series.flatMap(s=>s.points.filter(p=>p.v!=null).map(p=>p.v));
+ if(!all.length)return el("p",{},"There is nothing to draw yet.");
+ let a=low??Math.min(...all),b=high??Math.max(...all);if(low==null){const pad=Math.max((b-a)*.12,.002*(unit===pct?1:500));a-=pad;b+=pad;if(unit===pct){a=Math.max(0,a);b=Math.min(1,b)}}
+ const x=t=>L+w*(t-from)/(till-from||1),y=v=>top+h*(1-(v-a)/(b-a||1));
+ const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":series.map(s=>s.name).join(", ")});
+ for(const v of ticks(a,b))svg.append(el("line",{class:"line",x1:L,x2:W-R,y1:y(v),y2:y(v)}),
+  el("text",{x:L-8,y:y(v)+4,"text-anchor":"end"},unit===pct?+(100*v).toFixed(2)+"%":num(v,0)));
+ svg.append(el("line",{class:"base",x1:L,x2:W-R,y1:H-bottom,y2:H-bottom}));
+ const hours=till-from>36e5*30?null:till-from>9e6?36e5:18e5;
+ if(hours)for(let t=Math.ceil(from/hours)*hours;t<=till;t+=hours)svg.append(el("text",{x:x(t),y:H-6,"text-anchor":"middle"},at(t)));
+ else for(let k=0;k<5;k++){const t=from+(till-from)*k/4;svg.append(el("text",{x:x(t),y:H-6,"text-anchor":k?k===4?"end":"middle":"start"},day.format(t)))}
+ const tags=[];
+ for(const s of series){let d="",on=false,prev=null;
+  for(const p of s.points){if(p.v==null){on=false;prev=null;continue}
+   d+=on?(s.smooth?`L${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`:`H${x(p.t).toFixed(1)}V${y(p.v).toFixed(1)}`):`M${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`;on=true;prev=p}
+  if(prev&&!s.smooth&&upto<=till&&upto>prev.t)d+=`H${x(Math.min(upto,till)).toFixed(1)}`;
+  svg.append(el("path",{class:"trace",d,stroke:s.color}));
+  for(const p of s.points)if(p.mark&&p.v!=null)svg.append(el("circle",{cx:x(p.t),cy:y(p.v),r:4,fill:"var(--surface)",stroke:s.color,"stroke-width":2}));
+  const e=s.points.filter(p=>p.v!=null).pop();
+  if(e){const ex=x(s.smooth?e.t:Math.max(e.t,Math.min(upto,till)));svg.append(el("circle",{class:"dot",cx:ex,cy:y(e.v),r:5,fill:s.color}));
+   tags.push({y:y(e.v),s,e,ex})}}
+ if(ends){tags.sort((p,q)=>p.y-q.y);let floor=-99;for(const g of tags){g.at=Math.max(g.y,floor+16);floor=g.at}
+  const over=Math.max(0,floor-(H-bottom));for(const g of tags){const ty=g.at-over;
+   if(Math.abs(ty-g.y)>3||g.ex<W-R-2)svg.append(el("path",{d:`M${g.ex+7} ${g.y}L${W-R+6} ${ty}`,fill:"none",class:"base"}));
+   svg.append(el("text",{class:"name",x:W-R+10,y:ty+4},`${unit(g.e.v)} ${g.s.name}`))}}
+ const cross=el("line",{class:"cross",y1:top,y2:H-bottom,visibility:"hidden"});svg.append(cross);
+ const hit=el("rect",{class:"hit",x:L,y:top,width:w,height:h});svg.append(hit);
+ const times=[...new Set(series.flatMap(s=>s.points.map(p=>p.t)))].sort((p,q)=>p-q);
+ const near=e=>{const b=svg.getBoundingClientRect(),t=from+(till-from)*((e.clientX-b.left)/b.width*W-L)/w;
+  return times.reduce((p,q)=>Math.abs(q-t)<Math.abs(p-t)?q:p)};
+ hit.addEventListener("pointermove",e=>{const t=near(e);cross.setAttribute("x1",x(t));cross.setAttribute("x2",x(t));
+  cross.setAttribute("visibility","visible");
+  tell(e,series.map(s=>{const p=s.points[last(s.points,t)];return p&&[s.color,p.v==null?"no projection":unit(p.v),s.name]}).filter(Boolean),head(t))});
+ hit.addEventListener("pointerleave",()=>{cross.setAttribute("visibility","hidden");hush()});
+ if(onpick){hit.style.cursor="pointer";hit.addEventListener("click",e=>onpick(near(e)))}
+ return el("div",{class:"wide"},svg)}
+// Bars to either side of nothing. items: [label,value,error,make]
+function sides(items,head){const W=1120,L=250,R=90,rowH=26,H=items.length*rowH+8,mid=L+(W-L-R)/2,
+ most=Math.max(1e-6,...items.map(i=>Math.abs(i[1])+(i[2]||0)));
+ const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":head});
+ items.forEach(([label,v,err,make],k)=>{const y=4+k*rowH,len=(W-L-R)/2*Math.abs(v)/most*.86,x=v<0?mid-len:mid;
+  const r=Math.min(4,len),d=v<0?`M${mid} ${y+5}H${x+r}Q${x} ${y+5} ${x} ${y+5+r}V${y+17-r}Q${x} ${y+17} ${x+r} ${y+17}H${mid}Z`:
+   `M${mid} ${y+5}H${mid+len-r}Q${mid+len} ${y+5} ${mid+len} ${y+5+r}V${y+17-r}Q${mid+len} ${y+17} ${mid+len-r} ${y+17}H${mid}Z`;
+  const g=el("g",{},el("text",{class:"name",x:L-12,y:y+15,"text-anchor":"end"},label),
+   len>.5&&el("path",{d,fill:v<0?"var(--less)":"var(--more)"}),
+   el("text",{x:v<0?x-8:mid+len+8,y:y+15,"text-anchor":v<0?"end":"start",class:"name"},pts(v)),
+   el("rect",{class:"hit",x:L,y,width:W-L-R,height:rowH}));
+  if(make){g.style.cursor="pointer";g.addEventListener("click",()=>show(make))}
+  g.addEventListener("pointermove",e=>tell(e,[[v<0?"var(--less)":"var(--more)",pts(v)+" points",err!=null?`give or take ${(200*err).toFixed(2)}`:""]],label));
+  g.addEventListener("pointerleave",hush);svg.append(g)});
+ svg.append(el("line",{class:"base",x1:mid,x2:mid,y1:0,y2:H}));return el("div",{class:"wide"},svg)}
+const table=(head,body,more)=>el("div",{class:"scroll"},el("table",more||{},el("thead",{},el("tr",{},head.map(h=>
+ h&&h.nodeType?h:el("th",{},h)))),el("tbody",{},body)));
+const cells=(list,more)=>el("tr",more||{},list.map(c=>c&&c.tagName==="TD"?c:el("td",{},c)));
+const asTable=(title,head,body)=>el("details",{},el("summary",{},title),table(head,body));
+const section=(title,text,...kids)=>[el("h2",{},title),text&&el("p",{},text),...kids];
+const card=(...kids)=>el("div",{class:"card"},...kids);
+function chance(team,what,n,more){const v=value(team,what,n);return button(v?pct(v.p):"none",ofChance(team,what,n),more)}
+function told(k){const m=M[k];return `Worked out from the seasons simulated at ${at(P[m.projection].t)}`}
+
+// The views.
+const draw={};
+draw.overview=()=>{const n=good(frame()),k=moment(n),m=M[k],one=value(S.team,S.what,n),was=value(S.team,S.what,good(0)),won=settled(n);
+ if(n<0)return [el("p",{},named(P[frame()].refused))];
+ const record={};for(const r of M[0].standings)record[r.team]=[r.won,r.lost];
+ for(const [id,r] of Object.entries(won)){const g=D.games[id];if(!g)continue;record[g.home][r.winner>0?0:1]++;record[g.away][r.winner>0?1:0]++}
+ const tile=(label,big,small,make)=>el("button",{class:"tile",on:{click:()=>show(make)}},el("span",{},label),el("b",{},big),el("span",{},small));
+ const places=Math.max(...Object.values(C.groups).map(g=>g.length));
+ const step=p=>p>=.6?6:p>=.4?5:p>=.2?4:p>=.1?3:p>=.03?2:1;
+ const shown=n===frame()?null:el("p",{},el("span",{class:"mark bad","data-sign":"!"},`Nothing can be projected now: ${named(P[frame()].refused)}. This is the last that could be, from ${at(P[n].t)}.`));
+ return [shown,el("div",{class:"tiles"},
+  D.main.map(w=>{const v=value(S.team,w,n),b=value(S.team,w,good(0));return tile(`${name(S.team)} ${asks(w)}`,pct(v&&v.p),`${pts(v&&b?v.p-b.p:0)} points since the night began`,ofChance(S.team,w,n))}),
+  tile("Won and lost, with tonight",record[S.team].join("–"),`${plural(Object.keys(won).length,"game")} of the night settled`,()=>[el("p",{},name(S.team)),el("p",{class:"big"},record[S.team].join("–")),games(n),rows(behind(n))])),
+ section("Who is likely to finish where",`The chance of each place. ${told(k)}. The title and the playoffs are from ${at(P[n].t)}.`,
+  el("div",{},Object.entries(C.groups).map(([g,list])=>{const order=m.standings.filter(r=>list.includes(r.team)).sort((a,b)=>(a.seed??99)-(b.seed??99)||b.wins-a.wins);
+   return card(el("h3",{},g),table([el("th",{},"Team"),"Won–lost",...D.main.map(w=>cap(short(w))),...Array.from({length:places},(_,i)=>el("th",{class:"cell"},i+1))].map(h=>h.nodeType?h:el("th",{},h)),
+    order.map(r=>el("tr",{class:r.team===S.team?"focus":null},
+     el("td",{},el("button",{class:"link",on:{click(){S.team=r.team;paint()}}},name(r.team))),el("td",{},record[r.team].join("–")),
+     D.main.map(w=>el("td",{},chance(r.team,w,n))),
+     Array.from({length:places},(_,i)=>{const p=(m.places[r.team]||{})[i+1]||0;return el("td",{class:"cell",style:p>0?`background:var(--h${step(p)});color:var(--t${step(p)});border-radius:3px`:""},
+      p>0?button(p<.005?"·":Math.round(100*p),()=>[el("p",{},`${name(r.team)} finishes ${i+1} in the ${g}`),el("p",{class:"big"},pct(p)),el("p",{},`In ${Math.round(p*D.draws).toLocaleString("en-US")} of ${D.draws.toLocaleString("en-US")} simulated seasons.`),rows(behind(m.projection)),games(m.projection)],{"aria-label":`${name(r.team)}, place ${i+1}, ${pct(p)}`}):"")}))),{class:"heat"}),
+    el("p",{class:"small",style:"margin-top:8px"},"Each cell is a chance in hundredths, darker for likelier. A dot is less than one half."))})))]};
+
+draw.live=()=>{const n=good(frame()),list=Object.keys(D.games);
+ if(!S.game||!D.games[S.game])S.game=list.find(id=>{const r=standing(id);return r&&r.phase!=="final"})||list[0];
+ const cards=list.map(id=>{const g=D.games[id],r=standing(id),v=worth(id,S.team,S.what),flags=P[frame()].flags.filter(f=>f[1]===id);
+  const head=(side,other)=>el("span",{class:"side"+(r&&r[side]>r[other]?" lead":"")},el("span",{},name(g[side])),el("b",{},r?r[side]:""));
+  const spark=r&&trace(g,S.t);
+  return el("button",{class:"game"+(S.game===id?" on":""),"aria-pressed":S.game===id?"true":"false",on:{click(){S.game=id;S.all=false;paint()}}},
+   head("away","home"),head("home","away"),el("small",{},r?period(r):`To begin at ${at(g.begin)}`),
+   r&&r.chance!=null&&[el("span",{class:"split","aria-hidden":"true"},el("i",{style:`flex:${1-r.chance};background:var(--axis)`}),el("i",{style:`flex:${r.chance};background:var(--s1)`})),
+    el("small",{},`${name(g.home)} wins ${odds(r)}`),spark],
+   r&&el("small",{},`${says(g,r)}, ${ago(S.t-r.t)}`),
+   v&&el("small",{},v.want.length?`Worth ${(100*v.swing).toFixed(2)} points of ${name(S.team)}’s ${short(S.what)} chance`:`No bearing on ${name(S.team)}’s ${short(S.what)} chance that can be seen`),
+   flags.map(f=>el("span",{class:"flag"},el("span",{class:"mark warn","data-sign":"!"},named(f[2])))))});
+ return [section("Games tonight",`The bar is the home side’s chance. Choose a game to see what each possession did to it, and to ${name(S.team)}’s season.`,
+  el("div",{class:"games"},cards)),possessions(S.game)]};
+const ago=d=>d<6e4?`${Math.max(0,Math.round(d/1e3))} s ago`:d<36e5?`${Math.round(d/6e4)} min ago`:`${at(S.t-d)}`;
+function trace(g,t){const W=220,H=34,list=g.rows.filter(r=>r.t<=t&&r.chance!=null);if(list.length<2)return null;
+ const a=list[0].t,b=Math.max(list[list.length-1].t,a+1),x=r=>2+(W-8)*(r.t-a)/(b-a),y=r=>3+(H-6)*(1-r.chance);
+ return el("svg",{viewBox:`0 0 ${W} ${H}`,"aria-hidden":"true"},el("line",{class:"line",x1:0,x2:W,y1:H/2,y2:H/2}),
+  el("path",{class:"trace",stroke:"var(--s1)",d:"M"+list.map(r=>`${x(r).toFixed(1)} ${y(r).toFixed(1)}`).join("L")}),
+  el("circle",{class:"dot",cx:x(list[list.length-1]),cy:y(list[list.length-1]),r:4,fill:"var(--s1)"}))}
+function possessions(id){const g=D.games[id],k=last(g.rows,S.t);
+ if(k<0)return section(match(g),`It is to begin at ${at(g.begin)}.`);
+ const groups=[];let prev=null;
+ for(let i=0;i<=k;i++){const r=g.rows[i],late=r.items.every(x=>x.said!=="new"),cur=groups[groups.length-1];
+  if(cur&&!late&&!cur.late&&r.unit!=null&&cur.unit===r.unit)cur.rows.push(r);
+  else groups.push({unit:r.unit,late,rows:[r],before:prev});
+  if(r.chance!=null)prev=r.chance}
+ const start=g.rows[0].chance;
+ const teams=[...new Set([g.away,g.home,S.team])],list=groups.reverse(),most=S.all?list.length:14;
+ const body=list.slice(0,most).map(u=>{const end=u.rows[u.rows.length-1],now=end.chance,d=now==null?null:now-(u.before??start),key=u.rows.find(r=>r.items.some(i=>i.points>0))||u.rows.find(r=>r.items.some(i=>i.kind==="attempt"||i.kind==="turnover"))||end;
+  return cells([`${turn(end.period)} ${left(end.clock)}`,el("td",{class:"left"},button(says(g,key),ofRow(id,key),{class:"num link"}),u.rows.length>1&&el("small",{class:"small"},`${u.rows.length} arrivals`)),`${end.away}–${end.home}`,odds(end),
+   el("td",{},pts(d)),...teams.map(t=>{const w=worth(id,t,S.what,u.rows[0].t);if(!w||d==null)return "";const e=d*(w.options[g.home]-w.options[g.away]);
+    return button(pts(e),()=>[el("p",{},`What ${says(g,key)} did to the chance that ${name(t)} ${asks(S.what)}`),el("p",{class:"big"},`${pts(e)} points`),
+     el("p",{},`${name(g.home)}’s chance of this game moved ${pts(d)} points. ${name(t)} ${asks(S.what)} ${pct(w.options[g.home])} of the time if ${name(g.home)} wins it, and ${pct(w.options[g.away])} if ${name(g.away)} does. The one is multiplied by the difference of the others.`),
+     el("p",{},`That difference is known give or take ${(200*w.error).toFixed(2)} points. Other games going on at the same time are taken as they stood.`),
+     rows([["Each result put in",`and the season played again at ${at(P[w.moment.projection].t)}`],...behind(w.moment.projection)]),el("div",{class:"row"},button("The action itself",ofRow(id,key)))])})])});
+ return [section(match(g),null,card(el("h3",{},`${name(g.home)}’s chance of winning`),
+  lines([{name:name(g.home),color:"var(--s1)",smooth:true,points:g.rows.slice(0,k+1).map(r=>({t:r.t,v:r.chance??null,mark:r.items.some(i=>i.said!=="new")}))}],
+   {height:200,low:0,high:1,from:g.rows[0].t,till:Math.max(g.rows[k].t,g.rows[0].t+6e5),head:t=>{const r=g.rows[last(g.rows,t)];return `${sharp(t)}, ${r.away}–${r.home}, ${says(g,r)}`},onpick:t=>show(ofRow(id,g.rows[last(g.rows,t)]))}),
+  el("p",{class:"small"},"A ring is where the source changed something it had said before."))),
+ card(el("h3",{},"Possession by possession, the latest first"),table(["Left",el("th",{class:"left"},"What happened"),"Score",`${name(g.home)} wins`,"Moved",...teams.map(t=>`${name(t)} ${short(S.what)}`)],body),
+  list.length>14&&el("button",{style:"margin-top:8px",on:{click(){S.all=!S.all;paint()}}},S.all?"Show fewer":`Show all ${list.length}`),
+  el("p",{class:"small",style:"margin-top:8px"},"In points: hundredths of a chance."))]}
+
+const movers=what=>{const span=t=>{const v=D.chances[t][what].filter(x=>x!=null).map(x=>Array.isArray(x)?x[0]:x);return v.length?Math.max(...v)-Math.min(...v):0};
+ return ids.filter(t=>t!==S.team).sort((a,b)=>span(b)-span(a)||(a<b?-1:1)).slice(0,3)};
+draw.timeline=()=>{const n=frame(),teams=[S.team,...movers(S.what)],colors=["var(--s1)","var(--s2)","var(--s3)","var(--s4)"];
+ const series=teams.map((t,i)=>({name:name(t),color:colors[i],points:P.slice(0,n+1).map((p,k)=>{const v=value(t,S.what,k);return {t:p.t,v:v&&v.p,mark:i===0&&marks(k).some(f=>f.matters)}})}));
+ const open=M.map((m,i)=>i).filter(i=>M[i].projection<=n);
+ const to=S.to!=null&&open.includes(S.to)?S.to:open[open.length-1],from=Math.min(S.from,to);
+ const pick=(label,v,set)=>el("label",{},label,el("select",{on:{change(e){set(+e.target.value);paint()}}},open.map(i=>el("option",{value:i,selected:i===v},at(P[M[i].projection].t)))));
+ return [section(`The chance that each ${asks(S.what)}`,`${name(S.team)} and the three others that move furthest tonight. Each step is a projection made from what was known then. Choose a point to go there.`,
+  card(lines(series,{onpick:t=>{S.t=t;paint()}}),
+  el("p",{class:"small"},"A ring is a projection that is known by now to have rested on something since corrected, or on plays with one missing among them. A gap is where nothing could be projected. The axis does not begin at nothing."),
+  asTable("The same as a table",["Made at",...teams.map(name)],P.slice(0,n+1).map((p,k)=>cells([at(p.t),...teams.map(t=>chance(t,S.what,k))])).reverse()))),
+ section("Why it changed",`Which game moved ${name(S.team)}’s chance, with each put in one at a time.`,
+  el("div",{class:"filters"},pick("From",from,v=>{S.from=v}),pick("To",to,v=>{S.to=v}),
+   el("div",{class:"row",role:"group","aria-label":"Told from when"},[[false,"As known then"],[true,"As corrected now"]].map(([v,t])=>el("button",{class:S.now===v?"on":null,"aria-pressed":String(S.now===v),on:{click(){S.now=v;paint()}}},t)))),
+  from<to?moved(from,to):card(el("p",{},"Let the night run on to a later moment, and there will be something to explain.")))]};
+function moved(a,b){const parts=D.why.slice(a,b),held=parts.map(w=>S.now&&w.now?w.now:w.then),no=held.find(h=>h.refused);
+ if(no)return card(el("p",{},`It cannot be told as corrected: ${no.refused}`));
+ const sum={},low={},high={};let rest=0,err=0;
+ for(const h of held){const x=h[S.what][S.team];h.games.forEach((g,i)=>{sum[g]=(sum[g]||0)+x.forward[i];const other=x.backward[i];
+  low[g]=(low[g]||0)+Math.min(x.forward[i],other);high[g]=(high[g]||0)+Math.max(x.forward[i],other)});rest+=x.residual;err+=x.error**2}
+ const first=held[0][S.what][S.team],end=held[held.length-1][S.what][S.team],all=Object.keys(sum).sort((p,q)=>Math.abs(sum[q])-Math.abs(sum[p])),list=all.filter(g=>Math.abs(sum[g])>=5e-5||Math.max(Math.abs(low[g]),Math.abs(high[g]))>=5e-5);
+ const label=g=>D.games[g]?match(D.games[g]):g,make=g=>()=>[el("p",{},`${label(g)}, and the chance that ${name(S.team)} ${asks(S.what)}`),el("p",{class:"big"},`${pts(sum[g])} points`),
+  el("p",{},`Its news was put into the earlier season and the rest played again from the same random numbers. Put in first rather than last it would be between ${pts(low[g])} and ${pts(high[g])}.`),
+  rows(held.map((h,i)=>[`${at(P[parts[i].from].t)} to ${at(P[parts[i].to].t)}`,[code(h.simulations[0])," to ",code(h.simulations[1])]])),D.games[g]&&el("div",{class:"row"},button("The game then",ofGame(g,P[parts[parts.length-1].to].t)))];
+ const gaps=held.slice(1).reduce((s,h,i)=>s+h[S.what][S.team].before-held[i][S.what][S.team].after,0);
+ const total=end.after-first.before;
+ return card(el("div",{class:"row"},el("p",{},`From ${pct(first.before)} to ${pct(end.after)}: ${pts(total)} points, give or take ${(200*Math.sqrt(err)).toFixed(2)} for the number of seasons.`)),
+  list.length?sides(list.slice(0,12).map(g=>[label(g),sum[g],null,make(g)]),"What each game moved"):el("p",{},"No news between these two moved it."),
+  el("p",{class:"small"},`${list.length>12?`${list.length-12} more moved it less. `:""}${all.length>list.length?`${plural(all.length-list.length,"other game")} moved it by nothing that shows. `:""}Left over: ${pts(rest+gaps)}. ${S.now?`Told as it was known at the end of the night${parts.some(w=>w.now)?"":", and nothing these rest on was corrected"}.`:`Nothing found out after ${at(P[parts[parts.length-1].to].t)} has a part in it.`}`),
+  asTable("The same as a table",["Game","Moved it","In the other order"],list.map(g=>cells([label(g),pts(sum[g]),pts(low[g]+high[g]-sum[g])]))))}
+
+draw.lab=()=>{const n=good(frame()),k=moment(n),m=M[k],x=m.together,won=settled(n);
+ if(!x)return section("What if these games go differently?",`${told(k)}. No game of the table is open any more. The rooting guide has the next games of the postseason.`);
+ const way=x.games.map(id=>S.lab[id]??null),set=x.sets.find(s=>s.way.every((w,i)=>w===way[i])),base=x.sets.find(s=>s.way.every(w=>w===null));
+ const list=x.teams.map((t,i)=>({t,was:base[S.what][0][i],p:set[S.what][0][i],e:set[S.what][1][i]})).sort((a,b)=>Math.abs(b.p-b.was)-Math.abs(a.p-a.was)||b.p-a.p);
+ const put=way.filter(w=>w!==null).length,said=x.games.filter((id,i)=>way[i]!==null).map(id=>`${name(S.lab[id]?D.games[id]?.away??m.worth[id].away:D.games[id]?.home??m.worth[id].home)} win`).join(", ");
+ const make=r=>()=>[el("p",{},`${name(r.t)} ${asks(S.what)}, if ${said||"every game goes as it may"}`),el("p",{class:"big"},pct(r.p)),
+  el("p",{},`It was ${pct(r.was)}, so ${pts(r.p-r.was)} points, give or take ${(200*r.e).toFixed(2)}. Both sides have the same luck in every other game.`),
+  rows([["Results put in",said||"none"],["How often it goes so",`${pct(set.share)} of seasons as they stand`],...behind(m.projection)])];
+ return section("What if these games go differently?",`${plural(x.games.length,"game")}, ${x.chosen}. Put results in and the season is played on from them, with the same luck everywhere else. ${told(k)}.`,
+  card(x.games.map(id=>{const w=m.worth[id],v=S.lab[id]??null,over=won[id],opt=(val,text)=>el("button",{class:v===val?"on":null,"aria-pressed":String(v===val),on:{click(){S.lab[id]=val;paint()}}},text);
+   return el("div",{},el("div",{class:"pick",role:"group","aria-label":match(w)},opt(1,`${name(w.away)} win`),opt(null,"as it may"),opt(0,`${name(w.home)} win`)),
+    over&&el("small",{class:"small"},`Over since: ${name(over.winner>0?w.home:w.away)} won`))}),
+   el("div",{class:"row",style:"margin-top:12px"},el("button",{disabled:!put,on:{click(){S.lab={};paint()}}},"Leave them all open"),
+    el("span",{class:"small"},put?`It goes this way in ${pct(set.share)} of the seasons as they stand.`:"Nothing is put in yet."))),
+  card(el("h3",{},`The chance that each ${asks(S.what)}`),put?list.every(r=>Math.abs(r.p-r.was)<=5e-5)?el("p",{},"It makes no difference that shows to any team."):sides(list.filter(r=>Math.abs(r.p-r.was)>5e-5).slice(0,12).map(r=>[`${name(r.t)}, now ${pct(r.p)}`,r.p-r.was,r.e,make(r)]),"Change for each team"):el("p",{},"Choose a winner above to see who gains and who loses."),
+   asTable("Every team",["Team","As it stands","Then","Change","Give or take"],list.map(r=>cells([name(r.t),pct(r.was),button(pct(r.p),make(r)),pts(r.p-r.was),(200*r.e).toFixed(2)],{class:r.t===S.team?"focus":null})))))};
+
+draw.rooting=()=>{const n=good(frame()),k=moment(n),m=M[k],won=settled(n),list=Object.entries(m.worth).map(([id,w])=>({id,w,r:w.by[S.team][S.what]})).filter(x=>x.r);
+ const own=list.filter(x=>[x.w.home,x.w.away].includes(S.team)),others=list.filter(x=>!own.includes(x)).sort((a,b)=>b.r.swing-a.r.swing);
+ const clear=others.filter(x=>x.r.want.length),rest=others.filter(x=>!x.r.want.length);
+ const most=Math.max(1e-9,...list.map(x=>x.r.swing));
+ const line=x=>{const over=won[x.id],make=()=>[el("p",{},`${match(x.w)}, and the chance that ${name(S.team)} ${asks(S.what)}`),el("p",{class:"big"},`${(100*x.r.swing).toFixed(2)} points`),
+   el("p",{},Object.entries(x.r.options).map(([t,p])=>`${pct(p)} if ${name(t)} win`).join(", ")+`. The difference is known give or take ${(200*x.r.error).toFixed(2)}.`),
+   el("p",{},"Each result is put in and the season played again with the same luck elsewhere. It is about the result alone, and not about what it would show of either side."),rows(behind(m.projection)),D.games[x.id]&&el("div",{class:"row"},button("The game",ofGame(x.id,S.t)))];
+  return cells([el("td",{class:"left"},match(x.w)),el("td",{class:"left"},x.r.want.length?el("b",{},x.r.want.map(name).join(" or ")):"too close to tell"),
+   el("td",{style:"width:30%"},el("div",{class:"span",style:`width:${100*x.r.swing/most}%`})),button((100*x.r.swing).toFixed(2),make),(200*x.r.error).toFixed(2),
+   el("td",{class:"left"},over?`over: ${name(over.winner>0?x.w.home:x.w.away)} won`:x.w.tonight?"under way":`at ${at(ms(x.w.starts))}`)])};
+ const head=()=>[el("th",{},"Game"),el("th",{class:"left"},"Want"),"","Points","Give or take",el("th",{class:"left"},"")];
+ return section(`Whom ${name(S.team)} should want to win`,`By how far each result moves the chance that ${name(S.team)} ${asks(S.what)}. ${told(k)}.`,
+  own.length&&card(el("h3",{},"Its own game"),table(head(),own.map(line))),
+  card(el("h3",{},"Games of others"),clear.length?table(head(),clear.map(line)):el("p",{},"No result elsewhere moves it by more than the simulation can tell."),
+   rest.length>0&&el("details",{open:!clear.length},el("summary",{},`${plural(rest.length,"game")} that cannot be told from making no difference`),table(head(),rest.map(line)))))};
+
+draw.paths=()=>{const n=good(frame()),k=moment(n),m=M[k],r=m.routes[S.team]||{},x=m.exits[S.team]||{},list=r[S.by]||[];
+ const says=w=>w.replace(/_/g," "),make=u=>()=>[el("p",{},`${name(S.team)} wins the title by way of ${u.steps.map(s=>(s.won?"":"losing to ")+name(s.opponent)).join(", ")||"no opponent"}`),el("p",{class:"big"},pct(u.chance)),
+  el("p",{},`These opponents come up in ${pct(u.offered)} of seasons, and it comes through them ${pct(u.through)} of those times, give or take ${(200*u.standard_error).toFixed(1)} points.`),
+  rows([["Rests on",u.draws==null?"every way it can go":`${u.draws.toLocaleString("en-US")} seasons at its rarest step`],...behind(m.projection)])];
+ const most=Math.max(1e-9,x.champion||0,x.misses||0,...(x.by||[]).map(e=>e.chance)),bar=(label,p,made,color)=>el("div",{class:"track"},el("span",{},label),el("div",{class:"span",style:`width:${100*p/most}%;${color?`background:${color}`:""}`}),button(pct(p),made));
+ const of=(label,p,more)=>()=>[el("p",{},label),el("p",{class:"big"},pct(p)),more&&el("p",{},more),rows(behind(m.projection))];
+ return [section(`How ${name(S.team)} could win it`,`${told(k)}. Any one way is rare: there are very many.`,
+  el("div",{class:"row",role:"group","aria-label":"Order",style:"margin-top:12px"},[["chance","Likeliest"],["through","Easiest if it comes up"]].map(([v,t])=>el("button",{class:S.by===v?"on":null,"aria-pressed":String(S.by===v),on:{click(){S.by=v;paint()}}},t))),
+  card(list.length?list.map(u=>el("div",{class:"route"},el("ol",{},u.steps.map(s=>el("li",{title:says(s.round)},(s.won?"":"losing to ")+name(s.opponent)))),
+    el("div",{class:"row"},button(S.by==="chance"?pct(u.chance):pct(u.through),make(u))),el("small",{class:"small"},S.by==="chance"?`Open in ${pct(u.offered)} of seasons, and it comes through ${pct(u.through)} of those`:`Open in ${pct(u.offered)} of seasons. Give or take ${(200*u.standard_error).toFixed(1)} points`)))
+   :el("p",{},"No one way was seen in enough seasons to be judged. That does not make any impossible."),r.more>list.length&&el("p",{class:"small"},`${r.more-list.length} other ways were seen often enough to judge.`))),
+ x.by&&section("How its season ends","Every ending. They add up to one.",card(bar("Wins the title",x.champion,ofChance(S.team,TITLE,m.projection)),bar("Misses the postseason",x.misses,of(`${name(S.team)} plays no game of the postseason`,x.misses),"var(--axis)"),
+  x.by.map(e=>bar(`Out to ${name(e.opponent)}`,e.chance,of(`${name(e.opponent)} put ${name(S.team)} out`,e.chance,`They meet in ${pct(e.meets)} of seasons.`))),x.more>0&&el("p",{class:"small"},`${plural(x.more,"other team")} put it out less often.`)))]};
+
+const est=(e,n=1)=>e.value==null?"none":num(e.value,n),band=(e,n=1)=>e.low==null?e.why:`${num(e.low,n)} to ${num(e.high,n)}`;
+draw.teams=()=>{const A=D.analytics,a=A.teams[S.team];
+ if(!a)return section(name(S.team),"It had played no game before the night.");
+ const make=(label,e)=>()=>[el("p",{},`${name(S.team)}: ${label}`),el("p",{class:"big"},est(e)),el("p",{},e.low==null?`No interval: ${e.why}.`:`From ${band(e)} at 95%, with each game counted as one piece of evidence.`),
+  rows([["Games",String(e.n)],["Known by",A.cutoff?`${day.format(ms(A.cutoff))}, ${at(ms(A.cutoff))}`:"the night"],["Kind","a description of games already played. Nothing is adjusted for opponents, and no chance here reads it"],e.thin&&["Thin","too few games for the interval to be held to its level"]])];
+ const tile=(label,e,unit)=>el("button",{class:"tile",on:{click:()=>show(make(label,e))}},el("span",{},label),el("b",{},est(e)),el("span",{},`${band(e)}${unit||""}`));
+ const roll=a.rolling.filter(r=>r[1]!=null).map(r=>({t:ms(r[0]),v:r[1]}));
+ return [section(`What ${name(S.team)} did before the night`,"Descriptions of games already played. They are not forecasts, and the chances on the other pages do not read them.",
+  el("div",{class:"tiles"},tile("Points scored a game",a.scored),tile("Points given up",a.allowed),tile("Margin",a.margin),tile("Margin at home over away",a.home)),
+  roll.length>1&&card(el("h3",{},"Average margin over its last ten games"),lines([{name:name(S.team),color:"var(--s1)",smooth:true,points:roll}],{height:200,unit:v=>num(v),upto:Infinity,from:roll[0].t,till:roll[roll.length-1].t,head:t=>day.format(t)}),
+   el("p",{class:"small"},`Half its games ended above ${num(a.spread[1])}, and eight in ten between ${num(a.spread[0])} and ${num(a.spread[2])}.`))),
+ a.parts.length>0&&section("What its margin is made of","Beside the average of every other team.",card(table([el("th",{},"Part"),"Own","Over the others","At 95%",el("th",{class:"left"},"")],a.parts.map(p=>{const g=p.gap,sure=g.low!=null&&(g.low>0||g.high<0);
+  return cells([p.what,button(est(p.own),make(p.what,p.own)),button(num(g.value),make(p.what+", over the others",g)),band(g),el("td",{class:"left"},sure?"":"not told apart from them")])})))),
+ a.players.length>0&&section("Its players","For 100 possessions on the floor, by time played for the team this season.",card(table([el("th",{},"Player"),"Games","Minutes","Points","Rebounds","Assists","Turnovers"],a.players.map(p=>cells([p.name||`player ${p.id}`,p.games,num(p.minutes),
+  ...["pts","reb","ast","tov"].map((w,i)=>button(est(p[w]),()=>[el("p",{},`${p.name||p.id}: ${["points","rebounds","assists","turnovers"][i]} for 100 possessions`),el("p",{class:"big"},est(p[w])),el("p",{},p[w].low==null?`No interval: ${p[w].why}.`:`From ${band(p[w])} at 95% over ${p[w].n} games.`)]))]))))),
+ !a.players.length&&el("p",{style:"margin-top:12px"},"Nothing is on record of single players of these teams.")]};
+
+const SIGN={enough:["good","✓","Enough seasons"],thin:["warn","!","Thin"],none:["bad","×","No answer"]};
+const word=w=>el("span",{class:"mark "+SIGN[w][0],"data-sign":SIGN[w][1]},SIGN[w][2]);
+draw.trust=()=>{const n=good(frame()),k=moment(n),m=M[k],t=m.standing[S.team],line=(q,w,reason,err,seasons)=>cells([el("td",{class:"wrapit"},q),el("td",{class:"left"},word(w)),el("td",{class:"wrapit"},reason),err==null?"":(200*err).toFixed(2),seasons==null?"":seasons.toLocaleString("en-US")]);
+ const count=what=>{const c={enough:0,thin:0,none:0};for(const id of ids)c[m.standing[id][what].word]++;return c};
+ const w=Object.values(m.worth).map(x=>x.by[S.team][S.what]).filter(Boolean),clear=w.filter(x=>x.want.length).length,r=(m.routes[S.team]||{}).chance||[],x=m.together,
+  small=x&&x.sets.reduce((a,b)=>b.share<a.share?b:a),over=Object.values(settled(n)).length;
+ return [section("What more simulation cannot settle",null,card(el("p",{},el("span",{class:"mark warn","data-sign":"!"},D.trust.model)),
+   el("p",{style:"margin-top:8px"},`${plural(over,"game")} of the night ${over===1?"is":"are"} settled. Judging chances of games takes at least ${D.trust.needed} that have nothing to do with each other, and a title chance takes as many seasons. Nothing here is graded.`),
+   D.provider.assumptions.length>0&&el("details",{},el("summary",{},"What the chances take for granted"),D.provider.assumptions.map(a=>el("p",{},a))))),
+ section(`Which answers about ${name(S.team)} rest on enough seasons`,`${told(k)}. This is about sampling and ties alone.`,card(table([el("th",{},"Question"),el("th",{class:"left"},"Verdict"),el("th",{class:"left"},"Why"),"Give or take, points","Seasons with it"],[
+  ...D.main.map(q=>line(`Whether it ${asks(q)}`,t[q].word,t[q].why,t[q].error,t[q].seasons)),
+  w.length>0&&line("Whom it should want to win",clear?"enough":"thin",`${clear} of ${plural(w.length,"game")} can be told from making no difference`),
+  line("Its ways to the title",r.length?"enough":"thin",r.length?`${m.routes[S.team].more} ways were seen at least 100 times`:"no one way was seen 100 times"),
+  x&&line("Several games put in together","enough",`every set of results was played ${D.draws.toLocaleString("en-US")} times. The rarest comes up in ${pct(small.share)} of seasons`)].filter(Boolean)))),
+ section("Every team",null,card(table([el("th",{},"Question"),"Enough","Thin","No answer"],D.main.map(q=>{const c=count(q);return cells([`Each team ${asks(q)}`,c.enough,c.thin,c.none])})),
+  asTable("Team by team",[el("th",{},"Team"),...D.main.flatMap(q=>[el("th",{class:"left"},short(q)),el("th",{class:"left"},"why")])],ids.map(id=>cells([name(id),...D.main.flatMap(q=>[el("td",{class:"left"},word(m.standing[id][q].word)),el("td",{class:"left"},m.standing[id][q].why)])])))))]};
+
+draw.health=()=>{const n=frame(),p=P[n],found=D.found.filter(f=>f.t<=S.t),audit=M[moment(good(n))].audit,refused=P.slice(0,n+1).filter(x=>x.refused);
+ // The same warning at projection after projection is one warning with a beginning and an end.
+ const runs=[],open={};P.slice(0,n+1).forEach((x,i)=>{const now=new Set();for(const f of x.flags){const key=f[0]+"|"+f[1];now.add(key);
+   if(open[key]){open[key].to=i;open[key].why=f[2]}else runs.push(open[key]={kind:f[0],fixture:f[1],why:f[2],from:i,to:i})}
+  for(const key of Object.keys(open))if(!now.has(key))delete open[key]});
+ const KIND={quiet:"Stale",late:"Missing",overdue:"Stale",differs:"Disputed",unreadable:"Unreadable",blocked:"No projection",open:"Undecided"};
+ const tile=(label,big,small)=>el("div",{class:"tile"},el("span",{},label),el("b",{},big),el("span",{},small));
+ return [el("div",{class:"tiles"},tile("Projections made",n+1-refused.length,`${plural(refused.length,"refusal")}, each kept with its reason`),tile("Warnings now",p.flags.length,p.flags.length?"listed below":"nothing to be wary of"),
+   tile("Corrected or filled in",found.length,`${found.filter(f=>f.matters).length} of them changed where a game stood`),tile("Fixtures settled",audit.statuses.settled||0,`of ${audit.expected??"an unknown number"} expected, as of ${at(P[M[moment(good(n))].projection].t)}`)),
+ section("When each game was heard from","A mark for every arrival. A grey bar is a silence of more than five minutes.",card(strip(n))),
+ section("Missing, stale and disputed",null,card(runs.length?table([el("th",{},"Kind"),el("th",{class:"left"},"Game"),el("th",{class:"left"},"From"),el("th",{class:"left"},"To"),el("th",{class:"left"},"What")],runs.reverse().map(r=>cells([el("span",{class:"mark "+(r.kind==="blocked"?"bad":"warn"),"data-sign":"!"},KIND[r.kind]||r.kind),
+   el("td",{class:"left"},r.fixture&&D.games[r.fixture]?button(match(D.games[r.fixture]),ofGame(r.fixture,P[r.to].t),{class:"num link"}):""),el("td",{class:"left"},at(P[r.from].t)),el("td",{class:"left"},r.to===n?"still":at(P[r.to].t)),el("td",{class:"wrapit"},named(r.why))]))):el("p",{},"Nothing so far."))),
+ section("Corrected, or filled in late",null,card(found.length?table([el("th",{},"Found"),el("th",{class:"left"},"Game"),el("th",{class:"left"},"What"),"Projections resting on it"],found.slice().reverse().map(f=>cells([at(f.t),el("td",{class:"left"},D.games[f.fixture]?button(match(D.games[f.fixture]),ofGame(f.fixture,f.t),{class:"num link"}):f.fixture),
+   el("td",{class:"wrapit"},f.matters?`its ${f.kind==="result"?"result":"actions"} put it where it had not stood`:"something was told another way, and it stood as it had"),f.projections.length]))):el("p",{},"Nothing so far."),
+   el("p",{class:"small",style:"margin-top:8px"},"A projection is never rewritten. Those that rested on something since corrected, or on plays with one missing among them, are marked. They can be told again as corrected in the title timeline."))),
+ section("Where it comes from",null,card(rows([...D.sources.map(s=>["Source",`${s.name}, ${s.mode==="historical"?"with estimated times of arrival":"with recorded times of arrival"}`]),["Rules",`${C.key} ${C.version}`],["Season as read",code(p.season)],
+   ["Remaining games known to be listed",Object.entries(audit.bases||{}).map(([a,b])=>`${b} ${a}`).join(", ")||"none left"],["This document",code(D.id)]]),
+   D.planned.length>0&&[el("h3",{style:"margin-top:16px"},"Made to go wrong in this invented night"),D.planned.map(t=>el("p",{},t.replace(/^(\S+):/,(_,id)=>(D.games[id]?match(D.games[id]):id)+":")))]))]};
+function strip(n){const list=Object.entries(D.games),W=1120,L=210,R=12,rowH=24,H=list.length*rowH+26,x=t=>L+(W-L-R)*(t-T0)/(T1-T0);
+ const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Arrivals by game"});
+ for(const p of P.slice(0,n+1))if(p.refused)svg.append(el("rect",{x:x(p.t)-2,y:0,width:6,height:H-26,fill:"var(--bad)",opacity:.14}));
+ list.forEach(([id,g],k)=>{const y=k*rowH+12,seen=g.rows.filter(r=>r.t<=S.t);
+  svg.append(el("text",{class:"name",x:L-12,y:y+4,"text-anchor":"end"},match(g)),el("line",{class:"line",x1:L,x2:W-R,y1:y,y2:y}));
+  let d="",bad="";seen.forEach((r,i)=>{const changed=r.items.some(t=>t.said!=="new");if(changed)bad+=`M${x(r.t).toFixed(1)} ${y-8}v16`;else d+=`M${x(r.t).toFixed(1)} ${y-5}v10`;
+   const next=seen[i+1]?seen[i+1].t:r.phase==="final"?r.t:Math.min(S.t,T1);if(next-r.t>3e5)svg.append(el("rect",{x:x(r.t)+1,y:y-4,width:Math.max(1,x(next)-x(r.t)-2),height:8,rx:2,fill:"var(--axis)"}))});
+  svg.append(el("path",{d,stroke:"var(--s1)","stroke-width":1}),bad&&el("path",{d:bad,stroke:"var(--s2)","stroke-width":2}));
+  const hit=el("rect",{class:"hit",x:L,y:y-12,width:W-L-R,height:rowH});hit.addEventListener("pointermove",e=>{const b=svg.getBoundingClientRect(),t=T0+(T1-T0)*((e.clientX-b.left)/b.width*W-L)/(W-L-R),i=last(seen,t);
+   tell(e,i<0?[[null,"nothing yet",""]]:[[null,`${seen[i].away}–${seen[i].home}`,says(g,seen[i])]],`${match(g)}, ${sharp(Math.min(t,S.t))}`)});hit.addEventListener("pointerleave",hush);svg.append(hit)});
+ for(let t=Math.ceil(T0/36e5)*36e5;t<=T1;t+=36e5)svg.append(el("text",{x:x(t),y:H-4,"text-anchor":"middle"},at(t)));
+ return [el("div",{class:"key"},el("span",{},el("i",{class:"box",style:"background:var(--s1);width:2px"}),"arrival"),el("span",{},el("i",{class:"box",style:"background:var(--s2);width:3px"}),"something changed"),el("span",{},el("i",{class:"box",style:"background:var(--axis)"}),"silence"),el("span",{},el("i",{class:"box",style:"background:var(--bad);opacity:.25"}),"nothing could be projected")),el("div",{class:"wide"},svg)]}
+
+// The frame around them.
+const slider=el("input",{type:"range",min:T0,max:T1,step:1000,"aria-label":"Moment of the night"}),now=el("output",{}),
+ state=el("div",{class:"status"}),play=el("button",{class:"play"}),body=el("div",{id:"view",role:"tabpanel",tabindex:-1}),
+ tabs=el("div",{class:"tabs",role:"tablist"},VIEWS.map(([v,t])=>el("button",{role:"tab",id:"tab-"+v,"aria-controls":"view",on:{click(){S.view=v;paint()},keydown(e){
+  const i=VIEWS.findIndex(x=>x[0]===S.view),j=e.key==="ArrowRight"?i+1:e.key==="ArrowLeft"?i-1:-1;if(VIEWS[j]){S.view=VIEWS[j][0];paint();document.getElementById("tab-"+S.view).focus()}}}},t))),
+ pace=el("select",{"aria-label":"How fast",on:{change(e){S.speed=+e.target.value}}},[[1,"As it happened"],[60,"A minute a second"],[120,"2 minutes a second"],[300,"5 minutes a second"],[600,"10 minutes a second"]].map(([v,t])=>el("option",{value:v,selected:v===S.speed},t))),
+ team=el("select",{on:{change(e){S.team=e.target.value;paint()}}},ids.slice().sort((a,b)=>name(a)<name(b)?-1:1).map(t=>el("option",{value:t},name(t)))),
+ ask=el("select",{on:{change(e){S.what=e.target.value;paint()}}},D.main.map(w=>el("option",{value:w},asks(w))));
+root.append(el("h1",{},D.title),el("p",{},D.note),el("div",{class:"bar"},el("div",{class:"transport"},play,slider,now,pace),state,tabs),
+ el("div",{class:"filters",id:"filters"},el("label",{},"Team",team),el("label",{},"Chance that it",ask)),body);
+function bring(){const p=new URLSearchParams(location.hash.slice(1));if(draw[p.get("view")])S.view=p.get("view");if(T[p.get("team")])S.team=p.get("team");
+ if(D.main.includes(p.get("what")))S.what=p.get("what");const t=+p.get("t");if(t)S.t=Math.min(T1,Math.max(T0,t));if(D.games[p.get("game")])S.game=p.get("game")}
+let held="";
+const signature=()=>frame()+"|"+Object.values(D.games).map(g=>last(g.rows,S.t)).join(",");
+function paint(){const n=frame(),p=P[n],list=Object.keys(D.games).map(id=>standing(id)),live=list.filter(r=>r&&r.phase!=="final").length,over=list.filter(r=>r&&r.phase==="final").length;
+ slider.value=S.t;slider.setAttribute("aria-valuetext",at(S.t));now.textContent=at(S.t);play.textContent=S.playing?"❚❚ Pause":"▶ Play";
+ team.value=S.team;ask.value=S.what;
+ state.replaceChildren(p.refused?el("span",{class:"mark bad","data-sign":"!"},"Nothing can be projected now. The last that could be is shown."):el("span",{},
+  `${plural(live,"game")} under way, ${over} over. Projection ${n+1} of ${P.length}, made ${Math.round((S.t-p.t)/1e3)} s ago.`));
+ for(const [v] of VIEWS){const b=document.getElementById("tab-"+v),on=v===S.view;b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1}
+ body.setAttribute("aria-labelledby","tab-"+S.view);
+ ask.parentNode.style.display=["teams","health"].includes(S.view)?"none":"";team.parentNode.style.display=S.view==="health"?"none":"";
+ const focus=document.activeElement&&body.contains(document.activeElement)?[...body.querySelectorAll("button,select,summary")].indexOf(document.activeElement):-1,
+  opened=[...body.querySelectorAll("details")].map(d=>d.open),same=held===S.view;
+ hush();body.replaceChildren(...draw[S.view]().flat(9).filter(x=>x!=null&&x!==false));
+ if(same){[...body.querySelectorAll("details")].forEach((d,i)=>{if(opened[i]!=null&&opened.length===body.querySelectorAll("details").length)d.open=opened[i]});
+  const e=focus<0?null:body.querySelectorAll("button,select,summary")[focus];if(e)e.focus({preventScroll:true})}
+ held=S.view;
+ if(!S.playing)history.replaceState(null,"","#"+new URLSearchParams({view:S.view,t:S.t,team:S.team,what:S.what,...(S.game?{game:S.game}:{})}))}
+let before=0,shown="";
+function tick(time){if(!S.playing)return;const step=Math.min(400,time-before);if(step>=100){before=time;S.t=Math.min(T1,S.t+step*S.speed);
+  if(S.t>=T1)S.playing=false;const s=signature();if(s!==shown||!S.playing){shown=s;paint()}else{slider.value=S.t;now.textContent=at(S.t)}}
+ requestAnimationFrame(tick)}
+play.addEventListener("click",()=>{S.playing=!S.playing;if(S.playing){if(S.t>=T1)S.t=T0;before=performance.now();shown="";requestAnimationFrame(tick)}paint()});
+slider.addEventListener("input",()=>{S.t=+slider.value;paint()});
+addEventListener("hashchange",()=>{bring();paint()});
+bring();paint();
+</script>
+</body>
+</html>
