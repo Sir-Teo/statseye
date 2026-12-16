@@ -408,56 +408,69 @@ class _Run:
         self._grow(index, np.where(won, chance[index], 1 - chance[index]))
         return won
 
+    @cached_property
+    def strengths(self) -> np.ndarray | None:
+        """Each team's strength in each season, where a season draws its own."""
+        plan = self.plan
+        if not plan.drawn:
+            return None
+        if self.exact:
+            raise Unsupported(
+                "strengths drawn for each season cannot be listed in full. Give draws, or a "
+                "provider without an error"
+            )
+        p = plan.provider
+        return np.stack(
+            [
+                p.rating[t] + p.error[t] * normal(self.uniform(f"strength {t}", "strength"))
+                for t in plan.teams
+            ],
+            axis=1,
+        )
+
+    def game(self, k: int) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
+        """How one game ends in each row: who wins, by how much, and what the home side scores.
+
+        The last two are None where some game of the season does not say.
+        """
+        plan, f, law = self.plan, self.plan.games[k], self.plan.laws[k]
+        if isinstance(law, Law):
+            at = self.pick(f.id, law)
+            return (
+                law.winner[at],
+                law.margin[at] if plan.scores else None,
+                law.home[at] if plan.goals else None,
+            )
+        h, a = plan.at[f.home], plan.at[f.away]
+        edge = self.strengths[:, h] - self.strengths[:, a] + law
+        u = self.uniform(f.id, "outcome")
+        put = plan.forced.get(f.id)
+        if put is not None:
+            # The margin as it is once the winner is known, at the same point of its range.
+            lose = np.array([phi(-e / plan.provider.sd) for e in edge])
+            u = lose + u * (1 - lose) if put.winner > 0 else u * lose
+        gap = edge + plan.provider.sd * normal(u)
+        # Away from zero to the next whole point: nobody draws.
+        gap = np.where(gap >= 0, np.maximum(np.ceil(gap), 1), np.floor(gap)).astype(np.int16)
+        if put is not None:
+            gap = np.maximum(np.abs(gap), 1) * put.winner
+        return np.sign(gap), gap if plan.scores else None, None
+
     def play(self) -> dict[str, np.ndarray]:
         plan, held = self.plan, self.held
         n, season = len(plan.teams), plan.season
         wins, draws, margin, scored, away = plan.base
-        strengths = None
-        if plan.drawn:
-            if self.exact:
-                raise Unsupported(
-                    "strengths drawn for each season cannot be listed in full. Give draws, or a "
-                    "provider without an error"
-                )
-            p = plan.provider
-            strengths = np.stack(
-                [
-                    p.rating[t] + p.error[t] * normal(self.uniform(f"strength {t}", "strength"))
-                    for t in plan.teams
-                ],
-                axis=1,
-            )
-        self.strengths = strengths
+        self.strengths  # noqa: B018 - refused here, before anything is made, where it must be
         held["outcome"] = np.zeros((self.rows, len(plan.games)), np.int8)
         if plan.scores:
             held["gap"] = np.zeros((self.rows, len(plan.games)), np.int16)
         if plan.goals:
             held["goals"] = np.zeros((self.rows, len(plan.games)), np.int16)
-        for k, (f, law) in enumerate(zip(plan.games, plan.laws, strict=True)):
-            if isinstance(law, Law):
-                at = self.pick(f.id, law)
-                self.held["outcome"][:, k] = law.winner[at]
-                if plan.scores:
-                    self.held["gap"][:, k] = law.margin[at]
-                if plan.goals:
-                    self.held["goals"][:, k] = law.home[at]
-                continue
-            h, a = plan.at[f.home], plan.at[f.away]
-            edge = strengths[:, h] - strengths[:, a] + law
-            u = self.uniform(f.id, "outcome")
-            put = plan.forced.get(f.id)
-            if put is not None:
-                # The margin as it is once the winner is known, at the same point of its range.
-                lose = np.array([phi(-e / plan.provider.sd) for e in edge])
-                u = lose + u * (1 - lose) if put.winner > 0 else u * lose
-            gap = edge + plan.provider.sd * normal(u)
-            # Away from zero to the next whole point: nobody draws.
-            gap = np.where(gap >= 0, np.maximum(np.ceil(gap), 1), np.floor(gap)).astype(np.int16)
-            if put is not None:
-                gap = np.maximum(np.abs(gap), 1) * put.winner
-            self.held["outcome"][:, k] = np.sign(gap)
-            if plan.scores:
-                self.held["gap"][:, k] = gap
+        for k in range(len(plan.games)):
+            # Following every outcome makes new rows, so what is held is looked up afterwards.
+            for name, value in zip(("outcome", "gap", "goals"), self.game(k), strict=True):
+                if value is not None:
+                    self.held[name][:, k] = value
         return self._table(wins, draws, margin, scored, away, n, season)
 
     def _table(self, wins, draws, margin, scored, visited, n, season):
@@ -517,6 +530,8 @@ class _Run:
             held["tied"] = self.places.tied
         if plan.bracket is not None:
             self._rounds()
+        if self.places is not None and not self.exact:
+            self.held["fine"] = self.places.fine
         return self.held
 
     def _holder(self, group: str, place: int) -> np.ndarray:
@@ -667,8 +682,12 @@ def run(plan: Plan, start: int, count: int, *, exact: bool = False, detail: bool
 
     Each game's own margin and score take room, and are left out but for ``detail``.
     """
-    one = _Run(plan, start, count, exact)
-    held = one.play()
+    return finish(_Run(plan, start, count, exact), detail=detail)
+
+
+def finish(one: _Run, *, detail: bool = False) -> dict:
+    """Play a run and keep what is asked about later."""
+    plan, held = one.plan, one.play()
     for name in ("gap", "goals", "place"):
         if name in held and not detail:
             held.pop(name)
@@ -717,4 +736,4 @@ def check(plan: Plan, held: dict) -> None:
             )
 
 
-__all__ = ["BATCH", "MOST", "Plan", "check", "gather", "merge", "run"]
+__all__ = ["BATCH", "MOST", "Plan", "check", "finish", "gather", "merge", "run"]

@@ -12,6 +12,7 @@ from types import MappingProxyType
 from zoneinfo import ZoneInfo
 
 from ...core import canonical, digest, identifier
+from .bracket import Seed
 
 REGULAR = "regular"
 
@@ -87,6 +88,15 @@ class Competition:
                 raise ValueError(f"{name} is some of the places 1 to {most}, each once")
         if "champion" in held and self.bracket is not None:
             raise ValueError("the bracket decides the champion, not a place in the table")
+        if self.bracket is not None and self.ranking is not None:
+            known = self.groups(self.ranking.level)
+            for tie in self.bracket.ties:
+                for side in (tie.a, tie.b):
+                    if isinstance(side, Seed) and side.place > len(known.get(side.group, ())):
+                        raise ValueError(
+                            f"{tie.key} takes place {side.place} of {side.group}, and there is "
+                            f"none. Groups: {sorted(known)}"
+                        )
         if self.points is not None and len(self.points) != 3:
             raise ValueError("points are for a win, a draw and a loss")
         ZoneInfo(self.zone)

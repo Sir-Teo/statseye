@@ -148,6 +148,8 @@ class Fixture:
     sources: tuple[str, ...] = ()
     known_at: datetime | None = None
     notes: tuple[str, ...] = ()
+    listed: tuple[tuple[str, str], ...] = field(default=(), compare=False, repr=False)
+    """Each source's own ID for it. Not part of what the season says."""
 
     @property
     def sides(self) -> tuple[str | None, str | None]:
@@ -419,6 +421,7 @@ def _reconcile(
         sources=tuple(dict.fromkeys(x.source for x in listings)),
         known_at=max(known, default=None),
         notes=tuple(dict.fromkeys(trouble + notes)),
+        listed=tuple((x.source, x.id) for x in listings),
     )
 
 

@@ -430,6 +430,12 @@ class Places:
     _ask: object = field(repr=False, default=None)
     _primary: np.ndarray | None = field(repr=False, default=None)
 
+    @property
+    def fine(self) -> np.ndarray:
+        """The tables in which margins or scores were asked about, to part teams or say which is
+        ahead. In every other one the places would be the same whatever they were."""
+        return self._ask.fine
+
     def ahead(self, rows: np.ndarray, first: np.ndarray, second: np.ndarray) -> np.ndarray:
         """Which of two teams, from any groups, has the better record in each table.
 
@@ -508,6 +514,10 @@ def rank_many(
     return Places(seeds, ties, ask, primary)
 
 
+FINE = frozenset({"margin", "scored", "each_other_away"})
+"""The criteria that ask for more than who won."""
+
+
 def _points(worth, wins, draws, games):
     lost = games - wins - draws
     return worth[0] * wins + worth[1] * draws + worth[2] * lost
@@ -538,6 +548,7 @@ class _Asking:
         self.margin, self.scored = margin, scored
         self.group, self.divisions = group, divisions
         self.leader, self.eligible = leader, eligible
+        self.fine = np.zeros(len(wins), bool)
 
     def separate(self, held, above, among, lead):
         """Places from 0 within ``held``, and which ties stand.
@@ -571,6 +582,8 @@ class _Asking:
                     lines = np.flatnonzero(mine.any(1))
                     if not len(lines):
                         continue
+                    if code in FINE:
+                        self.fine[live[lines]] = True
                     figure, doubt = self.figure(code, live[lines], held, mates[lines])
                     value[lines] = np.where(mine[lines], figure, value[lines])
                     unknown[lines] |= mine[lines] & doubt
@@ -592,6 +605,8 @@ class _Asking:
         found = np.zeros(len(rows), np.int8)
         going = np.ones(len(rows), bool)
         for code in (*self.rules.two, *self.last):
+            if code in FINE:
+                self.fine[rows[going]] = True
             value, doubt = self.figure(code, rows, everyone, mates)
             going &= ~doubt[line, first]
             gap = np.sign(value[line, first] - value[line, second]).astype(np.int8)

@@ -1,0 +1,784 @@
+"""A season's projection kept up to date, with what each one rested on and why it moved.
+
+    records = Records(nba(2027), [Source(ledger, scope, "espn", rules=BASKETBALL_RULES)])
+    projector = Projector(records, provider, draws=20_000, store=Store("projections/nba-2027"))
+    projector.at("2026-12-16T02:41:30Z")          # and at every later time there is news
+    projector.history("CLE")                      # its title chance, each time
+    projector.explain("CLE", since="2026-12-15T17:00:00Z")
+
+Each projection goes the whole way: the recorded actions of the games
+under way, where each stands, how each may end, the season around them,
+the places, the title, and what moved since the one before.
+
+It reads ledgers and writes to none. What it makes is simulated, and is
+kept in a folder of its own, marked so. It asks no source for anything:
+something else must put the news into the ledger. Asked for again at the
+same times with the same watermarks it gives the same projections, so a
+past night can be replayed from what was kept of it.
+
+A projection is never rewritten. When a result or an action it rested on
+is corrected later it is marked, and stays as it was. The mark says
+whether the correction changes where things stood, since a source also
+corrects who took a rebound.
+"""
+
+import hashlib
+import json
+import os
+import time
+from collections import OrderedDict
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import NamedTuple
+
+import numpy as np
+
+from ...core import Scope, canonical, digest, instant, parse_json, stamp
+from ..future import Unsupported
+from ..grammar import Action, SportRules, current
+from ..intake import BOARD, CURSOR
+from .change import explain_change
+from .competition import REGULAR, Competition
+from .feeds import Feed, read_season
+from .providers import Matchup
+from .refresh import Reuse, refresh
+from .simulate import Plan
+from .snapshot import Season
+
+FORMAT = 1
+MARK = "statseye simulated projections"
+"""What a store says it is, so that nothing else is taken for one."""
+
+
+# What was known.
+
+
+@dataclass(frozen=True)
+class Source:
+    """One source in one ledger, read again at each projection as the ledger then is."""
+
+    ledger: object
+    scope: Scope
+    source: str
+    stage: Callable = lambda id, value: (REGULAR, True)
+    rules: SportRules | None = None
+    """With them its actions say which games are under way and where they stand."""
+    actions: str | None = None
+    """The source of the actions, where that is another."""
+    plays: object | None = None
+    """The ledger of the actions, where that is another, such as a follower's."""
+
+    def feed(self, watermarks=(None, None)) -> Feed:
+        view, plays = (
+            None if ledger is None else ledger.view(self.scope, watermark=mark)
+            for ledger, mark in zip((self.ledger, self.plays), watermarks, strict=True)
+        )
+        return Feed(view, self.source, self.stage, self.rules, self.actions, plays)
+
+
+@dataclass(frozen=True)
+class Reading:
+    """What was on record at a cutoff, when the ledgers stood at these watermarks."""
+
+    season: Season
+    feeds: tuple[Feed, ...]
+    watermarks: tuple
+    """Each source's and that of its actions, and last the identity registry's."""
+
+    def actions(self, fixture: str) -> tuple[tuple[Action, ...], datetime | None, SportRules]:
+        """A game's actions in order, when anything was last heard of it, and its rules.
+
+        From the first source that has any. Polls that brought nothing
+        new count as having heard, where they were recorded.
+        """
+        f, cutoff = self.season.fixture(fixture), self.season.cutoff
+        for feed in self.feeds:
+            id = dict(f.listed).get(feed.source)
+            if feed.rules is None or id is None:
+                continue
+            versions = feed.history(cutoff, id)
+            if not versions:
+                continue
+            if any(n.startswith(f"{feed.source} lists the sides the other") for n in f.notes):
+                raise ValueError(f"{feed.source} has the sides of its actions the other way round")
+            heard = [a.available_at for a in versions]
+            heard += [f.available_at for f in feed.said(cutoff, id, CURSOR)]
+            return tuple(current(versions)), max(heard), feed.rules
+        return (), None, None
+
+    def board(self, fixture: str) -> Mapping | None:
+        """What the source of a game's actions shows on its own scoreboard, where that is kept."""
+        listed = dict(self.season.fixture(fixture).listed)
+        for feed in self.feeds:
+            id = listed.get(feed.source)
+            if feed.rules is None or id is None or not feed.history(self.season.cutoff, id):
+                continue
+            shown = [f for f in feed.said(self.season.cutoff, id, BOARD) if not f.withdrawn]
+            return max(shown, key=lambda f: f.available_at).data if shown else None
+        return None
+
+
+class Records:
+    """Where a season is read from: its rules, its ledgers and who is who in them."""
+
+    def __init__(self, competition: Competition, sources: Iterable[Source], *, identity=None):
+        self.competition, self.sources = competition, tuple(sources)
+        self.identity = identity
+        if not self.sources:
+            raise ValueError("name at least one source")
+
+    def read(self, cutoff, watermarks=None) -> Reading:
+        """The season at a cutoff. With earlier watermarks, as it would have been read then."""
+        if watermarks is None:
+            watermarks = [*[(None, None)] * len(self.sources), None]
+        *marks, who = watermarks
+        if len(marks) != len(self.sources):
+            raise ValueError("a watermark for each source, and one for the identity registry")
+        feeds = tuple(s.feed(mark) for s, mark in zip(self.sources, marks, strict=True))
+        if self.identity is not None and who is None:
+            who = self.identity.ledger.watermark
+        season = read_season(self.competition, feeds, cutoff, identity=self.identity, mark=who)
+        marks = [[v and v.watermark for v in (f.view, f.plays)] for f in feeds]
+        return Reading(season, feeds, (*marks, who))
+
+
+# What is wrong with it.
+
+
+@dataclass(frozen=True, slots=True)
+class Limits:
+    """How long may pass before silence is worth saying, in seconds."""
+
+    quiet: float = 300.0
+    """Since anything was heard of a game under way."""
+    late: float = 4 * 3600.0
+    """Since a game should have begun, before it can no longer be played as if still to come."""
+    long: float = 5 * 3600.0
+    """Since a game under way should have begun."""
+    recheck: float = 3 * 86400.0
+    """How long after a projection the actions it rested on are looked at again."""
+
+
+class Flag(NamedTuple):
+    """One thing that makes a projection worth less than it looks."""
+
+    kind: str
+    """``quiet``, ``differs``, ``late``, ``overdue``, ``unreadable`` or ``blocked``."""
+    fixture: str | None
+    why: str
+
+
+# Keeping it.
+
+
+class Store:
+    """A folder of projections: a log that is only ever added to, and the seasons behind them.
+
+    The log holds what each projection said and rested on, each line
+    bound to the one before it. The simulated seasons themselves take
+    room, so only the latest are kept, up to ``most`` bytes. One that is
+    gone can be simulated again from what the log says.
+    """
+
+    def __init__(self, folder: str | Path, *, most: int = 2**30):
+        self.folder, self.most = Path(folder), most
+        self._about, self._log = self.folder / "about.json", self.folder / "timeline.jsonl"
+        self._held = self.folder / "seasons"
+        if self.folder.exists() and any(self.folder.iterdir()):
+            if not self._about.exists() or json.loads(self._about.read_text()).get("is") != MARK:
+                raise ValueError(f"{self.folder} holds something else, so nothing is written there")
+        self._last = ""
+
+    def about(self, body: Mapping) -> None:
+        """Say what the folder holds, or check that it holds the same."""
+        body = {"is": MARK, "format": FORMAT, **body}
+        if self._about.exists():
+            held = json.loads(self._about.read_text())
+            if held != body:
+                raise ValueError(
+                    f"{self.folder} holds projections made another way: "
+                    + ", ".join(sorted(k for k in body if held.get(k) != body[k]))
+                )
+            return
+        self._held.mkdir(parents=True, exist_ok=True)
+        _write(self._about, (canonical(body) + "\n").encode())
+
+    def lines(self) -> list[dict]:
+        """Every entry of the log, in order. One cut short by a crash at the end is dropped."""
+        if not self._log.exists():
+            return []
+        raw = self._log.read_bytes()
+        whole = raw[: raw.rfind(b"\n") + 1]
+        if len(whole) != len(raw):
+            with self._log.open("r+b") as file:
+                file.truncate(len(whole))
+        found, last = [], ""
+        for n, text in enumerate(whole.decode().splitlines(), 1):
+            line = parse_json(text)
+            body = {k: v for k, v in line.items() if k != "sum"}
+            if line.get("after") != last or line.get("sum") != digest(canonical(body)):
+                raise ValueError(f"line {n} of {self._log} is not what was written")
+            last = line["sum"]
+            found.append(line)
+        self._last = last
+        return found
+
+    def add(self, entry: Mapping) -> None:
+        body = {**entry, "after": self._last}
+        line = {**body, "sum": digest(canonical(body))}
+        with self._log.open("ab") as file:
+            file.write((canonical(line) + "\n").encode())
+            file.flush()
+            os.fsync(file.fileno())
+        self._last = line["sum"]
+
+    def _at(self, simulation: str) -> Path:
+        return self._held / f"{simulation}.npz"
+
+    def keep(self, future) -> int:
+        """Put a sample's seasons by, and drop the oldest where there is no more room."""
+        path = self._at(future.id)
+        if not path.exists():
+            held = {k: v for k, v in future._held.items() if isinstance(v, np.ndarray)}
+            held["seen"] = np.array(sorted(future._held["seen"]), dtype=str)
+            temporary = path.with_suffix(".part")
+            with temporary.open("wb") as file:
+                np.savez_compressed(file, **held)
+            mark = hashlib.sha256(temporary.read_bytes()).hexdigest()
+            _write(path.with_suffix(".sha256"), mark.encode())
+            os.replace(temporary, path)
+        os.utime(path)
+        files = sorted(self._held.glob("*.npz"), key=lambda p: (p.stat().st_mtime_ns, p.name))
+        size = sum(p.stat().st_size for p in files)
+        for old in files:
+            if size <= self.most or old == path:
+                continue
+            size -= old.stat().st_size
+            old.unlink()
+            old.with_suffix(".sha256").unlink(missing_ok=True)
+        return size
+
+    def load(self, simulation: str) -> dict | None:
+        """The seasons of one simulation, or None where they are not kept or not whole."""
+        path = self._at(simulation)
+        if not path.exists():
+            return None
+        raw, said = path.read_bytes(), path.with_suffix(".sha256")
+        if not said.exists() or hashlib.sha256(raw).hexdigest() != said.read_text():
+            return None
+        with np.load(path, allow_pickle=False) as file:
+            held = {name: file[name] for name in file.files}
+        return {**held, "seen": set(held["seen"].tolist()), "weight": None}
+
+
+def _write(path: Path, body: bytes) -> None:
+    temporary = path.with_suffix(path.suffix + ".part")
+    temporary.write_bytes(body)
+    os.replace(temporary, path)
+
+
+# Making it.
+
+
+@dataclass(frozen=True)
+class Projection:
+    """What was said of a season at one time, and what it rested on."""
+
+    id: str
+    record: Mapping
+    """All of it as plain data. The ID is a digest of this."""
+    future: object | None = None
+    """The simulated seasons, or None where no projection could be made."""
+    reuse: Reuse | None = None
+    cost: Mapping[str, float] = field(default_factory=dict)
+    """Seconds each step took here. Not part of the ID."""
+
+    @property
+    def at(self) -> datetime:
+        return instant(datetime.fromisoformat(self.record["at"]))
+
+    @property
+    def flags(self) -> tuple[Flag, ...]:
+        return tuple(Flag(*f) for f in self.record["flags"])
+
+    @property
+    def complete(self) -> bool:
+        """Whether nothing is known to be missing or out of date in what it rests on."""
+        return not self.record["flags"]
+
+    @property
+    def refused(self) -> str | None:
+        """Why no projection could be made, where none was."""
+        return self.record["refused"]
+
+    def chance(self, team: str, what: str = "champion") -> float | None:
+        return None if self.refused else self.record["chances"][team][what][0]
+
+    def __str__(self):
+        head = f"{self.record['at']} · {self.id[:12]}"
+        lines = [head if not self.refused else f"{head} · none: {self.refused}"]
+        for id, g in self.record["live"].items():
+            lines.append(
+                f"  {id}: {g['away']}-{g['home']} in period {g['period']}, home side wins "
+                f"{g['chance']:.1%}, from {g['actions']} actions"
+            )
+        lines += [f"  news: {n['kind']} {n['fixture'] or ''}".rstrip() for n in self.record["news"]]
+        lines += [f"  {f.kind}: {f.why}" for f in self.flags]
+        return "\n".join(lines)
+
+
+class Correction(NamedTuple):
+    """Something an earlier projection rested on that is told another way now."""
+
+    why: str
+    matters: bool
+    """Whether the game or the table stood another way because of it."""
+
+
+class Point(NamedTuple):
+    """One team's chance at one time, in a timeline."""
+
+    at: datetime
+    chance: float | None
+    """None where no projection could be made."""
+    standard_error: float | None
+    complete: bool
+    corrected: Correction | None
+    """What it rested on that has since been corrected, or None."""
+    projection: str
+
+
+class Projector:
+    """Makes a season's projections one after another, each from the one before.
+
+    ``provider`` gives the chances, or is called with the season to make
+    one that does. Its ``policy`` plays on the games under way. A game
+    whose start has passed unheard is played as if still to come for a
+    while, and said to be late. Only ``keep`` simulations are held in
+    memory.
+    """
+
+    def __init__(
+        self, records: Records, provider, *, draws: int = 10_000, seed: int = 0,
+        store: Store | None = None, limits: Limits = Limits(), partial: bool = False,
+        batch: int | None = None, keep: int = 2,
+    ):  # fmt: skip
+        if keep < 1:
+            raise ValueError("keep at least the latest simulation")
+        self.records, self.provider = records, provider
+        self.draws, self.seed, self.partial = draws, seed, partial
+        self.store, self.limits, self.batch, self.keep = store, limits, batch, keep
+        self.projections: list[Projection] = []
+        self.corrected: dict[str, Correction] = {}
+        """Projections that rest on something corrected since, and what."""
+        self._futures: OrderedDict[str, object] = OrderedDict()
+        self._laws: OrderedDict[tuple, object] = OrderedDict()
+        if store is not None:
+            store.about(
+                {
+                    "competition": records.competition.id,
+                    "draws": draws,
+                    "seed": seed,
+                    "partial": partial,
+                }
+            )
+            for line in store.lines():
+                found = Projection(line["id"], line["record"], cost=line["cost"])
+                if found.id != digest(canonical(found.record)):
+                    raise ValueError(f"projection {found.id[:12]} is not what its ID says")
+                self.projections.append(found)
+                for why, matters, ids in line["corrected"]:
+                    self.corrected.update(dict.fromkeys(ids, Correction(why, matters)))
+
+    # One projection.
+
+    def at(self, cutoff, *, watermarks=None) -> Projection:
+        """The season projected from everything known by a time, later than the one before.
+
+        With ``watermarks``, from what the ledgers held when they stood
+        there.
+        """
+        cutoff = _time(cutoff)
+        before = self.projections[-1] if self.projections else None
+        if before is not None and cutoff <= before.at:
+            raise ValueError(f"the projection at {stamp(before.at)} is as late. Start another")
+        clock, cost = time.perf_counter(), {}
+        reading = self.records.read(cutoff, watermarks)
+        cost["read"], clock = _since(clock)
+        season, live, where, flags = self._live(reading)
+        cost["games"], clock = _since(clock)
+        play, refused = self._doubts(season, flags)
+        provider, future, reuse = self._provided(season), None, None
+        if not refused:
+            try:
+                future, reuse = self._simulate(season, provider, live, play)
+            except Unsupported as why:
+                refused = str(why)
+        if refused:
+            flags.append(Flag("blocked", None, refused))
+        cost["simulate"], clock = _since(clock)
+        news = self._news(reading, where, provider)
+        record = {
+            "format": FORMAT,
+            "simulated": True,
+            "at": stamp(cutoff),
+            "after": None if before is None else before.id,
+            "watermarks": list(reading.watermarks),
+            "season": season.id,
+            "provider": provider.id,
+            "play": list(play),
+            "simulation": None if future is None else future.id,
+            "refused": refused or None,
+            "live": where,
+            "flags": [list(f) for f in flags],
+            "news": news,
+            "chances": {} if future is None else _chances(future),
+        }
+        if future is not None and self.store is not None:
+            clock = time.perf_counter()
+            self.store.keep(future)
+            cost["keep"], _ = _since(clock)
+        found = Projection(digest(canonical(record)), record, future, reuse, cost)
+        self._add(found, reading)
+        return found
+
+    def _live(self, reading: Reading):
+        """Each game under way: where it stands by its actions, and how it may end from there."""
+        season, laws, where, flags = reading.season, {}, {}, []
+        provider = self._provided(season)
+        plays = getattr(provider, "policy", None)
+        for f in season.fixtures:
+            if f.status != "in_progress":
+                continue
+            try:
+                actions, heard, rules = reading.actions(f.id)
+                if not actions:
+                    raise ValueError("it is said to be under way, and no action of it is on record")
+                if plays is None:
+                    raise Unsupported(f"{provider.name} does not say how it is played on from here")
+                level = season.competition.draws and f.stage == REGULAR
+                policy = plays(Matchup(*f.sides, f.stage, f.neutral, level, f.starts, f.id))
+                seen = _prefixes(actions)[-1]
+                state, law = self._law(policy, rules, actions, seen)
+            except (ValueError, Unsupported) as why:
+                flags.append(Flag("unreadable", f.id, str(why)))
+                continue
+            laws[f.id] = law
+            where[f.id] = {
+                "actions": len(actions),
+                "seen": seen,
+                "last": actions[-1].id,
+                "heard": stamp(heard),
+                "home": state.home,
+                "away": state.away,
+                "period": state.period,
+                "clock": state.clock,
+                "possession": state.possession,
+                "chance": law.wins(),
+                "law": digest(canonical(law.to_dict())),
+            }
+            silent = (season.cutoff - heard).total_seconds()
+            if silent > self.limits.quiet:
+                flags.append(Flag("quiet", f.id, f"nothing was heard for {silent:.0f} seconds"))
+            board = reading.board(f.id) or {}
+            shown = board.get("away"), board.get("home")
+            if None not in shown and shown != (state.away, state.home):
+                told = f"{state.away}-{state.home} by its actions, {shown[0]}-{shown[1]} on its own"
+                flags.append(Flag("differs", f.id, f"{told} scoreboard"))
+            if f.starts is not None:
+                since = (season.cutoff - f.starts).total_seconds()
+                if since > self.limits.long:
+                    flags.append(Flag("overdue", f.id, f"it should have begun {_hours(since)} ago"))
+        return season, laws, where, flags
+
+    def _law(self, policy, rules, actions, seen: str):
+        key = policy.id, seen
+        if key not in self._laws:
+            state = policy.begin(rules, actions)
+            self._laws[key] = state, policy.law(state, actions[-1])
+            if len(self._laws) > 256:
+                self._laws.popitem(last=False)
+        self._laws.move_to_end(key)
+        return self._laws[key]
+
+    def _doubts(self, season: Season, flags: list[Flag]) -> tuple[tuple[str, ...], str]:
+        """The fixtures to play although their start has passed, and why none can be projected."""
+        play, why = [], [f"{f.fixture}: {f.why}" for f in flags if f.kind == "unreadable"]
+        for f in season.fixtures:
+            if f.status != "unresolved":
+                continue
+            since = 0.0 if f.starts is None else (season.cutoff - f.starts).total_seconds()
+            silent = f.notes[:1] == ("its start has passed, with nothing heard since",)
+            if silent and since <= self.limits.late:
+                play.append(f.id)
+                flags.append(
+                    Flag("late", f.id, f"it should have begun {_hours(since)} ago, with no word")
+                )
+            else:
+                why.append(f"{f.id}: {'; '.join(f.notes)}")
+        return tuple(play), "; ".join(why)
+
+    def _provided(self, season):
+        made = self.provider
+        return made if hasattr(made, "law") else made(season)
+
+    def _simulate(self, season, provider, live, play):
+        last = next((p for p in reversed(self.projections) if not p.refused), None)
+        how = dict(provider=provider, live=live, play=play, partial=self.partial)
+        if last is not None:
+            return refresh(self.future(last), season, **how)
+        future = season.simulate(self.draws, seed=self.seed, batch=self.batch, **how)
+        return future, Reuse(self.draws, self.draws, len(future.plan.games), "it is the first")
+
+    def _add(self, found: Projection, reading: Reading) -> None:
+        bad = self._corrections(reading)
+        if found.future is not None:
+            self._remember(found.future)
+        self.projections.append(replace(found, future=None))
+        for told, ids in bad.items():
+            self.corrected.update(dict.fromkeys(ids, told))
+        if self.store is not None:
+            # In one line with what found them, since no later projection would find them again.
+            marks = [[told.why, told.matters, ids] for told, ids in bad.items()]
+            self.store.add(
+                {"id": found.id, "record": found.record, "cost": found.cost, "corrected": marks}
+            )
+
+    def _remember(self, future) -> None:
+        self._futures[future.id] = future
+        self._futures.move_to_end(future.id)
+        while len(self._futures) > self.keep:
+            self._futures.popitem(last=False)
+
+    # What changed, and what was wrong.
+
+    def _results(self) -> dict[str, tuple[dict, int]]:
+        """Each result counted so far, with the first projection that counted it as it is."""
+        held: dict[str, tuple[dict, int]] = {}
+        for n, p in enumerate(self.projections):
+            for item in p.record["news"]:
+                if "result" in item:
+                    held[item["fixture"]] = item["result"], n
+        return held
+
+    def _news(self, reading: Reading, where: dict, provider) -> list[dict]:
+        """What was on record now and not at the projection before."""
+        before = self.projections[-1].record if self.projections else None
+        news, held, now = [], self._results(), _settled(reading.season)
+        for id, result in now.items():
+            if id not in held or held[id][0] is None:
+                news.append({"kind": "result", "fixture": id, "result": result})
+            elif held[id][0] != result:
+                news.append({"kind": "corrected result", "fixture": id, "result": result})
+        for id in sorted(held.keys() - now.keys()):
+            if held[id][0] is not None:
+                news.append({"kind": "withdrawn result", "fixture": id, "result": None})
+        was = {} if before is None else before["live"]
+        for id, game in where.items():
+            if id not in was:
+                news.append({"kind": "begun", "fixture": id})
+            elif game["seen"] != was[id]["seen"]:
+                news.append({"kind": "actions", "fixture": id})
+        if before is not None and before["provider"] != provider.id:
+            news.append({"kind": "provider", "fixture": None})
+        return news
+
+    def _corrections(self, reading: Reading) -> dict[Correction, list[str]]:
+        """Earlier projections that rest on what is told another way now, by what that is."""
+        found: dict[Correction, list[str]] = {}
+        good = [
+            (n, p) for n, p in enumerate(self.projections)
+            if p.id not in self.corrected or not self.corrected[p.id].matters
+        ]  # fmt: skip
+        now = _settled(reading.season)
+        for id, (result, n) in self._results().items():
+            if result is not None and now.get(id) != result:
+                ids = [p.id for k, p in good if k >= n]
+                if ids:
+                    found[Correction(f"the result of {id} was corrected", True)] = ids
+        done = {id for ids in found.values() for id in ids}
+        recent: dict[str, list[Projection]] = {}
+        for _, p in good:
+            since = (reading.season.cutoff - p.at).total_seconds()
+            if p.id not in done and since <= self.limits.recheck:
+                for id in p.record["live"]:
+                    recent.setdefault(id, []).append(p)
+        for id, held in sorted(recent.items()):
+            for p, matters in self._retold(reading, id, held):
+                told = Correction(
+                    f"actions of {id} were corrected"
+                    + ("" if matters else ", and it stood as was said"),
+                    matters,
+                )
+                if self.corrected.get(p.id) != told:
+                    found.setdefault(told, []).append(p.id)
+        return found
+
+    def _retold(self, reading: Reading, id: str, projections):
+        """Those whose actions of a game are not what they were, and whether that matters."""
+        try:
+            actions, _, rules = reading.actions(id)
+        except (KeyError, ValueError):
+            actions, rules = (), None
+        seen, at = set(_prefixes(actions)), {a.id: n for n, a in enumerate(actions)}
+        for p in projections:
+            game = p.record["live"][id]
+            if game["seen"] in seen:
+                continue
+            # Where the game stood after the same last action, as it is told now.
+            last, stood = at.get(game["last"]), None
+            if last is not None:
+                f = reading.season.fixture(id)
+                policy = self._provided(reading.season).policy(
+                    Matchup(*f.sides, f.stage, f.neutral)
+                )
+                try:
+                    stood = policy.begin(rules, actions[: last + 1])
+                except ValueError:
+                    stood = None
+            names = ("home", "away", "period", "clock", "possession")
+            yield p, stood is None or any(getattr(stood, n) != game[n] for n in names)
+
+    # Looking back.
+
+    def future(self, projection: Projection):
+        """The simulated seasons behind a projection, from memory, from disk or made again."""
+        if projection.refused:
+            raise Unsupported(f"no projection was made then: {projection.refused}")
+        id = projection.record["simulation"]
+        if id not in self._futures:
+            reading = self.records.read(projection.at, projection.record["watermarks"])
+            season, live, _, _ = self._live(reading)
+            provider, play = self._provided(season), tuple(projection.record["play"])
+            held = None if self.store is None else self.store.load(id)
+            if held is None:
+                future = season.simulate(
+                    self.draws, seed=self.seed, provider=provider, live=live, play=play,
+                    partial=self.partial, batch=self.batch,
+                )  # fmt: skip
+            else:
+                from .outlook import SeasonFuture
+                from .simulate import BATCH
+
+                plan = Plan(season, provider, self.seed, live, play, self.partial)
+                future = SeasonFuture(
+                    plan, held, draws=self.draws, batch=self.batch or BATCH, workers=1
+                )
+            if future.id != id:
+                raise ValueError(
+                    f"the projection of {projection.record['at']} cannot be made again: the "
+                    "ledger, the rules or the chances are not what they were"
+                )
+            self._remember(future)
+        return self._futures[id]
+
+    def latest(self, now=None) -> tuple[Projection, float] | None:
+        """The last projection there is, and how many seconds old it is."""
+        good = [p for p in self.projections if not p.refused]
+        if not good:
+            return None
+        now = self.projections[-1].at if now is None else _time(now)
+        return good[-1], (now - good[-1].at).total_seconds()
+
+    def history(self, team: str, what: str = "champion") -> tuple[Point, ...]:
+        """One team's chance at every projection, with those to be wary of marked."""
+        team = self.records.competition.team(team).id
+        found = []
+        for p in self.projections:
+            if not p.refused and what not in p.record["chances"][team]:
+                raise Unsupported(f"no {what!r}. Kept: {sorted(p.record['chances'][team])}")
+            chance, error = (None, None) if p.refused else p.record["chances"][team][what]
+            found.append(Point(p.at, chance, error, p.complete, self.corrected.get(p.id), p.id))
+        return tuple(found)
+
+    def explain(self, team: str, what: str = "champion", *, since=None, until=None):
+        """Why a chance moved between two projections: the two last, or those at two times.
+
+        For a time the last projection made by then is taken. One whose
+        season or game stood another way than it said is passed over.
+        """
+        wrong = {id for id, told in self.corrected.items() if told.matters}
+        good = [p for p in self.projections if not p.refused and p.id not in wrong]
+        last = _by(good, until) if until is not None else good[-1:]
+        first = _by(good, since) if since is not None else good[:-1]
+        if not last or not first:
+            raise Unsupported("there are no two projections to compare")
+        one, two = self.future(first[-1]), self.future(last[-1])
+        return explain_change(one, two, _asked(two, team)[what])
+
+
+def _settled(season: Season) -> dict[str, dict]:
+    return {f.id: f.result.to_dict() for f in season.fixtures if f.status == "settled"}
+
+
+def _time(value) -> datetime:
+    return instant(
+        value
+        if isinstance(value, datetime)
+        else datetime.fromisoformat(value.replace("Z", "+00:00"))
+    )
+
+
+def _by(projections, when) -> list[Projection]:
+    when = _time(when)
+    return [p for p in projections if p.at <= when]
+
+
+def _since(clock: float) -> tuple[float, float]:
+    now = time.perf_counter()
+    return round(now - clock, 6), now
+
+
+def _hours(seconds: float) -> str:
+    return str(timedelta(seconds=round(seconds)))
+
+
+def _prefixes(actions) -> list[str]:
+    """A digest of the first action, of the first two, and so on.
+
+    Two accounts of a game agree up to a moment when one's digest there
+    is among the other's. Places in a source's numbering are left out,
+    since a late insertion moves them and changes nothing that was said.
+    """
+    found, last = [], hashlib.sha256()
+    for a in actions:
+        last.update(canonical([a.key, a._content()]).encode())
+        found.append(last.copy().hexdigest())
+    return found
+
+
+def _asked(future, team: str) -> dict:
+    """The questions whose answers are kept for every team, by name."""
+    look, competition = future.team(team), future.competition
+    found = {}
+    if future.plan.bracket is not None:
+        found["champion"] = look.champion
+        rounds = list(future.bracket.rounds)
+        found.update({f"reaches {r}": look.reaches(r) for r in rounds})
+    for name in competition.places:
+        found.setdefault(name, look.finishes(name))
+    return found
+
+
+def _chances(future) -> dict:
+    found = {}
+    for team in future.competition.ids:
+        kept = {}
+        for name, event in _asked(future, team).items():
+            told = future.estimate(event)
+            kept[name] = [told.probability, told.standard_error]
+        found[team] = kept
+    return found
+
+
+def replay(projector: Projector, times: Iterable) -> list[Projection]:
+    """A projection at each of these times, in order, as each would have been made then."""
+    return [projector.at(t) for t in times]
+
+
+__all__ = [
+    "Correction", "Flag", "Limits", "Point", "Projection", "Projector", "Reading", "Records", "Source", "Store",
+    "replay",
+]  # fmt: skip

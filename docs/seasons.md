@@ -339,6 +339,17 @@ save(explain([december, january], scenario=other, focus="CLE"), "cleveland")
 
 `python -m statseye.engine.season bench` times the invented season on your machine.
 
+## Keep one up to date
+
+```python
+from statseye.engine.season import refresh
+
+later, reuse = refresh(future, season_now, live={id: law})
+reuse.seasons                  # how many had to be played again
+```
+
+`refresh` plays again only the seasons in which the news moved a result, and gives exactly what a new simulation would. [Projections kept up to date](timeline.md) does this through a night, keeps what each one said, and marks those a later correction changes.
+
 ## Check a season of your own
 
 ```python

@@ -50,7 +50,7 @@ class Attacks(Provider):
         times: Mapping[int, float] | None = None, rules=BASKETBALL_RULES, note: str = "supplied",
     ):  # fmt: skip
         self.attacks, self.home, self.times = dict(attacks), float(home), times
-        self.rules, self.note, self._held = rules, note, {}
+        self.rules, self.note, self._held, self._laws = rules, note, {}, {}
         self.assumptions = (*Possessions.assumptions, "each side stays as it is all season")
 
     def policy(self, matchup: Matchup) -> Possessions:
@@ -69,7 +69,10 @@ class Attacks(Provider):
         return self._held[key]
 
     def law(self, matchup: Matchup) -> Law:
-        return self.policy(matchup).law()
+        policy, key = self.policy(matchup), (matchup.home, matchup.away, matchup.neutral)
+        if key not in self._laws:
+            self._laws[key] = policy.law()
+        return self._laws[key]
 
     def to_dict(self) -> dict:
         return {

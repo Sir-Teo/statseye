@@ -370,6 +370,8 @@ def _news(before: Season, after: Season, changed: bool) -> dict[str, dict]:
             found["revisions"][id] = two
         elif two is not None and two.result is not None:
             found["results"][id] = two
+        elif one is not None and two is not None and _begun(one, two):
+            found["live"][id] = two
         else:
             found["schedule"][id] = two
     teams = before.rosters.keys() | after.rosters.keys()
@@ -378,6 +380,13 @@ def _news(before: Season, after: Season, changed: bool) -> dict[str, dict]:
     }
     found["provider"] = {"provider": True} if changed else {}
     return found
+
+
+def _begun(one, two) -> bool:
+    """Whether all that happened to a game is that it came under way."""
+    return two.status == "in_progress" and (one.sides, one.starts, one.stage, one.neutral) == (
+        two.sides, two.starts, two.stage, two.neutral,
+    )  # fmt: skip
 
 
 def explain_change(before, after, target: Event) -> Explanation:
@@ -395,10 +404,11 @@ def explain_change(before, after, target: Event) -> Explanation:
         raise ValueError("give the earlier season first")
     news = _news(before.season, after.season, before.provider.id != after.provider.id)
     old, new = before.plan.live, after.plan.live
-    # A game that only came under way is news of the schedule. One that was already, and now
-    # stands another way, is news of its own.
-    news["live"] = {
-        id: law for id, law in new.items() if id in old and old[id].to_dict() != law.to_dict()
+    # A game that came under way, or was already and now stands another way.
+    news["live"] |= {
+        id: after.season.fixture(id)
+        for id, law in new.items()
+        if id in old and old[id].to_dict() != law.to_dict()
     }
     kinds = [cause for cause in CAUSES if news[cause]]
     play = set(before.plan.play) | set(after.plan.play)
@@ -409,7 +419,7 @@ def explain_change(before, after, target: Event) -> Explanation:
             held.add(cause)
             season, provider = before.season, before.provider
             fixtures = {f.id: f for f in season.fixtures}
-            for kind in ("revisions", "results", "schedule"):
+            for kind in ("revisions", "results", "schedule", "live"):
                 if kind in held:
                     fixtures.update(news[kind])
             rosters = dict(season.rosters)
@@ -424,7 +434,11 @@ def explain_change(before, after, target: Event) -> Explanation:
                 rosters={t: r for t, r in rosters.items() if r is not None},
             )
             status = {f.id: f.status for f in season.fixtures}
-            live = {**new, **old, **(news["live"] if "live" in held else {})}
+            live = {
+                **new,
+                **old,
+                **({id: new[id] for id in news["live"]} if "live" in held else {}),
+            }
             played = season.simulate(
                 before.draws or 1,
                 seed=before.seed,

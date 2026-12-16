@@ -31,7 +31,7 @@ import resource
 import sys
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import sqrt
 from pathlib import Path
 
@@ -39,7 +39,7 @@ import numpy as np
 
 from ..core import canonical, digest
 from .manifest import load
-from .season import Law, Matrix, Strengths, synthetic
+from .season import Law, Matrix, Result, Strengths, refresh, synthetic
 from .season.story import Attacks, tell
 from .trajectory import Attack, Minutes, Points, Possessions, mix, play, prospects
 
@@ -131,8 +131,10 @@ def contents(future) -> str:
     """A digest of every simulated season's numbers."""
     seen = hashlib.sha256()
     for name, value in sorted(future._held.items()):
-        if not isinstance(value, np.ndarray):
-            continue  # Which settled games were met, and the weights where every draw has one.
+        if not isinstance(value, np.ndarray) or name == "fine":
+            # Which settled games were met, the weights where every draw has one, and where a
+            # margin was asked about. None of them is an answer.
+            continue
         seen.update(f"{name} {value.dtype.str} {value.shape}".encode())
         seen.update(np.ascontiguousarray(value).tobytes())
     return seen.hexdigest()
@@ -197,7 +199,26 @@ def identity(quick: bool) -> list[Check]:
     for name, future in ways.items():
         found.append(Check("identity", f"a season drawn {name}", contents(future) == mark,
                            "the same" if contents(future) == mark else "another", "the same"))  # fmt: skip
+    for name in ("four", "nba"):
+        before, after, live = _news(SEASONS[name]())
+        one, reuse = refresh(before.simulate(2_000, seed=5), after, live=live)
+        two = after.simulate(2_000, seed=5, live=live)
+        same = one.id == two.id and contents(one) == contents(two)
+        found.append(Check("identity", f"{name} brought up to date as news comes", same,
+                           "the same" if same else "another", "the same",
+                           f"{reuse.seasons:,} of 2,000 seasons played again"))  # fmt: skip
     return found
+
+
+def _news(season):
+    """A season before and after one game ends and another comes under way."""
+    over, begun = season.remaining[:2]
+    told = {
+        over.id: replace(over, status="settled", result=Result.score(104, 101)),
+        begun.id: replace(begun, status="in_progress"),
+    }
+    after = replace(season, fixtures=tuple(told.get(f.id, f) for f in season.fixtures))
+    return season, after, {begun.id: Law([-1, 1], [0.4, 0.6], margin=[-7, 4])}
 
 
 def _near(value: float, target: float, slack: float = 1e-9) -> bool:

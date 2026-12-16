@@ -1,6 +1,8 @@
 """Conditions, scenarios and proofs, each against every way the games can go."""
 
 import json
+from dataclasses import replace
+from datetime import timedelta
 from itertools import product
 
 import pytest
@@ -29,6 +31,7 @@ from test_engine_season_simulation import (
 from statseye.engine.future import Unsupported
 from statseye.engine.season import (
     Competition,
+    Law,
     Listing,
     Margins,
     Matrix,
@@ -38,6 +41,7 @@ from statseye.engine.season import (
     Team,
     explain_change,
     freeze,
+    synthetic,
 )
 
 MATRIX = Matrix(UNEVEN, neutral="average")
@@ -457,3 +461,38 @@ def test_the_tour_runs_and_comes_out_the_same(capsys):
     text = capsys.readouterr().out
     assert tour.main(2000) == first and capsys.readouterr().out == text
     assert "The table at the cutoff" in text and "champion: Beeston" in text
+
+
+def test_a_game_that_begins_is_told_from_one_that_is_moved_or_put_off():
+    season = synthetic.four()
+    f = season.remaining[0]
+    law = Law([-1, 1], [0.3, 0.7], margin=[-5, 6])
+
+    def now(**how):
+        return replace(
+            season,
+            fixtures=tuple(replace(x, **how) if x.id == f.id else x for x in season.fixtures),
+        )
+
+    first = season.simulate(200, seed=3, partial=True)
+    begun = now(status="in_progress").simulate(200, seed=3, live={f.id: law}, partial=True)
+    target = first.team(f.home).champion
+    assert dict(explain_change(first, begun, target).news) == {"live": 1}
+    late = f.starts + timedelta(days=1)
+    for how in (dict(starts=late), dict(status="postponed", starts=None), dict(status="postponed")):
+        told = explain_change(first, now(**how).simulate(200, seed=3, partial=True), target)
+        assert dict(told.news) == {"schedule": 1} and abs(told.residual) < 1e-12
+    both = now(status="in_progress", starts=late).simulate(200, seed=3, live={f.id: law})
+    told = explain_change(first, both, target)
+    assert dict(told.news) == {"schedule": 1} and abs(told.residual) < 1e-12
+
+
+def test_a_bracket_takes_its_sides_from_places_there_are():
+    rules = synthetic.four().competition
+    with pytest.raises(ValueError, match=r"takes place 1 of four, and there is none. Groups"):
+        replace(rules, key="five")
+    ties = [
+        replace(t, b=replace(t.b, place=5)) if t.key == "1-4" else t for t in rules.bracket.ties
+    ]
+    with pytest.raises(ValueError, match="1-4 takes place 5 of four"):
+        replace(rules, bracket=replace(rules.bracket, ties=tuple(ties)))

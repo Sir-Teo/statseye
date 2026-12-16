@@ -10,7 +10,7 @@ One run, about half a minute, with no data and no network. `--quick` takes small
 
 | Area | What is checked |
 |---|---|
-| Identity | Four invented seasons and three invented games give the numbers frozen in [`frozen.json`](../src/statseye/engine/frozen.json). Batches, workers and extending a run change nothing |
+| Identity | Four invented seasons and three invented games give the numbers frozen in [`frozen.json`](../src/statseye/engine/frozen.json). Batches, workers, extending a run and [bringing one up to date](timeline.md) change nothing |
 | Coherence | Title chances add up to 1, each game's branches give back the chance before it, and a season made again from its actions alone has the same table and champion |
 | Integrity | Each invented season passes [`problems`](seasons.md#check-a-season-of-your-own): legal endings, the same seasons however drawn, paths that meet their condition, honest errors |
 | Accuracy | Sampled chances against the same season worked out in every way it can go |
