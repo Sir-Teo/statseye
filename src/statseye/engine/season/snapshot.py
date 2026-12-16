@@ -1,0 +1,674 @@
+"""A competition as it stood at one instant: what was settled, what was left, what was unclear.
+
+A ``Season`` is frozen. It is made from what each source had said by a
+cutoff, and from what was known by then of who is who. Nothing in it
+changes when more is learned: a later reading is another season.
+
+    season = engine.season("nba", "2027", as_of=cutoff)
+    print(season.audit())
+    season.table()
+
+Nothing is made up to complete it. A fixture two sources disagree on, or
+one whose start has passed with nothing heard since, is ``unresolved``
+and says why, and a team short of the games it owes is listed. These
+keep a projection from being made until someone says what to assume.
+"""
+
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
+from functools import cached_property
+from zoneinfo import ZoneInfo
+
+from ...core import canonical, digest, identifier, instant, stamp
+from ..future import EventKey, Unsupported
+from .competition import REGULAR, Competition
+
+STATUSES = (
+    "settled",
+    "in_progress",
+    "upcoming",
+    "postponed",
+    "canceled",
+    "unresolved",
+    "conditional",
+)
+BASES = ("recorded", "reported", "estimated", "archive", "hypothetical", "synthetic")
+"""How it is known that something was known by the cutoff, strongest first.
+
+The first three are the ledger's own. ``archive`` is a file put together
+later, which cannot say what was known when. ``hypothetical`` is a
+change someone asked for, and ``synthetic`` a made-up example.
+"""
+CLOSE = timedelta(hours=18)
+"""Two unlinked games of the same teams that start this near each other may be one."""
+
+
+@dataclass(frozen=True, slots=True)
+class Result:
+    """How a fixture ended, from its home side. Scores are None where only the winner is known."""
+
+    winner: int
+    """1 the home side, -1 the away side, 0 a draw."""
+    home: int | None = None
+    away: int | None = None
+
+    def __post_init__(self):
+        if self.winner not in (-1, 0, 1):
+            raise ValueError("winner is 1, 0 or -1, from the home side")
+        if (self.home is None) != (self.away is None):
+            raise ValueError("give both scores or neither")
+        if self.home is not None:
+            if any(type(v) is not int or v < 0 for v in (self.home, self.away)):
+                raise ValueError("a score is a nonnegative integer")
+            ahead = (self.home > self.away) - (self.home < self.away)
+            if ahead and ahead != self.winner:
+                raise ValueError("the side ahead at the end has won")
+
+    @classmethod
+    def score(cls, home: int, away: int) -> "Result":
+        return cls((home > away) - (home < away), home, away)
+
+    @property
+    def margin(self) -> int | None:
+        return None if self.home is None else self.home - self.away
+
+    def turned(self) -> "Result":
+        """The same result with the sides the other way round."""
+        return Result(-self.winner, self.away, self.home)
+
+    def to_dict(self) -> dict:
+        return {"winner": self.winner, "home": self.home, "away": self.away}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Listing:
+    """One source's account of one fixture by a cutoff, in the source's own identifiers.
+
+    ``status`` is the ledger's: ``scheduled``, ``postponed``,
+    ``cancelled``, ``started`` or ``final``. A side not yet known is None.
+    ``counts`` is False for a game played outside the standings.
+    """
+
+    source: str
+    id: str
+    home: str | None
+    away: str | None
+    starts: datetime | None = None
+    status: str = "scheduled"
+    result: Result | None = None
+    neutral: bool = False
+    stage: str = REGULAR
+    counts: bool = True
+    conditional: bool = False
+    """Played only if something else makes it necessary."""
+    basis: str = "recorded"
+    known_at: datetime | None = None
+    """When the last of what this listing says arrived."""
+    revision: int = 1
+
+    def __post_init__(self):
+        identifier(self.source)
+        identifier(self.id)
+        if self.status not in ("scheduled", "postponed", "cancelled", "started", "final"):
+            raise ValueError(f"unknown status {self.status!r}")
+        if self.basis not in BASES:
+            raise ValueError(f"basis is one of {BASES}")
+        for name in ("starts", "known_at"):
+            if getattr(self, name) is not None:
+                object.__setattr__(self, name, instant(getattr(self, name)))
+
+
+@dataclass(frozen=True, slots=True)
+class Fixture:
+    """One game of the season, once, whatever sources list it."""
+
+    id: str
+    """Stable through a new date. The event's identity, or its first source's ID."""
+    stage: str
+    home: str | None
+    away: str | None
+    status: str
+    starts: datetime | None = None
+    neutral: bool = False
+    counts: bool = True
+    result: Result | None = None
+    basis: str = "recorded"
+    sources: tuple[str, ...] = ()
+    known_at: datetime | None = None
+    notes: tuple[str, ...] = ()
+
+    @property
+    def sides(self) -> tuple[str | None, str | None]:
+        return self.home, self.away
+
+    @property
+    def remaining(self) -> bool:
+        """Whether it is still to be played or finished, as far as is known."""
+        return self.status not in ("settled", "canceled")
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "stage": self.stage,
+            "home": self.home,
+            "away": self.away,
+            "status": self.status,
+            "starts": None if self.starts is None else stamp(self.starts),
+            "neutral": self.neutral,
+            "counts": self.counts,
+            "result": None if self.result is None else self.result.to_dict(),
+            "basis": self.basis,
+            "sources": list(self.sources),
+            "notes": list(self.notes),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Row:
+    """One team's settled record in the regular stage."""
+
+    team: str
+    won: int = 0
+    drew: int = 0
+    lost: int = 0
+    scored: int | None = 0
+    conceded: int | None = 0
+    """None once a result without a score is counted."""
+
+    @property
+    def played(self) -> int:
+        return self.won + self.drew + self.lost
+
+    @property
+    def margin(self) -> int | None:
+        return None if self.scored is None else self.scored - self.conceded
+
+    def points(self, worth: Sequence[int]) -> int:
+        return self.won * worth[0] + self.drew * worth[1] + self.lost * worth[2]
+
+    def to_dict(self) -> dict:
+        return {
+            "team": self.team,
+            "won": self.won,
+            "drew": self.drew,
+            "lost": self.lost,
+            "scored": self.scored,
+            "conceded": self.conceded,
+        }
+
+
+@dataclass(frozen=True)
+class SeasonAudit:
+    """What a season holds and what is missing from it, the largest gaps first."""
+
+    competition: str
+    season: str
+    cutoff: datetime
+    snapshot_id: str
+    statuses: Mapping[str, int]
+    """Fixtures of the regular stage that count, by status."""
+    expected: int | None
+    """How many there should be."""
+    short: Mapping[str, int]
+    """Teams listed for fewer games than they owe, with how many are missing."""
+    over: Mapping[str, int]
+    """Teams listed for more, with how many."""
+    unresolved: Mapping[str, tuple[str, ...]]
+    in_progress: tuple[str, ...]
+    postponed: tuple[str, ...]
+    notes: Mapping[str, tuple[str, ...]]
+    """What was said of fixtures that are otherwise settled or still to come."""
+    bases: Mapping[str, int]
+    """How it is known that each remaining fixture was scheduled by the cutoff."""
+    outside: Mapping[str, int]
+    """Fixtures that do not count in the standings, by stage."""
+    names: Mapping[str, str] = field(default_factory=dict)
+    """What each team is called, where that is not its ID."""
+
+    @property
+    def prospective(self) -> bool:
+        """Whether every remaining fixture is known to have been scheduled by the cutoff."""
+        return set(self.bases) <= {"recorded", "reported"}
+
+    @property
+    def blocks(self) -> tuple[str, ...]:
+        """Why a projection is refused until someone says what to assume."""
+        found = []
+        if self.short:
+            found.append(
+                f"{sum(self.short.values())} team-games are owed and not listed, for "
+                f"{len(self.short)} teams. No fixture is made up for them"
+            )
+        if self.over:
+            found.append(f"{len(self.over)} teams are listed for more games than they owe")
+        if self.unresolved:
+            found.append(f"{len(self.unresolved)} fixtures are unresolved")
+        if self.in_progress:
+            found.append(
+                f"{len(self.in_progress)} fixtures are under way and need a forecast from "
+                "where they stand"
+            )
+        return tuple(found)
+
+    @property
+    def ready(self) -> bool:
+        return not self.blocks
+
+    def to_dict(self) -> dict:
+        return {
+            "competition": self.competition,
+            "season": self.season,
+            "cutoff": stamp(self.cutoff),
+            "snapshot_id": self.snapshot_id,
+            "statuses": dict(self.statuses),
+            "expected": self.expected,
+            "short": dict(self.short),
+            "over": dict(self.over),
+            "unresolved": {k: list(v) for k, v in self.unresolved.items()},
+            "in_progress": list(self.in_progress),
+            "postponed": list(self.postponed),
+            "notes": {k: list(v) for k, v in self.notes.items()},
+            "bases": dict(self.bases),
+            "outside": dict(self.outside),
+            "prospective": self.prospective,
+            "ready": self.ready,
+            "blocks": list(self.blocks),
+        }
+
+    def __str__(self):
+        held = sum(self.statuses.values())
+        called = lambda team: self.names.get(team, team)  # noqa: E731
+        lines = [
+            f"{self.competition} {self.season} at {stamp(self.cutoff)} · {self.snapshot_id[:12]}",
+            f"  {held} fixtures of {self.expected if self.expected is not None else '?'}: "
+            + ", ".join(f"{n} {name}" for name, n in self.statuses.items()),
+        ]
+        lines += [f"  blocked: {why}" for why in self.blocks]
+        lines += _some(f"    {called(t)}: {n} owed and not listed" for t, n in self.short.items())
+        lines += _some(f"    {called(t)}: {n} more than owed" for t, n in self.over.items())
+        lines += _some(f"    {name}: {'; '.join(why)}" for name, why in self.unresolved.items())
+        lines += _some(f"    under way: {name}" for name in self.in_progress)
+        lines += _some(f"  postponed with no new date: {name}" for name in self.postponed)
+        lines += _some(f"  {name}: {'; '.join(why)}" for name, why in self.notes.items())
+        if not self.prospective:
+            kinds = ", ".join(f"{n} {basis}" for basis, n in self.bases.items())
+            lines.append(
+                f"  the remaining schedule is not known to have been known by then ({kinds})"
+            )
+        for stage, n in self.outside.items():
+            lines.append(f"  outside the standings: {n} {stage}")
+        return "\n".join(lines)
+
+
+def _some(lines: Iterable[str], most: int = 10) -> list[str]:
+    """The first lines of a list, and how many more there are. ``to_dict`` has them all."""
+    lines = list(lines)
+    rest = len(lines) - most
+    return lines if rest <= 0 else [*lines[:most], f"    and {rest} more like it"]
+
+
+def _reconcile(
+    competition: Competition,
+    listings: Sequence[Listing],
+    cutoff: datetime,
+    name: str,
+    team,
+) -> Fixture:
+    """One fixture from every listing of it, the preferred source's first."""
+    first = listings[0]
+    teams = set(competition.ids)
+    sides = [
+        tuple(None if s is None else team(x.source, s) for s in (x.home, x.away)) for x in listings
+    ]
+    notes: list[str] = []
+    trouble: list[str] = []
+    home, away = sides[0]
+    for raw, side in zip((first.home, first.away), (home, away), strict=True):
+        if side is not None and side not in teams:
+            trouble.append(f"{first.source} names {raw!r}, which stands for none of the teams")
+    if home is not None and home == away:
+        trouble.append("both sides are the same team")
+    unsided: list[str] = []
+    results: list[tuple[str, Result]] = []
+    for listing, pair in zip(listings, sides, strict=True):
+        way = "same" if pair == (home, away) else "reversed" if pair == (away, home) else "unknown"
+        if way == "reversed":
+            notes.append(f"{listing.source} lists the sides the other way round")
+        elif way == "unknown" and not trouble:
+            if None in pair or not set(pair) <= teams:
+                notes.append(f"{listing.source} does not say which side is which")
+            else:
+                trouble.append(f"{listing.source} gives it other teams")
+        if listing.result is None:
+            continue
+        if way == "unknown":
+            unsided.append(f"{listing.source} gives a result with the sides unknown")
+            continue
+        results.append(
+            (listing.source, listing.result.turned() if way == "reversed" else listing.result)
+        )
+    # A result nobody can place leaves the game open, unless another source settles it.
+    (notes if results else trouble).extend(unsided)
+    result = results[0][1] if results else None
+    for source, other in results[1:]:
+        scored = result.home is not None and other.home is not None
+        if other.winner != result.winner or (scored and other != result):
+            trouble.append(f"{results[0][0]} and {source} give different results")
+        elif result.home is None:
+            result = other
+    if result is not None and result.winner == 0 and not competition.draws:
+        trouble.append("a level result, in a competition without draws")
+    starts = next((x.starts for x in listings if x.starts is not None), None)
+    said = first.status
+    if any(x.status != said for x in listings[1:]) and result is None:
+        others = sorted({x.status for x in listings[1:]} - {said})
+        notes.append(f"{first.source} has it {said}, and another source {', '.join(others)}")
+        # One source seeing it under way outranks another that has not heard.
+        if "started" in others and said == "scheduled":
+            said = "started"
+    if trouble:
+        status, result = "unresolved", None
+    elif result is not None:
+        status = "settled"
+        if said in ("postponed", "cancelled"):
+            status, result = "unresolved", None
+            trouble.append(f"{first.source} has it {said} and it has a result")
+    elif said == "cancelled":
+        status = "canceled"
+    elif said == "postponed":
+        status = "postponed"
+    elif home is None or away is None or all(x.conditional for x in listings):
+        status = "conditional"
+    elif said == "started":
+        status = "in_progress"
+    elif said == "final":
+        status = "unresolved"
+        trouble.append(f"{first.source} has it over, with no result")
+    elif starts is not None and starts <= cutoff:
+        status = "unresolved"
+        trouble.append("its start has passed, with nothing heard since")
+    else:
+        status = "upcoming"
+        if starts is None:
+            notes.append("it has no date")
+    known = [x.known_at for x in listings if x.known_at is not None]
+    return Fixture(
+        id=name,
+        stage=first.stage,
+        home=home,
+        away=away,
+        status=status,
+        starts=starts,
+        neutral=first.neutral,
+        counts=first.counts,
+        result=result,
+        # What a source recorded at the time is evidence, whatever a weaker one adds.
+        basis=min((x.basis for x in listings), key=BASES.index),
+        sources=tuple(dict.fromkeys(x.source for x in listings)),
+        known_at=max(known, default=None),
+        notes=tuple(dict.fromkeys(trouble + notes)),
+    )
+
+
+def _twins(fixtures: list[Fixture]) -> list[Fixture]:
+    """Doubt games of the same two teams too near each other that nobody has linked."""
+    held: dict[tuple, list[int]] = {}
+    for i, fixture in enumerate(fixtures):
+        if None not in fixture.sides and fixture.starts is not None:
+            if fixture.status not in ("canceled", "postponed"):
+                held.setdefault((fixture.stage, *sorted(fixture.sides)), []).append(i)
+    for places in held.values():
+        places.sort(key=lambda i: (fixtures[i].starts, fixtures[i].id))
+        for a, b in zip(places, places[1:], strict=False):
+            if fixtures[b].starts - fixtures[a].starts >= CLOSE:
+                continue
+            for mine, other in ((a, b), (b, a)):
+                fixture = fixtures[mine]
+                why = (
+                    f"it may be the same game as {fixtures[other].id}: nothing links or parts them"
+                )
+                fixtures[mine] = replace(
+                    fixture, status="unresolved", result=None, notes=(*fixture.notes, why)
+                )
+    return fixtures
+
+
+def freeze(
+    competition: Competition,
+    listings: Iterable[Listing],
+    cutoff,
+    *,
+    reading=None,
+    origin: Mapping | None = None,
+    rosters: Mapping[str, Sequence[str]] | None = None,
+) -> "Season":
+    """A season from what each source listed by a cutoff, in order of preference.
+
+    ``reading`` is an identity registry read at the same cutoff. It says
+    which source's names are which team and which games are one event.
+    Without one a source's name is the team's ID, and two sources' games
+    are one only when they carry one ID. ``origin`` describes the inputs.
+    """
+    cutoff = instant(cutoff)
+    if reading is not None and reading.cutoff > cutoff:
+        raise ValueError("who is who was read at a later time than the season")
+    rank: dict[str, int] = {}
+    grouped: dict[str, list[Listing]] = {}
+    for listing in listings:
+        if listing.known_at is not None and listing.known_at > cutoff:
+            raise ValueError(f"{listing.source} {listing.id} was known only after the cutoff")
+        rank.setdefault(listing.source, len(rank))
+        event = listing.id
+        if reading is not None:
+            from ..identity import Ref
+
+            key = EventKey(competition.sport, competition.key, competition.season, listing.id)
+            event = reading.identity(Ref.event(listing.source, key))
+        grouped.setdefault(event, []).append(listing)
+
+    def team(source, name):
+        if reading is None:
+            return name
+        from ..identity import Ref
+
+        return reading.identity(Ref(source, "participant", name))
+
+    # The preferred source's name for the game, which a new date does not change.
+    held = [sorted(group, key=lambda x: (rank[x.source], x.id)) for group in grouped.values()]
+    used = Counter(group[0].id for group in held)
+    fixtures = []
+    for group in sorted(held, key=lambda g: (g[0].id, g[0].source)):
+        first = group[0]
+        name = first.id if used[first.id] == 1 else f"{first.source}:{first.id}"
+        fixtures.append(_reconcile(competition, group, cutoff, name, team))
+    return Season(
+        competition,
+        cutoff,
+        tuple(_twins(fixtures)),
+        origin={
+            **(origin or {}),
+            **({} if reading is None else {"identity": reading.id}),
+        },
+        rosters=rosters or {},
+    )
+
+
+@dataclass(frozen=True, eq=False)
+class Season:
+    """One competition at one cutoff. Make one with ``freeze`` or ``Engine.season``."""
+
+    competition: Competition
+    cutoff: datetime
+    fixtures: tuple[Fixture, ...]
+    origin: Mapping = field(default_factory=dict)
+    """What it was read from: sources, watermarks, modes and digests."""
+    rosters: Mapping[str, Sequence[str]] = field(default_factory=dict)
+    """Each team's players at the cutoff, where memberships were on record."""
+    provider: object | None = None
+    """The matchup provider ``simulate`` uses when it is given none."""
+    changes: tuple[Mapping, ...] = ()
+    """What a scenario altered, in order. Empty for the season as it was."""
+
+    def __post_init__(self):
+        object.__setattr__(self, "cutoff", instant(self.cutoff))
+        fixtures = tuple(sorted(self.fixtures, key=lambda f: f.id))
+        if len({f.id for f in fixtures}) != len(fixtures):
+            raise ValueError("two fixtures have one ID")
+        teams = set(self.competition.ids)
+        for f in fixtures:
+            if f.status not in STATUSES:
+                raise ValueError(f"unknown status {f.status!r}")
+            if (f.status == "settled") != (f.result is not None):
+                raise ValueError(f"{f.id}: a settled fixture has a result, and no other does")
+            if f.status != "unresolved" and not {s for s in f.sides if s is not None} <= teams:
+                raise ValueError(f"{f.id}: not between two of the teams")
+        object.__setattr__(self, "fixtures", fixtures)
+
+    @cached_property
+    def id(self) -> str:
+        """Names what this season says. It does not move with a ledger's watermark.
+
+        Two readings of one cutoff that say the same of every fixture,
+        roster and rule have one ID, whatever was stored in between.
+        """
+        body = {
+            "format": 1,
+            "competition": self.competition.id,
+            "cutoff": stamp(self.cutoff),
+            "fixtures": [f.to_dict() for f in self.fixtures],
+            "rosters": {t: sorted(r) for t, r in sorted(self.rosters.items())},
+            "changes": [dict(c) for c in self.changes],
+        }
+        return digest(canonical(body))
+
+    def __repr__(self):
+        c = self.competition
+        return f"Season({c.key} {c.season} at {stamp(self.cutoff)}, {self.id[:12]})"
+
+    def fixture(self, id: str) -> Fixture:
+        found = self._by_id.get(id)
+        if found is None:
+            raise KeyError(f"no fixture {id!r}")
+        return found
+
+    @cached_property
+    def _by_id(self) -> dict[str, Fixture]:
+        return {f.id: f for f in self.fixtures}
+
+    @cached_property
+    def regular(self) -> tuple[Fixture, ...]:
+        """The fixtures the table is made from."""
+        return tuple(f for f in self.fixtures if f.stage == REGULAR and f.counts)
+
+    @cached_property
+    def remaining(self) -> tuple[Fixture, ...]:
+        """Fixtures of the regular stage not yet settled, by date and then ID."""
+        left = [f for f in self.regular if f.remaining]
+        return tuple(sorted(left, key=lambda f: (f.starts is None, f.starts or self.cutoff, f.id)))
+
+    @cached_property
+    def settled(self) -> tuple[Fixture, ...]:
+        return tuple(f for f in self.regular if f.status == "settled")
+
+    def after(self, stage: str) -> tuple[Fixture, ...]:
+        """A later stage's fixtures, by date."""
+        held = [f for f in self.fixtures if f.stage == stage]
+        return tuple(sorted(held, key=lambda f: (f.starts is None, f.starts or self.cutoff, f.id)))
+
+    def day(self, fixture: Fixture):
+        """The calendar day of a fixture where the competition is held."""
+        if fixture.starts is None:
+            return None
+        return fixture.starts.astimezone(ZoneInfo(self.competition.zone)).date()
+
+    def table(self) -> dict[str, Row]:
+        """Each team's record from the settled results, each counted once.
+
+        In the order of the teams' IDs. ``standings`` orders it by the
+        competition's own rules.
+        """
+        held = {team: [0, 0, 0, 0, 0, True] for team in self.competition.ids}
+        for f in self.settled:
+            for team, way in ((f.home, 1), (f.away, -1)):
+                row = held[team]
+                row[1 - f.result.winner * way] += 1
+                if f.result.home is None:
+                    row[5] = False
+                else:
+                    row[3] += f.result.home if way > 0 else f.result.away
+                    row[4] += f.result.away if way > 0 else f.result.home
+        return {
+            team: Row(team, *row[:3], *(row[3:5] if row[5] else (None, None)))
+            for team, row in held.items()
+        }
+
+    def standings(self):
+        """The table as it stands, ordered by the competition's rules, each rank explained."""
+        from .ranking import Table, rank
+
+        if self.competition.ranking is None:
+            raise Unsupported(self.competition.capabilities()["ranking"]["why"])
+        return rank(self.competition, Table.of(self.competition, self.settled))
+
+    def audit(self) -> SeasonAudit:
+        """What this season holds, what is missing and what keeps it from being projected."""
+        owed = self.competition.games
+        listed: Counter = Counter()
+        for f in self.regular:
+            if f.status != "canceled":
+                listed.update(s for s in f.sides if s is not None)
+        gap = {t: owed - listed[t] for t in self.competition.ids} if owed is not None else {}
+        canceled = Counter(
+            s for f in self.regular if f.status == "canceled" for s in f.sides if s is not None
+        )
+        counts = Counter(f.status for f in self.regular)
+        by = lambda status: {f.id: f.notes for f in self.regular if f.status == status}  # noqa: E731
+        return SeasonAudit(
+            competition=self.competition.key,
+            season=self.competition.season,
+            cutoff=self.cutoff,
+            snapshot_id=self.id,
+            statuses={s: counts[s] for s in STATUSES if counts[s]},
+            expected=self.competition.total,
+            # A game called off for good is no longer owed.
+            short={t: n - canceled[t] for t, n in gap.items() if n - canceled[t] > 0},
+            over={t: -n for t, n in gap.items() if n < 0},
+            unresolved=by("unresolved"),
+            in_progress=tuple(by("in_progress")),
+            postponed=tuple(by("postponed")),
+            notes={
+                f.id: f.notes for f in self.regular if f.notes and f.status not in ("unresolved",)
+            },
+            bases=dict(Counter(f.basis for f in self.remaining)),
+            outside=dict(
+                Counter(f.stage for f in self.fixtures if f.stage != REGULAR or not f.counts)
+            ),
+            names={t.id: t.name for t in self.competition.teams if t.name != t.id},
+        )
+
+    def to_dict(self) -> dict:
+        """The whole season as plain data. ``origin`` says where it came from, outside its ID."""
+        return {
+            "snapshot_id": self.id,
+            "competition": self.competition.to_dict(),
+            "cutoff": stamp(self.cutoff),
+            "fixtures": [f.to_dict() for f in self.fixtures],
+            "rosters": {t: sorted(r) for t, r in sorted(self.rosters.items())},
+            "changes": [dict(c) for c in self.changes],
+            "origin": dict(self.origin),
+        }
+
+
+__all__ = [
+    "BASES",
+    "STATUSES",
+    "Fixture",
+    "Listing",
+    "Result",
+    "Row",
+    "Season",
+    "SeasonAudit",
+    "freeze",
+]

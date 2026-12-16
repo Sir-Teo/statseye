@@ -41,6 +41,9 @@ from .protocols import (
 )
 from .query import RESULT
 from .scoring import Scorecard
+from .season.competition import Competition
+from .season.feeds import Seasons
+from .season.snapshot import Season
 from .sports import Checkpoint, GameState, Known, Sport, decisions, known, reached
 from .timing import TIMING, Timing, policy
 
@@ -303,6 +306,7 @@ class Engine:
 
     def __init__(self):
         self._leagues: dict[str, _League] = {}
+        self._seasons = Seasons()
 
     def register(
         self,
@@ -359,6 +363,33 @@ class Engine:
         if not isinstance(timing, Timing):
             raise ValueError("timing is a Timing")
         self._leagues[key] = _League(sport, adapters, view, source, rules, actions, exclude, timing)
+
+    def register_season(
+        self, competition: Competition, feeds, *, identity=None, provider=None
+    ) -> None:
+        """Add one season of a competition: its rules, and the ledger feeds it is read from.
+
+        ``feeds`` are in order of preference. An ``identity`` registry
+        says which names are which team and which games are one, and gives
+        each team's players. It is pinned as it stands now. ``provider``
+        is the matchup provider ``simulate`` uses when it is given none.
+        """
+        self._seasons.add(competition, feeds, identity=identity, provider=provider)
+
+    def season(
+        self, key: str, season: str | None = None, *, as_of="now", confidence: float = 1.0
+    ) -> Season:
+        """A competition as it stood at a time, frozen. ``audit`` says what it lacks.
+
+        Only what had arrived by then is read. With one season
+        registered for the competition, its name may be left out.
+        """
+        if season is None:
+            held = [s for k, s in self._seasons.listed() if k == key]
+            if len(held) > 1:
+                raise Ambiguous(f"{key} has seasons {held}. Name one")
+            season = held[0] if held else "any season"
+        return self._seasons.read(key, season, _time(as_of), confidence=confidence)
 
     def capabilities(self, key: str | None = None) -> dict:
         """What can be asked of each registered competition, as plain data.
