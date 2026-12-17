@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+__KIT_CSS__
+.quiet,.quiet .num{color:var(--ink-2)}
+.up::before{content:"▲ ";font-size:9px}.down::before{content:"▼ ";font-size:9px}
+tr.here td:first-child{font-weight:600}
+</style>
+</head>
+<body>
+<div class="viz-root"><main class="wrap" id="root"></main></div>
+<div class="viz-root" style="min-height:0"><dialog id="why" aria-label="Where a number comes from"></dialog>
+<div id="tip"></div></div>
+<noscript>This page draws itself with a script that it holds. The same numbers are in
+scenarios.json beside it.</noscript>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("data").textContent);D.games={};
+const root=document.getElementById("root"),tip=document.getElementById("tip"),
+ why=document.getElementById("why");
+const C={field:null},T=Object.fromEntries(Object.entries(D.names).map(([id,n])=>[id,{name:n}]));
+const ALL=Object.keys(D.scenarios),ASKED=[...new Set(Object.values(D.teams).flatMap(Object.keys))];
+const VIEWS=[["season","Against the season as it is"],["pair","Against each other"],["what","What each one says"]];
+const S={view:"season",ask:ASKED.includes("champion")?"champion":ASKED[0],first:ALL[0],second:ALL[1],team:D.focus,t:Infinity},T0=0,T1=1;
+__KIT_JS__
+const full=new Intl.DateTimeFormat("en-US",{timeZone:D.zone||"UTC",month:"short",day:"numeric",year:"numeric"});
+const count=w=>w==="wins",what=w=>count(w)?"games won":w==="champion"?"wins the title":w.replace("place:","finishes ").replace(/_/g," ");
+const shown=(w,v)=>v==null?"none":count(w)?num(v,2):pct(v);
+const moved=(w,v)=>v==null?"none":count(w)?(v>0?"+":"")+num(v,2):pts(v)+" pts";
+const pickOne=(label,value,list,set)=>el("label",{},label,el("select",{on:{change(e){set(e.target.value);paint()}}},list.map(([k,t])=>el("option",{value:k,selected:k===value},t))));
+const askPick=()=>pickOne("Question",S.ask,ASKED.map(w=>[w,cap(what(w))]),v=>S.ask=v);
+function ofChange(team,from,to,x){return ()=>[el("p",{},`${name(team)} ${what(S.ask)}`),el("p",{class:"big"},moved(S.ask,x.change)),
+ x.change==null?el("p",{},`${cap(x.why)}.`):el("p",{},x.clear?"This stands more than three standard errors from nothing.":"This is within three standard errors of nothing. More simulated seasons would say more."),
+ rows([["From",from],["To",to],["After",shown(S.ask,x.value)],["Error of the change",x.error==null?"none":count(S.ask)?num(x.error,3):(100*x.error).toFixed(2)+" pts"],["Seasons played out",D.draws?D.draws.toLocaleString("en-US"):"every one"],["Seed",String(D.seed)]]),
+ el("p",{class:"small",style:"margin-top:12px"},"Both sides were played with the same luck, so only what the scenario touches differs. It says what follows if the scenario holds. It does not say how likely the scenario is.")]}
+function cell(team,from,to,x){const way=x.change==null||!x.clear?"":x.change>0?"up":"down";
+ return el("td",{class:x.clear?"":"quiet"},button(x.change==null?"none":x.change===0?"no change":moved(S.ask,x.change),ofChange(team,from,to,x),{class:"num "+way}))}
+const order=()=>Object.keys(D.teams).filter(t=>D.teams[t][S.ask]).sort((a,b)=>(D.teams[b][S.ask].now??-1)-(D.teams[a][S.ask].now??-1)||(name(a)<name(b)?-1:1));
+const row=(t,kids)=>el("tr",{class:t===S.team?"here":""},el("td",{class:"left"},name(t)),kids);
+function season(){return [el("div",{class:"filters"},askPick()),section(`${cap(what(S.ask))}`,"What each scenario changes. Gray is too small to tell from chance.",card(el("div",{class:"scroll"},el("table",{},
+  el("thead",{},el("tr",{},["Side","As it is",...ALL].map(h=>el("th",{},h)))),el("tbody",{},order().map(t=>{const x=D.teams[t][S.ask];return row(t,[el("td",{},shown(S.ask,x.now)),ALL.map(n=>cell(t,"The season as it is",n,x.then[n]))])})))),
+  el("p",{class:"small",style:"margin-top:8px"},"The more scenarios and sides are looked through, the likelier that one stands out by luck.")))]}
+function pair(){if(ALL.length<2)return [section("Against each other","",card(el("p",{},"There is only one scenario here.")))];
+ if(S.second===S.first||!S.second)S.second=ALL.find(n=>n!==S.first);
+ const turn_=x=>{const b=x.between.find(b=>b.first===S.first&&b.second===S.second);if(b)return b;const r=x.between.find(b=>b.first===S.second&&b.second===S.first);
+  return {...r,change:r.change==null?null:-r.change,value:x.then[S.second].value}};
+ return [el("div",{class:"filters"},askPick(),pickOne("From",S.first,ALL.map(n=>[n,n]),v=>S.first=v),pickOne("To",S.second,ALL.filter(n=>n!==S.first).map(n=>[n,n]),v=>S.second=v)),
+  section(`${S.second} instead of ${S.first}`,`${cap(what(S.ask))}. The error of each difference is its own, from the same seasons on both sides.`,card(el("div",{class:"scroll"},el("table",{},
+   el("thead",{},el("tr",{},["Side",S.first,S.second,"Difference"].map(h=>el("th",{},h)))),el("tbody",{},order().map(t=>{const x=D.teams[t][S.ask];return row(t,[el("td",{},shown(S.ask,x.then[S.first].value)),el("td",{},shown(S.ask,x.then[S.second].value)),cell(t,S.first,S.second,turn_(x))])}))))))]}
+function what_(){return ALL.map(n=>{const s=D.scenarios[n];return section(n,s.note,card(el("ul",{style:"margin:0 0 12px 18px"},s.says.map(t=>el("li",{},t))),rows([["Scenario",code(s.id)],["Simulation",code(s.after)]]),
+  el("details",{style:"margin-top:8px"},el("summary",{},`Taken for granted (${s.assumptions.length})`),el("ul",{style:"margin:8px 0 0 18px"},s.assumptions.map(a=>el("li",{},cap(a)))))))})}
+const DRAW={season,pair,what:what_};
+function paint(){root.replaceChildren(el("h1",{},D.title),el("p",{},`${D.note} As known on ${full.format(Date.parse(D.cutoff))}.`.trim()),
+ el("div",{class:"bar",style:"padding-top:0"},el("div",{class:"tabs",role:"tablist"},VIEWS.map(([k,t])=>el("button",{role:"tab","aria-selected":String(k===S.view),on:{click(){S.view=k;paint()}}},t)))),
+ ...[DRAW[S.view]()].flat(9).filter(x=>x!=null&&x!==false),
+ el("p",{class:"small",style:"margin-top:32px"},"Document ",code(D.id),". Season ",code(D.season),". This page asks the network for nothing."))}
+paint();
+</script>
+</body>
+</html>

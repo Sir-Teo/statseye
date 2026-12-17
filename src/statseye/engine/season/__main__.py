@@ -9,6 +9,7 @@ python -m statseye.engine.season year --out year
 python -m statseye.engine.season year --season 2026 --out year
 python -m statseye.engine.season explore --out explorer
 python -m statseye.engine.season people --out people
+python -m statseye.engine.season scenarios new work
 """
 
 import argparse
@@ -139,10 +140,65 @@ def _parser() -> argparse.ArgumentParser:
     who.add_argument("--team", action="append", help="a team to show. May be given again (all)")
     who.add_argument("--days", type=int, default=7, help="days that workload is summed over (7)")
     who.add_argument("--out", type=Path, required=True, help="the folder for the page and JSON")
+    _scenario_parser(commands)
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
     return root
+
+
+def _scenario_parser(commands) -> None:
+    root = commands.add_parser("scenarios", help="keep, combine, compare and check named scenarios")
+    actions = root.add_subparsers(dest="action", required=True)
+
+    def action(name, text, **more):
+        found = actions.add_parser(name, help=text, **more)
+        found.add_argument("folder", type=Path, help="the workspace")
+        return found
+
+    new = action("new", "start a workspace on an invented season, or one of the NBA archive")
+    new.add_argument("--size", choices=list(SIZES), default="four", help="; ".join(SIZES.values()))
+    new.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive")
+    new.add_argument("--as-of", metavar="TIME", help="the NBA season's cutoff")
+    new.add_argument("--data", type=Path, default=Path(".data/nba"))
+    new.add_argument("--scale", type=float, default=13.0)
+    new.add_argument("--home", type=float, default=2.0)
+    action("list", "the games to come, the scenarios kept and the runs on record")
+    put = action("save", "keep a scenario under a name")
+    put.add_argument("name")
+    put.add_argument(
+        "--force", action="append", default=[], metavar="FIXTURE=WAY",
+        help="a game goes to a team, ends in a draw, or has a score, home side first: g1=3-1",
+    )  # fmt: skip
+    put.add_argument(
+        "--without", action="append", default=[], metavar="PLAYER=TEAM", help="a player is missing"
+    )
+    put.add_argument(
+        "--games", type=int, help="for how many games. All that are left, if not given"
+    )
+    put.add_argument("--move", action="append", default=[], metavar="FIXTURE=TIME")
+    put.add_argument("--cancel", action="append", default=[], metavar="FIXTURE")
+    put.add_argument("--withdraw", action="append", default=[], metavar="TEAM")
+    put.add_argument(
+        "--counterfactual", action="store_true", help="a settled result may be changed"
+    )
+    both = action("combine", "several scenarios at once, under a new name")
+    both.add_argument("name")
+    both.add_argument("names", nargs="+")
+    for found in (put, both):
+        found.add_argument("--note", default="")
+        found.add_argument(
+            "--replace", action="store_true", help="the name may hold another already"
+        )
+    run = action("run", "play scenarios out and put the answers on record")
+    side = action("compare", "set scenarios beside the season and each other, as a page")
+    for found in (run, side):
+        found.add_argument("names", nargs="*", help="every one kept, if none is named")
+        found.add_argument("--draws", type=int, default=20_000)
+        found.add_argument("--seed", type=int, default=42)
+    side.add_argument("--focus", help="the team the page opens on")
+    side.add_argument("--out", type=Path, required=True, help="the folder for the page and JSON")
+    action("check", "make every run on record again and say whether it is the same")
 
 
 def _seasons(args) -> tuple[list, str]:
@@ -324,6 +380,101 @@ def _people(args) -> int:
     return 0
 
 
+def _pairs(texts) -> dict:
+    found = {}
+    for text in texts:
+        key, sign, value = text.partition("=")
+        if not (key and sign and value):
+            raise ValueError(f"{text!r} is not a pair with = between")
+        if key in found:
+            raise ValueError(f"{key} is given twice")
+        found[key] = value
+    return found
+
+
+def _way(text: str):
+    """How a game goes, as it is typed: a team, a draw or a score."""
+    from .snapshot import Result
+
+    home, dash, away = text.partition("-")
+    if dash and home.isdecimal() and away.isdecimal():
+        return Result.score(int(home), int(away))
+    return None if text == "draw" else text
+
+
+def _recipe(told: dict):
+    """The season a workspace was started on, found again from what it was made of."""
+    if told.get("command") not in ("demo", "nba"):
+        raise ValueError("this workspace was started in code. Open it there, with its rules")
+    given = {**told, "data": Path(told.get("data", ".data/nba"))}
+    seasons, note = _seasons(argparse.Namespace(**given))
+    return seasons[-1], note
+
+
+def _scenarios(args) -> int:
+    from .workspace import Workspace
+    from .workspace import save as write
+
+    if args.action == "new":
+        if args.nba:
+            if not args.as_of:
+                raise ValueError("give the NBA season's cutoff with --as-of")
+            told = {"command": "nba", "season": args.nba, "as_of": [args.as_of],
+                    "data": str(args.data), "scale": args.scale, "home": args.home}  # fmt: skip
+        else:
+            told = {"command": "demo", "size": args.size}
+        season, note = _recipe(told)
+        work = Workspace.start(args.folder, season, recipe={**told, "note": note})
+        print(f"{note}\n{season}\nstarted {args.folder}")
+        return 0
+    season, _ = _recipe(Workspace.look(args.folder)["recipe"])
+    work = Workspace.open(args.folder, season.competition, season.provider)
+    if args.action == "list":
+        for f in work.season.remaining:
+            print(
+                f"{f.id:<14} {work.season.day(f) if f.starts else 'no date'}  {f.away} at {f.home}"
+            )
+        for name in work.names:
+            print(f"\n{name}  {work.scenario(name).id[:12]}")
+            print("".join(f"  {text}\n" for text in work.scenario(name).says(work.season)), end="")
+        print(f"\n{len(work.runs())} runs on record")
+    elif args.action == "save":
+        work.save(
+            args.name, note=args.note, replaced=args.replace,
+            force={k: _way(v) for k, v in _pairs(args.force).items()},
+            unavailable=_pairs(args.without), duration_games=args.games, move=_pairs(args.move),
+            cancel=args.cancel, withdrawn=args.withdraw, counterfactual=args.counterfactual,
+        )  # fmt: skip
+        print(f"{args.name}  {work.scenario(args.name).id}")
+    elif args.action == "combine":
+        held = work.combine(args.name, *args.names, note=args.note, replaced=args.replace)
+        print(f"{args.name}  {held.id}")
+    elif args.action == "run":
+        for name in args.names or work.names:
+            body = work.run(name, draws=args.draws, seed=args.seed)
+            print(f"\n{name}  run {body['run_id'][:12]}")
+            for team, asked in body["teams"].items():
+                for what, told in asked.items():
+                    if told["clear"]:
+                        print(f"  {team:<14} {what:<18} {told['now']:8.3f} to {told['value']:8.3f}"
+                              f"  ({told['change']:+.3f}, error {told['error']:.3f})")  # fmt: skip
+        print("\nOnly changes that stand three standard errors out are listed.")
+    elif args.action == "compare":
+        args.out.mkdir(parents=True, exist_ok=True)
+        body = work.gather(*args.names, focus=args.focus, draws=args.draws, seed=args.seed)
+        print(f"document {body['id']}")
+        for path in write(body, args.out).values():
+            print(f"wrote {path}")
+    else:
+        checks = work.check()
+        for c in checks:
+            print(f"{c.run[:12]}  {', '.join(c.names) or 'no name now'}  "
+                  f"{'the same' if c.same else '; '.join(c.reasons)}")  # fmt: skip
+        print(f"{sum(c.same for c in checks)} of {len(checks)} came out the same")
+        return 0 if all(c.same for c in checks) else 1
+    return 0
+
+
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -346,6 +497,8 @@ def _run(args) -> int:
         return _explore(args)
     if args.command == "people":
         return _people(args)
+    if args.command == "scenarios":
+        return _scenarios(args)
     seasons, note = _seasons(args)
     how = dict(draws=args.draws, seed=args.seed, workers=args.workers)
     how["partial"] = args.partial
