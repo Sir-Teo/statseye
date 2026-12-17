@@ -8,6 +8,7 @@ python -m statseye.engine.season night --day 2026-04-12 --out night
 python -m statseye.engine.season year --out year
 python -m statseye.engine.season year --season 2026 --out year
 python -m statseye.engine.season explore --out explorer
+python -m statseye.engine.season people --out people
 """
 
 import argparse
@@ -128,6 +129,16 @@ def _parser() -> argparse.ArgumentParser:
     look.add_argument("--draws", type=int, default=4_000, help="simulated seasons (4,000)")
     look.add_argument("--seed", type=int, default=42)
     look.add_argument("--out", type=Path, required=True, help="the folder for the page and JSON")
+    who = commands.add_parser(
+        "people", help="who played, with whom, how much and who was missing. Invented, unless --nba"
+    )
+    who.add_argument("--nba", type=int, metavar="YEAR", help="a season of the local NBA archive")
+    who.add_argument("--as-of", metavar="TIME", help="the cutoff. Nothing known later is read")
+    who.add_argument("--data", type=Path, default=Path(".data/nba"))
+    who.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
+    who.add_argument("--team", action="append", help="a team to show. May be given again (all)")
+    who.add_argument("--days", type=int, default=7, help="days that workload is summed over (7)")
+    who.add_argument("--out", type=Path, required=True, help="the folder for the page and JSON")
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -293,6 +304,26 @@ def _explore(args) -> int:
     return 0
 
 
+def _people(args) -> int:
+    from . import people
+
+    if args.as_of and not args.nba:
+        raise ValueError("--as-of reads the archive. Give the season with --nba")
+    args.out.mkdir(parents=True, exist_ok=True)  # Before the work, if it cannot be written.
+    if args.nba:
+        book = people.basketball(args.data, args.nba, plays=args.plays, as_of=args.as_of)
+    else:
+        book = people.invented()
+    body = people.gather(book, teams=args.team, days=args.days)
+    held = body["book"]
+    print(f"{held['lines']:,} lines, {held['reports']:,} reports, {held['lineups']:,} games with "
+          f"lineups, {len(held['unsound'])} left out as unsound")  # fmt: skip
+    print(f"document {body['id']}")
+    for path in people.save(body, args.out).values():
+        print(f"wrote {path}")
+    return 0
+
+
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -313,6 +344,8 @@ def _run(args) -> int:
         return _year(args)
     if args.command == "explore":
         return _explore(args)
+    if args.command == "people":
+        return _people(args)
     seasons, note = _seasons(args)
     how = dict(draws=args.draws, seed=args.seed, workers=args.workers)
     how["partial"] = args.partial

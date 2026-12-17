@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+__KIT_CSS__
+.grid td.cell button{font-weight:600}
+.grid .yes{background:var(--h2);color:var(--t2)}.grid .no{background:var(--bad);color:#fff}
+.grid .off{background:var(--grid);color:var(--ink-2)}
+.grid th.cell{font-size:11px;font-weight:400}
+</style>
+</head>
+<body>
+<div class="viz-root"><main class="wrap" id="root"></main></div>
+<div class="viz-root" style="min-height:0"><dialog id="why" aria-label="Where a number comes from"></dialog>
+<div id="tip"></div></div>
+<noscript>This page draws itself with a script that it holds. The same numbers are in
+people.json beside it.</noscript>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("data").textContent);D.games={};
+const root=document.getElementById("root"),tip=document.getElementById("tip"),
+ why=document.getElementById("why");
+const C={field:null},T=Object.fromEntries(Object.entries(D.teams).map(([id,n])=>[id,{name:n}]));
+const VIEWS=[["player","One player"],["groups","Who played together"],["absent","Availability"],["two","Two players"],["book","What this rests on"]];
+const S={view:"player",team:D.focus,who:D.squads[D.focus].roster[0],count:D.counts.includes("pts")?"pts":D.counts[0],size:null,first:null,second:null,t:Infinity},T0=0,T1=1;
+__KIT_JS__
+const NAMES={pts:"Points",reb:"Rebounds",ast:"Assists",tov:"Turnovers",shots:"Shots",lost:"Balls lost"};
+const count=c=>NAMES[c]||cap(c.replace(/_/g," "));
+const who=id=>D.names[id]||id,squad=()=>D.squads[S.team],P=id=>D.people[id];
+const full=new Intl.DateTimeFormat("en-US",{timeZone:D.zone||"UTC",month:"short",day:"numeric",year:"numeric"});
+const on=t=>full.format(Date.parse(t)),brief=t=>day.format(Date.parse(t)),mins=s=>s==null?"none":num(s/60);
+const signed=(v,n=1)=>v==null?"none":(v>0?"+":"")+num(v,n);
+// An estimate with what it leaves open. Nothing is shown as sure that is not.
+const range=(e,f=num)=>e.value==null?e.why:e.low==null?e.why:`${f(e.low)} to ${f(e.high)}`;
+function ofEstimate(title,e,f,words){return ()=>[el("p",{},title),el("p",{class:"big"},e.value==null?"No answer":f(e.value)),
+ el("p",{},e.value==null?cap(e.why)+".":e.low==null?`There is no interval: ${e.why}.`:`The games leave it open between ${f(e.low)} and ${f(e.high)}, at 95 in a hundred.${e.thin?" There are fewer than ten, so even that is rough.":""}`),
+ words&&el("p",{},words),rows([["Games",String(Object.values(e.clusters)[0]??e.n)],e.missing>0&&["Games without the count",String(e.missing)],["Read at",on(D.book.cutoff)]]),el("p",{class:"small",style:"margin-top:12px"},D.caution)]}
+const est=(title,e,f=num,words)=>button(e.value==null?"none":f(e.value),ofEstimate(title,e,f,words));
+const pickOne=(label,value,list,set)=>el("label",{},label,el("select",{on:{change(e){set(e.target.value);paint()}}},list.map(([k,t])=>el("option",{value:k,selected:k===value},t))));
+function move(team){S.team=team;S.who=squad().roster[0];S.first=S.second=null}
+const teamPick=()=>Object.keys(D.squads).length>1&&pickOne("Team",S.team,Object.keys(D.squads).map(t=>[t,name(t)]),move);
+const STATUS=a=>a.played===true?"Played":a.played===null?"No line on record":a.placed?"Did not play":"Not named with the team again";
+function ofGame(id,a){return ()=>{const w=P(id).workload.find(w=>w.event===a.event);return [el("p",{},`${who(id)}, ${a.home?"at home to":"away to"} ${name(a.opponent)} on ${on(a.starts)}`),el("p",{class:"big"},STATUS(a)),
+ rows([a.result&&["Result",`${name(a.team)} ${a.result[0]}–${a.result[1]}`],a.seconds!=null&&["Time played",`${mins(a.seconds)} minutes`],a.started!=null&&["Started",a.started?"Yes":"No"],
+  ...Object.entries(a.counts||{}).map(([k,v])=>[count(k),num(v,v%1?1:0)]),["Said before the game",a.said?`${a.said}${a.reason?`, ${a.reason}`:""}`:"nothing"],a.later&&["Said once it had begun",a.later],
+  w&&["Came into it with",`${w.rest==null?"no game before it":num(w.rest)+" days since the last"}, ${plural(w.games,"game")} in ${D.days} days and ${plural(w.row,"game")} in a row`],["Game",code(a.event)]])]}}
+
+// One player.
+function player(){const p=P(S.who),f=p.profile,r=f.rates[S.count],a=p.availability;
+ const bar=el("div",{class:"filters"},teamPick(),pickOne("Player",S.who,squad().roster.map(w=>[w,who(w)]),v=>S.who=v),pickOne("Count",S.count,D.counts.map(c=>[c,count(c)]),v=>S.count=v));
+ const tile=(t,b,s,make)=>el(make?"button":"div",{class:"tile",...(make&&{on:{click(){show(make)}}})},el("span",{},t),el("b",{},b),el("span",{},s));
+ const games=p.history,at=Object.fromEntries(games.map((g,i)=>[g.event,i]));
+ const pts_=r.recent.filter(([e])=>at[e]!=null).map(([e,v])=>({t:at[e],v}));
+ const rate=e=>num(e),title=`${f.name}, ${count(S.count).toLowerCase()} in ${D.per}`;
+ const loads=p.workload.map(w=>({t:at[w.event],v:w.seconds==null?null:w.seconds/60}));
+ const axis=t=>brief(games[Math.max(0,Math.min(games.length-1,Math.round(t)))].starts);
+ return [bar,el("div",{class:"tiles"},tile("Games played",`${a.played} of ${a.games}`,a.missed?`${plural(a.missed,"game")} missed${a.unsaid?`, ${a.unsaid} with nothing said before`:""}`:"none missed"),
+   tile("Minutes a game",mins(f.seconds.value),f.started==null?"who started is not on record for all":`started ${f.started}`),
+   tile(`${count(S.count)} in ${D.per}`,num(r.rate.value),range(r.rate),ofEstimate(title,r.rate,rate)),
+   tile(`${count(S.count)} a game`,num(r.each.value),r.spread[0]==null?"":`${num(r.spread[0])} in the low tenth, ${num(r.spread[2])} in the high`,ofEstimate(`${f.name}, ${count(S.count).toLowerCase()} a game`,r.each,rate))),
+  f.teams.length>1&&el("p",{style:"margin-top:8px"},`With ${f.teams.map(name).join(", then ")}.`),
+  section("Form",`${count(S.count)} in ${D.per}, over the last ${f.window} games played. It begins once there are that many.`,card(pts_.some(x=>x.v!=null)?
+   lines([{name:count(S.count),color:"var(--s1)",smooth:true,points:pts_}],{unit:num,from:0,till:Math.max(1,games.length-1),upto:Infinity,head:axis,axis}):el("p",{},`Fewer than ${f.window} games, so there is no window to show.`))),
+  section("Workload",`Minutes played in the ${D.days} days up to and including each game.`,card(loads.some(x=>x.v!=null)?lines([{name:"Minutes",color:"var(--s1)",smooth:true,points:loads}],{unit:num,low:0,from:0,till:Math.max(1,games.length-1),upto:Infinity,head:axis,axis}):el("p",{},"Time played is not on record."),
+   (()=>{const tight=p.workload.filter(w=>w.rest!=null&&w.rest<1.5).length,most=p.workload.reduce((m,w)=>w.seconds!=null&&(!m||w.seconds>m.seconds)?w:m,null);
+    return el("p",{style:"margin-top:8px"},`${plural(tight,"game")} within a day and a half of the last.${most?` The heaviest stretch was ${mins(most.seconds)} minutes in ${plural(most.games,"game")}, up to ${brief(most.starts)}.`:""} This is a record of work done and says nothing of injury to come.`)})())),
+  section("The team with and without","",card(table(["Team's margin","First","Second","Difference","Left open"],[
+   p.on_off?cells(["On the floor against off it, in a whole game's time",est("On the floor",p.on_off.on,signed),est("Off the floor",p.on_off.off,signed),est("On less off",p.on_off.difference,signed),range(p.on_off.difference,signed)]):null,
+   cells(["Games played against games missed",est("Games played",p.with_without.with,signed),est("Games missed",p.with_without.without,signed),est("Played less missed",p.with_without.difference,signed),range(p.with_without.difference,signed)])].filter(Boolean)),el("p",{class:"small",style:"margin-top:8px"},D.caution))),
+  asTable(`Every game (${games.length})`,["Date","Against","Result","Minutes",...D.counts.map(count),""],games.map(g=>cells([brief(g.starts),el("td",{class:"left"},`${g.home?"":"at "}${name(g.opponent)}`),g.result?g.result.join("–"):"none",g.played?mins(g.seconds):"",...D.counts.map(c=>g.counts&&g.counts[c]!=null?num(g.counts[c],g.counts[c]%1?1:0):""),button(STATUS(g),ofGame(S.who,g))]))) ]}
+
+// Who played together.
+function groups(){const G=squad().groups,sizes=Object.keys(G).sort((a,b)=>b-a),bar=el("div",{class:"filters"},teamPick(),sizes.length>0&&pickOne("Group of",S.size||sizes[0],sizes.map(s=>[s,s]),v=>S.size=v));
+ if(!sizes.length)return [bar,section("Who played together","",card(el("p",{},"No lineups are on record here.")))];
+ if(!G[S.size])S.size=sizes[0];const held=G[S.size];
+ return [bar,section("Who played together",`The ${held.shown.length} groups of ${S.size} that shared the most time, of ${held.every}. They are in that order because the best margin among many short spells is mostly luck.`,
+  card(table(["Players","Games","Minutes","Score","Margin in a whole game","Left open"],held.shown.map(g=>cells([el("td",{class:"wrapit"},g.players.map(who).join(", ")),String(g.games),mins(g.seconds),`${g.scored}–${g.conceded}`,
+   g.enough?est(g.players.map(who).join(", "),g.margin,signed,"Their points for less points against in a whole game's time, while all of them were on."):el("td",{},el("span",{class:"small"},"too little time")),g.enough?range(g.margin,signed):""]))),
+  el("p",{class:"small",style:"margin-top:8px"},`A margin is shown from ${D.least/60} minutes together. ${D.caution}`)))]}
+
+// Availability.
+function absent(){const R=squad().roster,events=new Map();for(const w of R)for(const a of P(w).history)if(a.team===S.team)events.set(a.event,a);
+ const held=[...events.values()].sort((a,b)=>a.starts<b.starts?-1:1),tally={};
+ for(const w of R)for(const [said,by] of Object.entries(P(w).availability.said))for(const [k,n] of Object.entries(by))(tally[said]=tally[said]||{played:0,missed:0,unknown:0})[k]+=n;
+ return [el("div",{class:"filters"},teamPick()),section("Who was there","Each column is a game. Open a square for what was said before it and what happened.",card(el("div",{class:"key"},
+   el("span",{},el("i",{class:"box",style:"background:var(--h2)"}),"Played"),el("span",{},el("i",{class:"box",style:"background:var(--bad)"}),"× Missed"),el("span",{},el("i",{class:"box",style:"background:var(--grid)"}),"Not with the team, or not on record")),
+   el("div",{class:"scroll"},el("table",{class:"heat grid"},el("thead",{},el("tr",{},el("th",{},""),held.map(a=>el("th",{class:"cell"},brief(a.starts).replace(" "," "))))),el("tbody",{},R.map(w=>{const by=Object.fromEntries(P(w).history.filter(a=>a.team===S.team).map(a=>[a.event,a]));
+    return el("tr",{},el("td",{class:"left"},who(w)),held.map(g=>{const a=by[g.event];if(!a)return el("td",{class:"cell off"},"");const k=a.played===true?"yes":a.played===false&&a.placed?"no":"off";
+     return el("td",{class:"cell "+k},el("button",{style:"background:none;border:0","aria-label":`${who(w)}, ${brief(a.starts)}: ${STATUS(a)}`,on:{click(){show(ofGame(w,a))}}},k==="no"?"×":k==="yes"&&a.seconds!=null?String(Math.round(a.seconds/60)):""))}))})))))),
+  section("What was said, and what happened","The last word before each game began. What came out later is not counted as said.",card(table(["Last word","Played","Missed","No line on record"],Object.entries(tally).sort().map(([said,v])=>cells([cap(said),String(v.played),String(v.missed),String(v.unknown)]))))),
+  (()=>{const next=R.flatMap(w=>P(w).availability.next.map(n=>[w,n]));return next.length>0&&section("Games to come","",card(table(["Player","Game","Last word","Why","Known since"],next.map(([w,n])=>cells([who(w),el("td",{class:"left"},brief(n.starts)),n.status,el("td",{class:"wrapit"},n.reason),on(n.known_at)])))))})()]}
+
+// Two players.
+function two(){const pairs=squad().pairs,R=squad().roster.filter(w=>pairs.some(p=>p.first===w||p.second===w));
+ if(!pairs.length)return [el("div",{class:"filters"},teamPick()),section("Two players","",card(el("p",{},"There are not two players here to set side by side.")))];
+ if(!R.includes(S.first))S.first=R[0];if(!R.includes(S.second)||S.second===S.first)S.second=R.find(w=>w!==S.first);
+ const p=pairs.find(p=>p.first===S.first&&p.second===S.second||p.first===S.second&&p.second===S.first),turn=p.first===S.first?1:-1;
+ const way=e=>turn===1||e.value==null?e:{...e,value:-e.value,low:e.high==null?null:-e.high,high:e.low==null?null:-e.low};
+ const a=P(S.first).profile,b=P(S.second).profile;
+ return [el("div",{class:"filters"},teamPick(),pickOne("First",S.first,R.map(w=>[w,who(w)]),v=>S.first=v),pickOne("Second",S.second,R.filter(w=>w!==S.first).map(w=>[w,who(w)]),v=>S.second=v)),
+  section(`${who(S.first)} and ${who(S.second)}`,`In ${D.per}. The ${R.length} players of a team who played most can be set side by side.`,card(table(["",who(S.first),who(S.second),"Difference","Left open"],D.counts.map(c=>{const d=way(p.by[c]);
+   return cells([count(c),est(`${who(S.first)}, ${count(c).toLowerCase()}`,a.rates[c].rate),est(`${who(S.second)}, ${count(c).toLowerCase()}`,b.rates[c].rate),est(`${count(c)}, the first less the second`,d,signed,"Games that both played in move both rates, and the interval takes that into account."),range(d,signed)])})),
+   el("p",{class:"small",style:"margin-top:8px"},`Where what is left open runs from below zero to above it, the games do not tell the two apart. ${D.caution}`)))]}
+
+// What this rests on.
+function book(){const b=D.book,bad=Object.entries(b.unsound);
+ return [section("What this rests on",D.note,card(rows([["Read at",on(b.cutoff)],["Season as read",code(b.season)],["Player lines",b.lines.toLocaleString("en-US")],["Availability reports",b.reports.toLocaleString("en-US")],["Games with lineups",String(b.lineups)],["Sources",b.sources.join(", ")],
+   ...Object.entries(b.left_out).map(([k,n])=>[`Left out: ${k}`,`${n.toLocaleString("en-US")} ${k.endsWith("late")?"came after the cutoff":k.endsWith("side")?"name a team that does not play in that game":"are of games this season does not list"}`])]))),
+  bad.length>0&&section("Lineups left out","The play list of these games disagrees with the lineups it implies, so none of their time together is counted.",card(table(["Game","Why"],bad.map(([id,w])=>cells([id,el("td",{class:"wrapit"},w)])))))]}
+
+const DRAW={player,groups,absent,two,book};
+function paint(){root.replaceChildren(el("h1",{},D.title),el("p",{},`${D.note} As known on ${on(D.book.cutoff)}.`),
+ el("div",{class:"bar",style:"padding-top:0"},el("div",{class:"tabs",role:"tablist"},VIEWS.map(([k,t])=>el("button",{role:"tab","aria-selected":String(k===S.view),on:{click(){S.view=k;paint()}}},t)))),
+ ...[DRAW[S.view]()].flat(9).filter(x=>x!=null&&x!==false),
+ el("p",{class:"small",style:"margin-top:32px"},"Document ",code(D.id),". This page asks the network for nothing."));
+ history.replaceState(null,"","#"+new URLSearchParams({view:S.view,team:S.team,who:S.who}))}
+{const q=new URLSearchParams(location.hash.slice(1));if(Object.hasOwn(D.squads,q.get("team")))move(q.get("team"));
+ if(squad().roster.includes(q.get("who")))S.who=q.get("who");if(Object.hasOwn(DRAW,q.get("view")))S.view=q.get("view")}
+paint();
+</script>
+</body>
+</html>
