@@ -63,6 +63,9 @@ class Exhibit:
     invented: bool = False
     lacks: Mapping[str, str] = field(default_factory=dict)
     """Why something is not here, by the name ``supports`` gives it."""
+    live: Mapping[str, object] = field(default_factory=dict)
+    """How each game under way may end, and ``play`` the late ones to play all the same."""
+    play: tuple[str, ...] = ()
 
 
 # What can be asked.
@@ -340,7 +343,9 @@ def _sport(one: Exhibit, draws: int, seed: int) -> dict:
             "looks": None,
         }
         return body
-    future = one.season.simulate(draws, seed=seed, provider=one.provider)
+    future = one.season.simulate(
+        draws, seed=seed, provider=one.provider, live=one.live, play=one.play
+    )
     said = report(future, title=one.title, note=one.note)
     body["season"] = {k: said[k] for k in ("id", "competition", "focus", "looks")}
     if can["coming"] != "unavailable":

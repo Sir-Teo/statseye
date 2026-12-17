@@ -146,9 +146,15 @@ class Book:
         names: Mapping[str, str] | None = None,
         regulation: float | None = None,
         note: str = "",
+        numbers: Mapping[str, str] | None = None,
     ):
-        """``regulation`` is the length of a game in seconds, for a sport with a clock."""
+        """``regulation`` is the length of a game in seconds, for a sport with a clock.
+
+        ``numbers`` has who somebody is here by their number in the play
+        lists, where those count people in another way.
+        """
         self.season, self.names, self.note = season, dict(names or {}), note
+        self.numbers = dict(numbers or {})
         self.regulation, cutoff = regulation, season.cutoff
         self.fixtures = {
             f.id: f for f in season.fixtures if f.starts is not None and None not in f.sides
@@ -849,7 +855,7 @@ def basketball(data, year, *, plays=(), as_of=None) -> Book:
                     lines[at] = replace(lines[at], started=line.started)
     return Book(
         season, lines=lines.values(), reports=nba.injury_reports(data, year), floors=floors,
-        names=called, regulation=BASKETBALL_RULES.sport.regulation,
+        names=called, regulation=BASKETBALL_RULES.sport.regulation, numbers=who,
         note="Real players, from files saved after the games. A line counts as known twelve hours "
              "after its game began. Players the play lists and the archive could not be matched "
              "on are shown by number.",

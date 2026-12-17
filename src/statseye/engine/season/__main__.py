@@ -11,6 +11,7 @@ python -m statseye.engine.season explore --out explorer
 python -m statseye.engine.season people --out people
 python -m statseye.engine.season scenarios new work
 python -m statseye.engine.season ask "chance of champion(corran)"
+python -m statseye.engine.season app
 """
 
 import argparse
@@ -171,6 +172,24 @@ def _parser() -> argparse.ArgumentParser:
     runs.add_argument("--trouble", choices=("all", "none"), default="all", help="with drill")
     runs.add_argument("--questions", action="store_true",
                       help="with drill, another program asks about the past meanwhile")  # fmt: skip
+    app = commands.add_parser("app", help="every page as one application, in a browser here")
+    app.add_argument("--sport", action="append", choices=("basketball", "soccer", "tennis",
+                     "football"), help="an invented one. May be given again (all four)")  # fmt: skip
+    app.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive instead")
+    app.add_argument(
+        "--night", metavar="DAY", help="a past night of it, with every play as it came"
+    )
+    app.add_argument("--data", type=Path, default=Path(".data/nba"))
+    app.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
+    app.add_argument("--keep", type=Path, metavar="FOLDER",
+                     help="where questions and scenarios are kept. Forgotten at the end without")  # fmt: skip
+    app.add_argument("--studies", type=Path, metavar="FOLDER", help="show its studies")
+    app.add_argument("--service", type=Path, metavar="FOLDER", help="show how a service has done")
+    app.add_argument("--port", type=int, default=8765)
+    app.add_argument("--view", help="print this view as JSON and serve nothing")
+    app.add_argument("--select", metavar="JSON", help="with --view, the selection")
+    app.add_argument("--with", dest="asked", action="append", default=[], metavar="NAME=VALUE",
+                     help="with --view, what else it takes. May be given again")  # fmt: skip
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -574,6 +593,35 @@ def _figures(args, now) -> int:
     return int(told.state == "none")
 
 
+def _app(args) -> int:
+    """Serve every page as one application, or print one view of it."""
+    from .application import Application
+    from .places import archived, evening, invented
+    from .server import _given, serve
+
+    asked = dict(a.partition("=")[::2] for a in args.asked)
+    if (args.select or asked) and not args.view:
+        raise ValueError("--select and --with go with --view")
+    with tempfile.TemporaryDirectory() as folder:
+        files = dict(data=args.data, plays=args.plays)
+        if sum(map(bool, (args.nba, args.night, args.sport))) > 1:
+            raise ValueError("give one of --nba, --night and --sport")
+        if args.nba:
+            places = [archived(Path(folder) / "nba.sqlite", args.nba, **files)]
+        elif args.night:
+            places = [evening(Path(folder) / "night.sqlite", args.night, **files)]
+        else:
+            places = invented(folder, args.sport or ("basketball", "soccer", "tennis", "football"))
+        app = Application(places, folder=args.keep, studies=args.studies, service=args.service,
+                          patience=None if args.view else 0.8)  # fmt: skip
+        if not args.view:
+            serve(app, args.port)
+            return 0
+        selection = app.select(json.loads(args.select) if args.select else None)
+        print(json.dumps(app.answer(args.view, selection, **_given(args.view, asked))))
+    return 0
+
+
 def _service(args) -> int:
     """Run the invented night, or tell how a service is. Looking returns 0 only if all is well."""
     from .service import incidents, look, rehearsal
@@ -655,6 +703,8 @@ def _run(args) -> int:
         return _ask(args)
     if args.command == "service":
         return _service(args)
+    if args.command == "app":
+        return _app(args)
     seasons, note = _seasons(args)
     how = dict(draws=args.draws, seed=args.seed, workers=args.workers)
     how["partial"] = args.partial

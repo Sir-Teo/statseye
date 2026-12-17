@@ -31,6 +31,7 @@ from pathlib import Path
 
 from ...core import Fact, Scope, canonical, digest, instant, stamp
 from ...ledger import Ledger
+from .. import chain
 from ..follow import Follower, Response, kept, polls
 from ..future import EventKey, Unsupported
 from ..grammar import FACT, Action, current, reduce
@@ -442,6 +443,16 @@ class Drill:
         made, told = measures(self.folder), incidents(self.folder)
         times = [at, *([] if before is None else [instant(before["beat"])])]
         times += [instant(m["done"]) for m in made[-1:]] + [instant(i["at"]) for i in told[-1:]]
+        # A kill can come after any of what a turn writes, and before the rest of it.
+        try:
+            saved, _ = chain.read(self.folder / "projections" / "timeline.jsonl")
+        except ValueError:
+            saved = []  # The service says so itself, and writes nothing to it.
+        times += [instant(line["record"]["at"]) for line in saved[-1:]]
+        for path in self._files:
+            with Ledger(path) as ledger:
+                (last,) = ledger._db.execute("SELECT max(available) FROM facts").fetchone()
+            times += [] if last is None else [instant(last)]
         self.clock, self.takes = clock(max(times)), takes
         self.lives = 0
         self.site = self.service = None

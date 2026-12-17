@@ -45,6 +45,7 @@ from .dashboard import (
     _provider,
     _share,
     _source,
+    _wins,
 )
 from .explore import _round, describe
 from .night import _saved, _sides, _written
@@ -713,29 +714,23 @@ def _read(projector, p):
     return projector.records.read(p.at, p.record["watermarks"]).season
 
 
-def _decided(season, provider, f, told: Told) -> dict:
-    """The home side's chance minute by minute, and the possessions that moved it most.
+class Followed(NamedTuple):
+    """A game's actions with the home side's chance after each, and what each possession did."""
 
-    A possession is what the units of the engine say one is. What it did
-    is the chance when it ended less the chance when the one before did.
+    start: float
+    rows: list
+    """Each reading of the game, with the chance then."""
+    possessions: list
+    """How far each moved the chance, the possession itself and the actions put down to it."""
+
+
+def shares(rules, actions) -> list[tuple]:
+    """Each possession of a game, as the units say, with the actions put down to it.
+
     One in which nobody acted before time ran out has the end of the
     period, and the last one of all has whatever is told after it.
     """
-    rules, actions = BASKETBALL_RULES, current(told.actions)
-    policy = _plays(provider, season, f)
-    rows = [(r, policy.wins(r.state, r.action)) for r in readings(rules, actions)]
-    if not rows or not rules.terminal(rows[-1][0].state):
-        raise ValueError("its actions do not end a game")
-    chance = {r.action.id: c for r, c in rows}
-    state = {r.action.id: r.state for r, _ in rows}
-    start = policy.wins(rules.initial())
-    minutes, shown = [[0, start]], 0
-    for r, c in rows:
-        spent = rules.elapsed(r.state)
-        if spent >= shown + 60 or r is rows[-1][0]:
-            minutes.append([round(spent), c])
-            shown = spent
-    level, at, found, prior = units(rules, actions).level("possession"), 0, [], start
+    level, at, found = units(rules, actions).level("possession"), 0, []
     closing = ("period_end", "end")
     for k, unit in enumerate(level):
         upto, after = unit.last, level[k + 1] if k + 1 < len(level) else None
@@ -747,16 +742,44 @@ def _decided(season, provider, f, told: Told) -> dict:
             # The period ran out on the one after it, and not on this one.
             ends = (a.sequence for a in actions[at:] if a.kind in closing)
             upto = min(upto, next(ends, upto + 1) - 1)
-        held = []
+        first = at
         while at < len(actions) and actions[at].sequence <= upto:
-            if actions[at].id in chance:
-                held.append(actions[at])
             at += 1
-        if not held:
-            continue
-        end = chance[held[-1].id]
-        found.append((end - prior, unit, held))
-        prior = end
+        found.append((unit, list(actions[first:at])))
+    return found
+
+
+def followed(rules, policy, actions) -> Followed:
+    """A game one possession at a time, as far as its actions go.
+
+    What a possession did is the chance when it ended less the chance
+    when the one before did.
+    """
+    rows = [(r, _wins(policy, r.state, r.action)) for r in readings(rules, actions)]
+    chance, start = {r.action.id: c for r, c in rows}, _wins(policy, rules.initial(), None)
+    found, prior = [], start
+    for unit, share in shares(rules, actions):
+        held = [a for a in share if a.id in chance]
+        if held:
+            end = chance[held[-1].id]
+            found.append((end - prior, unit, held))
+            prior = end
+    return Followed(start, rows, found)
+
+
+def _decided(season, provider, f, told: Told) -> dict:
+    """The home side's chance minute by minute, and the possessions that moved it most."""
+    rules, actions = BASKETBALL_RULES, current(told.actions)
+    start, rows, found = followed(rules, _plays(provider, season, f), actions)
+    if not rows or not rules.terminal(rows[-1][0].state):
+        raise ValueError("its actions do not end a game")
+    state = {r.action.id: r.state for r, _ in rows}
+    minutes, shown = [[0, start]], 0
+    for r, c in rows:
+        spent = rules.elapsed(r.state)
+        if spent >= shown + 60 or r is rows[-1][0]:
+            minutes.append([round(spent), c])
+            shown = spent
     night = _Names(told.names)
     best = sorted(range(len(found)), key=lambda k: (-abs(found[k][0]), k))[:SWINGS]
     swings = []
@@ -776,7 +799,7 @@ def _decided(season, provider, f, told: Told) -> dict:
         "key": told.key,
         "basis": sorted({a.basis for a in actions}),
         "actions": len(actions),
-        "possessions": len(level),
+        "possessions": len(units(rules, actions).level("possession")),
         "opened": start,
         "minutes": minutes,
         "swings": swings,

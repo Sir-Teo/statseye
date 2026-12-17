@@ -1,0 +1,853 @@
+"""What each part of the application shows, read off one selection, as plain data.
+
+Every function takes the application, a selection and what else was
+asked, and returns numbers with what they rest on. None of them works
+out a chance of its own: they ask the season the selection stands for.
+What cannot be answered is refused with ``Unsupported``, and the reason
+is shown where the answer would have been.
+"""
+
+from collections.abc import Mapping
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from ...core import instant, stamp
+from ..future import Unsupported
+from ..grammar import current
+from ..units import units
+from . import explorer
+from .application import (
+    EVERY,
+    Application,
+    Selection,
+    Turned,
+    World,
+    _main,
+    _matchup,
+    _points,
+    causes,
+)
+from .change import SeasonComparison
+from .chronicle import _example, _met
+from .dashboard import _asked, _item, _share, standing
+from .explore import describe
+from .questions import exits, routes
+from .timeline import Projector, _plays
+from .workspace import Scenario, _changes, _clear
+
+NEXT = 12
+"""Games to come that are listed at once."""
+
+
+def shell(app: Application, s: Selection) -> dict:
+    """What every page needs around it: the competitions, the teams and games, and the days."""
+    place = app.place(s)
+    body = {
+        "places": [
+            {"sport": p.sport, "competition": p.competition, "title": p.title,
+             "season": p.open is not None}
+            for p in app.places.values()
+        ],
+        "title": place.title, "note": place.note, "invented": place.invented,
+        "words": dict(place.rules.sport.concepts), "clocked": place.rules.sport.clock,
+        "periods": len(place.rules.sport.periods), "people": dict(place.names), "zone": "UTC",
+        "start": None, "end": None, "opening": None, "days": [], "teams": {}, "games": {},
+        "field": None, "questions": [], "scenario": [], "lacks": dict(place.lacks),
+        "kept": sorted(app.kept.body["scenarios"]),
+    }  # fmt: skip
+    if place.open is None:
+        body["teams"] = {t: {"name": place.names.get(t, t)}
+                         for g in place.played.values() for t in (g.home, g.away)}  # fmt: skip
+        body["games"] = {
+            id: {"home": g.home, "away": g.away, "starts": g.starts and stamp(g.starts),
+                 "stage": g.stage, "status": "settled", "result": None, "actions": True}
+            for id, g in place.played.items()
+        }  # fmt: skip
+        return body
+    world = app.world(s)
+    season, rules = world.season, world.season.competition
+    zone = ZoneInfo(rules.zone)
+    body |= {"zone": rules.zone, "start": stamp(place.start), "end": stamp(place.end),
+             "opening": stamp(place.opening or place.end),
+             "teams": {t.id: {"name": place.names.get(t.id, t.name)} for t in rules.teams},
+             "field": None if rules.bracket is None else rules.bracket.field}  # fmt: skip
+    if world.before is not None:
+        body["questions"] = list(_asked(world.before, rules.ids[0]))
+    days: dict[str, int] = {}
+    for f in season.fixtures:
+        if None in f.sides:
+            continue
+        if f.starts is not None:
+            day = f.starts.astimezone(zone).date().isoformat()
+            days[day] = days.get(day, 0) + 1
+        body["games"][f.id] = _game(f)
+    body["days"] = sorted(days.items())
+    body["scenario"] = _says(s.scenario, season)
+    return body
+
+
+def _game(f) -> dict:
+    r = f.result
+    return {
+        "home": f.home, "away": f.away, "starts": f.starts and stamp(f.starts), "stage": f.stage,
+        "status": f.status, "notes": list(f.notes),
+        "result": None if r is None else {"winner": r.winner, "home": r.home, "away": r.away},
+    }  # fmt: skip
+
+
+def _says(scenario: Scenario, season) -> list[str]:
+    try:
+        return list(scenario.says(season))
+    except (KeyError, Unsupported, ValueError):
+        return [f"{id}: not a game that is known of here" for id in scenario.force]
+
+
+def _team(world: World, team: str | None) -> str:
+    """A team by any of its names, or else the one likeliest to win the title."""
+    rules = world.season.competition
+    if team is not None:
+        return rules.team(team).id
+    points, main = _points(world.future, _main(world.future)), _main(world.future)
+    return max(rules.ids, key=lambda t: (points[t][main[0]] or 0, t))
+
+
+def _ask(world: World, what: str | None) -> str:
+    known = list(_asked(world.future, world.season.competition.ids[0]))
+    if what is None:
+        return _main(world.future)[0]
+    if what not in known:
+        raise KeyError(f"{what!r} is not asked here. These are: {', '.join(known)}")
+    return what
+
+
+def _told(world: World, team: str, what: str) -> dict:
+    """One chance with all it rests on, and what it was before anything was put in."""
+    future, event = world.future, _asked(world.future, team)[what]
+    p, _, left = _share(future, event)
+    body = {"team": team, "what": what, "chance": p, "open": left,
+            "standing": standing(future, event)}  # fmt: skip
+    if world.changed:
+        was = _share(world.before, event)[0]
+        body["was"] = was
+        if None not in (p, was):
+            told = world.comparison.probability(event)
+            body |= {"change": told.delta, "error": told.standard_error,
+                     "clear": _clear(told.delta, told.standard_error)}  # fmt: skip
+    return body
+
+
+# Today.
+
+
+def today(app: Application, s: Selection) -> dict:
+    """The day's games, what moved most since it began, and what is wrong with what is known."""
+    world = app.world(s)
+    season, zone = world.season, ZoneInfo(world.season.competition.zone)
+    begun = datetime.combine(s.date, datetime.min.time(), tzinfo=zone)
+    games = [_listed(world, f) for f in season.fixtures
+             if f.starts and None not in f.sides and f.starts.astimezone(zone).date() == s.date]  # fmt: skip
+    on = {g["id"] for g in games}
+    games += [_listed(world, f) for f in season.fixtures
+              if f.status == "in_progress" and f.id not in on]  # fmt: skip
+    body = {"games": sorted(games, key=lambda g: (g["starts"] or "", g["id"])), "moved": None,
+            "health": health(app, s)}  # fmt: skip
+    since = max(instant(begun), world.place.start)
+    if world.refused:
+        return body
+    if since >= s.cutoff:
+        return body | {"moved": {"refused": "this day had not begun by then"}}
+    before = app._known(world.place, since, s.draws, s.seed)[2]
+    if before is None:
+        return body | {"moved": {"refused": "there was no projection when the day began"}}
+    main = _main(world.before)
+    key = ("rest", world.place.key, stamp(since), s.cutoff, s.draws, s.seed)
+    steps = app._once(key, lambda: causes(before, world.before, world.place.provider))
+    was, now = _points(before, main), _points(world.before, main)
+    rows = [
+        {"team": t, "what": w, "was": was[t][w], "now": now[t][w],
+         "change": now[t][w] - was[t][w], "by": _by(steps, t, w)}
+        for t in now for w in main if None not in (was[t][w], now[t][w])
+    ]  # fmt: skip
+    rows.sort(key=lambda r: (-abs(r["change"]), r["team"], r["what"]))
+    body["moved"] = {"since": stamp(since), "rows": rows[:10]}
+    return body
+
+
+def _listed(world: World, f) -> dict:
+    """A game as the day's list shows it, with its chance as the season has it."""
+    body = {"id": f.id, **_game(f), "chance": None, "live": None}
+    if world.projection.refused:
+        return body
+    live = world.projection.record["live"].get(f.id)
+    if live is not None:
+        silent = (world.season.cutoff - instant(live["heard"])).total_seconds()
+        body["live"] = {k: live[k] for k in ("home", "away", "period", "clock", "possession")}
+        body |= {"chance": live["chance"], "silent": silent}
+    elif f.status in ("upcoming", "unresolved"):
+        try:
+            body["chance"] = world.before.plan.provider.law(_matchup(world.season, f)).wins()
+        except Unsupported:
+            pass
+    return body
+
+
+def _by(steps, team: str, what: str) -> list[dict]:
+    """What each piece of news did to one team's chance, for those that did something."""
+    found = []
+    for step in steps:
+        row = step["by"].get(what, {}).get(team)
+        if row is not None:
+            table, strength, other, error, apart = row
+            found.append({"fixture": step["fixture"], "kind": step["kind"],
+                          "change": table + strength, "table": table, "strength": strength,
+                          "other": other, "error": error, "apart": apart,
+                          "news": step.get("news")})  # fmt: skip
+    return found
+
+
+def health(app: Application, s: Selection) -> dict:
+    """What is missing, late, disputed or left open, and how old the last word is."""
+    world = app.world(s)
+    p, records = world.projection, world.place.records
+    marks = p.record["watermarks"]
+    news = records.arrived(None, (s.cutoff, marks))
+    day = [n for n in news if n[0] > s.cutoff - timedelta(days=1)]
+    return {
+        "refused": p.refused,
+        "flags": [f._asdict() for f in p.flags],
+        "last": stamp(news[-1][0]) if news else None,
+        "records": len(news),
+        "new": sum(kind != "intake" for _, kind, _ in day),
+        "corrections": sum(r > 1 and kind in ("action", "result") for _, kind, r in day),
+        "open": max((r["open"] for r in _open(world)), default=0.0),
+        "watermarks": marks,
+        "sources": [{"name": x.source, "mode": x.mode} for x in records.sources],
+    }
+
+
+def _open(world: World):
+    if world.before is None:
+        return
+    for t in world.season.competition.ids:
+        for event in _asked(world.before, t).values():
+            yield {"open": _share(world.before, event)[2]}
+
+
+# Explore.
+
+
+def explore(app: Application, s: Selection) -> dict:
+    """Every sport with what can be asked of it, and this competition's table."""
+    place, sports = app.place(s), []
+    for p in app.places.values():
+        one = _exhibit(app, p, s if p is place else None)
+        sports.append({"sport": p.sport, "competition": p.competition, "title": p.title,
+                       "supports": explorer.supports(one)})  # fmt: skip
+    body = {"sports": sports, "table": None, "why": None}
+    if place.open is None:
+        return body | {"why": place.lacks.get("season")}
+    world = app.world(s)
+    if world.refused or world.clash:
+        return body | {"why": world.refused or world.clash}
+    return body | table(app, s)
+
+
+def _exhibit(app: Application, place, s: Selection | None) -> explorer.Exhibit:
+    if place.open is None:
+        return explorer.Exhibit(place.title, place.note, place.rules.sport, place.played,
+                                names=place.names, invented=place.invented, lacks=place.lacks)  # fmt: skip
+    cutoff = s.cutoff if s else place.opening or place.end
+
+    def made():
+        reading = place.read(cutoff)
+        season, games = reading.season, {}
+        provider = place.chances(season)
+        for f in season.fixtures:
+            if f.status in ("settled", "in_progress") and place.versions(reading, f.id):
+                try:
+                    policy = _plays(provider, season, f)
+                except Unsupported:
+                    policy = None
+                games[f.id] = explorer.Played(f.home, f.away, (), place.rules, policy, f.starts)
+        return explorer.Exhibit(place.title, place.note, place.rules.sport, games, season,
+                                provider, place.names, place.invented, place.lacks)  # fmt: skip
+
+    return app._once((place.key, "exhibit", cutoff), made)
+
+
+def table(app: Application, s: Selection) -> dict:
+    """Where every team stands and where it is heading."""
+    world = app.world(s)
+    future, rules = world.future, world.season.competition
+    asked = list(_asked(future, rules.ids[0]))
+    ahead: Mapping = {}
+    if rules.ranking is not None:
+        ahead = {r["team"]: r for r in future.standings()}
+    rows = []
+    for t in rules.ids:
+        events = _asked(future, t)
+        rows.append({
+            "team": t,
+            **{k: ahead.get(t, {}).get(k) for k in ("won", "drew", "lost", "wins", "points")},
+            "chances": {w: _share(future, events[w])[0] for w in asked},
+            "was": {w: _share(world.before, events[w])[0] for w in asked}
+            if world.changed else None,
+        })  # fmt: skip
+    first = _main(future)[0]
+    rows.sort(key=lambda r: (-(r["chances"][first] or 0), r["team"]))
+    return {"table": rows, "asked": asked, "competition": describe(rules)}
+
+
+def team(app: Application, s: Selection, team: str | None = None) -> dict:
+    """One team: its chances, its games, its players and how its season may end."""
+    world = app.world(s)
+    id, season = _team(world, team), world.season
+    asked = _asked(world.future, id)
+    body = {
+        "team": id,
+        "chances": [_told(world, id, w) for w in asked],
+        "games": [_listed(world, f) for f in season.fixtures if id in f.sides],
+        "players": None, "why": None,
+    }  # fmt: skip
+    try:
+        book = app._once(("book", world.place.key, s.cutoff), lambda: world.place.book(season))
+    except Unsupported as why:
+        return body | {"why": str(why)}
+    people = []
+    for who in book.roster(id):
+        games = [a for a in book.history(who) if a.played]
+        people.append({"who": who, "games": len(games),
+                       "seconds": sum(a.seconds or 0 for a in games) / max(1, len(games)),
+                       "next": book.availability(who)["next"][:1]})  # fmt: skip
+    people.sort(key=lambda p: (-p["seconds"], p["who"]))
+    return body | {"players": people}
+
+
+def player(app: Application, s: Selection, who: str) -> dict:
+    """One player as known at the cutoff: their games, rates, absences and time on the floor."""
+    world = app.world(s)
+    book = app._once(("book", world.place.key, s.cutoff),
+                     lambda: world.place.book(world.season))  # fmt: skip
+    profile = book.profile(who)
+    return {
+        "who": who,
+        "name": book.name(who),
+        "profile": profile,
+        "history": [a.to_dict() for a in book.history(who)],
+        "availability": book.availability(who),
+        "with_without": book.with_without(who),
+        "on_off": book.on_off(who) if book.floors else None,
+        "note": book.note,
+        "known": stamp(world.season.cutoff),
+    }
+
+
+# From a chance back to what made it.
+
+
+def trace(
+    app: Application, s: Selection, team: str | None = None, what: str | None = None,
+    back: int | None = None,
+) -> dict:  # fmt: skip
+    """One team's chance taken apart: what it was to begin with, and each game that moved it.
+
+    From ``back`` days before the cutoff. 0 is the start of the season,
+    and nothing is what the place says.
+    """
+    world = app.world(s)
+    id = _team(world, team)
+    main = _main(world.before) if world.before else []
+    what = what or (main and main[0])
+    if what not in main:
+        raise Unsupported(f"only {' and '.join(main) or 'nothing'} is followed day by day")
+    back = world.place.back if back is None else back or None
+    whole = len(app._noons(world.place, s.cutoff))
+    days, steps, opening = app._since(world, back), [], None
+    for day in days:
+        if "refused" in day:
+            continue
+        if opening is None:
+            opening = {"at": day["at"], "chance": day["chances"][id][what]}
+        steps += [{"from": day["from"], "at": day["at"], **row}
+                  for row in _by(day.get("steps", []), id, what)]  # fmt: skip
+    now = _told(world, id, what)
+    before = now.get("was", now["chance"])
+    held = None
+    if opening and None not in (opening["chance"], before):
+        held = before - opening["chance"] - sum(x["change"] for x in steps)
+    return {
+        "team": id, "what": what, "now": now, "before": before, "opening": opening,
+        "steps": steps, "left": held, "back": back,
+        "start": back is None or back + 1 >= whole,
+        "line": [[d["at"], None if "refused" in d else d["chances"][id][what]] for d in days],
+    }  # fmt: skip
+
+
+def _stake(app: Application, world: World, f, team: str, what: str) -> dict:
+    """What a game's result is worth to a chance: the home side winning less it losing."""
+    if f.status == "settled":
+        for day in app._when(world, f.id):
+            for step in day.get("steps", []):
+                row = step["by"].get(what, {}).get(team)
+                if step["fixture"] == f.id and step["kind"] == "results":
+                    if row is None:
+                        return {"worth": 0.0, "error": None, "clear": False, "as_of": day["from"]}
+                    if row[2] is not None:
+                        worth = (row[0] - row[2]) * f.result.winner
+                        return {"worth": worth, "error": row[4], "clear": _clear(worth, row[4]),
+                                "as_of": day["from"]}  # fmt: skip
+        return {"worth": None, "error": None, "why": "it cannot be put in the other way"}
+    if world.before is None:
+        return {"worth": None, "error": None, "why": world.refused}
+
+    def made():
+        return [world.before.scenario(force={f.id: side}) for side in (f.away, f.home)]
+
+    s = world.selection
+    lost, won = app._once(("ways", world.place.key, s.cutoff, s.draws, s.seed, f.id), made)
+    try:
+        told = SeasonComparison(lost, won).probability(_asked(won, team)[what])
+    except Unsupported as why:
+        return {"worth": None, "error": None, "why": str(why)}
+    return {"worth": told.delta, "error": told.standard_error, "as_of": stamp(s.cutoff),
+            "clear": _clear(told.delta, told.standard_error)}  # fmt: skip
+
+
+def game(
+    app: Application, s: Selection, id: str, team: str | None = None, what: str | None = None
+) -> dict:  # fmt: skip
+    """One game as far as it was known: its chance all along and what each possession did."""
+    place = app.place(s)
+    if place.open is None:
+        return _alone(place, id)
+    world = app.world(s)
+    season, f = world.season, world.season.fixture(id)
+    body = {"id": id, **_listed(world, f), "curve": [], "possessions": [], "why": None,
+            "team": None, "what": None, "stake": None}  # fmt: skip
+    if not world.refused:
+        body |= {"team": _team(world, team), "what": what or _main(world.before)[0]}
+        body["stake"] = _stake(app, world, f, body["team"], body["what"])
+    try:
+        if actions := current(place.versions(world.reading, id)):
+            if "possession" not in units(place.rules, actions).levels:
+                policy = None if world.refused else _plays(world.before.plan.provider, season, f)
+                told = explorer.Played(f.home, f.away, actions, place.rules, policy, f.starts,
+                                       f.stage, "the records")  # fmt: skip
+                return body | {"alone": explorer.game(id, told, f.result)}
+        told, names = _followed(app, world, f), place.names
+    except (Unsupported, ValueError) as why:
+        return body | {"why": str(why)}
+    state = {r.action.id: r.state for r, _ in told.rows}
+    clocked = place.rules.sport.clock
+    body["opened"] = told.start
+    body["curve"] = [
+        [place.rules.elapsed(r.state) if clocked else n, c, r.state.home, r.state.away,
+         r.state.period, r.state.clock]
+        for n, (r, c) in enumerate(told.rows)
+    ]  # fmt: skip
+    named = _Names(names)
+    for moved, unit, held in told.possessions:
+        after = state[held[-1].id]
+        plain = [a for a in held if a.kind in PLAYED] or held[-1:]
+        body["possessions"].append({
+            "n": unit.number, "side": unit.side, "by": moved, "period": after.period,
+            "clock": after.clock, "home": after.home, "away": after.away,
+            "at": held[-1].available_at and stamp(held[-1].available_at),
+            "actors": list(dict.fromkeys(x for a in plain for x in a.actors)),
+            "items": [_item(named, a) for a in plain[-5:]],
+        })  # fmt: skip
+    return body
+
+
+PLAYED = ("score", "attempt", "turnover", "foul")
+
+
+class _Names:
+    def __init__(self, actors):
+        self.actors = actors
+
+
+def _alone(place, id: str) -> dict:
+    """A game of a sport with no season here, by its actions alone."""
+    if id not in place.played:
+        raise KeyError(f"no game {id!r} is here")
+    told = explorer.game(id, place.played[id])
+    return {"id": id, "home": told["home"], "away": told["away"], "alone": told,
+            "why": place.lacks.get("chances"), "curve": [], "possessions": []}  # fmt: skip
+
+
+def _followed(app: Application, world: World, f):
+    """A game's possessions, by the strengths known when it began, or now if it is still on."""
+    place, s = world.place, world.selection
+
+    def made():
+        if f.status == "settled" and f.starts is not None:
+            provider = place.chances(place.read(max(f.starts, place.start)).season)
+        else:
+            provider = world.before.plan.provider if world.before else None
+        if provider is None:
+            raise Unsupported("there were no chances to follow it with")
+        return app._follow(place, world.reading, f, provider)
+
+    return app._once(("followed", place.key, s.cutoff, s.draws, s.seed, f.id), made)
+
+
+def possession(
+    app: Application, s: Selection, id: str, n: int, team: str | None = None,
+    what: str | None = None,
+) -> dict:  # fmt: skip
+    """One possession: who was in it, what it did, and what each other end would have done.
+
+    Everything is as of the moment it was over. Each other end is the
+    game played on from where it stood when the possession began, and
+    the season with it.
+    """
+    world = app.world(s)
+    place = world.place
+    turn = app._turning(place, s.cutoff, Turned(id, n, ""))
+    made, season, before = app._known(place, turn.over, s.draws, s.seed)
+    f = season.fixture(id)
+    body = {
+        "game": id, "possession": n, "at": stamp(turn.over), "home": f.home, "away": f.away,
+        "stood": _where(turn.state), "ended": _where(turn.ended),
+        "wins": {"before": turn.stood.wins(), "after": turn.happened.wins()},
+        "items": [_item(_Names(place.names), a) for a in turn.held],
+        "players": _present(app, world, f, turn), "ways": [], "why": None,
+    }  # fmt: skip
+    if before is None:
+        return body | {"why": made.refused}
+    here = app.world(app.select({**s.to_dict(), "scenario": None, "turned": None,
+                                 "date": None, "cutoff": stamp(turn.over)}))  # fmt: skip
+    id_, what = _team(here, team), _ask(here, what)
+    event = _asked(before, id_)[what]
+    body |= {"team": id_, "what": what, "chance": _share(before, event)[0]}
+    for label, way in turn.ways.items():
+        after = app._once(
+            ("went", place.key, turn.over, s.draws, s.seed, id, n, label),
+            lambda way=way: app._went(before, turn, way),
+        )
+        row = {"way": label, "chance": way.chance, "wins": way.law.wins(), "after": None,
+               "change": None, "error": None, "clear": False}  # fmt: skip
+        try:
+            told = SeasonComparison(before, after).probability(event)
+            row |= {"after": told.after, "change": told.delta, "error": told.standard_error,
+                    "clear": _clear(told.delta, told.standard_error)}  # fmt: skip
+        except Unsupported as why:
+            row["why"] = str(why)
+        body["ways"].append(row)
+    return body
+
+
+def _where(state) -> dict:
+    return {"home": state.home, "away": state.away, "period": state.period,
+            "clock": state.clock, "ball": state.possession}  # fmt: skip
+
+
+def _present(app: Application, world: World, f, turn) -> dict:
+    """Who acted in a possession, and who was on the floor if the lineups were known by now."""
+    acted = list(dict.fromkeys(x for a in turn.held for x in a.actors))
+    body = {"acted": acted, "floor": None, "why": None}
+    try:
+        book = app._once(("book", world.place.key, world.selection.cutoff),
+                         lambda: world.place.book(world.season))  # fmt: skip
+    except Unsupported as why:
+        return body | {"why": str(why)}
+    floor = book.floors.get(f.id)
+    if floor is None:
+        return body | {"why": "who was on the floor is known once the game is over"}
+    played = world.place.rules.elapsed(turn.state)
+    body["floor"] = {side: list(floor.lineups.on(side, played) or ()) for side in ("home", "away")}
+    return body
+
+
+# Simulate.
+
+
+def simulate(app: Application, s: Selection, team: str | None = None) -> dict:
+    """The season that is left: the next games either way, and what was put in has done."""
+    world = app.world(s)
+    id, future = _team(world, team), world.future
+    what = _main(future)[0]
+    body = {
+        "team": id, "what": what, "now": _told(world, id, what),
+        "assumptions": list(future.plan.assumptions),
+        "provider": {"name": future.plan.provider.name, "id": future.plan.provider.id,
+                     "note": getattr(future.plan.provider, "note", "")},
+        "changes": None, "next": [],
+    }  # fmt: skip
+    if world.changed:
+        body["changes"] = _changes(world.comparison)
+    season = future.season
+    ahead = [f for f in season.remaining if None not in f.sides and f.status != "in_progress"]
+    under = [f for f in season.fixtures if f.status == "in_progress"]
+    ahead.sort(key=lambda f: (f.starts is None, f.starts, f.id))
+    for f in [*under, *ahead][:NEXT]:
+        row = {"id": f.id, **_game(f), "chance": None, "put": s.scenario.force.get(f.id)}
+        if f.id in future.plan.live:
+            row["chance"] = future.plan.live[f.id].wins()
+        else:
+            row["chance"] = future.plan.provider.law(_matchup(season, f)).wins()
+        row["stake"] = _worth(app, world, f, id, what)
+        body["next"].append(row)
+    return body
+
+
+def _worth(app: Application, world: World, f, team: str, what: str) -> dict:
+    """What a game to come is worth in the season as it was put in."""
+    future = world.future
+
+    def made():
+        return [future.scenario(force={f.id: side}) for side in (f.away, f.home)]
+
+    try:
+        lost, won = app._once(("worth", future.id, f.id), made)
+        told = SeasonComparison(lost, won).probability(_asked(won, team)[what])
+    except Unsupported as why:
+        return {"worth": None, "error": None, "why": str(why)}
+    return {"worth": told.delta, "error": told.standard_error, "lost": told.before,
+            "clear": _clear(told.delta, told.standard_error),
+            "won": told.after}  # fmt: skip
+
+
+def tournament(app: Application, s: Selection, team: str | None = None) -> dict:
+    """The bracket: how far each team goes, and one team's routes, opponents and last games."""
+    world = app.world(s)
+    future, rules = world.future, world.season.competition
+    if rules.bracket is None:
+        raise Unsupported("this competition has no knockout rounds. Its table decides it")
+    id = _team(world, team)
+    rounds = list(rules.bracket.rounds)
+    reach = {
+        t: {w: _share(future, e)[0] for w, e in _asked(future, t).items()} for t in rules.ids
+    }  # fmt: skip
+    out = exits(future, id)
+    found = [
+        {"steps": [[x.round, x.opponent] for x in r.steps], "chance": r.chance,
+         "through": r.through, "error": r.standard_error}
+        for r in routes(future, id, least=20)[:6]
+    ]  # fmt: skip
+    return {
+        "team": id, "rounds": rounds, "reach": reach, "routes": found,
+        "met": _met(future, id), "example": _example(future, id),
+        "exits": {"champion": out.champion, "misses": out.misses,
+                  "by": [[e.opponent, e.chance, e.meets] for e in out.by[:6]]},
+    }  # fmt: skip
+
+
+def scenarios(app: Application, s: Selection, team: str | None = None) -> dict:
+    """Every scenario kept for this competition, played at this cutoff and set side by side."""
+    place, rows = app.place(s), []
+    here = app.world(app.select({**s.to_dict(), "scenario": None, "turned": None}))
+    id = _team(here, team)
+    what = _main(here.future)[0]
+    for name, held in sorted(app.kept.body["scenarios"].items()):
+        if (held["sport"], held["competition"]) != place.key:
+            continue
+        put = {"scenario": held["changes"] or None, "turned": held["turned"]}
+        try:
+            one = app.select({**s.to_dict(), **put})
+        except (Unsupported, ValueError, KeyError) as why:
+            rows.append({"name": name, "note": held["note"], "selection": None, "simulation": None,
+                         "clash": str(why), "says": [], "told": None, "moves": False})  # fmt: skip
+            continue
+        world = app.world(one)
+        row = {"name": name, "note": held["note"], "selection": one.to_dict(),
+               "simulation": world.after and world.after.id, "clash": world.clash,
+               "says": _says(one.scenario, world.season), "told": None,
+               "moves": one.cutoff != s.cutoff}  # fmt: skip
+        if world.after is not None:
+            row["told"] = {t: _told(world, t, what) for t in world.season.competition.ids}
+        rows.append(row)
+    return {"team": id, "what": what, "rows": rows,
+            "now": {t: _told(here, t, what) for t in here.season.competition.ids}}  # fmt: skip
+
+
+# Replay.
+
+
+def night(app: Application, s: Selection) -> dict:
+    """Every chance through the day looked at, as each record arrived, up to the cutoff."""
+    world = app.world(s)
+    place, rules = world.place, world.season.competition
+    zone = ZoneInfo(rules.zone)
+    games = [f for f in world.season.fixtures if f.starts and None not in f.sides
+             and f.starts.astimezone(zone).date() == s.date]  # fmt: skip
+    if not games:
+        raise Unsupported(f"no game was to be played on {s.date}")
+    first = min(f.starts for f in games) - timedelta(minutes=5)
+    last = min(max(f.starts for f in games) + timedelta(hours=4), s.cutoff)
+    if last <= first:
+        raise Unsupported("none of its games had begun by then")
+    times, at = [], first
+    while at < last:
+        times.append(at)
+        at += EVERY
+    times.append(last)
+
+    def make(tell):
+        projector = Projector(place.records, place.provider, draws=s.draws, seed=s.seed)
+        found = []
+        for n, at in enumerate(times):
+            tell(f"{n + 1} of {len(times)} projections")
+            p = projector.at(at)
+            row = {"at": stamp(at), "refused": p.refused, "flags": len(p.flags),
+                   "live": {id: [g["home"], g["away"], g["period"], g["clock"], g["chance"]]
+                            for id, g in p.record["live"].items()}}  # fmt: skip
+            if not p.refused:
+                future = projector.future(p)
+                row["simulation"], row["chances"] = future.id, _points(future, _main(future))
+            found.append(row)
+        return found
+
+    key = (place.key, "night", first, last, s.draws, s.seed)
+    return {"games": [_listed(world, f) for f in games], "line": app._job(key, make)}
+
+
+def season(app: Application, s: Selection) -> dict:
+    """The whole season so far, a projection each noon."""
+    world = app.world(s)
+    return {"days": app._since(world, why=False),
+            "main": _main(world.before) if world.before else []}  # fmt: skip
+
+
+# Ask.
+
+
+def ask(app: Application, s: Selection, question: str | None = None) -> dict:
+    """A question in words, of the season as it was and as it was put in, side by side."""
+    from .ask import World as Asked
+    from .ask import ask as answer
+
+    world, place = app.world(s), app.place(s)
+    if world.refused:
+        raise Unsupported(world.refused)
+
+    def past():
+        from ..analytics import history
+
+        games = [current(place.versions(world.reading, f.id)) for f in world.season.fixtures
+                 if f.status == "settled"]  # fmt: skip
+        games = [g for g in games if g]
+        if not games:
+            return None
+        return history(place.rules, games)
+
+    def made(future):
+        try:
+            book = app._once(("book", place.key, s.cutoff), lambda: place.book(world.season))
+        except Unsupported:
+            book = None
+        return Asked(future=future, book=book,
+                     history=app._once(("past", place.key, s.cutoff), past))  # fmt: skip
+
+    body = {"question": question, "answers": [], "names": made(world.before).vocabulary(),
+            "kept": [{"name": n, **q} for n, q in sorted(app.kept.body["questions"].items())
+                     if (q["selection"]["sport"], q["selection"]["competition"]) == place.key]}  # fmt: skip
+    if question:
+        sides = [("as it was", world.before)]
+        if world.changed:
+            sides.append(("with what was put in", world.future))
+        for title, future in sides:
+            told = answer(made(future), question)
+            body["answers"].append({"of": title, "text": str(told), **told.to_dict()})
+    return body
+
+
+# Research.
+
+
+def research(app: Application, s: Selection) -> dict:
+    """What data there is, which studies, what was checked and what may be admitted. Read only."""
+    from .. import study
+
+    data = []
+    for p in app.places.values():
+        row = {"sport": p.sport, "competition": p.competition, "title": p.title,
+               "invented": p.invented, "planned": list(p.planned), "lacks": dict(p.lacks),
+               "ledgers": [], "games": len(p.played)}  # fmt: skip
+        if p.open is not None:
+            for source in p.records.sources:
+                held = source.ledger._db.execute(
+                    "SELECT kind, count(*), sum(revision>1), min(available), max(available), "
+                    "count(DISTINCT event) FROM facts WHERE scope=? GROUP BY kind ORDER BY kind",
+                    (source.scope.key,),
+                ).fetchall()
+                row["ledgers"].append({
+                    "source": source.source, "mode": source.mode,
+                    "kinds": [dict(zip(("kind", "records", "corrections", "first", "last",
+                                        "games"), x, strict=True)) for x in held],
+                })  # fmt: skip
+        data.append(row)
+    return {
+        "data": data,
+        "earliest": stamp(study.EARLIEST),
+        "studies": _studies(app.studies),
+        "gates": [
+            ["endpoints", "the comparison the plan named before any outcome was looked at"],
+            ["calibration", "chances come true as often as said"],
+            ["time", "nothing it used came after its cutoff"],
+            ["fresh", "no earlier study had opened the same games"],
+            ["coherence", "joint chances and intervals hold together"],
+            ["real", "the games were played, and not invented"],
+        ],
+        "service": _service(app.service, s),
+        "provider": _provider(app, s),
+    }
+
+
+def _provider(app: Application, s: Selection) -> dict | None:
+    place = app.place(s)
+    if place.open is None or place.provider is None:
+        return None
+    world = app.world(s)
+    if world.before is None:
+        return None
+    p = world.before.plan.provider
+    return {"name": p.name, "id": p.id, "note": getattr(p, "note", ""),
+            "assumptions": list(p.assumptions)}  # fmt: skip
+
+
+def _studies(folder) -> dict:
+    """Every study on record in a folder, and how far it got. Nothing is opened by looking."""
+    from .. import chain
+
+    if folder is None:
+        return {"why": "no folder of studies was given", "rows": []}
+    path = Path(folder) / "register.jsonl"
+    if not path.is_file():
+        return {"why": f"{folder} holds no study", "rows": []}
+    rows: dict[str, dict] = {}
+    for line in chain.read(path)[0]:
+        row = rows.setdefault(line["study"], {"name": line["study"], "steps": [], "made_up": None,
+                                              "verdict": None})  # fmt: skip
+        row["steps"].append([line["step"], line["at"]])
+        if line["step"] == "sealed":
+            row["made_up"] = line["made_up"]
+        if line["step"] == "found":
+            row["verdict"] = line["result"].get("verdict")
+    return {"why": None, "rows": list(rows.values())}
+
+
+def _service(folder, s: Selection) -> dict | None:
+    """How a service has done, where the folder of one was given."""
+    from .operations import operations
+
+    if folder is None:
+        return None
+    told = operations(folder)
+    return {
+        "state": told.state, "projections": told.projections, "crashes": told.crashes,
+        "late": told.late,
+        "quantities": {k: v and vars(v) for k, v in told.quantities.items()},
+    }  # fmt: skip
+
+
+VIEWS = {
+    "shell": shell, "today": today, "explore": explore, "team": team, "player": player,
+    "trace": trace, "game": game, "possession": possession, "simulate": simulate,
+    "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
+    "ask": ask, "research": research,
+}  # fmt: skip
+
+__all__ = ["VIEWS"]

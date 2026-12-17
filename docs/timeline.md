@@ -52,7 +52,7 @@ Chances fitted to the season as it goes are of the last kind. Each new result th
 |---|---|---|
 | `quiet` | nothing heard of a game under way for 5 minutes | yes, from where it last stood |
 | `differs` | a source's own scoreboard and its list of plays give different scores, and who won is not in doubt | yes, from the plays |
-| `late` | a game should have begun and there is no word | yes, as if still to come, for 4 hours |
+| `late` | a game should have begun and there is no word, in the playoffs as before them | yes, as if still to come, for 4 hours |
 | `overdue` | a game under way should have begun over 5 hours ago | yes |
 | `open` | ties leave more than 2% of the simulated seasons without an answer to some question | yes, with the bounds that leaves |
 | `unreadable` | a game under way has no actions, or ones its rules refuse | no |

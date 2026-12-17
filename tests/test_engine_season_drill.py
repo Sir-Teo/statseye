@@ -35,7 +35,15 @@ from statseye.engine.season.drill import (
     stretch,
 )
 from statseye.engine.season.operations import Spread, operations, page
-from statseye.engine.season.service import Damaged, Pace, _status, incidents, look, measures
+from statseye.engine.season.service import (
+    Damaged,
+    Pace,
+    Service,
+    _status,
+    incidents,
+    look,
+    measures,
+)
 from statseye.engine.season.timeline import Projector, Store
 
 
@@ -236,6 +244,40 @@ def test_an_answer_about_the_past_does_not_change_with_what_came_later(rough, ni
         for team in night.records.competition.ids:
             asked = [kind, team, stamp(late.projections[n - 1].at)]
             assert answer(early, asked) == answer(late, asked), asked
+
+
+def test_time_goes_on_from_the_last_thing_written_whatever_it_was(tmp_path, night, monkeypatch):
+    """Killed with a projection on disk and nothing yet said of it, or with news just taken in."""
+    folder, meant = tmp_path / "s", []
+
+    class Dead(BaseException):
+        pass
+
+    def stop(self, now, made):
+        if made.at == now:  # And not the one it found when it was opened.
+            meant.append(now)
+            raise Dead
+
+    with drill(folder, night) as made:
+        made.run(30)
+        made.clock.sleep(400)  # It is time for another, and the last sign of life is old.
+        with monkeypatch.context() as patch:
+            patch.setattr(Service, "_flags", stop)
+            with pytest.raises(Dead), made._open() as service:
+                made.clock.sleep(1)  # After the sign of life it gives on opening.
+                service._project(made.clock())
+    saved = Store(folder / "projections", reads=True).lines()[-1]["record"]["at"]
+    assert saved == stamp(meant[0]) > measures(folder)[-1]["done"]
+    with drill(folder, night) as again:
+        assert again.clock() == meant[0]
+        later = meant[0] + timedelta(seconds=90)
+        fact = next(iter(Ledger(folder / "ledger.sqlite").view(
+            night.records.sources[0].scope).changes(later)))  # fmt: skip
+        with Ledger(folder / "ledger.sqlite") as ledger:
+            ledger.append([module._with(fact, revision=99, received_at=stamp(later))],
+                          provenance={})  # fmt: skip
+    with drill(folder, night) as last:
+        assert last.clock() == later
 
 
 # Killed from outside, by the system.

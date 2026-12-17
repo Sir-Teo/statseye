@@ -227,6 +227,8 @@ class Plan:
                 continue
             if f.status == "canceled":
                 continue
+            if f.status == "unresolved" and f.id in self.play and put is None:
+                continue  # Its start has passed. Until it is heard of it is played as if to come.
             if f.status == "unresolved":
                 raise Unsupported(f"{f.id}, of a later round, is unresolved: {'; '.join(f.notes)}")
             if self.games:
