@@ -85,7 +85,10 @@ def _parser() -> argparse.ArgumentParser:
     )
     year.add_argument("--season", metavar="YEAR", help="a past NBA season, from local files")
     year.add_argument("--data", type=Path, default=Path(".data/nba"))
-    year.add_argument("--plays", type=Path, default=Path(".data/realtime/plays"))
+    year.add_argument(
+        "--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")],
+        help="folders of saved play lists, the first first",
+    )  # fmt: skip
     year.add_argument(
         "--size", choices=["four", "nba"], default="four",
         help="the invented season: four teams, or thirty",

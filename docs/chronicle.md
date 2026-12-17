@@ -57,7 +57,7 @@ The chances, wins and seeds are asked every day. The places, routes, opponents a
 - The chances are the repository's rating filter, `Strengths.learned`, with the parameters it has had all along. It begins with the season before and knows of no injury, trade or rest. Nobody has tested whether these chances come true.
 - The chance inside a game is of another kind: the same ratings turned into possessions by a formula, with no doubt about them. So it can begin a game a few points from the season's own chance. The page says so.
 - A past season's files were saved later. A result is taken as known twelve hours after the game began. Dates are those the games had in the end. No correction can be shown, since only the last word was kept.
-- A game without a saved play list is traced to its result and no further. The page says how many there are. The lists saved here end with the regular season, so no playoff game of 2026 can be opened.
+- A game without a saved play list is traced to its result and no further. The page says how many there are. `--plays` takes several folders, the first first, so lists saved later can be kept apart from older ones.
 - Where a play list and the result on record disagree on the score, the page says so. The projections go by the result.
 
 ## In code

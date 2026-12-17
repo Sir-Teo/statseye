@@ -1,5 +1,6 @@
 """A whole season replayed: every day's answer is its own, and every change is accounted for."""
 
+import gzip
 import json
 import os
 import re
@@ -442,11 +443,14 @@ def test_from_the_command_line(tmp_path, capsys):
 # Real files, where there are any.
 
 
-@pytest.mark.skipif(
+real = pytest.mark.skipif(
     not (DATA / "nba" / "schedule-2026.parquet").exists()
     or not (DATA / "realtime" / "plays").exists(),
     reason="local NBA archive and play lists",
 )
+
+
+@real
 def test_a_real_season_read_as_it_was(tmp_path):
     from statseye.engine.season import nba
 
@@ -466,3 +470,26 @@ def test_a_real_season_read_as_it_was(tmp_path):
     assert over and all("told" in g or "unreadable" in g for g in over)
     swings = [i for g in over for w in g["told"]["swings"] for i in w["items"]]
     assert all(i["key"].isdigit() for i in swings) and any(i.get("who") for i in swings)
+
+
+@real
+def test_play_lists_kept_in_several_folders(tmp_path):
+    """One game that only the second folder has, and one that both have, read from the first."""
+    plays, some = DATA / "realtime" / "plays", tmp_path / "some"
+    names = {"20251021": json.loads(gzip.decompress((plays / "20251021.gz").read_bytes()))}
+    ids = [e["id"] for e in names["20251021"]["events"]]
+    some.mkdir()
+    (some / "20251021.gz").write_bytes(
+        gzip.compress(json.dumps({"events": [{"id": ids[0]}]}).encode())
+    )
+    (some / f"{ids[0]}.gz").write_bytes((plays / f"{ids[0]}.gz").read_bytes())
+    held = {}
+    for name, folders in {"one": some, "both": [some, plays], "none": [], "all": plays}.items():
+        with Ledger(tmp_path / f"{name}.sqlite") as ledger:
+            year = archived(ledger, 2026, data=DATA / "nba", plays=folders)
+            season = year.records.read(year.end).season
+            first = [f.id for f in season.fixtures if f.starts < year.start + timedelta(hours=16)]
+            held[name] = {id: year.games(id) for id in first}
+    found = {name: sum(g is not None for g in games.values()) for name, games in held.items()}
+    assert found == {"one": 1, "both": len(ids), "none": 0, "all": len(ids)}
+    assert held["both"] == held["all"]

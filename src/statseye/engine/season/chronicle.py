@@ -296,7 +296,8 @@ def archived(
     from the results known by then, with the parameters given here and
     none fitted. It starts from this many seasons ``before``, as the
     filter carries a rating over a summer. With none every team begins
-    alike.
+    alike. ``plays`` is a folder of saved play lists, or several. A game
+    in more than one is read from the first.
     """
     from . import nba
 
@@ -304,6 +305,7 @@ def archived(
         raise ValueError("a season to replay goes into a new ledger of its own")
     if before < 0:
         raise ValueError("before is a number of seasons")
+    folders = [] if plays is None else [plays] if isinstance(plays, (str, Path)) else list(plays)
     whole = nba.archive(data, year)
     earlier = [nba.archive(data, int(year) - k) for k in range(before, 0, -1)]
     rules = whole.competition
@@ -332,14 +334,19 @@ def archived(
 
     @cache
     def saved(date) -> dict:
-        try:
-            return {_sides(s): (name, s) for name, s in _saved(Path(plays), date).items()}
-        except FileNotFoundError:
-            return {}
+        found = {}
+        for folder in folders:
+            try:
+                held = _saved(Path(folder), date)
+            except FileNotFoundError:
+                continue
+            for name, s in held.items():
+                found.setdefault(_sides(s), (name, s))
+        return found
 
     def games(id: str) -> Told | None:
         f = held.get(id)
-        if plays is None or f is None:
+        if f is None:
             return None
         name, summary = saved(f.starts.astimezone(zone).date()).get(f.sides, (None, None))
         if name is None:
