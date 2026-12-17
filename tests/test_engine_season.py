@@ -507,6 +507,13 @@ def test_results_are_read_in_each_form_the_sources_store():
     assert read_result(bare, "a", "b") == read_result({"winner": "a"}, "a", "b") == Result(1)
     both = {"teams": {"a": {"pts": 3}, "b": {"pts": 1}}, "score": {"a": 3, "b": 1}, "winner": "a"}
     assert read_result(both, "a", "b") == Result(1, 3, 1)
+    # Half a score that agrees with the rest, and a winner, is who won and no margin.
+    half = {"score": {"a": 100, "b": None}, "teams": {"a": {"pts": 100}, "b": {}}, "winner": "a"}
+    assert read_result(half, "a", "b") == Result(1)
+    # The halves of two forms make one score together.
+    halves = {"score": {"a": 100, "b": None}, "points": {"a": None, "b": 98}}
+    assert read_result(halves, "a", "b") == Result(1, 100, 98)
+    assert read_result({"score": {"a": 7.0, "b": 0}}, "a", "b") == Result(1, 7, 0)
     with pytest.raises(ValueError, match="needs teams, score or winner"):
         read_result({}, "a", "b")
     with pytest.raises(ValueError, match="side ahead at the end has won"):
@@ -526,7 +533,16 @@ def test_results_are_read_in_each_form_the_sources_store():
         ({"score": {"a": 1, "b": None}, "winner": None}, "no score"),
         ({"teams": {"a": {}, "b": {}}}, "no score"),
         ({"score": {"a": 1.5, "b": 1}}, "no whole number"),
-        ({"score": {"a": "x", "b": 1}}, "no whole number"),
+        ({"score": {"a": "x", "b": 1}}, "is no number"),
+        ({"score": {"a": "3", "b": 1}}, "is no number"),
+        ({"score": {"a": True, "b": False}}, "is no number"),
+        ({"score": {"a": 3, "b": -1}}, "below nothing"),
+        ({"score": {"a": -1, "b": None}, "winner": "b"}, "below nothing"),
+        ({"score": {"a": float("nan"), "b": 1}}, "no whole number"),
+        ({"score": {"a": 100, "b": 98}, "teams": {"a": {"pts": 95}, "b": {"pts": None}}},
+         "two different scores"),
+        ({"score": {"a": 100, "b": None}, "points": {"a": None, "b": 98}, "winner": "b"},
+         "did not score more"),
         ({"score": {"a": float("inf"), "b": 1}}, "no whole number"),
         ({"score": {"a": 1, "b": 2}, "winner": "a"}, "did not score more"),
         ({"score": {"a": 1, "b": 2}, "winner": None}, "did not score more"),

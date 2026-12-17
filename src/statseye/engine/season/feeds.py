@@ -6,10 +6,12 @@ a fact that arrived after the cutoff, or was stored after the view's
 watermark, is never seen.
 """
 
+import math
 from collections import OrderedDict
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
+from numbers import Real
 
 from ...core import identifier, instant, stamp
 from ..future import Unsupported
@@ -29,8 +31,11 @@ def read_result(value: Mapping, home: str, away: str) -> Result:
     ``teams`` gives each side's box with its ``pts``, ``score`` or
     ``points`` each side's score, and ``winner`` a side's ID, or None for
     a draw. Seasons and studies both read results here and nowhere else.
-    One that names other sides, says two things of the score, or has no
-    whole score and no winner is refused: a score nobody gave is no draw.
+    Every score given is checked, also where the other side has none,
+    and a side's score must be the same in every form. A result that
+    names other sides, gives two scores for a side, or has no whole
+    score and no winner is refused: a score nobody gave is no draw, and
+    half of one gives no margin.
     """
     scores = {k: value[k] for k in ("score", "points") if k in value}
     if "teams" in value:
@@ -42,21 +47,22 @@ def read_result(value: Mapping, home: str, away: str) -> Result:
         scores["teams"] = {t: box.get("pts") for t, box in boxes.items()}
     if not scores and "winner" not in value:
         raise ValueError("a result needs teams, score or winner")
-    told = set()
+    told: dict[str, set[int]] = {home: set(), away: set()}
     for score in scores.values():
         if not isinstance(score, Mapping):
             raise ValueError(UNREADABLE)
         if set(score) != {home, away}:
             raise ValueError(OTHER_SIDES)
-        if None not in score.values():
-            told.add((_whole(score[home]), _whole(score[away])))
-    if len(told) > 1:
+        for side, x in score.items():
+            if x is not None:
+                told[side].add(_whole(x))
+    if any(len(x) > 1 for x in told.values()):
         raise ValueError("the result gives two different scores")
-    if not told:
+    if not all(told.values()):
         if scores and value.get("winner") is None:
             raise ValueError(NO_SCORE)
         return Result(_won(value["winner"], home, away))
-    result = Result.score(*told.pop())
+    result = Result.score(*(min(told[side]) for side in (home, away)))
     won = _won(value["winner"], home, away) if "winner" in value else result.winner
     if result.winner == 0:
         # Level at the end, and perhaps decided by something the score does not hold.
@@ -67,12 +73,13 @@ def read_result(value: Mapping, home: str, away: str) -> Result:
 
 
 def _whole(score) -> int:
-    try:
-        if int(score) == float(score):
-            return int(score)
-    except (ValueError, TypeError, OverflowError):
-        pass
-    raise ValueError("the result has a score that is no whole number")
+    if isinstance(score, bool) or not isinstance(score, Real):
+        raise ValueError("the result has a score that is no number")
+    if not math.isfinite(score) or int(score) != score:
+        raise ValueError("the result has a score that is no whole number")
+    if score < 0:
+        raise ValueError("the result has a score below nothing")
+    return int(score)
 
 
 def named(value: Mapping) -> tuple:

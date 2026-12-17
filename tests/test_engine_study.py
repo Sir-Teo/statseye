@@ -1257,3 +1257,167 @@ def test_the_margin_is_from_whichever_source_tells_it(tmp_path):
         entered(register, data, truth)
         found.append(register.open("s", told_again(view, lambda f: None, later=later)).body)
     assert found[0]["margins"] == found[1]["margins"] and like.event_id in found[1]["margins"]
+
+
+# Who played the game that is graded.
+
+
+def graded(tmp_path, listed, told, *, cut=False, after=()):
+    """The first unit's game opened with its listings changed after sealing and one result told.
+
+    ``listed`` makes the new listings from the old one and its two sides,
+    and ``told`` the result's value. With ``cut`` the opening stops once
+    it is on record, ``after`` is added, and it is finished.
+    """
+    view, units, truth = invented()
+    unit = units[0]
+    result = next(f for f in view.at(LATER, kind="result") if f.event_id == unit.event)
+    ledger = Ledger(":memory:")
+    ledger.append([Fact.from_dict(f.to_dict()) for f in view.changes(LATER) if f.key != result.key],
+                  provenance={"simulated": True})  # fmt: skip
+    data = Dataset.build("g", ledger.view(SCOPE), units, [wins_before(0)])
+    register = Register(tmp_path, clock=Clock())
+    entered(register, data, truth)
+    (old,) = (f for f in ledger.view(SCOPE).at(unit.cutoff, kind="schedule")
+              if f.event_id == unit.event)  # fmt: skip
+    home, away = data.sides[0]
+    assert unit.cutoff + timedelta(minutes=5) < data.starts[0] < result.received_at
+    more = listed(old, home, away, unit.cutoff + timedelta(minutes=5))
+    ledger.append([*more, again(result, value=told(home, away))], provenance={"simulated": True})
+    if cut:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(
+                module, "_worked_out", lambda *_: (_ for _ in ()).throw(KeyboardInterrupt)
+            )
+            with pytest.raises(KeyboardInterrupt):
+                register.open("s", ledger.view(SCOPE))
+        ledger.append(after(old, home, away, LATER), provenance={"simulated": True})
+    body = register.open("s", ledger.view(SCOPE)).body
+    return body, unit.event
+
+
+def lists(*sides, source=None):
+    """A listing of the game with these sides, by its own source or another."""
+    return lambda old, home, away, at: [again(
+        old, source=source or old.source, revision=1 if source else old.revision + 1,
+        received_at=at, value={**old.data, "participants": [{"home": home, "away": away}.get(
+            s, s) for s in sides]})]  # fmt: skip
+
+
+def unlisted(old, home, away, at):
+    return [Fact(scope=old.scope, event_id=old.event_id, source=old.source, kind="schedule",
+                 revision=old.revision + 1, received_at=at, withdrawn=True, value=None)]  # fmt: skip
+
+
+TOLD = {
+    "scored": lambda home, other: {"score": {home: 101, other: 95}},
+    "winner only": lambda home, other: {"winner": home},
+}
+
+
+@pytest.mark.parametrize("form", TOLD)
+@pytest.mark.parametrize(
+    "listed, other, why",
+    [
+        (lambda *_: [], "away", ""),
+        (lists("away", "home"), "away", ""),
+        (lists("home", "replacement"), "replacement",
+         "it was listed with other sides after it was sealed"),
+        (lists("home", "replacement", source="second"), "away",
+         "its sources differ on who played it"),
+        (unlisted, "away", "a result gives only its winner, and nobody lists whom it beat"),
+    ],
+    ids=["as sealed", "the other way round", "another opponent", "two sources apart", "unlisted"],
+)  # fmt: skip
+def test_a_game_is_graded_only_between_the_sides_it_was_sealed_with(
+    tmp_path, form, listed, other, why
+):
+    """Whatever form its result has. A bare winner does not say whom it beat, so a listing must."""
+    if listed is unlisted and form == "scored":
+        why = ""  # The score names both sides.
+    beaten = lambda home, away: TOLD[form](home, {"away": away}.get(other, other))  # noqa: E731
+    body, event = graded(tmp_path, listed, beaten)
+    if why:
+        assert event not in body["outcomes"] and body["void"] == {why: 1}
+    else:
+        # In the order it was sealed, whatever order it is listed in.
+        assert body["outcomes"][event] is True and not body["void"]
+        assert body["margins"].get(event) == (6 if form == "scored" else None)
+
+
+def test_what_is_listed_after_the_outcomes_were_opened_changes_nothing(tmp_path):
+    """Opened, cut short, and finished from the records as they were when it was opened."""
+    whole, event = graded(tmp_path / "a", lambda *_: [], TOLD["winner only"])
+    other = lists("home", "replacement")
+    cut, _ = graded(tmp_path / "b", lambda *_: [], TOLD["winner only"], cut=True, after=other)
+    assert cut == whole and cut["outcomes"][event] is True
+
+
+# A game put off with no new time.
+
+
+def postponed(view, event, at):
+    """A game put off with no new time an hour before ``at``, and set again with its old one."""
+    (listed,) = (f for f in view.at(at, kind="schedule") if f.event_id == event)
+    off = again(listed, revision=listed.revision + 1, received_at=at - timedelta(hours=2),
+                value={"status": "postponed", "participants": listed.data["participants"]})  # fmt: skip
+    back = again(listed, revision=listed.revision + 2, received_at=at - timedelta(hours=1))
+    return [off, back]
+
+
+def test_a_game_put_off_for_a_while_breaks_no_other(world):
+    view, units, _, _ = world
+    target, other = units[:2]
+    made = told_again(view, lambda f: None, later=postponed(view, other.event, target.cutoff))
+    good = Dataset.build("g", view, [target], [wins_before(0)])
+    assert Dataset.build("g", made, [target], [wins_before(0)]).rows == good.rows
+
+
+def test_a_game_with_no_start_has_no_outcome_until_it_has_one_again(world):
+    """Before, while and after it was put off. Each unit alone is what it is among the others."""
+    view, units, _, _ = world
+    unit = units[-1]
+    team = Dataset.build("g", view, [unit], [wins_before(0)]).sides[0][0]
+    played = max((f for f in view.at(unit.cutoff, kind="result") if team in f.data["score"]),
+                 key=lambda f: f.received_at)  # fmt: skip
+    then = played.received_at + timedelta(hours=3)
+    made = told_again(view, lambda f: None, later=postponed(view, played.event_id, then))
+    for minutes, gone in ((-150, False), (-90, True), (0, False)):
+        at = then + timedelta(minutes=minutes)
+        one = Unit(unit.event, at)
+        crowd = [one, *(u for u in units[-30:-1] if u.cutoff > at)]
+        alone = Dataset.build("g", made, [one], [wins_before(0)])
+        among = Dataset.build("g", made, crowd, [wins_before(0)])
+        assert among.rows[among.units.index(one)] == alone.rows[0] and not alone.impossible
+        right = Dataset.build("g", view, [one], [wins_before(0)]).rows[0][0]
+        cell = alone.rows[0][0]
+        # While it has no start, its result is held back and nothing more.
+        assert (cell.records < right.records) is gone
+        assert (cell == right) is not gone
+
+
+def test_a_game_to_be_forecast_with_no_start_is_refused_with_why(world):
+    view, units, _, _ = world
+    target = units[5]
+    made = told_again(view, lambda f: None, later=postponed(view, target.event, target.cutoff))
+    while_off = Unit(target.event, target.cutoff - timedelta(minutes=90))
+    with pytest.raises(ValueError, match=f"{target.event} had no start at .*: it was postponed"):
+        Dataset.build("g", made, [while_off], [wins_before(0)])
+    assert Dataset.build("g", made, [target], [wins_before(0)]).rows
+
+
+def test_what_is_said_of_a_game_put_off_is_still_of_a_game_to_come(world):
+    """Such as who will miss it. Having no start is no reason to think that it began."""
+    view, units, _, _ = world
+    target, other = units[:2]
+    gap = target.cutoff - timedelta(minutes=90)
+    (listed,) = (f for f in view.at(gap, kind="schedule") if f.event_id == other.event)
+    out = again(listed, kind="availability", revision=1, received_at=gap - timedelta(minutes=10),
+                value={"players": {}})  # fmt: skip
+    made = told_again(view, lambda f: None,
+                      later=[*postponed(view, other.event, target.cutoff), out])  # fmt: skip
+    peek = Feature("peek", "what is said of who plays", ("schedule", "availability"),
+                   lambda r, e: len(r.facts("availability")))  # fmt: skip
+    for at in (gap, target.cutoff):
+        with pytest.raises(ValueError, match=f"availability of {other.event}, which has not begun"):
+            Dataset.build("g", made, [Unit(target.event, at)], [peek])

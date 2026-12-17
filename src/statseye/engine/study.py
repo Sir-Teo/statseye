@@ -362,6 +362,7 @@ class _Known:
         self._now: dict[str, dict] = {k: {} for k in self._come}
         self._names: dict[tuple, tuple] = {}
         self._starts: dict[str, datetime] = {}
+        self._undated: set[str] = set()
         self._said: dict[str, dict[tuple, Fact]] = {}
         self._listed: dict[str, list[Fact]] = {}
         self._last: dict[str, list[Fact]] = {}
@@ -383,6 +384,13 @@ class _Known:
         listed = self._listed.get(event, ())
         if not listed:
             raise ValueError(f"{event} was not on the schedule at {stamp(cutoff)}")
+        if event in self._undated:
+            said = sorted(
+                {f.data.get("status", "listed") for f in listed if self._begins(f) is None}
+            )
+            raise ValueError(
+                f"{event} had no start at {stamp(cutoff)}: it was {' and '.join(said)}"
+            )
         if not all(self._possible("schedule", f, cutoff) for f in listed):
             raise ValueError(f"{event} is said to be under way before its cutoff")
         told = {
@@ -398,6 +406,9 @@ class _Known:
         return told["starts"].pop(), told["sides"].pop()
 
     def _possible(self, kind: str, fact: Fact, cutoff: datetime) -> bool:
+        if fact.event_id in self._undated:
+            # Nobody can say whether it had begun, and how it went waits until it has a start again.
+            return kind not in OUTCOMES
         if not self.to_come(fact.event_id, cutoff):
             # Nobody can say that a game had begun if it was never listed.
             good = kind not in OUTCOMES or fact.event_id in self._starts
@@ -443,13 +454,21 @@ class _Known:
             told = sorted(self._said[event].items())
             self._listed[event] = [f for _, f in told if not f.withdrawn]
             if self._listed[event]:
-                self._starts[event] = max(map(self._begins, self._listed[event]))
                 self._last[event] = self._listed[event]
+                begins = [self._begins(f) for f in self._listed[event]]
+                if None in begins:
+                    # Put off with no new time. It is listed and has no start, and whatever
+                    # else is said of it is still of a game to come if it was before.
+                    self._undated.add(event)
+                else:
+                    self._undated.discard(event)
+                    self._starts[event] = max(begins)
 
-    def _begins(self, fact: Fact) -> datetime:
+    def _begins(self, fact: Fact) -> datetime | None:
         key = "starts", *fact.key, fact.revision
         if key not in self._names:
-            self._names[key] = instant(fact.data["starts_at"])
+            at = fact.data.get("starts_at")
+            self._names[key] = None if at is None else instant(at)
         return self._names[key]
 
     def sides(self, fact: Fact) -> tuple:
@@ -879,13 +898,16 @@ class Register:
             })]  # fmt: skip
         at = opened[0]
         pinned = _pinned(view, at["watermark"], at["evidence"], "were opened")
-        results, first = {}, {}
+        results, first, listed = {}, {}, {}
         for f in pinned.at(instant(at["until"]), kind="result"):
             results.setdefault(f.event_id, []).append(f)
+        for f in pinned.at(instant(at["until"]), kind="schedule"):
+            listed.setdefault(f.event_id, []).append(f)
         for f in pinned.changes(instant(at["until"]), kind="result"):
             # A later revision does not undo that one was there too early.
             first[f.event_id] = min(f.available_at, first.get(f.event_id, f.available_at))
-        body = _worked_out(plan, sealed, entered, results, first) | {"evidence": at["evidence"]}
+        body = _worked_out(plan, sealed, entered, results, first, listed)
+        body |= {"evidence": at["evidence"]}
         return Result(self._add(name, "found", {"result": body})["result"])
 
     def admit(self, name: str, data: Dataset, decision: Decision, *, case: Case | None = None):
@@ -929,18 +951,21 @@ def _commit(text) -> bool:
 
 
 def _outcome(
-    facts: list[Fact], sides, starts: datetime, first: datetime | None
+    facts: list[Fact], sides, starts: datetime, first: datetime | None, listed: list[Fact]
 ) -> tuple[bool | None, str, int | None]:
     """Whether the first side won, or why that is not known, and by how much if that was told.
 
-    ``first`` is when a result was first on record, in whatever revision.
-    Where sources agree on who won and not on the score, the first by
-    name that gives one is taken.
+    ``first`` is when a result was first on record, in whatever revision,
+    and ``listed`` is how every source listed the game when the outcomes
+    were opened. Where sources agree on who won and not on the score,
+    the first by name that gives one is taken.
     """
     if not facts:
         return None, "no result is on record", None
     if first <= starts:
         return None, "its result is dated before it began", None
+    if why := _who_played(facts, sides, listed):
+        return None, why, None
     try:
         told = [read_result(f.data, *sides) for f in sorted(facts, key=lambda f: f.key)]
     except (LookupError, ValueError, TypeError, AttributeError) as why:
@@ -952,13 +977,33 @@ def _outcome(
     return told[0].winner > 0, "", next((r.margin for r in told if r.margin is not None), None)
 
 
+def _who_played(facts: list[Fact], sides, listed: list[Fact]) -> str:
+    """Why a game cannot be graded as one between the sides it was sealed with, or nothing.
+
+    A result that gives only a winner does not say whom it beat, and a
+    listing can change after a study is sealed. So every listing of the
+    game when it is opened has to name the sides it was sealed with.
+    """
+    pairs = {frozenset(f.data.get("participants") or ()) for f in listed}
+    if len(pairs) > 1:
+        return "its sources differ on who played it"
+    if pairs and pairs != {frozenset(sides)}:
+        return "it was listed with other sides after it was sealed"
+    if not pairs and any(not named(f.data) for f in facts):
+        return "a result gives only its winner, and nobody lists whom it beat"
+    return ""
+
+
 def _worked_out(
-    plan: Plan, sealed: Mapping, entered: Mapping, results: Mapping, first: Mapping
-) -> dict:
+    plan: Plan, sealed: Mapping, entered: Mapping, results: Mapping, first: Mapping,
+    listed: Mapping,
+) -> dict:  # fmt: skip
     void, kept, margins, known = {}, [], {}, {}
     for event, _, starts, sides in sealed["units"]:
         facts = results.get(event, [])
-        won, why, margin = _outcome(facts, sides, instant(starts), first.get(event))
+        won, why, margin = _outcome(
+            facts, sides, instant(starts), first.get(event), listed.get(event, [])
+        )
         if won is None:
             void[why] = void.get(why, 0) + 1
         else:

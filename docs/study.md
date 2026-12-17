@@ -40,7 +40,7 @@ data = Dataset.build("rest", view, units, [Feature("rest", "days since the last 
 
 A feature sees the ledger as it stood at the game's cutoff, and only the kinds of record it names. Each value keeps how many records it rests on, when the last of them arrived and a digest of all they say.
 
-**The times on record are the source's word, and are not trusted for this.** How a game went is kept from every feature until the game has begun by its schedule, the game to be forecast first of all. A record that says otherwise is listed in `data.impossible`, and no study is sealed on such a dataset. That holds for everything said of how the game itself went, whatever the feature asks for. It holds for a game that was never listed, since nobody can say that it had begun, and one that was taken off the schedule keeps the last start it was given.
+**The times on record are the source's word, and are not trusted for this.** How a game went is kept from every feature until the game has begun by its schedule, the game to be forecast first of all. A record that says otherwise is listed in `data.impossible`, and no study is sealed on such a dataset. That holds for everything said of how the game itself went, whatever the feature asks for. It holds for a game that was never listed, since nobody can say that it had begun, and one that was taken off the schedule keeps the last start it was given. A game that is put off with no new time has no start: how it went is held back from every feature until it is given one again, and it is not called impossible. Whatever else is said of it, such as who will miss it, is still of a game to come if it was one before. A game to be forecast that has no start at its cutoff is refused, with its status as the reason.
 
 **Where the sources differ on a game, nothing is taken from it.** If they do not give the same start, sides and state, the game is no unit of a study and the reason is told. For the features of other games it has not begun until the last of the starts that are given, or the source that has it begin early would open its result to them.
 
@@ -54,11 +54,15 @@ A feature sees the ledger as it stood at the game's cutoff, and only the kinds o
 |---|---|---|
 | `teams` with each side's `pts`, or `score`, or `points` | who scored more, and none if level | the difference |
 | Level, with a `winner` | the one named | 0 |
-| Only a `winner`, or one beside scores that are missing | the one named | not told, so no interval is judged on it |
+| Only a `winner`, or one beside scores that are missing or half given | the one named | not told, so no interval is judged on it |
 | Scores missing and no `winner` | not known. It is not a draw | not told |
-| Other sides, a score that is no whole number, two different scores, or a `winner` who did not score more | refused, with the reason | not told |
+| Other sides, a score that is not a whole number of nothing or more (`true` is none), two scores for one side in two forms, or a `winner` who did not score more | refused, with the reason | not told |
+
+Every score given is checked, also where the other side has none. Halves given in two forms make a whole score where they agree.
 
 A result that names only its winner is read with the sides its game was listed with at that cutoff, and that listing is then part of what the value rests on. So the same games in two forms give the same values and the same outcomes, on different evidence.
+
+**A game is graded only between the sides it was sealed with.** A result that gives only its winner does not say whom it beat, and a listing can change after a study is sealed. So when the outcomes are opened, every listing of the game must still name the two sides it was sealed with, in either order. Otherwise it is void: listed with other sides after it was sealed, its sources differ on who played it, or, for a bare winner, nobody lists whom it beat. A scored result names its sides itself and must name the same two. The outcome is always that of the first side as it was sealed, and the listings are those of the records when the outcomes were opened.
 
 Anything else a feature reads of games to come, such as who is injured, it has to name in `ahead`.
 
