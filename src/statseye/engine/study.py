@@ -912,7 +912,8 @@ def admission(register: Register, name: str, data: Dataset, *, case: Case | None
         loose += [f"{who}: {why}"] if why else []
     if not own:
         off = loose = ["it cannot be judged without the plan's dataset"]
-    late = [*data.late(), *data.impossible] if own else ["this is not the plan's dataset"]
+    # Sealing refused one that knew the future, and it can be no other.
+    late = [] if own else ["this is not the plan's dataset"]
     seen = _seen(register, name)
 
     def gate(name, wrong, good):

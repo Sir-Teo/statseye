@@ -7,12 +7,15 @@ import signal
 import subprocess
 import sys
 import time
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from test_engine_season_timeline import GAME, Night
 from test_engine_season_timeline import SCOPE as NIGHT_SCOPE
 
+from statseye.core import Fact
+from statseye.engine.chain import Chain
 from statseye.engine.future import Unsupported
 from statseye.engine.grammar import Action
 from statseye.engine.intake import Intake
@@ -519,46 +522,123 @@ def test_every_wait_goes_on_after_a_restart_as_if_there_had_been_none(tmp_path):
 
 
 def test_a_wait_is_kept_however_the_program_ends(tmp_path, monkeypatch):
-    """Killed at each write around a failure, it never asks early and tells of the failure once."""
-    write, count, at = timeline.os.replace, [0], [None]
+    """Killed before each write around a failure and around its end. It never asks early once the
+    failure is on record, and tells of it once, and of its end once."""
+    count, at = [0], [None]
 
-    def counted(*a):
-        count[0] += 1
-        if count[0] == at[0]:
-            raise Killed
-        return write(*a)
+    def counted(real):
+        def write(*a, **k):
+            count[0] += 1
+            if count[0] == at[0]:
+                raise Killed
+            return real(*a, **k)
 
-    sync = os.fsync
+        return write
 
-    def synced(*a):
-        count[0] += 1
-        if count[0] == at[0]:
-            raise Killed
-        return sync(*a)
+    monkeypatch.setattr(os, "replace", counted(os.replace))
+    monkeypatch.setattr(Chain, "add", counted(Chain.add))
+    pace = Pace(turn=5, wait=10, gap=1000, every=5000)
 
-    monkeypatch.setattr(os, "replace", counted)
-    monkeypatch.setattr(os, "fsync", synced)
-    for kill in range(1, 30):
+    def turns(folder, supply):
+        with made(folder, supply, pace=pace) as service:
+            service.turn()
+            supply.bad = False
+            service.sleep(10)
+            service.turn()
+
+    supply = Supply(asks=False)
+    supply.bad = True
+    turns(tmp_path / "whole", supply)
+    writes = count[0]
+    right = [(i["kind"], i["about"]) for i in told(tmp_path / "whole")]
+    assert right == [("wrong", "supply"), ("over", "supply")] and writes > 8
+    for kill in range(1, writes + 1):
         folder, supply = tmp_path / str(kill), Supply(asks=False)
         supply.bad = True
         count[0], at[0] = 0, kill
-        try:
-            with made(folder, supply) as service:
-                service.turn()
-        except Killed:
-            pass
+        with pytest.raises(Killed):
+            turns(folder, supply)
         at[0] = None
-        early = len(supply.polls) and (_status_of(folder) or {}).get("failed", {}).get("supply")
-        with made(folder, supply, start=NOW + timedelta(seconds=1)) as service:
+        known, asked = bool(told(folder)), len(supply.polls)
+        start = NOW + timedelta(seconds=1 if supply.bad else 12)
+        with made(folder, supply, start=start, pace=pace) as service:
+            assert bool(service.failed["supply"]) == ("supply" in service.alerts) or not supply.bad
             service.turn()
-        if early:
-            assert len(supply.polls) == 1, kill
-        assert [i["kind"] for i in told(folder) if i["about"] == "supply"] == ["wrong"], kill
+            if known and supply.bad:
+                assert len(supply.polls) == asked, kill
+            supply.bad = False
+            for _ in range(2):
+                service.sleep(10)
+                service.turn()
+        # Killed before it could say that it had failed, it may never know.
+        heard = [(i["kind"], i["about"]) for i in told(folder)]
+        assert heard == right or (not known and not heard), kill
 
 
-def _status_of(folder):
-    path = folder / "status.json"
-    return json.loads(path.read_text()) if path.exists() else None
+def test_a_folder_half_made_is_made_whole_and_nobody_elses_is_touched(tmp_path):
+    """Killed while it made the projections' folder, a service could never project there again."""
+    for n, left in enumerate(([], ["seasons/"], ["seasons/", "about.json.part"])):
+        folder = tmp_path / str(n)
+        for name in left:
+            folder.mkdir(exist_ok=True)
+            (folder / name).mkdir() if name.endswith("/") else (folder / name).write_text('{"is')
+        timeline.Store(folder).about({"made": "here"})
+        assert timeline.Store(folder).lines() == []
+    for n, other in enumerate(("notes.txt", "seasons/mine.npz")):
+        path = tmp_path / f"other{n}" / other
+        path.parent.mkdir(parents=True)
+        path.write_text("mine")
+        (tmp_path / f"other{n}" / "seasons").mkdir(exist_ok=True)
+        with pytest.raises(ValueError, match="holds something else"):
+            timeline.Store(tmp_path / f"other{n}")
+        assert path.read_text() == "mine"
+
+
+def test_what_a_killed_program_left_half_written_takes_no_room_for_good(tmp_path):
+    with made(tmp_path / "s", pace=Pace(turn=5, gap=10, every=10)) as service:
+        service.turn()
+        left = tmp_path / "s" / "projections" / "seasons" / "gone.part"
+        left.write_bytes(b"half")
+        service.sleep(10)
+        assert service.turn() is not None and not left.exists()
+
+
+def test_a_failure_that_was_not_put_on_record_is_when_it_starts_again(tmp_path, monkeypatch):
+    """The wait was written, and the program killed before the incident was."""
+    supply, say = Supply(asks=False), Chain.add
+    supply.bad = True
+
+    def add(self, entry):
+        if entry.get("kind") == "wrong":
+            raise Killed
+        return say(self, entry)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Chain, "add", add)
+        with pytest.raises(Killed), made(tmp_path / "s", supply) as service:
+            service.turn()
+    assert not told(tmp_path / "s")
+    with made(tmp_path / "s", supply, start=NOW + timedelta(seconds=1)) as service:
+        service.turn()
+        assert len(supply.polls) == 1
+        assert "no answer" in told(tmp_path / "s")[0]["why"]
+
+
+def test_news_is_looked_for_in_its_own_time_and_competition(tmp_path):
+    night = Night(tmp_path, night=False)
+    at, records = night.first.starts, night.records
+    start = [Action(night.event, 1, "period_start", period=1, key="a")]
+    Intake(night.plays, NIGHT_SCOPE, "espn").take(GAME, start, received=at)
+    second = timedelta(seconds=1)
+    assert records.between(at - second, at) and records.between(at - second, at + second)
+    assert not records.between(at, at + second) and not records.between(
+        at - 2 * second, at - second
+    )
+    later = at + timedelta(hours=1)
+    night.plays.append([Fact(scope=replace(NIGHT_SCOPE, season="1999"), event_id="x", source="espn",
+                             kind="result", revision=1, value={}, received_at=later)])  # fmt: skip
+    assert not records.between(at, later)
+    night.close()
 
 
 def test_a_wait_is_never_longer_than_any_may_be(tmp_path):

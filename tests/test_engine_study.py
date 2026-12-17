@@ -511,6 +511,10 @@ def test_a_result_is_worked_out_as_the_plan_says(world, tmp_path):
     assert brier.level == log.level == 0.975 and brier.clusters == 30 and brier.units == 600
     assert log.candidate == pytest.approx(-np.log(np.where(y, p, 1 - p)).mean())
     assert found.verdict == "holds"
+    assert found.body["margins"] == {
+        u.event: won[u.event][x[0]] - won[u.event][x[1]]
+        for u, x in zip(data.units, data.sides, strict=True)
+    }
     # One of two that does not hold is enough, as is a margin, or too few weeks for it.
     for n, how in enumerate((
         dict(endpoints=(ends[0], replace(ends[1], candidate="old", against="new"))),

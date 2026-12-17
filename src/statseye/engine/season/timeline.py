@@ -228,9 +228,15 @@ class Store:
         self.folder, self.most = Path(folder), most
         self._about, self._log = self.folder / "about.json", self.folder / "timeline.jsonl"
         self._held = self.folder / "seasons"
-        if self.folder.exists() and any(self.folder.iterdir()):
-            if not self._about.exists() or json.loads(self._about.read_text()).get("is") != MARK:
-                raise ValueError(f"{self.folder} holds something else, so nothing is written there")
+        if self._about.exists():
+            ours = json.loads(self._about.read_text()).get("is") == MARK
+        else:
+            # A program killed while it made the folder leaves no more than these behind.
+            begun = {self._held, _part(self._about)}
+            there = set(self.folder.iterdir()) if self.folder.exists() else set()
+            ours = there <= begun and not (self._held.exists() and any(self._held.iterdir()))
+        if not ours:
+            raise ValueError(f"{self.folder} holds something else, so nothing is written there")
         self._last = ""
 
     def about(self, body: Mapping) -> None:
@@ -283,6 +289,8 @@ class Store:
         """Put a sample's seasons by, and drop the oldest where there is no more room."""
         path = self._at(future.id)
         if not path.exists():
+            for left in self._held.glob("*.part"):
+                left.unlink()  # By a program that was killed, or had no room. Only one writes here.
             held = {k: v for k, v in future._held.items() if isinstance(v, np.ndarray)}
             held["seen"] = np.array(sorted(future._held["seen"]), dtype=str)
             temporary = path.with_suffix(".part")
@@ -315,8 +323,12 @@ class Store:
         return {**held, "seen": set(held["seen"].tolist()), "weight": None}
 
 
+def _part(path: Path) -> Path:
+    return path.with_suffix(path.suffix + ".part")
+
+
 def _write(path: Path, body: bytes) -> None:
-    temporary = path.with_suffix(path.suffix + ".part")
+    temporary = _part(path)
     temporary.write_bytes(body)
     os.replace(temporary, path)
 
