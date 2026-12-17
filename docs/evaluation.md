@@ -1,6 +1,6 @@
 # Check the whole engine
 
-[Engine guide](unified.md) · [Seasons](seasons.md) · [Trajectories](trajectories.md) · [Can the grading fail](benchmark.md) · [Harness](../src/statseye/engine/evaluate.py) · [Manifests](../src/statseye/engine/manifest.py) · [Tests](../tests/test_engine_evaluate.py)
+[Engine guide](unified.md) · [Seasons](seasons.md) · [Trajectories](trajectories.md) · [Can the grading fail](benchmark.md) · [Research held to an order](study.md) · [Harness](../src/statseye/engine/evaluate.py) · [Manifests](../src/statseye/engine/manifest.py) · [Tests](../tests/test_engine_evaluate.py)
 
 ```bash
 python -m statseye.engine.evaluate
