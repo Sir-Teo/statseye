@@ -331,3 +331,43 @@ def test_the_command_line_says_what_the_engine_says(tmp_path, capsys):
     for team, right in future.championship_odds().items():
         same(look["chances"][team]["champion"]["p"], right.probability)
         assert str(right) in said
+
+
+def test_a_question_in_words_is_the_same_question(asked, tmp_path):
+    """Typed, through the engine, in the dashboard, and from a service left running."""
+    from statseye.engine.season.ask import World, ask
+    from statseye.engine.season.service import rehearsal
+
+    checked = 0
+    for moment, future in zip(asked.body["moments"], asked.made, strict=True):
+        world, n = World(future=future), moment["projection"]
+        for row in ask(world, "chance of champion(team) for each team").rows:
+            right = future.estimate(future.team(row["team"]).champion)
+            assert (row["value"], row["error"]) == (right.probability, right.standard_error)
+            same(told_by(asked.body["chances"][row["team"]]["champion"][n])[0], row["value"])
+            checked += 1
+        for game in future.season.remaining[:2]:
+            team = asked.teams[0]
+            told = ask(world, f"chance of champion({team}) if {game.id} = {game.home}").rows[0]
+            after = future.scenario(force={game.id: game.home})
+            right = SeasonComparison(future, after).probability(future.team(team).champion)
+            assert (told["now"], told["value"], told["change_error"]) == (
+                right.before, right.after, right.standard_error,
+            )  # fmt: skip
+            checked += 1
+    assert checked >= 4 * len(asked.made) > 20
+    # A service says what a projector alone would, from the records it had.
+    service, night = rehearsal(tmp_path / "s", draws=80, seed=SEED)
+    with service:
+        service.run(night.start)
+        p = service.projector.projections[-1]
+        season = service.projector.records.read(p.at, p.record["watermarks"]).season
+        live = service.projector._live(
+            service.projector.records.read(p.at, p.record["watermarks"]), night.provider
+        )[0]
+        alone = season.simulate(80, seed=SEED, provider=night.provider, live=live,
+                                play=tuple(p.record["play"]))  # fmt: skip
+        assert alone.id == p.record["simulation"]
+        for team in asked.teams:
+            told = ask(World(future=alone), f"chance of champion({team})")
+            assert told.value == p.chance(team)
