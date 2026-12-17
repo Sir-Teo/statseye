@@ -2,11 +2,11 @@
 
 ``gather`` projects a season each day from what was known that day, and
 says what moved every team's chances: each result put in on its own, in
-the order the games began, first for what it did to the table and then
-for what it said of the two sides' strength. The shares add up to the
-change. So a chance can be taken apart into the opening one and the
-games since, and each game into the possessions that decided it and the
-actions on record.
+the order they were told, first for what it did to the table and then
+for what it said of the two sides' strength. One that was corrected goes
+in again for each correction. The shares add up to the change. So a
+chance can be taken apart into the opening one and the games since, and
+each game into the possessions that decided it and the actions on record.
 
 It is a replay and grades nothing. The archive's season is put together
 from files saved later, and what it lacks is said in the document.
@@ -55,7 +55,7 @@ from .questions import opponents
 from .refresh import refresh
 from .snapshot import Fixture, Result
 from .story import Attacks
-from .timeline import UNUSABLE, Records, Source, _plays
+from .timeline import UNUSABLE, Records, Source, Word, _plays
 
 FORMAT = 1
 LOOK = 7
@@ -419,7 +419,9 @@ def gather(
                 main = [a for a in ("champion", _field(rules)) if a in asked] or asked[:1]
                 body = {"questions": asked, "main": main, "provider": _provider(projector, p)}
             else:
-                waiting.append((n, pool.submit(_steps, before, future, year.provider, main)))
+                # Read here, since a ledger belongs to one thread.
+                told = projector.records.results(before.season, future.season)
+                waiting.append((n, pool.submit(_steps, before, future, year.provider, main, told)))
             if not looks or n - looks[-1][0] >= look or n == len(days) - 1:
                 looks.append((n, pool.submit(_look, future, main)))
             before = future
@@ -465,21 +467,46 @@ def gather(
     return {"id": digest(canonical(body)), **body}
 
 
-def _steps(before, after, provider, main: Sequence[str]) -> dict:
+def _words(before, after, news, told) -> tuple[list, dict]:
+    """Every result to put in, in the order it was told, and what of the news is no result.
+
+    ``told`` is what ``Records.results`` says was told in between. The
+    last word on each game is what the later season holds of it, and
+    where that is not among them it is put there.
+    """
+    found, last = list(told), {}
+    for n, w in enumerate(found):
+        last[w.fixture.id] = n
+    others: dict[str, set] = {k: set(v) for k, v in news.items() if k not in ("revisions", "results")}  # fmt: skip
+    for f in (x for kind in ("revisions", "results") for x in news[kind].values() if x is not None):
+        n = last.get(f.id)
+        was = before.season._by_id.get(f.id)
+        if n is not None and found[n].fixture.result == f.result:
+            found[n] = found[n]._replace(fixture=f)
+        elif n is not None or was is None or was.result != f.result:
+            at = after.season.cutoff
+            found.append(Word(at if n is not None or f.known_at is None else f.known_at, f))
+        else:
+            others["schedule"].add(f.id)  # The same result, of a game that is listed another way.
+    found.sort(key=lambda w: (w.at, w.fixture.starts or w.at, w.fixture.id))
+    return found, others
+
+
+def _steps(before, after, provider, main: Sequence[str], told: Iterable[Word] = ()) -> dict:
     """What each piece of news moved every team's chances, from one projection to the next.
 
-    Corrections are put in first, then the results in the order the
-    games began. For each: what it did with the chances of every other
-    game left as they were, what it would have done with the other side
-    winning by the same score, and what the strengths learned from it
-    did. Whatever else changed comes last.
+    The results are put in one by one in the order they were told, and
+    each correction of one is a piece of its own, however soon it came.
+    ``told`` has them all. Without it there is only what the two seasons
+    show, the last word on each game. For each: what it did with the
+    chances of every other game left as they were, what it would have
+    done with the other side winning by the same score, and what the
+    strengths learned from it did. Whatever else changed comes last.
     """
     teams, made = after.competition.ids, provider if callable(provider) else None
     asked = {w: {t: _asked(after, t)[w] for t in teams} for w in main}
     news = _news(before.season, after.season, before.provider.id != after.provider.id)
-    starts = lambda f: (f.starts, f.id)  # noqa: E731
-    results = [(kind, f) for kind in ("revisions", "results")
-               for f in sorted((x for x in news[kind].values() if x is not None), key=starts)]  # fmt: skip
+    words, others = _words(before, after, news, told)
     play = set(before.plan.play) | set(after.plan.play)
     live = after.plan.live
 
@@ -497,21 +524,33 @@ def _steps(before, after, provider, main: Sequence[str]) -> dict:
         )  # fmt: skip
         return refresh(last, now, **how)[0]
 
-    def told(future):
+    def shares_of(future):
         return {w: {t: _share(future, e) for t, e in events.items()} for w, events in asked.items()}
 
-    now, last, was, found = before.season, before, told(before), []
+    now, last, was, found = before.season, before, shares_of(before), []
     chances = before.provider
-    for kind, f in results:
+    for at, f in words:
+        held = now._by_id.get(f.id)
+        # One that was taken back and is told again is a result like the first.
+        kind = "results" if held is None or held.result is None else "revisions"
+        step = {"fixture": f.id, "kind": kind, "at": stamp(at),
+                "winner": f.result and f.result.winner,
+                "score": None if f.result is None or f.result.home is None
+                else [f.result.home, f.result.away]}  # fmt: skip
         now = season(now, f)
-        table = played(last, now, chances)
-        mid = told(table)
+        try:
+            table = played(last, now, chances)
+        except (Unsupported, ValueError) as why:
+            # No season can be played from what was said then. What it did is in what comes next.
+            found.append({**step, **_effects(was, was, was, None), "why": str(why)})
+            continue
+        mid = shares_of(table)
         flipped = None
         if kind == "results" and f.result.winner:
             r = f.result
             swapped = Result(-r.winner) if r.home is None else Result.score(r.away, r.home)
             try:
-                flipped = told(played(last, season(now, replace(f, result=swapped)), chances))
+                flipped = shares_of(played(last, season(now, replace(f, result=swapped)), chances))
             except (Unsupported, ValueError):
                 flipped = None  # It cannot have gone the other way and what came after have been.
         if made is None:
@@ -519,15 +558,13 @@ def _steps(before, after, provider, main: Sequence[str]) -> dict:
         else:
             chances = made(now)
             last = played(table, now, chances)
-            end = told(last)
-        # Who had won as it was told then. A later correction may say otherwise.
-        found.append({"fixture": f.id, "kind": kind, "winner": f.result.winner,
-                      **_effects(was, mid, end, flipped)})  # fmt: skip
+            end = shares_of(last)
+        found.append({**step, **_effects(was, mid, end, flipped)})
         was = end
-    end = told(after)
+    end = shares_of(after)
     rest = _effects(was, end, end, None)
     if any(rest["by"].values()):
-        others = {k: sorted(v) for k, v in news.items() if k not in ("revisions", "results")}
+        others = {k: sorted(v) for k, v in others.items()}
         taken = [id for id, f in news["revisions"].items() if f is None]
         found.append({"fixture": None, "kind": "other", **rest,
                       "news": {**{k: v for k, v in others.items() if v and k != "provider"},

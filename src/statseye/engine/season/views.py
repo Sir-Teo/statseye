@@ -25,7 +25,6 @@ from .application import (
     World,
     _main,
     _points,
-    causes,
 )
 from .change import SeasonComparison
 from .chronicle import _example, _met, shares
@@ -174,7 +173,8 @@ def today(app: Application, s: Selection) -> dict:
         return body | {"moved": {"refused": "there was no projection when the day began"}}
     main = _main(world.before)
     key = ("rest", world.place.key, stamp(since), s.cutoff, s.draws, s.seed)
-    steps = app._once(key, lambda: causes(before, world.before, world.place.provider))
+    marks = world.projection.record["watermarks"]
+    steps = app._once(key, lambda: app._moved(world.place, before, world.before, marks))
     was, now = _points(before, main), _points(world.before, main)
     rows = [
         {"team": t, "what": w, "was": was[t][w], "now": now[t][w],
@@ -252,6 +252,8 @@ def _by(steps, team: str, what: str) -> list[dict]:
             found.append({"fixture": step["fixture"], "kind": step["kind"],
                           "change": table + strength, "table": table, "strength": strength,
                           "other": other, "error": error, "apart": apart,
+                          "told": step.get("at"), "score": step.get("score"),
+                          "winner": step.get("winner"),
                           "news": step.get("news")})  # fmt: skip
     return found
 
@@ -483,7 +485,7 @@ def game(
     try:
         if actions := current(place.versions(world.reading, id)):
             if "possession" not in units(place.rules, actions).levels:
-                policy = None if world.refused else _plays(world.before.plan.provider, season, f)
+                policy = None if world.refused else _plays(_chances(app, world, f), season, f)
                 told = explorer.Played(f.home, f.away, actions, place.rules, policy, f.starts,
                                        f.stage, "the records")  # fmt: skip
                 return body | {"alone": explorer.game(id, told, f.result)}
@@ -529,15 +531,19 @@ def _alone(place, id: str) -> dict:
             "why": place.lacks.get("chances"), "curve": [], "possessions": []}  # fmt: skip
 
 
+def _chances(app: Application, world: World, f):
+    """What a game is followed with. One that is over has no part in its own chances."""
+    if f.status == "settled":
+        return app._beforehand(world.place, world.season, f)
+    return world.before.plan.provider if world.before else None
+
+
 def _followed(app: Application, world: World, f):
     """A game's possessions, by the strengths known when it began, or now if it is still on."""
     place, s = world.place, world.selection
 
     def made():
-        if f.status == "settled" and f.starts is not None:
-            provider = place.chances(place.read(max(f.starts, place.start)).season)
-        else:
-            provider = world.before.plan.provider if world.before else None
+        provider = _chances(app, world, f)
         if provider is None:
             raise Unsupported("there were no chances to follow it with")
         return app._follow(place, world.reading, f, provider)

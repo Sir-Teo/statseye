@@ -2,13 +2,14 @@
 
 import json
 import math
+import random
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pytest
 
-from statseye.core import Fact, Scope, stamp
+from statseye.core import Fact, Scope, instant, stamp
 from statseye.engine import study as module
 from statseye.engine.benchmark import Case, Row, Sampled, Span
 from statseye.engine.chain import Chain, read
@@ -292,6 +293,145 @@ def test_two_games_at_one_cutoff_are_each_settled_by_their_own_sources():
         bad = told_again(view, lambda f: None, later=[other])
         with pytest.raises(ValueError, match=f"sources of {unit.event} differ"):
             Dataset.build("g", bad, pair, [feature])
+
+
+COUNT = Feature("seen", "how many results have arrived", ("result",), seen)
+
+
+def restless(seed):
+    """Games that are listed, put off, taken off and listed again by two sources, some told early."""
+    rng = random.Random(seed)
+    view, units, _ = invented(weeks=2, games=10, seed=seed)
+    facts, later = [], []
+    for f in view.changes(LATER):
+        if f.kind != "schedule":
+            # Some results have a time that cannot be right.
+            early = rng.random() < 0.2
+            facts.append(again(f, received_at=f.received_at - timedelta(days=4)) if early else f)
+            continue
+        facts.append(f)
+        starts = instant(f.data["starts_at"])
+        for source in ("invented", "second"):
+            n, at = 1 + (source == "invented"), f.received_at
+            while rng.random() < 0.5:
+                at += timedelta(hours=rng.randrange(1, 240), minutes=rng.randrange(60))
+                gone = rng.random() < 0.4
+                told = {"value": None, "withdrawn": True} if gone else {
+                    "value": {**f.data, "starts_at": stamp(
+                        starts + timedelta(hours=rng.choice([-30, 0, 0, 5, 60])))}}  # fmt: skip
+                later.append(Fact(scope=SCOPE, event_id=f.event_id, source=source, revision=n,
+                                  kind="schedule", received_at=at, **told))  # fmt: skip
+                n += 1
+    ledger = Ledger(":memory:")
+    ledger.append([*facts, *later], provenance={"simulated": True})
+    view = ledger.view(SCOPE)
+    good = []
+    for u in units:
+        try:
+            Dataset.build("g", view, [u], [COUNT])
+        except ValueError:
+            continue  # Its sources differ on it, or nobody listed it by then.
+        good.append(u)
+    return view, good
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_a_units_features_hang_on_no_other_unit(seed):
+    view, units = restless(seed)
+    rng, features = random.Random(seed), [COUNT, wins_before(0, 1), wins_before(1, 1)]
+    assert len(units) > 5
+    alone = {u: Dataset.build("g", view, [u], features) for u in units}
+    batches = [units, units[::2], units[-2:], *(rng.sample(units, 4) for _ in range(3))]
+    for batch in batches:
+        made = Dataset.build("g", view, batch, features)
+        for u, row, starts in zip(made.units, made.rows, made.starts, strict=True):
+            assert (row,) == alone[u].rows and (starts,) == alone[u].starts
+        assert set(made.impossible) == {x for u in batch for x in alone[u].impossible}
+
+
+def test_a_game_taken_off_between_two_cutoffs_is_remembered_by_its_last_start():
+    """Put off and then taken off, with nobody asking in between, and its result told too early."""
+    view, units, _ = invented(weeks=1)
+    first, second, third = units[:3]
+    (listed,) = (f for f in view.at(first.cutoff, kind="schedule") if f.event_id == third.event)
+    late = stamp(second.cutoff + timedelta(days=3))
+    put_off = again(listed, value={**listed.data, "starts_at": late}, revision=2,
+                    received_at=first.cutoff + timedelta(seconds=5))  # fmt: skip
+    gone = Fact(scope=SCOPE, event_id=third.event, source=listed.source, kind="schedule",
+                revision=3, value=None, withdrawn=True,
+                received_at=first.cutoff + timedelta(seconds=10))  # fmt: skip
+    view = told_again(view, lambda f: again(f, received_at=first.cutoff + timedelta(seconds=15))
+                      if f.kind == "result" and f.event_id == third.event else None,
+                      later=[put_off, gone])  # fmt: skip
+    for units in ([second], [first, second]):
+        made = Dataset.build("g", view, units, [COUNT])
+        assert made.rows[-1][0].value == 0 and made.impossible == (f"result of {third.event}",)
+
+
+def test_a_result_of_a_game_nobody_listed_is_kept_back():
+    view, units, _ = invented(weeks=2)
+    unit = units[25]
+    stray = Fact(scope=SCOPE, event_id="stray", source="invented", kind="result", revision=1,
+                 value={"score": {"team-00": 1, "team-01": 2}},
+                 received_at=unit.cutoff - timedelta(days=2))  # fmt: skip
+    good = Dataset.build("g", view, [unit], [COUNT])
+    made = Dataset.build("g", told_again(view, lambda f: None, later=[stray]), [unit], [COUNT])
+    assert made.rows == good.rows and made.impossible == ("result of stray",)
+
+
+@pytest.mark.parametrize("more", [1, 3])
+def test_another_source_that_agrees_is_more_evidence_and_no_more_games(world, more):
+    view, units, truth, _ = world
+    units, features = units[40:120:7], [wins_before(0), wins_before(1)]
+    later = [
+        again(f, source=f"other-{n}") for n in range(more) for f in view.changes(LATER)
+        if f.kind == "schedule" or f.event_id[-1] in "02468"
+    ]  # fmt: skip
+    one = Dataset.build("g", view, units, features)
+    two = Dataset.build("g", told_again(view, lambda f: None, later=later), units, features)
+    assert one.id != two.id and not two.impossible
+    for a, b in zip(one.rows, two.rows, strict=True):
+        for x, y in zip(a, b, strict=True):
+            assert (x.value, x.why) == (y.value, y.why)
+            assert y.records > x.records and y.rests_on != x.rests_on
+    assert any(0 < c.value < 1 for row in one.rows for c in row)
+
+
+def test_too_few_games_stay_too_few_however_often_they_are_told():
+    view, units, _ = invented(weeks=3)
+    data = Dataset.build("g", view, units, [wins_before(0, 4)])
+    n = next(n for n, (c,) in enumerate(data.rows) if c.value is None and c.records == 4)
+    later = [again(f, source="second") for f in view.changes(LATER) if f.kind == "result"]
+    made = Dataset.build("g", told_again(view, lambda f: None, later=later), [data.units[n]],
+                         data.features)  # fmt: skip
+    (cell,) = made.rows[0]
+    assert cell.value is None and cell.why == "fewer than 4 results had arrived"
+    assert cell.records == 7
+
+
+def test_sources_that_differ_on_who_won_are_not_counted_either_way(world):
+    view, units, _, _ = world
+    unit, feature = units[100], wins_before(0)
+    good = Dataset.build("g", view, [unit], [feature])
+    team = good.sides[0][0]
+    # One whose first side it is as they are kept, so that a level score is not its win by order.
+    prior = next(f for f in view.at(unit.cutoff, kind="result") if team == min(f.data["score"]))
+    score = prior.data["score"]
+    turned = dict(zip(score, reversed(score.values()), strict=True))
+    closer = {t: v + (v == max(score.values())) for t, v in score.items()}
+    for said, why in ((turned, f"the sources differ on who won {prior.event_id}"), (closer, "")):
+        other = again(prior, source="second", value={"score": said})
+        made = Dataset.build("g", told_again(view, lambda f: None, later=[other]), [unit],
+                             [feature])  # fmt: skip
+        assert made.rows[0][0].why == why
+        assert made.rows[0][0].value == (None if why else good.rows[0][0].value)
+    # A game that ended level was not won.
+    level = told_again(view, lambda f: again(f, value={"score": dict.fromkeys(score, 100)})
+                       if f.key == prior.key else None)  # fmt: skip
+    wins = good.rows[0][0].value * (good.rows[0][0].records - 1)
+    lost = round(wins) - (score[team] == max(score.values()))
+    made = Dataset.build("g", level, [unit], [feature]).rows[0][0]
+    assert made.value == pytest.approx(lost / (good.rows[0][0].records - 1))
 
 
 def test_the_outcome_of_the_game_itself_stops_at_the_feature_too(monkeypatch):

@@ -30,7 +30,7 @@ Each step is a line in `register.jsonl`, bound to the one before. That outcomes 
 from statseye.engine.study import Dataset, Feature, Missing
 
 def rest(reader, event):
-    (game,) = reader.facts("schedule", event=event)
+    home, away = reader.sides(event)
     ...
     return days                                   # or Missing("it is their first game")
 
@@ -40,9 +40,13 @@ data = Dataset.build("rest", view, units, [Feature("rest", "days since the last 
 
 A feature sees the ledger as it stood at the game's cutoff, and only the kinds of record it names. Each value keeps how many records it rests on, when the last of them arrived and a digest of all they say.
 
-**The times on record are the source's word, and are not trusted for this.** How a game went is kept from every feature until the game has begun by its schedule, the game to be forecast first of all. A record that says otherwise is listed in `data.impossible`, and no study is sealed on such a dataset. That holds for everything said of how the game itself went, whatever the feature asks for.
+**The times on record are the source's word, and are not trusted for this.** How a game went is kept from every feature until the game has begun by its schedule, the game to be forecast first of all. A record that says otherwise is listed in `data.impossible`, and no study is sealed on such a dataset. That holds for everything said of how the game itself went, whatever the feature asks for. It holds for a game that was never listed, since nobody can say that it had begun, and one that was taken off the schedule keeps the last start it was given.
 
 **Where the sources differ on a game, nothing is taken from it.** If they do not give the same start, sides and state, the game is no unit of a study and the reason is told. For the features of other games it has not begun until the last of the starts that are given, or the source that has it begin early would open its result to them.
+
+**A value belongs to its unit and to no batch.** The schedule is gone through change by change, whichever cutoffs are asked for, so a unit has the same values alone as among others.
+
+**More sources are more evidence and not more games.** `reader.sides(event)` gives the two sides as all sources list them, and `reader.won(team)` each earlier game once, with whether it was won. It says nothing of a game whose sources differ on who won, and `wins_before` is then missing, with that as its reason. The records of every source are counted in what the value rests on.
 
 Anything else a feature reads of games to come, such as who is injured, it has to name in `ahead`.
 

@@ -174,8 +174,8 @@ def test_a_chance_can_be_followed_back_some_days_only(app):
 def test_what_a_game_was_worth_needs_its_own_day_and_no_other(place, monkeypatch):
     fresh, days = Application([place]), []
     real = module.causes
-    monkeypatch.setattr(module, "causes", lambda a, b, p: days.append(b.season.cutoff) or
-                        real(a, b, p))  # fmt: skip
+    monkeypatch.setattr(module, "causes", lambda a, b, *rest: days.append(b.season.cutoff) or
+                        real(a, b, *rest))  # fmt: skip
     s = at(fresh)
     settled = [f for f in fresh.world(s).season.fixtures if f.status == "settled"]
     stake = fresh.answer("game", s, id=settled[11].id, team="corran")["data"]["stake"]

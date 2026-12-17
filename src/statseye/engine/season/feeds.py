@@ -39,6 +39,25 @@ def read_result(value: Mapping, home: str, away: str) -> Result:
     raise ValueError("a result needs teams, score or winner")
 
 
+def _arrived(view, source: str, kinds: tuple[str, ...], after, until) -> list:
+    """Which games something of these kinds arrived of, and when, without reading what it says."""
+    rows = view.ledger._db.execute(
+        "SELECT DISTINCT event, available FROM facts WHERE scope=? AND available>? "
+        "AND available<=? AND batch<=? AND source=? AND (?='historical' OR basis='recorded') "
+        f"AND kind IN ({','.join('?' * len(kinds))})",
+        (view.scope.key, stamp(instant(after)), stamp(instant(until)), view.watermark, source,
+         view.mode, *kinds),
+    )  # fmt: skip
+    return [(id, instant(at)) for id, at in rows]
+
+
+def _action(fact) -> Action | None:
+    try:
+        return Action.of(fact)
+    except (ValueError, TypeError):
+        return None
+
+
 def _won(winner, home, away) -> int:
     if winner is None:
         return 0
@@ -189,15 +208,11 @@ class Feed:
                 facts.append(results[id])
                 result = read_result(results[id].data, *sides)
             elif id in states:
-                state, _, doubt, stands = states[id]
+                state, _, doubt, _ = states[id]
                 if state is None:
                     status = "started"
                 elif self.rules.terminal(state):
-                    status = "final"
-                    if stands:
-                        won = self.rules.winner(state)
-                        way = 0 if won is None else 1 if won == "home" else -1
-                        result = Result(way, state.home, state.away)
+                    status, result = "final", self._ended(states[id])
                 elif state.phase != "pregame":
                     status = "started"
             stage, counts = self.stage(id, value)
@@ -234,23 +249,112 @@ class Feed:
             return {}
         found = {}
         for id in ids:
-            facts = self.said(cutoff, id)
-            if not facts:
-                continue
-            arrived, doubt, stands = max(f.available_at for f in facts), "", True
-            try:
-                state, skipped = refused(self.rules, current(self._read(id, facts)))
-            except (ValueError, TypeError):
-                # A game with an action nobody can read is under way for all that is known.
-                state = None
-            if state is not None and self.rules.terminal(state):
-                board = self.board(cutoff, id)
-                if board is not None:
-                    arrived = max(arrived, board.available_at)
-                shown = None if board is None or board.withdrawn else board.data
-                doubt, stands = doubts(self.rules, state, skipped, shown)
-            found[id] = state, arrived, doubt, stands
+            if facts := self.said(cutoff, id):
+                played = self._played(lambda: self._read(id, facts))  # noqa: B023
+                found[id] = self._state(cutoff, id, facts, played)
         return found
+
+    def _played(self, read: Callable[[], list]) -> tuple:
+        """What a game's actions come to, and which of them the rules refused."""
+        try:
+            return refused(self.rules, current(read()))
+        except (ValueError, TypeError):
+            # A game with an action nobody can read is under way for all that is known.
+            return None, ()
+
+    def _state(self, cutoff, id: str, facts: list, played: tuple) -> tuple:
+        arrived, doubt, stands = max(f.available_at for f in facts), "", True
+        state, skipped = played
+        if state is not None and self.rules.terminal(state):
+            board = self.board(cutoff, id)
+            if board is not None:
+                arrived = max(arrived, board.available_at)
+            shown = None if board is None or board.withdrawn else board.data
+            doubt, stands = doubts(self.rules, state, skipped, shown)
+        return state, arrived, doubt, stands
+
+    def _ended(self, state: tuple) -> Result | None:
+        """The result that a game's actions come to, where they end it and nothing speaks against."""
+        state, _, _, stands = state
+        if state is None or not self.rules.terminal(state) or not stands:
+            return None
+        won = self.rules.winner(state)
+        return Result(0 if won is None else 1 if won == "home" else -1, state.home, state.away)
+
+    def acted(self, after, until) -> list[str]:
+        """The games of whose actions or scoreboard something arrived in this time."""
+        if self.rules is None:
+            return []
+        view, source = self.plays or self.view, self.actions or self.source
+        return sorted({id for id, _ in _arrived(view, source, (FACT, BOARD), after, until)})
+
+    def relisted(self, after, until) -> list[tuple[str, datetime]]:
+        """The games this source listed in this time, anew or another way, and when."""
+        return _arrived(self.view, self.source, ("schedule",), after, until)
+
+    def claim(self, until, fact) -> Result | None:
+        """What a result on record says, by the sides its source lists. None where it says none."""
+        listed = [f for f in self.view.changes(until, kind="schedule", event_id=fact.event_id)
+                  if f.source == self.source and not f.withdrawn]  # fmt: skip
+        if fact.withdrawn or not listed:
+            return None
+        try:
+            return read_result(fact.data, *listed[-1].data.get("participants", ()))
+        except (LookupError, ValueError, TypeError):
+            return None
+
+    def turns(self, after, until, id: str) -> list[tuple[datetime, Result | None]]:
+        """Each time in this span at which a game's actions may have begun to say another result.
+
+        With what they said from then on. A list is played through as it
+        stood at its last arrival and back from there for as long as it
+        ended the game, and again around each scoreboard and each thing
+        that was told late or told anew, since only those can take an end
+        back or give it again.
+        """
+        if self.rules is None:
+            return []
+        facts = self.said(until, id)
+        shown = {f.available_at for f in self.said(until, id, BOARD)}
+        told = {f.available_at for f in facts} | shown
+        times = sorted(t for t in told if t <= until)
+        if not facts or times[-1] <= after:
+            return []
+        found: dict[datetime, Result | None] = {}
+        rows = [(f, _action(f)) for f in facts]
+        # What the actions alone come to, by how many had arrived. A scoreboard changes none.
+        played: dict[int, tuple] = {}
+
+        def ended(n: int) -> Result | None:
+            at = times[n]
+            if at not in found:
+                held = [(f, a) for f, a in rows if f.available_at <= at]
+                if not held:
+                    found[at] = None
+                    return None
+                if len(held) not in played:
+                    played[len(held)] = self._played(lambda: [a for _, a in held])
+                said = [f for f, _ in held]
+                found[at] = self._ended(self._state(at, id, said, played[len(held)]))
+            return found[at]
+
+        # Around what was of something earlier, of something told before, or a scoreboard.
+        late, last = [len(times) - 1], -1
+        by: dict[datetime, list[int]] = {}
+        for f, a in rows:
+            new = a is None or f.withdrawn or f.revision > 1
+            by.setdefault(f.available_at, []).append(-1 if new else a.sequence)
+        for n, at in enumerate(times):
+            new = by.get(at, [])
+            if at in shown or (new and min(new) < last):
+                late += (n, n - 1)
+            last = max([last, *new])
+        for n in late:
+            while n >= 0 and times[n] > after and ended(n) is not None:
+                n -= 1
+        turned = [(t, r) for t, r in sorted(found.items()) if t > after]
+        # Nothing after nothing is no turn. A game under way has a scoreboard for every basket.
+        return [x for n, x in enumerate(turned) if not n or x[1] or turned[n - 1][1]]
 
     def origin(self) -> dict:
         scope = self.view.scope

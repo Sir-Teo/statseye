@@ -45,7 +45,7 @@ from .feeds import Feed, Told, read_season
 from .providers import Matchup
 from .refresh import Reuse, refresh
 from .simulate import Plan
-from .snapshot import Season
+from .snapshot import Fixture, Result, Season
 
 FORMAT = 2
 MARK = "statseye simulated projections"
@@ -202,6 +202,87 @@ class Records:
         feeds, who = self._feeds(marks)
         season = read_season(self.competition, feeds, cutoff, identity=self.identity, mark=who)
         return Reading(season, feeds, marks)
+
+    def results(self, before: Season, after: Season, watermarks=None, *,
+                only: str | None = None) -> list["Word"]:  # fmt: skip
+        """Every result that was told between two readings of a season, in the order it was told.
+
+        Two readings show how a game stood at each, and nothing of what
+        was said of it in between. Here a result that was corrected is
+        told as often as it was told another way, each time with the
+        game as it stood then, and so is one that was taken back.
+
+        Where a source gives a result, that is its word. What its play
+        list came to some minutes before counts if it was the same, and
+        is otherwise another account and no result that was corrected.
+        """
+        since, until = before.cutoff, after.cutoff
+        marks = self.watermarks(watermarks)
+        feeds, _ = self._feeds(marks)
+        games = {f.id: f for f in (*before.fixtures, *after.fixtures)}
+        owner = {(source, id): f.id for f in games.values() for source, id in f.listed}
+        # When each game may have been told another way, and what each source said then.
+        told: dict[str, list[tuple[datetime, Result | None]]] = {}
+        given: dict[str, datetime] = {}
+        listed: dict[str, set[datetime]] = {}
+        for feed in feeds:
+            named = None if only is None else dict(games[only].listed).get(feed.source)
+            if only is not None and named is None:
+                continue
+            for fact in feed.view.changes(until, kind="result", event_id=named):
+                game = owner.get((feed.source, fact.event_id))
+                if fact.source != feed.source or fact.available_at <= since or game is None:
+                    continue
+                told.setdefault(game, []).append((fact.available_at, feed.claim(until, fact)))
+                given[game] = min(fact.available_at, given.get(game, fact.available_at))
+            for id, at in feed.relisted(since, until):
+                if (game := owner.get((feed.source, id))) and only in (None, game):
+                    listed.setdefault(game, set()).add(at)
+            for id in feed.acted(since, until) if named is None else [named]:
+                if game := owner.get((feed.source, id)):
+                    told.setdefault(game, []).extend(feed.turns(since, until, id))
+        found, held = [], {}
+        for id in {**told, **listed}:
+            said = told.get(id, [])
+            was, now = (s._by_id.get(id) for s in (before, after))
+            last = was and was.result
+            # Nearly always a game has one source, which says the same of it once and for all.
+            first = min((t for t, r in said if r), default=None)
+            if first is None and not last and (now is None or not now.result):
+                continue  # Nobody has said that it is over.
+            # A game that is put off or called off after all has no result while it is.
+            again = {t for t in listed.get(id, ()) if last or (first is not None and t > first)}
+            if (
+                first is not None and now is not None and last is None and len(now.listed) == 1 and not again
+                and {r for t, r in said if t >= first} == {now.result}
+            ):  # fmt: skip
+                found.append(Word(first, now))
+                continue
+            words = []
+            for at in sorted({t for t, _ in said} | again):
+                if at not in held:
+                    held[at] = after if at == until else self.read(at, marks).season
+                if (f := held[at]._by_id.get(id)) is not None:
+                    words.append(Word(at, f))
+            if id in given:
+                right = next((w.fixture.result for w in words if w.at == given[id]), None)
+                early = [w for w in words if w.at < given[id]]
+                while early and early[-1].fixture.result == right:
+                    early.pop()
+                words = words[len(early) :]
+            for w in words:
+                if w.fixture.result != last:
+                    found.append(w)
+                    last = w.fixture.result
+        return sorted(found, key=lambda w: (w.at, w.fixture.starts or w.at, w.fixture.id))
+
+
+class Word(NamedTuple):
+    """A result as it was told at one time, with the game as it stood then."""
+
+    at: datetime
+    fixture: Fixture
+    """Without a result where that had been taken back."""
 
 
 # What is wrong with it.
@@ -1124,5 +1205,5 @@ def replay(projector: Projector, times: Iterable) -> list[Projection]:
 
 __all__ = [
     "Answer", "Cause", "Correction", "Flag", "Limits", "Point", "Projection", "Projector", "Reading", "Records",
-    "Source", "Store", "replay",
+    "Source", "Store", "Word", "replay",
 ]  # fmt: skip

@@ -234,14 +234,14 @@ def test_opponents_are_those_of_the_simulated_seasons(held):
         assert found["final"].through == pytest.approx(told(future, t, "champion"))
 
 
-def test_news_goes_in_in_the_order_the_games_began(held):
-    games, several = held.body["games"], 0
+def test_news_goes_in_in_the_order_it_was_told(held):
+    several = 0
     for step in held.body["steps"]:
         kinds = [x["kind"] for x in step["steps"]]
-        assert kinds == sorted(kinds, key=["revisions", "results", "other"].index)
-        began = [games[x["fixture"]]["starts"] for x in step["steps"] if x["kind"] == "results"]
-        assert began == sorted(began)
-        several += len(set(began)) > 1
+        assert "other" not in kinds[:-1]
+        told = [x["at"] for x in step["steps"] if x["kind"] != "other"]
+        assert told == sorted(told) and all(step["from"] < t for t in told)
+        several += len(set(told)) > 1
     assert several
 
 

@@ -114,7 +114,7 @@ def _sports(app: Application, s: Selection, team, tell) -> str:
             games = {}
             for f in done:
                 actions = current(place.versions(reading, f.id))
-                policy = _plays(one.provider, one.season, f)
+                policy = _plays(app._beforehand(place, one.season, f), one.season, f)
                 games[f.id] = explorer.Played(f.home, f.away, actions, place.rules, policy,
                                               f.starts, f.stage, "the records")  # fmt: skip
             chosen = s if place is app.place(s) else app.select(

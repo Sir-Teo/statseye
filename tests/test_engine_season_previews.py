@@ -10,13 +10,16 @@ import pytest
 
 pytest.importorskip("numpy")
 
-from statseye.core import instant
+from statseye import Ledger
+from statseye.core import Fact, instant, stamp
 from statseye.engine.future import Unsupported
+from statseye.engine.grammar import Action
 from statseye.engine.season import server as web
 from statseye.engine.season import views
 from statseye.engine.season.application import Application, Kept
 from statseye.engine.season.places import invented, league
 from statseye.engine.season.server import page
+from statseye.engine.season.timeline import Records
 
 DRAWS = 400
 NIGHT = "2026-11-18T00:35:00Z"
@@ -318,6 +321,131 @@ def test_the_explorer_holds_no_game_against_a_result_that_was_made_up(app):
         s = at(app, "2026-11-12T12:00:00Z", scenario={"force": scenario})
         body = data(page(app, s, "explorer"))["sports"]["basketball"]
         assert next(g for g in body["games"] if g["id"] == id)["agrees"] is right
+
+
+# A possession that ended the game.
+
+
+def ended(place, facts, path, id, home, away, *, won=()):
+    """The same records with one game ended by that score, all its last minute told at once."""
+    (source,) = place.records.sources
+    acts = [f for f in facts if f.event_id == id and f.kind == "action"]
+    over, found = max(f.received_at for f in acts), []
+    last = sorted((Action.of(f) for f in acts), key=lambda a: a.sequence)[-LAST:]
+    sides = place.records.read(place.end).season.fixture(id).sides
+    for f in facts:
+        if f.event_id == id and f.kind == "action" and Action.of(f).name in {a.name for a in last}:
+            a = replace(Action.of(f), available_at=over)
+            if a.name in won:
+                a = replace(a, kind="score", points=won[a.name], detail={})
+            f = a.fact(f.source)
+        if f.event_id == id and f.kind == "result":
+            score = dict(zip(sides, (home, away), strict=True))
+            f = Fact.from_dict({**f.to_dict(), "value": {"score": score}})
+        found.append(f)
+    with Ledger(path) as ledger:
+        ledger.append(found, provenance={"simulated": True})
+    competition = place.records.competition
+    return replace(place, open=lambda: Records(competition, [replace(source, ledger=Ledger(path))]))
+
+
+LAST = 4
+"""Actions of a game that are told together with its end."""
+CLOSE = "game-04-2"
+"""One that was 117-118 with the home side on the ball, and ended so after two misses."""
+
+
+@pytest.fixture(scope="module")
+def histories(place, tmp_path_factory):
+    """The close game as it went, and with its last shot going in. Nobody can tell before it."""
+    folder = tmp_path_factory.mktemp("histories")
+    (source,) = place.records.sources
+    facts = list(source.ledger.view(source.scope).changes(place.end))
+    missed = ended(place, facts, folder / "missed.sqlite", CLOSE, 117, 118)
+    made = ended(place, facts, folder / "made.sqlite", CLOSE, 119, 118, won={"a333": 2})
+    return Application([missed]), Application([made])
+
+
+@pytest.mark.parametrize("scenario", [None, {"force": {"game-06-2": {"winner": "dunmere"}}}])
+def test_another_end_knows_nothing_of_the_one_it_replaces(histories, scenario):
+    """What was the same until the last shot is the same in every season without it."""
+    told = []
+    for app in histories:
+        s = at(app, scenario=scenario)
+        told.append([app, *(app.answer("possession", s, id=CLOSE, n=193, team=t)["data"]
+                            for t in TEAMS)])  # fmt: skip
+    (one, *left), (two, *right) = told
+    assert left[0]["ended"]["home"] == 117 and right[0]["ended"]["home"] == 119
+    for a, b in zip(left, right, strict=True):
+        assert (a["at"], a["stood"], a["wins"]["before"]) == (
+            b["at"],
+            b["stood"],
+            b["wins"]["before"],
+        )
+        assert len(a["ways"]) > 3
+        for x, y in zip(a["ways"], b["ways"], strict=True):
+            assert x["why"] is None and (x["way"], x["chance"]) == (y["way"], y["chance"])
+            assert (x["wins"], x["after"]) == (y["wins"], y["after"])
+            # And on every page of the season it leads to.
+            assert x["selection"] == y["selection"]
+        assert a["chance"] != b["chance"]  # What did happen is another thing in each.
+    way = left[0]["ways"][0]["selection"]
+    assert agree(one, one.select(way)) == agree(two, two.select(way))
+
+
+def test_no_chance_is_learned_from_the_game_it_is_of(place, app, monkeypatch):
+    """Whatever gives the chances is never shown the end of a game that is to end another way."""
+    season = app.world(at(app, "2026-11-12T12:00:00Z")).season
+    for f in [f for f in season.fixtures if f.status == "settled"][::3]:
+        seen = []
+
+        def learned(season, seen=seen):
+            seen.append(season)
+            return place.provider(season)
+
+        mine = Application([replace(place, provider=learned)])
+        s = at(mine, "2026-11-12T12:00:00Z")
+        rows = mine.answer("game", s, id=f.id)["data"]["possessions"]
+        world = mine.world(s)
+        seen.clear()
+        turn = mine._turned(place=mine.place(s), cutoff=s.cutoff, game=f.id,
+                            possession=rows[-1]["n"])  # fmt: skip
+        (shown,) = seen
+        assert shown.fixture(f.id).result is None
+        # All else is as it was known when the possession was over.
+        then = place.read(turn.over).season
+        assert [g for g in shown.fixtures if g.id != f.id] == [
+            g for g in then.fixtures if g.id != f.id]  # fmt: skip
+        # Nor is the game followed with chances that were learned from it.
+        seen.clear()
+        views._chances(mine, world, world.season.fixture(f.id))
+        (shown,) = seen
+        assert shown.fixture(f.id).result is None and shown.cutoff == f.starts
+
+
+def test_a_round_can_be_won_by_the_other_side_after_all(app, place):
+    """The last possession of each game that ended a series."""
+    season = app.world(at(app, stamp(place.end))).season
+    last = {}
+    for f in sorted(season.fixtures, key=lambda f: f.starts):
+        if f.stage == "playoffs":
+            last[frozenset(f.sides)] = f
+    assert len(last) == 3
+    for f in last.values():
+        s = at(app, stamp(place.end))
+        n = app.answer("game", s, id=f.id)["data"]["possessions"][-1]["n"]
+        turn = app._turned(place, s.cutoff, f.id, n)
+        loser = f.away if f.result.winner > 0 else f.home
+        told = app.answer("possession", s, id=f.id, n=n, team=loser)["data"]
+        assert told["chance"] == 0
+        assert told["ways"] and all(w["why"] is None for w in told["ways"])
+        for w in told["ways"]:
+            world = app.world(app.select(w["selection"]))
+            law = turn.ways[w["way"]].law
+            assert world.after.plan.live[f.id].to_dict() == law.to_dict()
+            open_ = law.wins() if loser == f.home else 1 - law.wins()
+            assert w["after"] > 0 or open_ < 0.01
+            assert w["wins"] == pytest.approx(law.wins(), abs=1e-12)
 
 
 # What a game was worth.

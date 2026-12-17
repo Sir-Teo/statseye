@@ -133,7 +133,7 @@ class Reader:
     ):
         self._known, self._held = known, held
         self._event, self.cutoff = unit
-        self._feature, self._reads, self._sides = feature, feature.reads, known.sides
+        self._feature, self._reads = feature, feature.reads
         self.used: dict[tuple, Fact] = {}
 
     def facts(self, kind: str, *, event: str | None = None, team: str | None = None):
@@ -142,7 +142,7 @@ class Reader:
             raise ValueError(f"it says it reads {', '.join(self._reads)}, and reads {kind}")
         found = tuple(
             f for f in self._held.get(kind, ())
-            if event in (None, f.event_id) and (team is None or team in self._sides(f))
+            if event in (None, f.event_id) and (team is None or team in self._known.sides(f))
         )  # fmt: skip
         if kind in OUTCOMES and any(f.event_id == self._event for f in found):
             # Whatever any schedule says, the game to be forecast has no outcome yet.
@@ -158,6 +158,31 @@ class Reader:
                 )
         self.used.update({(*f.key, f.revision): f for f in found})
         return found
+
+    def sides(self, event: str) -> tuple[str, str]:
+        """Who was to play, as every source that listed the game then agreed."""
+        self.facts("schedule", event=event)
+        return self._known.game(event, self.cutoff)[1]
+
+    def won(self, team: str) -> dict[str, bool | None]:
+        """For each game of a side whose result had arrived, whether it won.
+
+        A game is here once, however many sources told of it, and all
+        that they told is kept as what the answer rests on. Nothing is
+        said of one whose sources differ on who won. A level one was
+        not won.
+        """
+        told: dict[str, set] = {}
+        for f in self.facts("result", team=team):
+            told.setdefault(f.event_id, set()).add(_winner(f.data))
+        return {e: None if len(won) > 1 else won == {team} for e, won in sorted(told.items())}
+
+
+def _winner(result: Mapping) -> str | None:
+    """Who won, by what one source says of a game. None where nobody did."""
+    score = result.get("score") or {}
+    best = [t for t, x in score.items() if x == max(score.values())]
+    return best[0] if len(best) == 1 else result.get("winner")
 
 
 class Cell(NamedTuple):
@@ -310,6 +335,7 @@ class _Known:
         self._now: dict[str, dict] = {k: {} for k in self._come}
         self._names: dict[tuple, tuple] = {}
         self._starts: dict[str, datetime] = {}
+        self._said: dict[str, dict[tuple, Fact]] = {}
         self._listed: dict[str, list[Fact]] = {}
         self.impossible: set[str] = set()
 
@@ -345,8 +371,9 @@ class _Known:
 
     def _possible(self, kind: str, fact: Fact, cutoff: datetime) -> bool:
         if not self.to_come(fact.event_id, cutoff):
-            return True
-        if kind == "schedule":
+            # Nobody can say that a game had begun if it was never listed.
+            good = kind not in OUTCOMES or fact.event_id in self._starts
+        elif kind == "schedule":
             told = fact.data
             good = told.get("status") not in ("started", "final") and "score" not in told
         else:
@@ -359,15 +386,14 @@ class _Known:
         for kind, come in self._come.items():
             n, now = self._next[kind], self._now[kind]
             while n < len(come) and come[n].available_at <= cutoff:
-                now[come[n].key] = come[n]
-                n += 1
+                at, new = come[n].available_at, []
+                while n < len(come) and come[n].available_at == at:
+                    now[come[n].key] = come[n]
+                    new.append(come[n])
+                    n += 1
+                if kind == "schedule":
+                    self._relist(new)
             self._next[kind] = n
-        self._listed = {}
-        for f in self._now["schedule"].values():
-            if not f.withdrawn:
-                self._listed.setdefault(f.event_id, []).append(f)
-        # One that is listed no longer keeps the start it had.
-        self._starts |= {id: max(map(self._begins, fs)) for id, fs in self._listed.items()}
         return {
             k: tuple(
                 f for _, f in sorted(now.items())
@@ -375,6 +401,21 @@ class _Known:
             )
             for k, now in self._now.items()
         }  # fmt: skip
+
+    def _relist(self, new: Iterable[Fact]) -> None:
+        """Take in what the schedule said at one instant of some games.
+
+        Every instant is gone through, whichever cutoffs are asked for,
+        so that nothing here hangs on the other units of a dataset. A
+        game that is listed no longer keeps the start it was last given.
+        """
+        for f in new:
+            self._said.setdefault(f.event_id, {})[f.key] = f
+        for event in {f.event_id for f in new}:
+            told = sorted(self._said[event].items())
+            self._listed[event] = [f for _, f in told if not f.withdrawn]
+            if self._listed[event]:
+                self._starts[event] = max(map(self._begins, self._listed[event]))
 
     def _begins(self, fact: Fact) -> datetime:
         key = "starts", *fact.key, fact.revision
@@ -1080,12 +1121,12 @@ def wins_before(side: int, least: int = 3) -> Feature:
     which = "first" if side == 0 else "second"
 
     def make(reader, event):
-        (game,) = reader.facts("schedule", event=event)
-        team = game.data["participants"][side]
-        scores = [f.data["score"] for f in reader.facts("result", team=team)]
-        if len(scores) < least:
+        won = reader.won(reader.sides(event)[side])
+        if apart := [game for game, one in won.items() if one is None]:
+            return Missing(f"the sources differ on who won {apart[0]}")
+        if len(won) < least:
             return Missing(f"fewer than {least} results had arrived")
-        return sum(s[team] == max(s.values()) for s in scores) / len(scores)
+        return sum(won.values()) / len(won)
 
     return Feature(f"wins-{which}", f"the share of its games the {which} side won before",
                    ("schedule", "result"), make)  # fmt: skip

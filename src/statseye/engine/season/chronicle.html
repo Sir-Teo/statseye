@@ -56,20 +56,21 @@ function record(team,t){let w=0,l=0;for(const [id,g] of Object.entries(D.games))
 const M6=x=>x==null?null:x/1e6;
 function moves(team,what,a,b){const i=ids.indexOf(team),out=[];
  for(const s of D.steps)if(s.projection>a&&s.projection<=b)for(const x of s.steps){const r=(x.by[what]||[]).find(r=>r[0]===i);
-  if(r)out.push({id:x.fixture,kind:x.kind,news:x.news,n:s.projection,table:M6(r[1]),learned:M6(r[2]),sum:M6(r[1]+r[2]),other:M6(r[3]),error:M6(r[4]),apart:M6(r[5])})}
+  if(r)out.push({id:x.fixture,kind:x.kind,news:x.news,told:x.score,won:x.winner,n:s.projection,table:M6(r[1]),learned:M6(r[2]),sum:M6(r[1]+r[2]),other:M6(r[3]),error:M6(r[4]),apart:M6(r[5])})}
  return out}
 // All the news of a stretch, with how much of the chance changed hands.
 function stirs(what,a,b){const out=[];for(const s of D.steps)if(s.projection>a&&s.projection<=b)for(const x of s.steps){
   const rows=(x.by[what]||[]).map(r=>({team:ids[r[0]],sum:M6(r[1]+r[2]),table:M6(r[1]),learned:M6(r[2]),other:M6(r[3]),error:M6(r[4])})).sort((p,q)=>q.sum-p.sum);
-  if(rows.length)out.push({id:x.fixture,kind:x.kind,n:s.projection,rows,size:rows.reduce((v,r)=>v+Math.abs(r.sum),0)/2})}return out}
+  if(rows.length)out.push({id:x.fixture,kind:x.kind,told:x.score,won:x.winner,n:s.projection,rows,size:rows.reduce((v,r)=>v+Math.abs(r.sum),0)/2})}return out}
 // What the home side winning rather than losing did for a team, by the table alone.
 function stake(id,team,what){for(const s of D.steps)for(const x of s.steps)if(x.fixture===id&&x.kind==="results"){
-  const r=(x.by[what]||[]).find(r=>r[0]===ids.indexOf(team)),score=D.games[id].results.filter(y=>y[1]&&ms(y[0])<=P[s.projection].t).pop();
+  const r=(x.by[what]||[]).find(r=>r[0]===ids.indexOf(team));
   if(!r)return {v:0,n:s.projection};if(r[3]==null)return null;
-  const d=M6(r[1]-r[3]);return {v:score[1][0]>score[1][1]?d:-d,e:M6(r[5]),n:s.projection}}return null}
+  const d=M6(r[1]-r[3]);return {v:x.winner*d,e:M6(r[5]),n:s.projection}}return null}
 const marks=(n,t=S.t)=>D.found.filter(f=>f.t<=t&&f.projections.includes(n));
 const gameOf=x=>x.id?match(D.games[x.id]):"everything else";
-const said=x=>x.kind==="revisions"?"corrected":x.kind==="other"?"dates, listings and what else changed":score(x.id,P[x.n].t);
+// As it was told then. A later correction is a piece of its own.
+const said=x=>{if(x.kind==="other")return "dates, listings and what else changed";const r=x.told&&`${x.told[1]}–${x.told[0]}`;return x.kind==="results"?r||"":x.won==null?"taken back":r?`corrected to ${r}`:"corrected"};
 
 // Where a number comes from.
 function behind(n){const p=P[n];return [["Projection",code(p.id)],["Made from",`what was known by ${on(p.t)}, ${at(p.t)}`],
@@ -162,19 +163,19 @@ draw.week=()=>{const n=good(frame()),w=back(n),list=stirs(S.what,w,n).filter(x=>
  const ofStir=x=>()=>[el("p",{},`${gameOf(x)}, ${said(x)}`),el("p",{class:"big"},`${(100*x.size).toFixed(2)} points changed hands`),el("p",{},`Of the chance that each ${asks(S.what)}: half of what every team gained and lost, added up.`),
   table([el("th",{},"Team"),"Moved","By the table","By strength","Had it gone the other way"],x.rows.slice().sort((p,q)=>Math.abs(q.sum)-Math.abs(p.sum)).slice(0,12).map(r=>cells([name(r.team),pts(r.sum),pts(r.table),pts(r.learned),r.other==null?"":pts(r.other)]))),
   el("p",{class:"small"},"The last is by the table alone, to be set beside the second."),el("div",{class:"row",style:"margin-top:12px"},button("How the game went",ofGame(x.id,P[x.n].t)))];
- const plays=[];for(const x of list){const g=D.games[x.id];if(!g.told||x.kind!=="results")continue;const r=result(x.id,P[x.n].t);if(!r)continue;const won=r[0]>r[1]?1:-1;
+ const plays=[];for(const x of list){const g=D.games[x.id];if(!g.told||x.kind!=="results")continue;const won=x.won;if(!won)continue;
   const held=x.rows.filter(q=>q.other!=null).map(q=>({team:q.team,v:won*(q.table-q.other)})),size=held.reduce((v,q)=>v+Math.abs(q.v),0)/2,top=held.sort((p,q)=>Math.abs(q.v)-Math.abs(p.v))[0];
   if(top)for(const k of g.told.swings)plays.push({id:x.id,g,k,size:size*Math.abs(k.by),top,v:top.v*k.by})}
  plays.sort((a,b)=>b.size-a.size);const best=x=>x.rows[0],worst=x=>x.rows[x.rows.length-1];
  return [stopped(n),section("The games that mattered most",`By how much of the chance that each ${asks(S.what)} changed hands, over all teams, ${span}.`,
-   card(list.length?table([el("th",{},"Game"),"Score","",el("th",{},"Points changed hands"),el("th",{class:"left"},"Gained most"),el("th",{class:"left"},"Lost most")],list.slice(0,12).map(x=>cells([el("td",{class:"left"},gameOf(x)),x.kind==="revisions"?"corrected":said(x),
+   card(list.length?table([el("th",{},"Game"),"Score","",el("th",{},"Points changed hands"),el("th",{class:"left"},"Gained most"),el("th",{class:"left"},"Lost most")],list.slice(0,12).map(x=>cells([el("td",{class:"left"},gameOf(x)),said(x),
     el("td",{style:"width:16%"},el("div",{class:"span",style:`width:${100*x.size/most}%`})),button((100*x.size).toFixed(2),ofStir(x)),el("td",{class:"left"},best(x).sum>0?`${name(best(x).team)} ${pts(best(x).sum)}`:""),el("td",{class:"left"},worst(x).sum<0?`${name(worst(x).team)} ${pts(worst(x).sum)}`:"")]))):el("p",{},"No result came in."))),
   section("The possessions that mattered most",`How far each moved its own game, times what that game’s result was worth, ${span}.`,card(plays.length?table([el("th",{},"Possession"),"Clock",el("th",{class:"left"},"Game"),"In its game","Changed hands",el("th",{class:"left"},"Most for")],plays.slice(0,12).map(x=>cells([
     el("td",{class:"left"},button(says(x.g,x.k),ofSwing(x.id,x.k),{class:"num link"})),`${turn(x.k.period)} ${left(x.k.clock)||"0 s"}`,el("td",{class:"left"},button(match(x.g),ofGame(x.id,P[n].t),{class:"num link"})),pts(x.k.by),(100*x.size).toFixed(2),el("td",{class:"left"},`${name(x.top.team)} ${pts(x.v)}`)]))):el("p",{},"There are no play lists of these games, or the question no longer turns on them."),
    el("p",{class:"small",style:"margin-top:8px"},"“In its game” is in points of the home side’s chance to win. What the result was worth is by the table alone, with the same score to either side. It leaves out what the possession said of the two sides.")))]};
 
 draw.others=()=>{const n=good(frame()),w=back(n),mine=x=>x.id&&![D.games[x.id].home,D.games[x.id].away].includes(S.team),all=moves(S.team,S.what,FIRST,n).filter(mine),help=all.slice().sort((a,b)=>b.sum-a.sum);
- const lost=x=>{const g=D.games[x.id],r=result(x.id,P[x.n].t);return r?r[0]>r[1]?g.away:g.home:null};
+ const lost=x=>{const g=D.games[x.id];return x.won?x.won>0?g.away:g.home:null};
  const by={};for(const x of all){const l=lost(x);if(l)by[l]=(by[l]||0)+x.sum}const rivals=Object.entries(by).sort((a,b)=>b[1]-a[1]);
  const week=[];for(const x of stirs(S.what,w,n))if(x.id&&x.kind==="results"){const l=lost(x),g=D.games[x.id];if(l)for(const r of x.rows)if(r.sum>0&&r.team!==g.home&&r.team!==g.away)week.push({...x,loser:l,r})}
  week.sort((a,b)=>b.r.sum-a.r.sum);const bar=x=>[`${name(lost(x)||"")} lose, ${gameOf(x)}`.replace(/^nobody lose, /,""),x.sum,x.error,ofMove(x,S.team,S.what)];

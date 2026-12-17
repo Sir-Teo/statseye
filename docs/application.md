@@ -17,7 +17,7 @@ This makes up four competitions and shows them in a browser on this computer. It
 3. **A possession.** Who acted, who was on the floor, and every other way it could have ended, each with its chance and the season it would lead to. Whatever else was put in stays in.
 4. **Another season.** "Play this season" puts one in. From then on every page is of that season, as of the moment the possession was over.
 
-A preview is the season it leads to, made in the same way and not by a shorter one. It has that season's whole selection and its simulation ID, so what it says is what is found there, also when it was kept by name or opened from its address. Where a possession cannot be put together with what else was put in, it says why, and there is nothing to press.
+A preview is the season it leads to, made in the same way and not by a shorter one. It has that season's whole selection and its simulation ID, so what it says is what is found there, also when it was kept by name or opened from its address. The last possession of a game is often told together with its end. The strengths are then learned again without that game, and with every other one known by then, so no other end rests on the one it replaces. A finished game is followed with the strengths as they were when it began. Where a possession cannot be put together with what else was put in, it says why, and there is nothing to press.
 
 ## One selection
 
@@ -43,7 +43,7 @@ Today and Replay show what happened, and say that what was put in has no part th
 | A result that was put in | it is certain. What its chances were before is told beside it |
 | A result rewritten | the one put in, and the one on record beside it |
 | A game that can be drawn | each side's chance to win, and the draw. None is what the other leaves |
-| What a game was worth | the home side winning less losing, as it was when the result first came. A correction since is a step of its own, and changes nothing of that |
+| What a game was worth | the home side winning less losing, as it was when the result first came. Each correction is a step of its own, at the time it was told, also on the same day, and changes nothing of that |
 
 ## The parts
 

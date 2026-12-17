@@ -118,7 +118,7 @@ Backups use SQLite's backup API, then verify the copy before creating the destin
 
 On a checksum mismatch, keep the cached original. Inspect upstream changes and the schema, then version the adapter and update the manifest deliberately. Regenerating hashes blindly defeats the check. Raw files, ledgers and exports under `.data` are excluded from Git.
 
-The offline tests include a randomized as-of oracle, schedule changes, source isolation, rollback, concurrent access, backup recovery, and incomplete or corrupt NBA feeds. The opt-in archive suite independently queries raw Parquet and checks report revision, prior results and mean margins at 24 hours, 30 minutes and 5 minutes for 6,150 games. The synthetic benchmark checks 1,000 deadlines against 100,500 observations. Timings depend on the local filesystem and CPU. CI runs the offline suite on Python 3.11–3.14 and includes the archive suite on manual dispatch.
+The offline tests include a randomized as-of oracle, schedule changes, source isolation, rollback, concurrent access, backup recovery, and incomplete or corrupt NBA feeds. The opt-in archive suite independently queries raw Parquet and checks report revision, prior results and mean margins at 24 hours, 30 minutes and 5 minutes for 6,150 games. The synthetic benchmark checks 1,000 deadlines against 100,500 observations. Timings depend on the local filesystem and CPU. No CI runs them at present: both suites are run by hand before a commit.
 
 ## Portability check with American football
 

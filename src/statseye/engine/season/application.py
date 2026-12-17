@@ -437,6 +437,17 @@ class Application:
             raise Unsupported("no action of this game is on record")
         return followed(place.rules, _plays(provider, reading.season, f), actions)
 
+    def _beforehand(self, place: Place, season: Season, f):
+        """The chances a finished game is followed with: as they were learned when it began.
+
+        Neither its own end nor anything later has a part in them.
+        """
+        if f.starts is not None:
+            season = place.read(min(max(f.starts, place.start), season.cutoff)).season
+        if f.id in season._by_id and season.fixture(f.id).result is not None:
+            season = _reopened(season, f.id)
+        return place.chances(season)
+
     def _turn(self, place: Place, cutoff: datetime, turned: Turned) -> "Turn":
         """What was known when a possession was over, and all that could have come of it.
 
@@ -470,7 +481,8 @@ class Application:
         season = reading.season
         actions = current(place.versions(reading, f.id))
         unit, held = _possession(place.rules, actions, possession)
-        provider = place.chances(season)
+        # Its end may have been told together with this. No other end may rest on it.
+        provider = place.chances(_reopened(season, f.id))
         policy = _plays(provider, season, season.fixture(f.id))
         prior = [a for a in actions if a.sequence < held[0].sequence]
         last = prior[-1] if prior else None
@@ -484,20 +496,15 @@ class Application:
         return Turn(
             game=f.id, possession=possession, over=over, held=tuple(held), state=state,
             ended=ended, ways={p.label: p for p in nexts}, happened=policy.law(ended, held[-1]),
-            stood=policy.law(state, last),
+            stood=policy.law(state, last), provider=provider,
         )  # fmt: skip
 
     def _went(self, before, turn: "Turn", way):
         """The season with a game going on from another end of one of its possessions."""
-        season, f = before.season, before.season.fixture(turn.game)
-        if f.status != "in_progress":
-            # It ended with this possession. Had that gone otherwise it might not have.
-            again = replace(f, status="in_progress", result=None)
-            held = tuple(again if x.id == f.id else x for x in season.fixtures)
-            season = replace(season, fixtures=held)
-        plan = before.plan
-        return refresh(before, season, provider=plan.provider, live={**plan.live, f.id: way.law},
-                       play=plan.play, partial=plan.partial)[0]  # fmt: skip
+        season, plan = _reopened(before.season, turn.game), before.plan
+        return refresh(before, season, provider=turn.provider,
+                       live={**plan.live, turn.game: way.law},
+                       play=[id for id in plan.play if id != turn.game], partial=plan.partial)[0]  # fmt: skip
 
     # Back from a chance to what made it.
 
@@ -547,7 +554,7 @@ class Application:
                 # The first of those asked for has nothing here to be set against.
                 if why and last is not None and noon not in moved:
                     moved[noon] = {"from": stamp(last.season.cutoff),
-                                   "steps": causes(last, future, place.provider)}  # fmt: skip
+                                   "steps": self._moved(place, last, future)}  # fmt: skip
                 last = future
             return [{**days[t], **(moved.get(t, {}) if why and n else {})}
                     for n, t in enumerate(noons)]  # fmt: skip
@@ -571,17 +578,28 @@ class Application:
         if why:
             made = self._known(place, instant(last["at"]), s.draws, s.seed)[2]
             key = ("rest", place.key, last["at"], s.cutoff, s.draws, s.seed)
-            rest["steps"] = self._once(key, lambda: causes(made, world.before, place.provider))
+            marks = world.projection.record["watermarks"]
+            rest["steps"] = self._once(key, lambda: self._moved(place, made, world.before, marks))
         return [*course, rest]
 
+    def _moved(self, place: Place, before, after, watermarks=None) -> list[dict]:
+        """What moved the chances between two times, with every result told in between."""
+        told = place.records.results(before.season, after.season, watermarks)
+        return causes(before, after, place.provider, told)
+
     def _when(self, world: World, fixture: str) -> list[dict]:
-        """The day on which a game's result came in, with what moved the chances on it."""
+        """The day on which a game's result first came in, with what moved the chances on it."""
         s, place = world.selection, world.place
         noons = self._noons(place, s.cutoff)
-        starts = world.season.fixture(fixture).starts
-        settled = lambda t: place.read(t).season.fixture(fixture).status == "settled"  # noqa: E731
-        k = next((k for k, t in enumerate(noons) if (starts is None or t > starts) and settled(t)),
-                 None)  # fmt: skip
+        first = place.records.results(place.read(place.start).season, world.season,
+                                      world.projection.record["watermarks"], only=fixture)  # fmt: skip
+        if not first:
+            return []  # It was known before anything here begins.
+        # A noon between the end of its play list and its result has it settled already.
+        settled = lambda t: place.read(t).season.fixture(fixture).result is not None  # noqa: E731
+        k = next((k for k, t in enumerate(noons) if t >= first[0].at), None)
+        if (last := len(noons) if k is None else k) and settled(noons[last - 1]):
+            k = last - 1
         if k is None:
             return self._since(world, 0)[-1:]  # After the last noon there was.
         first = k - 1
@@ -627,6 +645,22 @@ class Turn:
     ways: Mapping[str, object]
     happened: object
     stood: object
+    provider: object
+    """The chances as they were learned without this game's end, whether that was known or not."""
+
+
+def _reopened(season: Season, id: str) -> Season:
+    """The same season with one game under way and nothing said of how it ended.
+
+    Every other game stands as it was known. It is what the chances
+    are learned from where a game is to end another way than it did.
+    """
+    f = season.fixture(id)
+    if f.status == "in_progress":
+        return season
+    again = replace(f, status="in_progress", result=None, disputed="")
+    held = tuple(again if x.id == id else x for x in season.fixtures)
+    return replace(season, fixtures=held)
 
 
 def _possession(rules, actions, number: int) -> tuple:
@@ -657,16 +691,17 @@ def _points(future, main) -> dict:
     return found
 
 
-def causes(before, after, provider) -> list[dict]:
+def causes(before, after, provider, told=()) -> list[dict]:
     """What moved every chance from one projection to a later one, a piece at a time.
 
     The results and corrections between them come first, as on the
-    season's page. Then each game under way: what it has done so far to
+    season's page, where ``told`` has every one that was told in between
+    as ``Records.results`` gives them. Then each game under way: what it has done so far to
     the season, put in one after another. What is left comes last. The
     parts add up to the whole change.
     """
     main = _main(after)
-    steps = _steps(before, after, provider, main)["steps"]
+    steps = _steps(before, after, provider, main, told)["steps"]
     plan, season = after.plan, after.season
     under = sorted((season.fixture(id) for id in plan.live), key=lambda f: (f.starts, f.id))
     if not under:
