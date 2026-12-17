@@ -7,6 +7,7 @@ python -m statseye.engine.season night --out night
 python -m statseye.engine.season night --day 2026-04-12 --out night
 python -m statseye.engine.season year --out year
 python -m statseye.engine.season year --season 2026 --out year
+python -m statseye.engine.season explore --out explorer
 """
 
 import argparse
@@ -103,6 +104,30 @@ def _parser() -> argparse.ArgumentParser:
     year.add_argument("--workers", type=int, default=4, help="days explained at once (4)")
     year.add_argument("--focus", help="the team the page opens on, by name or ID")
     year.add_argument("--out", type=Path, required=True, help="the folder for the page and JSON")
+    look = commands.add_parser(
+        "explore", help="several sports on one page. Invented, unless folders are given"
+    )
+    look.add_argument(
+        "--sports", nargs="+", default=["basketball", "soccer", "tennis", "football"],
+        help="the invented sports to show (all four)",
+    )  # fmt: skip
+    look.add_argument(
+        "--size", choices=["small", "full"], default="full",
+        help="the invented basketball: four teams, or thirty",
+    )  # fmt: skip
+    look.add_argument("--nba", type=int, metavar="YEAR", help="a season of the local NBA archive")
+    look.add_argument(
+        "--as-of", metavar="TIME", help="the cutoff for the NBA and the soccer season"
+    )
+    look.add_argument("--data", type=Path, default=Path(".data/nba"))
+    look.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
+    look.add_argument("--soccer", type=Path, help="the public soccer match event data set")
+    look.add_argument("--tennis", type=Path, help="the public tennis point-by-point archive")
+    look.add_argument("--football", type=Path, help="one file of nflverse plays, CSV or Parquet")
+    look.add_argument("--games", type=int, default=4, help="games shown of each sport (4)")
+    look.add_argument("--draws", type=int, default=4_000, help="simulated seasons (4,000)")
+    look.add_argument("--seed", type=int, default=42)
+    look.add_argument("--out", type=Path, required=True, help="the folder for the page and JSON")
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -245,6 +270,29 @@ def _year(args) -> int:
     return 0
 
 
+def _explore(args) -> int:
+    from . import explorer
+
+    args.out.mkdir(parents=True, exist_ok=True)  # Before the work, if it cannot be written.
+    real = {}
+    if args.nba:
+        real["basketball"] = explorer.basketball(
+            args.data, args.nba, plays=args.plays, as_of=args.as_of, games=args.games
+        )
+    if args.soccer:
+        real["soccer"] = explorer.soccer(args.soccer, as_of=args.as_of, games=args.games)
+    if args.tennis:
+        real["tennis"] = explorer.tennis(args.tennis, games=args.games)
+    if args.football:
+        real["football"] = explorer.football(args.football, games=args.games)
+    shown = real or explorer.invented(args.sports, size=args.size, games=args.games)
+    body = explorer.gather(shown, draws=args.draws, seed=args.seed, tell=print)
+    print(f"\ndocument {body['id']}")
+    for path in explorer.save(body, args.out).values():
+        print(f"wrote {path}")
+    return 0
+
+
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -263,6 +311,8 @@ def _run(args) -> int:
         return _night(args)
     if args.command == "year":
         return _year(args)
+    if args.command == "explore":
+        return _explore(args)
     seasons, note = _seasons(args)
     how = dict(draws=args.draws, seed=args.seed, workers=args.workers)
     how["partial"] = args.partial

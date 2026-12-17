@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+__KIT_CSS__
+.sports{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.sports button{padding:8px 14px}
+.strip{display:flex;gap:1px;height:34px;align-items:stretch;margin-top:8px}
+.strip button{flex:1 1 2px;min-width:2px;padding:0;border:0;border-radius:2px;background:var(--grid)}
+.strip button.home{background:var(--s1)}.strip button.away{background:var(--s2)}
+.strip button.dry{opacity:.28}
+.strip button.on{outline:2px solid var(--ink);outline-offset:1px;opacity:1}
+.ways{display:flex;gap:2px;height:22px;margin:8px 0 4px;max-width:620px}
+.ways i{display:block;border-radius:3px;min-width:2px}
+</style>
+</head>
+<body>
+<div class="viz-root"><main class="wrap" id="root"></main></div>
+<div class="viz-root" style="min-height:0"><dialog id="why" aria-label="Where a number comes from"></dialog>
+<div id="tip"></div></div>
+<noscript>This page draws itself with a script that it holds. The same numbers are in
+explorer.json beside it.</noscript>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("data").textContent);D.games={};
+const root=document.getElementById("root"),tip=document.getElementById("tip"),
+ why=document.getElementById("why");
+// The sport on show. The shared helpers read its teams from T and its competition from C.
+let T={},C={},X=null;
+const S={sport:Object.keys(D.sports)[0],view:"season",what:null,game:null,at:null,t:Infinity,part:null},T0=0,T1=1;
+__KIT_JS__
+const VIEWS=[["season","The season"],["coming","Games to come"],["game","Inside a game"],["all","Side by side"],["asks","What can be asked"]];
+const LABEL={basketball:"Basketball",soccer:"Soccer",tennis:"Tennis",football:"Football"};
+const label=k=>LABEL[k]||cap(k);
+const target=w=>w==="champion"?"wins the title":w==="makes_playoffs"?"makes the playoffs":w==="direct"?"qualifies directly":
+ w.startsWith("place:")?"finishes "+w.slice(6).replace(/_/g," "):w.startsWith("in:")?"reaches the "+w.slice(3).replace(/_/g," "):w.replace(/_/g," ");
+const heading=w=>w==="champion"?"Title":w==="direct"?"By seed":w.startsWith("place:")?cap(w.slice(6).replace(/_/g," ")):
+ w.startsWith("in:")?cap(w.slice(3).replace(/_/g," ")):cap(w.replace(/_/g," "));
+const full=new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"short",day:"numeric",year:"numeric"});
+const on=t=>t?full.format(Date.parse(t)):"no date";
+const say=id=>X.names[id]||name(id);
+const word=w=>X.words[w]||w;
+const can=k=>X.supports.find(s=>s.key===k);
+const refuse=k=>el("div",{class:"card"},el("span",{class:"mark warn","data-sign":"–"},`Not available: ${can(k).why}.`));
+function enter(sport){S.sport=sport;X=D.sports[sport];C=X.season?X.season.competition:{field:null,teams:{},groups:{}};T={};
+ for(const [id,n] of Object.entries(X.names))T[id]={name:n};
+ for(const [id,t] of Object.entries(C.teams))T[id]={...t,name:X.names[id]||t.name||id};
+ S.what=null;S.game=X.games.length?X.games[X.games.length-1].id:null;S.at=null;S.part=null}
+
+// The season.
+const now=()=>X.season&&X.season.looks?X.season.looks[X.season.looks.length-1]:null;
+function behind(L){const p=L.provenance;return [["Simulation",[code(p.simulation_id),` ${p.draws.toLocaleString("en-US")} seasons, seed ${p.seed}`]],
+ ["Season as read",code(p.snapshot_id)],["Rules",code(p.rules)],["Chances from",[code(p.provider_id),` ${p.provider}`]]]}
+function ofChance(id,what){return ()=>{const L=now(),c=L.chances[id][what];
+ return [el("p",{},`${say(id)} ${target(what)}, as of ${on(L.cutoff)}`),el("p",{class:"big"},pct(c.p)),
+  el("p",{},c.p===0||c.p===1?`In ${c.p?"every":"none"} of the simulated seasons. That does not prove it.`:
+   `In ${c.successes.toLocaleString("en-US")} of ${c.draws.toLocaleString("en-US")} simulated seasons. Counting alone leaves it between ${pct(c.low)} and ${pct(c.high)}. That says nothing of the chances being wrong.`),
+  rows([c.unresolved>0&&["Ties",`${pct(c.unresolved)} of seasons have no answer`],...behind(L)])]}}
+function season(){
+ if(!X.season)return section("The season","",refuse("title"));
+ const L=now(),out=[];
+ if(!L){const N=X.season.now;if(!N)return section("The season","",refuse("table"));
+  out.push(section("The table",`As of ${on(X.season.audit.cutoff)}, from results alone.`,refuse("title"),
+   Object.entries(N.orders).map(([g,places])=>card(table(["Place","Side","Won","Drew","Lost",N.points?"Points":""].filter(Boolean),
+    places.flatMap((held,i)=>held.map(id=>cells([String(places.slice(0,i).reduce((n,h)=>n+h.length,1)),el("td",{class:"left"},say(id)),...N.records[id].map(String),N.points&&String(N.points[id])].filter(x=>x!=null&&x!==false)))))))));
+  return out}
+ const groups=[...new Set(L.standings.map(r=>r.group))],ranked=C.ranked,asked=Object.keys(L.chances[L.standings[0].team]).filter(w=>w!=="direct"&&!(w==="in:"+C.rounds[0]&&L.standings.every(r=>L.chances[r.team][w].p===1)));
+ const draws=X.draws&&ranked;
+ const head=["Side",ranked&&(draws?"Won, drew, lost":"Won, lost"),ranked&&"Wins expected",L.standings[0].points!=null&&"Points expected",...asked.map(heading)].filter(Boolean);
+ for(const g of groups){const held=L.standings.filter(r=>r.group===g);if(!ranked)held.sort((a,b)=>b.champion-a.champion||(a.team<b.team?-1:1));
+  out.push(section(groups.length>1?g:ranked?"The table to come":"The draw to come",g===groups[0]?`As of ${on(L.cutoff)}. Each chance opens to what it was counted from.`:null,
+   card(table(head,held.map(r=>cells([say(r.team),ranked&&(draws?`${r.won}–${r.drew}–${r.lost}`:`${r.won}–${r.lost}`),ranked&&num(r.wins),r.points!=null&&num(r.points),
+    ...asked.map(w=>{const c=L.chances[r.team][w];return c?button(pct(c.p),ofChance(r.team,w)):"none"})].filter(x=>x!==false&&x!=null)))))))}
+ return out}
+
+// Games to come.
+function coming(){
+ if(can("coming").status==="unavailable")return section("Games to come","",refuse("coming"));
+ if(!X.coming.length)return section("Games to come","No game is left whose two sides are known.");
+ const whats=[...new Set(X.coming.flatMap(g=>Object.values(g.then).flatMap(t=>Object.keys(t))))].sort((a,b)=>(a==="champion")-(b==="champion"));
+ if(!whats.includes(S.what))S.what=whats[0];
+ const pick=el("div",{class:"filters"},el("label",{},"Chance that a side",el("select",{on:{change(e){S.what=e.target.value;paint()}}},
+  whats.map(w=>el("option",{value:w,selected:w===S.what},target(w))))));
+ return [pick,section("Games to come","Each game is put in every way it can go, and the season played again with the same luck in all the rest.",
+  X.coming.map(g=>{const [h,d,a]=g.chance,ends=[[g.home,h,"var(--s1)"],d>0&&["draw",d,"var(--axis)"],[g.away,a,"var(--s2)"]].filter(Boolean);
+   return card(el("h3",{},`${say(g.home)} ${g.neutral?"against":"at home to"} ${say(g.away)}, ${on(g.starts)}`),
+    el("div",{class:"ways",role:"img","aria-label":ends.map(([w,p])=>`${w==="draw"?"a draw":say(w)} ${pct(p)}`).join(", ")},ends.map(([,p,c])=>el("i",{style:`flex:${p} 1 0;background:${c}`}))),
+    el("div",{class:"key"},ends.map(([w,p,c])=>el("span",{},el("i",{class:"box",style:`background:${c}`}),`${w==="draw"?"Draw":say(w)+(w===g.home||w===g.away?" wins":"")} ${pct(p)}`))),
+    el("div",{class:"two"},ends.map(([w])=>{const by=Object.entries((g.then[w]||{})[S.what]||{}).sort((p,q)=>Math.abs(q[1][1]-q[1][0])-Math.abs(p[1][1]-p[1][0])).slice(0,5);
+     return el("div",{},el("p",{class:"small",style:"margin-top:8px"},w==="draw"?"If it ends level":`If ${say(w)} win`),
+      by.length?table(["Side","From","To","Change"],by.map(([id,[b,c,e]])=>cells([say(id),pct(b),pct(c),button(pts(c-b),()=>[el("p",{},`${say(id)} ${target(S.what)}`),el("p",{class:"big"},`${pts(c-b)} points`),
+       el("p",{},`From ${pct(b)} to ${pct(c)}, ${w==="draw"?"if this game ends level":`if ${say(w)} win this game`}. Give or take ${(200*e).toFixed(2)} for the number of seasons.`),rows([["Game",code(g.id)],...behind(now())])])]))):el("p",{},"Nobody's chance moved."))})))}))]}
+
+// Inside a game.
+const period=n=>{if(!X.clock)return "Set "+n;if(X.periods===2)return n===1?"First half":n===2?"Second half":"Extra "+(n-2);return n<=X.periods?"Q"+n:"OT"+(n>X.periods+1?n-X.periods:"")};
+const mark=r=>`${period(r[1])}${r[2]==null?"":" "+(X.periods===2?Math.floor((2700*Math.min(r[1],2)-r[2])/60)+"′":left(r[2]))}`;
+const board=(r)=>r[8].length>2?`${r[8][0]}–${r[8][1]}, ${r[8][2][0]}–${r[8][2][1]}, points ${r[8][3][0]}–${r[8][3][1]}`:`${r[8][0]}–${r[8][1]}`;
+const KIND={score:"scores",attempt:"misses",turnover:"loses the ball",foul:"fouls",stoppage:"stoppage",substitution:"substitution",period_start:"starts",period_end:"ends",end:"it is over",play:"play"};
+const acts=(g,r)=>{const who=r[7][0]||(r[3]?say(g[r[3]]):"");if(r[4]==="score")return X.clock?`${who} scores ${r[5]}${r[6]&&!/shot/i.test(r[6])?" ("+String(r[6]).replace(/_/g," ").toLowerCase()+")":""}`:`${who} wins the point`;
+ if(r[4]==="period_start"||r[4]==="period_end")return `${period(r[1])} ${KIND[r[4]]}`;
+ const what=r[4]==="play"&&r[6]?String(r[6]).replace(/_/g," ").toLowerCase():KIND[r[4]]||r[4].replace(/_/g," ");return who?`${who}: ${what}`:cap(what)};
+const ended=u=>u[6]?String(u[6]).replace(/_/g," "):"unfinished";
+function stretch(g,n){const u=g.stretches[n];return ()=>{const held=u[7]==null?[]:g.rows.filter(r=>r[0]>=u[7]&&r[0]<=u[8]),move=g.swings.find(s=>s[0]===n);
+ return [el("p",{},`${cap(word("opportunity"))} ${u[0]}${u[1]?`, ${say(g[u[1]])}`:""}`),el("p",{class:"big"},cap(ended(u))),
+  el("p",{},`${held.length?plural(held.length,"action"):"Nothing was recorded in it"}${move?`. It moved the chance that ${say(g.home)} win by ${pts(move[1])} points`:""}.`),
+  held.length>0&&table(["When","What","Score",g.opened&&`${say(g.home)} win`].filter(Boolean),held.map(r=>cells([mark(r),el("td",{class:"wrapit"},acts(g,r)),board(r),g.opened&&(r[9]?pct(r[9][0]):"none")].filter(x=>x!=null&&x!==false)))),
+  rows([["Game",code(g.id)],held.length>0&&["Actions",code(`${u[7]} to ${u[8]}`)],["Rules",code(g.rules)],g.policy&&["Chances from",code(g.policy)]])]}}
+function inside(){
+ if(!X.games.length)return section("Inside a game","",refuse("actions"));
+ const g=X.games.find(g=>g.id===S.game)||X.games[0];
+ const picks=el("div",{class:"games"},X.games.map(k=>el("button",{class:"game"+(k===g?" on":""),"aria-pressed":String(k===g),on:{click(){S.game=k.id;S.part=null;paint()}}},
+  ["home","away"].map((w,i)=>el("div",{class:"side"+(k.final[i]>k.final[1-i]?" lead":"")},el("span",{},say(k[w])),el("b",{},String(k.final[i])))),el("small",{},k.starts?on(k.starts):k.stage||k.source))));
+ const out=[picks],R=g.rows.map((r,i)=>({i,r}));
+ if(g.agrees===false)out.push(card(el("span",{class:"mark warn","data-sign":"!"},`These actions end ${g.final[0]}–${g.final[1]}, and the result on record is ${g.result[0]}–${g.result[1]}.`)));
+ if(g.opened){const held=[{name:`${say(g.home)} win`,color:"var(--s1)",smooth:true,points:[{t:-1,v:g.opened[0]},...R.map(({i,r})=>({t:i,v:r[9]&&r[9][0]}))]}];
+  if(X.draws)held.push({name:"Draw",color:"var(--s3)",smooth:true,points:[{t:-1,v:g.opened[1]},...R.map(({i,r})=>({t:i,v:r[9]&&r[9][1]}))]},
+   {name:`${say(g.away)} win`,color:"var(--s2)",smooth:true,points:[{t:-1,v:g.opened[2]},...R.map(({i,r})=>({t:i,v:r[9]&&1-r[9][0]-r[9][1]}))]});
+  out.push(section("The chance after every action",`It began at ${pct(g.opened[0])} for ${say(g.home)}. The chances are supplied, worked out by the rules from each score on.`,
+   card(X.draws&&el("div",{class:"key"},held.map(s=>el("span",{},el("i",{style:`background:${s.color}`}),s.name))),
+    lines(held,{low:0,high:1,from:-1,till:R.length-1,upto:Infinity,head:t=>t<0?"Before it began":`${mark(g.rows[t])}, ${board(g.rows[t])}`,axis:t=>t<0?"Start":mark(g.rows[Math.min(R.length-1,Math.round(t))])})),
+   g.swings.length&&card(el("h3",{},`What moved it most, for ${say(g.home)}`),sides(g.swings.map(([n,v])=>{const u=g.stretches[n];return [`${u[1]?say(g[u[1]]):"Nobody"}, ${ended(u)}`,v,null,stretch(g,n)]}),"What moved the chance most"))))}
+ else out.push(section("The chance after every action","",refuse("during")));
+ const opp=word("opportunity"),lvl=g.levels[1];
+ const pick=g.parts.map((p,i)=>{const held=g.stretches.map((u,n)=>[u,n]).filter(([u])=>u[10]===i);
+  return el("div",{style:"margin-top:12px"},el("div",{class:"small"},`${cap(g.levels[0])} ${p[0]}: ${p[4]}–${p[5]}, ${plural(held.length,lvl)}`),
+   el("div",{class:"strip"},held.map(([u,n])=>{const good=X.clock?u[4]+u[5]>0:u[6]==="held";const said=`${cap(lvl)} ${u[0]}${u[1]?", "+say(g[u[1]]):""}: ${ended(u)}`;
+    return el("button",{class:(u[1]||"")+(good?"":" dry"),"aria-label":said,on:{click(){show(stretch(g,n))},pointermove(e){tell(e,[],said)},pointerleave:hush}})})))});
+ out.push(section(`By the ${lvl}`,X.clock?`Each bar is a ${lvl}. The full ones brought a score.`:"Each bar is a service game. The full ones were held.",card(
+  el("div",{class:"key"},el("span",{},el("i",{class:"box",style:"background:var(--s1)"}),say(g.home)),el("span",{},el("i",{class:"box",style:"background:var(--s2)"}),say(g.away))),pick)));
+ if(g.rates){const keys=Object.keys(g.rates.home).filter(k=>k!=="ended"),say2=v=>v==null?"none":Math.abs(v)<=1&&v%1?pct(v):num(v,v%1?1:0);
+  out.push(section("Scoring by the opportunity","",card(table(["",say(g.home),say(g.away)],keys.map(k=>cells([cap(k.replace("opportunities",lvl==="possession"?"possessions":lvl+"s")),say2(g.rates.home[k]),say2(g.rates.away[k])]))))))}
+ else out.push(section("Scoring by the opportunity","",refuse("rates")));
+ out.push(asTable(`Every action (${g.rows.length})`,["When","What","Score",g.opened&&`${say(g.home)} win`].filter(Boolean),g.rows.map(r=>cells([mark(r),el("td",{class:"wrapit"},acts(g,r)),board(r),g.opened&&(r[9]?pct(r[9][0]):"none")].filter(x=>x!=null&&x!==false)))));
+ return out}
+
+// Every sport in the same terms.
+function all(){const keys=Object.keys(D.sports),fmt={opportunities:v=>num(v),each:v=>num(v),scored_in:pct,lead_changes:v=>num(v),opened:pct,biggest:v=>num(100*v)+" points"};
+ return [section("The same measures in every sport",`An opportunity is what the sport itself goes by: ${keys.map(k=>`a ${D.sports[k].words.opportunity} in ${label(k).toLowerCase()}`).join(", ")}. They are not worth the same, so this compares the shape of the games and not their quality.`,
+  card(table(["Mean of the games here",...keys.map(label)],Object.entries(D.terms).map(([t,text])=>cells([cap(text),...keys.map(k=>{const h=D.sports[k].shared[t];return h.mean==null?"none":fmt[t](h.mean)})])))),
+  el("p",{class:"small",style:"margin-top:8px"},`From ${keys.map(k=>`${D.sports[k].games.length} in ${label(k).toLowerCase()}`).join(", ")}. "None" means it cannot be told from what is recorded, or has no meaning there.`)),
+  section("The words each sport uses","",card(table(["",...keys.map(label)],Object.keys(D.sports[keys[0]].words).map(w=>cells([cap(w),...keys.map(k=>D.sports[k].words[w]||"none")])))))]}
+const SIGN={supported:["good","✓","Answered"],conditional:["warn","~","Answered, on a condition"],unavailable:["bad","×","Not available"]};
+function answers(){const keys=Object.keys(D.sports);return section("What can be asked","Where something is not available the reason is given. Nothing missing is shown as a zero.",
+ keys.map(k=>card(el("h3",{},`${label(k)}: ${D.sports[k].title}`),table(["Question","Here","Why"],D.sports[k].supports.map(s=>cells([s.question,el("td",{class:"left"},el("span",{class:"mark "+SIGN[s.status][0],"data-sign":SIGN[s.status][1]},SIGN[s.status][2])),el("td",{class:"wrapit"},s.why?cap(s.why):"")]))))))}
+
+const DRAW={season,coming,game:inside,all,asks:answers};
+function keep(){history.replaceState(null,"","#"+new URLSearchParams({sport:S.sport,view:S.view,...(S.game&&{game:S.game})}))}
+function paint(){const both=S.view==="all"||S.view==="asks";
+ root.replaceChildren(el("h1",{},D.title),el("p",{},both?`${plural(Object.keys(D.sports).length,"sport")}, each read by the same code.`:`${X.title}. ${X.note}`),
+  el("div",{class:"bar"},el("div",{class:"sports",role:"group","aria-label":"Sport",style:"margin-top:0"},Object.keys(D.sports).map(k=>el("button",{class:k===S.sport&&!both?"on":"","aria-pressed":String(k===S.sport&&!both),on:{click(){enter(k);if(both)S.view="season";paint()}}},label(k)))),
+   el("div",{class:"tabs",role:"tablist"},VIEWS.map(([k,text])=>el("button",{role:"tab","aria-selected":String(k===S.view),on:{click(){S.view=k;paint()}}},text)))),
+  ...[DRAW[S.view]()].flat(9).filter(x=>x!=null&&x!==false),
+  el("p",{class:"small",style:"margin-top:32px"},["Document ",code(D.id),`. ${D.draws.toLocaleString("en-US")} simulated seasons, seed ${D.seed}. This page asks the network for nothing.`]));keep()}
+{const q=new URLSearchParams(location.hash.slice(1));enter(Object.hasOwn(D.sports,q.get("sport"))?q.get("sport"):S.sport);
+ if(Object.hasOwn(DRAW,q.get("view")))S.view=q.get("view");if(X.games.some(g=>g.id===q.get("game")))S.game=q.get("game")}
+paint();
+</script>
+</body>
+</html>
