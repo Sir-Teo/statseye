@@ -297,8 +297,10 @@ def test_two_readings_agree_on_generated_matches_with_faults_put_in(name, seed, 
             text = text[: max(1, at)]
         elif fault == "more":
             text = text + data.draw(st.sampled_from([";SSSS", ".SSSS;RRRR", "S", ";"]))
-        points = [i for i, mark in enumerate(text) if mark in "SRAD"] or [0]
+        points = [i for i, mark in enumerate(text) if mark in "SRAD"]
         marks = [i for i, mark in enumerate(text) if mark in ";./"]
+        if not points:
+            break  # Cut to one point, and that one lost. There is nothing left to harm.
     other = tennis(**SHAPES[data.draw(st.sampled_from(STANDARD))])
     for judge in (rules, other):
         first, second = engine_reading(text, judge), second_reading(text, *shape(judge))
