@@ -157,6 +157,25 @@ class Records:
         feeds, who = self._feeds(given)
         return (*([v and v.watermark for v in (f.view, f.plays)] for f in feeds), who)
 
+    def between(self, after, until) -> bool:
+        """Whether any record there is now became available in this time, after the one and by the
+        other. A ledger can hold what a cutoff does not reach yet: its watermark is no sign of it.
+        """
+        feeds, _ = self._feeds(None)
+        views = [v for f in feeds for v in (f.view, f.plays) if v is not None]
+        asked = [(v.ledger, v.scope.key) for v in views]
+        if self.identity is not None:
+            asked.append((self.identity.ledger, None))
+        when = stamp(_time(after)), stamp(_time(until))
+        return any(
+            ledger._db.execute(
+                "SELECT 1 FROM facts WHERE (?1 IS NULL OR scope=?1) AND available>?2 "
+                "AND available<=?3 LIMIT 1",
+                (scope, *when),
+            ).fetchone()
+            for ledger, scope in asked
+        )
+
     def read(self, cutoff, watermarks=None) -> Reading:
         """The season at a cutoff. With earlier watermarks, as it would have been read then."""
         marks = self.watermarks(watermarks)

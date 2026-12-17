@@ -212,11 +212,16 @@ class _Columns(Mapping):
 class SeasonFuture:
     """The distribution of everything a season still holds. Make one with ``Season.simulate``."""
 
-    def __init__(self, plan: Plan, held: dict, *, draws, conditions=(), kept=None, batch, workers):
+    def __init__(
+        self, plan: Plan, held: dict, *, draws, conditions: tuple[Event, ...] = (), kept=None,
+        batch, workers,
+    ):  # fmt: skip
         self.plan, self.season, self.provider = plan, plan.season, plan.provider
         self.competition, self.seed = plan.season.competition, plan.seed
         self._held, self.draws = held, draws
-        self.conditions: tuple[str, ...] = tuple(conditions)
+        self.learned: tuple[Event, ...] = tuple(conditions)
+        """What was learned of the season, in the order it was. ``given`` adds to it."""
+        self.conditions: tuple[str, ...] = tuple(e.label for e in self.learned)
         self._kept = kept
         """Which rows a condition kept, or None for all."""
         self._batch, self._workers = batch, workers
@@ -502,7 +507,7 @@ class SeasonFuture:
             self.plan,
             self._held,
             draws=self.draws,
-            conditions=(*self.conditions, event.label),
+            conditions=(*self.learned, event),
             kept=holds,
             batch=self._batch,
             workers=self._workers,
@@ -738,12 +743,11 @@ class SeasonFuture:
         """The season with something changed, played again with the same luck in all the rest.
 
         Takes what ``Season.scenario`` takes. What was said of games under
-        way is kept.
+        way is kept. So is each condition: it is asked again of the changed
+        season, and refused where the change leaves nothing to ask it of.
         """
         from .change import replay
 
-        if self.conditions:
-            raise Unsupported("change the whole sample, before any condition")
         return replay(self, self.season.scenario(**changes))
 
     def compare(self, alternative: "SeasonFuture"):

@@ -190,11 +190,16 @@ def _put(future, target, id) -> Lever:
 
 
 def replay(future, season: Season, *, provider=None):
-    """Another season played as this one was: the same seed, draws and things taken as given."""
+    """Another season played as this one was: the same seed, draws and things taken as given.
+
+    What had been learned of this one is learned of the other too. It is
+    never dropped: where the other no longer plays a game it was about,
+    there is no telling what it would mean, and that is refused.
+    """
     plan = future.plan
     # A game under way that is put in keeps what was said of how it may end, for its margin.
     live = {id: law for id, law in plan.live.items() if season.fixture(id).status == "in_progress"}
-    return season.simulate(
+    made = season.simulate(
         future.draws or 1,
         seed=plan.seed,
         provider=plan.provider if provider is None else provider,
@@ -205,6 +210,15 @@ def replay(future, season: Season, *, provider=None):
         batch=future._batch,
         workers=future._workers,
     )
+    for event in future.learned:
+        for key in event.needs:
+            if key[0] == "fixture" and key[1] not in made._place:
+                raise Unsupported(
+                    f"it was given that {event.label}, and {key[1]} is no longer still to come "
+                    "once the changes are made"
+                )
+        made = made.given(event)
+    return made
 
 
 class SeasonComparison:

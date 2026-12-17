@@ -44,7 +44,8 @@ After `if` a game can go to a team, end in a `draw` or have a score such as `90-
 - **One question, one ID.** Spacing, a name or its ID, and which side of a comparison comes first make no difference. Every question can be written out in one settled way, and reads back as the same question. It has a JSON form too.
 - **Types are checked.** `chance of wins(corran)` is refused, because wins is a number and a chance is of something that happens.
 - **A mistake is shown at its place,** with the nearest names that exist.
-- **`given` and `if` stay apart.** The first is learning that something happened. The second is making it happen. Where strengths are uncertain the two differ.
+- **`given` and `if` stay apart.** The first is learning that something happened. The second is making it happen. Where strengths are uncertain the two differ. With both, the condition is asked of the season as it is and again of the changed one.
+- **What was learned is kept.** A season that was already given something stays so when a change is put in. Where the change takes away the game it was about, the question is refused.
 - **What cannot be answered says why.** A condition that no simulated season meets is not called impossible.
 
 ## In code

@@ -35,7 +35,7 @@ from ..future import Unsupported
 from ..health import spread
 from .timeline import Projection, Projector, Store, _write
 
-FORMAT = 1
+FORMAT = 2
 _EVER = datetime.max.replace(tzinfo=UTC)
 STATES = ("ok", "degraded", "failing", "silent", "stopped", "none")
 
@@ -60,6 +60,15 @@ class Pace:
     def __post_init__(self):
         if not all(v > 0 for v in asdict(self).values()) or self.wait > self.most:
             raise ValueError("every time is above zero, and wait is no more than most")
+
+    def bound(self, *, poll: float = 0.0, projection: float = 0.0) -> float:
+        """The longest that news waits for a projection that counts it, while nothing fails.
+
+        It is given for the longest that a poll and a projection take.
+        News can just miss one projection and wait out the gap, and then
+        the turn and the poll before the next.
+        """
+        return self.gap + self.turn + 2 * poll + projection
 
 
 # What brings the news.
@@ -206,6 +215,7 @@ class Service:
         self.alerts: dict[str, dict] = {}
         """What is wrong now: since when, and why."""
         self._again = {"supply": None, "projection": None}
+        self._why = {"supply": None, "projection": None}
         self._asked: datetime | None = None
         self._projector: Projector | None = None
         self._lock = self._record = None
@@ -248,6 +258,8 @@ class Service:
                 beat = said[-1]["at"] if before is None else before["beat"]
                 why = f"it ended without a word. Its last sign of life was at {beat}"
                 self._record.say(now, "recovered", "service", why)
+            if before is not None:
+                self._restore(before, now)
             self._beat(now)
         except BaseException:
             self._lock.free()
@@ -294,10 +306,10 @@ class Service:
         """Take in what there is, project if it is time to, and say how things are."""
         if self._record is None:
             raise RuntimeError("enter the service first: with service:")
-        now = self.clock()
-        self._take(now)
-        made = self._project(now)
-        self._beat(now)
+        self._take(self.clock())
+        # Read again. Asking takes time, and what it brought came after it began.
+        made = self._project(self.clock())
+        self._beat(self.clock())
         return made
 
     def _take(self, now: datetime) -> None:
@@ -317,9 +329,9 @@ class Service:
         try:
             self.supply.poll(now)
         except Exception as why:
-            self._fail("supply", now, why)
+            self._fail("supply", self.clock(), why)
         else:
-            self._mend("supply", now)
+            self._mend("supply", self.clock())
 
     def _project(self, now: datetime) -> Projection | None:
         if not self._ready("projection", now):
@@ -334,7 +346,7 @@ class Service:
         except Exception as error:
             # Made again from what is on disk, which memory may have run ahead of.
             self._projector = None
-            self._fail("projection", now, error)
+            self._fail("projection", self.clock(), error)
             return None
         self._mend("projection", now)
         if made is not None:
@@ -361,6 +373,9 @@ class Service:
             return None
         if canonical(list(projector.records.watermarks())) != canonical(last.record["watermarks"]):
             return "there is news"
+        if projector.records.between(last.at, now):
+            # It was in the ledger by then, and its time had not come.
+            return "there is news"
         return "it is time" if since >= self.pace.every else None
 
     # How things are.
@@ -372,11 +387,27 @@ class Service:
         self.failed[what] += 1
         wait = min(self.pace.wait * 2 ** (self.failed[what] - 1), self.pace.most)
         self._again[what] = now + timedelta(seconds=wait)
-        self._alert(now, what, f"{type(error).__name__}: {error}"[:500])
+        self._why[what] = f"{type(error).__name__}: {error}"[:500]
+        # The wait is on disk before anything is said of it, so that no restart cuts it short.
+        self._beat(now)
+        self._alert(now, what, self._why[what])
 
     def _mend(self, what: str, now: datetime) -> None:
-        self.failed[what], self._again[what] = 0, None
+        if self.failed[what]:
+            self.failed[what], self._again[what], self._why[what] = 0, None, None
+            self._beat(now)
         self._alert(now, what, None)
+
+    def _restore(self, before: Mapping, now: datetime) -> None:
+        """What was failing goes on waiting as long as it would have, and no longer than any may."""
+        for what in self.failed:
+            self.failed[what], again = before["failed"][what], before["again"][what]
+            self._why[what] = before["because"][what]
+            if again is not None:
+                most = now + timedelta(seconds=self.pace.most)
+                self._again[what] = min(instant(again), most)
+            if self.failed[what]:
+                self._alert(now, what, self._why[what])
 
     def _alert(self, now: datetime, about: str, why: str | None) -> None:
         """Put on record when something begins to be wrong and when it no longer is."""
@@ -415,6 +446,7 @@ class Service:
             "permit_until": self.permit and stamp(self.permit.until),
             "failed": dict(self.failed),
             "again": {k: v and stamp(v) for k, v in self._again.items()},
+            "because": dict(self._why),
             "alerts": sorted(self.alerts.values(), key=lambda a: (a["since"], a["about"])),
             "last": last,
         }

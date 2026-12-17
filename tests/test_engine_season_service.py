@@ -10,8 +10,12 @@ import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from test_engine_season_timeline import GAME, Night
+from test_engine_season_timeline import SCOPE as NIGHT_SCOPE
 
 from statseye.engine.future import Unsupported
+from statseye.engine.grammar import Action
+from statseye.engine.intake import Intake
 from statseye.engine.season import timeline
 from statseye.engine.season.__main__ import main
 from statseye.engine.season.service import (
@@ -423,3 +427,147 @@ def test_the_command_rehearses_and_looks(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["projections"] > first["projections"]
     assert main(["service", "incidents", folder]) == 0
     assert capsys.readouterr().out.count("started") == 2
+
+
+# How late news may be.
+
+
+class Brings(Supply):
+    """Takes some time to answer, and brings an action dated when it arrived or a little after."""
+
+    def __init__(self, night, clock, *, takes=0.0, ahead=0.0):
+        super().__init__("local", asks=False)
+        self.night, self.clock, self.takes, self.ahead, self.said = night, clock, takes, ahead, []
+
+    def poll(self, now):
+        super().poll(now)
+        self.clock.sleep(self.takes)
+        n, at = len(self.said), self.clock() + timedelta(seconds=self.ahead)
+        rows = [Action(self.night.event, 1, "period_start", period=1, key="a")]
+        rows += [Action(self.night.event, k + 2, "score", period=1, clock=700 - k, side="home",
+                        points=2, key=f"b{k}") for k in range(n)]  # fmt: skip
+        Intake(self.night.plays, NIGHT_SCOPE, "espn").take(GAME, rows, received=at)
+        self.said.append(at)
+        return 1
+
+
+@pytest.mark.parametrize("takes", [0.0, 1.0, 7.0, 25.0])
+@pytest.mark.parametrize("ahead", [0.0, 2.0, 12.0])
+def test_all_that_comes_is_projected_within_the_time_that_is_promised(tmp_path, takes, ahead):
+    """Also what was still on its way when a turn began, or is dated after it."""
+    night = Night(tmp_path, night=False)
+    clock = Turned(night.first.starts)
+    supply = Brings(night, clock, takes=takes, ahead=ahead)
+    pace = Pace(turn=5, gap=10, every=300)
+    with Service(tmp_path / "s", lambda store: night.projector(store=store), supply=supply,
+                 pace=pace, clock=clock, sleep=clock.sleep) as service:  # fmt: skip
+        while len(supply.said) < 12:
+            service.turn()
+            clock.sleep(pace.turn)
+        made = service.projector.projections
+        for n, at in enumerate(supply.said[:-4]):
+            first = next(p.at for p in made if p.at >= at)
+            assert (first - at).total_seconds() <= pace.bound(poll=takes)
+            assert night.records.read(first).actions(GAME)[0][n].key
+            seen = next(p for p in made if p.at == first).record["live"][GAME]
+            assert seen["actions"] >= n + 1
+        # And nothing is projected for news there is none of.
+        supply.poll = lambda now: 0
+        clock.sleep(60)
+        service.turn()
+        count = len(made)
+        for _ in range(20):
+            clock.sleep(pace.turn)
+            service.turn()
+        assert len(made) == count
+    night.close()
+
+
+def test_news_from_another_program_is_seen_when_its_time_comes(tmp_path):
+    """It is in the ledger already when a projection is made, and is dated a little later."""
+    night = Night(tmp_path, night=False)
+    clock = Turned(night.first.starts)
+    with Service(tmp_path / "s", lambda store: night.projector(store=store), clock=clock,
+                 sleep=clock.sleep) as service:  # fmt: skip
+        start = [Action(night.event, 1, "period_start", period=1, key="a")]
+        Intake(night.plays, NIGHT_SCOPE, "espn").take(
+            GAME, start, received=clock() + timedelta(seconds=3)
+        )
+        assert service.turn().record["live"] == {}
+        clock.sleep(11)
+        assert GAME in service.turn().record["live"]
+        clock.sleep(11)
+        assert service.turn() is None
+    night.close()
+
+
+# Waiting on, across restarts.
+
+
+def test_every_wait_goes_on_after_a_restart_as_if_there_had_been_none(tmp_path):
+    """Restarted at every turn, it asks at the times it would have asked."""
+    supply = Supply(asks=False)
+    supply.bad = True
+    for n in range(40):
+        with made(tmp_path / "s", supply, start=NOW + timedelta(seconds=10 * n)) as service:
+            service.turn()
+            assert service.failed["supply"] == len(supply.polls)
+            assert "no answer" in service.alerts["supply"]["why"]
+    gaps = [(b - a).total_seconds() for a, b in zip(supply.polls, supply.polls[1:], strict=False)]
+    assert gaps[:6] == [10, 20, 40, 60, 60, 60]
+    assert [i["about"] for i in told(tmp_path / "s")] == ["supply"]
+
+
+def test_a_wait_is_kept_however_the_program_ends(tmp_path, monkeypatch):
+    """Killed at each write around a failure, it never asks early and tells of the failure once."""
+    write, count, at = timeline.os.replace, [0], [None]
+
+    def counted(*a):
+        count[0] += 1
+        if count[0] == at[0]:
+            raise Killed
+        return write(*a)
+
+    sync = os.fsync
+
+    def synced(*a):
+        count[0] += 1
+        if count[0] == at[0]:
+            raise Killed
+        return sync(*a)
+
+    monkeypatch.setattr(os, "replace", counted)
+    monkeypatch.setattr(os, "fsync", synced)
+    for kill in range(1, 30):
+        folder, supply = tmp_path / str(kill), Supply(asks=False)
+        supply.bad = True
+        count[0], at[0] = 0, kill
+        try:
+            with made(folder, supply) as service:
+                service.turn()
+        except Killed:
+            pass
+        at[0] = None
+        early = len(supply.polls) and (_status_of(folder) or {}).get("failed", {}).get("supply")
+        with made(folder, supply, start=NOW + timedelta(seconds=1)) as service:
+            service.turn()
+        if early:
+            assert len(supply.polls) == 1, kill
+        assert [i["kind"] for i in told(folder) if i["about"] == "supply"] == ["wrong"], kill
+
+
+def _status_of(folder):
+    path = folder / "status.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def test_a_wait_is_never_longer_than_any_may_be(tmp_path):
+    """Also where the clock was put back between the two."""
+    supply = Supply(asks=False)
+    supply.bad = True
+    with made(tmp_path / "s", supply, start=NOW + timedelta(days=1)) as service:
+        service.turn()
+    with made(tmp_path / "s", supply, start=NOW) as service:
+        service.sleep(61)
+        service.turn()
+    assert len(supply.polls) == 2

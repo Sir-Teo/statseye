@@ -6,7 +6,7 @@
     register.enter("rest", candidate, forecasts)         # every unit, or why not
     register.enter("rest", reference, forecasts)
     result = register.open("rest", view, decision=decision)
-    admission(register, "rest", data, case=case)         # what stands in the way of using it
+    admission(register, "rest", data)                    # what stands in the way of using it
 
 A feature can read only what had been received by its unit's cutoff, and
 every value says which records it rests on or why there is none. A
@@ -23,9 +23,11 @@ research/decisions.md.
 """
 
 import argparse
+import hashlib
 import json
 import math
 import textwrap
+from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
@@ -36,7 +38,7 @@ from typing import NamedTuple
 import numpy as np
 
 from ..core import Fact, Scope, canonical, digest, identifier, instant, parse_json, stamp
-from .benchmark import Case, Row, audit, verdict
+from .benchmark import Case, Row, Sampled, Span, audit
 from .chain import Chain, read
 from .future import Unsupported
 from .manifest import Manifest
@@ -49,6 +51,10 @@ PERIODS = {
     "month": lambda t: f"{t:%Y-%m}",
 }
 """What may count as one independent observation. All in UTC."""
+OUTCOMES = frozenset({"result", "action", "scoreboard", "intake"})
+"""Kinds of record that tell how a game went. None is true of a game that has not begun."""
+WINS, BOTH = "the first side wins", "both first sides win"
+_EVER = datetime.max.replace(tzinfo=UTC)
 SCORES = {
     "brier": lambda p, y: (p - y) ** 2,
     "log": lambda p, y: -math.log(p if y else 1 - p) if 0 < (p if y else 1 - p) else math.inf,
@@ -83,9 +89,15 @@ class Feature:
     """The kinds of record it may read."""
     make: Callable
     """Called with a ``Reader`` and the event. Gives a plain value or ``Missing``."""
+    ahead: tuple[str, ...] = ()
+    """Which of those kinds it may read of games still to begin, such as who is injured. The
+    schedule always, and how a game went never."""
 
     def __post_init__(self):
         identifier(self.name)
+        for kind in self.ahead:
+            if kind not in self.reads or kind in OUTCOMES:
+                raise ValueError(f"{self.name} cannot read {kind} of a game that has not begun")
         if not self.says or not self.reads:
             raise ValueError(f"say what {self.name} is, and which kinds of record it reads")
         self.held()
@@ -103,15 +115,22 @@ class Feature:
 
     def to_dict(self) -> dict:
         code = digest(textwrap.dedent(getsource(self.make)))
-        return {"name": self.name, "says": self.says, "reads": list(self.reads), "code": code,
+        return {"name": self.name, "says": self.says, "reads": list(self.reads),
+                "ahead": sorted(self.ahead), "code": code,
                 **self.held()}  # fmt: skip
 
 
 class Reader:
-    """All that one feature may look at for one unit, with a note of what it looked at."""
+    """All that one feature may look at for one unit, with a note of what it looked at.
 
-    def __init__(self, held: Mapping[str, tuple[Fact, ...]], cutoff: datetime, reads, sides):
-        self._held, self.cutoff, self._reads, self._sides = held, cutoff, reads, sides
+    The times on record are the source's word. How a game went is
+    therefore also kept back for every game that had not begun by its
+    schedule, the one to be forecast first of all, whatever its time says.
+    """
+
+    def __init__(self, known: "_Known", held: Mapping[str, tuple[Fact, ...]], cutoff, feature):
+        self._known, self._held, self.cutoff = known, held, cutoff
+        self._feature, self._reads, self._sides = feature, feature.reads, known.sides
         self.used: dict[tuple, Fact] = {}
 
     def facts(self, kind: str, *, event: str | None = None, team: str | None = None):
@@ -122,6 +141,14 @@ class Reader:
             f for f in self._held.get(kind, ())
             if event in (None, f.event_id) and (team is None or team in self._sides(f))
         )  # fmt: skip
+        if kind != "schedule" and kind not in self._feature.ahead:
+            # Outcomes of games to come were taken out before this, and said to be impossible.
+            early = next((f for f in found if self._known.to_come(f.event_id, self.cutoff)), None)
+            if early is not None:
+                raise ValueError(
+                    f"{self._feature.name} reads {kind} of {early.event_id}, which has not begun. "
+                    f"Name {kind} in ahead if it is known beforehand"
+                )
         self.used.update({(*f.key, f.revision): f for f in found})
         return found
 
@@ -136,7 +163,7 @@ class Cell(NamedTuple):
     latest: datetime | None
     """When the last of the records it rests on became available."""
     rests_on: str
-    """A digest of those records, versions and all."""
+    """A digest of all that those records say, and when they were received."""
 
 
 @dataclass(frozen=True)
@@ -151,7 +178,11 @@ class Dataset:
     """When each game was to begin, as was known at its cutoff."""
     sides: tuple[tuple[str, str], ...]
     origin: Mapping
-    """The ledger's scope and watermark, the archives behind it and whether it is made up."""
+    """The ledger's scope and watermark, a digest of its records, the archives behind it and
+    whether it is made up."""
+    impossible: tuple[str, ...] = ()
+    """Records that tell how a game went before it began. They were kept from every feature, and
+    their times are wrong, so a study is not made from them."""
 
     @classmethod
     def build(
@@ -173,6 +204,8 @@ class Dataset:
                 at = unit.cutoff
                 held = known.at(at)
             told = next((f.data for f in held["schedule"] if f.event_id == unit.event), None)
+            if told is None and f"schedule of {unit.event}" in known.impossible:
+                raise ValueError(f"{unit.event} is said to be under way before its cutoff")
             if told is None:
                 raise ValueError(f"{unit.event} was not on the schedule at {stamp(at)}")
             begins = instant(told["starts_at"])
@@ -180,17 +213,17 @@ class Dataset:
                 raise ValueError(f"the cutoff of {unit.event} is not before its start")
             starts.append(begins)
             sides.append(tuple(told["participants"]))
-            rows.append(
-                tuple(_cell(f, unit, Reader(held, at, f.reads, known.sides)) for f in features)
-            )
+            rows.append(tuple(_cell(f, unit, Reader(known, held, at, f)) for f in features))
         origin = {
             "scope": view.scope.key,
             "mode": view.mode,
             "watermark": view.watermark,
+            "evidence": evidence(view),
             "made_up": _made_up(view),
             "archives": {m.name: m.id for m in archives},
         }
-        return cls(name, units, features, tuple(rows), tuple(starts), tuple(sides), origin)
+        wrong = tuple(sorted(known.impossible))
+        return cls(name, units, features, tuple(rows), tuple(starts), tuple(sides), origin, wrong)
 
     @property
     def id(self) -> str:
@@ -231,6 +264,7 @@ class Dataset:
         return {
             "name": self.name,
             "origin": dict(self.origin),
+            "impossible": list(self.impossible),
             "features": [f.to_dict() for f in self.features],
             "units": [
                 {
@@ -262,7 +296,7 @@ def _cell(feature: Feature, unit: Unit, reader: Reader) -> Cell:
         )
     used = sorted(reader.used.items())
     latest = max((f.available_at for _, f in used), default=None)
-    return Cell(found, why, len(used), latest, digest(canonical([list(k) for k, _ in used])))
+    return Cell(found, why, len(used), latest, digest(canonical([f.to_dict() for _, f in used])))
 
 
 class _Known:
@@ -273,6 +307,24 @@ class _Known:
         self._next = dict.fromkeys(self._come, 0)
         self._now: dict[str, dict] = {k: {} for k in self._come}
         self._names: dict[tuple, tuple] = {}
+        self._starts: dict[str, datetime] = {}
+        self.impossible: set[str] = set()
+
+    def to_come(self, event: str, cutoff: datetime) -> bool:
+        """Whether a game had not begun, by the schedule as it was known at the cutoff."""
+        return event in self._starts and self._starts[event] >= cutoff
+
+    def _possible(self, kind: str, fact: Fact, cutoff: datetime) -> bool:
+        if not self.to_come(fact.event_id, cutoff):
+            return True
+        if kind == "schedule":
+            told = fact.data
+            good = told.get("status") not in ("started", "final") and "score" not in told
+        else:
+            good = kind not in OUTCOMES
+        if not good:
+            self.impossible.add(f"{kind} of {fact.event_id}")
+        return good
 
     def at(self, cutoff: datetime) -> dict[str, tuple[Fact, ...]]:
         for kind, come in self._come.items():
@@ -281,10 +333,22 @@ class _Known:
                 now[come[n].key] = come[n]
                 n += 1
             self._next[kind] = n
+        for f in self._now["schedule"].values():
+            if not f.withdrawn:
+                self._starts[f.event_id] = self._begins(f)
         return {
-            k: tuple(f for _, f in sorted(now.items()) if not f.withdrawn)
+            k: tuple(
+                f for _, f in sorted(now.items())
+                if not f.withdrawn and self._possible(k, f, cutoff)
+            )
             for k, now in self._now.items()
-        }
+        }  # fmt: skip
+
+    def _begins(self, fact: Fact) -> datetime:
+        key = "starts", *fact.key, fact.revision
+        if key not in self._names:
+            self._names[key] = instant(fact.data["starts_at"])
+        return self._names[key]
 
     def sides(self, fact: Fact) -> tuple:
         key = *fact.key, fact.revision
@@ -292,6 +356,27 @@ class _Known:
             told = fact.data
             self._names[key] = tuple(told.get("participants") or told.get("score") or ())
         return self._names[key]
+
+
+def evidence(view) -> str:
+    """A digest of everything a view can ever show: each record, what it says and its times.
+
+    A watermark only counts batches. Two ledgers can stand at one and
+    hold different things.
+    """
+    found = hashlib.sha256(canonical([view.scope.key, view.mode]).encode())
+    for fact in view.changes(_EVER):
+        found.update(digest(canonical(fact.to_dict())).encode())
+    return found.hexdigest()
+
+
+def _pinned(view, watermark: int, wanted: str, what: str):
+    """The view as it stood at a watermark, if it held then what it is said to have held."""
+    if view.watermark >= watermark:
+        held = view.ledger.view(view.scope, mode=view.mode, watermark=watermark)
+        if evidence(held) == wanted:
+            return held
+    raise Unsupported(f"these are not the records that {what}. Nothing is read from them")
 
 
 def _made_up(view) -> bool:
@@ -394,6 +479,45 @@ class Entry:
             identifier(getattr(self, name))
         if self.learned_until is not None:
             object.__setattr__(self, "learned_until", instant(self.learned_until))
+
+
+@dataclass(frozen=True)
+class Support:
+    """What else an entry says of the same games, entered with its chances and graded with them.
+
+    Without it there is no judging whether its chances hold together or
+    its intervals are honest.
+    """
+
+    pairs: tuple[tuple[str, str, float], ...] = ()
+    """Two games of one period, and the chance that the first side wins both. Neither may have
+    begun by the other's cutoff, or it is no forecast of the two."""
+    margins: tuple[tuple[str, float, float, float], ...] = ()
+    """A game, an interval for the first side's score less the second's, and how sure it is."""
+    sampled: tuple[tuple[float, float, float], ...] = ()
+    """Chances it found by drawing: what it said, the error it stated and the exact chance."""
+
+    def check(self, units: Mapping[str, tuple[str, datetime, datetime]]) -> None:
+        """Raise unless it is about these units, and says each thing once.
+
+        Each unit has its period, its cutoff and its start.
+        """
+        about = [frozenset(x[:2]) for x in self.pairs], [x[0] for x in self.margins]
+        for a, b, _ in self.pairs:
+            if a == b or not {a, b} <= set(units) or units[a][0] != units[b][0]:
+                raise ValueError(f"{a} and {b} are not two of its units in one period")
+            if max(units[a][1], units[b][1]) >= min(units[a][2], units[b][2]):
+                raise ValueError(f"one of {a} and {b} had begun by the other's cutoff")
+        for unit in about[1]:
+            if unit not in units:
+                raise ValueError(f"{unit} is none of its units")
+        if any(len(set(x)) != len(x) for x in about):
+            raise ValueError("it says something of the same games twice")
+        for x in (*self.pairs, *self.margins, *self.sampled):
+            if not all(
+                type(v) in (int, float) and math.isfinite(v) for v in x if type(v) is not str
+            ):
+                raise ValueError(f"{x} holds something other than plain numbers")
 
 
 @dataclass(frozen=True)
@@ -545,8 +669,8 @@ class Register:
             raise ValueError(f"{plan.name!r} was sealed. A changed plan needs a name of its own")
         if plan.dataset != data.id:
             raise ValueError("the plan names another dataset")
-        if data.late():
-            raise ValueError(f"the dataset knows the future: {data.late()[0]}")
+        if early := [*data.late(), *data.impossible]:
+            raise ValueError(f"the dataset knows the future: {early[0]}. {len(early)} in all")
         if not data.made_up and not _commit(published):
             raise Unsupported(
                 "a plan for real games is published before it is sealed. Give the commit, in full"
@@ -562,11 +686,19 @@ class Register:
         self._add(plan.name, "sealed", {
             "plan": plan.to_dict(), "id": plan.id, "published": published,
             "made_up": data.made_up, "scope": data.origin["scope"], "units": units,
+            "watermark": data.origin["watermark"], "evidence": data.origin["evidence"],
         })  # fmt: skip
         return plan.id
 
-    def enter(self, name: str, entry: Entry, forecasts: Mapping[str, float]) -> str:
-        """Fix one entry's chance that the first side wins, for every unit and no other."""
+    def enter(
+        self, name: str, entry: Entry, forecasts: Mapping[str, float],
+        support: Support | None = None,
+    ) -> str:  # fmt: skip
+        """Fix one entry's chance that the first side wins, for every unit and no other.
+
+        ``support`` is whatever else it says of them. A candidate without
+        it can be compared, and not admitted. It cannot be added later.
+        """
         sealed, plan = self._sealed(name), self.plan(name)
         if self._steps(name, "opened"):
             raise Unsupported("its outcomes were opened. Nothing can be entered any more")
@@ -581,15 +713,21 @@ class Register:
         for unit, p in forecasts.items():
             if type(p) not in (int, float) or not 0 <= p <= 1:
                 raise ValueError(f"the forecast of {unit} is {p!r}, and no chance")
+        if support is not None:
+            support.check({
+                e: (PERIODS[plan.apart](instant(starts)), instant(cutoff), instant(starts))
+                for e, cutoff, starts, _ in sealed["units"]
+            })  # fmt: skip
         first = min(instant(u[1]) for u in sealed["units"])
         if entry.learned_until is not None and entry.learned_until > first:
             raise ValueError(f"{entry.name} was fitted past the first cutoff, {stamp(first)}")
         body = parse_json(canonical(asdict(entry) | {
             "learned_until": entry.learned_until and stamp(entry.learned_until)
         }))  # fmt: skip
-        made = self._add(
-            name, "entered", {"entry": body, "forecasts": dict(sorted(forecasts.items()))}
-        )
+        made = self._add(name, "entered", {
+            "entry": body, "forecasts": dict(sorted(forecasts.items())),
+            "support": None if support is None else parse_json(canonical(asdict(support))),
+        })  # fmt: skip
         return made["sum"]
 
     def open(self, name: str, view, *, decision: Decision | None = None) -> Result:
@@ -606,6 +744,7 @@ class Register:
             raise Unsupported(f"{', '.join(lacking)} must be entered first")
         if view.scope.key != sealed["scope"]:
             raise ValueError("these are the records of another competition")
+        _pinned(view, sealed["watermark"], sealed["evidence"], "its dataset was made from")
         if not sealed["made_up"] or not _made_up(view):
             if now < EARLIEST:
                 raise Unsupported(f"outcomes of real games stay closed until {EARLIEST.date()}, "
@@ -623,15 +762,16 @@ class Register:
                 # There is one look, and one taken too early would be lost.
                 raise Unsupported(f"its last game has not begun. It does at {stamp(last)}")
             opened = [self._add(name, "opened", {
-                "watermark": view.watermark, "until": stamp(now),
+                "watermark": view.watermark, "evidence": evidence(view), "until": stamp(now),
                 "decision": decision and {**asdict(decision), "given": stamp(decision.given)},
                 "units": [_name(sealed["scope"], u[0]) for u in sealed["units"]],
             })]  # fmt: skip
-        pinned = view.ledger.view(view.scope, mode=view.mode, watermark=opened[0]["watermark"])
+        at = opened[0]
+        pinned = _pinned(view, at["watermark"], at["evidence"], "were opened")
         results = {}
-        for f in pinned.at(instant(opened[0]["until"]), kind="result"):
+        for f in pinned.at(instant(at["until"]), kind="result"):
             results.setdefault(f.event_id, []).append(f)
-        body = _worked_out(plan, sealed, entered, results)
+        body = _worked_out(plan, sealed, entered, results) | {"evidence": at["evidence"]}
         return Result(self._add(name, "found", {"result": body})["result"])
 
     def admit(self, name: str, data: Dataset, decision: Decision, *, case: Case | None = None):
@@ -674,10 +814,12 @@ def _commit(text) -> bool:
     return isinstance(text, str) and len(text) == 40 and set(text) <= set("0123456789abcdef")
 
 
-def _outcome(facts: list[Fact], sides) -> tuple[bool | None, str]:
+def _outcome(facts: list[Fact], sides, starts: datetime) -> tuple[bool | None, str]:
     """Whether the first side won, or why that is not known."""
     if not facts:
         return None, "no result is on record"
+    if min(f.available_at for f in facts) <= starts:
+        return None, "its result is dated before it began"
     told = set()
     for f in facts:
         score = f.data.get("score") or {}
@@ -694,13 +836,18 @@ def _outcome(facts: list[Fact], sides) -> tuple[bool | None, str]:
 
 
 def _worked_out(plan: Plan, sealed: Mapping, entered: Mapping, results: Mapping) -> dict:
-    void, kept = {}, []
+    void, kept, margins, known = {}, [], {}, {}
     for event, _, starts, sides in sealed["units"]:
-        won, why = _outcome(results.get(event, []), sides)
+        facts = results.get(event, [])
+        won, why = _outcome(facts, sides, instant(starts))
         if won is None:
             void[why] = void.get(why, 0) + 1
         else:
             kept.append((event, PERIODS[plan.apart](instant(starts)), won))
+            # Where sources agree on who won and not on the score, the first by name is taken.
+            score = min(facts, key=lambda f: f.key).data["score"]
+            margins[event] = score[sides[0]] - score[sides[1]]
+            known[event] = stamp(max(f.available_at for f in facts))
     clusters = [c for _, c, _ in kept]
     thin = []
     if len(kept) < plan.units:
@@ -727,6 +874,7 @@ def _worked_out(plan: Plan, sealed: Mapping, entered: Mapping, results: Mapping)
         "plan": plan.name, "plan_id": sealed["id"], "made_up": sealed["made_up"],
         "verdict": "insufficient" if thin else holds, "thin": thin, "endpoints": told,
         "units": len(kept), "void": void, "outcomes": {u: won for u, _, won in kept},
+        "margins": margins, "known": known,
     }))  # fmt: skip
 
 
@@ -744,51 +892,42 @@ class Gate(NamedTuple):
 def admission(register: Register, name: str, data: Dataset, *, case: Case | None = None):
     """Everything that must hold before a person may admit a study's candidate.
 
-    ``case`` is the candidate's forecasts of the same units in the form
-    ``benchmark.audit`` reads, with its intervals, its joint chances and
-    its sampled ones. What cannot be judged for want of them has not passed.
+    Everything is judged on what the candidate entered before the
+    outcomes were opened, and on those outcomes. ``case`` is a copy of it
+    made elsewhere, as by ``sealed_case``. Where it is any other, or what
+    was entered is too little to judge by, the gate has not passed.
     """
     sealed, found = register._sealed(name), register._steps(name, "found")
     if not found:
         raise Unsupported("its outcomes have not been opened, so there is nothing to admit it by")
     plan, result = register.plan(name), Result(found[0]["result"])
-    names = {e.candidate for e in plan.endpoints}
+    names = sorted({e.candidate for e in plan.endpoints})
     entries = {x["entry"]["name"]: x for x in register._steps(name, "entered")}
-    gates = [
-        Gate("endpoints", result.verdict == "holds", f"the plan's comparison: {result.verdict}")
-    ]
-    worst = []
-    for who in sorted(names):
-        rows = _rows(sealed, plan, result, entries[who])
-        told = [f for f in audit(Case("action", rows, (), ())) if f.kind == "probabilities"]
-        worst += [f"{who}: {f.why}" for f in told]
-    gates.append(
-        Gate("calibration", not worst, "; ".join(worst) or "chances come true as often as said")
-    )
-    late = data.late() if data.id == plan.dataset else ["this is not the plan's dataset"]
-    gates.append(
-        Gate("time", not late, "; ".join(late[:3]) or "nothing used came after its cutoff")
-    )
+    own = data.id == plan.dataset
+    off, loose = [], []
+    for who in names if own else ():
+        told = audit(sealed_case(register, name, who, data))
+        off += [f"{who}: {f.why}" for f in told if f.kind == "probabilities"]
+        why = _coherent(register, name, who, data, entries[who], told, case)
+        loose += [f"{who}: {why}"] if why else []
+    if not own:
+        off = loose = ["it cannot be judged without the plan's dataset"]
+    late = [*data.late(), *data.impossible] if own else ["this is not the plan's dataset"]
     seen = _seen(register, name)
-    gates.append(Gate("fresh", not seen, f"{len(seen)} units had been opened by an earlier study"
-                      if seen else "no study had opened these units"))  # fmt: skip
-    gates.append(_coherent(case, sealed, plan, result, entries))
-    gates.append(Gate("real", not sealed["made_up"], "invented games are no evidence about real ones"
-                      if sealed["made_up"] else "the games were played"))  # fmt: skip
-    return tuple(gates)
 
+    def gate(name, wrong, good):
+        return Gate(name, not wrong, "; ".join(wrong[:3]) or good)
 
-def _rows(sealed, plan, result, entered) -> tuple[Row, ...]:
-    rows = []
-    for event, cutoff, starts, sides in sealed["units"]:
-        won = result.body["outcomes"].get(event)
-        begins, at = instant(starts), instant(cutoff)
-        rows.append(Row(
-            "the first side wins", event, event, PERIODS[plan.apart](begins), tuple(sides),
-            entered["forecasts"][event], won, at, at, begins, begins, event, tuple(sides),
-            void="" if won is not None else "it has no outcome",
-        ))  # fmt: skip
-    return tuple(rows)
+    return (
+        Gate("endpoints", result.verdict == "holds", f"the plan's comparison: {result.verdict}"),
+        gate("calibration", off, "chances come true as often as said"),
+        gate("time", late, "nothing used came after its cutoff"),
+        gate("fresh", [f"{len(seen)} units had been opened by an earlier study"] if seen else [],
+             "no study had opened these units"),
+        gate("coherence", loose, "joint chances and intervals hold together"),
+        gate("real", ["invented games are no evidence about real ones"] if sealed["made_up"]
+             else [], "the games were played"),
+    )  # fmt: skip
 
 
 def _seen(register: Register, name: str) -> set[str]:
@@ -798,24 +937,67 @@ def _seen(register: Register, name: str) -> set[str]:
     return set(mine["units"]) & {u for x in before if x["step"] == "opened" for u in x["units"]}
 
 
-def _coherent(case, sealed, plan, result, entries) -> Gate:
-    what = "coherence"
-    if case is None:
-        return Gate(what, False, "no intervals or joint chances were given to judge")
-    units = {u[0] for u in sealed["units"]}
-    if strange := sorted({r.unit for r in case.rows} - units):
-        return Gate(what, False, f"the case is of other units, such as {strange[0]}")
-    given = [entries[e.candidate]["forecasts"] for e in plan.endpoints]
-    for r in case.rows:
-        if r.question != "the first side wins" or r.both is not None:
-            continue
-        if any(f[r.unit] != r.chance for f in given):
-            return Gate(what, False, f"the case has another chance for {r.unit} than was entered")
-        if r.happened is not None and result.body["outcomes"].get(r.unit) != r.happened:
-            return Gate(what, False, f"the case has another outcome for {r.unit} than was found")
-    told = audit(case)
-    why = "; ".join(f.why for f in told[:3]) or "joint chances and intervals hold together"
-    return Gate(what, verdict(told) == "passed", why)
+def sealed_case(register: Register, name: str, who: str, data: Dataset) -> Case:
+    """One entry's forecasts as ``benchmark.audit`` reads them, graded from the opened records.
+
+    Every chance and interval is the one that was entered, and every
+    outcome the one the register found. Nothing else has a part in it.
+    """
+    sealed, found = register._sealed(name), register._steps(name, "found")
+    plan = register.plan(name)
+    if not found or data.id != plan.dataset:
+        raise Unsupported("it takes the plan's own dataset and its opened outcomes")
+    body = found[0]["result"]
+    (entered,) = [x for x in register._steps(name, "entered") if x["entry"]["name"] == who]
+    units = {u[0]: u for u in sealed["units"]}
+    used = {
+        u.event: max((c.latest for c in row if c.latest is not None), default=u.cutoff)
+        for u, row in zip(data.units, data.rows, strict=True)
+    }
+    won, known = body["outcomes"], body["known"]
+
+    def row(question, events, chance, both=None):
+        here = [units[e] for e in events]
+        done = all(e in won for e in events)
+        begins = min(instant(u[2]) for u in here)
+        return Row(
+            question, "+".join(events), "+".join(events), PERIODS[plan.apart](begins),
+            tuple(t for u in here for t in u[3]), chance,
+            all(won[e] for e in events) if done else None,
+            max(used[e] for e in events), max(instant(u[1]) for u in here), begins,
+            max(instant(known[e]) for e in events) if done else begins,
+            "+".join(events), tuple(t for u in here for t in u[3]), both=both,
+            void="" if done else "it has no outcome",
+        )  # fmt: skip
+
+    chances = entered["forecasts"]
+    rows = [row(WINS, (e,), chances[e]) for e in units]
+    support = entered["support"] or {"pairs": [], "margins": [], "sampled": []}
+    rows += [row(BOTH, (a, b), p, (chances[a], chances[b])) for a, b, p in support["pairs"]]
+    spans = tuple(
+        Span(e, PERIODS[plan.apart](instant(units[e][2])), low, high, share, body["margins"][e])
+        for e, low, high, share in support["margins"] if e in won
+    )  # fmt: skip
+    return Case("action", tuple(rows), spans, tuple(Sampled(*x) for x in support["sampled"]))
+
+
+def _differs(case: Case, right: Case) -> str:
+    """Where a case is not the one that was sealed, or nothing."""
+    for what in ("rows", "spans", "sampled"):
+        given, wanted = Counter(getattr(case, what)), Counter(getattr(right, what))
+        if odd := list((given - wanted) or (wanted - given)):
+            about = getattr(odd[0], "unit", "a sampled chance")
+            return f"{what} of the case are not those that were entered and found, as for {about}"
+    return ""
+
+
+def _coherent(register, name, who, data, entry, told, case) -> str:
+    """Why an entry's joint chances, intervals and sampled ones do not pass, or nothing."""
+    if entry["support"] is None:
+        return f"{who} was entered without joint chances or intervals, so none can be judged"
+    if case is not None and (odd := _differs(case, sealed_case(register, name, who, data))):
+        return odd
+    return "; ".join(f.why for f in told if f.kind != "probabilities")
 
 
 # Invented games.
@@ -835,7 +1017,9 @@ def invented(*, weeks: int = 30, games: int = 20, seed: int = 5, first: datetime
         for g in range(games):
             id = f"w{w:02}-{g:02}"
             home, away = (teams[i] for i in rng.choice(len(teams), 2, replace=False))
-            starts = first + timedelta(weeks=w, days=int(g * 6 // games), hours=g % 3, minutes=g)
+            # Two and two they begin a minute apart, so that a pair can be forecast together.
+            two = g // 2
+            starts = first + timedelta(weeks=w, days=two * 12 // games, hours=two % 3, minutes=g)
             truth[id] = 1 / (1 + math.exp(strength[away] - strength[home] - 0.3))
             by = int(rng.integers(1, 15)) * (1 if rng.random() < truth[id] else -1)
             told = {"participants": [home, away], "starts_at": stamp(starts), "status": "scheduled"}
@@ -864,6 +1048,24 @@ def wins_before(side: int, least: int = 3) -> Feature:
                    ("schedule", "result"), make)  # fmt: skip
 
 
+def supported(data: Dataset, truth: Mapping[str, float], *, seed: int = 0) -> Support:
+    """What the true chances of ``invented`` games also say: of pairs, margins and by drawing."""
+    rng, weeks, at = np.random.default_rng(seed), {}, {}
+    for u, t in sorted(zip(data.units, data.starts, strict=True), key=lambda x: x[1]):
+        weeks.setdefault(PERIODS["week"](t), []).append(u.event)
+        at[u.event] = u.cutoff, t
+    pairs = [(a, b, truth[a] * truth[b]) for held in weeks.values()
+             for a, b in zip(held[::2], held[1::2], strict=False)
+             if max(at[a][0], at[b][0]) < min(at[a][1], at[b][1])]  # fmt: skip
+    return Support(
+        tuple(pairs),
+        # A margin is 1 to 14 either way, each as likely as the next.
+        tuple((u.event, -11, 11, 11 / 14) for u in data.units),
+        tuple((k / 400, math.sqrt(k / 400 * (1 - k / 400) / 400), 0.3)
+              for k in rng.binomial(400, 0.3, 200).tolist()),
+    )  # fmt: skip
+
+
 def demo(folder: str | Path, *, seed: int = 5) -> tuple[Register, Dataset, Result]:
     """One study the whole way on invented games: the true chances against one chance for all."""
     view, units, truth = invented(seed=seed)
@@ -877,7 +1079,8 @@ def demo(folder: str | Path, *, seed: int = 5) -> tuple[Register, Dataset, Resul
         not_shown="Anything about real games.",
     )  # fmt: skip
     register.seal(plan, data)
-    register.enter("truth", Entry("truth", "the chances that played the games", "invented"), truth)
+    register.enter("truth", Entry("truth", "the chances that played the games", "invented"), truth,
+                   supported(data, truth))  # fmt: skip
     register.enter(
         "truth", Entry("flat", "0.57 for the first side", "1"), dict.fromkeys(truth, 0.57)
     )
@@ -912,8 +1115,8 @@ def main(argv=None) -> int:
 
 __all__ = [
     "Cell", "Compared", "Dataset", "Decision", "EARLIEST", "Endpoint", "Entry", "Feature", "Gate",
-    "Missing", "Plan", "Reader", "Register", "Result", "Unit", "admission", "compare", "demo",
-    "invented", "wins_before",
+    "Missing", "Plan", "Reader", "Register", "Result", "Support", "Unit", "admission", "compare",
+    "demo", "evidence", "invented", "sealed_case", "supported", "wins_before",
 ]  # fmt: skip
 
 if __name__ == "__main__":

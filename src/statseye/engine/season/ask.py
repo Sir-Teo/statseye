@@ -1077,6 +1077,9 @@ def _season(world: World, asked: Question) -> Answer:
     held = after.provenance()
     basis = {k: held[k] for k in ("simulation_id", "snapshot_id", "provider_id", "seed", "draws",
                                   "exact", "assumptions")}  # fmt: skip
+    if held["conditions"]:
+        # Learned before anything was asked. What the question itself gives is in its words.
+        basis["conditions"] = held["conditions"]
     if scenario:
         basis |= {"before_id": before.id, "scenario_id": scenario.id}
     return Answer(replace(asked, of=settled, given=given, changes=said), "simulated",

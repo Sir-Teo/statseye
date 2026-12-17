@@ -23,12 +23,16 @@ from statseye.engine.study import (
     Feature,
     Plan,
     Register,
+    Support,
     Unit,
     admission,
     compare,
     demo,
+    evidence,
     invented,
     main,
+    sealed_case,
+    supported,
     wins_before,
 )
 from statseye.ledger import Ledger
@@ -66,7 +70,7 @@ NEW, OLD = Entry("new", "a candidate", "1"), Entry("old", "one chance for all", 
 def entered(register, data, truth, name="s", published=None, **how):
     plan = planned(data, name, **how)
     register.seal(plan, data, published=published)
-    register.enter(name, NEW, truth)
+    register.enter(name, NEW, truth, supported(data, truth))
     register.enter(name, OLD, dict.fromkeys(truth, 0.57))
     return plan
 
@@ -180,6 +184,92 @@ def test_a_dataset_is_named_by_all_that_went_into_it(world, tmp_path):
             build(bad, both)
 
 
+def told_again(view, changed, *, later=()):
+    """The same records in another ledger, with some told another way, and perhaps more after."""
+    ledger = Ledger(":memory:")
+    facts = [changed(f) or Fact.from_dict(f.to_dict()) for f in view.changes(LATER)]
+    ledger.append(facts, provenance={"simulated": True})
+    if later:
+        ledger.append(later, provenance={"simulated": True})
+    return ledger.view(SCOPE)
+
+
+def again(fact, value=None, **how):
+    body = dict(scope=fact.scope, event_id=fact.event_id, source=fact.source, kind=fact.kind,
+                revision=fact.revision, value=value or fact.data, received_at=fact.received_at)  # fmt: skip
+    return Fact(**{**body, **how})
+
+
+@pytest.mark.parametrize("early", [timedelta(days=-3), timedelta(minutes=-1), timedelta(0)])
+def test_how_a_game_went_is_kept_back_until_it_has_begun_whatever_its_time_says(early, tmp_path):
+    """Its own game first of all, and any other that is still to come."""
+    view, units, _ = invented(weeks=6)
+    data = Dataset.build("g", view, units, [wins_before(0, 1), wins_before(1, 1)])
+    for which in (0, 37, 119):
+        unit = data.units[which]
+        bad = told_again(view, lambda f: again(f, received_at=unit.cutoff + early)  # noqa: B023
+                         if f.kind == "result" and f.event_id == unit.event else None)  # noqa: B023  # fmt: skip
+        made = Dataset.build("g", bad, units, data.features)
+        assert made.impossible == (f"result of {unit.event}",)
+        # Nothing up to its start is any other than if the time had been right.
+        for n, u in enumerate(data.units):
+            if u.cutoff <= data.starts[which]:
+                assert made.rows[n] == data.rows[n], (unit, u)
+        with pytest.raises(ValueError, match="knows the future"):
+            Register(tmp_path).seal(planned(made, units=100, clusters=5), made)
+
+
+def test_a_game_said_to_be_over_before_its_cutoff_is_no_unit():
+    view, units, _ = invented(weeks=2)
+    for told in ({"status": "final"}, {"status": "started"}, {"score": {"a": 1}}):
+        bad = told_again(view, lambda f: again(f, value={**f.data, **told})  # noqa: B023
+                         if f.kind == "schedule" and f.event_id == units[3].event else None)  # fmt: skip
+        with pytest.raises(ValueError, match="under way before its cutoff"):
+            Dataset.build("g", bad, units, [wins_before(0)])
+
+
+def test_what_is_known_of_a_game_beforehand_is_named():
+    view, units, _ = invented(weeks=2)
+    unit = units[5]
+    hurt = Fact(scope=SCOPE, event_id=unit.event, source="invented", kind="injuries", revision=1,
+                value={"out": 2}, received_at=unit.cutoff - timedelta(hours=1))  # fmt: skip
+    view.ledger.append([hurt], provenance={"simulated": True})
+    view = view.ledger.view(SCOPE)
+
+    def out(reader, event):
+        found = reader.facts("injuries", event=event)
+        return sum(f.data["out"] for f in found)
+
+    with pytest.raises(ValueError, match="Name injuries in ahead"):
+        Dataset.build("g", view, [unit], [Feature("out", "missing players", ("injuries",), out)])
+    named = Feature("out", "missing players", ("injuries",), out, ahead=("injuries",))
+    assert Dataset.build("g", view, [unit], [named]).rows[0][0].value == 2
+    for kind in ("result", "action", "scoreboard", "injuries"):
+        with pytest.raises(ValueError, match="cannot read"):
+            Feature("x", "y", ("result", "action", "scoreboard"), out, ahead=(kind,))
+
+
+def test_evidence_is_what_the_records_say_and_not_how_many_there_are(world):
+    view, units, _, data = world
+    same = told_again(view, lambda f: None)
+    assert evidence(same) == evidence(view) == data.origin["evidence"]
+    assert Dataset.build("games", same, units, data.features).id == data.id
+    one = units[0].event
+    for changed in (
+        lambda f: again(f, value={"score": {k: 2 * v for k, v in f.data["score"].items()}})
+        if f.kind == "result" and f.event_id == one else None,
+        lambda f: again(f, received_at=f.received_at + timedelta(seconds=1))
+        if f.kind == "result" and f.event_id == one else None,
+        lambda f: again(f, source="other") if f.event_id == one else None,
+    ):  # fmt: skip
+        other = told_again(view, changed)
+        made = Dataset.build("games", other, units, data.features)
+        assert made.id != data.id and evidence(other) != evidence(view)
+        assert other.watermark == view.watermark
+        # Where a game was used, the value rests on something else, also if it comes out the same.
+        assert data.again(other)
+
+
 # The order of things.
 
 
@@ -271,6 +361,60 @@ def test_opening_is_on_record_before_anything_is_read(world, tmp_path, monkeypat
     again = Register(tmp_path, clock=Clock(LATER + timedelta(days=1)))
     assert again.open("s", copy.view(SCOPE)) == right
     assert [x["step"] for x in again.log.lines].count("opened") == 1
+
+
+def test_a_study_goes_on_only_from_the_records_it_was_made_and_opened_with(
+    world, tmp_path, monkeypatch
+):
+    view, _, truth, data = world
+    turned = lambda f: (  # noqa: E731
+        again(f, value={"score": {k: 200 - v for k, v in f.data["score"].items()}})
+        if f.kind == "result" else None
+    )  # fmt: skip
+    register = Register(tmp_path, clock=Clock())
+    entered(register, data, truth)
+    with pytest.raises(Unsupported, match="its dataset was made from"):
+        register.open("s", told_again(view, turned))
+    with pytest.raises(Unsupported, match="its dataset was made from"):
+        register.open("s", Ledger(":memory:").view(SCOPE))
+    assert not register._steps("s", "opened")
+    # The two agree on all the dataset saw, and differ in what came before it was opened.
+    last = next(f for f in view.changes(LATER) if f.kind == "result" and f.event_id == "w29-19")
+    said = dict(revision=2, received_at=last.received_at + timedelta(hours=1))
+    right = told_again(view, lambda f: None, later=[again(last, **said)])
+    score = {k: 200 - v for k, v in last.data["score"].items()}
+    wrong = told_again(view, lambda f: None, later=[again(last, value={"score": score}, **said)])
+    assert right.watermark == wrong.watermark == 2
+    with monkeypatch.context() as patch:
+        patch.setattr(module, "_worked_out", lambda *_: (_ for _ in ()).throw(KeyboardInterrupt))
+        with pytest.raises(KeyboardInterrupt):
+            register.open("s", right)
+    for bad in (wrong, view):
+        with pytest.raises(Unsupported, match="were opened"):
+            register.open("s", bad)
+    assert [x["step"] for x in register.log.lines].count("found") == 0
+    found = register.open("s", right)
+    assert found.body["evidence"] == evidence(right)
+
+
+def test_a_result_dated_before_its_game_is_no_outcome(world, tmp_path):
+    """It came after the cutoff, so the dataset is sound, and still it cannot be true."""
+    view, units, truth, _ = world
+    unit, starts = units[7].event, units[7].cutoff + timedelta(minutes=30)
+    for at, void in (
+        (starts - timedelta(minutes=5), 1),
+        (starts, 1),
+        (starts + timedelta(hours=1), 0),
+    ):
+        bad = told_again(view, lambda f: again(f, received_at=at)  # noqa: B023
+                         if f.kind == "result" and f.event_id == unit else None)  # fmt: skip
+        data = Dataset.build("g", bad, units, [wins_before(0)])
+        assert not data.impossible
+        register = Register(tmp_path / stamp(at)[11:19].replace(":", ""), clock=Clock())
+        entered(register, data, truth)
+        found = register.open("s", bad)
+        assert found.body["void"] == ({"its result is dated before it began": 1} if void else {})
+        assert (unit in found.body["outcomes"]) != void
 
 
 # Real games stay closed.
@@ -444,23 +588,34 @@ def test_a_sure_thing_that_did_not_happen_has_no_log_score(world, tmp_path):
 
 
 def whole_case(data, truth, found, seed=0):
-    """Joint chances, intervals and sampled chances of the same games, all of them sound."""
-    rng, rows, spans = np.random.default_rng(seed), [], []
-    won = found.body["outcomes"]
-    for u, t, sides in zip(data.units, data.starts, data.sides, strict=True):
-        week = module.PERIODS["week"](t)
-        said = dict(unit=u.event, whole=u.event, cluster=week, sides=sides, used=u.cutoff,
-                    issued=u.cutoff, begins=t, known=t, result_of=u.event, result_sides=sides)  # fmt: skip
-        p, coin = truth[u.event], bool(rng.random() < 0.5)
-        rows.append(Row("the first side wins", chance=p, happened=won[u.event], **said))
-        rows.append(Row("and a coin lands heads", chance=p / 2, happened=won[u.event] and coin,
-                        both=(p, 0.5), **said))  # fmt: skip
-        spans.append(Span(u.event, week, 0.1, 0.9, 0.8, float(rng.random())))
-    sampled = tuple(
-        Sampled(k / 400, math.sqrt(k / 400 * (1 - k / 400) / 400), 0.3)
-        for k in rng.binomial(400, 0.3, 200).tolist()
+    """What ``entered`` enters with its chances, graded here and not by the register."""
+    said, won, margin = (
+        supported(data, truth, seed=seed),
+        found.body["outcomes"],
+        found.body["margins"],
     )
-    return Case("action", tuple(rows), tuple(spans), sampled)
+    week = {
+        u.event: module.PERIODS["week"](t) for u, t in zip(data.units, data.starts, strict=True)
+    }
+    at = {u.event: n for n, u in enumerate(data.units)}
+
+    def row(question, names, chance, both=None):
+        here = [at[n] for n in names]
+        sides = sum((data.sides[n] for n in here), ())
+        latest = [c.latest for n in here for c in data.rows[n]]
+        whole = "+".join(names)
+        begins = min(data.starts[n] for n in here)
+        known = max(data.starts[n] for n in here) + timedelta(hours=3)
+        return Row(question, whole, whole, week[names[0]], sides, chance, all(won[n] for n in names),
+                   max(latest), max(data.units[n].cutoff for n in here), begins, known, whole, sides,
+                   both=both)  # fmt: skip
+
+    rows = [row("the first side wins", [e], p) for e, p in truth.items()]
+    rows += [row("both first sides win", [a, b], p, (truth[a], truth[b])) for a, b, p in said.pairs]
+    spans = tuple(
+        Span(e, week[e], low, high, share, margin[e]) for e, low, high, share in said.margins
+    )
+    return Case("action", tuple(rows), spans, tuple(Sampled(*x) for x in said.sampled))
 
 
 def gates(*a, **k):
@@ -473,28 +628,92 @@ def test_every_gate_can_fail_and_what_was_not_judged_has_not_passed(world, tmp_p
     entered(register, data, truth)
     found = register.open("s", view)
     case = whole_case(data, truth, found)
-    told = gates(register, "s", data, case=case)
-    assert [n for n, g in told.items() if not g.passed] == ["real"]
-    assert not gates(register, "s", data)["coherence"].passed
-    few = replace(case, spans=case.spans[:100])
-    thin = gates(register, "s", data, case=few)["coherence"]
-    assert "not judged" in thin.why and not thin.passed
-    row = case.rows[0]
-    for bad, why in (
-        (row._replace(chance=row.chance / 2), "another chance"),
-        (row._replace(happened=not row.happened), "another outcome"),
-        (row._replace(unit="w99-99"), "other units"),
-    ):
-        spoiled = replace(case, rows=(bad, *case.rows[1:]))
-        assert why in gates(register, "s", data, case=spoiled)["coherence"].why
+    for told in (gates(register, "s", data), gates(register, "s", data, case=case)):
+        assert [n for n, g in told.items() if not g.passed] == ["real"]
     other = Dataset.build("other", view, data.units, data.features)
-    assert not gates(register, "s", other)["time"].passed
+    told = gates(register, "s", other)
+    assert not any(told[n].passed for n in ("time", "calibration", "coherence"))
     # The same games again are not new ones, though the plan was sealed before they were opened.
     second = Register(tmp_path / "two", clock=Clock())
     for name in ("a", "b"):
         entered(second, data, truth, name)
     second.open("b", view), second.open("a", view)
     assert gates(second, "b", data)["fresh"].passed and not gates(second, "a", data)["fresh"].passed
+
+
+def test_only_what_was_entered_is_judged_and_too_little_is_not_enough(world, tmp_path):
+    view, _, truth, data = world
+    whole = supported(data, truth)
+    for n, (said, why) in enumerate((
+        (None, "without joint chances"),
+        (replace(whole, margins=whole.margins[:100]), "intervals were not judged"),
+        (replace(whole, pairs=()), "chances of two things were not judged"),
+        (replace(whole, sampled=()), "sampled chances were not judged"),
+        (replace(whole, pairs=tuple((a, b, p * 0.3) for a, b, p in whole.pairs)), "errors off"),
+        (replace(whole, margins=tuple((e, -11, 11, 0.5) for e, *_ in whole.margins)), "for 0.50"),
+    )):  # fmt: skip
+        register = Register(tmp_path / str(n), clock=Clock())
+        register.seal(planned(data), data)
+        register.enter("s", NEW, truth, said)
+        register.enter("s", OLD, dict.fromkeys(truth, 0.57))
+        found = register.open("s", view)
+        told = gates(register, "s", data)
+        assert not told["coherence"].passed and why in told["coherence"].why, told["coherence"]
+        assert told["calibration"].passed
+        if said != whole:
+            # What was left out cannot be made up for afterwards.
+            case = whole_case(data, truth, found)
+            assert not gates(register, "s", data, case=case)["coherence"].passed
+
+
+def test_a_case_is_the_sealed_one_in_every_field(world, tmp_path):
+    """Any field of any part, one at a time. Whatever is not what was entered is refused."""
+    view, _, truth, data = world
+    register = Register(tmp_path, clock=Clock())
+    entered(register, data, truth)
+    found = register.open("s", view)
+    case = whole_case(data, truth, found)
+    own = sealed_case(register, "s", "new", data)
+    assert set(case.rows) == set(own.rows) and len(case.rows) == len(own.rows)
+    assert sorted(case.spans) == sorted(own.spans) and case.sampled == own.sampled
+    shuffled = replace(case, rows=case.rows[::-1], spans=case.spans[::-1])
+    assert gates(register, "s", data, case=shuffled)["coherence"].passed
+    other = {str: "other", float: 0.123, int: 7, bool: None, tuple: ("a", "b"),
+             datetime: LATER, type(None): "x"}  # fmt: skip
+    for part in ("rows", "spans", "sampled"):
+        held = getattr(case, part)
+        for at in (0, -1):
+            for field in held[at]._fields:
+                value = getattr(held[at], field)
+                bad = held[at]._replace(**{field: other[type(value)]})
+                spoiled = [*held]
+                spoiled[at] = bad
+                told = gates(register, "s", data, case=replace(case, **{part: tuple(spoiled)}))
+                assert not told["coherence"].passed and part in told["coherence"].why, field
+        for wrong in (held[1:], (*held, held[0])):
+            told = gates(register, "s", data, case=replace(case, **{part: tuple(wrong)}))
+            assert not told["coherence"].passed
+
+
+def test_what_an_entry_says_besides_is_about_its_units(world, tmp_path):
+    _, _, truth, data = world
+    register = Register(tmp_path, clock=Clock())
+    register.seal(planned(data), data)
+    a, b = "w00-00", "w00-01"
+    for said, why in (
+        (Support(pairs=((a, a, 0.5),)), "not two of its units"),
+        (Support(pairs=((a, "w01-00", 0.5),)), "not two of its units"),
+        (Support(pairs=((a, "x", 0.5),)), "not two of its units"),
+        (Support(pairs=((a, "w00-19", 0.5),)), "had begun"),
+        (Support(pairs=((a, b, 0.5), (b, a, 0.5))), "same games twice"),
+        (Support(margins=(("x", 0, 1, 0.5),)), "none of its units"),
+        (Support(margins=((a, 0, 1, 0.5), (a, 0, 2, 0.5))), "same games twice"),
+        (Support(margins=((a, 0, math.inf, 0.5),)), "plain numbers"),
+        (Support(sampled=((0.5, None, 0.5),)), "plain numbers"),
+    ):
+        with pytest.raises(ValueError, match=why):
+            register.enter("s", NEW, truth, said)
+    assert not register._steps("s", "entered")
 
 
 def test_chances_that_are_too_sure_do_not_pass(world, tmp_path):
@@ -519,7 +738,7 @@ def test_a_person_admits_and_only_when_nothing_is_in_the_way(tmp_path, world):
     case = whole_case(data, truth, found)
     yes = Decision("an owner", EARLIEST, "admit", found.id, "a test")
     with pytest.raises(Unsupported, match="coherence"):
-        register.admit("s", data, yes)
+        register.admit("s", data, yes, case=replace(case, spans=()))
     with pytest.raises(Unsupported, match="not to admit"):
         register.admit("s", data, replace(yes, about=plan.id), case=case)
     assert register.admit("s", data, yes, case=case)["by"] == "an owner"

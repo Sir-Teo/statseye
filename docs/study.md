@@ -16,13 +16,13 @@ This goes the whole way on 600 invented games in a second, with no data and no n
 
 | Step | What is fixed | Refused |
 |---|---|---|
-| `Dataset.build` | each feature of each game, with what it rests on | a cutoff at or after the start, a game not on the schedule by then |
-| `seal` | the question, the endpoints, what counts as independent, the least evidence, the error allowed | a second plan of the same name, a dataset that knows the future, real games with no published commit, a plan its own units can never satisfy |
-| `enter` | a chance for every unit, from each side of the comparison | a missing unit, an entry fitted past the first cutoff, anything after opening |
-| `open` | the outcomes, and the result | a second look, a look before the last game, real games as above |
+| `Dataset.build` | each feature of each game, with what it rests on | a cutoff at or after the start, a game not on the schedule by then or said to be under way |
+| `seal` | the question, the endpoints, what counts as independent, the least evidence, the error allowed | a second plan of the same name, a dataset that knows the future or holds records that cannot be, real games with no published commit, a plan its own units can never satisfy |
+| `enter` | a chance for every unit, from each side of the comparison, with the joint chances and intervals it will be judged on | a missing unit, an entry fitted past the first cutoff, anything after opening |
+| `open` | the outcomes, and the result | a second look, a look before the last game, other records than the dataset was made from, real games as above |
 | `admit` | a person's word that a candidate may be used | any gate that has not passed |
 
-Each step is a line in `register.jsonl`, bound to the one before. That outcomes are opened is written before they are read. If the program is cut off there, the study is finished later from the records as they were at that moment.
+Each step is a line in `register.jsonl`, bound to the one before. That outcomes are opened is written before they are read. If the program is cut off there, the study is finished later from the records as they were at that moment, and from no others: a digest of all they say is on record, since two ledgers can stand at one watermark and differ.
 
 ## Where a feature comes from
 
@@ -38,17 +38,22 @@ data = Dataset.build("rest", view, units, [Feature("rest", "days since the last 
                      archives=[manifest])
 ```
 
-A feature sees the ledger as it stood at the game's cutoff, and only the kinds of record it names. Each value keeps how many records it rests on, when the last of them arrived and a digest of them. One with no value has a reason. The dataset's ID covers the values, the code of each feature, the ledger's watermark and the [archives](evaluation.md#pinned-archives) behind it. `data.again(view)` lists every value that would come out another way from the records now.
+A feature sees the ledger as it stood at the game's cutoff, and only the kinds of record it names. Each value keeps how many records it rests on, when the last of them arrived and a digest of all they say.
+
+**The times on record are the source's word, and are not trusted for this.** How a game went is kept from every feature until the game has begun by its schedule, the game to be forecast first of all. A record that says otherwise is listed in `data.impossible`, and no study is sealed on such a dataset. Anything else a feature reads of games to come, such as who is injured, it has to name in `ahead`.
+
+A value that is missing has a reason. The dataset's ID covers the values, the code of each feature, every record in the ledger and the [archives](evaluation.md#pinned-archives) behind it. `data.again(view)` lists every value that would come out another way from the records now.
 
 ## The comparison
 
 Each endpoint is the mean difference of two paired scores, Brier or log. Its interval takes a whole day, week or month as one observation, however many games are in it. Several endpoints share the allowed error between them. An endpoint holds if its whole interval is below zero, less any margin, and the candidate was better in enough of the weeks. The defaults are those of the E1 review: 16 weeks, 400 games, 60% of the weeks, and 97.5% intervals for two endpoints.
 
-Games without an outcome are counted by reason. If too few are left the result is `insufficient`, which is neither success nor failure, and is not tried again.
+Games without an outcome are counted by reason. A result dated before its game began is no outcome. If too few are left the result is `insufficient`, which is neither success nor failure, and is not tried again.
 
 ## Admission
 
-`admission(register, name, data, case=case)` lists what stands in the way:
+`admission(register, name, data)` lists what stands in the way. It judges a candidate only on what was entered with it before the outcomes were opened: its chances, and in `Support` its chances of two games together, its intervals for margins and what it found by drawing. The register grades them itself.
+
 
 | Gate | Passes when |
 |---|---|
@@ -56,7 +61,7 @@ Games without an outcome are counted by reason. If too few are left the result i
 | calibration | the candidate's chances come true as often as they say |
 | time | nothing in the plan's dataset came after its cutoff |
 | fresh | no earlier study had opened any of these games |
-| coherence | its joint chances, intervals and sampled chances pass the [benchmark's audit](benchmark.md). Without them it has not passed |
+| coherence | its joint chances, intervals and sampled chances pass the [benchmark's audit](benchmark.md). Without enough of them entered it has not passed |
 | real | the games were played |
 
 With all of them passed, a person can still say no. `admit` needs a `Decision` read from a file, and then records it. **No provider is changed.** That is a change to the code, made and reviewed as one.

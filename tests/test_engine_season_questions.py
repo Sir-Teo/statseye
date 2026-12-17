@@ -248,8 +248,8 @@ def test_a_scenario_of_a_future_keeps_its_luck(four):
     assert one.delta == after.probability(event) - four.probability(event) == -two.delta
     assert one.standard_error == two.standard_error
     given_ = four.given(event)
-    with pytest.raises(Unsupported, match="before any condition"):
-        given_.scenario(force={f.id: f.home})
+    # What was learned is learned of the changed season too.
+    assert given_.scenario(force={f.id: f.home}).id == after.given(event).id
     with pytest.raises(Unsupported, match="before any condition"):
         given_.rooting("corran", fixtures=[four.season.remaining[0].id])
 
@@ -475,3 +475,46 @@ def test_a_question_can_be_asked_from_the_command_line(capsys):
     text = capsys.readouterr().out
     assert "What changed it? [attribution]" in text and "simulation " in text
     assert main(["demo", "--size", "four", "--draws", "500", "--ask", "Nobody"]) == 2
+
+
+def test_a_change_never_drops_what_was_learned():
+    """Through the season itself, a replay and a question in words, and with several conditions."""
+    from statseye.engine.season.ask import World, ask
+    from statseye.engine.season.change import replay
+
+    whole = synthetic.four().simulate(3000, seed=4)
+    one, two, *_, last = (f for f in whole.season.remaining)
+    first = whole.wins_fixture(one.id, one.home)
+    second = whole.team("corran").wins >= 2
+    held = whole.given(first).given(second)
+    for changes in (
+        {"force": {last.id: last.home}},
+        {"cancel": [last.id]},
+        {"force": {last.id: last.away}},
+    ):
+        after = held.scenario(**changes)
+        assert after.conditions == held.conditions and after.learned == held.learned
+        right = whole.scenario(**changes).given(first).given(second)
+        assert after.id == right.id == replay(held, held.season.scenario(**changes)).id
+        assert after.probability(first) == after.probability(second) == 1
+    told = ask(
+        World(future=held), f"chance of beats({one.home}, {one.id}) if {last.id} = {last.home}"
+    )
+    assert told.value == 1 and told.rows[0]["now"] == 1
+    assert told.basis["conditions"] == list(held.conditions)
+    plain = ask(World(future=whole), f"chance of beats({one.home}, {one.id})")
+    assert "conditions" not in plain.basis
+    # Asked of a season that no longer plays the game it was about, it has no meaning.
+    with pytest.raises(Unsupported, match="no longer still to come"):
+        held.scenario(cancel=[one.id])
+    # Put in as it was learned, nothing is left to learn. Put in otherwise, the two cannot both be.
+    assert held.scenario(force={one.id: one.home}).probability(first) == 1
+    with pytest.raises(Unsupported, match="none of"):
+        held.scenario(force={one.id: one.away})
+    # Nor is it dropped where the change makes it impossible.
+    wins = whole.team("corran").wins
+    most = wins >= int(max(wins.distribution().values))
+    mine = next(f for f in whole.season.remaining if "corran" in f.sides)
+    other = mine.home if mine.away == "corran" else mine.away
+    with pytest.raises(Unsupported, match="none of"):
+        whole.given(most).scenario(force={mine.id: other})

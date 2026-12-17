@@ -28,7 +28,9 @@ look("projections/nba").state          # from anywhere else
 3. Flags and failures are put on record once when they begin and once when they end.
 4. A sign of life is written.
 
-`Pace` holds the times. A failure is tried again after 5 seconds, then 10, then 20, up to 10 minutes. A failing supply does not stop the projections.
+News that comes while nothing fails is in a projection within the gap, one turn, two polls and one projection, which is `pace.bound(poll=…, projection=…)`. That holds too for news dated a little later than it arrived.
+
+`Pace` holds the times. A failure is tried again after 5 seconds, then 10, then 20, up to 10 minutes. The wait is on disk before anything else is done, so a restart does not cut it short. A failing supply does not stop the projections.
 
 ## The folder
 
