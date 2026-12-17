@@ -23,7 +23,7 @@ projector.explain("CLE", since="2026-12-15T17:00:00Z")    # what moved it
 projector.latest()                                        # the last one, and how old it is
 ```
 
-**Nothing here asks a source for anything.** It reads ledgers that something else fills and writes to none of them. Connecting it to a feed is a separate decision.
+**Nothing here asks a source for anything.** It reads ledgers that something else fills and writes to none of them. Connecting it to a feed is a separate decision. [A service](service.md) keeps a projector running over ledgers that something else fills.
 
 ## What one projection covers
 

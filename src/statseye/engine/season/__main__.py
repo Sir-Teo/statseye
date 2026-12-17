@@ -14,11 +14,13 @@ python -m statseye.engine.season ask "chance of champion(corran)"
 """
 
 import argparse
+import json
 import platform
 import resource
 import sys
 import tempfile
 import time
+from datetime import timedelta
 from pathlib import Path
 
 from ..future import Unsupported
@@ -156,6 +158,12 @@ def _parser() -> argparse.ArgumentParser:
     words.add_argument("--draws", type=int, default=20_000)
     words.add_argument("--seed", type=int, default=42)
     words.add_argument("--json", action="store_true", help="print each answer as JSON")
+    runs = commands.add_parser("service", help="rehearse a projector left running, or look at one")
+    runs.add_argument("action", choices=("rehearse", "look", "incidents"))
+    runs.add_argument("folder", type=Path, help="the service's folder")
+    runs.add_argument("--minutes", type=float, help="how much of the invented night to run (all)")
+    runs.add_argument("--draws", type=int, default=2_000)
+    runs.add_argument("--json", action="store_true", help="print what is found as JSON")
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -522,9 +530,31 @@ def _world(args, questions):
     return world
 
 
-def _ask(args) -> int:
-    import json
+def _service(args) -> int:
+    """Run the invented night, or tell how a service is. Looking returns 0 only if all is well."""
+    from .service import incidents, look, rehearsal
 
+    if args.action == "rehearse":
+        service, night = rehearsal(args.folder, draws=args.draws)
+        end = night.end + timedelta(minutes=10)
+        if args.minutes is not None:
+            end = min(end, service.clock() + timedelta(minutes=args.minutes))
+        with service:
+            service.run(end)
+        found = look(args.folder, service.clock())
+        print(json.dumps(found.to_dict()) if args.json else found)
+        return 0
+    if args.action == "incidents":
+        for i in incidents(args.folder):
+            line = f"{i['at']}  {i['kind']:<9}  {i['about']}  {i['why']}".rstrip()
+            print(json.dumps(i) if args.json else line)
+        return 0
+    found = look(args.folder)
+    print(json.dumps(found.to_dict()) if args.json else found)
+    return 0 if found.well else 1
+
+
+def _ask(args) -> int:
     from .ask import ask, read
 
     if not args.question and not args.names:
@@ -575,6 +605,8 @@ def _run(args) -> int:
         return _scenarios(args)
     if args.command == "ask":
         return _ask(args)
+    if args.command == "service":
+        return _service(args)
     seasons, note = _seasons(args)
     how = dict(draws=args.draws, seed=args.seed, workers=args.workers)
     how["partial"] = args.partial

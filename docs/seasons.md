@@ -357,7 +357,7 @@ reuse.seasons                  # how many had to be played again
 
 `refresh` plays again only the seasons in which the news moved a result, and gives exactly what a new simulation would. [Projections kept up to date](timeline.md) does this through a night, keeps what each one said, and marks those a later correction changes.
 
-[A night on one page](dashboard.md) replays a whole evening of games and shows what each did to the season. [A season on one page](chronicle.md) does the same for a whole season, day by day. [Several sports on one page](explorer.md) asks basketball, soccer, tennis and football the same questions. [Who played, and with whom](people.md) does it for the players. [A workspace](workspace.md) keeps scenarios by name, combines them and checks their runs. [Questions in words](ask.md) are answered by the same code.
+[A night on one page](dashboard.md) replays a whole evening of games and shows what each did to the season. [A season on one page](chronicle.md) does the same for a whole season, day by day. [Several sports on one page](explorer.md) asks basketball, soccer, tennis and football the same questions. [Who played, and with whom](people.md) does it for the players. [A workspace](workspace.md) keeps scenarios by name, combines them and checks their runs. [Questions in words](ask.md) are answered by the same code. [A projector left running](service.md) recovers from crashes and says how it is.
 
 ## Check a season of your own
 
