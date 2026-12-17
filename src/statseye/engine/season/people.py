@@ -18,7 +18,7 @@ the floor with them and against them, and a coach chose when that was.
 import json
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from functools import cached_property
 from itertools import combinations
@@ -53,6 +53,8 @@ class Floor:
     teams: Mapping[str, str]
     known_at: datetime
     source: str = "supplied"
+    actions: tuple = field(default=(), repr=False)
+    """What the lineups were read from, where it is kept."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -635,13 +637,14 @@ TURNS = (
 """Who is wanted on the floor in each stretch of four minutes, the first five who are there."""
 
 
-def invented(*, games: int = 12, seed: int = 3) -> Book:
+def invented(*, games: int = 12, known: int | None = None, seed: int = 3) -> Book:
     """Four invented teams of nine, with lineups, lines and reports of who was missing.
 
     Put in on purpose: a player out for three games, one listed as
     questionable who plays, one who is missing with nothing said, one
     ruled out only after the game began, one who changes teams, and one
-    whom nothing names any more.
+    whom nothing names any more. ``known`` is how many of each team's
+    games had been played by the cutoff, all of them unless given.
     """
     from ..context import lines as timed
     from ..future import EventKey
@@ -656,6 +659,9 @@ def invented(*, games: int = 12, seed: int = 3) -> Book:
     ids = base.competition.ids
     if type(games) is not int or games < 9:
         raise ValueError("each team plays at least nine games, so that what was put in happens")
+    known = games if known is None else known
+    if type(known) is not int or not 1 <= known <= games:
+        raise ValueError("known is how many of the games had been played")
     rules = replace(base.competition, games=games)
     provider = Attacks.rated(base.provider.rating, home=2.5, note="invented")
     each = synthetic.rounds(ids)[:3]
@@ -673,6 +679,11 @@ def invented(*, games: int = 12, seed: int = 3) -> Book:
             squads["alder-bay"].insert(6, moved)  # The last of ten is wanted no more.
         for k, (home, away) in enumerate(pairs):
             id = f"game-{number + 1:02}-{k + 1}"
+            listing = Listing(id=id, home=home, away=away, starts=starts, **said)
+            if number >= known:
+                listings.append(listing)
+                continue
+            cutoff = starts + timedelta(hours=12)
             out = set()
 
             def report(who, status, reason, hours, id=id, starts=starts):
@@ -703,15 +714,13 @@ def invented(*, games: int = 12, seed: int = 3) -> Book:
             actions, first, counts = _cast(told.actions, there, seed, rules, id)
             over = starts + timedelta(hours=3)
             floor = Floor(lineups(BASKETBALL_RULES, actions, first),
-                          {"home": home, "away": away}, over, "invented")  # fmt: skip
+                          {"home": home, "away": away}, over, "invented", tuple(actions))  # fmt: skip
             held.append(floor)
             made += [
                 replace(line, counts=counts[line.participant])
                 for line in timed(floor.lineups, floor.teams, known_at=over, **said)
             ]
-            listings.append(Listing(id=id, home=home, away=away, starts=starts,
-                                    result=told.result, **said))  # fmt: skip
-    cutoff = max(x.starts for x in listings) + timedelta(hours=12)
+            listings.append(replace(listing, result=told.result))
     season = freeze(rules, listings, cutoff, origin={"synthetic": "people", "seed": seed})
     return Book(
         season, lines=made, reports=reports, floors=held, names=names,
@@ -831,7 +840,7 @@ def basketball(data, year, *, plays=(), as_of=None) -> Book:
         ]
         known = f.starts + nba.RELEASE
         floor = Floor(lineups(BASKETBALL_RULES, actions, first),
-                      {"home": f.home, "away": f.away}, known, "ESPN play list")  # fmt: skip
+                      {"home": f.home, "away": f.away}, known, "ESPN play list", tuple(actions))  # fmt: skip
         floors.append(floor)
         if floor.lineups.sound and floor.lineups.finished:
             for line in timed(floor.lineups, floor.teams, known_at=known, source="x"):

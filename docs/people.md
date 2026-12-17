@@ -11,7 +11,7 @@ python -m statseye.engine.season people --out people
 This invents four teams and needs no data. With the local NBA archive:
 
 ```bash
-python -m statseye.engine.season people --nba 2026 --as-of 2026-02-01T17:00:00Z --team Thunder --out /tmp/people
+python -m statseye.engine.season people --nba 2026 --as-of 2026-02-01T17:00:00Z --team OKC --out /tmp/people
 ```
 
 Keep what that writes out of the repository. It holds its sources' data.

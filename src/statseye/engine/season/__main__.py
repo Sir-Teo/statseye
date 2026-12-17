@@ -10,6 +10,7 @@ python -m statseye.engine.season year --season 2026 --out year
 python -m statseye.engine.season explore --out explorer
 python -m statseye.engine.season people --out people
 python -m statseye.engine.season scenarios new work
+python -m statseye.engine.season ask "chance of champion(corran)"
 """
 
 import argparse
@@ -141,6 +142,20 @@ def _parser() -> argparse.ArgumentParser:
     who.add_argument("--days", type=int, default=7, help="days that workload is summed over (7)")
     who.add_argument("--out", type=Path, required=True, help="the folder for the page and JSON")
     _scenario_parser(commands)
+    words = commands.add_parser("ask", help="answer questions typed in words")
+    words.add_argument("question", nargs="*", help='such as "average of wins(team) for each team"')
+    words.add_argument("--names", action="store_true", help="list everything that can be asked")
+    words.add_argument("--size", choices=list(SIZES), help="an invented season of another kind")
+    words.add_argument("--workspace", type=Path, help="the season and scenarios of a workspace")
+    words.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive")
+    words.add_argument("--as-of", metavar="TIME", help="the NBA season's cutoff")
+    words.add_argument("--data", type=Path, default=Path(".data/nba"))
+    words.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
+    words.add_argument("--scale", type=float, default=13.0)
+    words.add_argument("--home", type=float, default=2.0)
+    words.add_argument("--draws", type=int, default=20_000)
+    words.add_argument("--seed", type=int, default=42)
+    words.add_argument("--json", action="store_true", help="print each answer as JSON")
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -427,8 +442,7 @@ def _scenarios(args) -> int:
         work = Workspace.start(args.folder, season, recipe={**told, "note": note})
         print(f"{note}\n{season}\nstarted {args.folder}")
         return 0
-    season, _ = _recipe(Workspace.look(args.folder)["recipe"])
-    work = Workspace.open(args.folder, season.competition, season.provider)
+    work = _open(args.folder)
     if args.action == "list":
         for f in work.season.remaining:
             print(
@@ -475,6 +489,66 @@ def _scenarios(args) -> int:
     return 0
 
 
+def _world(args, questions):
+    """What the questions are to be answered from, with nothing loaded that none of them needs."""
+    from .ask import World, demo
+
+    given = [args.size, args.workspace, args.nba]
+    if sum(x is not None for x in given) > 1:
+        raise ValueError("give one of --size, --workspace and --nba")
+    how = dict(draws=args.draws, seed=args.seed)
+    if not any(given):
+        return demo(**how)
+    if args.workspace:
+        work = _open(args.workspace)
+        return World(future=work.future(**how), workspace=work)
+    if args.size:
+        season, _ = _recipe({"command": "demo", "size": args.size})
+        return World(future=season.simulate(**how))
+    if not args.as_of:
+        raise ValueError("give the NBA season's cutoff with --as-of")
+    told = {"command": "nba", "season": args.nba, "as_of": [args.as_of],
+            "data": str(args.data), "scale": args.scale, "home": args.home}  # fmt: skip
+    season, _ = _recipe(told)
+    world = World(future=season.simulate(**how))
+    if any(q.ask == "rate" or q.ask.startswith("past") for q in questions):
+        from ..analytics import history
+        from ..rules import BASKETBALL_RULES
+        from .people import basketball
+
+        world.book = basketball(args.data, args.nba, plays=args.plays, as_of=args.as_of)
+        games = [floor.actions for floor in world.book.floors.values()]
+        world.history = history(BASKETBALL_RULES, games)
+    return world
+
+
+def _ask(args) -> int:
+    import json
+
+    from .ask import ask, read
+
+    if not args.question and not args.names:
+        raise ValueError("ask something, or pass --names to see what can be asked")
+    questions = [read(text) for text in args.question]  # All are read before any is answered.
+    world = _world(args, questions)
+    if args.names:
+        for title, held in world.vocabulary().items():
+            print(title)
+            for name, what in held.items():
+                print(f"  {name:<44} {what}".rstrip())
+    for text in args.question:
+        answer = ask(world, text)
+        print(json.dumps(answer.to_dict(), sort_keys=True) if args.json else f"{answer}\n")
+    return 0
+
+
+def _open(folder):
+    from .workspace import Workspace
+
+    season, _ = _recipe(Workspace.look(folder)["recipe"])
+    return Workspace.open(folder, season.competition, season.provider)
+
+
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     try:
@@ -499,6 +573,8 @@ def _run(args) -> int:
         return _people(args)
     if args.command == "scenarios":
         return _scenarios(args)
+    if args.command == "ask":
+        return _ask(args)
     seasons, note = _seasons(args)
     how = dict(draws=args.draws, seed=args.seed, workers=args.workers)
     how["partial"] = args.partial
