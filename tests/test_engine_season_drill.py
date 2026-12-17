@@ -8,6 +8,7 @@ import signal
 import subprocess
 import sys
 import time
+from collections import Counter
 from dataclasses import replace
 from datetime import timedelta
 from itertools import permutations
@@ -45,6 +46,9 @@ from statseye.engine.season.service import (
     measures,
 )
 from statseye.engine.season.timeline import Projector, Store
+
+DUE = "it asked and projected whenever it was time"
+MISSING = "nothing the source told is missing"
 
 
 def drill(folder, night=None, **how):
@@ -181,7 +185,7 @@ def test_the_checks_notice(tmp_path, night, what, monkeypatch):
         "lost": "nothing the source told is missing",
         "late": "no news waited longer than was promised",
         "other": "what was asked meanwhile has the same answer now",
-        "refused": "a projection was made whenever it was time",
+        "refused": DUE,
         "failed": "nothing failed but in trouble",
         "untold": "everything that went wrong was put on record, once, and is over",
     }[what]
@@ -189,6 +193,125 @@ def test_the_checks_notice(tmp_path, night, what, monkeypatch):
 
 
 # Another program asks meanwhile.
+
+
+def test_nothing_is_due_that_was_not_done_and_what_was_excused_was_planned(calm, rough):
+    for made, excused in ((calm, set()), (rough, {"down", "killed", "no room"})):
+        told = made.coverage()
+        assert not told.missed and not told.refused
+        kinds = Counter(w.kind for w in told.windows)
+        assert kinds["start"] == 1 and min(kinds["news"], kinds["quiet"], kinds["asking"]) > 300
+        why = {w.excused for w in told.windows} - {""}
+        assert {t.kind for t in made.troubles if str(t) in why} == excused
+        assert why <= {str(t) for t in made.troubles}
+        # Those are few, and the other windows are as short as the pace has them.
+        assert sum(bool(w.excused) for w in told.windows) < 25
+        usual = [(w.by - w.since).total_seconds() for w in told.windows
+                 if w.kind == "news" and not w.excused]  # fmt: skip
+        assert sorted(usual)[len(usual) // 2] < made.pace.bound(poll=0.5) + 2
+        assert str(told).count("\n") == 4
+
+
+def gone(real, night, first, last):
+    """What a service does, but not between two minutes of the night."""
+
+    def done(self, *told):
+        minute = (self.clock() - night.start).total_seconds() / 60
+        return None if first <= minute < last else real(self, *told)
+
+    return done
+
+
+@pytest.mark.parametrize(
+    "what, first, last, kinds",
+    [
+        ("_due", -10, 10_000, {"start"}),
+        ("_due", -10, 160, {"start", "news"}),
+        ("_due", 60, 70, {"news", "quiet"}),
+        ("_due", 60, 61, {"news"}),
+        ("_due", 155, 10_000, {"news", "quiet"}),
+        ("_take", 60, 70, {"asking"}),
+        ("_take", 60, 61, {"asking"}),
+        ("_take", 155, 175, {"asking"}),
+    ],
+)
+def test_a_service_that_leaves_something_out_is_noticed(
+    tmp_path, night, monkeypatch, what, first, last, kinds
+):
+    """Nothing else is wrong: it takes in, says and measures all else as ever."""
+    monkeypatch.setattr(Service, what, gone(getattr(Service, what), night, first, last))
+    with drill(tmp_path / "s", night, pace=Pace(turn=20, gap=20, wait=5, most=60)) as made:
+        made.run()
+        told = made.coverage()
+        assert kinds <= {w.kind for w in told.missed}
+        if last < 100:
+            for w in told.missed:
+                minutes = [(x - night.start).total_seconds() / 60 for x in (w.since, w.at)]
+                assert minutes[0] >= first - 6 and minutes[1] <= last + 6
+        found = {k: v for k, v in made.checks(again=2).items() if v}
+        assert "was due by" in found[DUE]
+        if what == "_due" and first < 0 and last < 10_000:
+            assert set(found) == {DUE}  # None of the others can tell.
+
+
+def test_one_refusal_among_many_projections_is_noticed(tmp_path, night, monkeypatch):
+    """The next comes in time, so nothing is late for it."""
+    real, times = Projector._doubts, []
+
+    def once(self, *told):
+        times.append(1)
+        return ((), "somebody forgot") if len(times) == 40 else real(self, *told)
+
+    monkeypatch.setattr(Projector, "_doubts", once)
+    with drill(tmp_path / "s", night) as made:
+        made.run()
+        told = made.coverage()
+        assert len(told.refused) == 1 and not told.missed
+        assert made.checks(again=2)[DUE].startswith("1 projections could not be made")
+
+
+def test_a_source_that_is_down_excuses_no_missing_projection(tmp_path, night, monkeypatch):
+    """Nobody can ask it then, and the season is projected all the same."""
+    down = (module.Trouble("down", 50, 30),)
+    with drill(tmp_path / "well", night, troubles=down) as made:
+        made.run()
+        told = made.coverage()
+        assert not told.missed and {w.kind for w in told.windows if w.excused} == {"asking"}
+    monkeypatch.setattr(Service, "_due", gone(Service._due, night, 58, 72))
+    with drill(tmp_path / "ill", night, troubles=down) as made:
+        made.run()
+        assert {w.kind for w in made.coverage().missed} == {"quiet"}
+
+
+def test_what_the_service_says_of_its_own_timing_is_no_excuse(tmp_path, night, monkeypatch):
+    """It calls itself hindered, and says it was killed when nobody planned to."""
+    monkeypatch.setattr(Service, "_due", gone(Service._due, night, 60, 70))
+    with drill(tmp_path / "s", night) as made:
+        made.run()
+        path = made.folder / "measures.jsonl"
+        lines = [{**json.loads(x), "hindered": True} for x in path.read_text().splitlines()]
+        path.write_text("".join(canonical(x) + "\n" for x in lines))
+        chain.Chain(made.folder / "incidents.jsonl").add(
+            {"at": stamp(night.start + timedelta(minutes=65)), "kind": "recovered",
+             "about": "service", "why": "x"})  # fmt: skip
+        assert made.coverage().missed and made.checks(again=2)[DUE]
+        # A measurement that was lost says nothing either way.
+        path.write_text("")
+        assert all(w.kind in ("news", "quiet") for w in made.coverage().missed)
+
+
+def test_a_drill_opened_after_its_end_is_still_held_against_its_source(
+    tmp_path, night, monkeypatch
+):
+    real = module._read
+    with monkeypatch.context() as patch:
+        patch.setattr(module, "_read", lambda a, e: real(a, e)[:-1])
+        with drill(tmp_path / "s", night) as made:
+            made.run()
+    with drill(tmp_path / "s", night) as again:
+        again.run()
+        assert again.lives == 0
+        assert "not as the source has it" in again.checks(again=2)[MISSING]
 
 
 def test_questions_asked_while_it_runs_have_the_answers_they_have_afterwards(tmp_path):

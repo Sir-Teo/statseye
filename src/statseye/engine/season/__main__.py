@@ -177,7 +177,9 @@ def _parser() -> argparse.ArgumentParser:
                      "football"), help="an invented one. May be given again (all four)")  # fmt: skip
     app.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive instead")
     app.add_argument(
-        "--night", metavar="DAY", help="a past night of it, with every play as it came"
+        "--night",
+        metavar="DAY",
+        help="a past night of it, put together from play lists saved after the games",
     )
     app.add_argument("--data", type=Path, default=Path(".data/nba"))
     app.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
@@ -579,6 +581,7 @@ def _drill(args) -> int:
                              *(f"  {t}" for t in troubles)]))  # fmt: skip
             print("\n".join(f"{'no ' if v else 'yes'} {k}{': ' + v if v else ''}"
                             for k, v in found.items()))  # fmt: skip
+            print(d.coverage())
         _figures(args, d.clock())
         return int(any(found.values()))
 

@@ -521,6 +521,13 @@ def test_withdrawing_from_a_draw_and_forcing_one_of_its_matches():
     assert [s.tie for s in after.path(0).series if s.how == "walkover"] == [
         "round_of_32 6", "round_of_16 8",
     ]  # fmt: skip
+    # A match that is listed is the other side's, wherever it is shown.
+    out = held.scenario(withdrawn=["player-24"]).simulate(50, seed=4)
+    for f in held.fixtures:
+        if f.status == "upcoming" and None not in f.sides:
+            was, now = (x.plan.ends(f.id).wins() for x in (before, out))
+            assert 0 < was < 1
+            assert now == ((f.away == "player-24") if f.id == "match-13" else was)
     # Nothing else of the first rounds moves.
     ties = [t.key for t in held.competition.bracket.ties].index("round_of_16 7")
     assert (before._held["winner"][:, : ties + 1] == after._held["winner"][:, : ties + 1]).all()

@@ -154,26 +154,67 @@ class Plan:
             missing=self.missing.get(fixture.id, {}),
         )
 
+    def ends(self, id: str) -> Law:
+        """How one listed game ends in these seasons, with everything that was put in.
+
+        It is what the seasons are played by, so whoever shows a game's
+        chance beside them takes it from here: a result that was chosen
+        is certain, a game under way goes on from where it stands, and
+        one to come is asked of the provider with whoever is missing.
+        """
+        if id not in self._ends:
+            self._ends[id] = self._ending(self.season.fixture(id))
+        return self._ends[id]
+
+    def _ending(self, f) -> Law:
+        if f.result is not None:
+            return Law.of(f.result)
+        if f.status == "canceled":
+            raise Unsupported(f"{f.id} is called off")
+        if None in f.sides or not set(f.sides) <= set(self.teams):
+            raise Unsupported(f"it is not known who is in {f.id}")
+        put, table = self.forced.get(f.id), f.stage == REGULAR
+        if put is not None:
+            # Where the strengths are drawn anew for each season no one law says by how much.
+            unsaid = not table or (self.drawn and f.id not in self.live)
+            if put.home is not None or unsaid:
+                return Law.of(put)
+        if f.id in self.live:
+            law = self.live[f.id]
+        elif table:
+            law = self.provider.law(self.matchup(f))
+        else:
+            law = self._later(*f.sides, f.stage, f.neutral)
+        return law if put is None else law.given(put.winner)
+
+    def _later(self, home: str, away: str, stage: str, neutral: bool) -> Law:
+        """A game of a later round, which whoever meets a side that withdrew goes through."""
+        if gone := [t for t in (home, away) if t in self.out]:
+            if len(gone) == 2:
+                raise Unsupported(f"{home} and {away} both withdrew, so nobody goes through")
+            return Law.of(float(gone == [away]))
+        missing = {t: p for t, p in self.missing.get(None, {}).items() if t in (home, away)}
+        law = self.provider.law(Matchup(home, away, stage, neutral, missing=missing))
+        if law.level:
+            raise Unsupported(f"{self.provider.name} lets an elimination game end level")
+        return law
+
+    @cached_property
+    def _ends(self) -> dict:
+        return {}
+
     @cached_property
     def laws(self) -> list:
         """For each game its law, or its bonus where the strengths are drawn."""
         found = []
         for f in self.games:
             put = self.forced.get(f.id)
-            if put is not None and put.home is not None:
-                found.append(Law.of(put))
-            elif f.id in self.live:
-                found.append(self.live[f.id])
-            elif self.drawn:
+            if self.drawn and f.id not in self.live and (put is None or put.home is None):
                 for team in f.sides:
                     self.provider._rated(team)
                 found.append(self.provider.bonus(self.matchup(f)))
             else:
-                found.append(self.provider.law(self.matchup(f)))
-            if put is not None and put.home is None and isinstance(found[-1], Law):
-                found[-1] = found[-1].given(put.winner)
-            if isinstance(found[-1], Law):
-                self._legal(found[-1], f.stage, f.id)
+                found.append(self._legal(self.ends(f.id), f.stage, f.id))
         return found
 
     @cached_property
@@ -262,30 +303,19 @@ class Plan:
                 for j, away in enumerate(self.teams):
                     if i == j:
                         continue
-                    if home in out or away in out:
-                        if home in out and away in out:
-                            self._why[stage, neutral, i, j] = (
-                                f"{home} and {away} both withdrew, so nobody goes through"
-                            )
-                            continue
-                        # A walkover. With strengths drawn, an edge no number overcomes.
-                        sure = 1.0 if away in out else 0.0
-                        table[i, j] = (np.inf if sure else -np.inf) if self.drawn else sure
-                        continue
-                    gone = {t: p for t, p in missing.items() if t in (home, away)}
-                    ask = Matchup(home, away, stage, neutral, missing=gone)
                     try:
-                        table[i, j] = self.provider.bonus(ask) if self.drawn else self._decided(ask)
+                        if self.drawn and not {home, away} & out:
+                            gone = {t: p for t, p in missing.items() if t in (home, away)}
+                            ask = Matchup(home, away, stage, neutral, missing=gone)
+                            table[i, j] = self.provider.bonus(ask)
+                            continue
+                        won = self._later(home, away, stage, neutral).wins()
+                        # A walkover. With strengths drawn, an edge no number overcomes.
+                        table[i, j] = (np.inf if won else -np.inf) if self.drawn else won
                     except Unsupported as why:
                         self._why[stage, neutral, i, j] = str(why)
             self._tables[key] = table
         return self._tables[key]
-
-    def _decided(self, matchup) -> float:
-        law = self.provider.law(matchup)
-        if law.level:
-            raise Unsupported(f"{self.provider.name} lets an elimination game end level")
-        return law.wins()
 
     @cached_property
     def _tables(self) -> dict:

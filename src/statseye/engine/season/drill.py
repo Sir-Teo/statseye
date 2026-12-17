@@ -23,11 +23,14 @@ import errno
 import json
 import random
 import time
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterable
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from itertools import zip_longest
 from pathlib import Path
+from typing import NamedTuple
 
 from ...core import Fact, Scope, canonical, digest, instant, stamp
 from ...ledger import Ledger
@@ -35,7 +38,7 @@ from .. import chain
 from ..follow import Follower, Response, kept, polls
 from ..future import EventKey, Unsupported
 from ..grammar import FACT, Action, current, reduce
-from ..intake import BOARD, Intake
+from ..intake import BOARD, CURSOR, Intake
 from ..rules import BASKETBALL_RULES
 from ..trajectory import play
 from .night import Night, _apart, _result, _retold, _table, _written
@@ -419,6 +422,56 @@ def _anew(provider):
     return made
 
 
+_EVER = datetime.max.replace(tzinfo=UTC)
+_LOOK = timedelta(minutes=2)
+"""How far around a window a poll or a projection can be that it had to wait for."""
+
+
+class Window(NamedTuple):
+    """A time in which something had to be done: a projection, or the source asked."""
+
+    kind: str
+    """``start``, the first projection. ``news``, one with what came in. ``quiet``, one with nothing
+    new. ``asking``, a game asked for again, or a result fetched that was out."""
+    since: datetime
+    by: datetime
+    at: datetime | None
+    """When there was one, or None."""
+    excused: str
+    """What the plan had go wrong, where that is why it was longer."""
+
+    @property
+    def met(self) -> bool:
+        return self.at is not None and self.at <= self.by
+
+    def __str__(self):
+        why = {"start": "the service began", "news": "something came in", "quiet": "the last one",
+               "asking": "the source had more or was last asked"}  # fmt: skip
+        when = "there was none" if self.at is None else f"it was made at {stamp(self.at)}"
+        return (f"{why[self.kind]} at {stamp(self.since)}, the next was due by {stamp(self.by)} "
+                f"and {when}")  # fmt: skip
+
+
+class Coverage(NamedTuple):
+    """All that was due in a run, and the projections that could not be made."""
+
+    windows: tuple[Window, ...]
+    refused: tuple[datetime, ...]
+
+    @property
+    def missed(self) -> tuple[Window, ...]:
+        return tuple(w for w in self.windows if not w.met)
+
+    def __str__(self):
+        rows = ["  what was due         expected  in time  excused  missed"]
+        for kind in ("start", "news", "quiet", "asking"):
+            held = [w for w in self.windows if w.kind == kind]
+            late = sum(w.met and bool(w.excused) for w in held)
+            met = sum(w.met for w in held) - late
+            rows.append(f"    {kind:<18}{len(held):>9}{met:>9}{late:>9}{len(held) - met - late:>8}")
+        return "\n".join(rows)
+
+
 class Drill:
     """A night in a folder of its own, with its troubles. Run again it goes on from where it was.
 
@@ -466,15 +519,18 @@ class Drill:
         """The program as it starts: everything it knows is read from the folder."""
         self.close()
         main, plays = self._ledgers = [Ledger(path) for path in self._files]
-        self.site = Site(self.night, main, plays, self.folder / "kept", clock=self.clock,
-                         sleep=self.clock.sleep, troubles=self.troubles, takes=self.takes,
-                         seed=self.seed)  # fmt: skip
+        self.site = self._source(main, plays)
         self.site.strike = self._strike
         self.lives += 1
         self._provider = _anew(self.night.provider)
         self.service = Service(self.folder, self._projector, supply=self.site, pace=self.pace,
                                clock=self.clock, sleep=self.clock.sleep)  # fmt: skip
         return self.service
+
+    def _source(self, main: Ledger, plays: Ledger) -> Site:
+        return Site(self.night, main, plays, self.folder / "kept", clock=self.clock,
+                    sleep=self.clock.sleep, troubles=self.troubles, takes=self.takes,
+                    seed=self.seed)  # fmt: skip
 
     def records(self, main: Ledger, plays: Ledger) -> Records:
         """The night's records, as the drill's own ledgers have them."""
@@ -540,13 +596,12 @@ class Drill:
         """
         if self.clock() < self.night.end:
             raise ValueError(f"the night is not over: run it on from minute {self.minute:.0f}")
-        if not self._ledgers:
-            self._ledgers = [Ledger(path) for path in self._files]
+        self._ready()
         records = self.records(*self._ledgers)
         projector = Projector(records, self.night.provider, draws=self.draws, seed=self.seed,
                               store=Store(self.folder / "projections", reads=True))  # fmt: skip
         return {
-            "a projection was made whenever it was time": self._made(),
+            "it asked and projected whenever it was time": self._made(),
             "nothing the source told is missing": self._missing(records),
             "each projection can be made again": self._again(projector, again),
             "each projection stands where the source did": self._stood(projector, again),
@@ -558,21 +613,181 @@ class Drill:
             "nothing is wrong now": self._now(),
         }
 
+    def _ready(self) -> None:
+        """Opened again after the end, there is still what the source had to be held against."""
+        if not self._ledgers:
+            self._ledgers = [Ledger(path) for path in self._files]
+        if self.site is None:
+            self.site = self._source(*self._ledgers)
+
+    def coverage(self) -> "Coverage":
+        """When the source had to be asked and a projection made, and whether it was done.
+
+        Nothing the service says of its own timing is asked: not why it
+        projected, not what it thinks it missed. What was due follows
+        from the pace, from when the source had something, from when each
+        record came into the ledgers, from the start and the end, and
+        from when the plan had the program down. What was done is what
+        the logs of polls and of projections hold. Only
+        how long a projection took is taken from the measurements, or
+        from the log where a crash lost one.
+        """
+        self._ready()
+        told = [(i["kind"], _time(i["at"])) for i in incidents(self.folder)
+                if i["about"] == "service"]  # fmt: skip
+        begun = [at for kind, at in told if kind == "started"]
+        if not begun:
+            return Coverage((), ())
+        stopped = [at for kind, at in told if kind == "stopped"]
+        end = stopped[-1] if stopped else self.clock()
+        lines, _ = chain.read(self.folder / "projections" / "timeline.jsonl")
+        made = [(_time(x["record"]["at"]), x["record"]) for x in lines]
+        good = [(at, r) for at, r in made if not r["refused"]]
+        took = {_time(x["record"]["at"]): sum(x["cost"].values()) for x in lines}
+        took |= {_time(m["at"]): m["took"] for m in measures(self.folder)}
+        asked = self._polls()
+        rounds, works, pace = self._rounds(asked), sorted(took.items()), self.pace
+        away = self._away([at for kind, at in told if kind == "recovered"])
+
+        def slack(since: datetime, until: datetime) -> float:
+            """What a turn, the asking in it and the projections around it take."""
+            most = []
+            for held in (rounds, works):
+                first = bisect_left(held, since - _LOOK, key=lambda x: x[0])
+                last = bisect_right(held, until + _LOOK, key=lambda x: x[0])
+                most.append(max((s for _, s in held[first:last]), default=0.0))
+            return pace.bound(poll=most[0], projection=most[1]) + 1
+
+        def window(kind: str, since: datetime, due: float, at: datetime | None) -> Window:
+            by, why = since + timedelta(seconds=due), ""
+            by += timedelta(seconds=slack(since, by))
+            if at is None or at > by:
+                # Time in which the program could do nothing is added, and said.
+                for first, last, what, about in away:
+                    if first <= by and since <= last and (about is None or about == kind):
+                        by = max(by, last + timedelta(seconds=slack(last, last)))
+                        why = what
+            return Window(kind, since, by, at, why)
+
+        found = [window("start", begun[0], 0.0, good[0][0] if good else None)]
+        times = [at for at, _ in good]
+        for one, two in zip_longest(times, times[1:]):
+            found.append(window("quiet", one, pace.every, two))
+        for came, at in self._counted(good):
+            if came >= begun[0]:
+                found.append(window("news", came, 0.0, at))
+        found = [(w, end) for w in found]
+        for since, at, over in self._owed(asked, begun[0]):
+            found.append((window("asking", since, 0.0, at), min(end, over)))
+        # What was not due before the run, or the game, was over was never owed.
+        owed = [w for w, over in found if w.at is not None or w.by < over]
+        refused = tuple(at for at, r in made if r["refused"])
+        return Coverage(tuple(sorted(owed, key=lambda w: (w.since, w.kind))), refused)
+
+    def _polls(self) -> list[tuple[str, datetime, float]]:
+        """Each time a game was asked for, and how long the answer took."""
+        found = []
+        if (self.folder / "kept" / "polls.jsonl").exists():
+            for line in polls(self.folder / "kept"):
+                at = _time(line["asked"])
+                done = line.get("received") or line.get("completed") or line["asked"]
+                found.append((line["event"], at, (_time(done) - at).total_seconds()))
+        return sorted(found, key=lambda x: x[1])
+
+    @staticmethod
+    def _rounds(asked: list) -> list[tuple[datetime, float]]:
+        """Each time every game that was on was asked for, one after another, and how long."""
+        found, had = [], set()
+        for event, at, took in asked:
+            if not found or event in had:
+                found.append((at, 0.0))
+                had = set()
+            had.add(event)
+            found[-1] = found[-1][0], found[-1][1] + took
+        return found
+
+    def _owed(self, asked: list, begun: datetime):
+        """When a game was to be asked for or a result to be fetched, when that was done, and until
+        when there was any need to."""
+        for id, rows in self.site.shown.items():
+            if rows:
+                first, over = rows[0].available_at, self.site.ends[id] + self.site.settled
+                times = [at for event, at, _ in asked if event == id and at < over]
+                for since, at in zip([max(first, begun), *times], [*times, None], strict=True):
+                    yield since, at, over
+        came = {
+            (f.event_id, f.kind, f.revision): f.available_at
+            for f in self._ledgers[0].view(self.site.source.scope).changes(self.clock())
+        }
+        for f in self.site._facts:
+            at = came.get((f.event_id, f.kind, f.revision))
+            yield max(f.available_at, begun), at, _EVER
+
+    def _away(self, recovered: list[datetime]) -> list[tuple[datetime, datetime, str, str | None]]:
+        """When the program was not there or could not work, by the plan and not by its word.
+
+        The last says what it could not do, or None for anything at all.
+        """
+        found = []
+        at = lambda minute: self.night.start + timedelta(minutes=minute)  # noqa: E731
+        for t in self.troubles:
+            if t.kind == "no room":
+                # It tries again after a wait, which grows to the longest.
+                last = at(t.at + t.lasts) + timedelta(seconds=self.pace.most)
+                found.append((at(t.at), last, str(t), None))
+            elif t.kind == "down":
+                last = at(t.at + t.lasts) + timedelta(seconds=self.pace.most)
+                found.append((at(t.at), last, str(t), "asking"))
+            elif t.kind == "killed":
+                back = [r for r in recovered if at(t.at + t.lasts) <= r <= at(t.at + t.lasts + 11)]
+                if back:
+                    found.append((back[0] - timedelta(minutes=t.lasts), back[0], str(t), None))
+        known = {last for _, last, *_ in found}
+        # Killed by somebody else. No time passes here while nothing runs, so none is excused
+        # but what the program had begun.
+        found += [(r, r, "the program was killed", None) for r in recovered if r not in known]
+        return sorted(found, key=lambda x: x[:2])
+
+    def _counted(self, good: list) -> Iterable[tuple[datetime, datetime | None]]:
+        """When each record came in, and the first projection that had it."""
+        for n, path in enumerate(self._files):
+            with Ledger(path) as ledger:
+                rows = ledger._db.execute(
+                    "SELECT available, batch FROM facts WHERE kind != ? GROUP BY available, batch "
+                    "ORDER BY batch, available", (CURSOR,)
+                ).fetchall()  # fmt: skip
+            # A projection has the records that were in by its time, of the batches it had read.
+            # Both only grow, so what one has every later one has.
+            for available, batch in rows:
+                came, k = instant(available), None
+                low, high = 0, len(good)
+                while low < high:
+                    k = (low + high) // 2
+                    at, record = good[k]
+                    if came <= at and batch <= record["watermarks"][0][n]:
+                        high = k
+                    else:
+                        low = k + 1
+                yield came, good[low][0] if low < len(good) else None
+
     def _made(self) -> str | None:
-        if not measures(self.folder):
-            return "there is none"
-        refused = [m["at"] for m in measures(self.folder) if m["refused"]]
-        if refused:
-            return f"{len(refused)} projections could not be made, the first at {refused[0]}"
+        told = self.coverage()
+        if not told.windows:
+            return "the service never began"
+        if told.refused:
+            return (f"{len(told.refused)} projections could not be made, the first at "
+                    f"{stamp(told.refused[0])}")  # fmt: skip
+        if missed := told.missed:
+            return f"{len(missed)} of {len(told.windows)} times it was not: {missed[0]}"
         return None
 
     def _missing(self, records: Records) -> str | None:
         reading, wrong = records.read(self.clock()), []
-        for id, rows in self.site.shown.items() if self.site else ():
+        for id, rows in self.site.shown.items():
             held, _, _ = reading.actions(id)
             if [_core(a) for a in held] != [_core(a) for a in current(rows)]:
                 wrong.append(id)
-        if self.site and self.site._left:
+        if self.site._left:
             wrong.append(f"{len(self.site._left)} results or fixtures")
         return f"not as the source has it: {', '.join(wrong)}" if wrong else None
 
@@ -613,6 +828,8 @@ class Drill:
         return None
 
     def _ended(self, projector: Projector) -> str | None:
+        if not projector.projections:
+            return "there is none"
         made = projector.projections[-1]
         calm = Projector(self.night.records, self.night.provider, draws=self.draws, seed=self.seed)
         right = calm.at(made.at)
@@ -781,5 +998,5 @@ def _core(a: Action) -> tuple:
     )
 
 
-__all__ = ["Drill", "KINDS", "Killed", "Site", "TROUBLES", "Trouble", "Working", "answer",
+__all__ = ["Coverage", "Drill", "KINDS", "Killed", "Site", "TROUBLES", "Trouble", "Working", "answer",
            "answers", "asking", "damage", "no_room", "question", "small", "stretch"]  # fmt: skip

@@ -66,6 +66,10 @@ class Exhibit:
     live: Mapping[str, object] = field(default_factory=dict)
     """How each game under way may end, and ``play`` the late ones to play all the same."""
     play: tuple[str, ...] = ()
+    future: object | None = None
+    """The season as it was played out already, where it was. It is then not played again."""
+    put: tuple[str, ...] = ()
+    """What was put into that one, in words."""
 
 
 # What can be asked.
@@ -276,7 +280,7 @@ def shared(games: list[dict]) -> dict:
 
 def _coming(future) -> list[dict]:
     """The next games, each put in every way it can go, with what that does to every side."""
-    season, rules, provider = future.season, future.competition, future.plan.provider
+    season, rules = future.season, future.competition
     ahead = {f.id: f for f in _ahead(season)}
     chosen = [id for id in next_games(future) if id in ahead][:COMING]
     if not chosen:
@@ -285,7 +289,7 @@ def _coming(future) -> list[dict]:
     found = []
     for id, results in ways(future, chosen).items():
         f, then = ahead[id], {}
-        law = provider.law(_matchup(season, f))
+        law = future.plan.ends(id)
         for winner, other in results.items():
             both, by = SeasonComparison(future, other), {}
             for team, asked in events.items():
@@ -310,7 +314,8 @@ def _matchup(season: Season, f) -> Matchup:
 
 def _sport(one: Exhibit, draws: int, seed: int) -> dict:
     results = {} if one.season is None else {
-        f.id: f.result for f in one.season.fixtures if f.status == "settled"
+        f.id: f.result for f in one.season.fixtures
+        if f.status == "settled" and f.basis != "hypothetical"
     }  # fmt: skip
     games = [game(id, told, results.get(id)) for id, told in one.games.items()]
     said = supports(one)
@@ -343,11 +348,15 @@ def _sport(one: Exhibit, draws: int, seed: int) -> dict:
             "looks": None,
         }
         return body
-    future = one.season.simulate(
-        draws, seed=seed, provider=one.provider, live=one.live, play=one.play
-    )
+    future = one.future
+    if future is None:
+        future = one.season.simulate(
+            draws, seed=seed, provider=one.provider, live=one.live, play=one.play
+        )
     said = report(future, title=one.title, note=one.note)
     body["season"] = {k: said[k] for k in ("id", "competition", "focus", "looks")}
+    if one.put:
+        body["put"] = list(one.put)
     if can["coming"] != "unavailable":
         body["coming"] = _coming(future)
     return body

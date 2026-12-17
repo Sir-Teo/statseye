@@ -219,6 +219,114 @@ def test_how_a_game_went_is_kept_back_until_it_has_begun_whatever_its_time_says(
             Register(tmp_path).seal(planned(made, units=100, clusters=5), made)
 
 
+def seen(reader, event):
+    return len(reader.facts("result"))
+
+
+def relisted(fact, source, **told):
+    """The same game as another source lists it."""
+    return again(fact, value={**fact.data, **told}, source=source)
+
+
+@pytest.mark.parametrize("source", ["a-local", "z-local"])
+@pytest.mark.parametrize("hours", [-4, 4])
+def test_a_game_whose_sources_differ_on_it_is_no_unit(source, hours):
+    """Whichever comes first by name, and whichever start is the earlier."""
+    view, units, _ = invented(weeks=2)
+    unit = units[3]
+    (listed,) = (f for f in view.at(unit.cutoff, kind="schedule") if f.event_id == unit.event)
+    one, two = listed.data["participants"]
+    feature = Feature("seen", "results so far", ("result",), seen)
+    good = Dataset.build("g", view, units, [feature])
+    starts = unit.cutoff + timedelta(hours=hours)
+    for what, told in (
+        ("starts", {"starts_at": stamp(starts)}),
+        ("sides", {"participants": [two, one]}),
+        ("status", {"status": "postponed"}),
+    ):
+        other = relisted(listed, source, **told)
+        with pytest.raises(ValueError, match=f"sources of {unit.event} differ on its {what} at"):
+            Dataset.build("g", told_again(view, lambda f: None, later=[other]), units, [feature])
+        # It is no matter once it is put right or taken back by the cutoff, and is if after it.
+        right = again(other, value=dict(listed.data), revision=2)
+        gone = Fact(scope=SCOPE, event_id=unit.event, source=source, kind="schedule", revision=2,
+                    value=None, withdrawn=True, received_at=other.received_at)  # fmt: skip
+        for settled in (right, gone):
+            made = told_again(view, lambda f: None, later=[other, settled])
+            assert Dataset.build("g", made, units, [feature]).rows == good.rows
+        late = again(right, received_at=unit.cutoff + timedelta(seconds=1))
+        with pytest.raises(ValueError, match="differ on"):
+            Dataset.build("g", told_again(view, lambda f: None, later=[other, late]), units,
+                          [feature])  # fmt: skip
+    # Two that agree are as good as one.
+    made = Dataset.build("g", told_again(view, lambda f: None, later=[relisted(listed, source)]),
+                         units, [feature])  # fmt: skip
+    assert made.rows == good.rows and not made.impossible
+
+
+def test_another_game_is_to_come_while_any_source_says_so(tmp_path):
+    """No unit, so it is not refused. Its outcome is kept back, and nothing is sealed on it."""
+    view, units, _ = invented(weeks=6)
+    data = Dataset.build("g", view, units, [Feature("seen", "results so far", ("result",), seen)])
+    n = next(n for n, u in enumerate(data.units) if data.rows[n][0].value == 40)
+    unit, other = data.units[n], data.units[n - 25]
+    (listed,) = (f for f in view.at(unit.cutoff, kind="schedule") if f.event_id == other.event)
+    stale = relisted(listed, "z-local", starts_at=stamp(unit.cutoff + timedelta(hours=1)))
+    made = Dataset.build(
+        "g", told_again(view, lambda f: None, later=[stale]), [unit], data.features
+    )
+    assert made.rows[0][0].value == 39 and made.impossible == (f"result of {other.event}",)
+    with pytest.raises(ValueError, match="knows the future"):
+        Register(tmp_path).seal(planned(made, units=1, clusters=2), made)
+
+
+def test_two_games_at_one_cutoff_are_each_settled_by_their_own_sources():
+    view, units, _ = invented(weeks=2)
+    at = units[3].cutoff
+    pair = [units[3], module.Unit(units[4].event, at)]
+    feature = Feature("seen", "results so far", ("result",), seen)
+    assert len(Dataset.build("g", view, pair, [feature]).rows) == 2
+    for unit in pair:
+        (listed,) = (f for f in view.at(at, kind="schedule") if f.event_id == unit.event)
+        other = relisted(listed, "z-local", starts_at=stamp(at + timedelta(hours=9)))
+        bad = told_again(view, lambda f: None, later=[other])
+        with pytest.raises(ValueError, match=f"sources of {unit.event} differ"):
+            Dataset.build("g", bad, pair, [feature])
+
+
+def test_the_outcome_of_the_game_itself_stops_at_the_feature_too(monkeypatch):
+    """Should the schedule ever let it through, as it once did."""
+    view, units, _ = invented(weeks=2)
+    unit = units[5]
+    bad = told_again(view, lambda f: again(f, received_at=unit.cutoff)
+                     if f.kind == "result" and f.event_id == unit.event else None)  # fmt: skip
+    monkeypatch.setattr(module._Known, "_possible", lambda *_: True)
+    monkeypatch.setattr(module._Known, "to_come", lambda *_: False)
+    for how in ({}, {"event": unit.event}):
+
+        def look(reader, event, named=bool(how)):
+            found = reader.facts("result", **({"event": event} if named else {}))
+            return sum(f.event_id == event for f in found)
+
+        made = Dataset.build("g", bad, [unit], [Feature("own", "its own", ("result",), look)])
+        assert made.rows[0][0].value == 0 and made.impossible == (f"result of {unit.event}",)
+
+
+def test_a_later_revision_does_not_undo_a_result_that_was_there_too_early(world, tmp_path):
+    view, units, truth, _ = world
+    unit, starts = units[7].event, units[7].cutoff + timedelta(minutes=30)
+    (right,) = (f for f in view.at(LATER, kind="result") if f.event_id == unit)
+    bad = told_again(view, lambda f: again(f, received_at=starts - timedelta(minutes=5))
+                     if f.kind == "result" and f.event_id == unit else None,
+                     later=[again(right, revision=2)])  # fmt: skip
+    data = Dataset.build("g", bad, units, [wins_before(0)])
+    register = Register(tmp_path, clock=Clock())
+    entered(register, data, truth)
+    found = register.open("s", bad)
+    assert found.body["void"] == {"its result is dated before it began": 1}
+    assert unit not in found.body["outcomes"]
+
+
 def test_a_game_said_to_be_over_before_its_cutoff_is_no_unit():
     view, units, _ = invented(weeks=2)
     for told in ({"status": "final"}, {"status": "started"}, {"score": {"a": 1}}):

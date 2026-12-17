@@ -294,13 +294,20 @@ def archived(path: Path, year: int | str, *, data, plays) -> Place:
     return Place(
         "basketball", made.records.competition.key, made.title, made.note, BASKETBALL_RULES,
         open=open_, provider=learned, start=made.start, end=made.end, back=3,
-        actions=cache(made.games), planned=made.planned, lacks=dict.fromkeys(made.lacks, ""),
+        actions=cache(made.games), planned=made.planned,
+        rebuilt="Put together from an archive. When each result could be read is an estimate",
+        lacks=dict.fromkeys(made.lacks, ""),
         **_players(data, year, plays),
     )  # fmt: skip
 
 
 def evening(path: Path, day: str, *, data, plays) -> Place:
-    """A past night of the NBA with every play as it came, from noon of the day to its last game."""
+    """A past night of the NBA put together again, from noon of the day to its last game.
+
+    It is made from what the source showed after the games. Each play
+    has the time it happened, and when it could be read is an estimate.
+    What was told during the night and corrected since is not in it.
+    """
     from .night import ZONE
     from .night import archived as saved
 
@@ -318,6 +325,8 @@ def evening(path: Path, day: str, *, data, plays) -> Place:
         "basketball", made.records.competition.key, made.title, made.note, BASKETBALL_RULES,
         open=open_, provider=learned, start=instant(date.replace(hour=12, tzinfo=ZONE)),
         end=made.end, opening=made.start + (made.end - made.start) * 0.6,
+        rebuilt="Put together from files saved after the games. When each play could be read is an "
+                "estimate",
         lacks={"results": "a game is over by its own plays. No result is on record that night"},
         **{**known, "names": {**made.names, **made.actors, **known["names"]}},
     )  # fmt: skip

@@ -259,6 +259,75 @@ def test_a_player_out_takes_what_was_said_from_the_games_said():
     assert named.changes[0]["team"] == "DOG"
 
 
+def test_the_chance_shown_of_a_game_is_the_one_it_is_played_with():
+    """Whoever is missing, whatever was put in and however far it has gone."""
+    listings = [
+        Listing(source="m", id=f"g{i}", home=a, away=b, starts=D + (i + 1) * DAY)
+        for i, (a, b) in enumerate(ROUND)
+    ]
+    season = freeze(toy(bracket=semis()), listings, D, rosters={"ANT": ["jo"], "BEE": ["cy"]})
+    rated = {"ANT": 4.0, "BEE": 1.0, "CAT": 0.0, "DOG": -5.0}
+    worth = Strengths(rated, home=2, sd=12, players={"jo": 9, "cy": 3})
+    scenario = season.scenario(
+        force={"g1": "DOG", "g3": Result.score(91, 80)}, unavailable=["jo"], duration_games=2
+    )
+    plain, held = (s.simulate(20_000, seed=3, provider=worth) for s in (season, scenario))
+    for future in (plain, held):
+        for k, f in enumerate(future.plan.games):
+            law, shown = future.plan.ends(f.id), future._outcome(k)
+            for way in (1, 0, -1):
+                right = float(law.chance[law.winner == way].sum())
+                spread = Z * (right * (1 - right) / 20_000) ** 0.5
+                assert abs((shown == way).mean() - right) <= spread, (f.id, way)
+    sure = {"g1": -1, "g3": 1}
+    for k in range(6):
+        id = f"g{k}"
+        before, after = plain.plan.ends(id).wins(), held.plan.ends(id).wins()
+        if id in sure:
+            assert after == (sure[id] > 0) and 0 < before < 1
+        else:
+            # Without jo the first two games of ANT are others, and no other game is.
+            assert (after < before - 0.1) if id in ("g0", "g2") else after == before
+    assert held.plan.ends("g3").margin.tolist() == [11]
+    with pytest.raises(Unsupported, match="called off"):
+        season.scenario(cancel=["g5"]).simulate(10, provider=worth).plan.ends("g5")
+    # Where every season draws its own strengths no one chance is right, but what was put in is.
+    drawn = Strengths(rated, home=2, sd=12, error=dict.fromkeys(TEAMS, 5.0), players={"jo": 9})
+    plan = scenario.simulate(10, provider=drawn).plan
+    assert [plan.ends(id).wins() for id in sure] == [0, 1]
+    with pytest.raises(Unsupported, match="drawn anew"):
+        plan.ends("g0")
+
+
+def test_the_chance_shown_of_a_later_round_is_the_one_it_is_played_with():
+    rosters = {"ANT": ["jo"], "BEE": ["cy"]}
+    listings = [
+        Listing(source="m", id=f"g{i}", home=a, away=b, starts=D - (i + 1) * DAY,
+                result=Result.score(100, 90 - i))
+        for i, (a, b) in enumerate(ROUND)
+    ]  # fmt: skip
+    pairs = [("ANT", "DOG"), ("BEE", "CAT"), ("CAT", "BEE"), ("DOG", "ANT")]
+    listings += [
+        Listing(source="m", id=f"p{i}", home=a, away=b, starts=D + (i + 1) * DAY, stage="late",
+                neutral=i == 1)
+        for i, (a, b) in enumerate(pairs)
+    ]  # fmt: skip
+    season = freeze(toy(bracket=semis()), listings, D, rosters=rosters)
+    rated = {"ANT": 4.0, "BEE": 1.0, "CAT": 0.0, "DOG": -5.0}
+    worth = Strengths(rated, home=2, sd=12, players={"jo": 9, "cy": 3})
+    whole, gone = (
+        s.simulate(10, provider=worth).plan for s in (season, season.scenario(unavailable=["jo"]))
+    )
+    for i, (a, b) in enumerate(pairs):
+        for plan in (whole, gone):
+            table = plan.chances("late", i == 1)
+            assert plan.ends(f"p{i}").wins() == table[TEAMS.index(a), TEAMS.index(b)]
+        change = gone.ends(f"p{i}").wins() - whole.ends(f"p{i}").wins()
+        assert change < -0.1 if a == "ANT" else change > 0.1 if b == "ANT" else change == 0
+    forced = season.scenario(force={"p0": "DOG"}).simulate(10, provider=worth).plan
+    assert forced.ends("p0").wins() == 0 and forced.ends("g0").wins() == 1
+
+
 def test_why_a_chance_changed_between_two_dates():
     rules = toy(bracket=semis())
     first = league(rules=rules).simulate(5000, seed=2, provider=Margins(MATRIX, sd=12))

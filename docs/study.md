@@ -40,7 +40,11 @@ data = Dataset.build("rest", view, units, [Feature("rest", "days since the last 
 
 A feature sees the ledger as it stood at the game's cutoff, and only the kinds of record it names. Each value keeps how many records it rests on, when the last of them arrived and a digest of all they say.
 
-**The times on record are the source's word, and are not trusted for this.** How a game went is kept from every feature until the game has begun by its schedule, the game to be forecast first of all. A record that says otherwise is listed in `data.impossible`, and no study is sealed on such a dataset. Anything else a feature reads of games to come, such as who is injured, it has to name in `ahead`.
+**The times on record are the source's word, and are not trusted for this.** How a game went is kept from every feature until the game has begun by its schedule, the game to be forecast first of all. A record that says otherwise is listed in `data.impossible`, and no study is sealed on such a dataset. That holds for everything said of how the game itself went, whatever the feature asks for.
+
+**Where the sources differ on a game, nothing is taken from it.** If they do not give the same start, sides and state, the game is no unit of a study and the reason is told. For the features of other games it has not begun until the last of the starts that are given, or the source that has it begin early would open its result to them.
+
+Anything else a feature reads of games to come, such as who is injured, it has to name in `ahead`.
 
 A value that is missing has a reason. The dataset's ID covers the values, the code of each feature, every record in the ledger and the [archives](evaluation.md#pinned-archives) behind it. `data.again(view)` lists every value that would come out another way from the records now.
 
@@ -48,7 +52,7 @@ A value that is missing has a reason. The dataset's ID covers the values, the co
 
 Each endpoint is the mean difference of two paired scores, Brier or log. Its interval takes a whole day, week or month as one observation, however many games are in it. Several endpoints share the allowed error between them. An endpoint holds if its whole interval is below zero, less any margin, and the candidate was better in enough of the weeks. The defaults are those of the E1 review: 16 weeks, 400 games, 60% of the weeks, and 97.5% intervals for two endpoints.
 
-Games without an outcome are counted by reason. A result dated before its game began is no outcome. If too few are left the result is `insufficient`, which is neither success nor failure, and is not tried again.
+Games without an outcome are counted by reason. A result dated before its game began is no outcome, also if it was told again later. If too few are left the result is `insufficient`, which is neither success nor failure, and is not tried again.
 
 ## Admission
 

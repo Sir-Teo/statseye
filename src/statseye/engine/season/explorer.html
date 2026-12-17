@@ -150,7 +150,8 @@ function answers(){const keys=Object.keys(D.sports);return section("What can be 
 const DRAW={season,coming,game:inside,all,asks:answers};
 function keep(){history.replaceState(null,"","#"+new URLSearchParams({sport:S.sport,view:S.view,...(S.game&&{game:S.game})}))}
 function paint(){const both=S.view==="all"||S.view==="asks";
- root.replaceChildren(el("h1",{},D.title),el("p",{},both?`${plural(Object.keys(D.sports).length,"sport")}, each read by the same code.`:`${X.title}. ${X.note}`),
+ root.replaceChildren(...[el("h1",{},D.title),el("p",{},both?`${plural(Object.keys(D.sports).length,"sport")}, each read by the same code.`:`${X.title}. ${X.note}`),
+  !both&&X.put&&el("p",{},`This is not the season as it was. Put in: ${X.put.join("; ")}.`)].filter(Boolean),
   el("div",{class:"bar"},el("div",{class:"sports",role:"group","aria-label":"Sport",style:"margin-top:0"},Object.keys(D.sports).map(k=>el("button",{class:k===S.sport&&!both?"on":"","aria-pressed":String(k===S.sport&&!both),on:{click(){enter(k);if(both)S.view="season";paint()}}},label(k)))),
    el("div",{class:"tabs",role:"tablist"},VIEWS.map(([k,text])=>el("button",{role:"tab","aria-selected":String(k===S.view),on:{click(){S.view=k;paint()}}},text)))),
   ...[DRAW[S.view]()].flat(9).filter(x=>x!=null&&x!==false),

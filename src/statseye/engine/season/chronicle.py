@@ -520,7 +520,9 @@ def _steps(before, after, provider, main: Sequence[str]) -> dict:
             chances = made(now)
             last = played(table, now, chances)
             end = told(last)
-        found.append({"fixture": f.id, "kind": kind, **_effects(was, mid, end, flipped)})
+        # Who had won as it was told then. A later correction may say otherwise.
+        found.append({"fixture": f.id, "kind": kind, "winner": f.result.winner,
+                      **_effects(was, mid, end, flipped)})  # fmt: skip
         was = end
     end = told(after)
     rest = _effects(was, end, end, None)

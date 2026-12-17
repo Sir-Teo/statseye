@@ -216,7 +216,7 @@ def test_what_a_live_game_did_is_set_against_where_it_stood_before(app, since):
     provider, season = two.plan.provider, two.season
     steps = [x for x in module.causes(one, two, provider) if x["kind"] == "live"]
     assert [x["fixture"] for x in steps] == [GAME, "2-3-game-2"]
-    laws = {id: one.plan.live.get(id) or provider.law(views._matchup(season, season.fixture(id)))
+    laws = {id: one.plan.live.get(id) or provider.law(module._matchup(season, season.fixture(id)))
             for id in two.plan.live}  # fmt: skip
     assert len(one.plan.live) == (2 if since.startswith("2026-11-18") else 0)
     for x in steps:
@@ -270,7 +270,7 @@ def test_two_games_share_a_law_only_if_their_numbers_are_the_same(place):
     found = []
     for cutoff in (EARLY, NIGHT):
         season = place.read(instant(cutoff)).season
-        matchup = views._matchup(season, season.fixture("game-12-1"))
+        matchup = module._matchup(season, season.fixture("game-12-1"))
         mine = learned(season)
         assert mine.law(matchup).wins() == mine.policy(matchup).law().wins()
         found.append(mine.law(matchup).wins())
@@ -712,7 +712,7 @@ def test_every_sport_answers_or_says_why_not(others):
                    "possession": "not taken by possessions", "night": "no game was to be played"},
         "tennis": {"player": "not on record", "possession": "not taken by possessions"},
         "football": dict.fromkeys(
-            ("today", "team", "trace", "simulate", "tournament", "scenarios", "night", "season",
+            ("today", "team", "trace", "simulate", "outcome", "tournament", "scenarios", "night", "season",
              "ask", "player", "possession"), "no football competition"),
     }  # fmt: skip
     for sport, why in refuses.items():
@@ -724,7 +724,7 @@ def test_every_sport_answers_or_says_why_not(others):
                       and (reading is None or place.versions(reading, id)))  # fmt: skip
         for view in VIEWS:
             more = {"game": {"id": played}, "possession": {"id": played, "n": 1},
-                    "player": {"who": "x"}}.get(view, {})  # fmt: skip
+                    "outcome": {"id": played}, "player": {"who": "x"}}.get(view, {})  # fmt: skip
             if view == "trace" and sport != "football":
                 more = {"back": 2}
             if view == "season" and sport == "soccer":
@@ -887,6 +887,11 @@ def test_the_command_prints_what_the_page_would_show(app, capsys):
     assert main(["app", "--nba", "2026", "--sport", "soccer"]) == 2
 
 
+def test_the_head_of_every_page_says_what_was_put_together(app):
+    assert app.answer("shell", at(app))["data"]["rebuilt"] == ""
+    assert 'P.rebuilt?". "+P.rebuilt' in web.shell()
+
+
 def test_a_place_without_a_season_says_what_it_lacks():
     from statseye.engine.rules import BASKETBALL_RULES
 
@@ -917,6 +922,8 @@ def evening(tmp_path_factory):
 def test_a_saved_night_goes_from_a_chance_to_another_season(evening):
     s = evening.select({"draws": DRAWS})
     world = evening.world(s)
+    # It is no recording, and every page says so.
+    assert "is an estimate" in evening.answer("shell", s)["data"]["rebuilt"]
     id = sorted(world.before.plan.live)[0]
     told = evening.answer("trace", s)["data"]
     total = told["opening"]["chance"] + sum(x["change"] for x in told["steps"])

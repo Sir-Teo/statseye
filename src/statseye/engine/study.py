@@ -128,8 +128,11 @@ class Reader:
     schedule, the one to be forecast first of all, whatever its time says.
     """
 
-    def __init__(self, known: "_Known", held: Mapping[str, tuple[Fact, ...]], cutoff, feature):
-        self._known, self._held, self.cutoff = known, held, cutoff
+    def __init__(
+        self, known: "_Known", held: Mapping[str, tuple[Fact, ...]], unit: Unit, feature: Feature
+    ):
+        self._known, self._held = known, held
+        self._event, self.cutoff = unit
         self._feature, self._reads, self._sides = feature, feature.reads, known.sides
         self.used: dict[tuple, Fact] = {}
 
@@ -141,6 +144,10 @@ class Reader:
             f for f in self._held.get(kind, ())
             if event in (None, f.event_id) and (team is None or team in self._sides(f))
         )  # fmt: skip
+        if kind in OUTCOMES and any(f.event_id == self._event for f in found):
+            # Whatever any schedule says, the game to be forecast has no outcome yet.
+            self._known.impossible.add(f"{kind} of {self._event}")
+            found = tuple(f for f in found if f.event_id != self._event)
         if kind != "schedule" and kind not in self._feature.ahead:
             # Outcomes of games to come were taken out before this, and said to be impossible.
             early = next((f for f in found if self._known.to_come(f.event_id, self.cutoff)), None)
@@ -203,17 +210,12 @@ class Dataset:
             if unit.cutoff != at:
                 at = unit.cutoff
                 held = known.at(at)
-            told = next((f.data for f in held["schedule"] if f.event_id == unit.event), None)
-            if told is None and f"schedule of {unit.event}" in known.impossible:
-                raise ValueError(f"{unit.event} is said to be under way before its cutoff")
-            if told is None:
-                raise ValueError(f"{unit.event} was not on the schedule at {stamp(at)}")
-            begins = instant(told["starts_at"])
+            begins, pair = known.game(unit.event, at)
             if not at < begins:
                 raise ValueError(f"the cutoff of {unit.event} is not before its start")
             starts.append(begins)
-            sides.append(tuple(told["participants"]))
-            rows.append(tuple(_cell(f, unit, Reader(known, held, at, f)) for f in features))
+            sides.append(pair)
+            rows.append(tuple(_cell(f, unit, Reader(known, held, unit, f)) for f in features))
         origin = {
             "scope": view.scope.key,
             "mode": view.mode,
@@ -308,11 +310,38 @@ class _Known:
         self._now: dict[str, dict] = {k: {} for k in self._come}
         self._names: dict[tuple, tuple] = {}
         self._starts: dict[str, datetime] = {}
+        self._listed: dict[str, list[Fact]] = {}
         self.impossible: set[str] = set()
 
     def to_come(self, event: str, cutoff: datetime) -> bool:
-        """Whether a game had not begun, by the schedule as it was known at the cutoff."""
+        """Whether a game had not begun, by the schedule as it was known at the cutoff.
+
+        Where its sources give it different starts, the last of them counts.
+        """
         return event in self._starts and self._starts[event] >= cutoff
+
+    def game(self, event: str, cutoff: datetime) -> tuple[datetime, tuple[str, str]]:
+        """When a game was to begin and who was to play, by every source that listed it then.
+
+        There is one answer for everything at a cutoff, or none: a game
+        its sources do not agree on is refused, and none is preferred.
+        """
+        listed = self._listed.get(event, ())
+        if not listed:
+            raise ValueError(f"{event} was not on the schedule at {stamp(cutoff)}")
+        if not all(self._possible("schedule", f, cutoff) for f in listed):
+            raise ValueError(f"{event} is said to be under way before its cutoff")
+        told = {
+            "starts": {self._begins(f) for f in listed},
+            "sides": {tuple(f.data["participants"]) for f in listed},
+            "status": {f.data["status"] for f in listed},
+        }
+        if apart := [what for what, said in told.items() if len(said) > 1]:
+            raise ValueError(
+                f"the sources of {event} differ on its {' and '.join(apart)} at {stamp(cutoff)}. "
+                "Settle that first, or make the dataset from a view in which they agree"
+            )
+        return told["starts"].pop(), told["sides"].pop()
 
     def _possible(self, kind: str, fact: Fact, cutoff: datetime) -> bool:
         if not self.to_come(fact.event_id, cutoff):
@@ -333,9 +362,12 @@ class _Known:
                 now[come[n].key] = come[n]
                 n += 1
             self._next[kind] = n
+        self._listed = {}
         for f in self._now["schedule"].values():
             if not f.withdrawn:
-                self._starts[f.event_id] = self._begins(f)
+                self._listed.setdefault(f.event_id, []).append(f)
+        # One that is listed no longer keeps the start it had.
+        self._starts |= {id: max(map(self._begins, fs)) for id, fs in self._listed.items()}
         return {
             k: tuple(
                 f for _, f in sorted(now.items())
@@ -768,10 +800,13 @@ class Register:
             })]  # fmt: skip
         at = opened[0]
         pinned = _pinned(view, at["watermark"], at["evidence"], "were opened")
-        results = {}
+        results, first = {}, {}
         for f in pinned.at(instant(at["until"]), kind="result"):
             results.setdefault(f.event_id, []).append(f)
-        body = _worked_out(plan, sealed, entered, results) | {"evidence": at["evidence"]}
+        for f in pinned.changes(instant(at["until"]), kind="result"):
+            # A later revision does not undo that one was there too early.
+            first[f.event_id] = min(f.available_at, first.get(f.event_id, f.available_at))
+        body = _worked_out(plan, sealed, entered, results, first) | {"evidence": at["evidence"]}
         return Result(self._add(name, "found", {"result": body})["result"])
 
     def admit(self, name: str, data: Dataset, decision: Decision, *, case: Case | None = None):
@@ -814,11 +849,16 @@ def _commit(text) -> bool:
     return isinstance(text, str) and len(text) == 40 and set(text) <= set("0123456789abcdef")
 
 
-def _outcome(facts: list[Fact], sides, starts: datetime) -> tuple[bool | None, str]:
-    """Whether the first side won, or why that is not known."""
+def _outcome(
+    facts: list[Fact], sides, starts: datetime, first: datetime | None
+) -> tuple[bool | None, str]:
+    """Whether the first side won, or why that is not known.
+
+    ``first`` is when a result was first on record, in whatever revision.
+    """
     if not facts:
         return None, "no result is on record"
-    if min(f.available_at for f in facts) <= starts:
+    if first <= starts:
         return None, "its result is dated before it began"
     told = set()
     for f in facts:
@@ -835,11 +875,13 @@ def _outcome(facts: list[Fact], sides, starts: datetime) -> tuple[bool | None, s
     return (None, "nobody won") if won == 0 else (won > 0, "")
 
 
-def _worked_out(plan: Plan, sealed: Mapping, entered: Mapping, results: Mapping) -> dict:
+def _worked_out(
+    plan: Plan, sealed: Mapping, entered: Mapping, results: Mapping, first: Mapping
+) -> dict:
     void, kept, margins, known = {}, [], {}, {}
     for event, _, starts, sides in sealed["units"]:
         facts = results.get(event, [])
-        won, why = _outcome(facts, sides, instant(starts))
+        won, why = _outcome(facts, sides, instant(starts), first.get(event))
         if won is None:
             void[why] = void.get(why, 0) + 1
         else:

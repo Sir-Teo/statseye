@@ -101,6 +101,8 @@ class Place:
     numbers: Mapping[str, str] = field(default_factory=dict)
     """Who somebody in the actions is by the number used everywhere else, where those differ."""
     planned: tuple[str, ...] = ()
+    rebuilt: str = ""
+    """What of it was put together afterwards, where that is so. Every page says it."""
     lacks: Mapping[str, str] = field(default_factory=dict)
     # Not given to a copy: one made with other records has to open those.
     _own: threading.local = field(
@@ -441,30 +443,33 @@ class Application:
         It is the state the game was in when it began that is played on
         from, as it was told then.
         """
-        key = (place.key, "turn", cutoff, turned.game, turned.possession)
-        made = self._once(key, lambda: self._turning(place, cutoff, turned))
+        made = self._turned(place, cutoff, turned.game, turned.possession)
         if turned.way not in made.ways:
             raise ValueError(
                 f"{turned.way!r} could not have come next. These could: {', '.join(made.ways)}"
             )
         return made
 
-    def _turning(self, place: Place, cutoff: datetime, turned: Turned) -> "Turn":
+    def _turned(self, place: Place, cutoff: datetime, game: str, possession: int) -> "Turn":
+        key = (place.key, "turn", cutoff, game, possession)
+        return self._once(key, lambda: self._turning(place, cutoff, game, possession))
+
+    def _turning(self, place: Place, cutoff: datetime, game: str, possession: int) -> "Turn":
         reading = place.read(cutoff)
-        f = reading.season.fixture(turned.game)
+        f = reading.season.fixture(game)
         versions = place.versions(reading, f.id)
         if not versions:
             raise Unsupported("no action of this game is on record")
         told: dict = {}
         for a in versions:
             told[a.name] = min(told.get(a.name, a.available_at), a.available_at)
-        _, held = _possession(place.rules, current(versions), turned.possession)
+        _, held = _possession(place.rules, current(versions), possession)
         over = max(told[a.name] for a in held)
         # Again as it was told then: a later correction may have changed what came before.
         reading = place.read(over)
         season = reading.season
         actions = current(place.versions(reading, f.id))
-        unit, held = _possession(place.rules, actions, turned.possession)
+        unit, held = _possession(place.rules, actions, possession)
         provider = place.chances(season)
         policy = _plays(provider, season, season.fixture(f.id))
         prior = [a for a in actions if a.sequence < held[0].sequence]
@@ -477,7 +482,7 @@ class Application:
         ended = policy.begin(place.rules, after)
         nexts = prospects(place.rules, policy, state, last)
         return Turn(
-            game=f.id, possession=turned.possession, over=over, held=tuple(held), state=state,
+            game=f.id, possession=possession, over=over, held=tuple(held), state=state,
             ended=ended, ways={p.label: p for p in nexts}, happened=policy.law(ended, held[-1]),
             stood=policy.law(state, last),
         )  # fmt: skip

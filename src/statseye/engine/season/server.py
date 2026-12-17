@@ -27,7 +27,7 @@ from .explore import explain
 from .night import Night, _table
 from .page import render
 from .timeline import _plays
-from .views import VIEWS, _exhibit
+from .views import VIEWS, _exhibit, _put
 
 PORT = 8765
 LARGEST = 64 * 1024
@@ -98,7 +98,11 @@ def _course(app: Application, s: Selection, team, tell) -> str:
 
 
 def _sports(app: Application, s: Selection, team, tell) -> str:
-    """Every sport here, each as of its own last word, or this one's as of the cutoff."""
+    """Every sport here, each as of its own last word, and this one as it is selected.
+
+    This one is the very season the other views show, with everything
+    that was put into it.
+    """
     shown = {}
     for place in app.places.values():
         tell(place.title)
@@ -113,13 +117,16 @@ def _sports(app: Application, s: Selection, team, tell) -> str:
                 policy = _plays(one.provider, one.season, f)
                 games[f.id] = explorer.Played(f.home, f.away, actions, place.rules, policy,
                                               f.starts, f.stage, "the records")  # fmt: skip
-            # Games under way go on from where they stand, as everywhere else.
-            at = app.world(app.select({"sport": place.sport, "competition": place.competition,
-                                       "cutoff": one.season.cutoff, "draws": s.draws,
-                                       "seed": s.seed}))  # fmt: skip
+            chosen = s if place is app.place(s) else app.select(
+                {"sport": place.sport, "competition": place.competition,
+                 "cutoff": one.season.cutoff, "draws": s.draws, "seed": s.seed})  # fmt: skip
+            at = app.world(chosen)
             if at.refused:
                 raise Unsupported(f"{place.title}: {at.refused}")
-            one = replace(one, games=games, live=at.before.plan.live, play=at.before.plan.play)
+            future = at.future
+            one = replace(one, games=games, season=future.season, provider=future.plan.provider,
+                          live=future.plan.live, play=future.plan.play, future=future,
+                          put=tuple(_put(at)))  # fmt: skip
         shown[place.sport] = one
     return render(explorer.gather(shown, draws=s.draws, seed=s.seed), "explorer.html")
 

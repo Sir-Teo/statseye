@@ -24,12 +24,11 @@ from .application import (
     Turned,
     World,
     _main,
-    _matchup,
     _points,
     causes,
 )
 from .change import SeasonComparison
-from .chronicle import _example, _met
+from .chronicle import _example, _met, shares
 from .dashboard import _asked, _item, _share, standing
 from .explore import describe
 from .questions import exits, routes
@@ -50,7 +49,7 @@ def shell(app: Application, s: Selection) -> dict:
             for p in app.places.values()
         ],
         "title": place.title, "note": place.note, "invented": place.invented,
-        "words": dict(place.rules.sport.concepts), "clocked": place.rules.sport.clock,
+        "rebuilt": place.rebuilt, "words": dict(place.rules.sport.concepts), "clocked": place.rules.sport.clock,
         "periods": len(place.rules.sport.periods), "people": dict(place.names), "zone": "UTC",
         "start": None, "end": None, "opening": None, "days": [], "teams": {}, "games": {},
         "field": None, "questions": [], "scenario": [], "lacks": dict(place.lacks),
@@ -101,6 +100,19 @@ def _says(scenario: Scenario, season) -> list[str]:
         return list(scenario.says(season))
     except (KeyError, Unsupported, ValueError):
         return [f"{id}: not a game that is known of here" for id in scenario.force]
+
+
+def _put(world: World) -> list[str]:
+    """Everything that was put in, in words, with the possession that went another way."""
+    s, season = world.selection, world.season
+    said = _says(s.scenario, season)
+    if s.turned is not None:
+        f, (side, _, rest) = season.fixture(s.turned.game), s.turned.way.partition(" ")
+        name = lambda t: season.competition.team(t).name or t  # noqa: E731
+        way = f"{rest} for {name(getattr(f, side))}" if side in ("home", "away") else s.turned.way
+        game = f"{name(f.away)} at {name(f.home)}"
+        said.append(f"possession {s.turned.possession} of {game} is a {way}")
+    return said
 
 
 def _team(world: World, team: str | None) -> str:
@@ -174,21 +186,59 @@ def today(app: Application, s: Selection) -> dict:
     return body
 
 
-def _listed(world: World, f) -> dict:
-    """A game as the day's list shows it, with its chance as the season has it."""
-    body = {"id": f.id, **_game(f), "chance": None, "live": None}
-    if world.projection.refused:
-        return body
+def _odds(plan, f) -> dict | None:
+    """How a game may end, by what the seasons of a simulation are played with.
+
+    Every view takes a game's chance from here. A draw is told as one,
+    so that nobody makes it part of the away side's chance.
+    """
+    if f.status in ("settled", "canceled"):
+        return None
+    try:
+        home, draw, away = explorer._ended(plan.ends(f.id))
+    except Unsupported:
+        return None
+    return {"home": home, "draw": draw, "away": away}
+
+
+def _live(world: World, f) -> dict:
     live = world.projection.record["live"].get(f.id)
-    if live is not None:
-        silent = (world.season.cutoff - instant(live["heard"])).total_seconds()
-        body["live"] = {k: live[k] for k in ("home", "away", "period", "clock", "possession")}
-        body |= {"chance": live["chance"], "silent": silent}
-    elif f.status in ("upcoming", "unresolved"):
-        try:
-            body["chance"] = world.before.plan.provider.law(_matchup(world.season, f)).wins()
-        except Unsupported:
-            pass
+    if live is None:
+        return {"live": None}
+    silent = (world.season.cutoff - instant(live["heard"])).total_seconds()
+    return {"live": {k: live[k] for k in ("home", "away", "period", "clock", "possession")},
+            "silent": silent}  # fmt: skip
+
+
+def _listed(world: World, f) -> dict:
+    """A game as it was known, with its chance before anything was put in."""
+    body = {"id": f.id, **_game(f), "chance": None, "odds": None, "live": None}
+    if world.before is None:
+        return body
+    odds = _odds(world.before.plan, f)
+    return body | {"odds": odds, "chance": odds and odds["home"], **_live(world, f)}
+
+
+def _placed(world: World, id: str) -> dict:
+    """A game as it is in the season that is played out, and apart from that as it was before.
+
+    ``odds`` are the selected season's own, so a result that was put in
+    is certain. ``was`` are those without anything put in, where they
+    differ, and ``recorded`` is the result a scenario rewrote.
+    """
+    f, known = world.future.season.fixture(id), world.season.fixture(id)
+    s = world.selection
+    odds = _odds(world.future.plan, f)
+    body = {"id": id, **_game(f), "odds": odds, "chance": odds and odds["home"], "was": None,
+            "recorded": None, "put": s.scenario.force.get(id),
+            "turned": s.turned is not None and s.turned.game == id, "live": None}  # fmt: skip
+    if not body["turned"]:
+        body |= _live(world, f)  # The score of one that was turned is no longer the one told.
+    if world.changed:
+        was = _odds(world.before.plan, known)
+        body["was"] = was if was != odds else None
+        if known.result != f.result:
+            body["recorded"] = _game(known)["result"]
     return body
 
 
@@ -307,7 +357,7 @@ def team(app: Application, s: Selection, team: str | None = None) -> dict:
     body = {
         "team": id,
         "chances": [_told(world, id, w) for w in asked],
-        "games": [_listed(world, f) for f in season.fixtures if id in f.sides],
+        "games": [_placed(world, f.id) for f in world.future.season.fixtures if id in f.sides],
         "players": None, "why": None,
     }  # fmt: skip
     try:
@@ -394,9 +444,11 @@ def _stake(app: Application, world: World, f, team: str, what: str) -> dict:
                     if row is None:
                         return {"worth": 0.0, "error": None, "clear": False, "as_of": day["from"]}
                     if row[2] is not None:
-                        worth = (row[0] - row[2]) * f.result.winner
+                        # By who had won as it was told then. What a correction did is a step of
+                        # its own, and changes nothing of what the game had been worth.
+                        worth = (row[0] - row[2]) * step["winner"]
                         return {"worth": worth, "error": row[4], "clear": _clear(worth, row[4]),
-                                "as_of": day["from"]}  # fmt: skip
+                                "as_of": day["from"], "told": step["winner"]}  # fmt: skip
         return {"worth": None, "error": None, "why": "it cannot be put in the other way"}
     if world.before is None:
         return {"worth": None, "error": None, "why": world.refused}
@@ -505,37 +557,49 @@ def possession(
     """
     world = app.world(s)
     place = world.place
-    turn = app._turning(place, s.cutoff, Turned(id, n, ""))
-    made, season, before = app._known(place, turn.over, s.draws, s.seed)
-    f = season.fixture(id)
+    turn = app._turned(place, s.cutoff, id, n)
+    # The same season at that moment, with the possession as it went and the scenario kept.
+    here = app.world(app.select({**s.to_dict(), "turned": None, "date": None,
+                                 "cutoff": stamp(turn.over)}))  # fmt: skip
+    f = here.season.fixture(id)
     body = {
         "game": id, "possession": n, "at": stamp(turn.over), "home": f.home, "away": f.away,
         "stood": _where(turn.state), "ended": _where(turn.ended),
-        "wins": {"before": turn.stood.wins(), "after": turn.happened.wins()},
+        "wins": {"before": turn.stood.wins(), "after": turn.happened.wins(), "known": None},
         "items": [_item(_Names(place.names), a) for a in turn.held],
-        "players": _present(app, world, f, turn), "ways": [], "why": None,
+        "players": _present(app, world, f, turn), "ways": [], "why": None, "chance": None,
+        "kept": _says(s.scenario, here.season), "put": s.scenario.force.get(id),
+        "selection": here.selection.to_dict(),
     }  # fmt: skip
-    if before is None:
-        return body | {"why": made.refused}
-    here = app.world(app.select({**s.to_dict(), "scenario": None, "turned": None,
-                                 "date": None, "cutoff": stamp(turn.over)}))  # fmt: skip
+    if here.refused:
+        return body | {"why": here.refused}
+    if here.clash:
+        return body | {"why": f"what was put in does not hold at that moment: {here.clash}"}
+    # What came next may have been told at the same moment, such as who took the rebound. The
+    # season at that moment has it, so its chance of this game is told beside the possession's.
+    odds = _odds(here.before.plan, f)
+    body["wins"]["known"] = odds and odds["home"]
     id_, what = _team(here, team), _ask(here, what)
-    event = _asked(before, id_)[what]
-    body |= {"team": id_, "what": what, "chance": _share(before, event)[0]}
+    event = _asked(here.future, id_)[what]
+    body |= {"team": id_, "what": what, "chance": _share(here.future, event)[0]}
     for label, way in turn.ways.items():
-        after = app._once(
-            ("went", place.key, turn.over, s.draws, s.seed, id, n, label),
-            lambda way=way: app._went(before, turn, way),
-        )
-        row = {"way": label, "chance": way.chance, "wins": way.law.wins(), "after": None,
-               "change": None, "error": None, "clear": False}  # fmt: skip
-        try:
-            told = SeasonComparison(before, after).probability(event)
-            row |= {"after": told.after, "change": told.delta, "error": told.standard_error,
-                    "clear": _clear(told.delta, told.standard_error)}  # fmt: skip
-        except Unsupported as why:
-            row["why"] = str(why)
+        row = {"way": label, "chance": way.chance, "wins": None, "after": None, "change": None,
+               "error": None, "clear": False, "selection": None, "simulation": None,
+               "why": None}  # fmt: skip
         body["ways"].append(row)
+        try:
+            # Made exactly as it is once it is chosen, so it cannot say anything else then.
+            there = app.world(app.select({**here.selection.to_dict(), "date": None,
+                                          "turned": Turned(id, n, label)}))  # fmt: skip
+            after = there.future
+            told = SeasonComparison(here.future, after).probability(event)
+        except (Unsupported, ValueError, KeyError) as why:
+            row["why"] = str(why.args[0] if isinstance(why, KeyError) and why.args else why)
+            continue
+        row |= {"wins": _odds(after.plan, after.season.fixture(id))["home"],
+                "after": told.after, "change": told.delta, "error": told.standard_error,
+                "clear": _clear(told.delta, told.standard_error),
+                "selection": there.selection.to_dict(), "simulation": after.id}  # fmt: skip
     return body
 
 
@@ -583,13 +647,29 @@ def simulate(app: Application, s: Selection, team: str | None = None) -> dict:
     under = [f for f in season.fixtures if f.status == "in_progress"]
     ahead.sort(key=lambda f: (f.starts is None, f.starts, f.id))
     for f in [*under, *ahead][:NEXT]:
-        row = {"id": f.id, **_game(f), "chance": None, "put": s.scenario.force.get(f.id)}
-        if f.id in future.plan.live:
-            row["chance"] = future.plan.live[f.id].wins()
-        else:
-            row["chance"] = future.plan.provider.law(_matchup(season, f)).wins()
-        row["stake"] = _worth(app, world, f, id, what)
-        body["next"].append(row)
+        body["next"].append({**_placed(world, f.id), "stake": _worth(app, world, f, id, what)})
+    return body
+
+
+def outcome(
+    app: Application, s: Selection, id: str, team: str | None = None, what: str | None = None
+) -> dict:  # fmt: skip
+    """One game as it stands in the season that was put in, and what either result would do to it.
+
+    ``game`` tells the same game as it was. This is where one is chosen.
+    """
+    world = app.world(s)
+    place, f = world.place, world.future.season.fixture(id)
+    who, what = _team(world, team), _ask(world, what)
+    body = {**_placed(world, id), "team": who, "what": what, "possessions": None}
+    if f.status == "settled":
+        # It is over, so this is what it was worth when it was played.
+        body["stake"] = _stake(app, world, world.season.fixture(id), who, what)
+    else:
+        body["stake"] = _worth(app, world, f, who, what)
+    actions = current(place.versions(world.reading, id))
+    if actions and "possession" in units(place.rules, actions).levels:
+        body["possessions"] = len(shares(place.rules, actions))
     return body
 
 
@@ -846,6 +926,7 @@ def _service(folder, s: Selection) -> dict | None:
 VIEWS = {
     "shell": shell, "today": today, "explore": explore, "team": team, "player": player,
     "trace": trace, "game": game, "possession": possession, "simulate": simulate,
+    "outcome": outcome,
     "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
     "ask": ask, "research": research,
 }  # fmt: skip

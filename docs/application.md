@@ -1,6 +1,6 @@
 # Every page as one application
 
-[Seasons](seasons.md) · [A night](dashboard.md) · [A whole season](chronicle.md) · [Asking in words](ask.md) · [Module](../src/statseye/engine/season/application.py) · [Tests](../tests/test_engine_season_application.py)
+[Seasons](seasons.md) · [A night](dashboard.md) · [A whole season](chronicle.md) · [Asking in words](ask.md) · [Module](../src/statseye/engine/season/application.py) · [Tests](../tests/test_engine_season_application.py) and [previews](../tests/test_engine_season_previews.py)
 
 There were pages for a season, a night, a year, every sport and the players, each made on its own. This puts them behind one selection, so that one can start with a title chance, go back to the possession that moved it, change how that ended, and be in the season that would have followed.
 
@@ -8,14 +8,16 @@ There were pages for a season, a night, a year, every sport and the players, eac
 python -m statseye.engine.season app
 ```
 
-This makes up four competitions and shows them in a browser on this computer. It needs no data and no network. With the local NBA archive, `--night 2026-04-12` opens a past night with every play as it came, and `--nba 2026` a whole past season. `--keep FOLDER` keeps questions and scenarios from one time to the next.
+This makes up four competitions and shows them in a browser on this computer. It needs no data and no network. With the local NBA archive, `--night 2026-04-12` opens a past night play by play, and `--nba 2026` a whole past season. Both are put together afterwards, and every page of them says so. `--keep FOLDER` keeps questions and scenarios from one time to the next.
 
 ## The way back
 
 1. **A chance.** Any number under Explore opens the games that made it: what the chance was, each result, correction and game under way since, and what each did. The parts add up to the chance.
 2. **A game.** Every possession, with what it did to the game and what the game is worth to the team.
-3. **A possession.** Who acted, who was on the floor, and every other way it could have ended, each with its chance and the season it would lead to.
+3. **A possession.** Who acted, who was on the floor, and every other way it could have ended, each with its chance and the season it would lead to. Whatever else was put in stays in.
 4. **Another season.** "Play this season" puts one in. From then on every page is of that season, as of the moment the possession was over.
+
+A preview is the season it leads to, made in the same way and not by a shorter one. It has that season's whole selection and its simulation ID, so what it says is what is found there, also when it was kept by name or opened from its address. Where a possession cannot be put together with what else was put in, it says why, and there is nothing to press.
 
 ## One selection
 
@@ -31,6 +33,17 @@ This makes up four competitions and shows them in a browser on this computer. It
 It is all in the address of the page, so an address can be kept or sent on. The same selection always has the same simulation ID, which every page shows. An address copied with its simulation says so if the records or the program have changed since.
 
 Today and Replay show what happened, and say that what was put in has no part there. Explore, Simulate and Ask show the season with it.
+
+## One chance for each game
+
+`Plan.ends` says how a game may end in the seasons that are played out, and every page takes it from there: who is missing, how far the game has gone, and what was put in are all in it.
+
+| | What is shown |
+|---|---|
+| A result that was put in | it is certain. What its chances were before is told beside it |
+| A result rewritten | the one put in, and the one on record beside it |
+| A game that can be drawn | each side's chance to win, and the draw. None is what the other leaves |
+| What a game was worth | the home side winning less losing, as it was when the result first came. A correction since is a step of its own, and changes nothing of that |
 
 ## The parts
 
@@ -66,7 +79,7 @@ app.answer("simulate", other, team="corran")["data"]["now"]
 | | Season | Possessions | Players |
 |---|---|---|---|
 | Basketball, invented | yes | yes | yes |
-| NBA, one past night | yes | yes | yes |
+| NBA, one past night | yes | yes, with estimated times | yes |
 | NBA, a past season | yes | to look at. Only results have a time of their own there, so the season is seldom played on from one | yes |
 | Soccer, tennis, invented | yes | a game's chance by action | no line-ups on record |
 | Football, invented | no competition is declared, since its tie-break rules have not been read | scores only | no |
@@ -97,5 +110,6 @@ The server listens on 127.0.0.1 and no other address. It answers only requests t
 - What a possession did to a season is its effect on the game times what the game is worth. It leaves out what it did to what is thought of the teams.
 - A change within three standard errors of nothing is gray, since it may be chance. With more seasons it may be told.
 - After a miss nobody has the ball until the rebound is told. At that moment the model takes it as even, though the shooting side gets fewer than half.
+- A past NBA night is not a recording of one. It is made from play lists saved after the games, which say when each play happened. When it could be read is an estimate, and whatever the source corrected that night is not in it.
 - It is for one person on one computer. There are no accounts, and what is kept is one file.
 - The records are taken to be at rest. Start it again to see what came in since.

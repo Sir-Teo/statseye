@@ -42,7 +42,7 @@ The invented games bring more: one possession is told four ways, and one game is
 
 | Check | How it is made sure of |
 |---|---|
-| A projection was made whenever it was time | none was refused |
+| It asked and projected whenever it was time | all that was due is worked out from what came in and when, and held against what was made |
 | Nothing the source told is missing | every game's actions at the end are the source's own |
 | Each projection can be made again | some are simulated from the ledgers alone, and say the same |
 | Each projection stands where the source did | each game is where the last list taken by then had it |
@@ -51,6 +51,27 @@ The invented games bring more: one possession is told four ways, and one game is
 | What was asked meanwhile has the same answer now | another program's questions are asked again |
 | Nothing failed but in trouble | a failure outside the plan is a defect |
 | Everything that went wrong was put on record, once, and is over | from the incident log |
+
+## What was due
+
+A service that stops projecting while games are on refuses nothing, and gets everything right at the end. So `drill.coverage()` does not ask the service whether it kept up. It goes through the receipts of the drill's own ledger and the times of every question, and says by when the next projection or question had to come:
+
+| Due | After |
+|---|---|
+| first projection | each start of the program |
+| news | anything that came in, within the [promised wait](service.md#what-one-turn-does) |
+| quiet | the last projection, also if nothing came |
+| asking | each time a game had more to tell |
+
+```text
+  what was due         expected  in time  excused  missed
+    start                     1        1        0       0
+    news                    414      409        5       0
+    quiet                   357      357        0       0
+    asking                 2584     2570       14       0
+```
+
+This is the small troubled night. A wait may be longer only by what the plan made go wrong in it, such as a program that was down or a source that did not answer. Nothing the service says of itself excuses anything. The command prints this table after the checks.
 
 ## The figures
 
@@ -88,6 +109,7 @@ Waiting takes no time in a drill and work takes as long as it does, so these are
 - With a full disk the program ended. It now goes on, says so when there is room, and asks no source whose requests it cannot count.
 - A damaged sign of life kept the program from starting. It now starts, says so, and takes every wait to be the longest, since it cannot know how long it was to be.
 - A received result that named another winner than the play list was taken without a word. It still stands, and is flagged.
+- The check that a projection was made whenever it was time asked only whether any was refused. A service that projected nothing while the games were on passed it, since nothing was there to be refused. It is now held against what was due.
 - A projection took longer the more had been made, from 0.3 seconds on a first evening to 2.8 on a second. What was read of a game is now kept until something is added to it. Over three evenings the median went from 0.2 to 0.3 and 0.4 seconds. It still grows a little, since for three days each projection is held against what came after it.
 
 ## What is not claimed
