@@ -85,8 +85,10 @@ def one_by_one(place, id, since, until):
     times = sorted({f.available_at for f in view.changes(until) if f.available_at > since})
     given = min((f.available_at for f in view.changes(until, kind="result", event_id=id)
                  if f.available_at > since), default=None)  # fmt: skip
-    last, found = place.records.read(since).season.fixture(id).result, []
-    rows = [(t, place.records.read(t).season.fixture(id).result) for t in times]
+    # One that no source lists has no result.
+    known = lambda t: (f := place.records.read(t).season._by_id.get(id)) and f.result  # noqa: E731
+    last, found = known(since), []
+    rows = [(t, known(t)) for t in times]
     right = dict(rows).get(given)
     for n, (t, r) in enumerate(rows):
         # What the play list says counts if it stays so until the result is there.
@@ -136,6 +138,10 @@ def mixed(facts, rng, sources):
     if rng.random() < 0.3:
         for n, at in enumerate(sorted({then() for _ in range(2)})):
             rest.append(relisted(listed, n + 2, at, ("postponed", "scheduled")[n]))
+    elif rng.random() < 0.4:
+        for n, at in enumerate(sorted({then() for _ in range(rng.randrange(1, 4))})):
+            again = relisted(listed, n + 2, at, "scheduled")
+            rest.append(again if n % 2 else replaced(again, withdrawn=True, value=None))
     ways = [score, dict(zip(score, reversed(score.values()), strict=True)), None]
     for source in sources:
         if source != right.source:
@@ -148,7 +154,7 @@ def mixed(facts, rng, sources):
 
 def replaced(fact, **how):
     names = ("scope", "event_id", "source", "kind", "revision", "received_at", "withdrawn")
-    value = None if fact.withdrawn else fact.data
+    value = None if fact.withdrawn or how.get("withdrawn") else fact.data
     return Fact(**{**{k: getattr(fact, k) for k in names}, "value": value, **how})
 
 
@@ -260,7 +266,7 @@ def steps(place, since, until, draws=400):
 def adds_up(found, one, two):
     for what in found[0]["by"]:
         for t in TEAMS:
-            change = sum(sum(x["by"][what].get(t, [0, 0])[:2]) for x in found)
+            change = sum(sum(x["by"].get(what, {}).get(t, [0, 0])[:2]) for x in found)
             before, after = (
                 chronicle._share(q, chronicle._asked(q, t)[what])[0] for q in (one, two)
             )
@@ -357,6 +363,165 @@ def test_a_game_listed_another_way_has_no_new_result(place, facts):
     (word,), _ = chronicle._words(
         *(SimpleNamespace(season=s) for s in (before, after)), news, [])  # fmt: skip
     assert word.fixture == other
+
+
+def unlisted(facts, *minutes, after):
+    """A game's listing taken off and put back by turns, so many minutes after a time."""
+    (listed,) = only(facts, GAME, "schedule")
+    ways = [{"withdrawn": True, "value": None}, {}]
+    return [replaced(listed, revision=n + 2, received_at=after + timedelta(minutes=m), **ways[n % 2])
+            for n, m in enumerate(minutes)]  # fmt: skip
+
+
+def test_a_game_taken_off_the_schedule_and_put_back_is_two_steps(place, facts, tmp_path):
+    """For the game, for the league, in one stretch and in two that meet while it is off."""
+    (right,) = only(facts, GAME, "result")
+    off, back = (right.received_at + timedelta(minutes=m) for m in (5, 10))
+    made = altered(place, [*facts, *unlisted(facts, 5, 10, after=right.received_at)],
+                   tmp_path / "made.sqlite")  # fmt: skip
+    since, until = right.received_at, back + timedelta(seconds=1)
+    ended = place.read(since).season.fixture(GAME).result
+    both = [(off, False, None), (back, True, ended)]
+    shown = lambda found: [(w.at, w.listed, w.fixture.result)  # noqa: E731
+                           for w in found if w.fixture.id == GAME]  # fmt: skip
+    assert shown(words(made, since, until)) == both == shown(words(made, since, until, only=GAME))
+    middle = off + timedelta(minutes=2)
+    assert GAME not in made.read(middle).season._by_id
+    for how in ({}, {"only": GAME}):
+        assert shown(words(made, since, middle, **how)) == both[:1]
+        assert shown(words(made, middle, until, **how)) == both[1:]
+    found, one, two = steps(made, since, until)
+    mine = [x for x in found if x["fixture"] == GAME]
+    assert [(x["kind"], x["winner"], x["listed"]) for x in mine] == [
+        ("revisions", None, False), ("results", ended.winner, True)]  # fmt: skip
+    assert mine[0]["sides"] == list(place.read(since).season.fixture(GAME).sides)
+    adds_up(found, one, two)
+
+
+def test_a_game_that_comes_and_goes_between_two_looks_is_told_too(place, facts, tmp_path):
+    """Neither look has it on the schedule, and it had a result for a while."""
+    (right,) = only(facts, GAME, "result")
+    (listed,) = only(facts, GAME, "schedule")
+    over = max(f.received_at for f in only(facts, GAME, "action"))
+    since, until = over - timedelta(minutes=1), right.received_at + timedelta(hours=1)
+    rest = [f for f in facts if f.event_id != GAME]
+    rest += [replaced(listed, received_at=since + timedelta(seconds=30)), right,
+             *unlisted(facts, 5, after=right.received_at)]  # fmt: skip
+    made = altered(place, rest, tmp_path / "made.sqlite")
+    assert all(GAME not in made.read(t).season._by_id for t in (since, until))
+    found = [w for w in words(made, since, until) if w.fixture.id == GAME]
+    assert [(w.at, w.listed) for w in found] == [
+        (right.received_at, True), (right.received_at + timedelta(minutes=5), False)]  # fmt: skip
+
+
+@pytest.mark.parametrize("lacks", ["action", "result"])
+def test_a_game_put_back_has_the_result_it_had_before(place, facts, tmp_path, lacks):
+    """Known from its result or only from its play list, and off the schedule at the first look."""
+    over = only(facts, GAME, "result")[0].received_at
+    rest = without(facts, GAME, lacks)
+    made = altered(place, [*rest, *unlisted(facts, 5, 10, after=over)], tmp_path / "made.sqlite")
+    since, until = over + timedelta(minutes=7), over + timedelta(minutes=30)
+    ended = place.read(since).season.fixture(GAME).result
+    right = [(over + timedelta(minutes=10), GAME, ended)]
+    assert [x for x in said(words(made, since, until)) if x[1] == GAME] == right
+    assert said(words(made, since, until, only=GAME)) == right
+
+
+@pytest.mark.parametrize("sources", [("invented", "second"), ("second", "invented")], ids=len)
+def test_one_source_that_lists_a_game_for_a_while_is_heard_for_that_while(
+    place, facts, tmp_path, sources
+):
+    """Another lists it all along and tells nothing of how it ended."""
+    over = only(facts, GAME, "result")[0].received_at
+    (listed,) = only(facts, GAME, "schedule")
+    rest = [*without(facts, GAME), relisted(listed, 1, listed.received_at, "scheduled", "second"),
+            *unlisted(facts, 5, 10, 20, after=over)]  # fmt: skip
+    made = altered(place, rest, tmp_path / "made.sqlite", sources)
+    since, until = over + timedelta(minutes=7), over + timedelta(minutes=30)
+    right = one_by_one(made, GAME, since, until)
+    assert [(t, r and r.winner) for t, _, r in right] == [
+        (over + timedelta(minutes=10), right_winner(place)), (over + timedelta(minutes=20), None)]  # fmt: skip
+    assert [x for x in said(words(made, since, until)) if x[1] == GAME] == right
+    assert said(words(made, since, until, only=GAME)) == right
+
+
+def test_a_final_taken_off_the_schedule_is_played_again_from_then_on(place, facts, tmp_path):
+    """The season without the game, and not one with a game in it that nobody can play."""
+    id = "1-4-game-2"
+    (right,), (listed,) = (only(facts, id, k) for k in ("result", "schedule"))
+    off = replaced(listed, revision=2, received_at=right.received_at + timedelta(minutes=5),
+                   withdrawn=True, value=None)  # fmt: skip
+    made = altered(place, [*facts, off], tmp_path / "made.sqlite")
+    since, until = (right.received_at + timedelta(minutes=m) for m in (1, 6))
+    found, one, two = steps(made, since, until)
+    # The other semifinal is under way, and what it did is apart.
+    step, _, rest = found
+    assert (step["fixture"], step["listed"], "why" in step) == (id, False, False)
+    assert any(step["by"].values())
+    adds_up(found, one, two)
+    assert rest["kind"] == "other"
+    # What is left over, such as by other strengths, names it only where it is no step of its own.
+    strengths = chronicle.Strengths.learned(one.season, scale=5.0, home=2.0)
+    told = made.records.results(one.season, two.season)
+    for words_, named in ((told, False), ([], True)):
+        *_, left = chronicle._steps(one, two, lambda season: strengths, ["champion"], words_)[
+            "steps"
+        ]
+        assert left["kind"] == "other" and (left["news"].get("taken back") == [id]) is named
+    # And the pages have its sides, since they may have no such game.
+    app = Application([made])
+    s = app.select({"cutoff": until + timedelta(hours=1), "draws": 400})
+    rows = app.answer("trace", s, team="corran", back=2)["data"]["steps"]
+    (mine,) = (x for x in rows if x["fixture"] == id and not x["listed"])
+    assert mine["sides"] == list(place.read(since).season.fixture(id).sides)
+
+
+@pytest.mark.parametrize("back", [(), (30,)], ids=["for good", "and put back"])
+def test_the_pages_tell_of_a_game_no_longer_listed(place, facts, tmp_path, back):
+    (right,) = only(facts, GAME, "result")
+    made = altered(place, [*facts, *unlisted(facts, 5, *back, after=right.received_at)],
+                   tmp_path / "made.sqlite")  # fmt: skip
+    app = Application([made])
+    s = app.select({"cutoff": right.received_at + timedelta(days=2), "draws": 100})
+    body = json.loads(re.search(r'id="data">(.*?)</script>', page(app, s, "chronicle"), re.S)[1])
+    game = body["games"][GAME]
+    assert [r[2] for r in game["results"]][:2] == [right_winner(place), None]
+    assert game.get("gone", False) == (not back)
+    if back:
+        mine = [x for d in body["steps"] for x in d["steps"] if x["fixture"] == GAME]
+        assert [(x["kind"], x["listed"]) for x in mine] == [
+            ("results", True), ("revisions", False), ("results", True)]  # fmt: skip
+        assert mine[1]["sides"] == [game["home"], game["away"]]
+    else:
+        # Four teams that owe each other games cannot end a season with one of them missing.
+        assert body["projections"][-1]["refused"]
+    # It has a page where it is listed, and where it is not it is said to be no game of this season.
+    if back:
+        assert app.answer("game", s, id=GAME)["data"]["possessions"]
+    else:
+        with pytest.raises(KeyError, match="no fixture"):
+            app.answer("game", s, id=GAME)
+
+
+def right_winner(place):
+    return place.read(place.end).season.fixture(GAME).result.winner
+
+
+@pytest.mark.parametrize("hours", [2, -1], ids=["two hours before", "after it began"])
+def test_a_game_listed_late_has_all_its_pages(place, facts, tmp_path, hours):
+    """Such as a playoff game that is set the same afternoon. No noon before it knows of it."""
+    id = "1-4-game-2"
+    (listing,) = only(facts, id, "schedule")
+    starts = place.read(place.end).season.fixture(id).starts
+    late = replaced(listing, received_at=starts - timedelta(hours=hours))
+    made = altered(place, [late if f is listing else f for f in facts], tmp_path / "made.sqlite")
+    for after in (timedelta(hours=6), timedelta(days=1)):
+        app = Application([made])
+        s = app.select({"cutoff": starts + after, "draws": 200})
+        told = app.answer("game", s, id=id, team="corran")["data"]
+        assert told["possessions"] and told["stake"]["worth"] is not None
+        there = app.answer("outcome", s, id=id, team="corran")["data"]
+        assert there["stake"] == told["stake"]
 
 
 def test_what_a_game_was_worth_is_of_the_day_its_result_first_came(place, facts, tmp_path):

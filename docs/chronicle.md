@@ -37,7 +37,7 @@ A day shows what was known at noon of that day by the competition's clock. What 
 
 ## Why a chance changed
 
-Between two days the results are put in one at a time, in the order they were told. `Records.results` reads them from the ledger, so one that was corrected before anybody looked is there as it was first told, and each correction is a piece of its own. What a game did is then the same whether the season is looked at once a day or once a minute. A game whose end is taken back, by its play list, a scoreboard or the schedule, has no result until it is told again. Where a source gives a result, what its play list came to some minutes before counts only if it was the same. Each result has two parts.
+Between two days the results are put in one at a time, in the order they were told. `Records.results` reads them from the ledger, so one that was corrected before anybody looked is there as it was first told, and each correction is a piece of its own. What a game did is then the same whether the season is looked at once a day or once a minute. A game whose end is taken back, by its play list, a scoreboard or the schedule, has no result until it is told again. One that no source lists any more is out of the season from that moment, and back in it when it is listed again. Both are steps of their own, with their times, also when nobody looked in between. Where a source gives a result, what its play list came to some minutes before counts only if it was the same. Each result has two parts.
 
 - **By the table.** The season is played again with that result in it and every other game as likely as before.
 - **By strength learned.** The strengths are read again with the result known, and the season is played once more.

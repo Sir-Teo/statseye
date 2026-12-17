@@ -87,7 +87,7 @@ function ofGame(id,t){return ()=>{const g=D.games[id],k=last(g.rows,t);
  el("p",{},r.chance==null?`It cannot be read: ${r.unreadable}`:`${name(g.home)} wins ${odds(r)} of the time from here, worked out exactly from the chances of each possession.`),
  rows([["Game",code(id)],["Source",[`${g.source}, where it is `,code(g.key)]],["Actions heard",`${g.rows.slice(0,k+1).reduce((n,x)=>n+x.items.filter(i=>i.said==="new").length,0)}, the last at ${sharp(r.t)}`],
  ["Times are",g.basis.join(", ")+(g.basis.includes("estimated")?": when each thing happened, taken for when it could be read":"")],
- board&&["Its scoreboard",`${board.withdrawn?"taken back":`${board.away}–${board.home}`} at ${at(ms(board.at))}`],res&&["Result",`${!res.said?"taken back":JSON.stringify(Object.fromEntries(Object.entries(res.said.score||{}).map(([a,b])=>[name(a),b])))} at ${at(ms(res.at))}`]]),
+ board&&["Its scoreboard",`${board.withdrawn?"taken back":`${board.away}–${board.home}`} at ${at(ms(board.at))}`],res&&["Result",`${!res.result?res.said?"cannot be read":"taken back":res.result.home!=null?`${res.result.away}–${res.result.home}`:res.result.winner?`${name(res.result.winner>0?g.home:g.away)} won`:"level"} at ${at(ms(res.at))}`]]),
  el("h3",{},"The last actions behind it"),g.rows.slice(Math.max(0,k-4),k+1).reverse().map(x=>el("div",{class:"row"},
   button(says(g,x),()=>ofRow(id,x)()),el("span",{class:"small"},sharp(x.t))))]}}
 function ofRow(id,r){return ()=>{const g=D.games[id];return [el("p",{},match(g)),el("p",{class:"big"},says(g,r)),

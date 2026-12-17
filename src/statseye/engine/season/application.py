@@ -28,7 +28,7 @@ import json
 import threading
 from collections import OrderedDict
 from collections.abc import Callable, Iterable, Mapping
-from concurrent.futures import Future
+from concurrent.futures import Future, wait
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from functools import cached_property
@@ -276,6 +276,7 @@ class Application:
         self._held: OrderedDict[tuple, Future] = OrderedDict()
         self._lock, self._jobs = threading.Lock(), {}
         self._days: dict[tuple, tuple[dict, dict]] = {}
+        self._working = threading.local()
 
     # Selecting.
 
@@ -362,26 +363,38 @@ class Application:
         return held.result()
 
     def _job(self, key: tuple, make: Callable[[Callable[[str], None]], object]):
-        """Something that takes long, in a thread of its own, and how far it is meanwhile."""
+        """Something that takes long, in a thread of its own, and how far it is meanwhile.
+
+        What one of these needs of another it waits for, however long
+        that takes, and says how far the other is as its own.
+        """
         with self._lock:
             if key not in self._jobs:
                 done, said = Future(), ["beginning"]
 
                 def work():
+                    tell = self._working.tell = lambda text: said.__setitem__(0, text)
                     try:
-                        done.set_result(make(lambda text: said.__setitem__(0, text)))
+                        done.set_result(make(tell))
                     except BaseException as why:
                         done.set_exception(why)
                         with self._lock:
                             self._jobs.pop(key, None)  # Asked again, it is tried again.
 
-                for old in [k for k, (f, _) in self._jobs.items() if f.done()]:
+                over = [k for k, (f, _) in self._jobs.items() if f.done()]
+                # What a game was worth is soon found again from the day's, and a page is not.
+                for old in sorted(over, key=lambda k: k[0] != "when"):
                     if len(self._jobs) < JOBS:
                         break
                     del self._jobs[old]
                 self._jobs[key] = done, said
                 threading.Thread(target=work, daemon=True).start()
             done, said = self._jobs[key]
+        if tell := getattr(self._working, "tell", None):
+            while not done.done():
+                tell(said[0])
+                wait([done], 0.2)
+            return done.result()
         try:
             return done.result(self.patience)
         except TimeoutError:
@@ -588,7 +601,15 @@ class Application:
         return causes(before, after, place.provider, told)
 
     def _when(self, world: World, fixture: str) -> list[dict]:
-        """The day on which a game's result first came in, with what moved the chances on it."""
+        """The day on which a game's result first came in, with what moved the chances on it.
+
+        The first game asked for of a day waits for all that moved it.
+        """
+        s = world.selection
+        key = ("when", world.place.key, s.cutoff, s.draws, s.seed, fixture)
+        return self._job(key, lambda tell: self._whenever(world, fixture))
+
+    def _whenever(self, world: World, fixture: str) -> list[dict]:
         s, place = world.selection, world.place
         noons = self._noons(place, s.cutoff)
         first = place.records.results(place.read(place.start).season, world.season,
@@ -596,7 +617,8 @@ class Application:
         if not first:
             return []  # It was known before anything here begins.
         # A noon between the end of its play list and its result has it settled already.
-        settled = lambda t: place.read(t).season.fixture(fixture).result is not None  # noqa: E731
+        # One that nobody had listed by then has none.
+        settled = lambda t: (f := place.read(t).season._by_id.get(fixture)) and f.result  # noqa: E731
         k = next((k for k, t in enumerate(noons) if t >= first[0].at), None)
         if (last := len(noons) if k is None else k) and settled(noons[last - 1]):
             k = last - 1

@@ -253,7 +253,8 @@ def _by(steps, team: str, what: str) -> list[dict]:
                           "change": table + strength, "table": table, "strength": strength,
                           "other": other, "error": error, "apart": apart,
                           "told": step.get("at"), "score": step.get("score"),
-                          "winner": step.get("winner"),
+                          "winner": step.get("winner"), "sides": step.get("sides"),
+                          "listed": step.get("listed", True),
                           "news": step.get("news")})  # fmt: skip
     return found
 
@@ -436,6 +437,10 @@ def trace(
     }  # fmt: skip
 
 
+LATER = {"worth": None, "error": None, "later": True}
+"""Stands for what a game was worth until it is asked for on its own."""
+
+
 def _stake(app: Application, world: World, f, team: str, what: str) -> dict:
     """What a game's result is worth to a chance: the home side winning less it losing."""
     if f.status == "settled":
@@ -468,10 +473,38 @@ def _stake(app: Application, world: World, f, team: str, what: str) -> dict:
             "clear": _clear(told.delta, told.standard_error)}  # fmt: skip
 
 
-def game(
+def stake(
     app: Application, s: Selection, id: str, team: str | None = None, what: str | None = None
 ) -> dict:  # fmt: skip
-    """One game as far as it was known: its chance all along and what each possession did."""
+    """What one game's result is or was worth to a chance, on its own.
+
+    It is what ``game`` and ``outcome`` have as ``stake``. For a game
+    that is over it takes the whole day it was played on, which is far
+    longer than the rest, so a page asks them for ``stake="later"`` and
+    for this when all else is shown.
+    """
+    world = app.world(s)
+    f = world.season.fixture(id)
+    if world.refused:
+        raise Unsupported(world.refused)
+    who, what = _team(world, team), what or _main(world.before)[0]
+    return {"id": id, "team": who, "what": what, "stake": _stake(app, world, f, who, what)}
+
+
+def _later(stake: str, f) -> bool:
+    if stake not in ("now", "later"):
+        raise ValueError("what a game is worth is asked for now or later")
+    return stake == "later" and f.status == "settled"
+
+
+def game(
+    app: Application, s: Selection, id: str, team: str | None = None, what: str | None = None,
+    stake: str = "now",
+) -> dict:  # fmt: skip
+    """One game as far as it was known: its chance all along and what each possession did.
+
+    With ``stake="later"`` it does not wait for what a finished game was worth.
+    """
     place = app.place(s)
     if place.open is None:
         return _alone(place, id)
@@ -481,7 +514,8 @@ def game(
             "team": None, "what": None, "stake": None}  # fmt: skip
     if not world.refused:
         body |= {"team": _team(world, team), "what": what or _main(world.before)[0]}
-        body["stake"] = _stake(app, world, f, body["team"], body["what"])
+        body["stake"] = LATER if _later(stake, f) else (
+            _stake(app, world, f, body["team"], body["what"]))  # fmt: skip
     try:
         if actions := current(place.versions(world.reading, id)):
             if "possession" not in units(place.rules, actions).levels:
@@ -658,7 +692,8 @@ def simulate(app: Application, s: Selection, team: str | None = None) -> dict:
 
 
 def outcome(
-    app: Application, s: Selection, id: str, team: str | None = None, what: str | None = None
+    app: Application, s: Selection, id: str, team: str | None = None, what: str | None = None,
+    stake: str = "now",
 ) -> dict:  # fmt: skip
     """One game as it stands in the season that was put in, and what either result would do to it.
 
@@ -668,9 +703,11 @@ def outcome(
     place, f = world.place, world.future.season.fixture(id)
     who, what = _team(world, team), _ask(world, what)
     body = {**_placed(world, id), "team": who, "what": what, "possessions": None}
+    was = world.season.fixture(id)
+    later = _later(stake, was)
     if f.status == "settled":
         # It is over, so this is what it was worth when it was played.
-        body["stake"] = _stake(app, world, world.season.fixture(id), who, what)
+        body["stake"] = LATER if later else _stake(app, world, was, who, what)
     else:
         body["stake"] = _worth(app, world, f, who, what)
     actions = current(place.versions(world.reading, id))
@@ -932,7 +969,7 @@ def _service(folder, s: Selection) -> dict | None:
 VIEWS = {
     "shell": shell, "today": today, "explore": explore, "team": team, "player": player,
     "trace": trace, "game": game, "possession": possession, "simulate": simulate,
-    "outcome": outcome,
+    "outcome": outcome, "stake": stake,
     "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
     "ask": ask, "research": research,
 }  # fmt: skip

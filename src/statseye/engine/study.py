@@ -42,6 +42,7 @@ from .benchmark import Case, Row, Sampled, Span, audit
 from .chain import Chain, read
 from .future import Unsupported
 from .manifest import Manifest
+from .season.feeds import named, read_result
 
 EARLIEST = datetime(2027, 4, 12, tzinfo=UTC)
 """Before this no outcome of a real game is opened, whatever is decided."""
@@ -144,6 +145,10 @@ class Reader:
             f for f in self._held.get(kind, ())
             if event in (None, f.event_id) and (team is None or team in self._known.sides(f))
         )  # fmt: skip
+        if team is not None and kind == "result":
+            for f in found:
+                if team not in named(f.data):
+                    self._listing(f)  # Only its listing says that the side was in it.
         if kind in OUTCOMES and any(f.event_id == self._event for f in found):
             # Whatever any schedule says, the game to be forecast has no outcome yet.
             self._known.impossible.add(f"{kind} of {self._event}")
@@ -164,25 +169,47 @@ class Reader:
         self.facts("schedule", event=event)
         return self._known.game(event, self.cutoff)[1]
 
-    def won(self, team: str) -> dict[str, bool | None]:
+    def won(self, team: str) -> dict[str, bool | Missing]:
         """For each game of a side whose result had arrived, whether it won.
 
-        A game is here once, however many sources told of it, and all
-        that they told is kept as what the answer rests on. Nothing is
-        said of one whose sources differ on who won. A level one was
-        not won.
+        A game is here once, however many sources told of it and in
+        whatever form, and all that they told is kept as what the answer
+        rests on. Of one whose sources differ on who won, or one of
+        which cannot be read, there is only the reason why it is not
+        known. A level one was not won.
         """
         told: dict[str, set] = {}
         for f in self.facts("result", team=team):
-            told.setdefault(f.event_id, set()).add(_winner(f.data))
-        return {e: None if len(won) > 1 else won == {team} for e, won in sorted(told.items())}
+            told.setdefault(f.event_id, set()).add(self._winner(f))
+        found: dict[str, bool | Missing] = {}
+        for event, won in sorted(told.items()):
+            if why := sorted(w.why for w in won if isinstance(w, Missing)):
+                found[event] = Missing(why[0])
+            elif len(won) > 1:
+                found[event] = Missing(f"the sources differ on who won {event}")
+            else:
+                found[event] = won == {team}
+        return found
+
+    def _winner(self, fact: Fact) -> str | None | Missing:
+        """Who won by what one source says of a game, None where nobody did, or why it is not told."""
+        listed = self._known.pair(fact)
+        if set(named(fact.data)) != set(listed):
+            self._listing(fact)
+        try:
+            return [None, *listed][read_result(fact.data, *listed).winner]
+        except (LookupError, ValueError, TypeError, AttributeError) as why:
+            return Missing(f"{_unread(why)}, of {fact.event_id}")
+
+    def _listing(self, fact: Fact) -> None:
+        """Note the listing that a result was read with."""
+        listing = self._known.listing(fact)
+        self.used[(*listing.key, listing.revision)] = listing
 
 
-def _winner(result: Mapping) -> str | None:
-    """Who won, by what one source says of a game. None where nobody did."""
-    score = result.get("score") or {}
-    best = [t for t, x in score.items() if x == max(score.values())]
-    return best[0] if len(best) == 1 else result.get("winner")
+def _unread(why: Exception) -> str:
+    """Why a result cannot be read, in words."""
+    return str(why) if isinstance(why, ValueError) else "the result cannot be read"
 
 
 class Cell(NamedTuple):
@@ -337,6 +364,7 @@ class _Known:
         self._starts: dict[str, datetime] = {}
         self._said: dict[str, dict[tuple, Fact]] = {}
         self._listed: dict[str, list[Fact]] = {}
+        self._last: dict[str, list[Fact]] = {}
         self.impossible: set[str] = set()
 
     def to_come(self, event: str, cutoff: datetime) -> bool:
@@ -416,6 +444,7 @@ class _Known:
             self._listed[event] = [f for _, f in told if not f.withdrawn]
             if self._listed[event]:
                 self._starts[event] = max(map(self._begins, self._listed[event]))
+                self._last[event] = self._listed[event]
 
     def _begins(self, fact: Fact) -> datetime:
         key = "starts", *fact.key, fact.revision
@@ -424,11 +453,20 @@ class _Known:
         return self._names[key]
 
     def sides(self, fact: Fact) -> tuple:
+        """The sides a record names, and of a result also those its game was listed with."""
         key = *fact.key, fact.revision
         if key not in self._names:
-            told = fact.data
-            self._names[key] = tuple(told.get("participants") or told.get("score") or ())
-        return self._names[key]
+            self._names[key] = tuple(fact.data.get("participants") or named(fact.data))
+        own = self._names[key]
+        return own if fact.kind != "result" else (*own, *self.pair(fact))
+
+    def listing(self, fact: Fact) -> Fact:
+        """How a result's game was last listed by now, by its own source if that listed it."""
+        listed = self._last[fact.event_id]
+        return next((f for f in listed if f.source == fact.source), listed[0])
+
+    def pair(self, fact: Fact) -> tuple:
+        return tuple(self.listing(fact).data["participants"])
 
 
 def evidence(view) -> str:
@@ -892,28 +930,26 @@ def _commit(text) -> bool:
 
 def _outcome(
     facts: list[Fact], sides, starts: datetime, first: datetime | None
-) -> tuple[bool | None, str]:
-    """Whether the first side won, or why that is not known.
+) -> tuple[bool | None, str, int | None]:
+    """Whether the first side won, or why that is not known, and by how much if that was told.
 
     ``first`` is when a result was first on record, in whatever revision.
+    Where sources agree on who won and not on the score, the first by
+    name that gives one is taken.
     """
     if not facts:
-        return None, "no result is on record"
+        return None, "no result is on record", None
     if first <= starts:
-        return None, "its result is dated before it began"
-    told = set()
-    for f in facts:
-        score = f.data.get("score") or {}
-        if set(score) != set(sides) or len(sides) != 2:
-            return None, "the result has other sides"
-        one, two = (score[s] for s in sides)
-        if None in (one, two):
-            return None, "the result has no score"
-        told.add((one > two) - (one < two))
-    if len(told) > 1:
-        return None, "its sources differ on who won"
-    won = told.pop()
-    return (None, "nobody won") if won == 0 else (won > 0, "")
+        return None, "its result is dated before it began", None
+    try:
+        told = [read_result(f.data, *sides) for f in sorted(facts, key=lambda f: f.key)]
+    except (LookupError, ValueError, TypeError, AttributeError) as why:
+        return None, _unread(why), None
+    if len({r.winner for r in told}) > 1:
+        return None, "its sources differ on who won", None
+    if told[0].winner == 0:
+        return None, "nobody won", None
+    return told[0].winner > 0, "", next((r.margin for r in told if r.margin is not None), None)
 
 
 def _worked_out(
@@ -922,14 +958,13 @@ def _worked_out(
     void, kept, margins, known = {}, [], {}, {}
     for event, _, starts, sides in sealed["units"]:
         facts = results.get(event, [])
-        won, why = _outcome(facts, sides, instant(starts), first.get(event))
+        won, why, margin = _outcome(facts, sides, instant(starts), first.get(event))
         if won is None:
             void[why] = void.get(why, 0) + 1
         else:
             kept.append((event, PERIODS[plan.apart](instant(starts)), won))
-            # Where sources agree on who won and not on the score, the first by name is taken.
-            score = min(facts, key=lambda f: f.key).data["score"]
-            margins[event] = score[sides[0]] - score[sides[1]]
+            if margin is not None:
+                margins[event] = margin
             known[event] = stamp(max(f.available_at for f in facts))
     clusters = [c for _, c, _ in kept]
     thin = []
@@ -1060,7 +1095,7 @@ def sealed_case(register: Register, name: str, who: str, data: Dataset) -> Case:
     rows += [row(BOTH, (a, b), p, (chances[a], chances[b])) for a, b, p in support["pairs"]]
     spans = tuple(
         Span(e, PERIODS[plan.apart](instant(units[e][2])), low, high, share, body["margins"][e])
-        for e, low, high, share in support["margins"] if e in won
+        for e, low, high, share in support["margins"] if e in body["margins"]
     )  # fmt: skip
     return Case("action", tuple(rows), spans, tuple(Sampled(*x) for x in support["sampled"]))
 
@@ -1122,8 +1157,8 @@ def wins_before(side: int, least: int = 3) -> Feature:
 
     def make(reader, event):
         won = reader.won(reader.sides(event)[side])
-        if apart := [game for game, one in won.items() if one is None]:
-            return Missing(f"the sources differ on who won {apart[0]}")
+        if unclear := [one for one in won.values() if isinstance(one, Missing)]:
+            return unclear[0]
         if len(won) < least:
             return Missing(f"fewer than {least} results had arrived")
         return sum(won.values()) / len(won)

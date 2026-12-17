@@ -670,6 +670,11 @@ def test_no_more_is_kept_than_there_is_room_for(place, monkeypatch):
         assert fresh._once(("once", n), lambda n=n: n) == n
     assert len(fresh._jobs) <= 3 and len(fresh._held) <= 6
     assert ("job", 11) in fresh._jobs and ("once", 11) in fresh._held
+    # What a game was worth is let go before a page, however late it was asked for.
+    fresh = Application([place])
+    for key in (("page", 1), ("page", 2), ("when", 1), ("page", 3)):
+        fresh._job(key, lambda tell: 0)
+    assert set(fresh._jobs) == {("page", 1), ("page", 2), ("page", 3)}
 
 
 def test_a_later_rounds_game_is_played_from_its_start_to_its_first_action(place):
@@ -712,8 +717,8 @@ def test_every_sport_answers_or_says_why_not(others):
                    "possession": "not taken by possessions", "night": "no game was to be played"},
         "tennis": {"player": "not on record", "possession": "not taken by possessions"},
         "football": dict.fromkeys(
-            ("today", "team", "trace", "simulate", "outcome", "tournament", "scenarios", "night", "season",
-             "ask", "player", "possession"), "no football competition"),
+            ("today", "team", "trace", "simulate", "outcome", "stake", "tournament", "scenarios", "night",
+             "season", "ask", "player", "possession"), "no football competition"),
     }  # fmt: skip
     for sport, why in refuses.items():
         s = others.select({"sport": sport, "draws": 200})
@@ -724,7 +729,7 @@ def test_every_sport_answers_or_says_why_not(others):
                       and (reading is None or place.versions(reading, id)))  # fmt: skip
         for view in VIEWS:
             more = {"game": {"id": played}, "possession": {"id": played, "n": 1},
-                    "outcome": {"id": played}, "player": {"who": "x"}}.get(view, {})  # fmt: skip
+                    "outcome": {"id": played}, "stake": {"id": played}, "player": {"who": "x"}}.get(view, {})  # fmt: skip
             if view == "trace" and sport != "football":
                 more = {"back": 2}
             if view == "season" and sport == "soccer":
@@ -871,7 +876,7 @@ def test_the_page_loads_nothing_and_asks_only_for_what_there_is():
     raw = (Path(web.__file__).parent / "application.html").read_text(encoding="utf-8")
     assert not re.search(r"https?://|@import|<link|src=\"", raw)
     assert "innerHTML" not in raw and "eval(" not in raw
-    asked = set(re.findall(r'view\("(\w+)"', raw)) | {"shell"}
+    asked = set(re.findall(r'(?:view\("|get\("/api/)(\w+)"', raw)) | {"shell"}
     assert asked == set(VIEWS)
     assert set(re.findall(r'whole\("(\w+)"', raw)) <= set(web.PAGES)
 

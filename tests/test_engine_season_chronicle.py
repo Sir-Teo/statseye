@@ -366,7 +366,8 @@ def test_the_page_tells_no_day_of_a_later_one(held, tmp_path):
         for id, score, starts in games:
             f = known.get(id)
             result = f and f.result
-            assert score == (result and [result.home, result.away]), (n, id)
+            assert (score and score[1:]) == (
+                result and [[result.home, result.away], result.winner]), (n, id)  # fmt: skip
             if f:
                 assert datetime.fromisoformat(starts) == f.starts, (n, id)
         for t, (won, lost) in zip(held.teams, records, strict=True):
@@ -375,6 +376,26 @@ def test_the_page_tells_no_day_of_a_later_one(held, tmp_path):
             ]
             wins = sum((f.result.winner > 0) == (f.home == t) for f in mine)
             assert [won, lost] == [wins, len(mine) - wins]
+
+
+def test_a_record_that_begins_late_has_the_results_there_were(held):
+    late = replace(held.year, start=held.projector.projections[held.good[-3]].at)
+    games = gather(late, late.projector(draws=50, seed=SEED, keep=2))["games"]
+    n = held.good[-3]
+    before = [f for f in held.season(n).fixtures if f.result]
+    assert len(before) > 5
+    for f in before:
+        at, score, winner = games[f.id]["results"][0]
+        assert (score, winner) == ([f.result.home, f.result.away], f.result.winner)
+        assert at <= held.body["projections"][n]["at"]
+
+
+def test_a_game_with_no_play_list_is_named_also_where_only_its_winner_was_told():
+    row = {"starts": "2026-11-01T00:00:00Z", "results": [["x", None, -1]]}
+    (text,) = chronicle._untold({"a": row})
+    assert "one game on 2026-11-01" in text
+    assert chronicle._untold({"a": {**row, "gone": True}, "b": {**row, "told": {}},
+                              "c": {**row, "results": [["x", None, None]]}}) == []  # fmt: skip
 
 
 def test_the_page_says_from_which_day_it_asks(held, tmp_path):

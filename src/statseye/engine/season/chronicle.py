@@ -510,8 +510,8 @@ def _steps(before, after, provider, main: Sequence[str], told: Iterable[Word] = 
     play = set(before.plan.play) | set(after.plan.play)
     live = after.plan.live
 
-    def season(now, *fixtures):
-        held = {f.id: f for f in now.fixtures}
+    def season(now, *fixtures, without=None):
+        held = {f.id: f for f in now.fixtures if f.id != without}
         held.update({f.id: f for f in fixtures})
         return replace(now, cutoff=after.season.cutoff, fixtures=tuple(held.values()))
 
@@ -529,15 +529,16 @@ def _steps(before, after, provider, main: Sequence[str], told: Iterable[Word] = 
 
     now, last, was, found = before.season, before, shares_of(before), []
     chances = before.provider
-    for at, f in words:
+    for at, f, listed in words:
         held = now._by_id.get(f.id)
         # One that was taken back and is told again is a result like the first.
         kind = "results" if held is None or held.result is None else "revisions"
         step = {"fixture": f.id, "kind": kind, "at": stamp(at),
                 "winner": f.result and f.result.winner,
                 "score": None if f.result is None or f.result.home is None
-                else [f.result.home, f.result.away]}  # fmt: skip
-        now = season(now, f)
+                else [f.result.home, f.result.away],
+                "sides": list(f.sides), "listed": listed}  # fmt: skip
+        now = season(now, f) if listed else season(now, without=f.id)
         try:
             table = played(last, now, chances)
         except (Unsupported, ValueError) as why:
@@ -546,7 +547,7 @@ def _steps(before, after, provider, main: Sequence[str], told: Iterable[Word] = 
             continue
         mid = shares_of(table)
         flipped = None
-        if kind == "results" and f.result.winner:
+        if kind == "results" and f.result and f.result.winner:
             r = f.result
             swapped = Result(-r.winner) if r.home is None else Result.score(r.away, r.home)
             try:
@@ -565,7 +566,8 @@ def _steps(before, after, provider, main: Sequence[str], told: Iterable[Word] = 
     rest = _effects(was, end, end, None)
     if any(rest["by"].values()):
         others = {k: sorted(v) for k, v in others.items()}
-        taken = [id for id, f in news["revisions"].items() if f is None]
+        known = {w.fixture.id for w in words}
+        taken = [id for id, f in news["revisions"].items() if f is None and id not in known]
         found.append({"fixture": None, "kind": "other", **rest,
                       "news": {**{k: v for k, v in others.items() if v and k != "provider"},
                                **({"taken back": taken} if taken else {})}})  # fmt: skip
@@ -691,14 +693,22 @@ def _now(projector, main) -> dict:
 
 def _games(year: Year, projector, days) -> dict:
     """Every game that was listed: what was said of it and when, and what decided it."""
-    last = projector.records.read(days[-1])
+    first, last = (projector.records.read(t) for t in (days[0], days[-1]))
+    words = [Word(f.known_at, f) for f in first.season.fixtures if f.result]
+    words += projector.records.results(first.season, last.season)
+    heard: dict[str, list] = {}
+    for at, f, _ in words:
+        r = f.result
+        score = None if r is None or r.home is None else [r.home, r.away]
+        heard.setdefault(f.id, []).append([stamp(at), score, r and r.winner])
     found, at = {}, {p.id: p for p in projector.projections}
     good = [p for p in at.values() if not p.refused]
     made: dict[str, object] = {}
     for f in last.season.fixtures:
         row = {
             "home": f.home, "away": f.away, "stage": f.stage,
-            "starts": None if f.starts is None else stamp(f.starts), "results": [],
+            "starts": None if f.starts is None else stamp(f.starts),
+            "results": heard.pop(f.id, []),
         }  # fmt: skip
         found[f.id] = row
         listed = dict(f.listed)
@@ -706,13 +716,6 @@ def _games(year: Year, projector, days) -> dict:
             id = listed.get(feed.source)
             if id is None:
                 continue
-            for fact in feed.view.changes(last.season.cutoff, kind="result", event_id=id):
-                if fact.source == feed.source:
-                    score = None if fact.withdrawn else fact.data["score"]
-                    row["results"].append(
-                        [stamp(fact.available_at),
-                         None if score is None else [score[f.home], score[f.away]]]
-                    )  # fmt: skip
             dates = [x for x in feed.view.changes(last.season.cutoff, kind="schedule", event_id=id)
                      if x.source == feed.source and not x.withdrawn]  # fmt: skip
             if len(dates) > 1:
@@ -735,13 +738,18 @@ def _games(year: Year, projector, days) -> dict:
             row["told"] = _decided(last.season, made[p.id], f, told)
         except UNUSABLE as why:
             row["unreadable"] = str(why)
+    for f in (w.fixture for w in words if w.fixture.id in heard):
+        # It had a result once, and no source lists it any more.
+        found[f.id] = {"home": f.home, "away": f.away, "stage": f.stage, "gone": True,
+                       "starts": f.starts and stamp(f.starts), "results": heard[f.id]}  # fmt: skip
     return found
 
 
 def _untold(games: dict) -> list[str]:
     """Which games that were played have no actions on record, in words."""
     days = sorted(g["starts"][:10] for g in games.values()
-                  if any(r[1] for r in g["results"]) and not {"told", "unreadable"} & set(g))  # fmt: skip
+                  if any(r[2] is not None for r in g["results"])
+                  and not {"told", "unreadable", "gone"} & set(g))  # fmt: skip
     if not days:
         return []
     many = f"{len(days)} games" if len(days) > 1 else "one game"

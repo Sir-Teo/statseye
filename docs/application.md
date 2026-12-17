@@ -43,7 +43,7 @@ Today and Replay show what happened, and say that what was put in has no part th
 | A result that was put in | it is certain. What its chances were before is told beside it |
 | A result rewritten | the one put in, and the one on record beside it |
 | A game that can be drawn | each side's chance to win, and the draw. None is what the other leaves |
-| What a game was worth | the home side winning less losing, as it was when the result first came. Each correction is a step of its own, at the time it was told, also on the same day, and changes nothing of that |
+| What a game was worth | the home side winning less losing, as it was when the result first came. Each correction is a step of its own, at the time it was told, also on the same day, and changes nothing of that. A game that was first listed after the noon before it counts as having had no result at that noon |
 
 ## The parts
 
@@ -92,13 +92,18 @@ On an Apple M6, with 4,000 seasons. A page that takes longer says how far it is.
 
 | | Invented league | NBA night | NBA season |
 |---|---:|---:|---:|
-| To open | 1 s | 21 s | 15 s |
-| First page | 0.2 s | 10 s | 10 s |
+| To open | 1 s | 14 to 17 s | 13 to 17 s |
+| First page | 0.2 s | 8 to 10 s | 10 s |
 | What made a chance | 8 s, 24 days | under 1 s | 14 to 26 s, 3 days |
-| A game | 0.1 s | 0.2 s | 15 to 34 s |
+| A game, finished or under way | 0.1 s | 0.1 to 0.2 s | 0.1 s |
+| What a finished game was worth | under 1 s | 21 to 25 s, and 0.1 s for another of that day | 10 to 12 s |
 | A possession turned, and its season | 0.3 s | 2 s | |
 
-Asked again, each takes a few hundredths of a second. A chance is followed back as many days as you choose. Each day costs a simulation for every result in it, so the NBA begins with three.
+Opening, the first page and a game were each timed in a new process, so nothing was at hand from before. Asked again, each takes a few hundredths of a second.
+
+What a finished game was worth is worked out from every result of the day it was played on, which takes far longer than the game. So the page asks for the game first (`stake=later`) and shows its curve, players and possessions. Then it asks `/api/stake` and fills in the rest when that comes. It lets go of an answer for another game or selection, or one that comes after the page was left. `/api/game` without `stake` waits for everything, as before, and gives the same numbers under the same simulation ID.
+
+A chance is followed back as many days as you choose. Each day costs a simulation for every result in it, so the NBA begins with three.
 
 ## Safety
 

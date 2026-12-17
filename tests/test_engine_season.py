@@ -28,6 +28,7 @@ from statseye.engine.season import (
     freeze,
     read_result,
 )
+from statseye.engine.season.feeds import named
 
 D = datetime(2026, 11, 1, 12, tzinfo=UTC)
 DAY, HOUR = timedelta(days=1), timedelta(hours=1)
@@ -500,14 +501,52 @@ def test_results_are_read_in_each_form_the_sources_store():
     shoot = {"score": {"a": 1, "b": 1}, "winner": "b"}
     assert read_result(shoot, "a", "b") == Result(-1, 1, 1)
     assert read_result({"winner": None}, "a", "b") == Result(0)
-    with pytest.raises(ValueError, match="neither side"):
-        read_result({"winner": "c"}, "a", "b")
+    assert read_result({"points": {"b": 2, "a": 1}}, "a", "b") == Result(-1, 1, 2)
+    # Who won is told and by how much is not, which is another thing than a level score.
+    bare = {"score": {"a": None, "b": None}, "winner": "a"}
+    assert read_result(bare, "a", "b") == read_result({"winner": "a"}, "a", "b") == Result(1)
+    both = {"teams": {"a": {"pts": 3}, "b": {"pts": 1}}, "score": {"a": 3, "b": 1}, "winner": "a"}
+    assert read_result(both, "a", "b") == Result(1, 3, 1)
     with pytest.raises(ValueError, match="needs teams, score or winner"):
         read_result({}, "a", "b")
     with pytest.raises(ValueError, match="side ahead at the end has won"):
         Result(-1, 3, 1)
     with pytest.raises(ValueError, match="both scores or neither"):
         Result(1, 3)
+
+
+@pytest.mark.parametrize(
+    "value, why",
+    [
+        ({"winner": "c"}, "neither side"),
+        ({"score": {"a": 1}}, "other sides"),
+        ({"points": {"a": 1, "c": 2}}, "other sides"),
+        ({"teams": {"a": {"pts": 1}, "b": {"pts": 2}, "c": {"pts": 3}}}, "other sides"),
+        ({"score": {"a": None, "b": None}}, "no score"),
+        ({"score": {"a": 1, "b": None}, "winner": None}, "no score"),
+        ({"teams": {"a": {}, "b": {}}}, "no score"),
+        ({"score": {"a": 1.5, "b": 1}}, "no whole number"),
+        ({"score": {"a": "x", "b": 1}}, "no whole number"),
+        ({"score": {"a": float("inf"), "b": 1}}, "no whole number"),
+        ({"score": {"a": 1, "b": 2}, "winner": "a"}, "did not score more"),
+        ({"score": {"a": 1, "b": 2}, "winner": None}, "did not score more"),
+        ({"score": {"a": 1, "b": 2}, "points": {"a": 1, "b": 3}}, "two different scores"),
+        ({"teams": {"a": {"pts": 1}, "b": {"pts": 2}}, "score": {"a": 2, "b": 1}}, "two different"),
+        ({"teams": ["a", "b"]}, "cannot be read"),
+        ({"teams": {"a": 1, "b": 2}}, "cannot be read"),
+        ({"score": None}, "cannot be read"),
+        ({"score": 5}, "cannot be read"),
+    ],
+)  # fmt: skip
+def test_a_result_that_says_nothing_or_two_things_is_refused(value, why):
+    with pytest.raises(ValueError, match=why):
+        read_result(value, "a", "b")
+
+
+def test_the_sides_a_result_names_of_itself():
+    assert named({"teams": {"a": {}, "b": {}}}) == named({"points": {"a": 1, "b": 2}}) == ("a", "b")
+    for value in ({"winner": "a"}, {"score": 5}, {"teams": ["a", "b"]}, {"score": None}):
+        assert named(value) == ()
 
 
 def test_a_long_audit_is_cut_short_where_it_is_printed_and_nowhere_else():

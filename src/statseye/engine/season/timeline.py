@@ -30,7 +30,7 @@ import time
 from collections import OrderedDict
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
 
@@ -210,7 +210,9 @@ class Records:
         Two readings show how a game stood at each, and nothing of what
         was said of it in between. Here a result that was corrected is
         told as often as it was told another way, each time with the
-        game as it stood then, and so is one that was taken back.
+        game as it stood then, and so is one that was taken back. A
+        game that no source lists any more has no result either, and has
+        it again when it is listed again.
 
         Where a source gives a result, that is its word. What its play
         list came to some minutes before counts if it was the same, and
@@ -220,18 +222,40 @@ class Records:
         marks = self.watermarks(watermarks)
         feeds, _ = self._feeds(marks)
         games = {f.id: f for f in (*before.fixtures, *after.fixtures)}
-        owner = {(source, id): f.id for f in games.values() for source, id in f.listed}
+        owner = {x: f.id for s in (before, after) for f in s.fixtures for x in f.listed}
+        held: dict[datetime, Season] = {}
+
+        def reading(at: datetime) -> Season:
+            if at not in held:
+                held[at] = after if at == until else self.read(at, marks).season
+            return held[at]
+
+        for feed in feeds:
+            for id, at in feed.relisted(since, until):
+                if (feed.source, id) not in owner:
+                    # One that came and went in between, or one source's listing of it, is in neither.
+                    for f in reading(at).fixtures:
+                        games.setdefault(f.id, f)
+                        owner.update(dict.fromkeys(f.listed, f.id))
+        # By each source's own name for it, also one that lists it at one end only.
+        names: dict[str, dict[str, str]] = {}
+        for (source, key), id in owner.items():
+            names.setdefault(id, {})[source] = key
         # When each game may have been told another way, and what each source said then.
         told: dict[str, list[tuple[datetime, Result | None]]] = {}
         given: dict[str, datetime] = {}
+        old: set[str] = set()
         listed: dict[str, set[datetime]] = {}
         for feed in feeds:
-            named = None if only is None else dict(games[only].listed).get(feed.source)
+            named = None if only is None else names.get(only, {}).get(feed.source)
             if only is not None and named is None:
                 continue
             for fact in feed.view.changes(until, kind="result", event_id=named):
                 game = owner.get((feed.source, fact.event_id))
-                if fact.source != feed.source or fact.available_at <= since or game is None:
+                if fact.source != feed.source or game is None:
+                    continue
+                if fact.available_at <= since:
+                    old.add(game)
                     continue
                 told.setdefault(game, []).append((fact.available_at, feed.claim(until, fact)))
                 given[game] = min(fact.available_at, given.get(game, fact.available_at))
@@ -241,29 +265,35 @@ class Records:
             for id in feed.acted(since, until) if named is None else [named]:
                 if game := owner.get((feed.source, id)):
                     told.setdefault(game, []).extend(feed.turns(since, until, id))
-        found, held = [], {}
+        found = []
         for id in {**told, **listed}:
             said = told.get(id, [])
             was, now = (s._by_id.get(id) for s in (before, after))
             last = was and was.result
             # Nearly always a game has one source, which says the same of it once and for all.
             first = min((t for t, r in said if r), default=None)
-            if first is None and not last and (now is None or not now.result):
+            # One that was off the schedule may have had a result, and has it when it is put back.
+            back = id in old or (
+                id in listed and not last
+                and any(r for feed in feeds if (key := names[id].get(feed.source))
+                        for _, r in feed.turns(_BEGINNING, since, key))
+            )  # fmt: skip
+            if first is None and not last and not back:
                 continue  # Nobody has said that it is over.
             # A game that is put off or called off after all has no result while it is.
-            again = {t for t in listed.get(id, ()) if last or (first is not None and t > first)}
+            again = {t for t in listed.get(id, ())
+                     if last or back or (first is not None and t > first)}  # fmt: skip
             if (
                 first is not None and now is not None and last is None and len(now.listed) == 1 and not again
                 and {r for t, r in said if t >= first} == {now.result}
             ):  # fmt: skip
                 found.append(Word(first, now))
                 continue
-            words = []
+            words, f = [], games[id]
             for at in sorted({t for t, _ in said} | again):
-                if at not in held:
-                    held[at] = after if at == until else self.read(at, marks).season
-                if (f := held[at]._by_id.get(id)) is not None:
-                    words.append(Word(at, f))
+                listing = reading(at)._by_id.get(id)
+                f = listing or replace(f, status="unresolved", result=None, disputed="")
+                words.append(Word(at, f, listing is not None))
             if id in given:
                 right = next((w.fixture.result for w in words if w.at == given[id]), None)
                 early = [w for w in words if w.at < given[id]]
@@ -277,12 +307,17 @@ class Records:
         return sorted(found, key=lambda w: (w.at, w.fixture.starts or w.at, w.fixture.id))
 
 
+_BEGINNING = datetime.min.replace(tzinfo=UTC)
+
+
 class Word(NamedTuple):
     """A result as it was told at one time, with the game as it stood then."""
 
     at: datetime
     fixture: Fixture
     """Without a result where that had been taken back."""
+    listed: bool = True
+    """Whether any source had the game on its schedule then. If not, the season had no such game."""
 
 
 # What is wrong with it.

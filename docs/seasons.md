@@ -40,7 +40,7 @@ Each game appears once, under the ID its preferred source gives it, and keeps th
 
 Two sources' games are one only where the identity registry says so.
 A listing with the sides the other way round is turned, and noted.
-A source's team the registry cannot place leaves the sides unknown: a result from that source alone settles nothing.
+A source's team the registry cannot place leaves the sides unknown: a result from that source alone settles nothing. Results are read in every form the sources store, as [studies](study.md) read them, and one that cannot be read settles nothing either.
 Two unlinked games of one pair within 18 hours may be one game, so both are unresolved.
 
 `season.audit()` compares the fixtures with what each team owes and lists the gaps.

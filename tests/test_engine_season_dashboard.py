@@ -197,6 +197,13 @@ def test_what_was_made_to_go_wrong_is_seen(shown):
     assert when(changed[0]["at"]) > when(said[0]["happened"]) + timedelta(minutes=14)
 
 
+def test_each_result_on_record_is_shown_as_it_is_read(shown):
+    season = shown.projector.records.read(shown.projector.projections[-1].at).season
+    for id in shown.night.games:
+        *_, last = shown.body["games"][id]["results"]
+        assert last["result"] == season.fixture(id).result.to_dict()
+
+
 def test_a_night_goes_into_a_ledger_of_its_own_and_has_games_enough(tmp_path):
     with Ledger(tmp_path / "n.sqlite") as ledger:
         with pytest.raises(Unsupported, match="not 3 games left that no team plays two of"):

@@ -19,24 +19,66 @@ from .competition import REGULAR, Competition
 from .proof import FEW
 from .snapshot import Listing, Result, Season, freeze
 
+OTHER_SIDES, NO_SCORE = "the result has other sides", "the result has no score"
+UNREADABLE = "the result cannot be read"
+
 
 def read_result(value: Mapping, home: str, away: str) -> Result:
     """A ``result`` fact's value, in any of the forms the repository's sources store.
 
-    ``teams`` gives each side's box with its ``pts``, ``score`` each
-    side's score, and ``winner`` a side's ID, or None for a draw.
+    ``teams`` gives each side's box with its ``pts``, ``score`` or
+    ``points`` each side's score, and ``winner`` a side's ID, or None for
+    a draw. Seasons and studies both read results here and nowhere else.
+    One that names other sides, says two things of the score, or has no
+    whole score and no winner is refused: a score nobody gave is no draw.
     """
+    scores = {k: value[k] for k in ("score", "points") if k in value}
     if "teams" in value:
-        return Result.score(int(value["teams"][home]["pts"]), int(value["teams"][away]["pts"]))
-    if "score" in value:
-        result = Result.score(int(value["score"][home]), int(value["score"][away]))
-        if "winner" in value and result.winner == 0 and value["winner"] is not None:
-            # Level at the end, and decided by something the score does not hold.
-            return Result(_won(value["winner"], home, away), result.home, result.away)
-        return result
-    if "winner" in value:
+        boxes = value["teams"]
+        if not isinstance(boxes, Mapping) or not all(
+            isinstance(b, Mapping) for b in boxes.values()
+        ):
+            raise ValueError(UNREADABLE)
+        scores["teams"] = {t: box.get("pts") for t, box in boxes.items()}
+    if not scores and "winner" not in value:
+        raise ValueError("a result needs teams, score or winner")
+    told = set()
+    for score in scores.values():
+        if not isinstance(score, Mapping):
+            raise ValueError(UNREADABLE)
+        if set(score) != {home, away}:
+            raise ValueError(OTHER_SIDES)
+        if None not in score.values():
+            told.add((_whole(score[home]), _whole(score[away])))
+    if len(told) > 1:
+        raise ValueError("the result gives two different scores")
+    if not told:
+        if scores and value.get("winner") is None:
+            raise ValueError(NO_SCORE)
         return Result(_won(value["winner"], home, away))
-    raise ValueError("a result needs teams, score or winner")
+    result = Result.score(*told.pop())
+    won = _won(value["winner"], home, away) if "winner" in value else result.winner
+    if result.winner == 0:
+        # Level at the end, and perhaps decided by something the score does not hold.
+        return Result(won, result.home, result.away)
+    if won != result.winner:
+        raise ValueError("the result names a winner who did not score more")
+    return result
+
+
+def _whole(score) -> int:
+    try:
+        if int(score) == float(score):
+            return int(score)
+    except (ValueError, TypeError, OverflowError):
+        pass
+    raise ValueError("the result has a score that is no whole number")
+
+
+def named(value: Mapping) -> tuple:
+    """The sides a result names of itself. One that gives only a winner may not name both."""
+    told = (value.get(k) for k in ("teams", "score", "points"))
+    return next((tuple(x) for x in told if x and isinstance(x, Mapping)), ())
 
 
 def _arrived(view, source: str, kinds: tuple[str, ...], after, until) -> list:
@@ -463,4 +505,4 @@ def read_season(
     )
 
 
-__all__ = ["Feed", "Seasons", "read_result"]
+__all__ = ["Feed", "Seasons", "named", "read_result"]

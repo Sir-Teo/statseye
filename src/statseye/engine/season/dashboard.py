@@ -257,9 +257,10 @@ def _game(night: Night, projector, reading, id: str) -> dict:
         body["boards"].append({"at": stamp(fact.available_at), **said})
     for fact in feed.view.changes(reading.season.cutoff, kind="result", event_id=key):
         if fact.source == feed.source:
-            said = None if fact.withdrawn else fact.data
+            r = feed.claim(reading.season.cutoff, fact)
             body["results"].append({"at": stamp(fact.available_at), "revision": fact.revision,
-                                    "said": said})  # fmt: skip
+                                    "said": None if fact.withdrawn else fact.data,
+                                    "result": r and r.to_dict()})  # fmt: skip
     return body
 
 

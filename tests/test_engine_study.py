@@ -434,6 +434,141 @@ def test_sources_that_differ_on_who_won_are_not_counted_either_way(world):
     assert made.value == pytest.approx(lost / (good.rows[0][0].records - 1))
 
 
+def boxed(score):
+    return {"teams": {t: {"pts": x, "reb": 40} for t, x in score.items()}, "players": {}}
+
+
+FORMS = {
+    "teams": boxed,
+    "points": lambda score: {"points": score},
+    "winner": lambda score: {"winner": max(score, key=score.get)},
+}
+"""The same result as each source may store it, from one that gives the score."""
+
+
+@pytest.mark.parametrize("form", FORMS)
+def test_a_result_counts_the_same_in_every_form_there_is(world, tmp_path, form):
+    view, units, truth, data = world
+    same = told_again(view, lambda f: again(f, value=FORMS[form](f.data["score"]))
+                      if f.kind == "result" else None)  # fmt: skip
+    made = Dataset.build("games", same, units, data.features)
+    assert [[c.value for c in row] for row in made.rows] == [
+        [c.value for c in row] for row in data.rows]  # fmt: skip
+    # They are other records, and who won by a bare name is read with the listing.
+    n = 599
+    assert made.rows[n][0].rests_on != data.rows[n][0].rests_on
+    more = made.rows[n][0].records - data.rows[n][0].records
+    assert more == (data.rows[n][0].records - 1 if form == "winner" else 0)
+    found = []
+    for where, records, d in (("a", view, data), ("b", same, made)):
+        register = Register(tmp_path / where, clock=Clock())
+        entered(register, d, truth)
+        found.append((register, register.open("s", records).body, d))
+    (_, one, _), (register, two, _) = found
+    assert two["outcomes"] == one["outcomes"] and len(one["outcomes"]) == len(units)
+    assert two["void"] == one["void"] == {} and two["endpoints"] == one["endpoints"]
+    assert two["margins"] == ({} if form == "winner" else one["margins"])
+    # An interval can be judged only where by how much was told.
+    case = sealed_case(register, "s", "new", made)
+    assert len(case.spans) == (0 if form == "winner" else len(units))
+    assert admission(register, "s", made)
+
+
+@pytest.mark.parametrize("form", FORMS)
+def test_sources_are_set_against_each_other_whatever_form_they_use(world, form):
+    view, units, _, _ = world
+    unit, feature = units[-1], wins_before(0)
+    good = Dataset.build("g", view, [unit], [feature])
+    (team, _), (right,) = good.sides[0], good.rows[0]
+    prior = next(f for f in view.at(unit.cutoff, kind="result") if team in f.data["score"])
+    turned = dict(zip(prior.data["score"], reversed(prior.data["score"].values()), strict=True))
+    for score, why in ((prior.data["score"], ""), (turned, "the sources differ on who won")):
+        other = again(prior, source="second", value=FORMS[form](score))
+        made = Dataset.build("g", told_again(view, lambda f: None, later=[other]), [unit],
+                             [feature]).rows[0][0]  # fmt: skip
+        assert made.why == (why and f"{why} {prior.event_id}")
+        assert made.value == (None if why else right.value)
+        assert made.records > right.records
+
+
+@pytest.mark.parametrize(
+    "told, why",
+    [
+        (lambda a, b: {"score": {a: 1, "x": 2}}, "the result has other sides"),
+        (lambda a, b: {"score": {a: 1, b: 2, "x": 0}}, "the result has other sides"),
+        (lambda a, b: {"winner": "x"}, "the winner is neither side"),
+        (lambda a, b: {"score": {a: None, b: None}}, "the result has no score"),
+        (lambda a, b: {"teams": {a: {"reb": 1}, b: {"reb": 2}}}, "the result has no score"),
+        (lambda a, b: {"score": {a: 1, b: None}, "winner": None}, "the result has no score"),
+        (lambda a, b: {"score": {a: 1.5, b: 1}}, "the result has a score that is no whole number"),
+        (lambda a, b: {"score": {a: 2, b: 1}, "winner": b},
+         "the result names a winner who did not score more"),
+        (lambda a, b: {"score": {a: 2, b: 1}, "winner": None},
+         "the result names a winner who did not score more"),
+        (lambda a, b: {"players": {}}, "a result needs teams, score or winner"),
+        (lambda a, b: {"teams": [a, b]}, "the result cannot be read"),
+        (lambda a, b: {"score": 5}, "the result cannot be read"),
+        (lambda a, b: {"score": {a: 1, b: 2}, "points": {a: 2, b: 1}},
+         "the result gives two different scores"),
+    ],
+)  # fmt: skip
+def test_what_cannot_be_read_as_a_result_is_neither_won_nor_drawn(told, why, tmp_path):
+    view, units, truth = invented(weeks=16, games=25)
+    unit = units[-1]
+    (team, _) = Dataset.build("g", view, [unit], [wins_before(0)]).sides[0]
+    prior = next(f for f in view.at(unit.cutoff, kind="result") if team in f.data["score"])
+    other = next(t for t in prior.data["score"] if t != team)
+    bad = told_again(view, lambda f: again(f, value=told(team, other))
+                     if f.key == prior.key else None)  # fmt: skip
+    made = Dataset.build("g", bad, units, [wins_before(0)])
+    (cell,) = made.rows[made.units.index(unit)]
+    assert cell.value is None and cell.why == f"{why}, of {prior.event_id}"
+    register = Register(tmp_path, clock=Clock())
+    entered(register, made, truth)
+    assert register.open("s", bad).body["void"] == {why: 1}
+
+
+def test_a_winner_by_name_settles_what_the_score_leaves_open(tmp_path):
+    """Level and decided by something else, or with no score that was told."""
+    view, units, truth = invented(weeks=16, games=25)
+    facts = sorted(view.at(LATER, kind="result"), key=lambda f: f.event_id)
+    level, bare = facts[0], facts[1]
+    a, b = level.data["score"]
+    c, d = bare.data["score"]
+    told = {level.key: {"score": {a: 1, b: 1}, "winner": b},
+            bare.key: {"score": {c: None, d: None}, "winner": c}}  # fmt: skip
+    made = told_again(view, lambda f: again(f, value=told[f.key]) if f.key in told else None)
+    data = Dataset.build("g", made, units, [wins_before(0)])
+    register = Register(tmp_path, clock=Clock())
+    entered(register, data, truth)
+    body = register.open("s", made).body
+    sides = dict(zip((u.event for u in data.units), data.sides, strict=True))
+    assert not body["void"]
+    assert body["outcomes"][level.event_id] == (sides[level.event_id][0] == b)
+    assert body["outcomes"][bare.event_id] == (sides[bare.event_id][0] == c)
+    assert body["margins"][level.event_id] == 0 and bare.event_id not in body["margins"]
+
+
+def test_a_bare_winner_is_read_with_the_listing_as_it_was_then(world):
+    """Who was in the game is taken from what had arrived by the cutoff, and from its own source."""
+    view, units, _, _ = world
+    unit = units[-1]
+    good = Dataset.build("g", view, [unit], [wins_before(0)])
+    team = good.sides[0][0]
+    prior = next(f for f in view.at(unit.cutoff, kind="result") if team in f.data["score"])
+    (listed,) = (f for f in view.at(unit.cutoff, kind="schedule") if f.event_id == prior.event_id)
+    bare = again(prior, value=FORMS["winner"](prior.data["score"]))
+    swap = lambda f: bare if f.key == prior.key else None  # noqa: E731
+    made = Dataset.build("g", told_again(view, swap), [unit], [wins_before(0)]).rows[0][0]
+    assert made.value == good.rows[0][0].value
+    for minutes, same in ((1, True), (-1, False)):
+        moved = again(listed, value={**listed.data, "participants": ["x", "y"]}, revision=2,
+                      received_at=unit.cutoff + timedelta(minutes=minutes))  # fmt: skip
+        then = Dataset.build("g", told_again(view, swap, later=[moved]), [unit], [wins_before(0)])
+        # With other sides by then, nobody can say that the team was in it.
+        assert (then.rows[0][0] == made) is same
+
+
 def test_the_outcome_of_the_game_itself_stops_at_the_feature_too(monkeypatch):
     """Should the schedule ever let it through, as it once did."""
     view, units, _ = invented(weeks=2)
@@ -1068,3 +1203,57 @@ def test_the_command_goes_the_whole_way(tmp_path, capsys):
     assert main(["demo", str(folder)]) == 2 and main(["show", str(folder)]) == 0
     assert stamp(LATER)[:10] in capsys.readouterr().out
     assert demo(tmp_path / "e")[2].id == demo(tmp_path / "f")[2].id
+
+
+def earlier(view, units):
+    """The last game to forecast, a side of it, one of its games before that, and who else was in it."""
+    unit = units[-1]
+    team = Dataset.build("g", view, [unit], [wins_before(0)]).sides[0][0]
+    prior = next(f for f in view.at(unit.cutoff, kind="result") if team in f.data["score"])
+    return unit, team, prior, next(t for t in prior.data["score"] if t != team)
+
+
+def test_a_listing_that_a_result_was_read_with_is_part_of_the_evidence(world):
+    """Also where the result names the side itself, and is refused for what the listing says."""
+    view, units, _, _ = world
+    unit, team, prior, other = earlier(view, units)
+
+    def counted(value, feature):
+        changed = told_again(view, lambda f: again(f, value=value) if f.key == prior.key else None)
+        return Dataset.build("g", changed, [unit], [feature]).rows[0][0].records
+
+    good = counted(prior.data, wins_before(0))
+    assert counted({"score": {team: 2, "x": 1}}, wins_before(0)) == good + 1
+    heard = Feature("heard", "how many results of its first side it finds", ("schedule", "result"),
+                    lambda r, e: len(r.facts("result", team=team)))  # fmt: skip
+    assert counted({"winner": other}, heard) == counted(prior.data, heard) + 1
+
+
+def test_each_sources_result_is_read_with_its_own_listing(world):
+    """Two that disagree on who was to play do not lend each other their sides."""
+    view, units, _, _ = world
+    unit, team, prior, _ = earlier(view, units)
+    (listed,) = (f for f in view.at(unit.cutoff, kind="schedule") if f.event_id == prior.event_id)
+    right = Dataset.build("g", view, [unit], [wins_before(0)]).rows[0][0]
+    bare = again(prior, value={"winner": max(prior.data["score"], key=prior.data["score"].get)})
+    for source in ("another", "second"):
+        apart = again(listed, source=source, value={**listed.data, "participants": ["x", "y"]})
+        more = [apart, again(prior, source=source, value={"winner": "x"})]
+        made = told_again(view, lambda f: bare if f.key == prior.key else None, later=more)
+        (cell,) = Dataset.build("g", made, [unit], [wins_before(0)]).rows[0]
+        assert (cell.value, cell.why) == (right.value, "")
+
+
+def test_the_margin_is_from_whichever_source_tells_it(tmp_path):
+    view, units, truth = invented(weeks=16, games=25)
+    like = min(view.at(LATER, kind="result"), key=lambda f: f.event_id)
+    score = like.data["score"]
+    data = Dataset.build("g", view, units, [wins_before(0)])
+    bare = again(like, source="another", value={"winner": max(score, key=score.get)},
+                 received_at=LATER)  # fmt: skip
+    found = []
+    for n, later in enumerate(([], [bare])):
+        register = Register(tmp_path / str(n), clock=Clock())
+        entered(register, data, truth)
+        found.append(register.open("s", told_again(view, lambda f: None, later=later)).body)
+    assert found[0]["margins"] == found[1]["margins"] and like.event_id in found[1]["margins"]

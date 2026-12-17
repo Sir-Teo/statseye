@@ -4,7 +4,9 @@ import json
 import re
 import shutil
 import subprocess
+import threading
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -16,7 +18,7 @@ from statseye.engine.future import Unsupported
 from statseye.engine.grammar import Action
 from statseye.engine.season import server as web
 from statseye.engine.season import views
-from statseye.engine.season.application import Application, Kept
+from statseye.engine.season.application import Application, Kept, Making
 from statseye.engine.season.places import invented, league
 from statseye.engine.season.server import page
 from statseye.engine.season.timeline import Records
@@ -563,3 +565,197 @@ def test_every_page_has_the_draw_of_a_soccer_game(soccer):
     drawn_ = app.select({**s.to_dict(), "scenario": {"force": {told[0]["id"]: {"winner": None}}}})
     got = app.answer("outcome", drawn_, id=told[0]["id"])["data"]
     assert got["odds"] == {"home": 0.0, "draw": 1.0, "away": 0.0} and got["was"] == told[0]["odds"]
+
+
+# A game before what it was worth.
+
+
+def ask(app, s, view, **more):
+    query = {"s": json.dumps(s.to_dict()), **more}
+    status, _, text = web.respond(app, f"/api/{view}", query)
+    return status, json.loads(text)
+
+
+def test_a_finished_game_does_not_wait_for_what_it_was_worth(place):
+    """All else of it is there at once, and its worth is what it is when it is waited for."""
+    whole = Application([place])
+    s = at(whole, "2026-11-12T12:00:00Z")
+    f = [f for f in whole.world(s).season.fixtures if f.status == "settled"][-1]
+    app, go = Application([place], patience=0.01), threading.Event()
+    app.world(s)
+    real = app._whenever
+    app._whenever = lambda *asked: (go.wait(60), real(*asked))[1]
+    try:
+        for view in ("game", "outcome"):
+            status, told = ask(app, s, view, id=f.id, team="corran", stake="later")
+            right = whole.answer(view, s, id=f.id, team="corran")
+            assert status == 200 and told["data"]["stake"] == views.LATER
+            assert {**told["data"], "stake": None} == {**right["data"], "stake": None}
+            assert {**told, "data": None} == {**right, "data": None}  # The same simulation.
+        # None of those who answer is held up by it, whatever number of games is asked for.
+        over = [x.id for x in app.world(s).season.fixtures if x.status == "settled"]
+        assert len(over) > web.WORKERS
+        for id in over:
+            assert ask(app, s, "stake", id=id, team="corran")[0] == 202
+    finally:
+        go.set()
+    app.patience = 60
+    status, told = ask(app, s, "stake", id=f.id, team="corran")
+    game = whole.answer("game", s, id=f.id, team="corran")
+    assert status == 200 and told["selection_id"] == game["selection_id"]
+    assert told["simulation"] == game["simulation"]
+    assert told["data"] == {k: game["data"][k] for k in ("id", "team", "what", "stake")}
+    assert told["data"]["stake"]["worth"] is not None
+
+
+def test_only_what_takes_long_is_left_for_later(app):
+    s = at(app, "2026-11-12T12:00:00Z")
+    f = next(f for f in app.world(s).season.fixtures if f.status == "upcoming")
+    for view in ("game", "outcome"):
+        told = [app.answer(view, s, id=f.id, stake=x)["data"] for x in ("now", "later")]
+        assert told[0] == told[1] and told[0]["stake"]["worth"] is not None
+        with pytest.raises(ValueError, match="now or later"):
+            app.answer(view, s, id=f.id, stake="soon")
+
+
+def test_what_one_long_answer_needs_of_another_it_waits_for(place):
+    """And it says how far the other is, however little patience there is with it."""
+    app, go, heard = Application([place], patience=0.01), threading.Event(), []
+    begun = []
+
+    def inner(tell):
+        tell("day 1 of 2")
+        go.wait(60)
+        return 5
+
+    outer = lambda tell: (begun.append(1), app._job(("inner",), inner) + 1)[1]  # noqa: E731
+    for _ in range(2000):
+        try:
+            assert app._job(("outer",), outer) == 6
+            break
+        except Making as why:
+            heard.append(why.done)
+            if why.done == "day 1 of 2":
+                go.set()
+    else:
+        pytest.fail("it was never done")
+    assert "day 1 of 2" in heard and len(begun) == 1
+
+
+def test_what_moved_on_the_day_of_a_game_is_asked_for_each_cutoff(place):
+    """An evening that is not over has fewer results than the same one at its end."""
+    app = Application([place])
+    first, last = (at(app, t) for t in ("2026-10-27T02:00:00Z", "2026-10-28T12:00:00Z"))
+    id = "game-04-2"
+    for s in (first, last, first):
+        fresh = Application([place])
+        assert app._when(app.world(s), id) == fresh._when(fresh.world(s), id)
+    assert app._when(app.world(first), id) != app._when(app.world(last), id)
+
+
+def test_an_answer_still_being_made_is_not_waited_for_when_the_page_is_left(tmp_path):
+    code = web.shell().rsplit("<script>", 1)[1]
+    getting = code[code.index("async function get(") : code.index("\nconst clean=")]
+    source = f"""let turnNo=1,asked=0;const here={{sel:{{}}}},clean=x=>x,said=[],wait=x=>said.push(x);
+const URLSearchParams=function(){{this.set=()=>0}},Promise=function(){{}},setTimeout=()=>0;
+const fetch=()=>{{if(++asked===3)turnNo=2;if(asked>9)throw "for ever";return {{status:202,json:()=>({{making:"day "+asked}})}}}};
+{getting}
+let out;try{{await get("/api/stake",{{}})}}catch(e){{out=e}}
+return JSON.stringify([out,asked,said])"""
+    assert json.loads(javascript(source, tmp_path)) == [{"gone": True}, 3, ["day 1", "day 2"]]
+
+
+NODES = """
+const made=[];
+const node=(text)=>({kids:[],textContent:text||"",className:"",replaceChildren(...k){this.kids=k}});
+const el=(tag,options,...kids)=>{const n=node();n.tag=tag;n.kids=kids;made.push(n);return n};
+const words=n=>n==null||n===false?"":typeof n!=="object"?String(n):Array.isArray(n)?n.map(words).join(""):n.textContent+words(n.kids);
+const same=x=>x,crumbs=same,lines=same,gamePick=same,name=same,what_=same,cap=same,card=(...k)=>k;
+const note=same,link=same,moved=x=>"<"+x.toFixed(4)+">",way=()=>"",full_=same,md=same,left=same,turn=same;
+const worth_=s=>String(s.worth),quiet=s=>s.worth!=null&&!s.clear&&"quiet",says=()=>"",go=same;
+const section=(title,text,...more)=>[title,text,more],table=(head,rows)=>rows,pct=same,match=same;
+const latest=()=>null,upcoming=()=>null,alone=same,console={error(){}};
+"""
+
+
+def test_the_page_puts_in_what_a_game_was_worth_when_it_comes(app, tmp_path):
+    """Into the game it was asked for, and nothing that comes for another, or after it was left."""
+    s = at(app, "2026-11-12T12:00:00Z")
+    f = [f for f in app.world(s).season.fixtures if f.status == "settled"][-1]
+    asked = dict(id=f.id, team="corran")
+    told = app.answer("game", s, stake="later", **asked)
+    later = app.answer("stake", s, **asked)
+    code = web.shell().rsplit("<script>", 1)[1]
+    parts = [
+        code[code.index(a) : code.index(b, code.index(a))]
+        for a, b in (
+            ("function worthLater(", "\nasync function keep("),
+            ("async function game()", "\nconst line_="),
+            ("function possessions(", "\nfunction upcoming("),
+        )
+    ]
+    worth = later["data"]["stake"]["worth"]
+    other = {**later, "selection_id": "x"}
+    answers = {
+        "right": [later, None], "another selection": [other, None],
+        "another game": [{**later, "data": {**later["data"], "id": "x"}}, None],
+        "another team": [{**later, "data": {**later["data"], "team": "x"}}, None],
+        "left": [None, {"gone": True}], "refused": [None, {"refused": "it is lost"}],
+    }  # fmt: skip
+    source = f"""{NODES}
+const here={json.dumps({"game": f.id, "team": "corran", "what": None})},ENV={json.dumps(told)};
+const SHELL={{games:{{[here.game]:{json.dumps({"home": f.home, "away": f.away})}}}}};
+const view=async()=>ENV.data,out={{}};let answer=null,path=null,settle=null;
+const get=(p,more,say)=>{{path=[p,more];say("day 1 of 2");return {{then(f){{settle=()=>{{if(answer[0])f(answer[0])}};return {{catch(g){{settle=()=>{{if(answer[1])g(answer[1]);else f(answer[0])}}}}}}}}}}}};
+{parts[0]}
+{parts[1]}
+const line_=()=>"";
+{parts[2]}
+for(const [k,v] of Object.entries({json.dumps(answers)})){{made.length=0;answer=v;const drawn=await game();
+ const before=words(drawn);settle();out[k]=[before,words(drawn),made.filter(n=>n.tag==="td"&&n.textContent).map(n=>[n.textContent,n.className])]}}
+return JSON.stringify([path,out])"""
+    path, out = json.loads(javascript(source, tmp_path))
+    assert path == ["/api/stake", {**asked, "what": told["data"]["what"]}]
+    swings = [p["by"] for p in told["data"]["possessions"]]
+    best = sorted(swings, key=lambda x: -abs(x))[:8]
+    quiet = "" if later["data"]["stake"]["clear"] else "quiet"
+    for case, (before, after, cells) in out.items():
+        assert "is being worked out: day 1 of 2" in before, case
+        assert (after == before) == (case not in ("right", "refused")), case
+        # Each possession has its part of it, in both of the tables.
+        assert [float(text[1:-1]) for text, _ in cells] == (
+            pytest.approx([x * worth for x in best + swings], abs=6e-5) if case == "right" else []
+        )
+        assert {look for _, look in cells} <= {quiet}
+    assert "cannot be said: it is lost" in out["refused"][1]
+    assert "is being worked out" not in out["right"][1]
+
+
+def test_the_pages_have_words_for_a_game_off_the_schedule_and_a_result_with_no_score(tmp_path):
+    """One that no source lists any more has no page, so it is named and not linked."""
+    here = web.shell().rsplit("<script>", 1)[1]
+    there = (Path(web.__file__).parent / "chronicle.html").read_text(encoding="utf-8")
+    lines = [next(x for x in page_.splitlines() if x.startswith(f"const {name}="))
+             for page_, name in ((here, "KIND"), (here, "word"), (here, "matchOf"), (here, "gameOf"),
+                                 (there, "ended"), (there, "said"))]  # fmt: skip
+    step = {"fixture": "gone", "kind": "revisions", "sides": ["h", "a"], "listed": False}
+    asks = {
+        "off": "word(X)", "back": 'word({...X,kind:"results",listed:true})',
+        "taken": "word({...X,listed:true,winner:null})",
+        "corrected": "word({...X,listed:true,winner:1,score:[3,2]})",
+        "gone": "gameOf(X)", "there": 'gameOf({...X,fixture:"here"})',
+        "in the season": "said(X)", "none": "ended(G,[0,null,null])",
+        "scored": "ended(G,[0,[3,2],1])", "home": "ended(G,[0,null,1])",
+        "away": "ended(G,[0,null,-1])", "level": "ended(G,[0,null,0])",
+    }  # fmt: skip
+    body = ",".join(f"{json.dumps(k)}:{v}" for k, v in asks.items())
+    source = f"""const X={json.dumps(step)},G={{home:"h",away:"a"}},SHELL={{games:{{here:G}}}};
+const name=x=>x,match=g=>`${{g.away}} at ${{g.home}}`,gameLink=id=>`link to ${{id}}`;
+{chr(10).join(lines)}
+return JSON.stringify({{{body}}})"""
+    assert json.loads(javascript(source, tmp_path)) == {
+        "off": "taken off the schedule", "back": "result", "taken": "taken back",
+        "corrected": "corrected to 2–3", "gone": "a at h", "there": "link to here",
+        "in the season": "taken off the schedule", "none": "taken back", "scored": "2–3",
+        "home": "h won", "away": "a won", "level": "level",
+    }  # fmt: skip

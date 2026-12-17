@@ -71,16 +71,21 @@ function force(id,team){const s=structuredClone(here.sel.scenario||{});s.force={
  if(team==null)delete s.force[id];else s.force[id]={winner:team,...(SHELL.games[id]&&SHELL.games[id].status==="settled"?{rewrite:true}:{})};
  if(!Object.keys(s.force).length)delete s.force;put(s)}
 
-async function get(path,more){const p=new URLSearchParams({s:JSON.stringify(clean(here.sel))});
+async function get(path,more,say=wait){const p=new URLSearchParams({s:JSON.stringify(clean(here.sel))});
  for(const [k,v] of Object.entries(more||{}))if(v!=null)p.set(k,v);
  const mine=turnNo;
  for(;;){const r=await fetch(`${path}?${p}`);
   if(mine!==turnNo)throw {gone:true};
-  if(r.status===202){const b=await r.json();wait(b.making);await new Promise(d=>setTimeout(d,600));continue}
+  if(r.status===202){const b=await r.json();say(b.making);await new Promise(d=>setTimeout(d,600));continue}
   const b=r.headers.get("Content-Type").startsWith("application/json")?await r.json():{};
   if(!r.ok)throw {refused:b.refused||b.error||"it could not be answered"};return b}}
 const clean=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!=null));
 async function view(name,more){const b=await get("/api/"+name,more);ENV=b;return b.data}
+// What a finished game was worth takes far longer than the game, so it is asked for after all else is made. An answer to
+// another selection or another game is let go, and so is one that comes when something else is looked at.
+function worthLater(d,show){if(!d.stake||!d.stake.later)return;const was=ENV.selection_id,id=d.id,say=text=>show(null,text);say("is being worked out");
+ get("/api/stake",{id,team:d.team,what:d.what},text=>say(`is being worked out: ${text}`)).then(b=>{if(b.selection_id===was&&b.data.id===id&&b.data.team===d.team&&b.data.what===d.what)show(b.data.stake)})
+  .catch(x=>{if(x&&x.gone)return;if(!x||!x.refused)console.error(x);say(`cannot be said: ${x&&x.refused||"it could not be answered"}`)})}
 async function keep(body){const r=await fetch("/api/keep",{method:"POST",headers:{"Content-Type":"application/json","X-StatsEye":"1"},body:JSON.stringify({...body,selection:clean(here.sel)})});
  const b=await r.json();if(!r.ok)throw {refused:b.refused||b.error};return b}
 const wait=text=>{const m=document.getElementById("making");const say=`Working it out: ${text}`;if(m)m.textContent=say;else main.prepend(el("p",{id:"making",role:"status"},say))};
@@ -172,8 +177,11 @@ function tile(g){const live=g.live,r=g.result,a=live?live.away:r&&r.away,h=live?
   g.silent>300&&bad(`nothing heard for ${Math.round(g.silent/60)} minutes`))}
 const KIND={results:"result",revisions:"corrected",live:"so far",other:"everything else"};
 // What was told, and for a correction what it became, as away and home.
-const word=x=>x.kind==="revisions"?x.winner==null?"taken back":x.score?`corrected to ${x.score[1]}–${x.score[0]}`:"corrected":KIND[x.kind]||x.kind;
-const cause=x=>x.fixture?[gameLink(x.fixture),` (${word(x)})`]:"Everything else that changed";
+const word=x=>x.listed===false?"taken off the schedule":x.kind==="revisions"?x.winner==null?"taken back":x.score?`corrected to ${x.score[1]}–${x.score[0]}`:"corrected":KIND[x.kind]||x.kind;
+// A game no source lists any more has no page of its own.
+const matchOf=x=>match(SHELL.games[x.fixture]||{home:x.sides[0],away:x.sides[1]});
+const gameOf=(x,change)=>SHELL.games[x.fixture]?gameLink(x.fixture,change):matchOf(x);
+const cause=x=>x.fixture?[gameOf(x),` (${word(x)})`]:"Everything else that changed";
 function ofMove(r){return ()=>[el("p",{},`${name(r.team)} ${what_(r.what)}`),el("p",{class:"big"},moved(r.change)),el("p",{},`From ${pct(r.was)} to ${pct(r.now)} since the day began.`),
  r.by.length?table(["What","Change","Give or take"],r.by.map(x=>cells([el("td",{class:"wrapit"},cause(x)),moved(x.change),x.error==null?"":(200*x.error).toFixed(2)]))):el("p",{},"No single piece of news did it."),
  note("Results are put in one at a time, then each game under way as far as it has gone. The parts add up to the whole.")]}
@@ -228,7 +236,7 @@ async function trace(){const d=await view("trace",{team:here.team,what:here.what
  return [el("div",{class:"filters"},teamPick(d.team),pick("Question",d.what,ws.map(w=>[w,cap(what_(w))]),w=>go({what:w})),pick("Followed back",d.start?0:d.back,[...new Set([3,7,14,30,...(d.back&&!d.start?[d.back]:[])])].sort((a,b)=>a-b).map(n=>[n,`${n} days`]).concat([[0,"To the start"]]),b=>go({back:b}))),
   section(`${name(d.team)} ${what_(d.what)}`,null,card(el("p",{class:"big",style:"font-size:34px;font-weight:600;color:var(--ink)"},chance(d.now)),
    d.opening&&el("p",{},`It was ${pct(d.opening.chance)} on ${md(d.opening.at)}${d.start?", where the record begins":""}. ${d.now.was!=null?`Without what was put in it is ${pct(d.now.was)}. `:""}${plural(by.length,"piece")} of news moved it since.`),chart,chart&&note("Press a day to go there. The season is then shown as it was known at that time."))),
-  section("The games that moved it","Open one to see which possessions decided it.",card(by.length?table(["Game","When","Change","By the table","By strength learned","Had it gone the other way"],by.slice(0,20).map(x=>cells([el("td",{class:"c"},x.fixture?gameLink(x.fixture,{team:d.team,what:d.what}):"Everything else that changed",x.kind!=="results"&&x.fixture?` (${word(x)})`:""),md(x.at),el("td",{},button(moved(x.change),()=>[el("p",{},x.fixture?match(SHELL.games[x.fixture]):"Everything else"),el("p",{class:"big"},moved(x.change)),rows([["Between",`${full_(x.from)} and ${full_(x.at)}`],...(x.told?[["Told",full_(x.told)+(x.score?`, as ${x.score[1]}–${x.score[0]}`:"")]]:[]),["By the table",moved(x.table)],["By strength learned",moved(x.strength)],["Give or take",x.error==null?"not worked out":(200*x.error).toFixed(2)+" pts"],["Had it gone the other way",x.other==null?"not asked":moved(x.other)]]),el("p",{},"The season was played again from the same random numbers with this put in and nothing after it.")],{class:"num "+way(x.change)})),moved(x.table),moved(x.strength),x.other==null?"":moved(x.other)]))):el("p",{},"No game has moved it yet."),
+  section("The games that moved it","Open one to see which possessions decided it.",card(by.length?table(["Game","When","Change","By the table","By strength learned","Had it gone the other way"],by.slice(0,20).map(x=>cells([el("td",{class:"c"},x.fixture?gameOf(x,{team:d.team,what:d.what}):"Everything else that changed",x.kind!=="results"&&x.fixture?` (${word(x)})`:""),md(x.at),el("td",{},button(moved(x.change),()=>[el("p",{},x.fixture?matchOf(x):"Everything else"),el("p",{class:"big"},moved(x.change)),rows([["Between",`${full_(x.from)} and ${full_(x.at)}`],...(x.told?[["Told",full_(x.told)+(x.score?`, as ${x.score[1]}–${x.score[0]}`:"")]]:[]),["By the table",moved(x.table)],["By strength learned",moved(x.strength)],["Give or take",x.error==null?"not worked out":(200*x.error).toFixed(2)+" pts"],["Had it gone the other way",x.other==null?"not asked":moved(x.other)]]),el("p",{},"The season was played again from the same random numbers with this put in and nothing after it.")],{class:"num "+way(x.change)})),moved(x.table),moved(x.strength),x.other==null?"":moved(x.other)]))):el("p",{},"No game has moved it yet."),
    d.left!=null&&note(Math.abs(d.left)<5e-5?`The chance on ${md(d.opening.at)} and ${by.length===1?"this change":`these ${by.length} changes`} add up to ${pct(d.before)}.`:`${moved(d.left)} is not accounted for, because a tie left the question open on the way.`)))]}
 
 // A game.
@@ -236,24 +244,30 @@ const ORDER_=()=>Object.keys(SHELL.games).sort((a,b)=>{const x=SHELL.games[a].st
 function gamePick(v,only){const all=ORDER_().filter(only||(()=>true));return pick("Game",v,[...(all.includes(v)?[]:[[v||"","Choose a game"]]),...all.map(id=>[id,`${SHELL.games[id].starts?md(SHELL.games[id].starts)+": ":""}${match(SHELL.games[id])}`])],id=>go({game:id,n:null}))}
 function latest(){const s=ENV?ENV.selection:here.sel,begun=ORDER_().filter(id=>SHELL.games[id].status!=="upcoming");return begun[begun.length-1]||ORDER_()[0]}
 async function game(){if(!here.game||!SHELL.games[here.game])here.game=latest();if(!here.game)return [section("No game is here")];
- const d=await view("game",{id:here.game,team:here.team,what:here.what}),g=SHELL.games[here.game];
+ const d=await view("game",{id:here.game,team:here.team,what:here.what,stake:"later"}),g=SHELL.games[here.game];
  const top=[crumbs(),el("div",{class:"filters"},gamePick(here.game))];
  if(d.alone)return [...top,alone(d)];
  const r=d.live||d.result,title=`${name(g.away)} ${r&&r.away!=null?r.away:""} at ${name(g.home)} ${r&&r.home!=null?r.home:""}`;
- const st=d.stake,worth=st&&st.worth;
+ const cost=el("div",{role:"status"}),cells_=[],gray=el("span",{});
+ const tell=(st,text)=>{const worth=st&&st.worth;
+  cost.replaceChildren(...[!st?el("p",{},`What the result was worth to ${name(d.team)} ${text}.`):worth==null?el("p",{},`What the result is worth to a season cannot be said: ${st.why}.`):el("p",{},st.clear?[`For ${name(d.team)}, this game is worth `,el("b",{},worth_(st)),` of the chance that it ${what_(d.what)}. It is better off if ${name(worth>0?g.home:g.away)} win.`]:`What this game is worth to ${name(d.team)} (${what_(d.what)}) may be chance: ${worth_(st)}, with a standard error of ${(100*(st.error||0)).toFixed(2)}. Less than three of those is not taken as a difference.`),
+   st&&st.told!=null&&d.result&&st.told!==d.result.winner&&note(`It was first told as a win for ${name(st.told>0?g.home:g.away)}. What it was worth is as of then. The correction moved the season by itself, and is listed apart under What made a chance.`)].filter(Boolean));
+  for(const [td,p] of cells_){td.textContent=worth==null?"":moved(p.by*worth);td.className=st&&quiet(st)||""}
+  gray.textContent=worth!=null&&!st.clear?" That is gray here, since it cannot be told from nothing.":""};
  const head_=section(title,`${d.live?`${turn(d.live.period)}, ${left(d.live.clock)} left`:d.status==="settled"?"Over":cap(d.status.replace(/_/g," "))}. ${full_(g.starts)}.`,
-  st&&el("p",{},worth==null?`What the result is worth to a season cannot be said: ${st.why}.`:st.clear?[`For ${name(d.team)}, this game is worth `,el("b",{},worth_(st)),` of the chance that it ${what_(d.what)}. It is better off if ${name(worth>0?g.home:g.away)} win.`]:`What this game is worth to ${name(d.team)} (${what_(d.what)}) may be chance: ${worth_(st)}, with a standard error of ${(100*(st.error||0)).toFixed(2)}. Less than three of those is not taken as a difference.`),
-  st&&st.told!=null&&d.result&&st.told!==d.result.winner&&note(`It was first told as a win for ${name(st.told>0?g.home:g.away)}. What it was worth is as of then. The correction moved the season by itself, and is listed apart under What made a chance.`));
- if(d.why)return [...top,head_,card(el("p",{},cap(d.why)+"."),upcoming(d,g))];
- const pts_=d.possessions.map(p=>({...p,title:worth==null?null:p.by*worth})),best=[...pts_].sort((a,b)=>Math.abs(b.by)-Math.abs(a.by)).slice(0,8);
+  d.stake&&cost);
+ const begin=()=>{if(d.stake)d.stake.later?worthLater(d,tell):tell(d.stake)};
+ if(d.why){begin();return [...top,head_,card(el("p",{},cap(d.why)+"."),upcoming(d,g))]}
+ const pts_=d.possessions,best=[...pts_].sort((a,b)=>Math.abs(b.by)-Math.abs(a.by)).slice(0,8);
  const len=d.curve.length?d.curve[d.curve.length-1][0]:1,at_=t=>{const c=d.curve.reduce((p,q)=>Math.abs(q[0]-t)<Math.abs(p[0]-t)?q:p);return c};
  const one=here.n&&await possession();
- return [...top,one,head_,card(lines([{name:name(g.home)+" win",color:"var(--s1)",points:[{t:0,v:d.opened},...d.curve.map(c=>({t:c[0],v:c[1]}))]}],{low:0,high:1,from:0,till:len,upto:len,ends:false,head:t=>{const c=at_(t);return `${turn(c[4])} ${left(c[5])} left, ${c[3]}–${c[2]}`},axis:t=>t===0?"Start":`${Math.round(t/60)} min`,
+ const made=[...top,one,head_,card(lines([{name:name(g.home)+" win",color:"var(--s1)",points:[{t:0,v:d.opened},...d.curve.map(c=>({t:c[0],v:c[1]}))]}],{low:0,high:1,from:0,till:len,upto:len,ends:false,head:t=>{const c=at_(t);return `${turn(c[4])} ${left(c[5])} left, ${c[3]}–${c[2]}`},axis:t=>t===0?"Start":`${Math.round(t/60)} min`,
    onpick:t=>{let k=null;for(const p of d.possessions){const c=d.curve.find(c=>c[4]===p.period&&c[5]===p.clock);if(c&&c[0]<=t)k=p.n}go({n:k||d.possessions[0].n})}}),note("Press a moment to open its possession.")),
-  section("The possessions that decided it",`A possession's part of ${name(d.team)}'s chance is what it did to this game times what the game is worth.${worth!=null&&!st.clear?" That is gray here, since it cannot be told from nothing.":""}`,card(possessions(best,g,d))),
-  el("details",{},el("summary",{},`All ${d.possessions.length} possessions`),possessions(pts_,g,d))]}
+  section("The possessions that decided it",[`A possession's part of ${name(d.team)}'s chance is what it did to this game times what the game is worth.`,gray],card(possessions(best,g,d,cells_))),
+  el("details",{},el("summary",{},`All ${d.possessions.length} possessions`),possessions(pts_,g,d,cells_))];
+ begin();return made}
 const line_=(g,p)=>p.items.length?says(g,p):"nothing recorded";
-function possessions(list,g,d){return table(["Possession","When","Score","What happened",`${name(g.home)} win`,`${name(d.team)}'s chance`],list.map(p=>el("tr",{class:"opens"+(String(p.n)===String(here.n)?" focus":""),on:{click(){go({n:p.n,team:d.team,what:d.what})}}},[el("td",{},link(String(p.n),{n:p.n,team:d.team,what:d.what})),el("td",{},`${turn(p.period)} ${left(p.clock)}`),el("td",{},`${p.away}–${p.home}`),el("td",{class:"wrapit"},line_(g,p)),el("td",{class:way(p.by)},moved(p.by)),el("td",{class:quiet(d.stake)||""},p.title==null?"":moved(p.title))])))}
+function possessions(list,g,d,cells_){const own=p=>{const td=el("td",{});cells_.push([td,p]);return td};return table(["Possession","When","Score","What happened",`${name(g.home)} win`,`${name(d.team)}'s chance`],list.map(p=>el("tr",{class:"opens"+(String(p.n)===String(here.n)?" focus":""),on:{click(){go({n:p.n,team:d.team,what:d.what})}}},[el("td",{},link(String(p.n),{n:p.n,team:d.team,what:d.what})),el("td",{},`${turn(p.period)} ${left(p.clock)}`),el("td",{},`${p.away}–${p.home}`),el("td",{class:"wrapit"},line_(g,p)),el("td",{class:way(p.by)},moved(p.by)),own(p)])))}
 function upcoming(d,g){return g.status==="settled"||g.status==="in_progress"?null:el("div",{class:"pick"},el("button",{on:{click(){force(here.game,g.away)}}},`${name(g.away)} win`),"or",el("button",{on:{click(){force(here.game,g.home)}}},`${name(g.home)} win`))}
 async function possession(){const g=SHELL.games[here.game];let d;try{d=await view("possession",{id:here.game,n:here.n,team:here.team,what:here.what})}catch(e){if(e.gone)throw e;return section(`Possession ${here.n}`,null,card(el("p",{},cap(e.refused)+".")))}
  const on=here.sel.turned&&here.sel.turned.game===here.game&&String(here.sel.turned.possession)===String(here.n)?here.sel.turned.way:null,s=d.stood,next=d.wins.known!=null&&Math.abs(d.wins.known-d.wins.after)>=5e-5;
@@ -285,12 +299,14 @@ function saving(){const i=el("input",{"aria-label":"Name of the scenario",placeh
  return el("div",{class:"row",style:"margin-top:12px"},i,el("button",{on:{async click(){try{await keep({kind:"scenarios",name:i.value});say.textContent="Kept. It is under Scenarios."}catch(e){say.textContent=cap(e.refused||"it could not be kept")}}}},"Keep this scenario"),say)}
 async function gameSim(){const open=id=>SHELL.games[id].status!=="settled",ids=ORDER_().filter(open);
  const id=here.game&&SHELL.games[here.game]?here.game:ids[0];if(!id)return [section("No game is left whose two sides are known")];here.game=id;
- const d=await view("outcome",{id,team:here.team,what:here.what}),g=SHELL.games[id],st=d.stake,p=d.put&&d.put.winner,b=t=>el("button",{class:p===t?"on":"","aria-pressed":String(p===t),on:{click(){force(id,p===t?null:t)}}},`${name(t)} win`);
+ const d=await view("outcome",{id,team:here.team,what:here.what,stake:"later"}),g=SHELL.games[id],p=d.put&&d.put.winner,b=t=>el("button",{class:p===t?"on":"","aria-pressed":String(p===t),on:{click(){force(id,p===t?null:t)}}},`${name(t)} win`);
+ const cost=el("div",{role:"status"}),tell=(st,text)=>cost.replaceChildren(!st?el("p",{},`What its result was worth to ${name(d.team)} ${text}.`):st.worth==null?"":el("p",{},`${st.as_of?`On ${md(st.as_of)}, before it was known, its result was worth`:"Its result is worth"} ${worth_(st)} to ${name(d.team)}${st.clear?"":", which is within three standard errors of nothing"}.`));
+ if(d.stake)d.stake.later?worthLater(d,tell):tell(d.stake);
  const n=d.possessions,ends=o=>`${name(g.home)} win ${pct(o.home)}${o.draw>0?`, draw ${pct(o.draw)}`:""}, ${name(g.away)} win ${pct(o.away)}`;
  return [el("div",{class:"filters"},gamePick(id)),section(match(g),`${cap(d.status.replace(/_/g," "))}. ${g.starts?full_(g.starts):""}.`,card(
   el("p",{style:"color:var(--ink)"},d.odds?`${d.put?"Its result was put in. ":d.turned?"One of its possessions was turned. ":""}${ends(d.odds)}.`:d.status==="settled"?`${d.recorded?"Its result was put in against what happened. ":"This game is over. "}Putting in another result asks what if it had gone otherwise.`:"There is no chance for it."),
   d.was&&el("p",{},`Before anything was put in: ${ends(d.was)}.`),
-  st&&st.worth!=null&&el("p",{},`${st.as_of?`On ${md(st.as_of)}, before it was known, its result was worth`:"Its result is worth"} ${worth_(st)} to ${name(d.team)}${st.clear?"":", which is within three standard errors of nothing"}.`),el("div",{class:"row",style:"margin-top:12px"},b(g.away),b(g.home)),
+  cost,el("div",{class:"row",style:"margin-top:12px"},b(g.away),b(g.home)),
   n&&el("div",{class:"row",style:"margin-top:12px"},link("Change one of its possessions instead",{part:"replay",inner:"game",game:id,n}))))]}
 async function tournament(){const d=await view("tournament",{team:here.team}),cols=Object.keys(d.reach[d.team]).filter(w=>w.startsWith("reaches ")||w==="champion").sort((a,b)=>d.rounds.indexOf(a.slice(8))*(a!=="champion"?1:0)-d.rounds.indexOf(b.slice(8))*(b!=="champion"?1:0)+(a==="champion"?99:0)-(b==="champion"?99:0));
  const nice=r=>cap(r.replace(/_/g," ")),ids=teams().sort((a,b)=>(d.reach[b].champion??0)-(d.reach[a].champion??0)),x=d.exits,e=d.example;

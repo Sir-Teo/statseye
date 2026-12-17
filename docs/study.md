@@ -46,7 +46,19 @@ A feature sees the ledger as it stood at the game's cutoff, and only the kinds o
 
 **A value belongs to its unit and to no batch.** The schedule is gone through change by change, whichever cutoffs are asked for, so a unit has the same values alone as among others.
 
-**More sources are more evidence and not more games.** `reader.sides(event)` gives the two sides as all sources list them, and `reader.won(team)` each earlier game once, with whether it was won. It says nothing of a game whose sources differ on who won, and `wins_before` is then missing, with that as its reason. The records of every source are counted in what the value rests on.
+**More sources are more evidence and not more games.** `reader.sides(event)` gives the two sides as all sources list them, and `reader.won(team)` each earlier game once, with whether it was won. Of a game whose sources differ on who won it gives a `Missing` with that reason, and `wins_before` is then missing for it too. The records of every source are counted in what the value rests on.
+
+**A result is read one way, here and in a season.** `season.feeds.read_result` takes every form that the sources store, and features, outcomes and margins all come from it.
+
+| What is stored | Who won | By how much |
+|---|---|---|
+| `teams` with each side's `pts`, or `score`, or `points` | who scored more, and none if level | the difference |
+| Level, with a `winner` | the one named | 0 |
+| Only a `winner`, or one beside scores that are missing | the one named | not told, so no interval is judged on it |
+| Scores missing and no `winner` | not known. It is not a draw | not told |
+| Other sides, a score that is no whole number, two different scores, or a `winner` who did not score more | refused, with the reason | not told |
+
+A result that names only its winner is read with the sides its game was listed with at that cutoff, and that listing is then part of what the value rests on. So the same games in two forms give the same values and the same outcomes, on different evidence.
 
 Anything else a feature reads of games to come, such as who is injured, it has to name in `ahead`.
 

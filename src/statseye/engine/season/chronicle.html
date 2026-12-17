@@ -47,11 +47,13 @@ const value=(team,what,n)=>{const v=n<0||P[n].refused?null:D.chances[team][what]
 const p0=(team,what,n)=>{const v=value(team,what,n);return v?v.p:null};
 const look=n=>{let k=0;D.looks.forEach((m,i)=>{if(m.projection<=n)k=i});return k};
 const error=v=>Math.sqrt(Math.max(0,v.p*(1-v.p))/(D.draws*(1-v.open)));
-const result=(id,t=S.t)=>{const g=D.games[id];let r=null;for(const x of g.results)if(x.t<=t)r=x;return r&&r[1]};
-const score=(id,t=S.t)=>{const r=result(id,t);return r?`${r[1]}–${r[0]}`:"no result yet"};
+// A result is when it was told, the score if one was, and who won: 1 home, -1 away, 0 nobody.
+const result=(id,t=S.t)=>{const g=D.games[id];let r=null;for(const x of g.results)if(x.t<=t)r=x;return r&&r[2]!=null?r:null};
+const ended=(g,r)=>r[2]==null?"taken back":r[1]?`${r[1][1]}–${r[1][0]}`:r[2]?`${name(r[2]>0?g.home:g.away)} won`:"level";
+const score=(id,t=S.t)=>{const r=result(id,t);return r?ended(D.games[id],r):"no result yet"};
 const starts=(id,t=S.t)=>{const g=D.games[id];let s=g.starts;if(g.dates)for(const d of g.dates)if(ms(d[0])<=t)s=d[1];return ms(s)};
 function record(team,t){let w=0,l=0;for(const [id,g] of Object.entries(D.games)){if(g.stage!=="regular"||g.home!==team&&g.away!==team)continue;
- const r=result(id,t);if(!r)continue;((r[0]>r[1])===(g.home===team))?w++:l++}return [w,l]}
+ const r=result(id,t);if(!r)continue;if(r[2])((r[2]>0)===(g.home===team))?w++:l++}return [w,l]}
 // Each piece of news between two projections, and what it did for one team, in points of one.
 const M6=x=>x==null?null:x/1e6;
 function moves(team,what,a,b){const i=ids.indexOf(team),out=[];
@@ -70,7 +72,7 @@ function stake(id,team,what){for(const s of D.steps)for(const x of s.steps)if(x.
 const marks=(n,t=S.t)=>D.found.filter(f=>f.t<=t&&f.projections.includes(n));
 const gameOf=x=>x.id?match(D.games[x.id]):"everything else";
 // As it was told then. A later correction is a piece of its own.
-const said=x=>{if(x.kind==="other")return "dates, listings and what else changed";const r=x.told&&`${x.told[1]}–${x.told[0]}`;return x.kind==="results"?r||"":x.won==null?"taken back":r?`corrected to ${r}`:"corrected"};
+const said=x=>{if(x.kind==="other")return "dates, listings and what else changed";if(x.listed===false)return "taken off the schedule";const r=x.told&&`${x.told[1]}–${x.told[0]}`;return x.kind==="results"?r||"":x.won==null?"taken back":r?`corrected to ${r}`:"corrected"};
 
 // Where a number comes from.
 function behind(n){const p=P[n];return [["Projection",code(p.id)],["Made from",`what was known by ${on(p.t)}, ${at(p.t)}`],
@@ -93,23 +95,23 @@ function ofMove(x,team,what){return ()=>[el("p",{},`${gameOf(x)}, and the chance
  x.id?el("p",{},`${pts(x.table)} for what it did to the table, with every other game as likely as before. ${pts(x.learned)} for what it said of how strong the sides are. Give or take ${(200*x.error).toFixed(2)} for the number of seasons.`)
   :el("p",{},"What changed without any one result being the cause."),
  x.other!=null&&el("p",{},`Had the other side won by the same score, the table alone would have made it ${pts(x.other)}.`),
- el("p",{class:"small"},"The news of a day is put in one piece at a time, corrections first and then games in the order they began. Put in another order the parts could differ a little. Their sum could not."),
+ el("p",{class:"small"},"The news of a day is put in one piece at a time, in the order it was told. Put in another order the parts could differ a little. Their sum could not."),
  rows([["News",said(x)],["Between",`${on(P[good(x.n-1)].t)} and ${on(P[x.n].t)}`],x.news&&["What changed",Object.entries(x.news).map(([k,v])=>`${k}: ${[].concat(v).map(i=>D.games[i]?match(D.games[i]):i).join(", ")}`).join("; ")],...behind(x.n).slice(0,3)]),
  x.id&&el("div",{class:"row",style:"margin-top:12px"},button("How the game went",ofGame(x.id,P[x.n].t)))]}
 function ofGame(id,t){return ()=>{const g=D.games[id],r=result(id,t),k=g.told;
  if(!r)return [el("p",{},match(g)),el("p",{class:"big"},"No result known"),rows([["On the calendar for",when(starts(id,t))],["Game",code(id)]])];
  const said=g.results.filter(x=>ms(x[0])<=t),later=g.results.filter(x=>ms(x[0])>t);
- return [el("p",{},`${match(g)}, ${on(starts(id,t))}`),el("p",{class:"big"},`${r[1]}–${r[0]}`),
+ return [el("p",{},`${match(g)}, ${on(starts(id,t))}`),el("p",{class:"big"},ended(g,r)),
   k?el("p",{},`${name(g.home)} began it with ${pct(k.opened)} to win, by the same strengths turned into possessions.`):el("p",{},g.unreadable?`Its play list cannot be read: ${g.unreadable}`:"There is no play list of this game, so it is traced no further than its result."),
-  k&&!(k.score[0]===r[0]&&k.score[1]===r[1])&&el("p",{},el("span",{class:"mark warn","data-sign":"!"},`The play list ends ${k.score[1]}–${k.score[0]}, and the result on record here is ${r[1]}–${r[0]}. The projections go by the result.`)),
+  k&&r[1]&&!(k.score[0]===r[1][0]&&k.score[1]===r[1][1])&&el("p",{},el("span",{class:"mark warn","data-sign":"!"},`The play list ends ${k.score[1]}–${k.score[0]}, and the result on record here is ${ended(g,r)}. The projections go by the result.`)),
   k&&lines([{name:name(g.home),color:"var(--s1)",smooth:true,points:k.minutes.map(m=>({t:m[0]*1e3,v:m[1]}))}],{height:190,low:0,high:1,from:0,till:k.minutes[k.minutes.length-1][0]*1e3,upto:Infinity,ends:false,head:q=>`${Math.floor(q/6e4)} minutes played`,axis:q=>`${Math.round(q/6e4)} min`}),
   k&&el("p",{class:"small"},`The chance that ${name(g.home)} win, minute by minute.`),
   k&&el("h3",{},`The possessions that moved it most, of ${k.possessions}`),
   k&&k.swings.map(w=>el("div",{class:"row"},button(`${pts(w.by)} ${says(g,w)}`,ofSwing(id,w)),el("span",{class:"small"},`${turn(w.period)} ${left(w.clock)||"0 s"}, ${w.away}–${w.home}`))),
-  rows([["Game",code(id)],["Result heard",said.map(x=>`${x[1]?`${x[1][1]}–${x[1][0]}`:"taken back"} on ${when(ms(x[0]))}`).join(", then ")],
+  rows([["Game",code(id)],["Result heard",said.map(x=>`${ended(g,x)} on ${when(ms(x[0]))}`).join(", then ")],
    g.dates&&["Dates",g.dates.filter(d=>ms(d[0])<=t).map(d=>when(ms(d[1]))).join(", then ")],
    k&&["Play list",[`${k.source}, where it is `,code(k.key),`, ${k.actions} actions, times ${k.basis.join(" and ")}`]]]),
-  later.length>0&&el("p",{},el("span",{class:"mark warn","data-sign":"↻"},`Not known on this day: told as ${later[later.length-1][1]?`${later[later.length-1][1][1]}–${later[later.length-1][1][0]}`:"taken back"} from ${when(ms(later[later.length-1][0]))}`))]}}
+  later.length>0&&el("p",{},el("span",{class:"mark warn","data-sign":"↻"},`Not known on this day: told as ${ended(g,later[later.length-1])} from ${when(ms(later[later.length-1][0]))}`))]}}
 function ofSwing(id,w){return ()=>{const g=D.games[id],worth=D.main.map(q=>[q,stake(id,S.team,q)]).filter(x=>x[1]&&x[1].n<=frame());
  return [el("p",{},`${match(g)}, ${turn(w.period)} ${left(w.clock)||"0 s"}`),el("p",{class:"big"},`${pts(w.by)} points to ${name(g.home)} winning`),
  el("p",{},`Possession ${w.n} of the game, ${w.side?`${name(g[w.side])}’s`:"nobody’s"}. It left the score ${w.away}–${w.home}. The chance when it ended, less the chance when the one before it did.`),
@@ -234,7 +236,7 @@ draw.trace=()=>{const n=good(frame()),k=look(n),m=D.looks[k],v=value(S.team,S.wh
    el("div",{class:"row",style:"margin-top:12px"},button("The whole game",ofGame(most.id,S.t)),el("span",{class:"small"},"Any other game can be opened from the step above.")))))]};
 
 draw.known=()=>{const n=frame(),p=P[n],g=good(n),t=p.t,m=D.looks[look(g)],gs=Object.entries(D.games),heard=gs.filter(([id])=>result(id,t)),fresh=p.news.filter(x=>x.fixture),found=D.found.filter(f=>f.t<=S.t),later=D.found.filter(f=>f.t>S.t),refused=P.slice(0,n+1).filter(x=>x.refused);
- const lacking=gs.filter(([id])=>starts(id,t)<t-864e5/4&&!result(id,t)&&P[n].t>starts(id,t));
+ const lacking=gs.filter(([id])=>!D.games[id].gone&&starts(id,t)<t-864e5/4&&!result(id,t)&&P[n].t>starts(id,t));
  const tells=f=>cells([on(f.t),el("td",{class:"left"},button(match(D.games[f.fixture]),ofGame(f.fixture,Math.max(f.t,S.t)),{class:"num link"})),el("td",{class:"wrapit"},f.matters?named(f.why):"something was told another way, and it stood as it had"),f.projections.length]);
  const changed=Object.entries(D.now).filter(([i])=>+i<=n),one=changed.map(([i,x])=>({i:+i,x,f:D.found.find(f=>f.matters&&f.projections.includes(+i))}));
  return [stopped(g),el("div",{class:"tiles"},tile("Results known",heard.length,"since the season began",()=>[el("p",{},"Results known by then"),el("p",{class:"big"},heard.length),rows(behind(n))]),
