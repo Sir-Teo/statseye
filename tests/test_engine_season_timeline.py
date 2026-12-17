@@ -5,6 +5,7 @@ import json
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -906,8 +907,59 @@ def test_a_game_over_by_its_actions_is_held_against_the_rest_of_what_is_said(
     # A result given by the source settles it, whatever the actions and the board say.
     night.result(2, 3, at + MINUTE)
     p = projector.at(at + 2 * MINUTE)
-    assert p.complete and night.records.read(at + MINUTE).season.fixture(GAME).result.winner == -1
+    assert not p.refused
+    assert night.records.read(at + MINUTE).season.fixture(GAME).result.winner == -1
+    # It stands, and that the actions say otherwise is not passed over.
+    found = [x for x in p.flags if x.kind == "differs"]
+    if sum(points for side, points in skipped if side == "away") == 3:
+        assert not found  # Unless the scores its rules refused come to the same.
+    else:
+        assert "its result is 3-2" in found[0].why and "another side won" in found[0].why
     night.close()
+
+
+@pytest.mark.parametrize(
+    ("skipped", "result", "why"),
+    [
+        ((), (2, 0), None),
+        ((), (2, 1), "its result is 1-2 and its actions say 0-2"),
+        ((), (0, 2), "so that another side won"),
+        # What some count of the refused scores comes to is no other result.
+        ([("away", 1), ("away", 3)], (2, 0), None),
+        ([("away", 1), ("away", 3)], (2, 1), None),
+        ([("away", 1), ("away", 3)], (2, 4), None),
+        ([("away", 1), ("away", 3)], (2, 5), "its actions say 0-2, with 2 of its scores refused"),
+        ([("away", 1), ("away", 3)], (3, 1), "with 2 of its scores refused"),
+        ([("home", 3), ("away", 1)], (5, 1), None),
+        ([("home", 3), ("away", 1)], (3, 1), "with 2 of its scores refused"),
+    ],
+)
+def test_a_result_is_held_against_every_count_of_the_actions(tmp_path, skipped, result, why):
+    night = Night(tmp_path, night=False)
+    at = night.first.starts + 2 * HOUR
+    Intake(night.plays, SCOPE, "espn").take(GAME, ended(night.event, skipped=skipped), received=at)
+    night.result(*result, at + MINUTE)
+    p = night.projector(draws=50).at(at + 2 * MINUTE)
+    found = [f.why for f in p.flags if f.kind == "differs"]
+    assert len(found) == (why is not None) and all(why in told for told in found)
+    night.close()
+
+
+def test_a_refused_point_where_points_are_not_the_score_says_nothing(monkeypatch):
+    """As in tennis, where one more point can be a set or nothing."""
+    from statseye.engine.season import timeline
+
+    lost = SimpleNamespace(side="away", points=2)
+    monkeypatch.setattr(
+        timeline, "refused", lambda rules, actions: (SimpleNamespace(home=2, away=0), [lost])
+    )
+    f = SimpleNamespace(id="g", result=Result.score(2, 1))
+    for clock, says in ((True, True), (False, False)):
+        rules = SimpleNamespace(
+            sport=SimpleNamespace(clock=clock), terminal=lambda s: True, winner=lambda s: "home"
+        )
+        reading = SimpleNamespace(actions=lambda id, rules=rules: ((lost,), None, rules))
+        assert bool(timeline._against(reading, f)) is says
 
 
 def test_a_doubted_account_gives_way_to_another_source(tmp_path):

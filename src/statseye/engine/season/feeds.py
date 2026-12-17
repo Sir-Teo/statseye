@@ -6,13 +6,15 @@ a fact that arrived after the cutoff, or was stored after the view's
 watermark, is never seen.
 """
 
+from collections import OrderedDict
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 
-from ...core import identifier, instant
+from ...core import identifier, instant, stamp
 from ..future import Unsupported
 from ..grammar import FACT, Action, SportRules, State, current, refused
-from ..intake import BOARD
+from ..intake import BOARD, CURSOR
 from .competition import REGULAR, Competition
 from .proof import FEW
 from .snapshot import Listing, Result, Season, freeze
@@ -77,6 +79,50 @@ def doubts(rules: SportRules, state: State, skipped: Iterable[Action], board) ->
     return f"its actions end {state.away}-{state.home}, and " + " and ".join(told), bool(stands)
 
 
+class Told:
+    """What was said of the last games that were read from one source, so as not to read it again.
+
+    Facts are only ever added to a ledger. So a reading that reaches no
+    less far than the one before, in time and in what the ledger held,
+    and finds as many facts, finds the same ones.
+    """
+
+    def __init__(self, most: int = 256):
+        self.most = most
+        self._facts: OrderedDict[tuple, tuple] = OrderedDict()
+        self._read: OrderedDict[str, tuple] = OrderedDict()
+
+    def facts(self, view, cutoff, id: str, kind: str, read: Callable[[], list]) -> list:
+        key, until = (id, kind), stamp(instant(cutoff))
+        (n,) = view.ledger._db.execute(
+            # The pluses keep it to this event's rows. By time it would pass over all before.
+            "SELECT count(*) FROM facts WHERE scope=? AND event=? AND kind=? AND +available<=? "
+            "AND +batch<=?",
+            (view.scope.key, id, kind, until, view.watermark),
+        ).fetchone()
+        if not n:
+            return []  # Most games of a season have not begun, and would push out the rest.
+        held = self._facts.get(key)
+        if held is None or held[0] > until or held[1] > view.watermark or held[2] != n:
+            held = until, view.watermark, n, read()
+        return _keep(self._facts, key, (until, view.watermark, n, held[3]), self.most)[3]
+
+    def read(self, id: str, facts: list) -> list[Action]:
+        """The facts as actions. Raises for one that nobody can read, each time."""
+        held = self._read.get(id)
+        if held is None or held[0] is not facts:
+            held = facts, [Action.of(f) for f in facts]
+        return list(_keep(self._read, id, held, self.most)[1])
+
+
+def _keep(where: OrderedDict, key, value, most: int):
+    where[key] = value
+    where.move_to_end(key)
+    while len(where) > most:
+        where.popitem(last=False)
+    return value
+
+
 @dataclass(frozen=True)
 class Feed:
     """One source's schedule and results, in one ledger view.
@@ -95,11 +141,29 @@ class Feed:
     rules: SportRules | None = None
     actions: str | None = None
     plays: object | None = None
+    told: "Told | None" = field(default=None, compare=False, repr=False)
+    """What was read of these ledgers before, if it is kept."""
 
     def said(self, cutoff, id: str, kind: str = FACT) -> list:
         """Every fact of one kind that a game's actions come with, received by a cutoff."""
         source, view = self.actions or self.source, self.plays or self.view
-        return [f for f in view.changes(cutoff, kind=kind, event_id=id) if f.source == source]
+        read = lambda: [  # noqa: E731
+            f for f in view.changes(cutoff, kind=kind, event_id=id) if f.source == source
+        ]
+        return read() if self.told is None else self.told.facts(view, cutoff, id, kind, read)
+
+    def heard(self, cutoff, id: str) -> datetime | None:
+        """When a game's list was last looked at by a cutoff, where that is on record.
+
+        Each look leaves a fact, thousands to a game, so they are not read one by one.
+        """
+        source, view = self.actions or self.source, self.plays or self.view
+        (last,) = view.ledger._db.execute(
+            "SELECT max(+available) FROM facts WHERE scope=? AND event=? AND source=? AND kind=? "
+            "AND +available<=? AND +batch<=? AND (?='historical' OR basis='recorded')",
+            (view.scope.key, id, source, CURSOR, stamp(instant(cutoff)), view.watermark, view.mode),
+        ).fetchone()
+        return None if last is None else instant(last)
 
     def board(self, cutoff, id: str):
         """The last fact told of a game's own scoreboard by a cutoff. It may be that it was withdrawn.
@@ -160,7 +224,10 @@ class Feed:
 
     def history(self, cutoff, id: str) -> list[Action]:
         """Every version of a game's actions received by a cutoff. Refuses one it cannot read."""
-        return [Action.of(fact) for fact in self.said(cutoff, id)]
+        return self._read(id, self.said(cutoff, id))
+
+    def _read(self, id: str, facts: list) -> list[Action]:
+        return [Action.of(f) for f in facts] if self.told is None else self.told.read(id, facts)
 
     def _states(self, cutoff, ids) -> dict:
         if self.rules is None:
@@ -172,7 +239,7 @@ class Feed:
                 continue
             arrived, doubt, stands = max(f.available_at for f in facts), "", True
             try:
-                state, skipped = refused(self.rules, current([Action.of(f) for f in facts]))
+                state, skipped = refused(self.rules, current(self._read(id, facts)))
             except (ValueError, TypeError):
                 # A game with an action nobody can read is under way for all that is known.
                 state = None

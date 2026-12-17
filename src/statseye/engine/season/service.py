@@ -21,8 +21,12 @@ asking stops and the projecting goes on from what is there.
 """
 
 import json
+import os
+import shutil
 import signal
+import subprocess
 import time
+from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -32,11 +36,14 @@ from ...core import Scope, canonical, identifier, instant, parse_json, stamp
 from .. import chain
 from ..chain import Chain
 from ..future import Unsupported
+from ..grammar import FACT as ACTION
 from ..health import spread
+from ..intake import CURSOR
 from .timeline import Projection, Projector, Store, _write
 
 FORMAT = 2
 _EVER = datetime.max.replace(tzinfo=UTC)
+MEASURES = "measures.jsonl"
 STATES = ("ok", "degraded", "failing", "silent", "stopped", "none")
 
 
@@ -163,6 +170,10 @@ class Busy(RuntimeError):
     """Another program runs a service in this folder."""
 
 
+class Damaged(ValueError):
+    """A file of the folder is not what was written."""
+
+
 class _Lock:
     """Held while a service runs. The system lets go of it when the program ends, however it ends."""
 
@@ -219,7 +230,10 @@ class Service:
         self._asked: datetime | None = None
         self._projector: Projector | None = None
         self._lock = self._record = None
+        self._unsaid: list[tuple] = []
+        """Incidents there was no room to write down yet."""
         self._stop = False
+        self._polled, self._fails, self._first = 0.0, False, True
         # One that does not say whether it asks anybody is taken to.
         self.asks = getattr(self.supply, "asks", True) is not False
         if self.asks:
@@ -239,7 +253,11 @@ class Service:
         try:
             now = self.clock()
             self._record = Record(self.folder / "incidents.jsonl")
-            said, before = list(self._record.lines), _status(self.folder)
+            said, lost = list(self._record.lines), None
+            try:
+                before = _status(self.folder)
+            except Damaged as why:
+                before, lost = None, why
             # From the log, which is written before the status that repeats it.
             for line in said:
                 if line["kind"] == "wrong":
@@ -250,16 +268,22 @@ class Service:
             if before is not None and before["asked"]:
                 # Kept, so that a source is not asked more often for a restart.
                 self._asked = instant(before["asked"])
-            self.started = now
+            self.started, self._waking = now, time.perf_counter()
+            self._down = None if before is None else (now - instant(before["beat"])).total_seconds()
             own = [line for line in said if line["about"] == "service"]
             if not own or own[-1]["kind"] == "stopped":
-                self._record.say(now, "started", "service")
+                self._after = "stop" if own else None
+                self._record.say(now, "started", "service", "" if lost is None else str(lost))
             else:
+                self._after = "crash"
                 beat = said[-1]["at"] if before is None else before["beat"]
                 why = f"it ended without a word. Its last sign of life was at {beat}"
+                why += "" if lost is None else f". {lost}"
                 self._record.say(now, "recovered", "service", why)
             if before is not None:
                 self._restore(before, now)
+            elif lost is not None:
+                self._lost(now)
             self._beat(now)
         except BaseException:
             self._lock.free()
@@ -270,7 +294,7 @@ class Service:
         try:
             if kind is None or issubclass(kind, (KeyboardInterrupt, SystemExit)):
                 now = self.clock()
-                self._record.say(now, "stopped", "service")
+                self._say(now, "stopped", "service")
                 self._beat(now, "stopped")
         finally:
             self._projector = None
@@ -306,9 +330,12 @@ class Service:
         """Take in what there is, project if it is time to, and say how things are."""
         if self._record is None:
             raise RuntimeError("enter the service first: with service:")
-        self._take(self.clock())
+        began = self.clock()
+        self._take(began)
         # Read again. Asking takes time, and what it brought came after it began.
-        made = self._project(self.clock())
+        now = self.clock()
+        self._polled = max(self._polled, (now - began).total_seconds())
+        made = self._project(now)
         self._beat(self.clock())
         return made
 
@@ -324,8 +351,10 @@ class Service:
             ):
                 return
             # On record before the request, so that one that fails or kills the program counts.
-            self._asked = now
-            self._beat(now)
+            before, self._asked = self._asked, now
+            if not self._beat(now):
+                self._asked = before
+                return
         try:
             self.supply.poll(now)
         except Exception as why:
@@ -342,6 +371,7 @@ class Service:
                 # What the last one flagged may not have been put on record before a crash.
                 self._flags(now, projector.projections[-1])
             why = self._due(projector, now)
+            before = projector.projections[-1] if projector.projections else None
             made = projector.at(now) if why else None
         except Exception as error:
             # Made again from what is on disk, which memory may have run ahead of.
@@ -351,7 +381,53 @@ class Service:
         self._mend("projection", now)
         if made is not None:
             self._flags(now, made)
+            self._measure(projector, before, made)
         return made
+
+    def _measure(self, projector: Projector, before: Projection | None, made: Projection) -> None:
+        """Write down what this projection took and how old the news was that it counted.
+
+        These are no evidence of anything but the service itself. They
+        are not bound to one another, and one that cannot be written is lost.
+        """
+        done, record = self.clock(), made.record
+        took = max(sum(made.cost.values()), (done - made.at).total_seconds())
+        then = None if before is None else (before.at, before.record["watermarks"])
+        news = projector.records.arrived(then, (made.at, record["watermarks"]))
+        # That a list was looked at says nothing about a game.
+        news = [n for n in news if n[1] != CURSOR]
+        waits = Counter(round((done - at).total_seconds(), 1) for at, *_ in news)
+        bound = self.pace.bound(poll=self._polled, projection=took)
+        unsettled = [f.fixture or f.kind for f in made.flags if f.kind == "differs"]
+        ties = [a[3] for kept in record["chances"].values() for a in kept.values()]
+        body = {
+            "at": record["at"],
+            "done": stamp(done),
+            "took": round(took, 3),
+            "polled": round(self._polled, 3),
+            # A first one counts what was there before there was a service.
+            "waits": [] if before is None else sorted(waits.items()),
+            "bound": round(bound, 3),
+            "hindered": self._fails or self._first,
+            "corrections": sum(
+                r > 1 and kind in (ACTION, "result") for _, kind, r in news) if before else 0,
+            "age": {id: round((made.at - instant(g["heard"])).total_seconds(), 1)
+                    for id, g in record["live"].items()},
+            "unsettled": sorted(set(unsettled)),
+            "open": max(ties, default=None),
+            "refused": record["refused"] is not None,
+            "memory": memory(),
+            "free": shutil.disk_usage(self.folder).free,
+        }  # fmt: skip
+        if self._first:
+            body["after"] = self._after
+            body["down"] = self._down
+            body["waking"] = round(time.perf_counter() - self._waking, 3)
+        self._polled, self._fails, self._first = 0.0, False, False
+        try:
+            _note(self.folder / MEASURES, body)
+        except OSError:
+            pass
 
     @property
     def projector(self) -> Projector:
@@ -385,6 +461,7 @@ class Service:
 
     def _fail(self, what: str, now: datetime, error: Exception) -> None:
         self.failed[what] += 1
+        self._fails = True
         wait = min(self.pace.wait * 2 ** (self.failed[what] - 1), self.pace.most)
         self._again[what] = now + timedelta(seconds=wait)
         self._why[what] = f"{type(error).__name__}: {error}"[:500]
@@ -397,6 +474,14 @@ class Service:
             self.failed[what], self._again[what], self._why[what] = 0, None, None
             self._beat(now)
         self._alert(now, what, None)
+
+    def _lost(self, now: datetime) -> None:
+        """How long it was to wait is not known any more, so it is as long as any may be."""
+        self._asked = now if self.asks else None
+        for what in self.failed:
+            if what in self.alerts:
+                self.failed[what], self._why[what] = 1, self.alerts[what]["why"]
+                self._again[what] = now + timedelta(seconds=self.pace.most)
 
     def _restore(self, before: Mapping, now: datetime) -> None:
         """What was failing goes on waiting as long as it would have, and no longer than any may."""
@@ -413,28 +498,58 @@ class Service:
         """Put on record when something begins to be wrong and when it no longer is."""
         if why is None:
             if self.alerts.pop(about, None) is not None:
-                self._record.say(now, "over", about)
+                self._say(now, "over", about)
         elif about not in self.alerts:
             self.alerts[about] = {"about": about, "why": why, "since": stamp(now)}
-            self._record.say(now, "wrong", about, why)
+            self._say(now, "wrong", about, why)
         else:
             self.alerts[about]["why"] = why
 
+    def _say(self, *incident) -> None:
+        """Put an incident on record, after those there was no room for before."""
+        self._unsaid.append(incident)
+        try:
+            while self._unsaid:
+                self._record.say(*self._unsaid[0])
+                del self._unsaid[0]
+        except OSError:
+            pass  # Told again when the next is, or at the next sign of life.
+
     def _flags(self, now: datetime, made: Projection) -> None:
         told = {f"{f.kind}:{f.fixture}" if f.fixture else f.kind: f.why for f in made.flags}
-        for about in [a for a in self.alerts if a not in ("supply", "projection", "permit")]:
+        for about in [
+            a for a in self.alerts if a not in ("supply", "projection", "permit", "disk")
+        ]:
             if about not in told:
                 self._alert(now, about, None)
         for about, why in told.items():
             self._alert(now, about, why)
 
-    def _beat(self, now: datetime, state: str = "running") -> None:
+    def _beat(self, now: datetime, state: str = "running") -> bool:
+        """Write down how things are, and say whether it could be done."""
+        try:
+            self._sign(now, state)
+        except OSError as why:
+            self._alert(now, "disk", f"nothing can be written: {why}")
+            return False
+        if "disk" in self.alerts:
+            self._alert(now, "disk", None)
+            self._sign(now, state)
+        elif self._unsaid:
+            self._say(*self._unsaid.pop())
+        return True
+
+    def _sign(self, now: datetime, state: str) -> None:
         last = None
         if self._projector is not None and self._projector.projections:
             p = self._projector.projections[-1]
             last = {"id": p.id, "at": p.record["at"], "refused": p.refused}
-        elif (before := _status(self.folder)) is not None:
-            last = before["last"]
+        else:
+            try:
+                before = _status(self.folder)
+            except Damaged:
+                before = None
+            last = before and before["last"]
         body = {
             "format": FORMAT,
             "state": state,
@@ -496,20 +611,34 @@ class Look:
 def look(folder: str | Path, now: datetime | None = None) -> Look:
     """How the service in a folder is doing. Safe while it runs, and reads only."""
     folder, now = Path(folder), datetime.now(UTC) if now is None else instant(now)
-    status = _status(folder)
+    try:
+        status = _status(folder)
+    except Damaged as why:
+        return Look("failing", (str(why),))
     if status is None:
         return Look("none", ("there is no service here",))
-    incidents, _ = chain.read(folder / "incidents.jsonl")
-    made, _ = chain.read(folder / "projections" / "timeline.jsonl")
+    broken, logs = [], []
+    for name in ("incidents.jsonl", "projections/timeline.jsonl"):
+        try:
+            logs.append(chain.read(folder / name)[0])
+        except ValueError as error:
+            logs.append([])
+            broken.append(str(error))
+    incidents, made = logs
     good = [line for line in made if not line["record"]["refused"]]
-    why = [f"{a['about']}: {a['why']}, since {a['since']}" for a in status["alerts"]]
+    why = [f"{a['about']}: {a['why']}, since {a['since']}" for a in status["alerts"]] + broken
     quiet = (now - instant(status["beat"])).total_seconds()
     if status["state"] == "stopped":
-        state = "stopped"
+        # One that was stopped in good order has logs that can be read.
+        state = "failing" if broken else "stopped"
     elif quiet > status["silent_after"]:
         state = "silent"
         why.insert(0, f"nothing was heard of it for {timedelta(seconds=round(quiet))}")
-    elif any(status["failed"].values()):
+    elif (
+        broken
+        or any(status["failed"].values())
+        or any(a["about"] == "disk" for a in status["alerts"])
+    ):
         state = "failing"
     else:
         state = "degraded" if why else "ok"
@@ -537,10 +666,50 @@ def _status(folder: Path) -> dict | None:
     path = Path(folder) / "status.json"
     if not path.is_file():
         return None
-    body = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        body = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        raise Damaged(f"{path} cannot be read") from None
+    if not isinstance(body, dict):
+        raise Damaged(f"{path} is not what was written")
     if body.get("format") != FORMAT:
         raise ValueError(f"{path} is of another format")
     return body
+
+
+def _note(path: Path, body: Mapping) -> None:
+    """Add a line. One cut short before it is left alone on its own line, for a reader to skip."""
+    with path.open("a+b") as file:
+        size = file.seek(0, 2)
+        if size:
+            file.seek(size - 1)
+            start = b"" if file.read(1) == b"\n" else b"\n"
+        else:
+            start = b""
+        file.write(start + canonical(body).encode() + b"\n")
+
+
+def measures(folder: str | Path) -> tuple[dict, ...]:
+    """What the service wrote down of itself at each projection, in order."""
+    path, found = Path(folder) / MEASURES, []
+    if path.is_file():
+        for text in path.read_bytes().split(b"\n"):
+            try:
+                found.append(parse_json(text.decode()))
+            except ValueError:
+                continue  # Cut short, or the end.
+    return tuple(found)
+
+
+def memory() -> float | None:
+    """The megabytes this program holds now, or None where the system does not say."""
+    try:
+        told = subprocess.run(
+            ["ps", "-o", "rss=", "-p", str(os.getpid())], capture_output=True, text=True, timeout=5
+        )
+        return round(int(told.stdout) / 1024, 1)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
 
 
 # Recorded time.
@@ -596,6 +765,6 @@ def rehearsal(folder: str | Path, *, draws: int = 2_000, seed: int = 42, pace: P
 
 
 __all__ = [
-    "Busy", "Kept", "Look", "Pace", "Permit", "Replay", "Service", "Turned", "incidents", "look",
-    "rehearsal",
+    "Busy", "Damaged", "Kept", "Look", "Pace", "Permit", "Replay", "Service", "Turned",
+    "incidents", "look", "measures", "rehearsal",
 ]  # fmt: skip

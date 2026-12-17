@@ -38,18 +38,24 @@ class Chain:
         if self.path.exists() and whole != self.path.stat().st_size:
             with self.path.open("r+b") as file:
                 file.truncate(whole)
-        self._size = whole
+        self._size, self._torn = whole, False
 
     def add(self, entry: Mapping) -> dict:
         body = {**entry, "after": self.lines[-1]["sum"] if self.lines else ""}
         line = {**body, "sum": digest(canonical(body))}
         raw = (canonical(line) + "\n").encode()
+        if self._torn:
+            # What an earlier write left here before it failed was never said.
+            os.truncate(self.path, self._size)
+            self._torn = False
         with self.path.open("ab") as file:
             if file.tell() != self._size:
                 raise RuntimeError(f"something else wrote to {self.path}. Open it again")
+            self._torn = True
             file.write(raw)
             file.flush()
             os.fsync(file.fileno())
+        self._torn = False
         self._size += len(raw)
         self.lines.append(line)
         return line

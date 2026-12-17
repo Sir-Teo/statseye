@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+__KIT_CSS__
+</style>
+</head>
+<body>
+<div class="viz-root"><main class="wrap" id="root"></main></div>
+<div class="viz-root" style="min-height:0"><dialog id="why" aria-label="Where a number comes from"></dialog>
+<div id="tip"></div></div>
+<noscript>This page draws itself with a script that it holds. The command
+"service figures" prints the same numbers.</noscript>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("data").textContent);
+const root=document.getElementById("root"),tip=document.getElementById("tip"),
+ why=document.getElementById("why");
+const C={field:null},T={},ROWS=D.series.map(s=>({...s,t:Date.parse(s.at)}));
+const T0=ROWS.length?ROWS[0].t:0,T1=ROWS.length?ROWS[ROWS.length-1].t:1,S={t:T1};
+__KIT_JS__
+const SIGN={ok:["good","✓","Nothing is known to be wrong"],degraded:["warn","!","It runs, and something is flagged"],
+ failing:["bad","×","Something fails and is being tried again"],silent:["bad","×","No sign of life"],
+ stopped:["","–","It was stopped, and said so"],none:["","–","There is no service here"]};
+const secs=v=>v==null?"none":v<10?num(v,2)+" s":v<120?num(v,1)+" s":v<7200?num(v/60,1)+" min":num(v/3600,1)+" h";
+const mb=v=>v==null?"none":num(v,0)+" MB",count=v=>v==null?"none":v.toLocaleString("en-US");
+const UNIT={latency:secs,age:secs,took:secs,polled:secs,recovery:secs,memory:mb,open:pct,unsettled:count,corrections:count};
+const Q=D.quantities,when=t=>`${day.format(t)}, ${sharp(t)}`;
+const tile=(text,value,under)=>el("div",{class:"tile"},el("span",{},text),el("b",{},value),el("span",{},under));
+const of=(k,p)=>Q[k].n?UNIT[k](Q[k][p]):"none";
+function tiles(){const now=D.now||{};return el("div",{class:"tiles"},
+ tile("News to projection, 99th",of("latency","p99"),`median ${of("latency","p50")}, over ${count(Q.latency.n||0)} records`),
+ tile("Evidence age, 95th",of("age","p95"),`${secs(now.age)} at the last projection`),
+ tile("Recovery after a crash",of("recovery","most"),`the longest of ${Q.recovery.n||0}`),
+ tile("Memory now",mb(now.memory),`${of("memory","most")} at the most`),
+ tile("Seasons with no answer",pct(now.open),`${of("open","most")} at the most`),
+ tile("Contradictions open",count((now.unsettled||[]).length),`${count(ROWS.reduce((a,s)=>a+s.corrections,0))} corrections taken in`))}
+function figures(){return table(["","Measured","50th","95th","99th","Most"],D.order.map(k=>[k,Q[k]]).map(([k,q])=>cells([
+ el("td",{class:"left",title:q.one},q.name),count(q.n||0),...["p50","p95","p99","most"].map(p=>q.n?UNIT[k](q[p]):"")])))}
+const line=(name,color,key,more)=>({name,color,smooth:true,points:ROWS.map(s=>({t:s.t,v:s[key],...(more&&more(s))}))});
+function chart(title,text,series,unit,low){return section(title,text,card(
+ series.length>1&&el("div",{class:"key"},series.map(s=>el("span",{},el("i",{style:`background:${s.color}`}),s.name))),
+ lines(series,{height:190,low,high:low==null?undefined:Math.max(...series.flatMap(s=>s.points.map(p=>p.v||0)))*1.08||1,
+  unit,ends:false,head:when}),asTable("The same as a table",["Projection",...series.map(s=>s.name)],
+  ROWS.slice(-400).map((s,n,all)=>cells([when(s.t),...series.map(x=>unit(x.points[ROWS.length-all.length+n].v))])))))}
+const KIND={wrong:["bad","×","began"],over:["good","✓","over"],started:["","–","started"],
+ stopped:["","–","stopped"],recovered:["warn","!","recovered"]};
+function told(){return section("What went wrong",D.incidents.length>300?"The last 300, latest first.":"Latest first.",card(
+ D.incidents.length?table(["When",...["What","About","Why"].map(h=>el("th",{class:"left"},h))],D.incidents.slice(-300).reverse().map(i=>cells([when(Date.parse(i.at)),
+  el("td",{class:"left"},el("span",{class:"mark "+KIND[i.kind][0],"data-sign":KIND[i.kind][1]},KIND[i.kind][2])),
+  el("td",{class:"left"},i.about),el("td",{class:"wrapit"},i.why)]))):el("p",{},"Nothing is on record.")))}
+function paint(){const s=SIGN[D.state];root.replaceChildren(el("h1",{},D.title),
+ el("p",{},el("span",{class:"mark "+s[0],"data-sign":s[1]},`${cap(D.state)}. ${s[2]}.`)),
+ ...D.why.map(w=>el("p",{class:"small"},w)),
+ ...(ROWS.length?[tiles(),
+ ...section("How it is spread",`${count(D.projections)} projections from ${when(T0)} to ${when(T1)} UTC. Every figure is one that was measured: at least that share of all were no more.`,card(figures(),
+  el("p",{class:"small",style:"margin-top:8px"},`${D.late?count(D.late)+" records":"No record"} waited longer than was promised while nothing failed. ${count(D.hindered)} came while something did, or the program was down, and none is promised a time.`))),
+ ...chart("From news to a projection, in seconds","The longest any record waited, at each projection. The promise grows with what a round of asking and a projection took. A ring marks a projection after a failure or a start, for which nothing is promised.",
+  [line("Longest wait","var(--s1)","latency",s=>({mark:s.hindered&&s.latency!=null&&s.latency>s.bound})),line("Promised","var(--s2)","bound")],secs,0),
+ ...chart("Age of the evidence, in seconds","Since anything was heard of the game heard of least lately. A gap is a time with no game on.",[line("Oldest game","var(--s1)","age")],secs,0),
+ ...chart("Time a projection takes, in seconds","",[line("Projection","var(--s1)","took")],secs,0),
+ ...chart("Memory held, in megabytes","After each projection. It falls where the program was started again.",[line("Memory","var(--s1)","memory")],mb,0)]:[el("p",{},"It has made no projection yet.")]),
+ ...told())}
+paint();
+</script>
+</body>
+</html>

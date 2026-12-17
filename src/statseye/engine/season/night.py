@@ -70,6 +70,8 @@ class Night:
     """The ID a game has with the source of its actions, where that is another."""
     planned: tuple[str, ...] = ()
     """What was made to go wrong, in an invented night."""
+    tested: str = ""
+    """What to say of the chances, where they are not the usual ones of such a night."""
 
     def times(self, every: float = 120.0) -> list[datetime]:
         """The moments to project, this many seconds apart."""
@@ -144,6 +146,9 @@ def invented(
             if len(chosen) < games and not busy & set(f.sides):
                 chosen.append(replace(f, starts=first))
                 busy |= set(f.sides)
+        if games > len(chosen):
+            # Those first in line can stand in the way of the rest. Look for any that fit.
+            chosen = [replace(f, starts=first) for f in _apart(open_, games, rules.ids)]
         if not 0 < games == len(chosen):
             raise Unsupported(f"there are not {games} games left that no team plays two of")
     # Tipped off in turns, as a league does.
@@ -206,6 +211,26 @@ def invented(
         teams=_table(season, "invented", "synthetic"),
         planned=tuple(planned),
     )  # fmt: skip
+
+
+def _apart(fixtures, games: int, teams) -> list:
+    """That many fixtures with no team in two of them, or none if there are not so many."""
+    between: dict[str, dict[str, object]] = {t: {} for t in teams}
+    for f in reversed(fixtures):
+        between[f.home][f.away] = between[f.away][f.home] = f
+
+    def fill(free: frozenset, idle: int) -> list | None:
+        if len(free) <= idle:
+            return []
+        # Whoever has the fewest left to meet first, so that a dead end is met early.
+        team = min(sorted(free), key=lambda t: len(between[t].keys() & free))
+        for other in sorted(between[team].keys() & free, key=lambda t: (len(between[t]), t)):
+            if (rest := fill(free - {team, other}, idle)) is not None:
+                return [between[team][other], *rest]
+        return fill(free - {team}, idle - 1) if idle else None
+
+    idle = len(teams) - 2 * games
+    return sorted((idle >= 0 and fill(frozenset(teams), idle)) or [], key=lambda f: f.id)
 
 
 def _result(f, home, away, at, said) -> Fact:

@@ -38,11 +38,10 @@ import numpy as np
 
 from ...core import Scope, canonical, digest, instant, parse_json, stamp
 from ..future import Unsupported
-from ..grammar import Action, SportRules, current
-from ..intake import CURSOR
+from ..grammar import Action, SportRules, current, refused
 from .change import explain_changes
 from .competition import REGULAR, Competition
-from .feeds import Feed, read_season
+from .feeds import Feed, Told, read_season
 from .providers import Matchup
 from .refresh import Reuse, refresh
 from .simulate import Plan
@@ -74,13 +73,14 @@ class Source:
     """The ledger of the actions, where that is another, such as a follower's."""
     mode: str = "recorded"
     """``historical`` also reads what has a reported or an estimated time of arrival."""
+    told: Told = field(init=False, default_factory=Told, compare=False, repr=False)
 
     def feed(self, watermarks=(None, None)) -> Feed:
         view, plays = (
             None if ledger is None else ledger.view(self.scope, mode=self.mode, watermark=mark)
             for ledger, mark in zip((self.ledger, self.plays), watermarks, strict=True)
         )
-        return Feed(view, self.source, self.stage, self.rules, self.actions, plays)
+        return Feed(view, self.source, self.stage, self.rules, self.actions, plays, self.told)
 
 
 @dataclass(frozen=True)
@@ -102,7 +102,8 @@ class Reading:
         if not versions:
             return (), None, None
         heard = [a.available_at for a in versions]
-        heard += [f.available_at for f in feed.said(self.season.cutoff, id, CURSOR)]
+        if (looked := feed.heard(self.season.cutoff, id)) is not None:
+            heard.append(looked)
         return tuple(current(versions)), max(heard), feed.rules
 
     def versions(self, fixture: str) -> tuple[tuple[Action, ...], Feed | None, str | None]:
@@ -176,6 +177,25 @@ class Records:
             for ledger, scope in asked
         )
 
+    def arrived(self, after, until) -> list[tuple[datetime, str, int]]:
+        """What a reading has that an earlier one had not: when each record became available, its
+        kind and its revision. Each is given as a cutoff and watermarks, the earlier one or None.
+        """
+        asked, found = {}, []
+        for n, source in enumerate(self.sources):
+            for m, ledger in enumerate((source.ledger, source.plays)):
+                if ledger is not None:
+                    old = 0 if after is None else after[1][n][m]
+                    asked[id(ledger), source.scope.key] = ledger, old, until[1][n][m]
+        since = "" if after is None else stamp(_time(after[0]))
+        for (_, scope), (ledger, old, new) in asked.items():
+            found += ledger._db.execute(
+                "SELECT available, kind, revision FROM facts WHERE scope=? AND available<=? "
+                "AND batch<=? AND (available>? OR batch>?)",
+                (scope, stamp(_time(until[0])), new, since, old),
+            )
+        return sorted((instant(a), kind, revision) for a, kind, revision in found)
+
     def read(self, cutoff, watermarks=None) -> Reading:
         """The season at a cutoff. With earlier watermarks, as it would have been read then."""
         marks = self.watermarks(watermarks)
@@ -199,6 +219,8 @@ class Limits:
     """Since a game under way should have begun."""
     recheck: float = 3 * 86400.0
     """How long after a projection the actions it rested on are looked at again."""
+    against: float = 86400.0
+    """Since a game began, for its result to be held against its actions."""
     open: float = 0.02
     """The share of seasons a tie may leave without an answer. Any share is recorded."""
 
@@ -222,10 +244,13 @@ class Store:
     bound to the one before it. The simulated seasons themselves take
     room, so only the latest are kept, up to ``most`` bytes. One that is
     gone can be simulated again from what the log says.
+
+    With ``reads`` nothing in the folder is changed, so that another
+    program can look back on it while one is adding to it.
     """
 
-    def __init__(self, folder: str | Path, *, most: int = 2**30):
-        self.folder, self.most = Path(folder), most
+    def __init__(self, folder: str | Path, *, most: int = 2**30, reads: bool = False):
+        self.folder, self.most, self.reads = Path(folder), most, reads
         self._about, self._log = self.folder / "about.json", self.folder / "timeline.jsonl"
         self._held = self.folder / "seasons"
         if self._about.exists():
@@ -250,16 +275,20 @@ class Store:
                     + ", ".join(sorted(k for k in body if held.get(k) != body[k]))
                 )
             return
+        self._writes()
         self._held.mkdir(parents=True, exist_ok=True)
         _write(self._about, (canonical(body) + "\n").encode())
 
     def lines(self) -> list[dict]:
-        """Every entry of the log, in order. One cut short by a crash at the end is dropped."""
+        """Every entry of the log, in order. One cut short by a crash at the end is dropped.
+
+        To one that only reads, that can be one still being written.
+        """
         if not self._log.exists():
             return []
         raw = self._log.read_bytes()
         whole = raw[: raw.rfind(b"\n") + 1]
-        if len(whole) != len(raw):
+        if len(whole) != len(raw) and not self.reads:
             with self._log.open("r+b") as file:
                 file.truncate(len(whole))
         found, last = [], ""
@@ -273,7 +302,12 @@ class Store:
         self._last = last
         return found
 
+    def _writes(self) -> None:
+        if self.reads:
+            raise Unsupported(f"{self.folder} was opened to be read only")
+
     def add(self, entry: Mapping) -> None:
+        self._writes()
         body = {**entry, "after": self._last}
         line = {**body, "sum": digest(canonical(body))}
         with self._log.open("ab") as file:
@@ -287,6 +321,7 @@ class Store:
 
     def keep(self, future) -> int:
         """Put a sample's seasons by, and drop the oldest where there is no more room."""
+        self._writes()
         path = self._at(future.id)
         if not path.exists():
             for left in self._held.glob("*.part"):
@@ -313,10 +348,11 @@ class Store:
     def load(self, simulation: str) -> dict | None:
         """The seasons of one simulation, or None where they are not kept or not whole."""
         path = self._at(simulation)
-        if not path.exists():
-            return None
-        raw, said = path.read_bytes(), path.with_suffix(".sha256")
-        if not said.exists() or hashlib.sha256(raw).hexdigest() != said.read_text():
+        try:
+            raw, said = path.read_bytes(), path.with_suffix(".sha256").read_text()
+        except FileNotFoundError:
+            return None  # Dropped for room, perhaps just now.
+        if hashlib.sha256(raw).hexdigest() != said:
             return None
         with np.load(path, allow_pickle=False) as file:
             held = {name: file[name] for name in file.files}
@@ -580,6 +616,10 @@ class Projector:
             if f.disputed:
                 # Who won is not in doubt, and by how much is.
                 flags.append(Flag("differs", f.id, f.disputed))
+            if f.status == "settled" and f.starts is not None:
+                since = (season.cutoff - f.starts).total_seconds()
+                if 0 <= since <= self.limits.against and (told := _against(reading, f)):
+                    flags.append(Flag("differs", f.id, told))
             if f.status != "in_progress":
                 continue
             try:
@@ -941,6 +981,45 @@ class Projector:
             self.draws, seed=self.seed, provider=provider, live=live,
             play=tuple(p.record["play"]), partial=self.partial, batch=self.batch,
         )  # fmt: skip
+
+
+def _against(reading: Reading, f) -> str:
+    """What a game's actions say against the result that was received for it, or nothing.
+
+    The result stands. It is the source's last word, and a play list can
+    be read wrong, but two accounts that disagree are not passed over.
+    Scores its rules refused may each have counted or not, so what some
+    count of them comes to is not another result.
+    """
+    if f.result.home is None:
+        return ""
+    try:
+        actions, _, rules = reading.actions(f.id)
+        state, skipped = refused(rules, actions) if actions else (None, ())
+    except UNUSABLE:
+        return ""
+    if state is None or not rules.terminal(state):
+        return ""
+    told, own = (f.result.away, f.result.home), (state.away, state.home)
+    lost = [a for a in skipped if a.points]
+    if lost and not rules.sport.clock:
+        return ""  # Where points do not add up to the score, one may have turned anything.
+    if all(t - o in _sums(a.points for a in lost if a.side == side)
+           for t, o, side in zip(told, own, ("away", "home"), strict=True)):  # fmt: skip
+        return ""
+    won = rules.winner(state)
+    other = f.result.winner != (0 if won is None else 1 if won == "home" else -1)
+    return (f"its result is {told[0]}-{told[1]} and its actions say {own[0]}-{own[1]}"
+            + (f", with {len(lost)} of its scores refused" if lost else "")
+            + (", so that another side won" if other else ""))  # fmt: skip
+
+
+def _sums(points: Iterable[int]) -> set[int]:
+    """All that some of these, none of them or all of them come to."""
+    found = {0}
+    for p in points:
+        found |= {p + held for held in found}
+    return found
 
 
 def _plays(provider, season: Season, f):

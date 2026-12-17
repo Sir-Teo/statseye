@@ -69,7 +69,7 @@ Where no result has been received, a game may be over by its actions. One game s
 - If every count of them gives the same winner, the game is settled and flagged `differs` until a result arrives.
 - If any gives another winner, or none, it is not settled, and nothing is projected until a result arrives or the source agrees with itself.
 
-Another source's result, or this one's own, goes before any of this.
+Another source's result, or this one's own, goes before any of this. Where a received result differs from what the game's own actions come to, it stands and is flagged `differs` for a day.
 
 ### How much was answered
 
@@ -112,7 +112,7 @@ A `Store` is a folder of its own, marked as simulated. It refuses a folder that 
 - `timeline.jsonl` has a line for each projection, bound to the line before. An altered line is refused when it is read. One cut short by a crash is dropped.
 - `seasons/` has the latest simulations, up to `most` bytes (1 GiB unless you say otherwise), each with its checksum. One that is gone or damaged is simulated again from the log and must come to the same ID.
 
-Only `keep` simulations, two by default, are held in memory.
+Only `keep` simulations, two by default, are held in memory. `Store(folder, reads=True)` changes nothing in the folder, so another program can look back while one adds to it.
 
 ## Speed
 

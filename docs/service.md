@@ -1,6 +1,6 @@
 # A projector left running
 
-[Seasons](seasons.md) · [A projection kept up to date](timeline.md) · [Feed health](unified.md#how-a-game-was-collected) · [Module](../src/statseye/engine/season/service.py) · [Tests](../tests/test_engine_season_service.py)
+[Seasons](seasons.md) · [A projection kept up to date](timeline.md) · [A rehearsal with trouble](rehearsal.md) · [Feed health](unified.md#how-a-game-was-collected) · [Module](../src/statseye/engine/season/service.py) · [Tests](../tests/test_engine_season_service.py)
 
 A [`Projector`](timeline.md) makes a projection when it is told to. A `Service` tells it to, for as long as it is left running: it starts again after a crash, waits longer after each failure, writes down what went wrong and when it was over, and can be looked at from another program.
 
@@ -8,7 +8,7 @@ A [`Projector`](timeline.md) makes a projection when it is told to. A `Service` 
 python -m statseye.engine.season service rehearse /tmp/rehearsal --minutes 90
 ```
 
-This runs through an invented night in recorded time, with no data and no network. Run it again on the same folder and it goes on from where it was. `service look FOLDER` tells how a service is and returns 0 only if all is well, so that a monitor can use it. `service incidents FOLDER` lists what went wrong.
+This runs through an invented night in recorded time, with no data and no network. Run it again on the same folder and it goes on from where it was. `service look FOLDER` tells how a service is and returns 0 only if all is well, so that a monitor can use it. `service incidents FOLDER` lists what went wrong, and `service figures FOLDER --html PAGE` draws how long everything took. [`service drill`](rehearsal.md) runs a whole night with everything going wrong.
 
 ```python
 from statseye.engine.season import Projector
@@ -39,6 +39,7 @@ News that comes while nothing fails is in a projection within the gap, one turn,
 | `projections/` | the projector's own store: a chained log and the latest seasons |
 | `incidents.jsonl` | starts, stops, recoveries and what went wrong, each line bound to the one before |
 | `status.json` | the last sign of life. It is replaced as a whole |
+| `measures.jsonl` | for each projection, how long it took, how old its news was, and the memory held. It may lack lines: a figure that cannot be written holds nothing up |
 | `lock` | held by the one program that runs the service. The system frees it however the program ends |
 
 ## States
@@ -58,6 +59,12 @@ Memory is never trusted over the disk. After a failed projection the projector i
 
 That holds in recorded time, where the clock waits. A service in real time misses what the clock passed over while it was down, and makes its next projection from everything on record by then.
 
+## A full disk and damaged files
+
+With no room to write, the service goes on and alerts `disk`. What could not be put on record is said, with its own time, as soon as it can be. Until then no source is asked, since a request that cannot be counted is not made.
+
+A `status.json` that cannot be read does not stop it from starting. It says so in the incident log and takes every wait to be the longest there is, because it cannot know how long it was to be. A season that is damaged is simulated again. A log altered in the middle is refused and never written to, and the projections stop until a person has seen to it.
+
 ## Asking a source
 
 **There is no live connection here, and adding one is a separate decision.** A supply that asks a source outside this machine, or that does not say whether it does, is refused without a `Permit`. That is a file a person writes:
@@ -73,6 +80,6 @@ This is a safeguard against asking by mistake. It is not a security boundary, si
 
 ## What is not claimed
 
-- It has run over invented nights only, never over a live feed.
+- It has run over invented nights and one stored night, never over a live feed.
 - One machine and one program per folder. The lock does not work on every network drive, and there is no Windows version.
 - It does not start itself at login and sends no messages. Something else must read `look`.

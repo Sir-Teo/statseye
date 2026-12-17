@@ -159,11 +159,18 @@ def _parser() -> argparse.ArgumentParser:
     words.add_argument("--seed", type=int, default=42)
     words.add_argument("--json", action="store_true", help="print each answer as JSON")
     runs = commands.add_parser("service", help="rehearse a projector left running, or look at one")
-    runs.add_argument("action", choices=("rehearse", "look", "incidents"))
+    runs.add_argument("action", choices=("rehearse", "look", "incidents", "drill", "figures"))
     runs.add_argument("folder", type=Path, help="the service's folder")
     runs.add_argument("--minutes", type=float, help="how much of the invented night to run (all)")
     runs.add_argument("--draws", type=int, default=2_000)
     runs.add_argument("--json", action="store_true", help="print what is found as JSON")
+    runs.add_argument("--html", type=Path, help="with drill or figures, write them as a page")
+    runs.add_argument("--games", type=int, default=15, help="with drill, how many at once (15)")
+    runs.add_argument("--days", type=int, default=1, help="with drill, how many nights running")
+    runs.add_argument("--size", choices=("four", "nba"), default="nba", help="with drill")
+    runs.add_argument("--trouble", choices=("all", "none"), default="all", help="with drill")
+    runs.add_argument("--questions", action="store_true",
+                      help="with drill, another program asks about the past meanwhile")  # fmt: skip
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -530,10 +537,51 @@ def _world(args, questions):
     return world
 
 
+def _drill(args) -> int:
+    """Run invented nights through a service with trouble. Returns 0 only if all that must hold does."""
+    from contextlib import nullcontext
+
+    from ...ledger import Ledger
+    from .drill import TROUBLES, Drill, asking, small, stretch
+
+    make, how = small if args.size == "four" else stretch, dict(games=args.games, days=args.days)
+    troubles = TROUBLES if args.trouble == "all" else ()
+    with Drill(
+        args.folder, make(Ledger(":memory:"), **how), troubles=troubles, draws=args.draws
+    ) as d:
+        with asking(d, (make, how)) if args.questions else nullcontext():
+            d.run(args.minutes)
+        if d.clock() < d.night.end:
+            print(f"stopped at minute {d.minute:.0f}. Run it again to go on")
+            return 0
+        found = d.checks()
+        if not args.json:
+            print("\n".join([f"{d.night.title}, {d.lives} lives of the program",
+                             *(f"  {t}" for t in troubles)]))  # fmt: skip
+            print("\n".join(f"{'no ' if v else 'yes'} {k}{': ' + v if v else ''}"
+                            for k, v in found.items()))  # fmt: skip
+        _figures(args, d.clock())
+        return int(any(found.values()))
+
+
+def _figures(args, now) -> int:
+    from .operations import operations, page
+
+    told = operations(args.folder, now)
+    if args.html is not None:
+        args.html.write_text(page(told), encoding="utf-8")
+    print(json.dumps(told.to_dict()) if args.json else told)
+    return int(told.state == "none")
+
+
 def _service(args) -> int:
     """Run the invented night, or tell how a service is. Looking returns 0 only if all is well."""
     from .service import incidents, look, rehearsal
 
+    if args.action == "drill":
+        return _drill(args)
+    if args.action == "figures":
+        return _figures(args, None)
     if args.action == "rehearse":
         service, night = rehearsal(args.folder, draws=args.draws)
         end = night.end + timedelta(minutes=10)

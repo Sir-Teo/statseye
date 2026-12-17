@@ -216,7 +216,11 @@ def _game(night: Night, projector, reading, id: str) -> dict:
     }
     if not versions:
         return body
-    policy = _plays(projector.provider, reading.season, f)
+    season = reading.season
+    if not hasattr(projector.provider, "law") and f.starts is not None:
+        # Learned from a season, so as it was when the game began. Nothing later has a part in it.
+        season = projector.records.read(min(f.starts, season.cutoff), reading.watermarks).season
+    policy = _plays(projector._provided(season), reading.season, f)
     body["totals"], body["doubts"] = _made(feed.rules, versions)
     arrived: dict[datetime, list] = {}
     for a in versions:
@@ -675,7 +679,9 @@ def _players(night: Night, teams: dict, most: int = 10) -> None:
 def _trust(night: Night, games: dict) -> dict:
     """What no number of simulated seasons can settle."""
     over = sum(1 for g in games.values() if g["rows"] and g["rows"][-1].get("phase") == "final")
-    if night.invented:
+    if night.tested:
+        tested = night.tested
+    elif night.invented:
         tested = ("The chances are the ones the games were played by, so here they are right by "
                   "construction. That says nothing about any real season.")  # fmt: skip
     else:

@@ -329,8 +329,9 @@ def test_a_log_that_was_changed_is_noticed(tmp_path):
     night(tmp_path / "s", 20)
     path = tmp_path / "s" / "incidents.jsonl"
     path.write_text(path.read_text().replace('"started"', '"stopped"'))
-    with pytest.raises(ValueError, match="not what was written"):
-        look(tmp_path / "s")
+    # Whoever looks is told, also of a service that was stopped, and it is not gone on from.
+    found = look(tmp_path / "s")
+    assert found.state == "failing" and "not what was written" in found.why[-1]
     with pytest.raises(ValueError, match="not what was written"):
         night(tmp_path / "s")
 

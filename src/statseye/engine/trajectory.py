@@ -509,21 +509,31 @@ class Possessions(Policy):
         held = np.zeros((int(clock) + 2, 2, size))
         held[0, :, most] = opens
         done = np.zeros(size)
+        sides = [
+            (a.lost + a.missed * (1 - a.again), a.missed * a.again, a.two, a.three)
+            for a in (self.attacks[side] for side in SIDES)
+        ]
         for played in range(int(clock) + 1):
-            for i, side in enumerate(SIDES):
-                here = held[played, i]
+            # No lead is further from the middle than a three at every try so far.
+            far = 3 * (played // min(self.times) + 1)
+            low, high = max(most - far, 0), min(most + far + 1, size)
+            for i, (passed, kept, two, three) in enumerate(sides):
+                here = held[played, i, low:high]
                 if not here.any():
                     continue
-                attack, way, other = self.attacks[side], 1 - 2 * i, 1 - i
                 for t, often in self.times.items():
+                    part = often * here
                     if t >= clock - played:
-                        done += often * here
+                        done[low:high] += part
                         continue
-                    later, part = held[played + t], often * here
-                    later[other] += (attack.lost + attack.missed * (1 - attack.again)) * part
-                    later[i] += attack.missed * attack.again * part
-                    for points, chance in ((2, attack.two), (3, attack.three)):
-                        later[other] += chance * np.roll(part, way * points)
+                    theirs = held[played + t, 1 - i]
+                    theirs[low:high] += passed * part
+                    held[played + t, i, low:high] += kept * part
+                    for points, chance in ((2, two), (3, three)):
+                        by = points if i == 0 else -points
+                        # What would fall outside is nothing: those leads are out of reach.
+                        first, last = max(low + by, 0), min(high + by, size)
+                        theirs[first:last] += chance * part[first - by - low : last - by - low]
         self._held[key] = done
         return done
 
