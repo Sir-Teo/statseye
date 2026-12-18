@@ -604,3 +604,58 @@ def test_the_steps_of_a_game_show_what_moved_it():
     assert steps[0].before == pytest.approx(policy.law().wins())
     assert sum(s.moved for s in steps) == pytest.approx(steps[-1].after - steps[0].before)
     assert reduce(TENNIS_RULES, told.actions) == told.state
+
+
+def _one_second_at_a_time(policy, clock, opens):
+    """The lead's change as it was worked out before seconds were taken together."""
+    most = 3 * (int(clock) // min(policy.times) + 1)
+    size = 2 * most + 1
+    held = np.zeros((int(clock) + 2, 2, size))
+    held[0, :, most] = opens
+    done = np.zeros(size)
+    sides = [
+        (a.lost + a.missed * (1 - a.again), a.missed * a.again, a.two, a.three)
+        for a in (policy.attacks[side] for side in ("home", "away"))
+    ]
+    for played in range(int(clock) + 1):
+        far = 3 * (played // min(policy.times) + 1)
+        low, high = max(most - far, 0), min(most + far + 1, size)
+        for i, (passed, kept, two, three) in enumerate(sides):
+            here = held[played, i, low:high]
+            if not here.any():
+                continue
+            for t, often in policy.times.items():
+                part = often * here
+                if t >= clock - played:
+                    done[low:high] += part
+                    continue
+                theirs = held[played + t, 1 - i]
+                theirs[low:high] += passed * part
+                held[played + t, i, low:high] += kept * part
+                for points, chance in ((2, two), (3, three)):
+                    by = points if i == 0 else -points
+                    first, last = max(low + by, 0), min(high + by, size)
+                    theirs[first:last] += chance * part[first - by - low : last - by - low]
+    return done
+
+
+def test_seconds_taken_together_give_the_lead_to_the_last_bit():
+    rng = np.random.default_rng(11)
+    shapes = [
+        None,
+        {8: 0.3, 14: 0.4, 20: 0.3},
+        {5: 0.2, 9: 0.5, 24: 0.3},
+        {3: 1.0},
+        {1: 0.5, 2: 0.5},
+    ]
+    for n in range(25):
+        attacks = [
+            Attack(*rng.uniform([0.2, 0.05, 0.08], [0.45, 0.2, 0.2]), again=rng.uniform(0.1, 0.4))
+            for _ in "ha"
+        ]
+        policy = Possessions(*attacks, times=shapes[n % len(shapes)])
+        for clock in (720, 300, 431.5, 720.25, 25, 24, 21, 20, 19, 7, 1, 0):
+            for opens in ((0.5, 0.5), (1.0, 0.0), (0.0, 1.0), (0.3, 0.7)):
+                policy._held.clear()
+                found = policy._lead(clock, opens)
+                assert np.array_equal(found, _one_second_at_a_time(policy, clock, opens))

@@ -500,40 +500,65 @@ class Possessions(Policy):
 
         Whole seconds played are followed one by one, with who has the
         ball. The middle of the array is no change.
+
+        No try is shorter than the shortest of ``times``, so the seconds
+        of one such stretch add nothing to one another and are taken
+        together, while the last seconds, from which a try can outlast
+        the period, are taken one by one. Each chance is added in the
+        same order as one second at a time would add it, so the answer
+        is the same to the last bit.
         """
         key = clock, opens
         if key in self._held:
             return self._held[key]
-        most = 3 * (int(clock) // min(self.times) + 1)
+        times, step, end = list(self.times.items()), min(self.times), int(clock)
+        most = 3 * (end // step + 1)
         size = 2 * most + 1
-        held = np.zeros((int(clock) + 2, 2, size))
-        held[0, :, most] = opens
+        held = np.zeros((2, end + 2, size))
+        held[:, 0, most] = opens
         done = np.zeros(size)
         sides = [
             (a.lost + a.missed * (1 - a.again), a.missed * a.again, a.two, a.three)
             for a in (self.attacks[side] for side in SIDES)
         ]
-        for played in range(int(clock) + 1):
+
+        def go(i, rows, t, part, low, high):
+            passed, kept, two, three = sides[i]
+            theirs = held[1 - i, rows.start + t : rows.stop + t]
+            theirs[:, low:high] += passed * part
+            held[i, rows.start + t : rows.stop + t, low:high] += kept * part
+            for points, chance in ((2, two), (3, three)):
+                by = points if i == 0 else -points
+                # What would fall outside is nothing: those leads are out of reach.
+                first, last = max(low + by, 0), min(high + by, size)
+                theirs[:, first:last] += chance * part[:, first - by - low : last - by - low]
+
+        # Every try from these seconds ends within the period.
+        inside = min(max(0, ceil(clock - max(self.times))), end + 1)
+        played = 0
+        while played < inside:
+            rows = slice(played, min(played + step, inside))
             # No lead is further from the middle than a three at every try so far.
-            far = 3 * (played // min(self.times) + 1)
+            far = 3 * ((rows.stop - 1) // step + 1)
             low, high = max(most - far, 0), min(most + far + 1, size)
-            for i, (passed, kept, two, three) in enumerate(sides):
-                here = held[played, i, low:high]
+            # The latest second first, as one second at a time adds to a later one.
+            for t, often in reversed(times):
+                for i in (0, 1):
+                    go(i, rows, t, often * held[i, rows, low:high], low, high)
+            played = rows.stop
+        for played in range(inside, end + 1):
+            far = 3 * (played // step + 1)
+            low, high = max(most - far, 0), min(most + far + 1, size)
+            for i in (0, 1):
+                here = held[i, played : played + 1, low:high]
                 if not here.any():
                     continue
-                for t, often in self.times.items():
+                for t, often in times:
                     part = often * here
                     if t >= clock - played:
-                        done[low:high] += part
+                        done[low:high] += part[0]
                         continue
-                    theirs = held[played + t, 1 - i]
-                    theirs[low:high] += passed * part
-                    held[played + t, i, low:high] += kept * part
-                    for points, chance in ((2, two), (3, three)):
-                        by = points if i == 0 else -points
-                        # What would fall outside is nothing: those leads are out of reach.
-                        first, last = max(low + by, 0), min(high + by, size)
-                        theirs[first:last] += chance * part[first - by - low : last - by - low]
+                    go(i, slice(played, played + 1), t, part, low, high)
         self._held[key] = done
         return done
 

@@ -99,7 +99,7 @@ On an Apple M6, with 4,000 seasons. A page that takes longer says how far it is.
 | What a finished game was worth | under 1 s | 21 to 25 s, and 0.1 s for another of that day | 10 to 12 s |
 | A possession turned, and its season | 0.3 s | 2 s | |
 
-Opening, the first page and a game were each timed in a new process, so nothing was at hand from before. Asked again, each takes a few hundredths of a second.
+Opening, the first page and a game were each timed in a new process, so nothing was at hand from before. Asked again, each takes a few hundredths of a second. A [folder kept between runs](startup.md) brings opening and the first page down to a few seconds.
 
 What a finished game was worth is worked out from every result of the day it was played on, which takes far longer than the game. So the page asks for the game first (`stake=later`) and shows its curve, players and possessions. Then it asks `/api/stake` and fills in the rest when that comes. It lets go of an answer for another game or selection, or one that comes after the page was left. `/api/game` without `stake` waits for everything, as before, and gives the same numbers under the same simulation ID.
 

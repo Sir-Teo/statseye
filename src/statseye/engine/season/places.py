@@ -12,7 +12,7 @@ come from the explorer's exhibits.
 import threading
 from collections import OrderedDict
 from collections.abc import Callable, Iterable
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import datetime, timedelta
 from functools import cache
 from pathlib import Path
@@ -87,13 +87,44 @@ class _Shared(Attacks):
             with self._lock:
                 law = self._known.get(told)
             if law is None:
-                law = policy.law()
+                law = _worked_out(policy)
                 with self._lock:
                     self._known[told] = law
                     while len(self._known) > LAWS:
                         self._known.popitem(last=False)
             self._laws[key] = law
         return self._laws[key]
+
+
+KEPT = None
+"""Where work is kept between runs, if anywhere: a ``cache.Kept``. Set it with ``keep``."""
+
+
+def keep(folder) -> None:
+    """Keep the laws of games and the players of seasons in a folder, from one run to the next.
+
+    None keeps nothing. What is kept is the same as what would be worked
+    out: it is found only by everything it was made from.
+    """
+    from .cache import Kept
+
+    global KEPT
+    KEPT = None if folder is None else Kept(folder)
+
+
+def _worked_out(policy):
+    """A game's law, from the folder where it was kept if it is there."""
+    from ..rules import described
+
+    if KEPT is None:
+        return policy.law()
+    asked = [
+        type(policy).__qualname__, described(policy.rules), sorted(policy.times.items()),
+        *(asdict(policy.attacks[side]) for side in ("home", "away")),
+    ]  # fmt: skip
+    # A law read back holds arrays nobody can write to, since they rest on the bytes read.
+    found, law = KEPT.get("law", asked)
+    return law if found else KEPT.put("law", asked, policy.law())
 
 
 def learned(season) -> Attacks:
@@ -339,6 +370,21 @@ def _again(records, path: Path) -> Callable[[], Records]:
 
 
 def _players(data, year, plays) -> dict:
+    folders = [plays] if isinstance(plays, (str, Path)) else list(plays)
+    if KEPT is not None:
+        from .cache import files
+
+        # Every file the players are read from, by its bytes.
+        held = sorted(Path(data).glob(f"*-{int(year)}.parquet"))
+        asked = [int(year), files(held), files(folders)]
+        found, told = KEPT.get("people", asked)
+        if found:
+            return told
+        return KEPT.put("people", asked, _read_players(data, year, folders))
+    return _read_players(data, year, folders)
+
+
+def _read_players(data, year, plays) -> dict:
     told = people.basketball(data, year, plays=plays)
     return {
         "people": dict(

@@ -188,6 +188,8 @@ def _parser() -> argparse.ArgumentParser:
     live.add_argument("--keep-mb", type=int, default=64,
                       help="with run, megabytes of simulated seasons kept (64)")  # fmt: skip
     live.add_argument("--json", action="store_true", help="print what is found as JSON")
+    live.add_argument("--cache", type=Path, metavar="FOLDER",
+                      help="with run, keep the laws of games there between runs")  # fmt: skip
     app = commands.add_parser("app", help="every page as one application, in a browser here")
     app.add_argument("--sport", action="append", choices=("basketball", "soccer", "tennis",
                      "football"), help="an invented one. May be given again (all four)")  # fmt: skip
@@ -203,6 +205,8 @@ def _parser() -> argparse.ArgumentParser:
                      help="where questions and scenarios are kept. Forgotten at the end without")  # fmt: skip
     app.add_argument("--studies", type=Path, metavar="FOLDER", help="show its studies")
     app.add_argument("--service", type=Path, metavar="FOLDER", help="show how a service has done")
+    app.add_argument("--cache", type=Path, metavar="FOLDER",
+                     help="keep the laws of games and the players of seasons there between runs")  # fmt: skip
     app.add_argument("--port", type=int, default=8765)
     app.add_argument("--view", help="print this view as JSON and serve nothing")
     app.add_argument("--select", metavar="JSON", help="with --view, the selection")
@@ -615,9 +619,10 @@ def _figures(args, now) -> int:
 def _app(args) -> int:
     """Serve every page as one application, or print one view of it."""
     from .application import Application
-    from .places import archived, evening, invented
+    from .places import archived, evening, invented, keep
     from .server import _given, serve
 
+    keep(args.cache)
     asked = dict(a.partition("=")[::2] for a in args.asked)
     if (args.select or asked) and not args.view:
         raise ValueError("--select and --with go with --view")
@@ -684,6 +689,9 @@ def _live(args) -> int:
         found = live.report(args.folder, args.follower)
         print(json.dumps(found, indent=1) if args.json else live.text(found))
         return 0
+    from .places import keep
+
+    keep(args.cache)
     night = live.prepare(args.folder, args.follower, data=args.data, year=args.year)
     try:
         until = None
