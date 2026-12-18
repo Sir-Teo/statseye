@@ -190,6 +190,17 @@ def _parser() -> argparse.ArgumentParser:
     live.add_argument("--json", action="store_true", help="print what is found as JSON")
     live.add_argument("--cache", type=Path, metavar="FOLDER",
                       help="with run, keep the laws of games there between runs")  # fmt: skip
+    held = commands.add_parser(
+        "reliability", help="run every sport through the service, killed and not, and report"
+    )
+    held.add_argument("out", type=Path, help="a folder for the runs and reliability.json")
+    held.add_argument("--sport", action="append", choices=("basketball", "soccer", "tennis",
+                      "football"), help="May be given again (all four)")  # fmt: skip
+    held.add_argument("--days", type=float, default=14.0, help="of recorded time (14)")
+    held.add_argument("--draws", type=int, default=200)
+    held.add_argument("--live", type=Path, metavar="FOLDER", help="a live service's folder too")
+    held.add_argument("--follower", type=Path, help="with --live, the follower's folder")
+    held.add_argument("--json", action="store_true", help="print what is found as JSON")
     app = commands.add_parser("app", help="every page as one application, in a browser here")
     app.add_argument("--sport", action="append", choices=("basketball", "soccer", "tennis",
                      "football"), help="an invented one. May be given again (all four)")  # fmt: skip
@@ -707,6 +718,20 @@ def _live(args) -> int:
     return 0
 
 
+def _reliability(args) -> int:
+    """Every sport through the service. Returns 0 only if everything held."""
+    from . import reliability
+
+    if (args.live is None) != (args.follower is None):
+        raise ValueError("--live and --follower go together")
+    found = reliability.report(
+        args.out, args.sport or reliability.SPORTS, days=args.days, draws=args.draws,
+        live=args.live, follower=args.follower,
+    )  # fmt: skip
+    print(json.dumps(found, indent=1) if args.json else reliability.text(found))
+    return 0 if found["held"] else 1
+
+
 def _ask(args) -> int:
     from .ask import ask, read
 
@@ -762,6 +787,8 @@ def _run(args) -> int:
         return _service(args)
     if args.command == "live":
         return _live(args)
+    if args.command == "reliability":
+        return _reliability(args)
     if args.command == "app":
         return _app(args)
     seasons, note = _seasons(args)
