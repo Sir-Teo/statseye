@@ -470,7 +470,8 @@ function view(name,more){asked[name]=more||null;if(name==="issued")return issued
         file.write_text(f"(async()=>{{{source}}})().then(x=>process.stdout.write(String(x)))")
         command = ["node", str(file)]
     elif shutil.which("osascript"):
-        plain = re.sub(r"\basync |\bawait ", "", source)  # It waits for nothing.
+        # It waits for nothing: every function is plain, arrows written async() too.
+        plain = re.sub(r"\basync(?= |\()|\bawait ", "", source)
         file.write_text(f"(()=>{{{plain}}})()")
         command = ["osascript", "-l", "JavaScript", str(file)]
     else:
