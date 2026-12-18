@@ -746,3 +746,21 @@ def test_an_edition_is_found_by_its_own_file_and_names_only(place, tmp_path):
     shutil.copy(second, other / second.name)
     with pytest.raises(ValueError, match=f"edition {two['id']} is kept more than once"):
         store.read("basketball", "four", two["id"])
+
+
+def test_the_first_edition_kept_through_the_command_reads_back_and_is_compared_with(tmp_path,
+                                                                                   capsys):  # fmt: skip
+    """Kept with none before it, the first edition says what the store, reading it back, gives:
+    the next one asked for is compared with it, not refused."""
+    from statseye.engine.season.__main__ import main
+
+    kept = tmp_path / "kept"
+    base = ["app", "--sport", "basketball", "--view", "edition", "--editions", str(kept)]
+    first = {"date": "2026-10-28", "draws": 200}
+    assert main([*base, "--keep-edition", "--select", json.dumps(first)]) == 0
+    one = json.loads(capsys.readouterr().out)["data"]
+    assert one["changes"]["since"] is None
+    assert Editions(kept).read("basketball", "four", one["id"]) == one
+    assert main([*base, "--select", json.dumps(first | {"date": "2026-10-29"})]) == 0
+    two = json.loads(capsys.readouterr().out)["data"]
+    assert two["changes"]["edition"] == one["id"]

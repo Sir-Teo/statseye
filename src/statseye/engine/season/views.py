@@ -894,9 +894,8 @@ def edition(app: Application, s: Selection, day: str | None = None, days: int = 
     if app.editions is None:
         found["changes"]["why"] = "no editions are kept here, so there is none before it"
     else:
+        # With none kept before it, what it says is what the store, reading it back, gives.
         found["changes"] = changes(found, app.editions.before(found))
-        if found["changes"]["since"] is None:
-            found["changes"]["why"] = "no edition asked the same way is kept from before it"
     return found
 
 
@@ -1013,6 +1012,24 @@ def together(app: Application, s: Selection) -> dict:
     return {"selection": f.id, **f.together()}
 
 
+def centre(app: Application, s: Selection, question: str | None = None, team: str | None = None,
+           what: str | None = None, game: str | None = None, day: str | None = None,
+           level: str | None = None, back: int | None = None, top: str | None = None,
+           days: int | None = None) -> dict:  # fmt: skip
+    """Every question the selection can be asked, each with whether it can be answered and why
+    not; or one of them answered, with what it rests on. See ``centre``."""
+    from . import centre as asked
+
+    given = {k: v for k, v in (("team", team), ("what", what), ("game", game), ("day", day),
+                               ("level", level), ("back", back), ("top", top), ("days", days))
+             if v is not None}  # fmt: skip
+    if question is None:
+        if given:
+            raise ValueError(f"name a question to give it {', '.join(given)}")
+        return asked.catalogue(app, s)
+    return asked.ask(app, s, question, **given)
+
+
 def research(app: Application, s: Selection) -> dict:
     """What data there is, which studies, what was checked and what may be admitted. Read only."""
     from .. import study
@@ -1106,7 +1123,7 @@ VIEWS = {
     "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
     "ask": ask, "forecast": forecast, "final": final, "together": together, "takes": takes, "history": history, "edition": edition,
     "editions": editions, "issued": issued, "slate": slate, "coverage": coverage,
-    "research": research,
+    "research": research, "centre": centre,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

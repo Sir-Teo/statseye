@@ -49,7 +49,7 @@ const PARTS=[["today","Today"],["tomorrow","Tomorrow"],["ahead","Ahead"],["explo
 const INNER={explore:[["sports","Sports"],["team","Team"],["player","Player"],["trace","What made a chance"],["all","All sports in full"],["players","Players in full"]],
  simulate:[["season","Remaining season"],["game","Game"],["tournament","Tournament"],["scenarios","Scenarios"],["full","Season in full"]],
  replay:[["game","A game"],["night","A night"],["season","The season"],["nightfull","Night in full"],["seasonfull","Season in full"]]};
-const ASKED=["part","inner","team","what","game","n","who","q","back","day","tk","to","ago","ht"];
+const ASKED=["part","inner","team","what","game","n","who","q","back","day","tk","to","ago","ht","cq"];
 const KEYS=["sport","competition","date","cutoff","draws","seed"];
 let here={part:"today",inner:null,team:null,what:null,game:null,n:null,who:null,q:null,sel:{}},SHELL=null,ENV=null,turnNo=0,expect=null;
 function read(){const p=new URLSearchParams(location.hash.slice(1)),h={sel:{}};
@@ -336,14 +336,27 @@ async function whole(page,text){await get("/page/"+page,{team:here.team});
  const p=new URLSearchParams({s:JSON.stringify(clean(here.sel))});if(here.team)p.set("team",here.team);
  return [el("p",{},text),el("iframe",{src:`/page/${page}?${p}`,title:text})]}
 
+// One place to ask: eight questions, each supported, conditional or unavailable, and why.
+async function questions(){const c=await view("centre"),q=here.cq&&c.questions.find(x=>x.question===here.cq);let a=null;
+ const team=q&&q.needs.includes("team")?(here.team||teams()[0]):null;
+ if(q)try{a=await view("centre",{question:q.question,team})}catch(e){if(e.gone)throw e;a={refused:e.refused}}
+ const kids=[table(["Question","Kind","Can it be answered",""],c.questions.map(x=>cells([el("td",{},x.words),x.kind,el("td",{class:"wrapit"},cap(x.status)+(x.why?`: ${x.why}`:"")),
+  el("td",{},el("button",{"aria-pressed":String(x.question===here.cq),on:{click(){go({cq:x.question})}}},"Ask"))])))];
+ if(team)kids.push(el("div",{class:"row",style:"margin-top:12px"},teamPick(team)));
+ if(a&&a.refused)kids.push(el("p",{},cap(a.refused)+"."));
+ else if(a){kids.push(el("h3",{style:"margin-top:12px"},a.words),el("p",{},`${cap(a.kind)}, ${a.status}${a.why?": "+a.why:""}.`));
+  const shown=a.answer||a.nearest;if(shown)kids.push(el("pre",{},JSON.stringify(shown,null,1)));
+  kids.push(el("details",{},el("summary",{},"What it rests on"),rows(Object.entries(a.from).map(([k,v])=>[cap(k),code(v==null?"none":String(v))]))))}
+ return section("Eight questions","Each is answered by the part of the application that answers it, at the time that is selected, and says what it rests on.",card(...kids))}
+
 // Ask.
-async function ask(){const d=await view("ask",{question:here.q||null});let w=null;
+async function ask(){const qs=await questions(),d=await view("ask",{question:here.q||null});let w=null;
  if(here.tk&&(here.to||here.ago))try{w=await view("takes",here.to?{question:here.tk,level:here.to+"%"}:{question:here.tk,back:here.ago})}catch(e){if(e.gone)throw e;w={refused:e.refused}}
  const box=el("textarea",{"aria-label":"Question",spellcheck:"false"});box.value=here.q||`chance of champion(${here.team||teams()[0]})`;
  const run=()=>go({q:box.value.trim()});box.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();run()}});
  const nm=el("input",{"aria-label":"Name of the question",placeholder:"Name it to keep it",style:"font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--axis);background:var(--surface);color:var(--ink)"}),say=el("span",{class:"small",role:"status"});
  const t=teams(),eg=[`chance of champion(${t[0]})`,"chance of champion(team) for each team",`chance of wins(${t[0]}) > wins(${t[1]})`,"average of wins(team) for each team"];
- return [section("Ask in words","The season, its past games and its players answer, at the time that is selected.",card(box,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"play",on:{click:run}},"Ask"),eg.map(q=>el("button",{class:"num",on:{click(){go({q})}}},q))))),
+ return [qs,section("Ask in words","The season, its past games and its players answer, at the time that is selected.",card(box,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"play",on:{click:run}},"Ask"),eg.map(q=>el("button",{class:"num",on:{click(){go({q})}}},q))))),
   d.answers.map(a=>section(d.answers.length>1?cap(a.of):"Answer",null,card(el("pre",{},a.text),el("details",{},el("summary",{},"What it rests on"),rows(Object.entries(a.basis).map(([k,v])=>[cap(k.replace(/_/g," ")),code(typeof v==="object"?JSON.stringify(v):v)])))))),
   d.answers.length>0&&el("div",{class:"row",style:"margin-top:12px"},nm,el("button",{on:{async click(){try{await keep({kind:"questions",name:nm.value,text:here.q});load()}catch(e){say.textContent=cap(e.refused)}}}},"Keep this question"),say),
   taking(w,t),
