@@ -50,7 +50,7 @@ Today and Replay show what happened, and say that what was put in has no part th
 | Part | What is in it |
 |---|---|
 | Today | games under way, what moved most since the day began and why, and what is wrong with the records |
-| Tomorrow | [one edition for one day](tomorrow.md): every game of it, forecast or with why not, the likeliest upsets, what each result does to each side's season, each team's next days, how far to trust it, and what changed since the edition kept before it, with [what was said before](history.md): a team's chance over the editions kept, and the results that came in around its largest move |
+| Tomorrow | [one edition for one day](tomorrow.md): every game of it, forecast or with why not, the likeliest upsets, what each result does to each side's season, each team's next days, how far to trust it, and what changed since the edition kept before it, with [what was said before](history.md): a team's chance over the editions kept, and the results that came in around its largest move, and what became of each edition [issued on schedule](issue.md) |
 | Ahead | [every horizon](horizons.md) and whether it can be answered, a day's games with their margins, each team's next seven days, [where the season ends](final.md): each team's places with what is proved of them, and each round of the postseason, all from the selection's simulated seasons, and whether they [hold together](together.md) |
 | Explore | all sports and what can be asked of each, a team, a player, and what made a chance |
 | Simulate | the games to come either way, one game, the bracket, and scenarios side by side |

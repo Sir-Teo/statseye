@@ -1,6 +1,6 @@
 # What was said, and when
 
-[Tomorrow: one edition for one day](tomorrow.md) · [The application](application.md) · [Module](../src/statseye/engine/season/history.py) · [Tests](../tests/test_engine_season_history.py)
+[Tomorrow: one edition for one day](tomorrow.md) · [Issued on schedule](issue.md) · [The application](application.md) · [Module](../src/statseye/engine/season/history.py) · [Tests](../tests/test_engine_season_history.py)
 
 Each [edition](tomorrow.md) is kept as it was issued. Read together, the kept editions are a record of what was forecast and when. This reads them back to answer four questions:
 

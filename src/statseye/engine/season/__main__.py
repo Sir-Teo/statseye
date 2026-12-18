@@ -24,6 +24,7 @@ import time
 from datetime import timedelta
 from pathlib import Path
 
+from ...core import instant
 from ..future import Unsupported
 from .explore import explain, save
 from .providers import Strengths
@@ -231,6 +232,29 @@ def _parser() -> argparse.ArgumentParser:
     app.add_argument("--select", metavar="JSON", help="with --view, the selection")
     app.add_argument("--with", dest="asked", action="append", default=[], metavar="NAME=VALUE",
                      help="with --view, what else it takes. May be given again")  # fmt: skip
+    issue = commands.add_parser("issue", help="issue editions on a schedule into a folder")
+    issue.add_argument("--editions", type=Path, metavar="FOLDER", required=True,
+                       help="where the editions and what became of each issue are kept")  # fmt: skip
+    issue.add_argument("--sport", choices=("basketball", "soccer", "tennis", "football"),
+                       help="an invented one")  # fmt: skip
+    issue.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive instead")
+    issue.add_argument("--night", metavar="DAY", help="a past night of it, from saved play lists")
+    issue.add_argument("--data", type=Path, default=Path(".data/nba"))
+    issue.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
+    issue.add_argument("--frozen", type=Path, metavar="FILE",
+                       help="with --nba, the frozen per-game player forecasts of its games")  # fmt: skip
+    issue.add_argument("--bundle", type=Path, metavar="FILE",
+                       help="with --frozen, the frozen model they must be from")  # fmt: skip
+    issue.add_argument("--cache", type=Path, metavar="FOLDER")
+    issue.add_argument("--draws", type=int, default=4_000)
+    issue.add_argument("--seed", type=int, default=42)
+    issue.add_argument("--at", metavar="TIME",
+                       help="run once as of this time, as a replay. Without it, as of now")  # fmt: skip
+    issue.add_argument("--until", metavar="TIME",
+                       help="with --at, run again every --every minutes until this time")  # fmt: skip
+    issue.add_argument("--every", type=float, default=5.0, metavar="MINUTES")
+    issue.add_argument("--follow", action="store_true",
+                       help="run by the clock until stopped, at each issue and every --every")  # fmt: skip
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -678,6 +702,51 @@ def _app(args) -> int:
     return 0
 
 
+def _issue(args) -> int:
+    """Issue editions on a schedule: once as of now or of a time, over a span as a replay, or
+    by the clock until stopped. Prints what each run did, one line each."""
+    from .application import Application
+    from .issue import Issuer
+    from .places import archived, evening, invented, keep
+
+    keep(args.cache)
+    if sum(map(bool, (args.nba, args.night, args.sport))) != 1:
+        raise ValueError("give one of --nba, --night and --sport")
+    if args.until and not args.at:
+        raise ValueError("--until goes with --at")
+    if args.follow and args.at:
+        raise ValueError("--follow runs by the clock, so it goes without --at")
+    if (args.frozen and not args.nba) or (args.bundle and not args.frozen):
+        raise ValueError("--frozen goes with --nba, and --bundle with --frozen")
+    if not args.every > 0:
+        raise ValueError("--every is a number of minutes above 0")
+    with tempfile.TemporaryDirectory() as folder:
+        files = dict(data=args.data, plays=args.plays)
+        if args.nba:
+            places = [archived(Path(folder) / "nba.sqlite", args.nba, **files)]
+        elif args.night:
+            places = [evening(Path(folder) / "night.sqlite", args.night, **files)]
+        else:
+            places = invented(folder, (args.sport,))
+        frozen = {}
+        if args.frozen:
+            from .frozen import Frozen
+
+            frozen[places[0].key] = Frozen.read(args.frozen, bundle=args.bundle)
+        app = Application(places, patience=None, editions=args.editions, frozen=frozen)
+        issuer = Issuer(app, args.editions, draws=args.draws, seed=args.seed)
+        if args.follow:
+            issuer.follow(every=60 * args.every)
+            return 0
+        at = instant(args.at) if args.at else None
+        end = instant(args.until) if args.until else at
+        while True:
+            print(json.dumps(issuer.run(at)), flush=True)
+            if at is None or at >= end:
+                return 0
+            at = min(at + timedelta(minutes=args.every), end)
+
+
 def _service(args) -> int:
     """Run the invented night, or tell how a service is. Looking returns 0 only if all is well."""
     from .service import incidents, look, rehearsal
@@ -814,6 +883,8 @@ def _run(args) -> int:
         return _reliability(args)
     if args.command == "app":
         return _app(args)
+    if args.command == "issue":
+        return _issue(args)
     seasons, note = _seasons(args)
     how = dict(draws=args.draws, seed=args.seed, workers=args.workers)
     how["partial"] = args.partial

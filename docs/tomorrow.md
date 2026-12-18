@@ -1,6 +1,6 @@
 # Tomorrow: one edition for one day
 
-[The application](application.md) · [Every horizon from one place](horizons.md) · [What was said, and when](history.md) · [Questions in words](ask.md) · [Module](../src/statseye/engine/season/edition.py) · [Tests](../tests/test_engine_season_edition.py)
+[The application](application.md) · [Every horizon from one place](horizons.md) · [What was said, and when](history.md) · [Issued on schedule](issue.md) · [Questions in words](ask.md) · [Module](../src/statseye/engine/season/edition.py) · [Tests](../tests/test_engine_season_edition.py)
 
 An edition is the forecast of one day, made once from what was known at one time. It holds:
 
@@ -115,6 +115,8 @@ Each file holds the edition, when it was kept and which code made it, as [`versi
 When it was kept is not when it is as of. An edition kept long after its `as_of` was made later, from what had been recorded by then. It is a reconstruction, not a forecast that was issued at that time, and its file says so by the two times. `Editions.all` marks one kept more than an hour late (`edition.LATE`) as `rebuilt`.
 
 `Editions.before(e)` is the latest edition kept before `e`, for any day, asked the same way: the same competition, what was put in, draws and seed.
+
+To make editions on a fixed schedule, a week ahead, the evening before, the morning of the day and before its first game, with every issue accounted for, see [Issued on schedule](issue.md).
 
 Read together, the editions kept are a record of what was said and when: see [what was said, and when](history.md).
 

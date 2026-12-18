@@ -904,9 +904,27 @@ def editions(app: Application, s: Selection) -> dict:
     """The editions kept of this competition, the earliest first, as each was issued."""
     if app.editions is None:
         return {"kept": None, "why": "no folder of editions was given"}
-    kept = app.editions.all(s.sport, s.competition)
-    return {"kept": [{k: r[k] for k in ("id", "as_of", "for", "kept", "asked")} for r in kept],
-            "why": None}  # fmt: skip
+    try:
+        kept = app.editions.all(s.sport, s.competition)
+    except ValueError as why:
+        return {"kept": None, "why": str(why)}
+    return {"kept": [{k: r[k] for k in ("id", "as_of", "for", "kept", "rebuilt", "asked")}
+                     for r in kept], "why": None}  # fmt: skip
+
+
+def issued(app: Application, s: Selection) -> dict:
+    """What became of each edition issued on a schedule into the folder of editions, due by the
+    selection's cutoff, the earliest first. See ``issue``."""
+    from .issue import issues
+
+    if app.editions is None:
+        return {"selection": s.id, "issues": None, "why": "no folder of editions was given"}
+    try:
+        found = issues(app.editions.folder, s.sport, s.competition, s.cutoff)
+    except ValueError as why:
+        return {"selection": s.id, "issues": None, "why": str(why)}
+    return {"selection": s.id, "issues": found,
+            "why": None if found else "nothing was issued on a schedule into this folder"}  # fmt: skip
 
 
 def forecast(app: Application, s: Selection, day: str | None = None, days: int = 7) -> dict:
@@ -1054,7 +1072,7 @@ VIEWS = {
     "outcome": outcome, "stake": stake,
     "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
     "ask": ask, "forecast": forecast, "final": final, "together": together, "takes": takes, "history": history, "edition": edition,
-    "editions": editions,
+    "editions": editions, "issued": issued,
     "research": research,
 }  # fmt: skip
 
