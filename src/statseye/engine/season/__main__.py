@@ -266,6 +266,25 @@ def _parser() -> argparse.ArgumentParser:
     snap.add_argument("service", type=Path, help="the service's folder")
     snap.add_argument("follower", type=Path, help="its follower's folder")
     snap.add_argument("into", type=Path, help="a new or empty folder, in neither of theirs")
+    watch = commands.add_parser(
+        "current", help="keep predictions current from the recorded NBA service, read only"
+    )
+    watch.add_argument("action", choices=("tick", "follow", "status", "coverage"),
+                       help="tick once, tick every --every until stopped, or read what was made")  # fmt: skip
+    watch.add_argument("service", type=Path, help="the service's folder")
+    watch.add_argument("follower", type=Path, help="its follower's folder")
+    watch.add_argument("--into", type=Path, metavar="FOLDER", required=True,
+                       help="the watch's own folder, in neither of theirs")  # fmt: skip
+    watch.add_argument("--data", type=Path, default=Path(".data/nba"))
+    watch.add_argument("--frozen", type=Path, metavar="FILE",
+                       help="the frozen per-game player forecasts of its games")  # fmt: skip
+    watch.add_argument("--bundle", type=Path, metavar="FILE",
+                       help="with --frozen, the frozen model they must be from")  # fmt: skip
+    watch.add_argument("--draws", type=int, default=4_000)
+    watch.add_argument("--seed", type=int, default=42)
+    watch.add_argument("--every", type=float, default=1.0, metavar="MINUTES")
+    watch.add_argument("--as-of", dest="as_of", metavar="TIME",
+                       help="with status or coverage, as of this time gone by")  # fmt: skip
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -773,6 +792,36 @@ def _issue(args) -> int:
             at = min(at + timedelta(minutes=args.every), end)
 
 
+def _current(args) -> int:
+    """Keep predictions current from the recorded NBA service, read only, or read what was made
+    and how it was delivered. Prints one JSON line, or, following, nothing: every tick is
+    written down in the watch's folder."""
+    from . import recorded
+    from .current import Watch
+
+    if args.bundle and not args.frozen:
+        raise ValueError("--bundle goes with --frozen")
+    if args.as_of and args.action not in ("status", "coverage"):
+        raise ValueError("--as-of goes with status and coverage")
+    if not args.every > 0:
+        raise ValueError("--every is a number of minutes above 0")
+    frozen = None
+    if args.frozen:
+        from .frozen import Frozen
+
+        frozen = Frozen.read(args.frozen, bundle=args.bundle)
+    watch = Watch(args.service, args.follower, args.into, frozen=frozen, draws=args.draws,
+                  seed=args.seed, opener=lambda into: recorded.nba(into, data=args.data))  # fmt: skip
+    if args.action == "follow":
+        watch.follow(every=60 * args.every)
+        return 0
+    as_of = instant(args.as_of) if args.as_of else None
+    found = {"tick": watch.tick, "status": lambda: watch.status(as_of),
+             "coverage": lambda: watch.coverage(as_of)}[args.action]()  # fmt: skip
+    print(json.dumps(found, sort_keys=True), flush=True)
+    return 0
+
+
 def _service(args) -> int:
     """Run the invented night, or tell how a service is. Looking returns 0 only if all is well."""
     from .service import incidents, look, rehearsal
@@ -911,6 +960,8 @@ def _run(args) -> int:
         return _app(args)
     if args.command == "issue":
         return _issue(args)
+    if args.command == "current":
+        return _current(args)
     if args.command == "snapshot":
         from .recorded import snapshot
 
