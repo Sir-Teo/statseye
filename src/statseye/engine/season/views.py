@@ -928,6 +928,15 @@ def final(app: Application, s: Selection) -> dict:
     return {"selection": f.id, "table": f.table(), "postseason": f.postseason()}
 
 
+def together(app: Application, s: Selection) -> dict:
+    """Whether the selection's answers hold together as one simulated world, and where they are
+    apart on purpose."""
+    from .horizons import Forecast
+
+    f = Forecast(app, s)
+    return {"selection": f.id, **f.together()}
+
+
 def research(app: Application, s: Selection) -> dict:
     """What data there is, which studies, what was checked and what may be admitted. Read only."""
     from .. import study
@@ -1019,7 +1028,8 @@ VIEWS = {
     "trace": trace, "game": game, "possession": possession, "simulate": simulate,
     "outcome": outcome, "stake": stake,
     "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
-    "ask": ask, "forecast": forecast, "final": final, "edition": edition, "editions": editions,
+    "ask": ask, "forecast": forecast, "final": final, "together": together, "edition": edition,
+    "editions": editions,
     "research": research,
 }  # fmt: skip
 

@@ -350,7 +350,7 @@ async function ask(){const d=await view("ask",{question:here.q||null});
   el("details",{},el("summary",{},"Everything that can be named"),Object.entries(d.names).map(([k,v])=>[el("h3",{style:"margin-top:12px"},cap(k)),rows(Object.entries(v).map(([a,b])=>[code(a),b||""]))]))]}
 
 // Ahead: every horizon, and a day and the week after it from the same seasons.
-async function ahead(){const d=await view("forecast"),e=d.why?null:await view("final");
+async function ahead(){const d=await view("forecast"),e=d.why?null:await view("final"),k=d.why?null:await view("together");
  const st={supported:"Answered",conditional:"Answered, on an assumption",unavailable:"Not answered"};
  const h=section("What can be asked","Every horizon, from the next action to several seasons, and what each answer rests on.",card(table(["Horizon","What it predicts","Here","What it rests on"],d.horizons.map(x=>cells([cap(x.key),el("td",{class:"wrapit"},cap(x.asks)),st[x.status],el("td",{class:"wrapit"},cap(x.rests)+".")])))));
  if(d.why)return [note(cap(d.why)+"."),h];
@@ -361,7 +361,13 @@ async function ahead(){const d=await view("forecast"),e=d.why?null:await view("f
  const w=table(["Team","Games","Over","Won","Wins expected","Wins every one","Wins none"],d.week.teams.map(r=>cells([el("td",{},link(name(r.team),{part:"explore",inner:"team",team:r.team})),String(r.games)+(r.contingent.length?`, ${r.contingent.length} if needed`:""),String(r.over),String(r.won),(r.wins?num(r.wins.mean,2):String(r.won))+apart(r),left(r,r.all),left(r,r.none)])));
  const why=d.week.teams.filter(r=>r.why).map(r=>note(`${name(r.team)}: ${r.why}.`));
  return [section(`The games of ${d.day}`,"Each game's chance is the one every page shows. Beside it is how often the home side wins it in the simulated seasons, and the range that holds 80% of its margins.",card(g)),
-  section(`${d.week.days} days from ${d.day}`,"Games over count as they went. Those to come are counted in the same simulated seasons as the table and the title. A game played only if needed counts only where it is.",card(w,why)),...ending(e),h]}
+  section(`${d.week.days} days from ${d.day}`,"Games over count as they went. Those to come are counted in the same simulated seasons as the table and the title. A game played only if needed counts only where it is.",card(w,why)),...ending(e),...held(k),h]}
+
+// Whether all of it is one world: looked at in every simulated season, and where it is apart.
+function held(k){if(!k||k.status!=="supported")return [];
+ const W={holds:"Holds","does not hold":"Does not hold",apart:"Apart, on purpose","not asked":"Not asked"};
+ return [section("Held together",k.holds?"Every answer above is read from the same simulated seasons. In each of them, this is looked at.":"Something below does not hold, so the answers above are not one world.",
+  card(table(["What","Here","What was looked at"],k.checks.map(c=>cells([el("td",{class:"wrapit"},cap(c.what)),W[c.status],el("td",{class:"wrapit"},[c.looked&&cap(c.looked)+".",c.why&&cap(c.why)+"."].filter(Boolean).join(" "))])))))]}
 
 // Where the season ends, and its postseason: the same seasons as the games and the week, beside
 // what is proved from every way the games left can go.

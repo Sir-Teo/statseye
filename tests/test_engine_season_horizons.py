@@ -410,7 +410,7 @@ def test_the_forecast_day_moves_and_what_is_known_does_not(app):
 # The page.
 
 
-def _page(body: str, payload, folder, final=None) -> object:
+def _page(body: str, payload, folder, final=None, together=None) -> object:
     """Run the page's own navigation and Ahead code on stubs, with Node or macOS's own engine."""
     import re
     import shutil
@@ -442,8 +442,10 @@ function table(labels,rows){if(labels.includes('Wins expected'))weekly=rows;retu
 """
     final = final or {"table": {"status": "unavailable", "why": "none"},
                       "postseason": {"status": "unavailable", "why": "none"}}  # fmt: skip
-    source = (stubs + f"const payload={json.dumps(payload)},final={json.dumps(final)};"
-              "function view(name){return name==='final'?final:payload}" + code + body)  # fmt: skip
+    together = together or {"status": "unavailable", "why": "none"}
+    source = (stubs + f"const payload={json.dumps(payload)},final={json.dumps(final)},"
+              f"together={json.dumps(together)};function view(name){{return name==='final'?final"
+              ":name==='together'?together:payload}" + code + body)  # fmt: skip
     file = folder / "run.js"
     if shutil.which("node"):
         file.write_text(f"(async()=>{{{source}}})().then(x=>process.stdout.write(String(x)))")

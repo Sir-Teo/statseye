@@ -1,6 +1,6 @@
 # Every horizon from one place
 
-[The application](application.md) · [Tomorrow](tomorrow.md) · [Where a season ends](final.md) · [Questions in words](ask.md) · [Seasons](seasons.md) · [One interface for every forecast](unified.md) · [Module](../src/statseye/engine/season/horizons.py) · [Tests](../tests/test_engine_season_horizons.py)
+[The application](application.md) · [Tomorrow](tomorrow.md) · [Where a season ends](final.md) · [Held together](together.md) · [Questions in words](ask.md) · [Seasons](seasons.md) · [One interface for every forecast](unified.md) · [Module](../src/statseye/engine/season/horizons.py) · [Tests](../tests/test_engine_season_horizons.py)
 
 A competition at a moment can be asked about the next action, a game, a day, a week, the season and the postseason. Those were answered in different places. This puts them behind one entry point and answers all of them from one simulated future. It also says, for every other horizon, why it cannot be answered here.
 
@@ -19,6 +19,7 @@ f.ask("chance of champion(1610612743) if out(203999, 1610612743, 10)")  # refuse
 f.next(game)                              # what may come next in a game under way
 f.table()                                 # each team's final record and places, and what is proved
 f.postseason()                            # each round: who reaches it, meets whom, and how
+f.together()                              # whether all of it holds together as one world
 ```
 
 Here `app` holds the NBA season of 2025–26 from the local archive, as `python -m statseye.engine.season app --nba 2026` builds it. The same forecast is printed by
@@ -53,7 +54,7 @@ Where no season could be simulated at the cutoff, every horizon that rests on on
 
 ## One future
 
-Every answer about a day, a week, the season or the postseason is read from the same rows: the simulated seasons of the selection. A game the home side wins in one row is a win in that row's table and bracket too. So a question that joins horizons, such as a team winning all of its games this week and also finishing first, is answered by counting the rows where both happen. Nothing is multiplied as if it were independent.
+Every answer about a day, a week, the season or the postseason is read from the same rows: the simulated seasons of the selection. Each selection [checks it](together.md), in every season. A game the home side wins in one row is a win in that row's table and bracket too. So a question that joins horizons, such as a team winning all of its games this week and also finishing first, is answered by counting the rows where both happen. Nothing is multiplied as if it were independent.
 
 Each game of `f.day` has two chances.
 

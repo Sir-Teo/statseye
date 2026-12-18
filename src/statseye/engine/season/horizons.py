@@ -15,6 +15,7 @@
     f.players("401910140")                # its frozen player forecast, where one was given
     f.table()                             # each team's final record and places, and what is proved
     f.postseason()                        # each round: who reaches it, meets whom, and how
+    f.together()                          # whether all of it holds together as one world
 
 A ``Forecast`` is one ``Selection`` of an ``Application``: a competition,
 what was known by a cutoff, what was put in, a number of draws and a
@@ -439,6 +440,12 @@ class Forecast:
         from .final import postseason
 
         return postseason(self)
+
+    def together(self) -> dict:
+        """Whether the answers hold together as one simulated world. See ``together``."""
+        from .together import together
+
+        return together(self)
 
     def standings(self) -> list[dict]:
         return self.future.standings()
