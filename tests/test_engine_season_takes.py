@@ -131,6 +131,37 @@ def test_nothing_that_raises_it_says_so(seasons):
     assert told["why"] == "no way a game left can go raises it by more than chance alone"
 
 
+def test_a_level_every_season_is_below_is_looked_for_even_where_the_half_searched_is_not(
+    seasons,
+):
+    """Brinmouth's first place: 21.7% in every season, 22.6% in the half searched. At 22% one
+    way is still looked for, and said from the other half, as at 30%."""
+    target = first(seasons, "brinmouth")
+    told, higher = takes(seasons, target, 0.22), takes(seasons, target, 0.30)
+    assert told["now"]["chance"] < 0.22 and told["steps"] and told["reached"]
+    assert [(s["game"], s["result"]) for s in told["steps"]] == [("game-11-2", "brinmouth")]
+    assert told["steps"] == higher["steps"] and told["after"] == higher["after"]
+
+
+def test_where_the_halves_differ_and_nothing_is_found_it_says_so(seasons):
+    told = takes(seasons, first(seasons, "brinmouth"), 0.22, games=["game-12-2"])
+    assert told["steps"] == [] and not told["reached"]
+    assert told["why"] == (
+        "no way a game left can go raises it by more than chance alone: in the half of the "
+        "seasons searched it is at 22.6% already, while in all of them it is at 21.7%, below "
+        "the level, and the two differ by chance"
+    )
+
+
+def test_ways_found_in_too_few_seasons_are_told_apart_from_none(seasons):
+    told = takes(seasons, first(seasons, "brinmouth"), 0.5, floor=10**6)
+    assert told["steps"] == []
+    assert told["why"] == (
+        "no way a game left can go raises it by more than chance alone; 6 ways raise it, but each "
+        "came about in fewer than 1000000 of the seasons searched, too few to tell from chance"
+    )
+
+
 def test_it_puts_together_no_more_than_it_may(seasons):
     told = takes(seasons, first(seasons, "dunmere"), 0.99, most=1)
     assert len(told["steps"]) == 1 and not told["reached"]
@@ -192,6 +223,8 @@ def test_every_way_counted_has_no_sampling_error():
         exact=True, provider=Matrix({}, default=0.5, neutral="average"))  # fmt: skip
     assert told["after"]["chance"] == pytest.approx(after.probability(target), abs=1e-12)
     assert told["moved"]["by"] == pytest.approx(told["after"]["chance"] - told["now"]["chance"])
+    # Nothing is sampled, so no way needs to be found in enough seasons to be weighed.
+    assert takes(exact, target, 0.9, floor=10**6)["steps"] == told["steps"]
 
 
 def test_a_tie_goes_to_the_earlier_game():

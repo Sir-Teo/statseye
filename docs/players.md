@@ -26,6 +26,10 @@ The **Tomorrow** page then shows each game's players. Without them, the player h
 
 **Shown once issued.** The model issues a game's forecast at its trained lead time, 30 minutes before the start. An answer as of an earlier time is told it was `not yet` issued, and when it will be. An edition as of the evening before a game has no player forecast of it, and says so for every game.
 
+Before then, nothing said comes from the forecast, or from whether there will be one. When it is due comes from the game's start as known at the time and the lead time. The lead time is the bundle's, or the one given, or else the one every forecast in the file shares. Every forecast must have that lead time. So a forecast issued later, a warning in it, or none at all leaves an earlier edition the same, down to its name. Once due, a game with none issued is `uncovered`: "no forecast of this game by this time".
+
+What is read is copied, and the copy is what is shown. Changing the rows or the bundle passed in, or what `rows` returns, changes nothing here.
+
 **Shown only if intact.** Every forecast's `forecast_id` must be the digest of its contents. Given a bundle, every forecast must be that bundle's, and the bundle must pass its own check. A file that fails is not read at all. All 1,230 forecasts of the 2025–26 season pass, and 1,216 of them project players.
 
 **Never joined.** The forecast's own chance that the home side wins comes from a model of its own. It is shown apart from the seasons' chance and under its own name. No player is played in the seasons. Nothing here puts a player's forecast and a game's result into one chance. That would need a simulator that joins them, and there is none.
@@ -37,8 +41,8 @@ The **Tomorrow** page then shows each game's players. Without them, the player h
 | Status | What it means |
 |---|---|
 | `projected` | Issued by this time, with each side's players. |
-| `not yet` | Not issued by this time. `why` says when it is. |
-| `uncovered` | Nothing for it. `why` says why: the model made no forecast of the game, made one of other sides, or projected no player, with its own warnings. |
+| `not yet` | Not issued by this time. `why` says when it is due. Its `origin` gives the model, the lead time and when it is due, with the bundle's identity where there is one. It gives no forecast identity. |
+| `uncovered` | Nothing for it. `why` says why: the model made no forecast of the game by this time, made one of other sides, or projected no player, with its own warnings. |
 
 A projected game gives:
 

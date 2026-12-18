@@ -10,7 +10,10 @@ already exist. Nothing here fits, tunes or grades anything.
 Three rules keep them honest:
 
 - A forecast is shown only once the time it was issued has passed. An
-  answer as of an earlier time is told it was not yet issued.
+  answer as of an earlier time is told when it is due: its lead time
+  before the start known then. Nothing in that answer comes from the
+  forecast itself, or from whether there is one, so a forecast issued
+  later never changes what was said before it.
 - A forecast is shown only if it is intact. Its ``forecast_id`` must be
   the digest of its contents, and with a bundle, it must be that
   bundle's, and the bundle must check.
@@ -20,11 +23,13 @@ Three rules keep them honest:
   result into one chance. That needs a simulator that joins them, which
   there is not.
 
-Where a game has no forecast, or a player none, it says why.
+Where a game has no forecast, or a player none, it says why. What is
+read is copied, so nothing changed by whoever gave it changes it here.
 """
 
 import json
 from collections.abc import Iterable, Mapping
+from copy import deepcopy
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -39,22 +44,53 @@ GAME = "prior_prices"
 
 
 class Frozen:
-    """Frozen per-game forecasts of one competition's games, by game."""
+    """Frozen per-game forecasts of one competition's games, by game.
 
-    def __init__(self, rows: Iterable[Mapping], *, bundle: Mapping | None = None, source: str = ""):
-        self.bundle, self.source = bundle, source
-        if bundle is not None:
-            validate(dict(bundle))
-        self.rows: dict[str, dict] = {}
+    ``lead`` is how long before the start each is issued: the bundle's,
+    where there is one; otherwise the one given, or the one every
+    forecast has. Every forecast must have it.
+    """
+
+    def __init__(self, rows: Iterable[Mapping], *, bundle: Mapping | None = None,
+                 source: str = "", lead: int | None = None):  # fmt: skip
+        self.source = source
+        self._bundle = None if bundle is None else deepcopy(dict(bundle))
+        if self._bundle is not None:
+            validate(dict(self._bundle))
+            told = self._bundle.get("lead_seconds")
+            if told is not None and lead is not None and told != lead:
+                raise ValueError(f"the bundle issues {_lead(told)} before the start, not "
+                                 f"{_lead(lead)}")  # fmt: skip
+            lead = told if told is not None else lead
+        self._rows: dict[str, dict] = {}
         for row in rows:
-            row = dict(row)
+            row = deepcopy(dict(row))
             body = {k: v for k, v in row.items() if k != "forecast_id"}
             if digest(canonical(body)) != row.get("forecast_id"):
                 raise ValueError(f"the frozen forecast of {row.get('event_id')} is not intact")
-            if bundle is not None and row["model_id"] != bundle["model_id"]:
+            if self._bundle is not None and row["model_id"] != self._bundle["model_id"]:
                 raise ValueError(f"the frozen forecast of {row['event_id']} is another model's")
-            if self.rows.setdefault(row["event_id"], row) is not row:
+            if self._rows.setdefault(row["event_id"], row) is not row:
                 raise ValueError(f"more than one frozen forecast of {row['event_id']}")
+        leads = {row["lead_seconds"] for row in self._rows.values()}
+        if lead is None and len(leads) > 1:
+            raise ValueError("the frozen forecasts are issued at more than one time before the "
+                             "start: give the bundle, or the lead time")  # fmt: skip
+        self.lead = lead if lead is not None else next(iter(leads), None)
+        if other := sorted(r["event_id"] for r in self._rows.values()
+                           if r["lead_seconds"] != self.lead):  # fmt: skip
+            raise ValueError(f"the frozen forecast of {other[0]} is issued "
+                             f"{_lead(self._rows[other[0]]['lead_seconds'])} before the start, "
+                             f"not {_lead(self.lead)}")  # fmt: skip
+
+    @property
+    def rows(self) -> dict[str, dict]:
+        """A copy of every forecast, by game: changing it changes nothing here."""
+        return deepcopy(self._rows)
+
+    @property
+    def bundle(self) -> dict | None:
+        return deepcopy(self._bundle)
 
     @classmethod
     def read(cls, path: str | Path, *, bundle: str | Path | None = None) -> "Frozen":
@@ -78,22 +114,17 @@ class Frozen:
         """
         body = {"id": f.id, "home": f.home, "away": f.away, "status": UNCOVERED, "why": None,
                 "origin": None, "game": None, "teams": {}, "warnings": []}  # fmt: skip
-        row = self.rows.get(f.id)
-        if row is None:
-            return body | {"why": "the frozen model made no forecast of this game"}
+        row = self._rows.get(f.id)
+        if row is None or instant(row["cutoff"]) > as_of:
+            return body | self._due(f, as_of)
         if (row["home"], row["away"]) != (f.home, f.away):
             return body | {"why": "its frozen forecast is of other sides"}
         issued = instant(row["cutoff"])
-        origin = {"model": MODEL, "model_id": row["model_id"],
-                  "trained_through": row["trained_through"], "issued": stamp(issued),
-                  "lead_seconds": row["lead_seconds"], "mode": row["mode"],
-                  "rebuilt": row["mode"] == "historical", "forecast_id": row["forecast_id"],
-                  "source": self.source}  # fmt: skip
-        body["origin"] = origin
-        if issued > as_of:
-            lead = _lead(row["lead_seconds"])
-            return body | {"status": NOT_YET, "why": f"the frozen model issues it {lead} before "
-                           f"the start, at {stamp(issued)}, which is after this time"}  # fmt: skip
+        body["origin"] = {"model": MODEL, "model_id": row["model_id"],
+                          "trained_through": row["trained_through"], "issued": stamp(issued),
+                          "lead_seconds": row["lead_seconds"], "mode": row["mode"],
+                          "rebuilt": row["mode"] == "historical",
+                          "forecast_id": row["forecast_id"], "source": self.source}  # fmt: skip
         body["warnings"] = list(row["warnings"])
         if not row["players"]:
             why = "the frozen model projected no player of it"
@@ -122,6 +153,30 @@ class Frozen:
                 ],
             }  # fmt: skip
         return body | {"status": PROJECTED}
+
+    def _due(self, f, as_of: datetime) -> dict:
+        """Of a game with no forecast issued by a time: when one is due, from its start as known
+        then and the lead time, and from nothing a forecast issued later says."""
+        b = self._bundle or {}
+        starts = getattr(f, "starts", None)
+        if self.lead is None:
+            return {"why": "the frozen model made no forecast of this game by this time, and when "
+                           "it would is not known: no bundle or lead time was given"}  # fmt: skip
+        lead = _lead(self.lead)
+        origin = {"model": MODEL, "model_id": b.get("model_id"),
+                  "trained_through": b.get("trained_through"), "issued": None,
+                  "lead_seconds": self.lead, "mode": b.get("mode"),
+                  "rebuilt": None if b.get("mode") is None else b["mode"] == "historical",
+                  "forecast_id": None, "source": self.source}  # fmt: skip
+        if starts is None:
+            return {"status": NOT_YET, "origin": origin, "why": f"the frozen model issues it "
+                    f"{lead} before the start, which is not known yet"}  # fmt: skip
+        due = instant(starts) - timedelta(seconds=self.lead)
+        origin["issued"] = stamp(due)
+        if due > as_of:
+            return {"status": NOT_YET, "origin": origin, "why": f"the frozen model issues it "
+                    f"{lead} before the start, at {stamp(due)}, which is after this time"}  # fmt: skip
+        return {"why": "the frozen model made no forecast of this game by this time"}
 
 
 def _player(who: str, told: Mapping, name, reported: str | None) -> dict:

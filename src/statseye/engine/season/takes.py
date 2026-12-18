@@ -13,7 +13,11 @@ results already chosen. A way is taken only where it raises the chance by
 more than two standard errors: those of the gap between the seasons in
 which it came about and those in which it did not. That is a
 stated rule, so the combination is one way there, not the only one, and
-not proved the likeliest.
+not proved the likeliest. Where every season puts the chance below the
+level, at least one way is looked for, even where the search's half
+alone is above it by luck. Where none is taken it says whether none
+raised it by more than chance alone, or some did in too few seasons to
+tell.
 
 Then the combination is put in and every season is played again from its
 own random numbers. What is said of it is said from the other half, which
@@ -75,8 +79,11 @@ def takes(future, target, level: float, *, games=None, most: int = MOST, floor: 
     hit = target.holds(future.columns)
     ways = (1, -1, 0) if future.competition.draws else (1, -1)
     chosen, kept, at = [], search, _weighted(share, hit, search)
-    while len(chosen) < most and at < level:
-        best = _best(future, open_, chosen, kept, share, hit, at, floor, ways, exact)
+    first, thin = at, 0
+    # Every season puts it below the level, so at least one way is looked for, even where the
+    # search's half alone is at the level by luck.
+    while len(chosen) < most and (at < level or not chosen):
+        best, thin = _best(future, open_, chosen, kept, share, hit, at, floor, ways, exact)
         if best is None:
             break
         k, way, here, p, then = best
@@ -88,7 +95,12 @@ def takes(future, target, level: float, *, games=None, most: int = MOST, floor: 
                               "then": float(then)})  # fmt: skip
         kept, at = here, then
     if not chosen:
-        return body | {"why": "no way a game left can go raises it by more than chance alone"}
+        why = "no way a game left can go raises it by more than chance alone"
+        if first >= level:
+            why += (f": in the half of the seasons searched it is at {first:.1%} already, while in "
+                    f"all of them it is at {now.probability:.1%}, below the level, and the two "
+                    "differ by chance")  # fmt: skip
+        return body | {"why": why + _thin(thin, floor)}
     put = {plan.games[k].id: None if way == 0 else _result(plan.games[k], way)
            for k, way in chosen}  # fmt: skip
     after = _put(future, season.scenario(force=put))
@@ -112,7 +124,8 @@ def takes(future, target, level: float, *, games=None, most: int = MOST, floor: 
         elif len(chosen) == most:
             body["why"] = f"{most} results are put together at most, and these fall short"
         else:
-            body["why"] = "no further way a game left can go raises it by more than chance alone"
+            body["why"] = ("no further way a game left can go raises it by more than chance alone"
+                           + _thin(thin, floor))  # fmt: skip
     if plan.drawn:
         body["note"] = ("each season draws its own strengths, so a result chosen in the seasons "
                         "is also news of how strong a side is. What is said after is of the "
@@ -121,9 +134,10 @@ def takes(future, target, level: float, *, games=None, most: int = MOST, floor: 
 
 
 def _best(future, open_, chosen, kept, share, hit, at, floor, ways, exact):
-    """The way a game can go that raises the chance most for how unlikely it is, or None."""
+    """The way a game can go that raises the chance most for how unlikely it is, or None, and
+    how many ways raise it but came about in too few seasons to be weighed."""
     taken = {k for k, _ in chosen}
-    total, best, score = share[kept].sum(), None, None
+    total, best, score, thin = share[kept].sum(), None, None, 0
     for k in open_:
         if k in taken:
             continue
@@ -131,10 +145,13 @@ def _best(future, open_, chosen, kept, share, hit, at, floor, ways, exact):
         for way in ways:
             here = kept & (out == way)
             n = int(here.sum())
-            if n < (1 if exact else floor):
+            if n == 0:
                 continue
             weight = share[here].sum()
             then = _chance(float(share[here] @ hit[here]) / weight)
+            if not exact and n < floor:
+                thin += then > at
+                continue
             p = weight / total
             if then <= at or (not exact and then - at <= Z * _error(share, hit, kept, here, p)):
                 continue
@@ -142,7 +159,15 @@ def _best(future, open_, chosen, kept, share, hit, at, floor, ways, exact):
             key = ((then - at) / max(-log(p), 1e-12), -k, way)
             if score is None or key > score:
                 best, score = (k, way, here, float(p), then), key
-    return best
+    return best, thin
+
+
+def _thin(thin: int, floor: int) -> str:
+    if not thin:
+        return ""
+    ways = "way raises" if thin == 1 else "ways raise"
+    return (f"; {thin} {ways} it, but each came about in fewer than {floor} of the seasons "
+            "searched, too few to tell from chance")  # fmt: skip
 
 
 def _error(share, hit, kept, here, p) -> float:

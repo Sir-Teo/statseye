@@ -1,7 +1,7 @@
 """What was said, and when: kept editions read back as one record, never graded."""
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -10,7 +10,7 @@ pytest.importorskip("numpy")
 
 from test_engine_season_edition import _page
 
-from statseye.core import instant
+from statseye.core import instant, stamp
 from statseye.engine.future import Unsupported
 from statseye.engine.season.application import Application
 from statseye.engine.season.dashboard import _asked
@@ -206,7 +206,7 @@ def test_a_gain_alone_comes_first_where_it_is_the_largest(app):
     assert [abs(b) for b in by] == sorted((abs(b) for b in by), reverse=True)
 
 
-def test_what_came_in_is_a_result_new_or_told_otherwise():
+def test_what_came_in_is_a_result_new_told_otherwise_withdrawn_or_called_off():
     from dataclasses import replace
 
     from statseye.engine.season.history import _came
@@ -217,28 +217,161 @@ def test_what_came_in_is_a_result_new_or_told_otherwise():
     told = replace(two, result=Result(winner=-two.result.winner, home=two.result.away,
                                       away=two.result.home))  # fmt: skip
     unplayed = replace(three, status="upcoming", result=None)
-    # Over in both and the same: nothing new. Told otherwise, or over only later: new.
-    assert _came([one, two, unplayed], [one, two, three]) == [three]
-    assert _came([one, two, three], [one, told, three]) == [told]
-    assert _came([], [three, one]) == sorted([one, three], key=lambda x: (x.starts, x.id))
+    off = replace(three, status="canceled", result=None)
+    # Over in both and the same: nothing. Over only later: a result. Told otherwise: corrected.
+    assert _came([one, two, unplayed], [one, two, three]) == [("result", unplayed, three)]
+    assert _came([one, two, three], [one, told, three]) == [("corrected", two, told)]
+    assert _came([], [three, one]) == [("result", None, x) for x in
+                                       sorted([one, three], key=lambda x: (x.starts, x.id))]  # fmt: skip
+    # Over before and not now, listed or not: withdrawn. To come before, called off now.
+    assert _came([one, three], [one, unplayed]) == [("withdrawn", three, unplayed)]
+    assert _came([one, two], [one]) == [("withdrawn", two, None)]
+    assert _came([unplayed], [off]) == [("called off", unplayed, off)]
+    assert _came([off], [off]) == []
 
 
-def test_seasons_that_cannot_be_made_as_they_were_issued_are_said_to_be_made_again(
-    app, place, tmp_path
-):
+def test_seasons_made_from_records_told_otherwise_are_not_said_to_be_the_ones_issued(app, tmp_path):
+    """The same question, asked of records that differ since: the selection is the same, the
+    seasons are not, and the revision says its results are not of the seasons issued."""
+    changed = Application([league(tmp_path / "other.sqlite", seed=5)], editions=app.editions.folder)
+    was = history(app).said("2026-11-07" + NOON)
+    again = edition(changed, cutoff=was["as_of"], draws=DRAWS, day=was["for"])
+    assert again["selection"] == was["selection"] and again["simulation"] != was["simulation"]
+    r = history(changed).revision("dunmere")
+    assert not r["remade"]
+    assert r["why"].startswith("the earlier edition's seasons, made again from the records as "
+                               "they are now, are not the ones it was issued with")  # fmt: skip
+    assert "; the later edition's seasons, made again, are not the ones it was" in r["why"]
+    kept, made = r["simulations"]["from"]["kept"], r["simulations"]["from"]["made"]
+    assert kept == history(app).edition(r["from"]["edition"])["simulation"] and made != kept
+    # From the records it was issued from, the same edition's seasons are the ones issued.
+    same = history(app).revision("dunmere")
+    assert same["remade"] and same["why"] is None
+    assert same["simulations"]["from"]["kept"] == same["simulations"]["from"]["made"]
+    assert same["simulations"]["to"]["kept"] == same["simulations"]["to"]["made"]
+
+
+def test_each_end_of_a_move_is_checked_against_what_its_edition_said(app):
+    """The earlier edition's seasons must give the chance it said, and the later edition's
+    seasons must be the ones it was issued with."""
+    from statseye.engine.season.history import _between
+
+    h = history(app)
+    r = h.revision("dunmere")
+    was, now = (h.edition(r[k]["edition"]) for k in ("from", "to"))
+    assert _between(h, "dunmere", "champion", was, now)["remade"]
+    said = [dict(x) for x in was["season"]]
+    (row,) = [x for x in said if (x["team"], x["what"]) == ("dunmere", "champion")]
+    row["chance"] += 0.01
+    told = _between(h, "dunmere", "champion", {**was, "season": said}, now)
+    assert not told["remade"]
+    assert told["why"] == ("the earlier edition's seasons, made again, do not give the chance "
+                           "it said of dunmere")  # fmt: skip
+    told = _between(h, "dunmere", "champion", was, {**now, "simulation": "another"})
+    assert not told["remade"] and told["simulations"]["to"]["kept"] == "another"
+    assert told["why"].startswith("the later edition's seasons, made again, are not the ones")
+    assert told["results"] == r["results"]
+
+
+# What is not read.
+
+
+def test_only_an_edition_of_the_history_can_be_asked_for_by_name(app):
+    h, later = history(app), history(app, LAST)
+    ahead = [r["id"] for r in later.kept if r["id"] not in {k["id"] for k in h.kept}]
+    other = [r["id"] for r in kept(app) if r["asked"] != h.asked]
+    assert ahead and len(other) == 2
+    for id in ahead + other:
+        with pytest.raises(Unsupported, match=f"no edition {id} asked this way is kept from "
+                                              "2026-11-08T12"):  # fmt: skip
+            h.edition(id)
+        # The store itself still reads any kept.
+        assert app.editions.read("basketball", "four", id)["id"] == id
+
+
+def test_an_edition_changed_since_it_was_kept_is_refused_by_its_file(app, tmp_path):
     import shutil
 
     copy = tmp_path / "editions"
     shutil.copytree(app.editions.folder, copy)
-    other = Application([place], editions=copy)
-    h = History(other, other.select({"cutoff": NOW, "draws": DRAWS}))
-    (path,) = [Path(r["path"]) for r in h.kept if r["as_of"].startswith("2026-11-07")]
+    other = Application([app.places[("basketball", "four")]], editions=copy)
+    (path,) = [Path(r["path"]) for r in history(other).kept
+               if r["as_of"].startswith("2026-11-07")]  # fmt: skip
     body = json.loads(path.read_text())
-    body["edition"]["selection"] = "made from records since told otherwise"
+    body["edition"]["season"][0]["chance"] = 0.1234567
     path.write_text(json.dumps(body))
-    r = History(other, other.select({"cutoff": NOW, "draws": DRAWS})).revision("dunmere")
-    assert not r["remade"] and r["why"].startswith("the records known at the earlier edition's")
-    assert r["results"] == history(app).revision("dunmere")["results"]
+    with pytest.raises(Unsupported, match=f"{path} is not an edition as it was kept"):
+        history(other)
+
+
+def test_when_each_edition_was_kept_is_said_and_one_kept_late_is_rebuilt(app, tmp_path):
+    from statseye.engine.season.edition import LATE
+
+    # Every edition of the fixture was kept on 1 December, weeks after the time it is as of.
+    h = history(app)
+    assert all(p["rebuilt"] and p["kept"] == "2026-12-01T00:00:00.000000Z"
+               for p in h.team("dunmere")["said"])  # fmt: skip
+    one = Application([app.places[("basketball", "four")]], editions=tmp_path / "kept")
+    e = edition(one, cutoff=NOW, draws=DRAWS)
+    one.editions.keep(e, now=instant(NOW) + LATE)
+    said = told(one, one.select({"cutoff": NOW, "draws": DRAWS}), at=NOW)
+    assert said["rebuilt"] is False and said["kept"] == "2026-11-08T13:00:00.000000Z"
+    later = Application([app.places[("basketball", "four")]], editions=tmp_path / "late")
+    later.editions.keep(e, now=instant(NOW) + LATE + LATE / 3600)
+    assert told(later, later.select({"cutoff": NOW, "draws": DRAWS}), at=NOW)["rebuilt"]
+
+
+def test_a_correction_alone_is_said_and_nothing_put_together(place, tmp_path):
+    from statseye.engine.season.history import LIMITS
+
+    one = Application([place], editions=tmp_path / "editions")
+    game = future(one, cutoff=NOW, draws=DRAWS).season.fixture("game-04-1")
+    times = [stamp(game.starts + timedelta(hours=h)) for h in (11, 35)]
+    for t in times:
+        one.editions.keep(edition(one, cutoff=t, draws=DRAWS, day=game.starts.date()), now=KEPT)
+    r = History(one, one.select({"cutoff": times[1], "draws": DRAWS})).revision(game.home)
+    assert [(x["game"], x["kind"]) for x in r["results"]] == [("game-04-1", "corrected")]
+    assert r["results"][0]["alone"]["why"] == LIMITS["corrected"] and r["rest"] is None
+    assert r["together"]["apart"] == ["game-04-1"] and r["together"]["chance"] is None
+    assert (
+        r["together"]["why"] == "no result that came in between can be put to the earlier seasons"
+    )
+
+
+def test_a_result_told_otherwise_since_is_listed_apart_with_both(place, tmp_path):
+    """The invented league first has game-04-1 as 113–134, and a day later as 134–113. By the
+    second edition, the two games of 29 October are over too."""
+    from statseye.engine.season.history import LIMITS
+
+    one = Application([place], editions=tmp_path / "editions")
+    game = future(one, cutoff=NOW, draws=DRAWS).season.fixture("game-04-1")
+    times = [stamp(game.starts + timedelta(hours=h)) for h in (11, 109)]
+    for t in times:
+        one.editions.keep(edition(one, cutoff=t, draws=DRAWS, day=game.starts.date()), now=KEPT)
+    s = one.select({"cutoff": times[1], "draws": DRAWS})
+    r = History(one, s).revision(game.home)
+    assert r["remade"]
+    (row,) = [x for x in r["results"] if x["game"] == "game-04-1"]
+    assert row["kind"] == "corrected" and row["alone"]["why"] == LIMITS["corrected"]
+    assert row["was"] == {"winner": -1, "home": 113, "away": 134}
+    assert row["result"] == {"winner": 1, "home": 134, "away": 113}
+    assert r["together"]["apart"] == ["game-04-1"]
+    # The rest are put to the earlier seasons as ever, and the answer is served whole.
+    rest = [x for x in r["results"] if x["game"] != "game-04-1"]
+    assert sorted(x["game"] for x in rest) == ["game-05-1", "game-05-2"]
+    assert all(x["kind"] == "result" and x["alone"]["share"] for x in rest)
+    assert r["together"]["chance"] is not None and r["rest"] is not None
+    served = told(one, s, team=game.home)["revision"]
+    assert served["results"] == json.loads(json.dumps(r["results"]))
+    listed = [{k: x[k] for k in ("id", "as_of", "for", "kept", "asked")}
+              for x in one.editions.all("basketball", "four")]  # fmt: skip
+    w = {"selection": s.id, **told(one, s, team=game.home)}
+    shown = _page("return JSON.stringify(text({kids:await tomorrow()}));", edition(one, s),
+                  tmp_path, listed, w)  # fmt: skip
+    assert "dunmere 134–113 alder-bay, told since; it was dunmere 113–134 alder-bay" in shown
+    assert "The rest of them came about together" in shown
+    assert "It leaves out one game the earlier seasons cannot say: game-04-1." in shown
+    assert ", rebuilt later" in shown
 
 
 def league_season():

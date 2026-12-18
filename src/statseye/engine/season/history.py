@@ -10,14 +10,22 @@
     told(app, selection, ago=30)        # the edition that was the latest a month before
 
 What the selection knows is what was said: only editions as of its cutoff
-or before it are read.
+or before it are read, and only those can be asked for by name. Each is
+checked as it is read, and one that is not as it was kept is refused by
+the name of its file. Each says when it was kept, and one kept more than
+``edition.LATE`` after the time it is as of is rebuilt: made later from
+what was known then, not what was said at the time.
 
 Only the editions asked the way the selection is asked are read: the same
 competition, what was put in, draws and seed. An edition says what it
 said when it was kept, and nothing here makes another. Only ``revision``
 simulates anything: the seasons of the edition before the move, made
 again as it was asked, to say what each result that came in between would
-have done to it. Nothing is graded against what happened.
+have done to it. It says the results came out of those seasons only where
+both editions' seasons, made again, are the ones they were issued with.
+A result told otherwise since, withdrawn or called off is listed apart:
+the earlier seasons all have it as it was, so they cannot say what the
+change does. Nothing is graded against what happened.
 """
 
 from collections.abc import Mapping
@@ -39,9 +47,13 @@ class History:
             raise Unsupported("the competition has no season here, so nothing was said of it")
         self.app, self.selection = app, s
         self.asked = _asked(s)
-        found = app.editions.all(s.sport, s.competition)
+        try:
+            found = app.editions.all(s.sport, s.competition)
+        except ValueError as why:
+            raise Unsupported(str(why)) from None
         self.kept = [r for r in found
                      if r["asked"] == self.asked and instant(r["as_of"]) <= s.cutoff]  # fmt: skip
+        self._index = {r["id"]: r for r in self.kept}
         self._read: dict[str, dict] = {}
         if not self.kept:
             raise Unsupported(f"no edition asked this way is kept from {stamp(s.cutoff)} or before: "
@@ -55,10 +67,23 @@ class History:
             raise Unsupported(f"{team!r} is no team of {self.selection.competition}") from None
 
     def edition(self, id: str) -> dict:
+        """One of these editions, by its name: none as of after the cutoff, or asked otherwise.
+        ``Editions.read`` reads any kept."""
+        if id not in self._index:
+            raise Unsupported(f"no edition {id} asked this way is kept from "
+                              f"{stamp(self.selection.cutoff)} or before")  # fmt: skip
         if id not in self._read:
-            self._read[id] = self.app.editions.read(self.selection.sport,
-                                                    self.selection.competition, id)  # fmt: skip
+            try:
+                self._read[id] = self.app.editions.read(self.selection.sport,
+                                                        self.selection.competition, id)  # fmt: skip
+            except ValueError as why:
+                raise Unsupported(str(why)) from None
         return self._read[id]
+
+    def made(self, id: str) -> dict:
+        """When one of these editions was kept, and whether it was rebuilt."""
+        r = self._index[id]
+        return {"kept": r["kept"], "rebuilt": r["rebuilt"]}
 
     def editions(self) -> list[dict]:
         """Every edition read, the earliest first. Of two as of the same time, the one for the
@@ -87,7 +112,7 @@ class History:
                 done = done or {"edition": e["id"], "as_of": e["as_of"], "kind": row["kind"]}
                 continue
             points.append({"edition": e["id"], "as_of": e["as_of"], "for": e["for"],
-                           **{k: row[k] for k in ("kind", "why", "chance", "margin", "seasons",
+                           **self.made(e["id"]), **{k: row[k] for k in ("kind", "why", "chance", "margin", "seasons",
                                                   "home", "away", "starts")}})  # fmt: skip
         if not points and done is None:
             raise Unsupported(f"no edition asked this way lists {id}")
@@ -117,8 +142,8 @@ class History:
             moved = None
             if last is not None and None not in (last["chance"], row["chance"]):
                 moved = _moved(last["chance"], row["chance"], last["error"], row["error"])
-            last = {"edition": e["id"], "as_of": e["as_of"], "chance": row["chance"],
-                    "error": row["error"], "moved": moved}  # fmt: skip
+            last = {"edition": e["id"], "as_of": e["as_of"], **self.made(e["id"]),
+                    "chance": row["chance"], "error": row["error"], "moved": moved}  # fmt: skip
             points.append(last)
         if not points:
             raise Unsupported(f"no edition asked this way says anything of {team}")
@@ -166,7 +191,7 @@ def told(app: Application, s: Selection, *, team: str | None = None, what: str =
         at = s.cutoff - timedelta(days=ago)
     when = _instant(at)
     e = h.said(when)
-    return {"kind": "said", "at": stamp(when), "edition": e}
+    return {"kind": "said", "at": stamp(when), **h.made(e["id"]), "edition": e}
 
 
 def _between(h: History, team: str, what: str, was: Mapping, now: Mapping) -> dict:
@@ -179,47 +204,107 @@ def _between(h: History, team: str, what: str, was: Mapping, now: Mapping) -> di
     one, two = (future(h.app, h.app.select({
         "sport": e["sport"], "competition": e["competition"], "cutoff": e["as_of"],
         "date": e["for"], **_select(e["asked"])})) for e in (was, now))  # fmt: skip
-    remade = one.selection.id == was["selection"]
-    came = _came(one.season.fixtures, two.season.fixtures)
     seasons = one.future
     event = asked_of(seasons, team)[what]
     base = _told(seasons, event)
-    results, every = [], None
-    for x in came:
-        way = _way(seasons, x)
-        every = way if every is None else every & way
-        results.append({"game": x.id, "home": x.home, "away": x.away,
-                        "starts": x.starts and stamp(x.starts),
-                        "result": {"winner": x.result.winner, "home": x.result.home,
-                                   "away": x.result.away},
-                        "alone": _given(seasons, event, way, base)})  # fmt: skip
+    said_was, said = (next(r for r in e["season"] if (r["team"], r["what"]) == (team, what))
+                      for e in (was, now))  # fmt: skip
+    simulations = {"from": {"kept": was["simulation"], "made": one.future.id},
+                   "to": {"kept": now["simulation"], "made": two.future.id}}  # fmt: skip
+    why = []
+    if one.future.id != was["simulation"]:
+        why.append("the earlier edition's seasons, made again from the records as they are now, "
+                   "are not the ones it was issued with, so what each result did in them is not "
+                   "what it did in those")  # fmt: skip
+    elif base is None or said_was["chance"] is None or (
+            abs(base["chance"] - said_was["chance"]) > 1e-12):  # fmt: skip
+        why.append(f"the earlier edition's seasons, made again, do not give the chance it said "
+                   f"of {team}")  # fmt: skip
+    if two.future.id != now["simulation"]:
+        why.append("the later edition's seasons, made again, are not the ones it was issued "
+                   "with, so the results that came in between may not be the ones it knew")  # fmt: skip
+    results, every, apart = [], None, []
+    for kind, old, x in _came(one.season.fixtures, two.season.fixtures):
+        g = x or old
+        row = {"game": g.id, "kind": kind, "home": g.home, "away": g.away,
+               "starts": g.starts and stamp(g.starts), "status": x and x.status,
+               "result": _score(x), "was": _score(old)}  # fmt: skip
+        way = None
+        if kind == "result":
+            try:
+                way = _way(seasons, x)
+            except Unsupported as error:
+                row["alone"] = _apart(f"the earlier edition's seasons do not play it: {error}")
+        else:
+            row["alone"] = _apart(LIMITS[kind])
+        if way is None:
+            apart.append(g.id)  # Not in what all of them did together.
+        else:
+            every = way if every is None else every & way
+            row["alone"] = _given(seasons, event, way, base)
+        results.append(row)
     # What moved it most alone first, then the earlier game. Those that came about in none of
-    # the seasons last.
+    # the seasons, or that the seasons cannot say, last.
     results.sort(key=lambda r: (r["alone"]["by"] is None, -abs(r["alone"]["by"] or 0.0)))
-    together = None if every is None else _given(seasons, event, every, base)
-    said = next(r for r in now["season"] if (r["team"], r["what"]) == (team, what))
+    together = None
+    if every is not None:
+        together = _given(seasons, event, every, base) | {"apart": apart}
+    elif apart:
+        together = _apart("no result that came in between can be put to the earlier seasons") | {
+            "apart": apart
+        }
     rest = None
     if together is not None and together["chance"] is not None:
         rest = _moved(together["chance"], said["chance"], together["error"], said["error"])
-    return {
-        "remade": remade,
-        "why": None if remade else (
-            "the records known at the earlier edition's time have been told otherwise since: its "
-            "seasons are made again from them as they are now, and differ from those it was "
-            "issued with"),
-        "results": results,
-        "together": together,
-        "rest": rest,
-    }  # fmt: skip
+    return {"remade": not why, "why": "; ".join(why) or None, "simulations": simulations,
+            "results": results, "together": together, "rest": rest}  # fmt: skip
 
 
-def _came(was, now) -> list:
-    """The games over in one season and not in an earlier one, or over in both with their
-    result told otherwise, the earliest first."""
-    known = {x.id: x for x in was}
-    found = [x for x in now if x.status == "settled" and not (
-        x.id in known and known[x.id].status == "settled" and known[x.id].result == x.result)]  # fmt: skip
-    return sorted(found, key=lambda x: (x.starts is None, x.starts, x.id))
+LIMITS = {
+    "corrected": "it was over at the earlier edition with the result it had then, and every one "
+                 "of its seasons has that result, so none can say what the result told since does",
+    "withdrawn": "it was over at the earlier edition, and its result has been withdrawn since: "
+                 "every one of its seasons has that result, so none can say what withdrawing it "
+                 "does",
+    "called off": "it has been called off since: the earlier edition's seasons play it, so none "
+                  "can say what not playing it does",
+}  # fmt: skip
+"""Why what came in between is not put to the earlier seasons, by what it is."""
+
+
+def _came(was, now) -> list[tuple]:
+    """What came in from one season to a later one, the earliest first: each game over in the
+    later and not in the earlier (``result``), over in both with its result told otherwise
+    (``corrected``), over in the earlier only (``withdrawn``), or called off since. Each with
+    the game as it was and as it is, either None where it is not listed."""
+    known, listed = {x.id: x for x in was}, {x.id for x in now}
+    found = []
+    for x in now:
+        old = known.get(x.id)
+        over = old is not None and old.status == "settled"
+        if x.status == "settled":
+            if not over:
+                found.append(("result", old, x))
+            elif old.result != x.result:
+                found.append(("corrected", old, x))
+        elif over:
+            found.append(("withdrawn", old, x))
+        elif x.status == "canceled" and old is not None and old.status != "canceled":
+            found.append(("called off", old, x))
+    found += [("withdrawn", old, None) for old in was
+              if old.id not in listed and old.status == "settled"]  # fmt: skip
+    return sorted(found, key=lambda c: ((c[2] or c[1]).starts is None, (c[2] or c[1]).starts,
+                                        (c[2] or c[1]).id))  # fmt: skip
+
+
+def _score(x) -> dict | None:
+    if x is None or x.status != "settled" or x.result is None:
+        return None
+    return {"winner": x.result.winner, "home": x.result.home, "away": x.result.away}
+
+
+def _apart(why: str) -> dict:
+    return {"share": None, "chance": None, "error": None, "by": None, "why": why}
 
 
 def _way(seasons, x):

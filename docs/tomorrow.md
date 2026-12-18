@@ -109,10 +109,10 @@ folder/<sport>/<competition>/<for>/<as_of>-<id>.json
 Each file holds the edition, when it was kept and which code made it, as [`version.running()`](../src/statseye/engine/version.py) names it.
 
 - **Written once.** An edition already kept is not written again, and a file is never changed. Two programs keeping the same edition at once leave one file, and nothing half written.
-- **Refused if changed.** An edition whose contents no longer match its `id` is refused.
+- **Refused if changed.** An edition whose contents no longer match its `id` is refused, when kept and whenever it is read. Its file must also be the one its name and times give. What it says changed since an earlier edition is left out of its `id`, so that is checked by comparing the two again. A file that fails is refused by name. Keeping the same edition over it does not write over it: the changed file stays as evidence.
 - **Never in a ledger.** The folder is never one where records of what happened are kept, and an edition is never written into one.
 
-When it was kept is not when it is as of. An edition kept long after its `as_of` was made later, from what had been recorded by then. It is a reconstruction, not a forecast that was issued at that time, and its file says so by the two times.
+When it was kept is not when it is as of. An edition kept long after its `as_of` was made later, from what had been recorded by then. It is a reconstruction, not a forecast that was issued at that time, and its file says so by the two times. `Editions.all` marks one kept more than an hour late (`edition.LATE`) as `rebuilt`.
 
 `Editions.before(e)` is the latest edition kept before `e`, for any day, asked the same way: the same competition, what was put in, draws and seed.
 

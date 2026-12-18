@@ -450,6 +450,12 @@ class Editions:
     Each is written once and never changed. Keeping one that is already
     kept does nothing. None is graded, and none is written anywhere
     records of what happened are kept.
+
+    Each is checked whenever it is read: its name must be the digest of
+    its contents, its file the one its name and times give, and what it
+    says has changed since an earlier edition must be what comparing the
+    two gives. One that fails is not read and not written over, and the
+    error names its file.
     """
 
     def __init__(self, folder: str | Path):
@@ -470,8 +476,7 @@ class Editions:
             raise ValueError("this edition is not as it was issued: its contents and name differ")
         path = self._path(e)
         if path.exists():
-            if json.loads(path.read_text(encoding="utf-8"))["edition"]["id"] != e["id"]:
-                raise ValueError(f"{path} holds another edition")
+            self._same(path, e)
             return path
         now = now or datetime.now().astimezone()
         record = {"kept": stamp(now), "code": running(), "edition": e}
@@ -481,29 +486,81 @@ class Editions:
         try:
             os.link(part, path)  # Never over one another program kept in the meantime.
         except FileExistsError:
-            if json.loads(path.read_text(encoding="utf-8"))["edition"]["id"] != e["id"]:
-                raise ValueError(f"{path} holds another edition") from None
+            self._same(path, e)
         finally:
             part.unlink()
         return path
 
+    def _same(self, path: Path, e: Mapping) -> None:
+        """That a file already kept holds this edition, as it was kept."""
+        try:
+            held = json.loads(path.read_text(encoding="utf-8"))["edition"]["id"]
+        except (ValueError, KeyError, TypeError):
+            held = None
+        if held != e["id"]:
+            raise ValueError(f"{path} holds another edition")
+        self._compared(path, self._record(path)["edition"])
+
+    def _record(self, path: Path) -> dict:
+        """A kept file's record, once its edition is what its name and file say."""
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+            e = record["edition"]
+            ok = (set(record) == {"kept", "code", "edition"} and e.get("format") == FORMAT
+                  and _id(e) == e["id"] and self._path(e) == path)  # fmt: skip
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            raise ValueError(f"{path} is not an edition as it was kept: {error}") from None
+        if not ok:
+            raise ValueError(f"{path} is not an edition as it was kept: its contents, its name "
+                             "and its file do not agree")  # fmt: skip
+        return record
+
+    def _compared(self, path: Path, e: Mapping) -> None:
+        """That what an edition says has changed is what comparing it with the one it names
+        gives, as that one is kept."""
+        since = e["changes"]
+        if since is None:
+            raise ValueError(f"{path} is not an edition as it was kept: it says nothing of "
+                             "what changed")  # fmt: skip
+        before = None
+        if since.get("edition") is not None:
+            found = [r for r in self.all(e["sport"], e["competition"], since["for"])
+                     if r["id"] == since["edition"]]  # fmt: skip
+            if not found:
+                raise ValueError(f"{path} is compared with edition {since['edition']}, which is "
+                                 "not kept here")  # fmt: skip
+            before = self._record(Path(found[0]["path"]))["edition"]
+        try:
+            again = changes(e, before)
+        except ValueError as error:
+            raise ValueError(f"{path} is not an edition as it was kept: {error}") from None
+        if canonical(again) != canonical(since):
+            raise ValueError(f"{path} is not an edition as it was kept: what it says has changed "
+                             "is not what comparing it with the edition before gives")  # fmt: skip
+
     def all(self, sport: str, competition: str, day: str | None = None) -> list[dict]:
-        """What is kept of a competition, the earliest first: each edition's name and times."""
+        """What is kept of a competition, the earliest first: each edition's name and times,
+        and whether it was made later than the time it is as of. Every file is checked."""
         found = []
         root = self.folder / sport / competition
         for path in sorted(root.glob(f"{day or '*'}/*.json")):
-            record = json.loads(path.read_text(encoding="utf-8"))
+            record = self._record(path)
             e = record["edition"]
             found.append({"id": e["id"], "as_of": e["as_of"], "for": e["for"],
                           "kept": record["kept"], "code": record["code"],
+                          "rebuilt": rebuilt(e["as_of"], record["kept"]),
                           "asked": e["asked"], "path": str(path)})  # fmt: skip
         found.sort(key=lambda r: (instant(r["as_of"]), r["for"], r["id"]))
         return found
 
     def read(self, sport: str, competition: str, id: str) -> dict:
+        """Any edition kept of a competition, by its name: as it was kept, and checked."""
         for r in self.all(sport, competition):
             if r["id"] == id:
-                return json.loads(Path(r["path"]).read_text(encoding="utf-8"))["edition"]
+                path = Path(r["path"])
+                e = self._record(path)["edition"]
+                self._compared(path, e)
+                return e
         raise KeyError(f"no edition {id} is kept")
 
     def before(self, e: Mapping) -> dict | None:
@@ -515,4 +572,14 @@ class Editions:
         return self.read(e["sport"], e["competition"], earlier[-1]["id"])
 
 
-__all__ = ["FORMAT", "KINDS", "Editions", "changes", "edition"]
+LATE = timedelta(hours=1)
+"""An edition kept more than this after the time it is as of was made later, from what was
+known then: it is rebuilt, not what was said at the time."""
+
+
+def rebuilt(as_of: str, kept: str) -> bool:
+    """Whether an edition was kept more than ``LATE`` after the time it is as of."""
+    return instant(kept) - instant(as_of) > LATE
+
+
+__all__ = ["FORMAT", "KINDS", "LATE", "Editions", "changes", "edition", "rebuilt"]

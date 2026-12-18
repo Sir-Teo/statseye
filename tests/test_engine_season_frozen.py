@@ -139,7 +139,8 @@ def test_a_game_with_no_forecast_or_none_of_its_players_says_why(season):
         told["why"] == "the frozen model projected no player of it: corran: no listed team report"
     )
     assert (
-        empty.game(other, other.starts)["why"] == "the frozen model made no forecast of this game"
+        empty.game(other, other.starts)["why"]
+        == "the frozen model made no forecast of this game by this time"
     )
     swapped = Frozen([made(Fixture(f.id, f.away, f.home), f.starts)])
     assert swapped.game(f, f.starts)["why"] == "its frozen forecast is of other sides"
@@ -165,6 +166,65 @@ def test_only_an_intact_forecast_of_the_bundle_s_own_model_is_read(season, tmp_p
     assert Frozen.read(path).rows == {GAME: row} and Frozen.read(path).source == "season.jsonl"
 
 
+def test_before_it_is_due_nothing_said_comes_from_the_forecast_or_whether_there_is_one(
+    place, season
+):
+    """Issued later, a forecast with a warning, one without, or none at all: an edition made
+    before it is due is the same."""
+    f = season.fixture(GAME)
+    body = {"version": MODEL, "features": VERSION, "target": 2027, "lead_seconds": 1800,
+            "mode": "historical", "trained_through": "2026-07-01T00:00:00.000000Z"}  # fmt: skip
+    bundle = {**body, "model_id": digest(canonical(body))}
+    m = bundle["model_id"]
+    ways = [Frozen([], lead=1800), Frozen([made(f, f.starts)]),
+            Frozen([made(f, f.starts, warnings=["told later"])]),
+            Frozen([made(f, f.starts, players=False)])]  # fmt: skip
+    told = []
+    for v in ways:
+        e = edition(Application([place], frozen={place.key: v}), cutoff=CUTOFF, draws=DRAWS,
+                    day=DAY)  # fmt: skip
+        told.append((e["id"], e["players"]))
+    assert all(t == told[0] for t in told)
+    row = next(g for g in told[0][1]["games"] if g["id"] == GAME)
+    assert row["status"] == NOT_YET and row["origin"]["forecast_id"] is None
+    assert row["origin"]["issued"] == stamp(f.starts - timedelta(minutes=30))
+    # With a bundle, what it says of the model is the bundle's, and the same either way.
+    with_bundle = [Frozen(rows, bundle=bundle) for rows in ([], [made(f, f.starts, model=m)])]
+    early = [v.game(f, instant(CUTOFF)) for v in with_bundle]
+    assert early[0] == early[1] and early[0]["origin"]["model_id"] == m
+    assert early[0]["origin"]["trained_through"] == "2026-07-01T00:00:00.000000Z"
+    # Once due, with none issued, it is said there is none by then.
+    late = Frozen([], lead=1800).game(f, f.starts)
+    assert late["status"] == UNCOVERED
+    assert late["why"] == "the frozen model made no forecast of this game by this time"
+    unknown = Frozen([]).game(f, instant(CUTOFF))
+    assert unknown["status"] == UNCOVERED and "no bundle or lead time was given" in unknown["why"]
+
+
+def test_every_forecast_is_issued_at_the_one_lead_time(season):
+    f, other = season.fixture(GAME), season.fixture(OTHER)
+    row = made(f, f.starts)
+    with pytest.raises(ValueError, match="issued 30 minutes before the start, not 10 minutes"):
+        Frozen([row], lead=600)
+    body = {k: v for k, v in made(other, other.starts).items() if k != "forecast_id"}
+    body |= {"lead_seconds": 600}
+    with pytest.raises(ValueError, match="more than one time before the start"):
+        Frozen([row, {**body, "forecast_id": digest(canonical(body))}])
+    assert Frozen([row]).lead == 1800 and Frozen([]).lead is None
+
+
+def test_what_is_read_cannot_be_changed_by_whoever_gave_it(season):
+    f = season.fixture(GAME)
+    row = made(f, f.starts)
+    v = Frozen([row])
+    before = v.game(f, f.starts)
+    row["players"]["h1"]["expected"]["pts"] = 555
+    v.rows[GAME]["players"]["h1"]["expected"]["pts"] = 555
+    v.game(f, f.starts)["teams"][f.home]["players"][0]["expected"]["pts"] = 555
+    assert v.game(f, f.starts) == before
+    assert v.rows[GAME]["players"]["h1"]["expected"]["pts"] == 12.0 * 0.99
+
+
 # Beside the seasons.
 
 
@@ -185,9 +245,13 @@ def test_an_edition_shows_them_and_its_seasons_are_untouched(plain, app, season)
     late = stamp(f.starts - timedelta(minutes=10))
     one = edition(app, cutoff=late, draws=DRAWS, day=DAY)
     two = edition(plain, cutoff=late, draws=DRAWS, day=DAY)
-    assert one["players"]["accounted"] == {"projected": 1, "uncovered": 1}
+    # The other game's forecast is due thirty minutes before it starts, at 23:00, which is after.
+    assert one["players"]["accounted"] == {"projected": 1, "not yet": 1}
     shown = {g["id"]: g for g in one["players"]["games"]}
-    assert shown[GAME]["status"] == PROJECTED and shown[OTHER]["status"] == UNCOVERED
+    assert shown[GAME]["status"] == PROJECTED and shown[OTHER]["status"] == NOT_YET
+    other = season.fixture(OTHER)
+    after = edition(app, cutoff=stamp(other.starts - timedelta(minutes=10)), draws=DRAWS, day=DAY)
+    assert after["players"]["accounted"] == {"projected": 1, "uncovered": 1}
     assert two["players"]["games"] == [] and two["players"]["status"] == "unavailable"
     # Nothing of the seasons comes from them: every game and every chance is the same.
     for key in ("games", "upsets", "stakes", "teams", "season", "simulation"):
@@ -196,7 +260,7 @@ def test_an_edition_shows_them_and_its_seasons_are_untouched(plain, app, season)
     early = edition(app, cutoff=CUTOFF, draws=DRAWS, day=DAY)
     assert {g["id"]: g["status"] for g in early["players"]["games"]} == {
         GAME: NOT_YET,
-        OTHER: UNCOVERED,
+        OTHER: NOT_YET,
     }
 
 
@@ -210,14 +274,14 @@ def test_the_command_reads_them_only_with_an_archived_season(capsys):
 def test_the_page_shows_each_game_s_players_and_says_whose_they_are(app, season, tmp_path):
     from test_engine_season_edition import _page
 
-    f = season.fixture(GAME)
+    f = season.fixture(OTHER)
     e = edition(app, cutoff=stamp(f.starts - timedelta(minutes=10)), draws=DRAWS, day=DAY)
     shown = _page("const k=await tomorrow();return JSON.stringify(text({kids:k}));", e, tmp_path)
     assert "From nba-linear-v1" in shown and "rebuilt after the season" in shown
     assert "Its own chance the home side wins is 60.0%" in shown
     assert "two models, neither joined to the other" in shown
     assert "Reported and not projected: h9 (out)." in shown
-    assert "The frozen model made no forecast of this game." in shown
+    assert "The frozen model made no forecast of this game by this time." in shown
 
 
 # The real file, where it is here.

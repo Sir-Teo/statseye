@@ -626,6 +626,56 @@ def test_a_file_holding_another_edition_is_never_written_over(app, tmp_path):
     assert json.loads(path.read_text()) == other
 
 
+def _kept_pair(app, folder):
+    """Two editions kept, the second saying what changed since the first."""
+    store = Editions(folder)
+    one = edition(app, cutoff=BEFORE, draws=DRAWS, day=DAY)
+    store.keep(one)
+    two = edition(app, cutoff="2026-11-17T18:00:00Z", draws=DRAWS, day=DAY,
+                  previous=store.before({**one, "as_of": "2026-11-17T18:00:00Z"}))  # fmt: skip
+    assert two["changes"]["edition"] == one["id"]
+    return store, one, two, store.keep(two)
+
+
+def test_an_edition_changed_after_it_was_kept_is_not_read_and_not_written_over(app, tmp_path):
+    store, one, two, path = _kept_pair(app, tmp_path)
+    record = json.loads(path.read_text())
+    record["edition"]["season"][0]["chance"] = 0.1234567
+    path.write_text(json.dumps(record))
+    changed = path.read_bytes()
+    for read in (lambda: store.all("basketball", "four"),
+                 lambda: store.read("basketball", "four", two["id"]),
+                 lambda: store.keep(two)):  # fmt: skip
+        with pytest.raises(ValueError, match=f"{path} is not an edition as it was kept"):
+            read()
+    assert path.read_bytes() == changed
+
+
+def test_what_an_edition_says_changed_is_checked_against_the_one_it_names(app, tmp_path):
+    """Its name leaves out what changed, so that is made again from the two."""
+    store, one, two, path = _kept_pair(app, tmp_path)
+    assert store.read("basketball", "four", two["id"]) == json.loads(path.read_text())["edition"]
+    record = json.loads(path.read_text())
+    record["edition"]["changes"]["teams"][0]["change"] += 0.01
+    path.write_text(json.dumps(record))
+    assert [r["id"] for r in store.all("basketball", "four")] == [one["id"], two["id"]]
+    with pytest.raises(ValueError, match="what it says has changed is not what comparing it"):
+        store.read("basketball", "four", two["id"])
+    with pytest.raises(ValueError, match="what it says has changed is not what comparing it"):
+        store.keep(two)
+
+
+def test_an_edition_in_a_file_its_name_and_times_do_not_give_is_not_read(app, tmp_path):
+    store, one, two, path = _kept_pair(app, tmp_path)
+    moved = path.with_name(path.name.replace(two["id"], one["id"]))
+    path.rename(moved)
+    with pytest.raises(ValueError, match=f"{moved} is not an edition as it was kept"):
+        store.all("basketball", "four")
+    moved.write_text("{")
+    with pytest.raises(ValueError, match=f"{moved} is not an edition as it was kept"):
+        store.all("basketball", "four")
+
+
 # The page.
 
 
