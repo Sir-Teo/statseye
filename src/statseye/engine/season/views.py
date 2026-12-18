@@ -943,6 +943,16 @@ def takes(app: Application, s: Selection, question: str, level: str | None = Non
     return Forecast(app, s).takes(question, level=level, back=back)
 
 
+def history(app: Application, s: Selection, team: str | None = None, what: str = "champion",
+            game: str | None = None, at: str | None = None, ago: int | None = None) -> dict:  # fmt: skip
+    """What the editions kept said before the selection's cutoff: a team's chance edition by
+    edition, with its largest move and the results that came in between; every forecast of a
+    game; or the edition that was the latest at a time, or some days before. See ``history``."""
+    from .history import told
+
+    return {"selection": s.id, **told(app, s, team=team, what=what, game=game, at=at, ago=ago)}
+
+
 def together(app: Application, s: Selection) -> dict:
     """Whether the selection's answers hold together as one simulated world, and where they are
     apart on purpose."""
@@ -1043,7 +1053,7 @@ VIEWS = {
     "trace": trace, "game": game, "possession": possession, "simulate": simulate,
     "outcome": outcome, "stake": stake,
     "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
-    "ask": ask, "forecast": forecast, "final": final, "together": together, "takes": takes, "edition": edition,
+    "ask": ask, "forecast": forecast, "final": final, "together": together, "takes": takes, "history": history, "edition": edition,
     "editions": editions,
     "research": research,
 }  # fmt: skip

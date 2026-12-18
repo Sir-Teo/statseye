@@ -430,7 +430,7 @@ def test_the_command_keeps_the_edition_it_prints(tmp_path, capsys):
 # The page.
 
 
-def _page(body: str, payload, folder, kept=None) -> object:
+def _page(body: str, payload, folder, kept=None, history=None) -> object:
     """Run the page's Tomorrow code on stubs, with Node or macOS's own engine."""
     import re
     import shutil
@@ -450,10 +450,13 @@ const table=(h,r)=>({kids:[...h,...r]}),cells=x=>({kids:x}),rows=l=>({kids:l.fla
 let link=t=>t;const gameLink=t=>t,name=t=>t,cap=t=>t&&t[0].toUpperCase()+t.slice(1),md=t=>t,hm=t=>"";
 const pct=p=>p==null?"none":(100*p).toFixed(1)+"%",num=(v,n=1)=>v.toFixed(n);
 const plural=(n,one)=>`${n} ${one}${n===1?"":"s"}`;
-function view(name,more){asked[name]=more||null;return name==="editions"?kept:payload}
+function view(name,more){asked[name]=more||null;if(name!=="history")return name==="editions"?kept:payload;
+ if(history.refused)throw history;return history}
 """
     kept = {"kept": kept, "why": None if kept else "none"}
-    source = stubs + f"const payload={json.dumps(payload)},kept={json.dumps(kept)};" + code + body
+    history = history or {"refused": "no edition asked this way is kept"}
+    source = (stubs + f"const payload={json.dumps(payload)},kept={json.dumps(kept)},"
+              f"history={json.dumps(history)};" + code + body)  # fmt: skip
     file = folder / "run.js"
     if shutil.which("node"):
         file.write_text(f"(async()=>{{{source}}})().then(x=>process.stdout.write(String(x)))")

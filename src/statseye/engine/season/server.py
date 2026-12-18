@@ -198,7 +198,7 @@ def _given(view: str, asked: Mapping[str, str]) -> dict:
     if missing := [k for k, p in takes.items() if p.default is p.empty and not asked.get(k)]:
         raise ValueError(f"{view} needs {', '.join(missing)}")
     found = {k: v for k, v in asked.items() if v != ""}
-    for k in ("n", "back", "days"):
+    for k in ("n", "back", "days", "ago"):
         if k in found:
             if not found[k].isdecimal() or len(found[k]) > 6:
                 raise ValueError(f"{k} is a whole number")

@@ -49,7 +49,7 @@ const PARTS=[["today","Today"],["tomorrow","Tomorrow"],["ahead","Ahead"],["explo
 const INNER={explore:[["sports","Sports"],["team","Team"],["player","Player"],["trace","What made a chance"],["all","All sports in full"],["players","Players in full"]],
  simulate:[["season","Remaining season"],["game","Game"],["tournament","Tournament"],["scenarios","Scenarios"],["full","Season in full"]],
  replay:[["game","A game"],["night","A night"],["season","The season"],["nightfull","Night in full"],["seasonfull","Season in full"]]};
-const ASKED=["part","inner","team","what","game","n","who","q","back","day","tk","to","ago"];
+const ASKED=["part","inner","team","what","game","n","who","q","back","day","tk","to","ago","ht"];
 const KEYS=["sport","competition","date","cutoff","draws","seed"];
 let here={part:"today",inner:null,team:null,what:null,game:null,n:null,who:null,q:null,sel:{}},SHELL=null,ENV=null,turnNo=0,expect=null;
 function read(){const p=new URLSearchParams(location.hash.slice(1)),h={sel:{}};
@@ -412,6 +412,8 @@ function ending(e){const T=e.table,P=e.postseason,out=[],u=T.unit;
 
 // Tomorrow: one edition, for one day, from what was known at one time.
 async function tomorrow(){const d=await view("edition",here.day?{day:here.day}:{}),kept=await view("editions");
+ const ht=here.ht||(d.changes.teams[0]||d.season[0]||{}).team;let hist=null;
+ if(kept.kept&&kept.kept.length&&ht&&!d.why)try{hist=await view("history",{team:ht})}catch(e){if(e.gone)throw e;hist={refused:e.refused}}
  // The day controls are the edition's day, which is not the day the cutoff falls on.
  ENV.selection={...ENV.selection,date:d.for};
  const at=t=>`${md(t)}, ${hm(t)}`,dur=s=>s==null?"none":s<90?`${Math.round(s)} seconds`:s<5400?`${Math.round(s/60)} minutes`:s<172800?`${num(s/3600,1)} hours`:`${num(s/86400,1)} days`;
@@ -453,8 +455,24 @@ async function tomorrow(){const d=await view("edition",here.day?{day:here.day}:{
   ch.teams.some(r=>r.change)?table(["Team","Chance of","Was","Now","Change"],ch.teams.filter(r=>r.change).slice(0,10).map(r=>cells([name(r.team),what(r.what),pct(r.was),pct(r.now),`${r.change>0?"+":"−"}${pct(Math.abs(r.change))}`+(r.clear?"":", not clear")]))):el("p",{},"No team's chance of anything asked has moved.")]:el("p",{},cap(ch.why)+"."))));
  // Every edition kept, as it was issued: one click opens it again, from what was known then.
  const open=r=>link("Open",{day:r.for,sel:{cutoff:r.as_of,draws:r.asked.draws,seed:r.asked.seed,scenario:r.asked.scenario,turned:r.asked.turned}});
+ if(hist)parts.push(saidBefore(hist,ht,[...new Set(d.season.map(r=>r.team))],at));
  if(kept.kept&&kept.kept.length)parts.push(section("Kept editions","Each as it was issued, the latest twenty. One kept long after it is as of was made later, from what had been recorded by then.",card(table(["As of","For","Kept",""],kept.kept.slice(-20).reverse().map(r=>cells([at(r.as_of),r.for,at(r.kept),r.id===d.id?"This one":open(r)]))))));
  return parts}
+
+// What was said before: one team's chance over the editions kept up to this one, and its largest move.
+function saidBefore(w,ht,teams,at){const S="font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--axis);background:var(--surface);color:var(--ink)";
+ const pick=el("select",{"aria-label":"Team",style:S,on:{change(){go({ht:pick.value})}}},teams.map(t=>el("option",{value:t},name(t))));pick.value=ht;
+ const sign=c=>`${c>0?"+":c<0?"−":""}${pct(Math.abs(c))}`,kids=[el("div",{class:"row"},"The title chance of",pick)];
+ if(w.refused)return section("What was said before",null,card(...kids,el("p",{},cap(w.refused)+".")));
+ kids.push(table(["As of","Its chance of the title","Moved from the one before"],w.said.slice(-20).reverse().map(p=>cells([at(p.as_of),p.chance==null?"None":`${pct(p.chance)} ± ${pct(p.error)}`,!p.moved?"":p.moved.change===0?"No change":sign(p.moved.change)+(p.moved.clear?"":", not clear")]))));
+ const r=w.revision;
+ if(r.why&&!r.from)kids.push(el("p",{},cap(r.why)+"."));
+ else{kids.push(el("p",{},`Its largest move was from ${pct(r.from.chance)} at ${at(r.from.as_of)} to ${pct(r.to.chance)} at ${at(r.to.as_of)}: ${sign(r.to.moved.change)}${r.to.moved.clear?"":", which is not clear"}. The results that came in between, each in the seasons of the edition before it:`));
+  kids.push(r.results.length?table(["Game","Result","Came about in","The chance in those seasons","Moves it by"],r.results.map(x=>cells([el("td",{},gameLink(x.game)),x.result.home!=null?`${name(x.home)} ${x.result.home}–${x.result.away} ${name(x.away)}`:`${name(x.home)} ${x.result.winner===1?"beat":x.result.winner===-1?"lost to":"drew with"} ${name(x.away)}`,pct(x.alone.share),x.alone.chance==null?cap(x.alone.why):`${pct(x.alone.chance)} ± ${pct(x.alone.error)}`,x.alone.by==null?"":sign(x.alone.by)]))):el("p",{},"No result came in between."));
+  if(r.together&&r.together.chance!=null)kids.push(el("p",{},`All of them came about together in ${pct(r.together.share)} of those seasons, where the chance was ${pct(r.together.chance)} ± ${pct(r.together.error)}. The rest of the move, ${sign(r.rest.change)} ± ${pct(r.rest.error)}${r.rest.clear?"":", not clear"}, is what those results do not account for: anything else learned, and that the two editions are separate simulations.`));
+  else if(r.together)kids.push(el("p",{},cap(r.together.why)+"."));
+  if(!r.remade)kids.push(note(cap(r.why)+"."))}
+ return section("What was said before","Each edition kept up to this one, asked the same way, as it was issued. A move is clear where it is more than three times the error of the two editions together. What a result did is read from the edition before it, in its own seasons: those in which the game went the way it did.",card(...kids))}
 
 // Research.
 async function research(){const d=await view("research");

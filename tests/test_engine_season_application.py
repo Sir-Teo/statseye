@@ -739,6 +739,10 @@ def test_every_sport_answers_or_says_why_not(others):
                     more["question"] = f"champion({first})"
             if view == "season" and sport == "soccer":
                 continue  # Two hundred days of it. The way there is the trace's.
+            if view == "history":  # Kept nowhere here: see test_engine_season_history.
+                with pytest.raises(Unsupported, match="no folder of editions was given"):
+                    others.answer(view, s, team="x")
+                continue
             if view in why:
                 with pytest.raises(Unsupported, match=why[view]):
                     others.answer(view, s, **more)
