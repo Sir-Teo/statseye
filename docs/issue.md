@@ -13,13 +13,13 @@ issuer.follow()     # the same, at each issue and every five minutes, until stop
 issuer.issues()     # what became of every issue, the earliest due first
 ```
 
-The command runs it once, over a span as a replay, or by the clock:
+The command runs it once now, by the clock until it is stopped with `--follow`, or as a [replay](#a-replay-is-kept-apart) of a time gone by:
 
 ```bash
 python -m statseye.engine.season issue --nba 2026 --editions editions --at 2026-03-18T12:00:00Z --until 2026-03-20T04:00:00Z --every 30
 ```
 
-`--follow` runs it by the clock until it is stopped. The application serves what became of each issue at `/api/issued`, and the **Tomorrow** page lists the latest twenty under "Issued on schedule".
+ The application serves what became of each issue at `/api/issued`, and the **Tomorrow** page lists the latest twenty under "Issued on schedule".
 
 ## The schedule
 
@@ -39,49 +39,78 @@ The schedule is fixed when the issuer first runs in a folder: its slots, draws a
 
 ## One issue
 
+An issuer that publishes runs at the time of its own clock. Asked to run as of any other time, to come or gone by, it refuses and writes nothing, so nothing it publishes is kept before the time it is as of. A time within a second of the clock (`issue.SKEW`) is its own.
+
 An issue's edition is made as of the time it is due. It is made from what was on record then, so making it later in its grace changes nothing in it. The tests make it one minute late and twenty-nine minutes late, and get the same edition. A result told otherwise after the issue changes nothing in it either: made again as of the same time, it is still the same edition.
 
-It is compared with the last edition of the same day kept before it, so each says what changed since the issue before. The first of a day is compared with the last of any day.
+It is compared with the edition of the latest issue before it of the same day, so each says what changed since the issue before. The first of a day is compared with the latest issue of any day. An issue whose record or edition cannot be read is passed over, so one broken file stops no other issue.
 
-It is kept in the folder's [`Editions`](tomorrow.md#kept-editions), and read back from the file. Only if it reads back whole, and accounts for every game of its day, is its record written. That record goes beside the editions, in `issues/<sport>/<competition>/<day>/<slot>.json`, and holds:
+Each try is written down twice in `issues/<sport>/<competition>/tries/<day>/<slot>/`: when it begins, with the code running, and once its edition is made, with the edition's name and file, before it is kept. The edition is then kept in the folder's [`Editions`](tomorrow.md#kept-editions) and read back from its file. It is issued only if:
+
+- it reads back as made, whole, accounting for every game of its day;
+- it was kept by the code that began the try;
+- it was kept no earlier than the time it is as of, and no later than 30 minutes after it (`issue.GRACE`). The time it was kept is what is checked, not the time the try began, so a try begun in time that keeps its edition a microsecond late is missed.
+
+Only then is its record written, beside the editions, in `issues/<sport>/<competition>/<day>/<slot>.json`. It holds:
 
 | Field | What it is |
 |---|---|
 | `for`, `slot`, `due` | the day, the slot and when it was due |
 | `kind` | `issued` |
+| `replay` | whether it is a [replay](#a-replay-is-kept-apart) |
 | `edition`, `file` | the edition's name and its file |
 | `as_of` | its cutoff: what was known, the time it was due |
-| `kept`, `noticed` | when the edition was written, and when the run that said so ran |
-| `rebuilt` | whether it was kept more than an hour after it is as of |
+| `begun`, `made`, `kept` | when its try began, when the edition was made, and when it was kept |
+| `noticed`, `written` | the time the run that said so is as of, and when it wrote this |
+| `rebuilt` | whether it is a reconstruction: a replay, or kept more than an hour after it is as of |
 | `selection`, `simulation` | the question asked, and the seasons it was answered from |
-| `season`, `provider` | the season, and what gave each game its chance |
+| `season`, `provider` | the season, and what gave each game its chance, as the try found them |
 | `watermarks` | where each record source stood |
-| `code` | the code that made it, as [`version.running()`](../src/statseye/engine/version.py) names it |
+| `code` | the code that kept the edition, as [`version.running()`](../src/statseye/engine/version.py) names it |
+| `recorded_by` | the code that wrote the record, which differs only where a later version finished a stopped run |
 | `why` | why no season was simulated, where none was |
 
-Each record is written once, whole or not at all, and never over another.
+Each record is written once, whole or not at all, and never over another. Two slots due at the same time for the same day make the one edition, and each says it is issued.
 
 ## What was not issued
 
-An issue may still be made up to 30 minutes after it is due (`issue.GRACE`). That is half the hour after which an edition counts as rebuilt, so one made in time is never taken for a reconstruction. After that, the issue is missed. It gets a record of its own, with no edition, and why:
+An issue may still be made up to 30 minutes after it is due (`issue.GRACE`). That is half the hour after which an edition counts as rebuilt, and the two answer different questions: the hour says whether an edition was made later from what was known then, and the grace whether it was issued. After that, the issue is missed. It gets a record of its own, with no edition, and why:
 
 > not issued within 30 minutes of its time, as nothing ran from its time until 2026-11-06T15:00:00.000000Z: it last ran at 2026-11-04T22:31:00.000000Z. One made now from what was known then would be a reconstruction, not issued then
 
-A missed issue stays missed. The issuer never makes it later as though it had been issued then. A forecast made later from what was known then can still be made and kept, and [`Editions`](tomorrow.md#kept-editions) marks it rebuilt by its two times.
+Each reason is one of:
 
-A try that fails leaves no record, so the next run tries again while it is in time. Where every try fails until its grace is over, the missed record says so. A run stopped after the edition is kept but before its record is written leaves the edition. The next run finds it, reads it back, and writes the record with the time it was kept, even after the grace.
+| Why | When |
+|---|---|
+| its edition was kept only at a time | a try kept it after its grace. It stays kept, as made and not as issued, and `late` names it |
+| every try while it was in time failed | each try began in time, and none kept an edition |
+| the run from a time came to it only at a later one | the run began in time and reached this issue after its grace, the issues before it having taken the time |
+| nothing ran from its time until a time | the issuer was not running |
+| no run while it was in time came to it | it ran, and the issue was not due on the schedule as it was known then |
 
-As of a time, `/api/issued` gives only what was so by then. An issue counts once its edition was kept, and a missed one once its grace was over.
+A missed issue stays missed. The issuer never makes it later as though it had been issued then. A forecast made later from what was known then can still be made and kept, and [`Editions`](tomorrow.md#kept-editions) marks it rebuilt by its two times. An edition kept by hand, in time or not, is no try of the issuer's, so it is never taken for an issue.
 
-## A replay is a reconstruction
+A try that fails leaves no record, so the next run tries again while it is in time. A run stopped after the edition is kept but before its record is written leaves the edition and the try. The next run finds them, checks the edition is the one the try made and kept in time, and writes the record, even after the grace. The record keeps the try's times and code, and says in `recorded_by` which code finished it.
 
-Run as of a time gone by, as the command's `--at` does, each edition is kept at the time it is written. It is a reconstruction, and its record says `rebuilt`. A replay shows that the schedule works on the records as they were. It never shows what was issued at the time.
+A file that is broken, where an issue's edition is to be kept or where its try left it, stops that issue alone. Each run says it failed, by that file, and nothing is written over it.
+
+## As of a time
+
+As of a time, `issues()` and `/api/issued` give what had been written by then, and nothing written later. An issue found missed only after a stop is said to be missed from when it was found. One finished after a stop is said to be issued from when its record was written, with the earlier time its edition was kept. So what is said as of a time is the same before and after anything written later. The tests compare the whole answer as of 14:31, before and after a run at 16:00, and as of a microsecond before 16:00 and on the dot.
+
+Each record said is checked against its file, its schedule, the try that made its edition, and the edition, read back. Its day and slot must be its file's. Its edition, file, times, code, question, seasons and watermarks must be the edition's. The edition must be asked on the schedule's terms, kept between its time and its grace, and before the record was written. One that does not agree is refused, by its file.
+
+## A replay is kept apart
+
+An issuer opened with `replay=True`, as the command's `--at` opens it, runs as of times gone by, never of one still to come. Each run is taken as made at the time it is as of. Its editions and records go to `replay/` in the folder, a folder of editions of its own, on a schedule of its own: nothing of it is among what is published, and the application started on the folder shows none of it. Each record says `replay` and `rebuilt`. That holds even for a replay of the last hour, whose editions [`Editions`](tomorrow.md#kept-editions) would not call rebuilt by their two times alone.
+
+A replay shows that the schedule works on the records as they were. It never shows what was issued at the time. Started on `replay/`, the application shows it, under "Replayed on schedule".
 
 ## An example
 
-The NBA season of 2025–26, from the local archive, with 4,000 seasons, seed 42 and the frozen player forecasts. The replay runs every 30 minutes from noon UTC on 18 March to 4 AM on 20 March 2026. No source is asked for anything.
+The NBA season of 2025–26, from the local archive, with 4,000 seasons, seed 42 and the frozen player forecasts. The replay runs every 30 minutes from noon UTC on 18 March to 4 AM on 20 March 2026, into `editions/replay/`. No source is asked for anything.
 
-It ran 81 times and issued 10 editions, none missed: the 18th's from noon on, all four of the 19th's, the eve of the 20th, and the week-ahead issues of the 25th and 26th. Every one is marked rebuilt, as a replay's are. The four issues of 19 March:
+It ran 81 times and issued 10 editions, none missed: the 18th's from noon on, all four of the 19th's, the eve of the 20th, and the week-ahead issues of the 25th and 26th. Every one says it is a replay, and rebuilt. The four issues of 19 March:
 
 | Slot | Due (UTC) | Games | Player forecasts |
 |---|---|---|---|
@@ -94,11 +123,12 @@ At 9 AM in New York the archive had nothing yet of the previous night's last gam
 
 ## How long it takes
 
-The replay above, 81 runs and 10 editions of 4,000 seasons each, took 33 seconds on this machine. A run with nothing due reads the games on record and simulates nothing. On the invented league with 400 seasons, the 18 tests take about 4 seconds.
+The replay above, 81 runs and 10 editions of 4,000 seasons each, took 34 seconds on this machine. A run with nothing due reads the games on record and simulates nothing. On the invented league with 400 seasons, the issuer's tests take about 10 seconds.
 
 ## What is not claimed
 
-- That an issue was made at its time when it was not. A replay's editions are reconstructions, and say so. So is any edition kept more than an hour after the time it is as of.
+- That an issue was made at its time when it was not. An edition kept after its grace, or by hand, is not issued. A replay's editions are reconstructions, kept apart, and say so. So is any edition kept more than an hour after the time it is as of.
+- That a clock is right. An issue is timed by the clock of the machine it runs on, which is taken as it is.
 - That the issuer runs beside the live service. It runs on whatever the application can open: the invented competitions, the archive, a recorded night. Reading the live service's own records needs a place opened on its folder, read only, and there is none yet.
 - That a schedule this one is right for anything. The five slots are a choice, written down and kept fixed. They are not a finding.
 - That any issue was right. None is graded, and nothing here learns anything.

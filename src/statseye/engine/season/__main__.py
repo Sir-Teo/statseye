@@ -249,7 +249,7 @@ def _parser() -> argparse.ArgumentParser:
     issue.add_argument("--draws", type=int, default=4_000)
     issue.add_argument("--seed", type=int, default=42)
     issue.add_argument("--at", metavar="TIME",
-                       help="run once as of this time, as a replay. Without it, as of now")  # fmt: skip
+                       help="replay this time gone by, into replay/ in the folder. Without it, now")  # fmt: skip
     issue.add_argument("--until", metavar="TIME",
                        help="with --at, run again every --every minutes until this time")  # fmt: skip
     issue.add_argument("--every", type=float, default=5.0, metavar="MINUTES")
@@ -703,8 +703,9 @@ def _app(args) -> int:
 
 
 def _issue(args) -> int:
-    """Issue editions on a schedule: once as of now or of a time, over a span as a replay, or
-    by the clock until stopped. Prints what each run did, one line each."""
+    """Issue editions on a schedule: once now, or by the clock until stopped. With ``--at``,
+    replay a time gone by, or a span, into ``replay/`` in the folder, apart from what is
+    published. Prints what each run did, one line each."""
     from .application import Application
     from .issue import Issuer
     from .places import archived, evening, invented, keep
@@ -734,7 +735,8 @@ def _issue(args) -> int:
 
             frozen[places[0].key] = Frozen.read(args.frozen, bundle=args.bundle)
         app = Application(places, patience=None, editions=args.editions, frozen=frozen)
-        issuer = Issuer(app, args.editions, draws=args.draws, seed=args.seed)
+        issuer = Issuer(app, args.editions, draws=args.draws, seed=args.seed,
+                        replay=bool(args.at))  # fmt: skip
         if args.follow:
             issuer.follow(every=60 * args.every)
             return 0

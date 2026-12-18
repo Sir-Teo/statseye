@@ -495,7 +495,9 @@ class Editions:
         """That a file already kept holds this edition, as it was kept."""
         try:
             held = json.loads(path.read_text(encoding="utf-8"))["edition"]["id"]
-        except (ValueError, KeyError, TypeError):
+        except ValueError:
+            held = self._record(path)  # Not whole: says why, by its file.
+        except (KeyError, TypeError):
             held = None
         if held != e["id"]:
             raise ValueError(f"{path} holds another edition")
@@ -524,12 +526,17 @@ class Editions:
                              "what changed")  # fmt: skip
         before = None
         if since.get("edition") is not None:
-            found = [r for r in self.all(e["sport"], e["competition"], since["for"])
-                     if r["id"] == since["edition"]]  # fmt: skip
-            if not found:
+            # Its own file, by the name, day and time it gives: no other file is read.
+            named = {"sport": e["sport"], "competition": e["competition"], "for": since["for"],
+                     "as_of": since["since"], "id": since["edition"]}  # fmt: skip
+            try:
+                where = self._path(named)
+            except (ValueError, TypeError, KeyError):
+                where = None
+            if where is None or not where.exists():
                 raise ValueError(f"{path} is compared with edition {since['edition']}, which is "
                                  "not kept here")  # fmt: skip
-            before = self._record(Path(found[0]["path"]))["edition"]
+            before = self._record(where)["edition"]
         try:
             again = changes(e, before)
         except ValueError as error:
@@ -553,15 +560,29 @@ class Editions:
         found.sort(key=lambda r: (instant(r["as_of"]), r["for"], r["id"]))
         return found
 
+    def find(self, sport: str, competition: str, id: str) -> Path:
+        """The file an edition is kept in, by its name. No other file is read, so one that is
+        broken stops none but itself."""
+        if not isinstance(id, str) or not id or any(c not in "0123456789abcdef" for c in id):
+            raise KeyError(f"no edition {id} is kept")
+        found = sorted((self.folder / sport / competition).glob(f"*/*-{id}.json"))
+        if not found:
+            raise KeyError(f"no edition {id} is kept")
+        if len(found) > 1:
+            raise ValueError(f"edition {id} is kept more than once: " +
+                             ", ".join(map(str, found)))  # fmt: skip
+        return found[0]
+
+    def at(self, path: str | Path) -> dict:
+        """One kept file, checked: when it was kept, by which code, and the edition."""
+        path = Path(path)
+        record = self._record(path)
+        self._compared(path, record["edition"])
+        return record
+
     def read(self, sport: str, competition: str, id: str) -> dict:
         """Any edition kept of a competition, by its name: as it was kept, and checked."""
-        for r in self.all(sport, competition):
-            if r["id"] == id:
-                path = Path(r["path"])
-                e = self._record(path)["edition"]
-                self._compared(path, e)
-                return e
-        raise KeyError(f"no edition {id} is kept")
+        return self.at(self.find(sport, competition, id))["edition"]
 
     def before(self, e: Mapping) -> dict | None:
         """The latest edition kept before one, asked the same way, for any day."""

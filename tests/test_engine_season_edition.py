@@ -708,3 +708,28 @@ paintHead();nextDay();return JSON.stringify(read());""",
     assert moved["day"] == DAY
     assert moved["sel"]["cutoff"] == s["cutoff"] and moved["sel"]["date"] == s["date"]
     assert e["for"] == DAY
+
+
+def test_an_edition_is_found_by_its_own_file_and_names_only(place, tmp_path):
+    """Read by name, an edition is found by its own file alone. A name that is not one finds
+    none; one kept twice, or compared with one gone, is refused."""
+    import shutil
+
+    app = Application([place])
+    store = Editions(tmp_path / "kept")
+    one = edition(app, cutoff="2026-11-04T14:00:00Z", draws=200, day="2026-11-04")
+    two = edition(app, cutoff="2026-11-04T20:00:00Z", draws=200, day="2026-11-04", previous=one)
+    first, second = store.keep(one), store.keep(two)
+    for name in ("*", "../four", "", one["id"].upper()):
+        with pytest.raises(KeyError):
+            store.read("basketball", "four", name)
+    assert store.read("basketball", "four", two["id"]) == two
+    first.rename(tmp_path / "gone.json")
+    with pytest.raises(ValueError, match=f"compared with edition {one['id']}, which is not kept"):
+        store.read("basketball", "four", two["id"])
+    (tmp_path / "gone.json").rename(first)
+    other = second.parent.parent / "2026-11-05"
+    other.mkdir()
+    shutil.copy(second, other / second.name)
+    with pytest.raises(ValueError, match=f"edition {two['id']} is kept more than once"):
+        store.read("basketball", "four", two["id"])

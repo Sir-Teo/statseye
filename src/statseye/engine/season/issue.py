@@ -15,18 +15,27 @@ late changes nothing in it. It is kept in the folder's ``Editions``, and
 what became of it is written once beside them, in ``issues/``:
 
 ``issued``
-    Made, kept and read back whole. The record names the edition and
-    says when it was kept, what it was made from and by which code.
+    Made, kept by its time and ``GRACE``, and read back whole. The record
+    names the edition, and says what it was made from, when it was begun,
+    made, kept and said to be issued, and by which code.
 ``missed``
-    Not made within ``GRACE`` of the time it was due. It is never made
-    later as though it had been issued then: a forecast made later from
-    what was known then is a reconstruction, which ``Editions`` keeps
-    apart by its two times, and the record says so.
+    No edition of it kept within ``GRACE`` of the time it was due. It is
+    never made later as though it had been issued then. One kept too
+    late stays kept, and the record names it, as made and not as issued.
 
-A try that fails leaves nothing written for the issue but what was kept
-whole, so the next run tries again while it is still in time. Nothing is
-asked of any source: only what is already on record is read. Nothing is
-graded, and no record of what happened is written.
+Each try is written down before its edition is kept, so a run stopped
+after keeping it is finished by the next, with the times and code of the
+try. A try that fails leaves nothing said of the issue, and the next run
+tries again while it is still in time. A file that is broken stops only
+the issue it belongs to, and is named, never written over.
+
+What became of the issues as of a time is what had been written by then:
+nothing written later is shown as of an earlier time.
+
+A replay, run as of times gone by, keeps its editions and records in a
+folder of their own, and each says it is a replay. Nothing is asked of
+any source: only what is already on record is read. Nothing is graded,
+and no record of what happened is written.
 """
 
 import json
@@ -40,11 +49,13 @@ from zoneinfo import ZoneInfo
 
 from ...core import canonical, instant, stamp
 from .application import Application
-from .edition import LATE, Editions, changes, edition
+from .edition import LATE, Editions, changes, edition, rebuilt
 
 GRACE = LATE / 2
 """How long after it is due an issue may still be made. Later, it is missed. Half of
 ``edition.LATE``, so one made in time is never taken for a reconstruction."""
+SKEW = timedelta(seconds=1)
+"""How far from its clock an issuer that publishes may be told it is."""
 DRAWS, SEED = 4_000, 42
 
 
@@ -101,35 +112,42 @@ class Issuer:
     are written down then, and a later run on other terms is refused. An
     issue due before it first ran is not on it.
 
-    ``clock`` gives the time an edition is kept, which is the time now
-    unless a test says otherwise. Run as of a time gone by, as in a
-    replay, each edition is kept at the time it is written, so it is a
-    reconstruction, and says so.
+    An issuer that publishes runs at the time of its clock, which is the
+    time now unless a test says otherwise, and is told no other. An issue
+    is issued only where its edition was kept by its time and ``GRACE``:
+    when the edition was kept is what is checked, not when its try began.
+
+    One opened with ``replay=True`` runs as of times gone by, never one
+    still to come, into ``replay/`` in the folder: its editions and what
+    became of each issue are kept apart from those published. Each run
+    is taken as made at the time it is as of, and every record says it
+    is a replay and a reconstruction.
     """
 
     def __init__(self, app: Application, folder: str | Path, *, sport: str | None = None,
                  competition: str | None = None, slots: Iterable[Slot] = SLOTS,
                  draws: int = DRAWS, seed: int = SEED,
-                 clock: Callable[[], datetime] | None = None):  # fmt: skip
+                 clock: Callable[[], datetime] | None = None, replay: bool = False):  # fmt: skip
         s = app.select({k: v for k, v in (("sport", sport), ("competition", competition)) if v})
         self.app, self.sport, self.competition = app, s.sport, s.competition
         self.slots = tuple(slots)
         if not self.slots or len({x.name for x in self.slots}) != len(self.slots):
             raise ValueError("a schedule has slots, each with a name of its own")
-        self.draws, self.seed = draws, seed
-        self.store = Editions(folder)
-        self.root = Path(folder) / "issues" / self.sport / self.competition
+        self.draws, self.seed, self.replay = draws, seed, bool(replay)
+        base = Path(folder) / "replay" if self.replay else Path(folder)
+        self.store = Editions(base)
+        self.root = base / "issues" / self.sport / self.competition
         self.clock = clock or (lambda: datetime.now(UTC))
 
     # The schedule.
 
     def schedule(self) -> dict | None:
         path = self.root / "schedule.json"
-        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+        return _load(path) if path.exists() else None
 
     def _terms(self) -> dict:
         return {"slots": [asdict(x) for x in self.slots], "draws": self.draws, "seed": self.seed,
-                "grace": GRACE.total_seconds()}  # fmt: skip
+                "grace": GRACE.total_seconds(), "replay": self.replay}  # fmt: skip
 
     def _begin(self, now: datetime) -> datetime:
         """When the schedule began: written at the first run, and the same terms every run."""
@@ -138,7 +156,7 @@ class Issuer:
         if found is None:
             _once(self.root / "schedule.json", {"started": stamp(now), **terms})
             found = self.schedule()
-        if {k: found[k] for k in terms} != terms:
+        if {k: found.get(k) for k in terms} != terms:
             raise ValueError(f"{self.root} issues on another schedule, begun "
                              f"{found['started']}: give its slots, draws and seed")  # fmt: skip
         return instant(found["started"])
@@ -169,13 +187,35 @@ class Issuer:
 
     # Running.
 
+    def _now(self, now: datetime | str | None) -> datetime:
+        """The time a run is as of: the clock's, or in a replay a time gone by."""
+        clock = self.clock()
+        if self.replay:
+            if now is None:
+                raise ValueError("a replay runs as of a time it is given")
+            now = instant(now)
+            if now > clock:
+                raise ValueError(f"{stamp(now)} is still to come at {stamp(clock)}: a replay is "
+                                 "only of times gone by")  # fmt: skip
+            return now
+        if now is None:
+            return clock
+        now = instant(now)
+        if abs(now - clock) > SKEW:
+            raise ValueError(f"an issuer that publishes runs at the time of its clock, "
+                             f"{stamp(clock)}, not at {stamp(now)}: run as of another time as "
+                             "a replay, into a folder of its own")  # fmt: skip
+        return now
+
     def run(self, now: datetime | str | None = None) -> dict:
-        """Every issue due by now: made where it is still in time, said to be missed where it
-        is not, and the next one due. Nothing already written is written again."""
-        now = instant(now) if now is not None else self.clock()
+        """Every issue due by now: issued where its edition is kept in time, said to be missed
+        where it is not, and the next one due. Nothing already written is written again."""
+        now = self._now(now)
         started = self._begin(now)
         last = self._last()
-        told = {"now": stamp(now), "issued": [], "missed": [], "failed": [], "next": None}
+        _replace(self.root / "ran.json", {"ran": stamp(now)})
+        told = {"now": stamp(now), "replay": self.replay, "issued": [], "missed": [],
+                "failed": [], "next": None}  # fmt: skip
         for day, slot, at in self.due(now):
             if at < started or self._path(day, slot).exists():
                 continue
@@ -183,22 +223,21 @@ class Issuer:
                 told["next"] = told["next"] or {"for": day.isoformat(), "slot": slot.name,
                                                 "due": stamp(at)}  # fmt: skip
                 continue
-            kept = self._kept(day, at)
-            if kept is None and now - at > GRACE:
-                told["missed"].append(self._missed(day, slot, at, now, last))
-                continue
             try:
-                told["issued"].append(self._issue(day, slot, at, now, kept))
+                kind, record = self._one(day, slot, at, now, last)
             except Exception as why:  # One that fails is tried again on the next run.
                 told["failed"].append({"for": day.isoformat(), "slot": slot.name,
                                        "due": stamp(at), "why": f"{type(why).__name__}: {why}"})  # fmt: skip
-        _replace(self.root / "ran.json", {"ran": stamp(now)})
+            else:
+                told[kind].append(record)
         return told
 
     def follow(self, *, until: datetime | None = None, every: float = 300.0,
                sleep: Callable[[float], None] = clock_time.sleep) -> None:  # fmt: skip
         """Run, then again at the next issue or after ``every`` seconds, whichever is sooner,
         until a time or until stopped."""
+        if self.replay:
+            raise ValueError("a replay runs as of the times it is given, not by the clock")
         while until is None or self.clock() < until:
             told = self.run()
             wait = every
@@ -206,108 +245,274 @@ class Issuer:
                 wait = min(wait, (instant(told["next"]["due"]) - self.clock()).total_seconds())
             sleep(max(wait, 1.0))
 
-    def _kept(self, day: date, at: datetime) -> str | None:
-        """An edition of an issue kept already, by a run stopped before it could say so."""
+    def _one(self, day: date, slot: Slot, at: datetime, now: datetime,
+             last: datetime | None) -> tuple[str, dict]:  # fmt: skip
+        """Settle one issue that is due: issued where an edition of it is kept in time, missed
+        where none is and its time is over, else made now."""
+        tried, found = self._tried(day, slot, at)
+        if found is not None and self._timely(*found):
+            return "issued", self._issued(day, slot, at, now, *found)
+        reached = now if self.replay else self.clock()
+        if found is None and reached <= at + GRACE:
+            found, tried = self._make(day, slot, at, now), True
+            if self._timely(*found):
+                return "issued", self._issued(day, slot, at, now, *found)
+        return "missed", self._missed(day, slot, at, now, reached, last, tried, found)
+
+    def _timely(self, begun: Mapping, made: Mapping, record: Mapping) -> bool:
+        """Whether a try's edition was kept by its time and ``GRACE``, and not before what it is
+        as of. In a replay, each run is taken as made at the time it is as of."""
+        end = instant(begun["due"]) + GRACE
+        if self.replay:
+            return instant(begun["noticed"]) <= end
+        return instant(record["edition"]["as_of"]) <= instant(record["kept"]) <= end
+
+    def _tries(self, day: date, slot: Slot) -> Path:
+        return self.root / "tries" / day.isoformat() / slot.name
+
+    def _tried(self, day: date, slot: Slot, at: datetime) -> tuple[bool, tuple | None]:
+        """Whether an issue was tried, and the edition the earliest try of it kept: read back
+        and checked to be that try's. Only its own files are read."""
+        tried = False
+        for path in sorted(self._tries(day, slot).glob("*.begun.json")):
+            tried = True
+            begun = _load(path)
+            if (begun["for"], begun["slot"], begun["due"]) != (day.isoformat(), slot.name,
+                                                                 stamp(at)):  # fmt: skip
+                raise ValueError(f"{path} is a try of another issue")
+            said = path.with_name(path.name.replace(".begun.", ".made."))
+            if not said.exists():
+                continue  # Stopped before its edition was made.
+            made = _load(said)
+            kept = self.store.folder / made["file"]
+            if not kept.exists():
+                continue  # Stopped before its edition was kept.
+            record = self.store.at(kept)
+            self._check(kept, begun, made, record)
+            return True, (begun, made, record)
+        return tried, None
+
+    def _check(self, path: Path, begun: Mapping, made: Mapping, record: Mapping) -> None:
+        """That a kept edition is the one a try made, of its issue, by the same code, and whole."""
+        e = record["edition"]
         asked = {"scenario": {}, "turned": None, "draws": self.draws, "seed": self.seed}
-        found = [r["id"] for r in self.store.all(self.sport, self.competition, day.isoformat())
-                 if r["as_of"] == stamp(at) and r["asked"] == asked]  # fmt: skip
-        return found[0] if found else None
+        if (e["id"], e["for"], e["as_of"], e["asked"]) != (made["edition"], begun["for"],
+                                                           begun["due"], asked):  # fmt: skip
+            raise ValueError(f"{path} is not the edition its try made")
+        if record["code"] != begun["code"]:
+            raise ValueError(f"{path} was kept by other code than its try's")
+        if sum(e["accounted"].values()) != len(e["games"]):
+            raise ValueError(f"{path} does not account for every game of {e['for']}")
 
-    def _before(self, e: Mapping) -> dict | None:
-        """What an edition is compared with: the latest kept before it of the same day, asked the
-        same way, so each issue says what changed since the one before; else of any day."""
-        earlier = [r for r in self.store.all(self.sport, self.competition, e["for"])
-                   if r["asked"] == e["asked"] and instant(r["as_of"]) < instant(e["as_of"])]  # fmt: skip
-        if not earlier:
-            return self.store.before(e)
-        return self.store.read(self.sport, self.competition, earlier[-1]["id"])
-
-    def _issue(self, day, slot, at: datetime, now: datetime, kept: str | None) -> dict:
-        """Make one issue's edition, keep it, read it back whole, and only then say so. One kept
-        already, by a run stopped before it could say so, is read back instead."""
+    def _make(self, day: date, slot: Slot, at: datetime, now: datetime) -> tuple:
+        """Make one issue's edition, write down the try, keep it, and read it back whole."""
         from ..version import running
 
+        begun = {"for": day.isoformat(), "slot": slot.name, "due": stamp(at),
+                 "noticed": stamp(now), "begun": stamp(self.clock()), "code": running(),
+                 "replay": self.replay}  # fmt: skip
+        name = f"{instant(begun['begun']).strftime('%Y%m%dT%H%M%S%fZ')}-{os.getpid()}"
+        _once(self._tries(day, slot) / f"{name}.begun.json", begun)
         s = self.app.select(self._asked(at))
-        if kept is None:
-            e = edition(self.app, s, day=day)
-            e = e | {"changes": changes(e, self._before(e))}
-            path = self.store.keep(e, now=self.clock())
-        else:
-            e = self.store.read(self.sport, self.competition, kept)
-            path = self.store._path(e)
-        back = self.store.read(self.sport, self.competition, e["id"])
-        if canonical(back) != canonical(e):
-            raise ValueError(f"{path} does not read back as the edition made")
-        if sum(back["accounted"].values()) != len(back["games"]):
-            raise ValueError(f"{path} does not account for every game of {day}")
-        (r,) = [r for r in self.store.all(self.sport, self.competition, back["for"])
-                if r["id"] == e["id"]]  # fmt: skip
+        e = edition(self.app, s, day=day)
+        e = e | {"changes": changes(e, self._before(day, at))}
         world = self.app.world(s)
         provider = world.before.plan.provider.name if world.before is not None else None
-        record = {
-            "for": day.isoformat(), "slot": slot.name, "due": stamp(at), "kind": "issued",
-            "noticed": stamp(now), "edition": e["id"],
-            "file": str(Path(r["path"]).relative_to(self.store.folder)),
-            "kept": r["kept"], "rebuilt": r["rebuilt"], "as_of": back["as_of"],
-            "selection": back["selection"], "simulation": back["simulation"],
-            "season": world.season.competition.season, "provider": provider,
-            "watermarks": back["confidence"]["fresh"]["watermarks"],
-            "code": running(), "why": back["why"],
-        }  # fmt: skip
-        _once(self._path(day, slot), record)
-        return record
+        path = self.store._path(e)
+        made = {"edition": e["id"], "file": path.relative_to(self.store.folder).as_posix(),
+                "made": stamp(self.clock()), "season": world.season.competition.season,
+                "provider": provider}  # fmt: skip
+        _once(self._tries(day, slot) / f"{name}.made.json", made)
+        self.store.keep(e, now=self.clock())
+        record = self.store.at(path)
+        if canonical(record["edition"]) != canonical(e):
+            raise ValueError(f"{path} does not read back as the edition made")
+        self._check(path, begun, made, record)
+        return begun, made, record
 
-    def _missed(self, day, slot, at: datetime, now: datetime, last: datetime | None) -> dict:
+    def _before(self, day: date, at: datetime) -> dict | None:
+        """What an issue's edition is compared with: that of the latest issue before it of the
+        same day, else of any day. One whose record or edition cannot be read is passed over,
+        so a broken file of another issue stops none but its own."""
+        found = []
+        for path in self.root.glob("????-??-??/*.json"):
+            try:
+                r = _load(path)
+                if r["kind"] == "issued" and instant(r["due"]) < at:
+                    found.append(r)
+            except (ValueError, KeyError, TypeError):
+                continue
+        found.sort(key=lambda r: (r["for"] != day.isoformat(), -instant(r["due"]).timestamp(),
+                                  r["for"], r["slot"]))  # fmt: skip
+        for r in found:
+            try:
+                e = self.store.at(self.store.folder / r["file"])["edition"]
+            except (ValueError, KeyError, TypeError, OSError):
+                continue
+            if e["id"] == r["edition"]:
+                return e
+        return None
+
+    def _issued(self, day: date, slot: Slot, at: datetime, now: datetime, begun: Mapping,
+                made: Mapping, record: Mapping) -> dict:  # fmt: skip
+        """Say an issue was issued, with its edition's times and code: those of the try that
+        made it, and what reads it back now apart."""
+        from ..version import running
+
+        e = record["edition"]
+        said = {
+            "for": day.isoformat(), "slot": slot.name, "due": stamp(at), "kind": "issued",
+            "replay": self.replay, "edition": e["id"], "file": made["file"],
+            "as_of": e["as_of"], "begun": begun["begun"], "made": made["made"],
+            "kept": record["kept"], "noticed": stamp(now), "written": stamp(self.clock()),
+            "rebuilt": self.replay or rebuilt(e["as_of"], record["kept"]),
+            "selection": e["selection"], "simulation": e["simulation"],
+            "season": made["season"], "provider": made["provider"],
+            "watermarks": e["confidence"]["fresh"]["watermarks"],
+            "code": record["code"], "recorded_by": running(), "why": e["why"],
+        }  # fmt: skip
+        _once(self._path(day, slot), said)
+        return said
+
+    def _missed(self, day: date, slot: Slot, at: datetime, now: datetime, reached: datetime,
+                last: datetime | None, tried: bool, found: tuple | None) -> dict:  # fmt: skip
         minutes = int(GRACE.total_seconds() // 60)
-        if last is None or last < at:
+        late = None
+        if found is not None:
+            _, made, record = found
+            late = {"edition": record["edition"]["id"], "file": made["file"],
+                    "kept": record["kept"]}  # fmt: skip
+            why = (f"its edition was kept only at {record['kept']}: it is kept, as made, but not "
+                   "as issued")  # fmt: skip
+        elif tried:
+            why = "every try while it was in time failed"
+        elif now <= at + GRACE:
+            why = f"the run from {stamp(now)} came to it only at {stamp(reached)}"
+        elif last is None or last < at:
             gap = "it had not run before" if last is None else f"it last ran at {stamp(last)}"
             why = f"nothing ran from its time until {stamp(now)}: {gap}"
         else:
-            why = "every try while it was in time failed"
-        record = {"for": day.isoformat(), "slot": slot.name, "due": stamp(at), "kind": "missed",
-                  "noticed": stamp(now), "edition": None,
-                  "why": f"not issued within {minutes} minutes of its time, as {why}. One made "
-                         "now from what was known then would be a reconstruction, not issued "
-                         "then"}  # fmt: skip
-        _once(self._path(day, slot), record)
-        return record
+            why = "no run while it was in time came to it"
+        said = {"for": day.isoformat(), "slot": slot.name, "due": stamp(at), "kind": "missed",
+                "replay": self.replay, "noticed": stamp(now), "written": stamp(self.clock()),
+                "edition": None, "late": late,
+                "why": f"not issued within {minutes} minutes of its time, as {why}. One made "
+                       "now from what was known then would be a reconstruction, not issued "
+                       "then"}  # fmt: skip
+        _once(self._path(day, slot), said)
+        return said
 
     def _last(self) -> datetime | None:
+        """When the run before this one began."""
         path = self.root / "ran.json"
-        return (
-            instant(json.loads(path.read_text(encoding="utf-8"))["ran"]) if path.exists() else None
-        )
+        return instant(_load(path)["ran"]) if path.exists() else None
 
     def _path(self, day: date, slot: Slot) -> Path:
         return self.root / day.isoformat() / f"{slot.name}.json"
 
     # Reading.
 
-    def issues(self) -> list[dict]:
+    def issues(self, until: datetime | None = None) -> list[dict]:
         """What became of every issue so far, the earliest due first."""
-        return issues(self.store.folder, self.sport, self.competition)
+        return issues(self.store.folder, self.sport, self.competition, until)
 
 
 def issues(folder: str | Path, sport: str, competition: str, until: datetime | None = None,
            ) -> list[dict]:  # fmt: skip
     """What became of every issue of a competition kept in a folder, the earliest due first.
-    Each issued one has its edition read back and checked.
 
-    As of a time, only what was so by then: an issue kept by then, or one missed by then, its
-    grace over with none kept."""
+    As of a time, only what had been written by then, so what is said as of a time is never
+    changed by what is written after it. Each record said is checked against its file, its
+    schedule, the try that made its edition and the edition, read back: one that does not
+    agree is refused, by its file."""
+    root = Path(folder) / "issues" / sport / competition
+    paths = sorted(root.glob("????-??-??/*.json"))
+    if not paths:
+        return []
     store = Editions(folder)
+    terms = _load(root / "schedule.json")
     found = []
-    for path in sorted((Path(folder) / "issues" / sport / competition).glob("*/*.json")):
-        record = json.loads(path.read_text(encoding="utf-8"))
-        if until is not None and (
-            instant(record["kept"]) > until if record["kind"] == "issued"
-            else instant(record["due"]) + GRACE > until
-        ):  # fmt: skip
+    for path in paths:
+        record = _load(path)
+        try:
+            written = instant(record["written"])
+        except (KeyError, TypeError, ValueError):
+            raise ValueError(f"{path} is not a record of an issue: it says not when it was "
+                             "written") from None  # fmt: skip
+        if until is not None and written > until:
             continue
-        if record["kind"] == "issued":
-            store.read(sport, competition, record["edition"])
+        _checked(store, root, terms, path, record)
         found.append(record)
     return sorted(found, key=lambda r: (instant(r["due"]), r["for"], r["slot"]))
+
+
+def _checked(store: Editions, root: Path, terms: Mapping, path: Path, r: Mapping) -> None:
+    """That a record of an issue is what its file, its schedule, its try and its edition say."""
+
+    def wrong(why: str) -> ValueError:
+        return ValueError(f"{path} is not a record of an issue as it was written: {why}")
+
+    try:
+        if (r["for"], r["slot"]) != (path.parent.name, path.stem):
+            raise wrong("its day and slot are not those of its file")
+        if r["slot"] not in [x["name"] for x in terms["slots"]]:
+            raise wrong("its slot is not on its schedule")
+        if r["replay"] != terms["replay"]:
+            raise wrong("it is a replay where its schedule is not, or not where it is")
+        due, written = instant(r["due"]), instant(r["written"])
+        if written < due:
+            raise wrong("it was written before it was due")
+        if r["kind"] == "missed":
+            if r["edition"] is not None:
+                raise wrong("it is missed, and names an edition")
+            if r["late"] is not None:
+                late = store.at(store.folder / r["late"]["file"])
+                kept = instant(late["kept"])
+                if (late["edition"]["id"], late["kept"]) != (r["late"]["edition"],
+                                                            r["late"]["kept"]) or not (
+                    r["replay"] or due + GRACE < kept <= written
+                ):  # fmt: skip
+                    raise wrong("the edition it names as kept too late is not that")
+            return
+        if r["kind"] != "issued":
+            raise wrong("it is neither issued nor missed")
+        record = store.at(store.folder / r["file"])
+        e = record["edition"]
+        held = {"edition": e["id"], "for": e["for"], "as_of": e["as_of"], "due": e["as_of"],
+                "kept": record["kept"], "code": record["code"], "selection": e["selection"],
+                "simulation": e["simulation"], "why": e["why"],
+                "watermarks": e["confidence"]["fresh"]["watermarks"],
+                "rebuilt": r["replay"] or rebuilt(e["as_of"], record["kept"])}  # fmt: skip
+        for k, v in held.items():
+            if r[k] != v:
+                raise wrong(f"its {k} is not its edition's")
+        asked = {"scenario": {}, "turned": None, "draws": terms["draws"], "seed": terms["seed"]}
+        if e["asked"] != asked:
+            raise wrong("its edition was not asked on the terms of its schedule")
+        kept = instant(record["kept"])
+        if not (due <= kept <= written and (r["replay"] or kept <= due + GRACE)):
+            raise wrong("its edition was not kept between its time and its grace, and before "
+                        "it was said to be issued")  # fmt: skip
+        if sum(e["accounted"].values()) != len(e["games"]):
+            raise wrong("its edition does not account for every game of its day")
+        tries = root / "tries" / r["for"] / r["slot"]
+        when = instant(r["begun"]).strftime("%Y%m%dT%H%M%S%fZ")
+        made = [_load(p) for p in sorted(tries.glob(f"{when}-*.made.json"))]
+        if not [m for m in made if (m["edition"], m["file"], m["made"]) == (
+                r["edition"], r["file"], r["made"])]:  # fmt: skip
+            raise wrong("no try of it made its edition")
+    except (KeyError, TypeError) as error:
+        raise wrong(f"it lacks {error}") from None
+
+
+def _load(path: Path):
+    """A file written whole, or why not, by its name."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise ValueError(f"{path} is not whole: {error}") from None
+    except FileNotFoundError:
+        raise ValueError(f"{path} is not there") from None
 
 
 def _once(path: Path, record: Mapping) -> None:
@@ -332,4 +537,4 @@ def _replace(path: Path, record: Mapping) -> None:
     os.replace(part, path)
 
 
-__all__ = ["GRACE", "SLOTS", "Issuer", "Slot", "issues"]
+__all__ = ["GRACE", "SKEW", "SLOTS", "Issuer", "Slot", "issues"]
