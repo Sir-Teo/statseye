@@ -359,7 +359,7 @@ reuse.seasons                  # how many had to be played again
 
 [One application](application.md) has all the pages below behind one selection: `python -m statseye.engine.season app`.
 
-[A night on one page](dashboard.md) replays a whole evening of games and shows what each did to the season. [A season on one page](chronicle.md) does the same for a whole season, day by day. [Several sports on one page](explorer.md) asks basketball, soccer, tennis and football the same questions. [Who played, and with whom](people.md) does it for the players. [A workspace](workspace.md) keeps scenarios by name, combines them and checks their runs. [Questions in words](ask.md) are answered by the same code. [A projector left running](service.md) recovers from crashes and says how it is, and [a rehearsal](rehearsal.md) puts it through everything that goes wrong.
+[A night on one page](dashboard.md) replays a whole evening of games and shows what each did to the season. [A season on one page](chronicle.md) does the same for a whole season, day by day. [Several sports on one page](explorer.md) asks basketball, soccer, tennis and football the same questions. [Who played, and with whom](people.md) does it for the players. [A workspace](workspace.md) keeps scenarios by name, combines them and checks their runs. [Questions in words](ask.md) are answered by the same code. [A projector left running](service.md) recovers from crashes and says how it is, and [a rehearsal](rehearsal.md) puts it through everything that goes wrong. [Live nights](nights.md) runs it while the games are played.
 
 ## Check a season of your own
 

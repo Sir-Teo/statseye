@@ -80,6 +80,6 @@ This is a safeguard against asking by mistake. It is not a security boundary, si
 
 ## What is not claimed
 
-- It has run over invented nights and one stored night, never over a live feed.
+- It has run over invented nights, one stored night and, as [live nights](nights.md), a feed a follower filled while the games were played. It has never asked a source itself.
 - One machine and one program per folder. The lock does not work on every network drive, and there is no Windows version.
 - It does not start itself at login and sends no messages. Something else must read `look`.

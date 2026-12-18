@@ -379,22 +379,23 @@ def test_the_source_s_addresses_and_its_list_of_games():
         with pytest.raises(ValueError, match="a day is written YYYYMMDD"):
             espn_scoreboard(bad)
 
-    def listed(id, date, state, home, away):
+    def listed(id, date, state, home, away, name=None):
         teams = [
             {"homeAway": "away", "team": {"abbreviation": away}},
             {"homeAway": "home", "team": {"abbreviation": home}},
         ]
+        told = {"state": state} if name is None else {"state": state, "name": name}
         return {
             "id": id,
             "date": date,
-            "status": {"type": {"state": state}},
+            "status": {"type": told},
             "competitions": [{"competitors": teams}],
         }
 
     board = {
         "events": [
             listed("402", "2026-12-16T03:00Z", "pre", "LAL", "DEN"),
-            listed("401", "2026-12-16T00:30Z", "in", "BOS", "NYK"),
+            listed("401", "2026-12-16T00:30Z", "in", "BOS", "NYK", "STATUS_IN_PROGRESS"),
         ]
     }
     assert espn_games(board) == [
@@ -402,6 +403,7 @@ def test_the_source_s_addresses_and_its_list_of_games():
             "id": "401",
             "starts": T.replace(2026, 12, 16, 0, 30),
             "state": "in",
+            "status": "STATUS_IN_PROGRESS",
             "home": "BOS",
             "away": "NYK",
         },
@@ -409,6 +411,7 @@ def test_the_source_s_addresses_and_its_list_of_games():
             "id": "402",
             "starts": T.replace(2026, 12, 16, 3, 0),
             "state": "pre",
+            "status": None,
             "home": "LAL",
             "away": "DEN",
         },
@@ -491,8 +494,14 @@ def test_a_day_s_games_that_have_started_are_followed_from_the_command(tmp_path,
     assert module.main(arguments, fetch=fetch, sleep=lambda _: None) == 0
     base = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
     # The game that has not started is left alone, and the other is followed to its end.
-    assert asked == [f"{base}scoreboard?dates=20261215", *[f"{base}summary?event=401"] * 4]
+    # The day's list is asked for before and after, for how the day's games ended.
+    day = f"{base}scoreboard?dates=20261215"
+    assert asked == [day, *[f"{base}summary?event=401"] * 4, day]
     assert capsys.readouterr().out == "NYK at BOS (401): 4 taken, ended\n"
+    lists = module.days(keep)
+    assert [(x["day"], x["url"], x["status"]) for x in lists] == [("20261215", day, "kept")] * 2
+    assert json.loads(module.kept(keep, lists[0]["sha256"])) == board
+    assert lists[0]["received"] < lists[1]["asked"]
     with Ledger(ledger) as db:
         facts = list(db.view(Scope("basketball", "nba", "2027")).changes(START + timedelta(days=1)))
         assert {f.event_id for f in facts} == {"401"} and len(facts) >= len(PLAYS)
@@ -510,12 +519,12 @@ def test_a_day_s_games_that_have_started_are_followed_from_the_command(tmp_path,
         "5",
     ]
     assert module.main([*patient, "--day", "20261215"], fetch=fetch, sleep=lambda _: None) == 0
-    assert len(asked) == 7 and capsys.readouterr().out == "NYK at BOS (401): 6 taken, ended\n"
+    assert len(asked) == 8 and capsys.readouterr().out == "NYK at BOS (401): 6 taken, ended\n"
     # Named games are followed whatever their state, for as many rounds as asked.
     asked.clear()
     again = ["--ledger", str(tmp_path / "b.sqlite"), "--keep", str(tmp_path / "b"), "--rounds", "1"]
     assert module.main([*again, "402"], fetch=fetch, sleep=lambda _: None) == 0
-    assert asked == [f"{base}scoreboard", f"{base}summary?event=402"]
+    assert asked == [f"{base}scoreboard", f"{base}summary?event=402", f"{base}scoreboard"]
     assert capsys.readouterr().out == "DEN at LAL (402): 1 taken, ended\n"
     with pytest.raises(SystemExit):
         module.main([*again, "999"], fetch=fetch)
@@ -544,6 +553,80 @@ def test_a_day_s_games_that_have_started_are_followed_from_the_command(tmp_path,
     ]
     with pytest.raises(ValueError, match="a day is written YYYYMMDD"):
         module.nba_season("2026")
+
+
+def test_a_night_left_running_ends_however_its_games_go(tmp_path, capsys):
+    def listed(id, state, home, away, name):
+        teams = [
+            {"homeAway": "home", "team": {"abbreviation": home}},
+            {"homeAway": "away", "team": {"abbreviation": away}},
+        ]
+        return {
+            "id": id,
+            "date": "2026-12-16T00:30Z",
+            "status": {"type": {"state": state, "name": name}},
+            "competitions": [{"competitors": teams}],
+        }
+
+    board = {
+        "day": {"date": "2026-12-15"},
+        "events": [
+            listed("401", "in", "BOS", "NYK", "STATUS_IN_PROGRESS"),
+            listed("402", "post", "LAL", "DEN", "STATUS_POSTPONED"),
+            listed("403", "pre", "MIA", "ORL", "STATUS_CANCELED"),
+        ],
+    }
+    asked, source = [], Source()
+    started = shown(PLAYS[:3])
+
+    def fetch(url):
+        asked.append(url)
+        # The game under way never ends: its list stays as it was.
+        source.answers = [json.dumps(board).encode() if "scoreboard" in url else started]
+        return source.fetch(url)
+
+    keep, waits = tmp_path / "night", []
+    arguments = ["--ledger", str(tmp_path / "n.sqlite"), "--keep", str(keep), "--wait"]
+    done = module.main([*arguments, "--hours", "0.01"], fetch=fetch, sleep=waits.append)
+    base = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
+    # Games put off or called off are said and left alone, and the night stops at its time.
+    out = capsys.readouterr().out.splitlines()
+    assert done == 0 and out[:2] == [
+        "DEN at LAL (402): left, the source has it STATUS_POSTPONED",
+        "ORL at MIA (403): left, the source has it STATUS_CANCELED",
+    ]
+    assert out[2].startswith("NYK at BOS (401): ") and out[2].endswith(", not ended")
+    assert sum(waits) <= 36 and len(waits) == 3 and set(asked[1:-1]) == {f"{base}summary?event=401"}
+    # It asks for the day the source said it was, not for whatever day it is by then.
+    assert asked[0] == f"{base}scoreboard" and asked[-1] == f"{base}scoreboard?dates=20261215"
+    assert [x["day"] for x in module.days(keep)] == [None, "20261215"]
+    with pytest.raises(SystemExit):
+        module.main([*arguments, "--hours", "0"], fetch=fetch)
+    assert "--hours is a positive number" in capsys.readouterr().err
+    with pytest.raises(ValueError, match="stop after a positive time"):
+        Follower(Intake(Ledger(tmp_path / "x.sqlite"), SCOPE, "espn"), None).watch(
+            {GAME: URL}, rules=BASKETBALL_RULES, most=0
+        )
+
+    # A day's list that cannot be had is a line of its own, and stops the night before it starts.
+    def failing(url):
+        raise URLError("no route to host")
+
+    assert module.main([*arguments, "--day", "20261216"], fetch=failing) == 1
+    assert "the day's list could not be had" in capsys.readouterr().out
+    last = module.days(keep)[-1]
+    assert (last["day"], last["status"], "sha256" in last) == ("20261216", "failed", False)
+    assert "no route to host" in last["error"] and last["completed"] >= last["asked"]
+    # A line cut short by a stopped process spoils none after it.
+    with (keep / module.DAYS).open("a") as log:
+        log.write('{"day": "2026')
+    assert module.ask_day(keep, "20261217", fetch=fetch) is not None
+    assert [x["day"] for x in module.days(keep)][-2:] == ["20261216", "20261217"]
+    # A last line not yet ended is still being written, and is not read.
+    with (keep / module.DAYS).open("a") as log:
+        log.write(json.dumps({"day": "20261218", "status": "kept"}))
+    assert [x["day"] for x in module.days(keep)][-1] == "20261217"
+    assert module.days(tmp_path / "nowhere") == []
 
 
 def test_the_follower_is_a_writer_of_its_own():

@@ -172,6 +172,22 @@ def _parser() -> argparse.ArgumentParser:
     runs.add_argument("--trouble", choices=("all", "none"), default="all", help="with drill")
     runs.add_argument("--questions", action="store_true",
                       help="with drill, another program asks about the past meanwhile")  # fmt: skip
+    live = commands.add_parser(
+        "live", help="keep the NBA season up to date from what the follower brings in"
+    )
+    live.add_argument("action", choices=("run", "report", "look"))
+    live.add_argument("folder", type=Path, help="the service's own folder")
+    live.add_argument("--follower", type=Path, required=True,
+                      help="the follower's folder, with follow.sqlite and kept")  # fmt: skip
+    live.add_argument("--data", type=Path, default=Path(".data/nba"))
+    live.add_argument("--year", type=int, help="the season, by the year it ends in (this one)")
+    live.add_argument("--draws", type=int, default=4_000)
+    live.add_argument("--seed", type=int, default=42)
+    live.add_argument("--gap", type=float, default=30.0, help="seconds between projections (30)")
+    live.add_argument("--hours", type=float, help="with run, stop after this many hours")
+    live.add_argument("--keep-mb", type=int, default=64,
+                      help="with run, megabytes of simulated seasons kept (64)")  # fmt: skip
+    live.add_argument("--json", action="store_true", help="print what is found as JSON")
     app = commands.add_parser("app", help="every page as one application, in a browser here")
     app.add_argument("--sport", action="append", choices=("basketball", "soccer", "tennis",
                      "football"), help="an invented one. May be given again (all four)")  # fmt: skip
@@ -653,6 +669,36 @@ def _service(args) -> int:
     return 0 if found.well else 1
 
 
+def _live(args) -> int:
+    """Run the season on live nights, or tell how it went. Looking returns 0 only if all is well."""
+    from datetime import UTC, datetime
+
+    from . import live
+    from .service import look
+
+    if args.action == "look":
+        found = look(args.folder / "service")
+        print(json.dumps(found.to_dict()) if args.json else found)
+        return 0 if found.well else 1
+    if args.action == "report":
+        found = live.report(args.folder, args.follower)
+        print(json.dumps(found, indent=1) if args.json else live.text(found))
+        return 0
+    night = live.prepare(args.folder, args.follower, data=args.data, year=args.year)
+    try:
+        until = None
+        if args.hours is not None:
+            until = datetime.now(UTC) + timedelta(hours=args.hours)
+        running = live.service(
+            night, draws=args.draws, seed=args.seed, gap=args.gap, most=args.keep_mb * 2**20
+        )
+        with running:
+            running.run(until)
+    finally:
+        night.close()
+    return 0
+
+
 def _ask(args) -> int:
     from .ask import ask, read
 
@@ -706,6 +752,8 @@ def _run(args) -> int:
         return _ask(args)
     if args.command == "service":
         return _service(args)
+    if args.command == "live":
+        return _live(args)
     if args.command == "app":
         return _app(args)
     seasons, note = _seasons(args)

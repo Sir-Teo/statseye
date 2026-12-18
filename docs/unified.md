@@ -978,6 +978,11 @@ its listed start.
   with it. A failed poll and an unreadable answer are lines too, and a
   failure says when it was given up. A line a stopped process left
   unfinished is passed over and spoils none after it.
+- **The day's list is kept too.** With `--keep`, the command asks for the day's list of games when it
+  begins and again when it is done, keeps each answer under its SHA-256 and writes a line in
+  `days.jsonl`, failed requests included. A game the list has put off or called off is said and
+  not followed, since it never ends, and `--hours` stops the night whatever is still open.
+  [Live nights](nights.md) reads these lists.
 - **When it stops.** A source goes on correcting plays after the end.
   A game is left when `settle` polls in a row found it over by the
   sport's rules and changed nothing. A correction starts that count

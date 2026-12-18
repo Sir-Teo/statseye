@@ -52,6 +52,10 @@ ESPN_NBA = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
 LIMIT = 8 * 1024 * 1024
 """The most bytes one response may have."""
 STATUSES = ("taken", "repeat", "stale", "doubted", "unreadable", "failed")
+DAYS = "days.jsonl"
+"""Beside the poll log: each time a day's list of games was asked for."""
+OFF = frozenset({"STATUS_POSTPONED", "STATUS_CANCELED"})
+"""The source's words for a game that will not be played when it was listed."""
 
 
 def espn_summary(event_id: str, *, base: str = ESPN_NBA) -> str:
@@ -74,6 +78,8 @@ def espn_games(scoreboard: Mapping) -> list[dict]:
     """The games a scoreboard response lists: the source's ID, the start, and where each stands.
 
     ``state`` is the source's own word: ``pre``, ``in`` or ``post``.
+    ``status`` is its name for where a game stands, such as
+    ``STATUS_FINAL`` or ``STATUS_POSTPONED``.
     """
     games = []
     for event in scoreboard.get("events", ()):
@@ -87,6 +93,7 @@ def espn_games(scoreboard: Mapping) -> list[dict]:
                 # The source writes a start as 2026-12-16T00:30Z, to the minute.
                 "starts": instant(datetime.fromisoformat(event["date"])),
                 "state": event["status"]["type"]["state"],
+                "status": event["status"]["type"].get("name"),
                 "home": sides.get("home"),
                 "away": sides.get("away"),
             }
@@ -282,13 +289,7 @@ class Follower:
             (self.keep / "raw").mkdir(parents=True, exist_ok=True)
 
     def _store(self, body: bytes, digest: str) -> None:
-        """Keep an answer's bytes under its own SHA-256, once."""
-        path = self.keep / "raw" / f"{digest}.gz"
-        if path.exists():
-            return
-        partial = path.with_suffix(".part")
-        partial.write_bytes(gzip.compress(body, mtime=0))
-        partial.replace(path)
+        _store(self.keep, body, digest)
 
     def kept(self, digest: str) -> bytes:
         """An answer kept earlier, checked against the SHA-256 it is stored under."""
@@ -331,14 +332,7 @@ class Follower:
 
     def _log(self, polled: Polled, url: str) -> Polled:
         if self.keep is not None:
-            line = json.dumps({**polled.to_dict(), "url": url}, sort_keys=True) + "\n"
-            with (self.keep / "polls.jsonl").open("a+b") as log:
-                if log.tell():
-                    log.seek(-1, 2)
-                    if log.read(1) != b"\n":
-                        # A process stopped part-way through its last line. Leave it there.
-                        line = "\n" + line
-                log.write(line.encode())
+            _append(self.keep / "polls.jsonl", {**polled.to_dict(), "url": url})
         return polled
 
     def poll(self, event: EventKey, url: str, *, rules: SportRules | None = None) -> Polled:
@@ -460,6 +454,7 @@ class Follower:
         limit: int | None = None,
         after: Mapping[EventKey, float] | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        most: float | None = None,
     ) -> dict[EventKey, list[Polled]]:
         """Poll several events, each at its address, until each has ended and gone quiet.
 
@@ -471,18 +466,23 @@ class Follower:
         each time up to ``patience`` seconds, and returns to
         ``interval`` at its next answer, while the others keep their
         own pace. ``limit`` stops after that many rounds whatever was
-        found. ``after`` gives the seconds to wait before an event is
+        found, and ``most`` once that many seconds have been waited
+        between them, so that a game that never ends does not keep it
+        running. ``after`` gives the seconds to wait before an event is
         first asked, for one that has not started. One writer takes
         them all, in turn.
         """
         if interval <= 0 or settle < 1 or patience < interval:
             raise ValueError("wait a positive time, settle at least once, and be that patient")
+        if most is not None and not most > 0:
+            raise ValueError("stop after a positive time, or never")
         polls: dict[EventKey, list[Polled]] = {event: [] for event in events}
         quiet = dict.fromkeys(events, 0)
         wait = dict.fromkeys(events, float(interval))
         due = {event: max(float((after or {}).get(event, 0.0)), 0.0) for event in events}
         open_, waited, rounds = list(events), 0.0, 0
-        while open_ and (limit is None or rounds < limit):
+        going = lambda: limit is None or rounds < limit  # noqa: E731
+        while open_ and going():
             for event in [e for e in open_ if due[e] <= waited]:
                 polled = self.poll(event, events[event], rules=rules)
                 polls[event].append(polled)
@@ -498,11 +498,89 @@ class Follower:
                         open_.remove(event)
                 due[event] = waited + wait[event]
             rounds += 1
-            if open_ and (limit is None or rounds < limit):
+            if open_ and going():
                 step = min(due[event] for event in open_) - waited
+                if most is not None and waited + step > most:
+                    break
                 sleep(step)
                 waited += step
         return polls
+
+
+def _store(keep: Path, body: bytes, digest: str) -> None:
+    """Keep an answer's bytes under its own SHA-256, once."""
+    path = keep / "raw" / f"{digest}.gz"
+    if path.exists():
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_suffix(".part")
+    partial.write_bytes(gzip.compress(body, mtime=0))
+    partial.replace(path)
+
+
+def _append(path: Path, body: Mapping) -> None:
+    """Add a line to a log. One a stopped process left unfinished stays on a line of its own."""
+    line = json.dumps(body, sort_keys=True) + "\n"
+    with path.open("a+b") as log:
+        if log.tell():
+            log.seek(-1, 2)
+            if log.read(1) != b"\n":
+                line = "\n" + line
+        log.write(line.encode())
+
+
+def _lines(path: Path) -> list[dict]:
+    """A log's whole lines. One still being written, or left unfinished, is passed over."""
+    if not path.is_file():
+        return []
+    text = path.read_text(encoding="utf-8")
+    lines = []
+    for line in text[: text.rfind("\n") + 1].splitlines():
+        try:
+            lines.append(json.loads(line))
+        except ValueError:
+            continue
+    return lines
+
+
+def ask_day(
+    keep: str | Path,
+    day: str | None = None,
+    *,
+    fetch: Callable[[str], Response] | None = None,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+) -> Response | None:
+    """Ask for a day's list of games, and keep the answer as the follower keeps its own.
+
+    The bytes go under their SHA-256 beside the follower's answers, and
+    a line in ``days.jsonl`` says which day was asked for, when, and when
+    the answer had all arrived. A request that fails leaves a line too,
+    and gives None. ``day`` is YYYYMMDD, or None for the source's own.
+    """
+    keep, url = Path(keep), espn_scoreboard(day)
+    ask = fetch if fetch is not None else (lambda address: get(address, clock=clock))
+    asked = instant(clock())
+    line = {"day": day, "url": url, "asked": stamp(asked)}
+    try:
+        response = ask(url)
+    except (OSError, HTTPException, ValueError) as error:
+        failed = {"status": "failed", "error": _said(error), "completed": stamp(instant(clock()))}
+        keep.mkdir(parents=True, exist_ok=True)
+        _append(keep / DAYS, {**line, **failed})
+        return None
+    digest = hashlib.sha256(response.body).hexdigest()
+    _store(keep, response.body, digest)
+    line.update(status="kept", received=stamp(response.received), sha256=digest)
+    line["bytes"] = len(response.body)
+    if response.served is not None:
+        line["served"] = stamp(response.served)
+    _append(keep / DAYS, line)
+    return response
+
+
+def days(keep: str | Path) -> list[dict]:
+    """Each time a day's list was asked for, in the order they were written."""
+    return _lines(Path(keep) / DAYS)
 
 
 def polls(keep: str | Path, event_id: str | None = None) -> list[dict]:
@@ -514,14 +592,10 @@ def polls(keep: str | Path, event_id: str | None = None) -> list[dict]:
     stopped process left unfinished: its answer is kept, and nothing
     says what became of it.
     """
-    text = (Path(keep) / "polls.jsonl").read_text(encoding="utf-8")
-    whole = text[: text.rfind("\n") + 1]
-    lines = []
-    for line in whole.splitlines():
-        try:
-            lines.append(json.loads(line))
-        except ValueError:
-            continue
+    path = Path(keep) / "polls.jsonl"
+    if not path.is_file():
+        raise FileNotFoundError(f"{keep} has no poll log")
+    lines = _lines(path)
     return [line for line in lines if event_id is None or line["event"] == event_id]
 
 
@@ -609,16 +683,34 @@ def main(
         help="also follow games that have not started, each first asked at its listed start",
     )
     parser.add_argument(
+        "--hours", type=float, help="stop after about this many hours, whatever is still open"
+    )
+    parser.add_argument(
         "ids", nargs="*", help="the source's event IDs. All that have started if none"
     )
     args = parser.parse_args(argv)
     ask = fetch if fetch is not None else get
-    board = json.loads(ask(espn_scoreboard(args.day)).body)
+    if args.hours is not None and not args.hours > 0:
+        parser.error("--hours is a positive number")
+    # The day's list is kept beside the answers, so that what it said can be read again.
+    if args.keep:
+        answer = ask_day(args.keep, args.day, fetch=ask, clock=clock)
+        if answer is None:
+            print(f"the day's list could not be had: see {Path(args.keep) / DAYS}")
+            return 1
+    else:
+        answer = ask(espn_scoreboard(args.day))
+    board = json.loads(answer.body)
     listed = {game["id"]: game for game in espn_games(board)}
     chosen = args.ids or [id for id, game in listed.items() if args.wait or game["state"] != "pre"]
     unknown = [id for id in chosen if id not in listed]
     if unknown:
         parser.error(f"not among that day's games: {', '.join(unknown)}")
+    # A game put off or called off never ends, so it is not followed.
+    for id in [id for id in chosen if listed[id]["status"] in OFF]:
+        game = listed[id]
+        print(f"{game['away']} at {game['home']} ({id}): left, the source has it {game['status']}")
+        chosen.remove(id)
     if not chosen:
         print("no game of that day has started")
         return 0
@@ -649,7 +741,13 @@ def main(
             limit=args.rounds,
             after=after,
             sleep=sleep,
+            most=None if args.hours is None else args.hours * 3600,
         )
+    if args.keep:
+        # Asked again at the end, for how the day's games ended and any put off since.
+        told = (board.get("day") or {}).get("date", "").replace("-", "")
+        again = args.day or (told if len(told) == 8 and told.isdigit() else None)
+        ask_day(args.keep, again, fetch=ask, clock=clock)
     for event, polls in watched.items():
         game = listed[event.event_id]
         counts = {status: sum(p.status == status for p in polls) for status in STATUSES}
@@ -664,13 +762,17 @@ def _said(error: Exception) -> str:
 
 
 __all__ = [
+    "DAYS",
     "ESPN_NBA",
+    "OFF",
     "Follower",
     "Polled",
     "Response",
     "espn_games",
     "espn_scoreboard",
     "espn_summary",
+    "ask_day",
+    "days",
     "get",
     "kept",
     "main",
