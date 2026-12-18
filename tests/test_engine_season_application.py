@@ -718,7 +718,7 @@ def test_every_sport_answers_or_says_why_not(others):
         "tennis": {"player": "not on record", "possession": "not taken by possessions"},
         "football": dict.fromkeys(
             ("today", "team", "trace", "simulate", "outcome", "stake", "tournament", "scenarios", "night",
-             "season", "ask", "player", "possession", "forecast", "final", "together", "edition"), "no football competition"),
+             "season", "ask", "player", "possession", "forecast", "final", "together", "takes", "edition"), "no football competition"),
     }  # fmt: skip
     for sport, why in refuses.items():
         s = others.select({"sport": sport, "draws": 200})
@@ -732,6 +732,11 @@ def test_every_sport_answers_or_says_why_not(others):
                     "outcome": {"id": played}, "stake": {"id": played}, "player": {"who": "x"}}.get(view, {})  # fmt: skip
             if view == "trace" and sport != "football":
                 more = {"back": 2}
+            if view == "takes":
+                more = {"question": "champion(team)", "level": "0.99"}
+                if sport != "football":
+                    first = place.records.competition.teams[0].id
+                    more["question"] = f"champion({first})"
             if view == "season" and sport == "soccer":
                 continue  # Two hundred days of it. The way there is the trace's.
             if view in why:

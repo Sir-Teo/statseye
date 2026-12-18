@@ -1,6 +1,6 @@
 # Questions in words
 
-[Seasons](seasons.md) · [A workspace for scenarios](workspace.md) · [Who played, and with whom](people.md) · [Questions about past games](unified.md#ask-questions-of-the-past) · [Module](../src/statseye/engine/season/ask.py) · [Tests](../tests/test_engine_season_ask.py)
+[Seasons](seasons.md) · [What it would take](takes.md) · [A workspace for scenarios](workspace.md) · [Who played, and with whom](people.md) · [Questions about past games](unified.md#ask-questions-of-the-past) · [Module](../src/statseye/engine/season/ask.py) · [Tests](../tests/test_engine_season_ask.py)
 
 A small language for asking about a season to come, past games and players. A question is read into a tree, every part is checked for what it is, and then the engine's own code answers it. Nothing typed is run as code.
 
@@ -52,6 +52,7 @@ After `if` a game can go to a team, end in a `draw` or have a score such as `90-
 - **What cannot be answered says why.** A condition that no simulated season meets is not called impossible.
 - **A day is the competition's own.** `wins(team, day)` counts its wins so far and those of its games still to come that start on or before that day where the competition plays. That is New York for the NBA, so a game at 01:00 UTC is counted on the day before. A day before the cutoff's own is refused, since what had happened by then is on record. So is a day where one of the team's games has no start time, since nobody can say whether it is played by then. `losses`, `draws` and `points` take a day the same way.
 - **A round's games include those played already.** `games(team, round)` and `games_won(team, round)` count every game of its tie in that round, as each season plays it out, with 0 where it does not reach it or goes through without a game.
+- **What happens can also be asked of [what it would take](takes.md):** the results of the games left that bring its chance up to a level.
 - **`count` takes each thing once.** In any order, two or more things that happen or not. The order makes no difference to the question's ID.
 
 ## In code

@@ -928,6 +928,21 @@ def final(app: Application, s: Selection) -> dict:
     return {"selection": f.id, "table": f.table(), "postseason": f.postseason()}
 
 
+def takes(app: Application, s: Selection, question: str, level: str | None = None,
+          back: int | None = None) -> dict:  # fmt: skip
+    """Results of the games left that, put in together, bring the chance of something said in
+    words up to a level, such as 0.8 or 80%, or back to where it was some days before."""
+    from .horizons import Forecast
+
+    if level is not None:
+        text = str(level).strip()
+        try:
+            level = float(text[:-1]) / 100 if text.endswith("%") else float(text)
+        except ValueError:
+            raise ValueError(f"{text!r} is no chance: write one as 0.8 or 80%") from None
+    return Forecast(app, s).takes(question, level=level, back=back)
+
+
 def together(app: Application, s: Selection) -> dict:
     """Whether the selection's answers hold together as one simulated world, and where they are
     apart on purpose."""
@@ -1028,7 +1043,7 @@ VIEWS = {
     "trace": trace, "game": game, "possession": possession, "simulate": simulate,
     "outcome": outcome, "stake": stake,
     "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
-    "ask": ask, "forecast": forecast, "final": final, "together": together, "edition": edition,
+    "ask": ask, "forecast": forecast, "final": final, "together": together, "takes": takes, "edition": edition,
     "editions": editions,
     "research": research,
 }  # fmt: skip

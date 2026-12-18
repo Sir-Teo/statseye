@@ -55,7 +55,7 @@ Today and Replay show what happened, and say that what was put in has no part th
 | Explore | all sports and what can be asked of each, a team, a player, and what made a chance |
 | Simulate | the games to come either way, one game, the bracket, and scenarios side by side |
 | Replay | a game, a night, a season |
-| Ask | [questions in words](ask.md), kept by name with their answer at the time |
+| Ask | [questions in words](ask.md), kept by name with their answer at the time, and [what it would take](takes.md): results of the games left that bring a chance up to a level, or back to where it was |
 | Research | what is on record, studies, how a service has done, and what a model must pass. It only reads |
 
 "In full" under Explore, Simulate and Replay has the single pages there were before, made for the same selection.

@@ -1,6 +1,6 @@
 # Every horizon from one place
 
-[The application](application.md) · [Tomorrow](tomorrow.md) · [Where a season ends](final.md) · [Held together](together.md) · [Questions in words](ask.md) · [Seasons](seasons.md) · [One interface for every forecast](unified.md) · [Module](../src/statseye/engine/season/horizons.py) · [Tests](../tests/test_engine_season_horizons.py)
+[The application](application.md) · [Tomorrow](tomorrow.md) · [Where a season ends](final.md) · [Held together](together.md) · [What it would take](takes.md) · [Questions in words](ask.md) · [Seasons](seasons.md) · [One interface for every forecast](unified.md) · [Module](../src/statseye/engine/season/horizons.py) · [Tests](../tests/test_engine_season_horizons.py)
 
 A competition at a moment can be asked about the next action, a game, a day, a week, the season and the postseason. Those were answered in different places. This puts them behind one entry point and answers all of them from one simulated future. It also says, for every other horizon, why it cannot be answered here.
 
@@ -20,6 +20,7 @@ f.next(game)                              # what may come next in a game under w
 f.table()                                 # each team's final record and places, and what is proved
 f.postseason()                            # each round: who reaches it, meets whom, and how
 f.together()                              # whether all of it holds together as one world
+f.takes("playoffs(DEN)", back=1)          # what would bring a chance back to a day before
 ```
 
 Here `app` holds the NBA season of 2025–26 from the local archive, as `python -m statseye.engine.season app --nba 2026` builds it. The same forecast is printed by

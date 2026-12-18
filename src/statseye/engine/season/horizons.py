@@ -16,6 +16,7 @@
     f.table()                             # each team's final record and places, and what is proved
     f.postseason()                        # each round: who reaches it, meets whom, and how
     f.together()                          # whether all of it holds together as one world
+    f.takes("playoffs(DEN)", back=1)      # what would bring a chance back to a day before
 
 A ``Forecast`` is one ``Selection`` of an ``Application``: a competition,
 what was known by a cutoff, what was put in, a number of draws and a
@@ -440,6 +441,32 @@ class Forecast:
         from .final import postseason
 
         return postseason(self)
+
+    def takes(self, question: str, level: float | None = None, back: int | None = None) -> dict:
+        """Results of the games left that, put in together, bring the chance of something said in
+        words up to a level, or back to where it was some days before the cutoff, as it was
+        known then and asked the same way. See ``takes``."""
+        from .ask import World, event
+        from .takes import takes
+
+        if (level is None) == (back is None):
+            raise ValueError("give a level or how many days back, and only one of them")
+        said, target = event(World(future=self.future), question)
+        body = {"question": said, "selection": self.id, "since": None}
+        if back is not None:
+            if type(back) is not int or back < 1:
+                raise ValueError("back is a whole number of days, 1 or more")
+            then = self.selection.cutoff - timedelta(days=back)
+            asked = self.selection.to_dict() | {"cutoff": stamp(then), "turned": None,
+                                                "date": then.astimezone(self.zone).date().isoformat()}  # fmt: skip
+            earlier = Forecast(self.app, self.app.select(asked))
+            _, was = event(World(future=earlier.future), question)
+            level = earlier.future.probability(was)
+            body["since"] = {"cutoff": stamp(then), "selection": earlier.id, "chance": level}
+            if level == 0:
+                raise Unsupported(f"its chance was 0 then, at {stamp(then)}: there is nothing to "
+                                  "bring it back to")  # fmt: skip
+        return body | takes(self.future, target, level)
 
     def together(self) -> dict:
         """Whether the answers hold together as one simulated world. See ``together``."""

@@ -1072,6 +1072,24 @@ def _scenario(world: World, reader: _Season, changes) -> tuple[tuple, Scenario]:
     return tuple(said), whole
 
 
+def event(world: World, text: str) -> tuple[str, object]:
+    """Something that happens or not in a season to come, from its words, in its settled form and
+    as the engine's own event: ``event(world, "playoffs(DEN)")``. Nothing else may come with it."""
+    try:
+        asked = read(f"chance of {text}")
+    except Mistake as why:
+        # The words given start after "chance of ", and their places with them.
+        raise Mistake(why.why, max(why.at - 10, 0), text) from None
+    if asked.given is not None or asked.changes or asked.each or asked.top:
+        raise Mistake("say only what happens: no given, if, for each or top", 0, text)
+    try:
+        of, kind, made = _Season(world).settle(asked.of)
+        _want(kind, "event", "what it would take", asked.of)
+    except Mistake as why:
+        raise Mistake(why.why, max(why.at - 10, 0), text) from None
+    return str(of), made
+
+
 def _season(world: World, asked: Question) -> Answer:
     wanted = "event" if asked.ask == "chance" else "number"
     base = _Season(world)

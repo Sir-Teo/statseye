@@ -410,7 +410,7 @@ def test_the_forecast_day_moves_and_what_is_known_does_not(app):
 # The page.
 
 
-def _page(body: str, payload, folder, final=None, together=None) -> object:
+def _page(body: str, payload, folder, final=None, together=None, more=()) -> object:
     """Run the page's own navigation and Ahead code on stubs, with Node or macOS's own engine."""
     import re
     import shutil
@@ -425,7 +425,7 @@ def _page(body: str, payload, folder, final=None, together=None) -> object:
         return html[i : html.index(b, i)]
 
     code = (part("const PARTS=", "function force(") + part("function paintHead()", "function ofSelection()")
-            + part("async function ahead()", "// Research."))  # fmt: skip
+            + part("async function ahead()", "// Research.") + "".join(part(*m) for m in more))  # fmt: skip
     stubs = """
 const location={hash:''},D={zone:"America/New_York"};
 if(typeof URLSearchParams==="undefined")globalThis.URLSearchParams=class{

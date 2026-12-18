@@ -49,7 +49,7 @@ const PARTS=[["today","Today"],["tomorrow","Tomorrow"],["ahead","Ahead"],["explo
 const INNER={explore:[["sports","Sports"],["team","Team"],["player","Player"],["trace","What made a chance"],["all","All sports in full"],["players","Players in full"]],
  simulate:[["season","Remaining season"],["game","Game"],["tournament","Tournament"],["scenarios","Scenarios"],["full","Season in full"]],
  replay:[["game","A game"],["night","A night"],["season","The season"],["nightfull","Night in full"],["seasonfull","Season in full"]]};
-const ASKED=["part","inner","team","what","game","n","who","q","back","day"];
+const ASKED=["part","inner","team","what","game","n","who","q","back","day","tk","to","ago"];
 const KEYS=["sport","competition","date","cutoff","draws","seed"];
 let here={part:"today",inner:null,team:null,what:null,game:null,n:null,who:null,q:null,sel:{}},SHELL=null,ENV=null,turnNo=0,expect=null;
 function read(){const p=new URLSearchParams(location.hash.slice(1)),h={sel:{}};
@@ -337,7 +337,8 @@ async function whole(page,text){await get("/page/"+page,{team:here.team});
  return [el("p",{},text),el("iframe",{src:`/page/${page}?${p}`,title:text})]}
 
 // Ask.
-async function ask(){const d=await view("ask",{question:here.q||null});
+async function ask(){const d=await view("ask",{question:here.q||null});let w=null;
+ if(here.tk&&(here.to||here.ago))try{w=await view("takes",here.to?{question:here.tk,level:here.to+"%"}:{question:here.tk,back:here.ago})}catch(e){if(e.gone)throw e;w={refused:e.refused}}
  const box=el("textarea",{"aria-label":"Question",spellcheck:"false"});box.value=here.q||`chance of champion(${here.team||teams()[0]})`;
  const run=()=>go({q:box.value.trim()});box.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();run()}});
  const nm=el("input",{"aria-label":"Name of the question",placeholder:"Name it to keep it",style:"font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--axis);background:var(--surface);color:var(--ink)"}),say=el("span",{class:"small",role:"status"});
@@ -345,9 +346,25 @@ async function ask(){const d=await view("ask",{question:here.q||null});
  return [section("Ask in words","The season, its past games and its players answer, at the time that is selected.",card(box,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"play",on:{click:run}},"Ask"),eg.map(q=>el("button",{class:"num",on:{click(){go({q})}}},q))))),
   d.answers.map(a=>section(d.answers.length>1?cap(a.of):"Answer",null,card(el("pre",{},a.text),el("details",{},el("summary",{},"What it rests on"),rows(Object.entries(a.basis).map(([k,v])=>[cap(k.replace(/_/g," ")),code(typeof v==="object"?JSON.stringify(v):v)])))))),
   d.answers.length>0&&el("div",{class:"row",style:"margin-top:12px"},nm,el("button",{on:{async click(){try{await keep({kind:"questions",name:nm.value,text:here.q});load()}catch(e){say.textContent=cap(e.refused)}}}},"Keep this question"),say),
+  taking(w,t),
   section("Kept questions","Each with its answer when it was kept. Ask it again to set today's beside it.",card(d.kept.length?table(["Name","Question","Then",""],d.kept.map(k=>cells([el("td",{},k.name),el("td",{class:"wrapit"},code(k.text)),el("td",{class:"wrapit"},k.then.map(x=>el("pre",{style:"margin:0"},x.split("\n").slice(1).join("\n").trim())),el("small",{class:"small"},`known ${full_(k.selection.cutoff)}`)),
    el("td",{},el("span",{class:"row",style:"flex-wrap:nowrap"},el("button",{on:{click(){go({q:k.text})}}},"Ask now"),el("button",{on:{click(){const s=k.selection;go({q:k.text,sel:{...s}})}}},"As it was then"),el("button",{on:{async click(){await keep({kind:"questions",name:k.name,forget:true});load()}}},"Forget")))]))):el("p",{},"None is kept yet."))),
   el("details",{},el("summary",{},"Everything that can be named"),Object.entries(d.names).map(([k,v])=>[el("h3",{style:"margin-top:12px"},cap(k)),rows(Object.entries(v).map(([a,b])=>[code(a),b||""]))]))]}
+
+// What it would take: results of the games left that, put in together, bring a chance up to a level.
+function taking(w,t){const S="font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--axis);background:var(--surface);color:var(--ink)";
+ const tk=el("input",{"aria-label":"What should happen",spellcheck:"false",style:S+";min-width:260px"}),to=el("input",{"aria-label":"To a chance of, in percent",inputmode:"decimal",placeholder:"80",style:S+";width:5em"}),ago=el("input",{"aria-label":"Days before the cutoff",inputmode:"numeric",placeholder:"1",style:S+";width:4em"});
+ tk.value=here.tk||`champion(${t[0]})`;to.value=here.to||"";ago.value=here.ago||"";
+ const kids=[el("div",{class:"row"},tk,"to a chance of",to,"%",el("button",{on:{click(){go({tk:tk.value.trim(),to:to.value.trim(),ago:null})}}},"Find them"),
+  "or back to where it was",ago,"days before",el("button",{on:{click(){go({tk:tk.value.trim(),ago:ago.value.trim(),to:null})}}},"Find them"))];
+ if(w&&w.refused)kids.push(w.refused.includes("\n")?el("pre",{},cap(w.refused)):el("p",{},cap(w.refused)+"."));
+ else if(w){kids.push(el("p",{},code(w.question),w.since?` was ${pct(w.since.chance)} at ${full_(w.since.cutoff)}, and is ${pct(w.now.chance)} now.`:` is ${pct(w.now.chance)} now, and the level asked is ${pct(w.level)}.`));
+  if(w.steps.length)kids.push(table(["Game","Starts","Wanted","Its chance, given those above","The chance then, in the seasons searched"],w.steps.map(x=>cells([el("td",{class:"c"},gameLink(x.game)),x.starts?md(x.starts):"",x.result?`${name(x.result)} win`:"A draw",pct(x.chance),pct(x.then)]))));
+  if(w.after)kids.push(el("p",{},`Put in together and played again, they bring it to ${pct(w.after.chance)} ± ${pct(w.after.error)}, from ${pct(w.before.chance)} in the same ${w.seasons.toLocaleString("en-US")} seasons, which the search did not look at: ${moved(w.moved.by)} ± ${(100*w.moved.error).toFixed(2)} pts. All of them come about in ${pct(w.combination.chance)} of the seasons.`));
+  kids.push(el("p",{},w.reached?(w.steps.length?"That reaches the level.":cap(w.why)+"."):`That falls short: ${w.why}.`));
+  if(w.note)kids.push(el("p",{class:"small"},cap(w.note)+"."));
+  kids.push(el("details",{},el("summary",{},"How they are found"),el("p",{},`${cap(w.rule)}. It is one way there, not the only one, and not proved the likeliest.`)))}
+ return section("What it would take","Results of the games left that, put in together, bring a chance up to a level, or back to where it was some days before. They are found in half of the simulated seasons. Then they are put in and the seasons played again, and what is said of them comes from the other half.",card(...kids))}
 
 // Ahead: every horizon, and a day and the week after it from the same seasons.
 async function ahead(){const d=await view("forecast"),e=d.why?null:await view("final"),k=d.why?null:await view("together");
