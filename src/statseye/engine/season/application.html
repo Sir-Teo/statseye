@@ -45,11 +45,11 @@ let D={games:{},zone:"UTC"},C={field:null},T={};
 const S={t:Infinity},T0=0,T1=1;
 __KIT_JS__
 // The address holds everything: where one is, what is selected and what is looked at.
-const PARTS=[["today","Today"],["ahead","Ahead"],["explore","Explore"],["simulate","Simulate"],["replay","Replay"],["ask","Ask"],["research","Research"]];
+const PARTS=[["today","Today"],["tomorrow","Tomorrow"],["ahead","Ahead"],["explore","Explore"],["simulate","Simulate"],["replay","Replay"],["ask","Ask"],["research","Research"]];
 const INNER={explore:[["sports","Sports"],["team","Team"],["player","Player"],["trace","What made a chance"],["all","All sports in full"],["players","Players in full"]],
  simulate:[["season","Remaining season"],["game","Game"],["tournament","Tournament"],["scenarios","Scenarios"],["full","Season in full"]],
  replay:[["game","A game"],["night","A night"],["season","The season"],["nightfull","Night in full"],["seasonfull","Season in full"]]};
-const ASKED=["part","inner","team","what","game","n","who","q","back"];
+const ASKED=["part","inner","team","what","game","n","who","q","back","day"];
 const KEYS=["sport","competition","date","cutoff","draws","seed"];
 let here={part:"today",inner:null,team:null,what:null,game:null,n:null,who:null,q:null,sel:{}},SHELL=null,ENV=null,turnNo=0,expect=null;
 function read(){const p=new URLSearchParams(location.hash.slice(1)),h={sel:{}};
@@ -126,7 +126,7 @@ function paintHead(){const s=ENV?ENV.selection:here.sel,P=SHELL,sports=[...new S
  const local=s.cutoff?new Date(Date.parse(s.cutoff)):null;
  const inZone=d=>{const f=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:D.zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d).map(p=>[p.type,p.value]));return `${f.year}-${f.month}-${f.day}T${f.hour}:${f.minute}`};
  const days=P.days.map(d=>d[0]),step=k=>{const list=k<0?days.filter(d=>d<s.date):days.filter(d=>d>s.date);return k<0?list[list.length-1]:list[0]};
- const toDay=d=>d&&(here.part==="ahead"?go({sel:{date:d}}):when({date:d,cutoff:null}));
+ const toDay=d=>d&&(here.part==="ahead"?go({sel:{date:d}}):here.part==="tomorrow"?go({day:d}):when({date:d,cutoff:null}));
  const changes=[...(P.scenario||[]).map((t,k)=>el("span",{class:"put"},t,k<Object.keys((s.scenario||{}).force||{}).length&&el("button",{class:"num","aria-label":`Take out: ${t}`,on:{click(){force(Object.keys(s.scenario.force)[k],null)}}},"remove"))),
   s.turned&&el("span",{class:"put"},`${P.games[s.turned.game]?match(P.games[s.turned.game]):s.turned.game}, possession ${s.turned.possession}: ${P.games[s.turned.game]?label(P.games[s.turned.game],s.turned.way):s.turned.way}`,
    el("button",{class:"num","aria-label":"Take the possession back as it was",on:{click(){go({sel:{turned:null}})}}},"remove"))].filter(Boolean);
@@ -134,7 +134,7 @@ function paintHead(){const s=ENV?ENV.selection:here.sel,P=SHELL,sports=[...new S
   el("div",{class:"filters"},
    pick("Sport",s.sport,sports.map(k=>[k,cap(k)]),v=>go({sel:{sport:v,competition:null,date:null,cutoff:null,scenario:null,turned:null},team:null,game:null,n:null,who:null,what:null})),
    pick("Competition",s.competition,P.places.filter(p=>p.sport===s.sport).map(p=>[p.competition,p.title]),v=>go({sel:{competition:v,date:null,cutoff:null,scenario:null,turned:null},team:null,game:null,n:null,who:null,what:null})),
-   s.cutoff&&el("label",{},here.part==="ahead"?"Forecast for":"Day",el("span",{class:"row",style:"gap:4px;flex-wrap:nowrap"},el("button",{"aria-label":"The day with games before",disabled:!step(-1),on:{click(){toDay(step(-1))}}},"‹"),
+   s.cutoff&&el("label",{},here.part==="ahead"||here.part==="tomorrow"?"Forecast for":"Day",el("span",{class:"row",style:"gap:4px;flex-wrap:nowrap"},el("button",{"aria-label":"The day with games before",disabled:!step(-1),on:{click(){toDay(step(-1))}}},"‹"),
     el("input",{type:"date",value:s.date,min:P.start.slice(0,10),max:P.end.slice(0,10),on:{change(e){toDay(e.target.value)}}}),
     el("button",{"aria-label":"The next day with games",disabled:!step(1),on:{click(){toDay(step(1))}}},"›"))),
    s.cutoff&&el("label",{},"As known at",el("input",{type:"datetime-local",value:inZone(local),on:{change(e){const want=e.target.value;if(!want)return;
@@ -363,6 +363,52 @@ async function ahead(){const d=await view("forecast");
  return [section(`The games of ${d.day}`,"Each game's chance is the one every page shows. Beside it is how often the home side wins it in the simulated seasons, and the range that holds 80% of its margins.",card(g)),
   section(`${d.week.days} days from ${d.day}`,"Games over count as they went. Those to come are counted in the same simulated seasons as the table and the title. A game played only if needed counts only where it is.",card(w,why)),h]}
 
+// Tomorrow: one edition, for one day, from what was known at one time.
+async function tomorrow(){const d=await view("edition",here.day?{day:here.day}:{}),kept=await view("editions");
+ // The day controls are the edition's day, which is not the day the cutoff falls on.
+ ENV.selection={...ENV.selection,date:d.for};
+ const at=t=>`${md(t)}, ${hm(t)}`,dur=s=>s==null?"none":s<90?`${Math.round(s)} seconds`:s<5400?`${Math.round(s/60)} minutes`:s<172800?`${num(s/3600,1)} hours`:`${num(s/86400,1)} days`;
+ const KIND={forecast:"Forecast",conditional:"Forecast on an assumption",postponed:"Postponed",cancelled:"Called off",unsupported:"Not forecast",over:"Over"};
+ const said=Object.entries(d.accounted).map(([k,n])=>`${n} ${KIND[k].toLowerCase()}`).join(", ");
+ const head=card(rows([["For",`${d.for}, by the clock of ${d.zone}`],["Known as of",`${at(d.as_of)}. That is also when it is issued, so asking again gives the same edition`],
+  ["Put in",d.scenario.length?d.scenario.join("; "):"Nothing"],["Games",d.games.length?`${d.games.length}: ${said}`:"None known to start that day"],["Edition",code(d.id)]]));
+ const rest=x=>x.seasons&&x.seasons.plays<1?`, if played (${pct(x.seasons.plays)})`:"";
+ const told=x=>x.kind==="over"?`${x.result.home}–${x.result.away}`:x.chance?pct(x.chance.home)+(x.chance.draw?`, draw ${pct(x.chance.draw)}`:"")+rest(x):"None";
+ const by=x=>x.score?`${x.score.home.middle}–${x.score.away.middle}`:x.margin?`${x.margin.middle>0?"+":""}${x.margin.middle} (${x.margin.low} to ${x.margin.high})`:"None";
+ const g=d.games.length?table(["Game","Kind","Home side wins","Home margin, middle and range","Why"],d.games.map(x=>cells([el("td",{},gameLink(x.id)),KIND[x.kind]+(x.under_way?", under way":""),told(x),by(x),el("td",{class:"wrapit"},x.why?cap(x.why)+".":"")]))):el("p",{},`No game is known to start on ${d.for}.`);
+ const parts=[section(`Every game of ${d.for}`,"Each game known to start that day, forecast or with the reason it is not. A game's chance is the one every page shows. The range holds 80% of its margins.",head,card(g))];
+ if(d.why)return [...parts,note(cap(d.why)+".")];
+ parts.push(section("Upsets","The side less likely to win, by its chance, the likeliest first.",card(d.upsets.length?table(["Game","Underdog","Its chance","Favourite"],d.upsets.map(u=>cells([el("td",{},gameLink(u.id)),name(u.underdog)+(u.if_played?", if played":""),pct(u.chance),name(u.favourite)]))):el("p",{},"No game of the day has a favourite."))));
+ const way={home:"Home side wins",away:"Away side wins",draw:"Draw"},what=w=>cap(w.replace(/_/g," "));
+ const st=d.games.flatMap(x=>x.stakes.map(r=>[x,r])).filter(([,r])=>r.swing&&r.swing.chance>0).sort((a,b)=>b[1].swing.chance-a[1].swing.chance).slice(0,12);
+ parts.push(section("What each result does to the season","Each side's chance now, and in the simulated seasons in which the game goes each way. They are the same seasons, split by how it went. The largest first.",card(st.length?table(["Game","Team","Chance of","Now",...Object.values(way).slice(0,2),"Moves by"],st.map(([x,r])=>cells([el("td",{},gameLink(x.id)),name(r.team),what(r.what),pct(r.now.chance),r.if.home?pct(r.if.home.chance):"never",r.if.away?pct(r.if.away.chance):"never",`${pct(r.swing.chance)} ± ${pct(r.swing.error)}`+(r.swing.clear?"":", not clear")]))):el("p",{},"No result of the day moves anything asked."))));
+ const run=r=>!r.run?"None":`${r.run.way==="won"?"Won":r.run.way==="lost"?"Lost":"Drew"} ${r.run.games}`,keeps=r=>!r.run?"":r.run.keeps?pct(r.run.keeps.chance):cap(r.run.why||"");
+ parts.push(section(`Each team over ${plural(d.horizon.days,"day")} from ${d.for}`,"Wins counted in the same seasons as the table. A run is of the last results, and is still going if it wins, or loses, every game it plays from now to the last of these days.",card(table(["Team","Games","Wins expected","Run","Still going"],d.teams.map(r=>cells([el("td",{},link(name(r.team),{part:"explore",inner:"team",team:r.team})),String(r.games)+(r.contingent.length?`, ${r.contingent.length} if needed`:""),r.wins?num(r.wins.mean,2)+(r.apart.length?` + ${plural(r.apart.length,"game")} not counted`:""):String(r.won),run(r),keeps(r)]))))));
+ // Players come from a model of their own, which is never joined to the seasons.
+ const P=d.players,ST={min:"Minutes",pts:"Points",reb:"Rebounds",ast:"Assists",fg3m:"Threes"},seen=Object.fromEntries(d.games.map(x=>[x.id,x]));
+ const pgame=x=>{const g=seen[x.id],head=el("h3",{},gameLink(x.id));if(x.status!=="projected")return el("div",{},head,note(cap(x.why)+"."));
+  const o=x.origin,own=x.game?` Its own chance the home side wins is ${pct(x.game.home)}`+(g&&g.chance?`, and the seasons' is ${pct(g.chance.home)}: two models, neither joined to the other.`:"."):"";
+  return el("div",{},head,note(`From ${o.model}, issued at ${at(o.issued)}, ${Math.round(o.lead_seconds/60)} minutes before the start${o.rebuilt?", rebuilt after the season from the archive as it stood then":""}.${own}`),
+   [x.home,x.away].map(t=>{const T=x.teams[t],left=T.reported.filter(r=>!r.projected);return [el("h4",{},name(t)),
+    table(["Player","Plays",...Object.values(ST),"Reported"],T.players.slice(0,10).map(p=>cells([p.name,pct(p.play),...Object.keys(ST).map(k=>num(p.expected[k],1)),p.reported||""]))),
+    left.length>0&&note("Reported and not projected: "+left.map(r=>`${r.name} (${r.status.toLowerCase()})`).join(", ")+"."),
+    T.not_projected&&T.not_projected.length>0&&note("On its roster and not projected: "+T.not_projected.map(r=>r.name).join(", ")+".")]}),
+   x.warnings.length>0&&note("The model's own warnings: "+x.warnings.join("; ")+"."))};
+ const pc=Object.entries(P.accounted).map(([k,n])=>`${n} ${k}`).join(", ");
+ parts.push(section("Players",P.games.length?`As the frozen player model forecast each game before it began: ${pc}. What a player is expected to do counts the chance they do not play.`:null,card(P.games.length?P.games.map(pgame):el("p",{},cap(P.why)+"."))));
+ const c=d.confidence,f=c.fresh,flags=Object.entries(f.flags).map(([k,n])=>`${n} ${k}`).join(", ");
+ parts.push(section("How far to trust it","What it assumes, how fresh what it was made from is, and how much its chances move with other seasons drawn. Nothing here is graded.",card(rows([["Last record",f.last?`${at(f.last)}, ${dur(f.silent)} before it is as of`:"None"],["Records",`${f.records.toLocaleString("en-US")}, ${f.new} new and ${f.corrections} told again in the day before`],["Flags",flags||"None"],
+  ["Seasons",`${c.simulation.draws.toLocaleString("en-US")}, seed ${c.simulation.seed}. The largest sampling error of a chance here is ${c.simulation.error==null?"none":pct(c.simulation.error)}`]]),el("ul",{},c.assumes.map(t=>el("li",{},cap(t)+"."))))));
+ const ch=d.changes;
+ parts.push(section("Since the edition before",null,card(ch.since?[note(`Since ${at(ch.since)}, for ${ch.for}. A change is clear where it is three times its sampling error.`),
+  ...[["Listed since",ch.added],["No longer listed",ch.gone]].filter(([,l])=>l.length).map(([k,l])=>el("p",{},`${k}: `,...l.flatMap((id,i)=>[i?", ":"",gameLink(id)]),".")),
+  ch.games.length?table(["Game","Was","Now","Home side wins"],ch.games.map(r=>cells([el("td",{},gameLink(r.id)),KIND[r.was],KIND[r.now],r.home?`${pct(r.home.was)} to ${pct(r.home.now)}`:"None"]))):el("p",{},"No game in both has moved."),
+  ch.teams.some(r=>r.change)?table(["Team","Chance of","Was","Now","Change"],ch.teams.filter(r=>r.change).slice(0,10).map(r=>cells([name(r.team),what(r.what),pct(r.was),pct(r.now),`${r.change>0?"+":"−"}${pct(Math.abs(r.change))}`+(r.clear?"":", not clear")]))):el("p",{},"No team's chance of anything asked has moved.")]:el("p",{},cap(ch.why)+"."))));
+ // Every edition kept, as it was issued: one click opens it again, from what was known then.
+ const open=r=>link("Open",{day:r.for,sel:{cutoff:r.as_of,draws:r.asked.draws,seed:r.asked.seed,scenario:r.asked.scenario,turned:r.asked.turned}});
+ if(kept.kept&&kept.kept.length)parts.push(section("Kept editions","Each as it was issued, the latest twenty. One kept long after it is as of was made later, from what had been recorded by then.",card(table(["As of","For","Kept",""],kept.kept.slice(-20).reverse().map(r=>cells([at(r.as_of),r.for,at(r.kept),r.id===d.id?"This one":open(r)]))))));
+ return parts}
+
 // Research.
 async function research(){const d=await view("research");
  const q=d.service&&d.service.quantities;
@@ -382,7 +428,7 @@ async function load(){const mine=++turnNo;here=read();here.inner=INNER[here.part
   here.sel=e.selection;paintHead();
   if(here.team&&!T[here.team])here.team=null;
   const top=INNER[here.part]?inner(here.part):null;
-  const kids=await(INNER[here.part]?DRAW[here.part][here.inner]:{today,ahead,ask,research}[here.part])();
+  const kids=await(INNER[here.part]?DRAW[here.part][here.inner]:{today,tomorrow,ahead,ask,research}[here.part])();
   // What happened is shown as it happened. Only what comes of it can be put in otherwise.
   const apart=ENV.changed&&(here.part==="today"||here.part==="replay"&&!here.inner.endsWith("full"))&&note("This is the season as it happened. What was put in has no part in it. Simulate and Explore show what comes of it.");
   if(mine!==turnNo)return;paintHead();main.replaceChildren(...[top,apart,kids].flat(9).filter(x=>x!=null&&x!==false));over();

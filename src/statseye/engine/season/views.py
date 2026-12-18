@@ -880,6 +880,35 @@ def ask(app: Application, s: Selection, question: str | None = None) -> dict:
 # Research.
 
 
+def edition(app: Application, s: Selection, day: str | None = None, days: int = 7) -> dict:
+    """The edition for a day, the day after the cutoff's own by default: every game of the day,
+    what each result does to the season, each team's next days and how far to trust it all.
+
+    Where editions are kept, it says what changed since the last one kept
+    before it, asked the same way. See ``edition``.
+    """
+    from .edition import changes
+    from .edition import edition as made
+
+    found = made(app, s, day=day, days=days)
+    if app.editions is None:
+        found["changes"]["why"] = "no editions are kept here, so there is none before it"
+    else:
+        found["changes"] = changes(found, app.editions.before(found))
+        if found["changes"]["since"] is None:
+            found["changes"]["why"] = "no edition asked the same way is kept from before it"
+    return found
+
+
+def editions(app: Application, s: Selection) -> dict:
+    """The editions kept of this competition, the earliest first, as each was issued."""
+    if app.editions is None:
+        return {"kept": None, "why": "no folder of editions was given"}
+    kept = app.editions.all(s.sport, s.competition)
+    return {"kept": [{k: r[k] for k in ("id", "as_of", "for", "kept", "asked")} for r in kept],
+            "why": None}  # fmt: skip
+
+
 def forecast(app: Application, s: Selection, day: str | None = None, days: int = 7) -> dict:
     """Every horizon of a selection, and its answers for a day and the days after it.
 
@@ -981,7 +1010,8 @@ VIEWS = {
     "trace": trace, "game": game, "possession": possession, "simulate": simulate,
     "outcome": outcome, "stake": stake,
     "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
-    "ask": ask, "forecast": forecast, "research": research,
+    "ask": ask, "forecast": forecast, "edition": edition, "editions": editions,
+    "research": research,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

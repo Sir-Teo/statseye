@@ -214,6 +214,14 @@ def _parser() -> argparse.ArgumentParser:
     app.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
     app.add_argument("--keep", type=Path, metavar="FOLDER",
                      help="where questions and scenarios are kept. Forgotten at the end without")  # fmt: skip
+    app.add_argument("--editions", type=Path, metavar="FOLDER",
+                     help="where editions are kept, each compared with the one kept before it")  # fmt: skip
+    app.add_argument("--keep-edition", action="store_true",
+                     help="with --view edition, keep the edition printed in --editions")  # fmt: skip
+    app.add_argument("--frozen", type=Path, metavar="FILE",
+                     help="with --nba, the frozen per-game player forecasts of its games")  # fmt: skip
+    app.add_argument("--bundle", type=Path, metavar="FILE",
+                     help="with --frozen, the frozen model they must be from")  # fmt: skip
     app.add_argument("--studies", type=Path, metavar="FOLDER", help="show its studies")
     app.add_argument("--service", type=Path, metavar="FOLDER", help="show how a service has done")
     app.add_argument("--cache", type=Path, metavar="FOLDER",
@@ -637,6 +645,10 @@ def _app(args) -> int:
     asked = dict(a.partition("=")[::2] for a in args.asked)
     if (args.select or asked) and not args.view:
         raise ValueError("--select and --with go with --view")
+    if args.keep_edition and (args.view != "edition" or not args.editions):
+        raise ValueError("--keep-edition goes with --view edition and --editions")
+    if (args.frozen and not args.nba) or (args.bundle and not args.frozen):
+        raise ValueError("--frozen goes with --nba, and --bundle with --frozen")
     with tempfile.TemporaryDirectory() as folder:
         files = dict(data=args.data, plays=args.plays)
         if sum(map(bool, (args.nba, args.night, args.sport))) > 1:
@@ -647,13 +659,22 @@ def _app(args) -> int:
             places = [evening(Path(folder) / "night.sqlite", args.night, **files)]
         else:
             places = invented(folder, args.sport or ("basketball", "soccer", "tennis", "football"))
+        frozen = {}
+        if args.frozen:
+            from .frozen import Frozen
+
+            frozen[places[0].key] = Frozen.read(args.frozen, bundle=args.bundle)
         app = Application(places, folder=args.keep, studies=args.studies, service=args.service,
-                          patience=None if args.view else 0.8)  # fmt: skip
+                          patience=None if args.view else 0.8, editions=args.editions,
+                          frozen=frozen)  # fmt: skip
         if not args.view:
             serve(app, args.port)
             return 0
         selection = app.select(json.loads(args.select) if args.select else None)
-        print(json.dumps(app.answer(args.view, selection, **_given(args.view, asked))))
+        told = app.answer(args.view, selection, **_given(args.view, asked))
+        if args.keep_edition:
+            told["kept"] = str(app.editions.keep(told["data"]))
+        print(json.dumps(told))
     return 0
 
 

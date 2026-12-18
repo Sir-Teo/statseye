@@ -718,7 +718,7 @@ def test_every_sport_answers_or_says_why_not(others):
         "tennis": {"player": "not on record", "possession": "not taken by possessions"},
         "football": dict.fromkeys(
             ("today", "team", "trace", "simulate", "outcome", "stake", "tournament", "scenarios", "night",
-             "season", "ask", "player", "possession", "forecast"), "no football competition"),
+             "season", "ask", "player", "possession", "forecast", "edition"), "no football competition"),
     }  # fmt: skip
     for sport, why in refuses.items():
         s = others.select({"sport": sport, "draws": 200})

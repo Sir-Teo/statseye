@@ -12,6 +12,7 @@
     f.given(f.wins("401910140", "DEN")).standings()
     f.ask("chance of champion(DEN) if 401910140 = DEN")
     f.next("401910132")                   # what may come next in a game under way
+    f.players("401910140")                # its frozen player forecast, where one was given
 
 A ``Forecast`` is one ``Selection`` of an ``Application``: a competition,
 what was known by a cutoff, what was put in, a number of draws and a
@@ -140,13 +141,7 @@ class Forecast:
                 + ("" if law is not None and law.home is not None
                    else ". Totals and exact scores are not in them"),
             ),
-            Horizon(
-                "player", "a player's minutes, points and the rest, ahead", UNAVAILABLE,
-                "views.player, as on record",
-                "no player is projected: none is played in these seasons, and the frozen "
-                "per-game player forecasts of the engine need a feature frame for each game, "
-                "which this place does not build",
-            ),
+            self._player(),
             Horizon("day", "every game of a day", SUPPORTED, "Forecast.day(date)", chances),
             Horizon(
                 "week", "each team's games over the next days: wins, sweeps and runs", SUPPORTED,
@@ -195,6 +190,38 @@ class Forecast:
                 for h in found
             ]  # fmt: skip
         return found
+
+    def _player(self) -> Horizon:
+        frozen = self.app.frozen.get(self.place.key)
+        asks = "a player's minutes, points and the rest, ahead"
+        if frozen is None:
+            return Horizon(
+                "player", asks, UNAVAILABLE, "views.player, as on record",
+                "no player is projected: none is played in these seasons, and no frozen "
+                "per-game player forecasts were given for this competition",
+            )  # fmt: skip
+        return Horizon(
+            "player", asks, CONDITIONAL, "Forecast.players(game), the edition's players",
+            f"the forecasts the frozen {frozen.model} model made of each game before its start, "
+            "shown once issued and apart from the seasons: no player is played in them, and "
+            "the model's own game chance is not theirs",
+        )  # fmt: skip
+
+    def players(self, game: str) -> dict:
+        """One game's frozen player forecast, as known at the cutoff, and what it leaves out."""
+        frozen = self.app.frozen.get(self.place.key)
+        if frozen is None:
+            raise Unsupported("no frozen player forecasts were given for this competition")
+        return frozen.game(self.world.season.fixture(game), self.selection.cutoff, self._book())
+
+    def _book(self):
+        """The players on record by the cutoff, or None where there is no such record."""
+        s, world = self.selection, self.world
+        try:
+            return self.app._once(("book", self.place.key, s.cutoff),
+                                  lambda: self.place.book(world.season))  # fmt: skip
+        except Unsupported:
+            return None
 
     def _some_law(self):
         """The law of a game still to come, or None where there is none."""

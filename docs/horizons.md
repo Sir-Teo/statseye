@@ -1,6 +1,6 @@
 # Every horizon from one place
 
-[The application](application.md) · [Questions in words](ask.md) · [Seasons](seasons.md) · [One interface for every forecast](unified.md) · [Module](../src/statseye/engine/season/horizons.py) · [Tests](../tests/test_engine_season_horizons.py)
+[The application](application.md) · [Tomorrow](tomorrow.md) · [Questions in words](ask.md) · [Seasons](seasons.md) · [One interface for every forecast](unified.md) · [Module](../src/statseye/engine/season/horizons.py) · [Tests](../tests/test_engine_season_horizons.py)
 
 A competition at a moment can be asked about the next action, a game, a day, a week, the season and the postseason. Those were answered in different places. This puts them behind one entry point and answers all of them from one simulated future. It also says, for every other horizon, why it cannot be answered here.
 
@@ -38,7 +38,7 @@ It is also served at `/api/forecast?s=SELECTION&day=DAY&days=N` and shown on the
 | action | What comes next in a game under way, and the chance after each | Conditional | How the provider plays any game on from where it stands, for each side. Nothing is learned from the game itself |
 | period | A period's score, the lead at halftime | Unavailable | A game's law here is of how it ends. No period is told apart in it |
 | game | Who wins a game, and by how much | Supported | The provider's chances for each game: winner and margin. Totals and exact scores are not in them |
-| player | A player's minutes, points and the rest, ahead | Unavailable | No player is played in these seasons. The engine's frozen per-game player forecasts need a feature frame for each game, which these places do not build |
+| player | A player's minutes, points and the rest, ahead | Conditional where frozen forecasts are given, else unavailable | The forecasts the frozen `nba-linear-v1` model made of each game before its start, shown once issued and [apart from the seasons](players.md). No player is played in the seasons |
 | day | Every game of a day | Supported | The provider's chances for each game |
 | week | Each team's games over the next days: wins, sweeps and runs | Supported | The simulated seasons |
 | season | Wins, places, seeds and the table at the end | Supported | The simulated seasons, played by the competition's own rules |
@@ -110,6 +110,6 @@ The start-up cache is the folder `--cache` names. It keeps the law of every pair
 ## What is not claimed
 
 - No answer here has been graded against what happened. The chances are the provider's, and no provider is admitted. Grading real forecasts waits for the E1 review, no earlier than 12 April 2027.
-- Player, period, honours and several-season answers are not given. Nothing was fitted to fill them, and each says why. Joining the frozen per-game player forecasts to a place is the next milestone. A learned model of game dynamics waits for the research to reopen.
+- Period, honours and several-season answers are not given. Nothing was fitted to fill them, and each says why. Players are shown only as the frozen per-game forecasts had them, [beside the seasons](players.md) and not in them. A learned model of game dynamics waits for the research to reopen.
 - `margin` is the margin only. The basketball law here has no score for each side, so totals are not given.
 - The chance after each next action rests on the provider's rates for each side. Nothing in the game itself has changed them.

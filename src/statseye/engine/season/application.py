@@ -260,15 +260,26 @@ class Application:
 
     ``patience`` is how long an answer that takes long is waited for, in
     seconds, before ``Making`` is raised. None waits to the end. With a
-    ``folder``, questions and scenarios are kept there by name.
+    ``folder``, questions and scenarios are kept there by name. With
+    ``editions``, the editions kept in that folder are what each new one
+    is compared with. Nothing here writes one: ``Editions.keep`` does.
+    ``frozen`` holds the frozen per-game player forecasts of a competition,
+    by its key, to be shown beside its seasons. See ``frozen``.
     """
 
     def __init__(
         self, places: Iterable[Place], *, folder: str | Path | None = None,
         patience: float | None = None, studies: str | Path | None = None,
-        service: str | Path | None = None,
+        service: str | Path | None = None, editions: str | Path | None = None,
+        frozen: Mapping | None = None,
     ):  # fmt: skip
+        from .edition import Editions
+
         self.places = {p.key: p for p in places}
+        self.editions = None if editions is None else Editions(editions)
+        self.frozen = dict(frozen or {})
+        if extra := set(self.frozen) - set(self.places):
+            raise ValueError(f"frozen forecasts of no competition here: {sorted(extra)}")
         if not self.places:
             raise ValueError("give at least one competition")
         self.patience, self.studies, self.service = patience, studies, service
