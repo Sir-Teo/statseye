@@ -2,7 +2,8 @@
 accounted for, issued or missed, with nothing made later passed off as issued then."""
 
 import json
-from datetime import UTC, datetime, timedelta
+import os
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -54,9 +55,10 @@ def run(issuer, clock, at):
 
 def test_each_day_with_games_is_issued_at_its_five_times(place, tmp_path):
     i, _ = issuer(place, tmp_path)
-    due = [(d.isoformat(), s.name, stamp(at)) for d, s, at in i.due(instant(START))]
+    due = [(d.isoformat(), s, stamp(at)) for d, s, at, _ in i.due(instant(START))]
     of_4th = [x for x in due if x[0] == "2026-11-04"]
-    # 9 AM and 6 PM in New York, and three hours and half an hour before its 23:00 UTC game.
+    # 9 AM and 6 PM in New York, and three hours and half an hour before its 23:00 UTC games.
+    # Half an hour before its one start is the half-hour issue: there is no other.
     assert of_4th == [
         ("2026-11-04", "week", "2026-10-28T13:00:00.000000Z"),
         ("2026-11-04", "eve", "2026-11-03T23:00:00.000000Z"),
@@ -65,6 +67,13 @@ def test_each_day_with_games_is_issued_at_its_five_times(place, tmp_path):
         ("2026-11-04", "half-hour", "2026-11-04T22:30:00.000000Z"),
     ]
     assert [x[2] for x in due] == sorted(x[2] for x in due)
+    # The 15th has games at 6 PM and 6:30 PM, listed the day before: half an hour before the
+    # second is one more.
+    of_15th = i.due(instant("2026-11-15T12:00:00Z"), date(2026, 11, 15))
+    assert [(x.slot, stamp(x.at)) for x in of_15th][-2:] == [
+        ("half-hour", "2026-11-15T22:30:00.000000Z"),
+        ("start-1830", "2026-11-15T23:00:00.000000Z"),
+    ]
     with pytest.raises(ValueError, match="one of them"):
         Slot("both", days=1, clock="09:00", before=60)
     with pytest.raises(ValueError, match="before the first game"):
@@ -154,7 +163,7 @@ def test_the_first_game_of_a_day_sets_its_last_issues_and_one_called_off_none(pl
     moved = {**fixtures, early.id: early, **{x.id: x for x in off}}
     season = replace(read.season, fixtures=tuple(moved.values()))
     i.app.places[("basketball", "four")] = Place(place, replace(read, season=season))
-    due = {(d.isoformat(), s.name): stamp(at) for d, s, at in i.due(instant(START))}
+    due = {(d.isoformat(), s): stamp(at) for d, s, at, _ in i.due(instant(START))}
     day = early.starts.astimezone(ZoneInfo("America/New_York")).date().isoformat()
     assert due[(day, "three-hours")] == stamp(early.starts - timedelta(hours=3))
     assert due[(day, "half-hour")] == stamp(early.starts - timedelta(minutes=30))
@@ -328,6 +337,12 @@ def test_a_replay_keeps_each_edition_at_the_time_it_is_written(place, tmp_path):
     assert r["noticed"] == "2026-11-04T14:05:00.000000Z"
     assert i.root == tmp_path / "replay" / "issues" / "basketball" / "four"
     assert [x["edition"] for x in i.issues()] == [r["edition"], _["edition"]]
+    # As of a time, what the replay had come to by then, by its own clock.
+    later = i.run("2026-11-04T22:31:00Z")
+    assert [x["slot"] for x in later["missed"] + later["issued"]] == ["three-hours", "half-hour"]
+    as_of = [x["slot"] for x in i.issues(instant("2026-11-04T14:05:00Z"))]
+    assert as_of == ["morning", "week"] and i.issues(instant("2026-11-04T14:04:59Z")) == []
+    assert len(i.issues(instant("2026-11-04T22:31:00Z"))) == 4
     # Nothing of it is among what is published.
     assert issues(tmp_path, "basketball", "four") == []
     assert Editions(tmp_path).all("basketball", "four") == []
@@ -408,7 +423,7 @@ def test_the_command_replays_a_span_and_each_edition_is_a_reconstruction(tmp_pat
     assert [x["slot"] for x in runs[2]["issued"]] == ["morning", "week"]
     assert all(x["rebuilt"] for x in runs[2]["issued"])
     assert main(["issue", "--editions", str(folder), "--until", START]) == 2
-    assert "give one of --nba, --night and --sport" in capsys.readouterr().err
+    assert "give one of --nba, --night, --recorded and --sport" in capsys.readouterr().err
     assert main(["issue", "--sport", "basketball", "--editions", str(folder), "--until",
                  START]) == 2  # fmt: skip
     assert "--until goes with --at" in capsys.readouterr().err
@@ -458,6 +473,11 @@ def test_an_issue_is_issued_only_where_its_edition_is_kept_by_its_time(
     # The week's issue is come to only once the morning's was made. Come to on the dot of its
     # time, it is tried, and kept late; a microsecond after, it is not tried at all.
     (week,) = [r for r in told["missed"] if r["slot"] == "week"]
+    # Said as of when its record was written, not when the run came to it.
+    written = instant(morning["written"])
+    assert instant(morning["noticed"]) == END - timedelta(seconds=1) < written
+    assert "morning" not in [r["slot"] for r in i.issues(written - TINY)]
+    assert "morning" in [r["slot"] for r in i.issues(written)]
     reached = END - timedelta(seconds=1) + took
     if reached == END:
         assert week["late"]["kept"] == stamp(END + took)
@@ -605,6 +625,8 @@ def _tamper(record, week):
     yield "neither", record | {"kind": "said"}
     yield "lacks", {k: v for k, v in record.items() if k != "selection"}
     yield "replay", record | {"replay": True, "rebuilt": True}
+    yield "come to between", record | {"noticed": "2026-11-04T13:59:59.000000Z"}
+    yield "come to between", record | {"noticed": "2026-11-04T14:05:02.000000Z"}
     missed = {k: record[k] for k in ("for", "slot", "due", "noticed", "written")}
     missed |= {"kind": "missed", "replay": False, "edition": None, "late": None, "why": "."}
     yield "written before it was due", missed | {"written": "2026-11-04T13:59:00.000000Z"}
@@ -613,7 +635,7 @@ def _tamper(record, week):
     yield "kept too late is not that", missed | {"late": late}
 
 
-@pytest.mark.parametrize("case", range(14))
+@pytest.mark.parametrize("case", range(16))
 def test_a_record_must_agree_with_its_edition_try_and_file(place, tmp_path, case):
     from statseye.engine.season import views
 
@@ -820,3 +842,39 @@ def test_each_is_compared_with_the_issue_before_it_of_its_own_day_first(place, t
             said[(r["for"], r["slot"])] = r["edition"]
     c = i.store.read("basketball", "four", said[("2026-11-04", "c")])
     assert said[("2026-11-11", "b")] and c["changes"]["edition"] == said[("2026-11-04", "a")]
+
+
+SAVED = Path(".data/models/season-2026.jsonl"), Path(".data/models/nba-2026.json")
+
+
+@pytest.mark.skipif(
+    os.environ.get("STATSEYE_FULL_ARCHIVE") != "1" or not SAVED[0].exists(),
+    reason="set STATSEYE_FULL_ARCHIVE=1 with the local NBA archive and its frozen forecasts",
+)
+def test_one_issue_before_each_start_reaches_every_game_s_player_forecast(tmp_path):
+    """On the saved 2025-26 schedule, with nothing simulated: how many games with frozen player
+    forecasts have an issue from when the forecast is issued to their start. A count of times,
+    not of anything forecast."""
+    from statseye.engine.season.frozen import Frozen
+    from statseye.engine.season.places import archived
+
+    frozen = Frozen.read(SAVED[0], bundle=SAVED[1])
+    place = archived(tmp_path / "nba.sqlite", 2026, data=Path(".data/nba"),
+                     plays=[Path(".data/realtime/plays")])  # fmt: skip
+    app = Application([place], patience=None, frozen={place.key: frozen})
+    zone = ZoneInfo("America/New_York")
+    rows = [r for r in frozen.rows.values() if r["players"]]
+
+    def reached(slots, then):
+        i = Issuer(app, tmp_path / "e", slots=slots)
+        found = [x for x in i.due(place.end) if not then or i._known_then(x)]
+        days = {}
+        for x in found:
+            days.setdefault(x.day, []).append(x.at)
+        return len(found), sum(any(
+            instant(r["cutoff"]) <= t < instant(r["starts_at"])
+            for t in days.get(instant(r["starts_at"]).astimezone(zone).date(), [])) for r in rows)  # fmt: skip
+
+    assert (len(frozen.rows), len(rows)) == (1230, 1216)
+    assert reached(SLOTS[:5], False) == (1060, 272)
+    assert reached(None, True) == (1591, 1216)

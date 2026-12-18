@@ -430,7 +430,9 @@ def test_the_command_keeps_the_edition_it_prints(tmp_path, capsys):
 # The page.
 
 
-def _page(body: str, payload, folder, kept=None, history=None, issued=None) -> object:
+def _page(
+    body: str, payload, folder, kept=None, history=None, issued=None, slate=None, coverage=None
+) -> object:
     """Run the page's Tomorrow code on stubs, with Node or macOS's own engine."""
     import re
     import shutil
@@ -451,14 +453,18 @@ let link=t=>t;const gameLink=t=>t,name=t=>t,cap=t=>t&&t[0].toUpperCase()+t.slice
 const pct=p=>p==null?"none":(100*p).toFixed(1)+"%",num=(v,n=1)=>v.toFixed(n);
 const plural=(n,one)=>`${n} ${one}${n===1?"":"s"}`;
 function view(name,more){asked[name]=more||null;if(name==="issued")return issued;
+ if(name==="slate")return slate;if(name==="coverage")return coverage;
  if(name!=="history")return name==="editions"?kept:payload;
  if(history.refused)throw history;return history}
 """
     kept = {"kept": kept, "why": None if kept else "none"}
     history = history or {"refused": "no edition asked this way is kept"}
     issued = issued or {"issues": None, "why": "no folder of editions was given"}
+    slate = slate or {"games": None, "why": "no folder of editions was given"}
+    coverage = coverage or {"games": None, "total": None, "why": "no folder of editions was given"}
     source = (stubs + f"const payload={json.dumps(payload)},kept={json.dumps(kept)},"
-              f"history={json.dumps(history)},issued={json.dumps(issued)};" + code + body)  # fmt: skip
+              f"history={json.dumps(history)},issued={json.dumps(issued)},"
+              f"slate={json.dumps(slate)},coverage={json.dumps(coverage)};" + code + body)  # fmt: skip
     file = folder / "run.js"
     if shutil.which("node"):
         file.write_text(f"(async()=>{{{source}}})().then(x=>process.stdout.write(String(x)))")
@@ -480,7 +486,13 @@ def test_the_page_shows_every_game_and_the_day_it_is_for(app, tmp_path):
     shown = _page("const k=await tomorrow();return JSON.stringify({text:text({kids:k}),"
                   "date:ENV.selection.date,asked});", e, tmp_path)  # fmt: skip
     assert shown["date"] == DAY
-    assert shown["asked"] == {"edition": {}, "editions": None, "issued": None}
+    assert shown["asked"] == {
+        "edition": {},
+        "editions": None,
+        "issued": None,
+        "slate": {"day": DAY},
+    }
+    assert "Before each game" not in shown["text"]
     assert "Kept editions" not in shown["text"]
     for g in e["games"]:
         assert g["id"] in shown["text"]

@@ -927,6 +927,39 @@ def issued(app: Application, s: Selection) -> dict:
             "why": None if found else "nothing was issued on a schedule into this folder"}  # fmt: skip
 
 
+def slate(app: Application, s: Selection, day: str | None = None) -> dict:
+    """Each game of a day, the cutoff's own by default, as the editions issued on a schedule up
+    to the cutoff left it: the last forecast of it issued before it started, with its edition
+    and time, and marked stale where a later issue could not forecast it. See ``slate``."""
+    from .slate import slate as made
+
+    if app.editions is None:
+        return {"selection": s.id, "for": day, "games": None,
+                "why": "no folder of editions was given"}  # fmt: skip
+    if day is None:
+        zone = ZoneInfo(app.place(s).records.competition.zone)
+        day = s.cutoff.astimezone(zone).date().isoformat()
+    try:
+        found = made(app.editions.folder, s.sport, s.competition, day, s.cutoff)
+    except ValueError as why:
+        return {"selection": s.id, "for": day, "games": None, "why": str(why)}
+    return {"selection": s.id} | found
+
+
+def coverage(app: Application, s: Selection) -> dict:
+    """How far the editions issued on a schedule up to the cutoff reached each game before it
+    started. See ``slate.coverage``."""
+    from .slate import coverage as made
+
+    if app.editions is None:
+        return {"selection": s.id, "games": None, "total": None,
+                "why": "no folder of editions was given"}  # fmt: skip
+    try:
+        return {"selection": s.id} | made(app.editions.folder, s.sport, s.competition, s.cutoff)
+    except ValueError as why:
+        return {"selection": s.id, "games": None, "total": None, "why": str(why)}
+
+
 def forecast(app: Application, s: Selection, day: str | None = None, days: int = 7) -> dict:
     """Every horizon of a selection, and its answers for a day and the days after it.
 
@@ -1072,7 +1105,7 @@ VIEWS = {
     "outcome": outcome, "stake": stake,
     "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
     "ask": ask, "forecast": forecast, "final": final, "together": together, "takes": takes, "history": history, "edition": edition,
-    "editions": editions, "issued": issued,
+    "editions": editions, "issued": issued, "slate": slate, "coverage": coverage,
     "research": research,
 }  # fmt: skip
 

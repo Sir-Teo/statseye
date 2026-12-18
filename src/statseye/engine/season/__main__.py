@@ -12,6 +12,7 @@ python -m statseye.engine.season people --out people
 python -m statseye.engine.season scenarios new work
 python -m statseye.engine.season ask "chance of champion(corran)"
 python -m statseye.engine.season app
+python -m statseye.engine.season snapshot .archives/live-nba .archives/follow-nba work/recorded
 """
 
 import argparse
@@ -211,6 +212,8 @@ def _parser() -> argparse.ArgumentParser:
         metavar="DAY",
         help="a past night of it, put together from play lists saved after the games",
     )
+    app.add_argument("--recorded", type=Path, metavar="SNAPSHOT",
+                     help="a snapshot of the recorded NBA service, made by snapshot")  # fmt: skip
     app.add_argument("--data", type=Path, default=Path(".data/nba"))
     app.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
     app.add_argument("--keep", type=Path, metavar="FOLDER",
@@ -239,6 +242,8 @@ def _parser() -> argparse.ArgumentParser:
                        help="an invented one")  # fmt: skip
     issue.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive instead")
     issue.add_argument("--night", metavar="DAY", help="a past night of it, from saved play lists")
+    issue.add_argument("--recorded", type=Path, metavar="SNAPSHOT",
+                       help="a snapshot of the recorded NBA service, made by snapshot. With --at")  # fmt: skip
     issue.add_argument("--data", type=Path, default=Path(".data/nba"))
     issue.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
     issue.add_argument("--frozen", type=Path, metavar="FILE",
@@ -255,6 +260,12 @@ def _parser() -> argparse.ArgumentParser:
     issue.add_argument("--every", type=float, default=5.0, metavar="MINUTES")
     issue.add_argument("--follow", action="store_true",
                        help="run by the clock until stopped, at each issue and every --every")  # fmt: skip
+    snap = commands.add_parser(
+        "snapshot", help="copy the recorded service's ledgers, read-only, into a folder of its own"
+    )
+    snap.add_argument("service", type=Path, help="the service's folder")
+    snap.add_argument("follower", type=Path, help="its follower's folder")
+    snap.add_argument("into", type=Path, help="a new or empty folder, in neither of theirs")
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -675,9 +686,13 @@ def _app(args) -> int:
         raise ValueError("--frozen goes with --nba, and --bundle with --frozen")
     with tempfile.TemporaryDirectory() as folder:
         files = dict(data=args.data, plays=args.plays)
-        if sum(map(bool, (args.nba, args.night, args.sport))) > 1:
-            raise ValueError("give one of --nba, --night and --sport")
-        if args.nba:
+        if sum(map(bool, (args.nba, args.night, args.sport, args.recorded))) > 1:
+            raise ValueError("give one of --nba, --night, --recorded and --sport")
+        if args.recorded:
+            from . import recorded
+
+            places = [recorded.nba(args.recorded, data=args.data)]
+        elif args.nba:
             places = [archived(Path(folder) / "nba.sqlite", args.nba, **files)]
         elif args.night:
             places = [evening(Path(folder) / "night.sqlite", args.night, **files)]
@@ -711,8 +726,10 @@ def _issue(args) -> int:
     from .places import archived, evening, invented, keep
 
     keep(args.cache)
-    if sum(map(bool, (args.nba, args.night, args.sport))) != 1:
-        raise ValueError("give one of --nba, --night and --sport")
+    if sum(map(bool, (args.nba, args.night, args.sport, args.recorded))) != 1:
+        raise ValueError("give one of --nba, --night, --recorded and --sport")
+    if args.recorded and not args.at:
+        raise ValueError("a snapshot is of a time gone by: replay it with --at")
     if args.until and not args.at:
         raise ValueError("--until goes with --at")
     if args.follow and args.at:
@@ -723,7 +740,11 @@ def _issue(args) -> int:
         raise ValueError("--every is a number of minutes above 0")
     with tempfile.TemporaryDirectory() as folder:
         files = dict(data=args.data, plays=args.plays)
-        if args.nba:
+        if args.recorded:
+            from . import recorded
+
+            places = [recorded.nba(args.recorded, data=args.data)]
+        elif args.nba:
             places = [archived(Path(folder) / "nba.sqlite", args.nba, **files)]
         elif args.night:
             places = [evening(Path(folder) / "night.sqlite", args.night, **files)]
@@ -742,6 +763,9 @@ def _issue(args) -> int:
             return 0
         at = instant(args.at) if args.at else None
         end = instant(args.until) if args.until else at
+        if args.recorded and end > places[0].end:
+            raise ValueError(f"the snapshot was copied at {places[0].end:%Y-%m-%dT%H:%M:%SZ}: "
+                             "replay no later than that")  # fmt: skip
         while True:
             print(json.dumps(issuer.run(at)), flush=True)
             if at is None or at >= end:
@@ -887,6 +911,11 @@ def _run(args) -> int:
         return _app(args)
     if args.command == "issue":
         return _issue(args)
+    if args.command == "snapshot":
+        from .recorded import snapshot
+
+        print(json.dumps(snapshot(args.service, args.follower, args.into), indent=1))
+        return 0
     seasons, note = _seasons(args)
     how = dict(draws=args.draws, seed=args.seed, workers=args.workers)
     how["partial"] = args.partial

@@ -40,11 +40,13 @@ and no record of what happened is written.
 
 import json
 import os
+import re
 import time as clock_time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
 from ...core import canonical, instant, stamp
@@ -62,13 +64,15 @@ DRAWS, SEED = 4_000, 42
 @dataclass(frozen=True)
 class Slot:
     """A time an edition of a day is issued: some days before it at a time of the competition's
-    clock, or some time before its first game as known then."""
+    clock, or some time before its first game as known then, or before each of its starts."""
 
     name: str
     days: int | None = None
     clock: str | None = None
     before: int | None = None
-    """Seconds before the first game."""
+    """Seconds before the first game, or before each start."""
+    each: bool = False
+    """Before each start of the day, games starting together as one, not only the first."""
 
     def __post_init__(self):
         if not self.name or not self.name.replace("-", "").isalnum():
@@ -83,6 +87,8 @@ class Slot:
                 raise ValueError(f"slot {self.name} is on the day or before it")
         elif self.before <= 0:
             raise ValueError(f"slot {self.name} is before the first game")
+        if self.each and self.before is None:
+            raise ValueError(f"slot {self.name} is before each start, so some time before it")
 
     def due(self, day: date, zone: ZoneInfo, first: datetime | None) -> datetime | None:
         """When it is due for a day, or None where it is before a first game not known."""
@@ -92,6 +98,32 @@ class Slot:
                                  tzinfo=zone)  # fmt: skip
         return local.astimezone(UTC)
 
+    def issues(self, day: date, zone: ZoneInfo, starts: Iterable[datetime]) -> list["Issue"]:
+        """Its issues of a day with games starting at these times: one, or one before each
+        start, named by the start's time on the competition's clock."""
+        starts = sorted(set(map(instant, starts)))
+        if not self.each:
+            at = self.due(day, zone, starts[0] if starts else None)
+            first = starts[0] if starts and self.before is not None else None
+            return [] if at is None else [Issue(day, self.name, at, first)]
+        found, names = [], set()
+        for start in starts:
+            name = f"{self.name}-{start.astimezone(zone):%H%M}"
+            if name in names:  # The clock put back: the same time twice in a day.
+                name = f"{name}-{start:%H%M}z"
+            names.add(name)
+            found.append(Issue(day, name, start - timedelta(seconds=self.before), start))
+        return found
+
+
+class Issue(NamedTuple):
+    """One issue: the day, the name of its slot, when it is due, and the start it is before."""
+
+    day: date
+    slot: str
+    at: datetime
+    start: datetime | None
+
 
 SLOTS = (
     Slot("week", days=7, clock="09:00"),
@@ -99,10 +131,20 @@ SLOTS = (
     Slot("morning", days=0, clock="09:00"),
     Slot("three-hours", before=3 * 3600),
     Slot("half-hour", before=30 * 60),
+    Slot("start", before=30 * 60, each=True),
 )
 """When an edition of a day is issued: a week before at 9 AM, the evening before at 6 PM, the
-morning of the day at 9 AM, all by the competition's clock, and three hours and half an hour
-before the day's first game."""
+morning of the day at 9 AM, all by the competition's clock, three hours and half an hour before
+the day's first game, and half an hour before each later start. Half an hour is when frozen
+player forecasts are issued; an issuer given them uses their own lead time instead."""
+
+
+def slots_for(lead: int | None = None) -> tuple[Slot, ...]:
+    """The schedule ``SLOTS`` gives, with the issue before each start ``lead`` seconds before
+    it, where another lead is given."""
+    if lead is None:
+        return SLOTS
+    return tuple(Slot(x.name, before=lead, each=True) if x.each else x for x in SLOTS)
 
 
 class Issuer:
@@ -125,11 +167,14 @@ class Issuer:
     """
 
     def __init__(self, app: Application, folder: str | Path, *, sport: str | None = None,
-                 competition: str | None = None, slots: Iterable[Slot] = SLOTS,
+                 competition: str | None = None, slots: Iterable[Slot] | None = None,
                  draws: int = DRAWS, seed: int = SEED,
                  clock: Callable[[], datetime] | None = None, replay: bool = False):  # fmt: skip
         s = app.select({k: v for k, v in (("sport", sport), ("competition", competition)) if v})
         self.app, self.sport, self.competition = app, s.sport, s.competition
+        if slots is None:  # Before each start, when frozen player forecasts are issued.
+            frozen = (app.frozen or {}).get((s.sport, s.competition))
+            slots = slots_for(getattr(frozen, "lead", None))
         self.slots = tuple(slots)
         if not self.slots or len({x.name for x in self.slots}) != len(self.slots):
             raise ValueError("a schedule has slots, each with a name of its own")
@@ -161,25 +206,40 @@ class Issuer:
                              f"{found['started']}: give its slots, draws and seed")  # fmt: skip
         return instant(found["started"])
 
-    def due(self, now: datetime) -> list[tuple[date, Slot, datetime]]:
-        """Every issue of the days with games, from those of the schedule known at a time, the
-        earliest due first."""
+    def due(self, now: datetime, day: date | None = None) -> list[Issue]:
+        """Every issue of the days with games, or of one day, from the schedule known at a time,
+        the earliest due first. One before a start that is due when another issue of its day is
+        due is that issue."""
         place = self.app.places[(self.sport, self.competition)]
         # The games on record by then. Nothing is simulated to read them.
         season = place.read(min(max(now, place.start), place.end)).season
         zone = ZoneInfo(season.competition.zone)
-        first: dict[date, datetime] = {}
+        starts: dict[date, list[datetime]] = {}
         for x in season.fixtures:
             if x.starts is not None and x.status != "canceled":
-                day = x.starts.astimezone(zone).date()
-                first[day] = min(first.get(day, x.starts), x.starts)
+                starts.setdefault(x.starts.astimezone(zone).date(), []).append(x.starts)
         found = []
-        for day in sorted(first):
-            for slot in self.slots:
-                at = slot.due(day, zone, first[day])
-                if at is not None:
-                    found.append((day, slot, at))
-        return sorted(found, key=lambda d: (d[2], d[0], d[1].name))
+        for d in sorted(starts):
+            if day is not None and d != day:
+                continue
+            each = [x for slot in self.slots for x in slot.issues(d, zone, starts[d])]
+            taken = {x.at for x, slot in zip(each, self._of(each), strict=True) if not slot.each}
+            found += [x for x, slot in zip(each, self._of(each), strict=True)
+                      if not (slot.each and x.at in taken)]  # fmt: skip
+        return sorted(found, key=lambda x: (x.at, x.day, x.slot))
+
+    def _of(self, found: Iterable[Issue]) -> list[Slot]:
+        """The slot each issue is of."""
+        named = {x.name: x for x in self.slots}
+        return [named.get(x.slot) or next(s for s in self.slots if s.each and
+                                          x.slot.startswith(f"{s.name}-")) for x in found]  # fmt: skip
+
+    def _known_then(self, x: Issue) -> bool:
+        """Whether the schedule known when an issue was due put it there: no issue is made by a
+        schedule known only later."""
+        if x.start is None:
+            return True
+        return x in self.due(x.at, x.day)
 
     def _asked(self, cutoff: datetime) -> dict:
         return {"sport": self.sport, "competition": self.competition, "cutoff": stamp(cutoff),
@@ -216,18 +276,20 @@ class Issuer:
         _replace(self.root / "ran.json", {"ran": stamp(now)})
         told = {"now": stamp(now), "replay": self.replay, "issued": [], "missed": [],
                 "failed": [], "next": None}  # fmt: skip
-        for day, slot, at in self.due(now):
-            if at < started or self._path(day, slot).exists():
+        for x in self.due(now):
+            if x.at < started or self._path(x).exists():
                 continue
-            if at > now:
-                told["next"] = told["next"] or {"for": day.isoformat(), "slot": slot.name,
-                                                "due": stamp(at)}  # fmt: skip
+            if x.at > now:
+                told["next"] = told["next"] or {"for": x.day.isoformat(), "slot": x.slot,
+                                                "due": stamp(x.at)}  # fmt: skip
                 continue
             try:
-                kind, record = self._one(day, slot, at, now, last)
+                if not self._known_then(x):
+                    continue
+                kind, record = self._one(x, now, last)
             except Exception as why:  # One that fails is tried again on the next run.
-                told["failed"].append({"for": day.isoformat(), "slot": slot.name,
-                                       "due": stamp(at), "why": f"{type(why).__name__}: {why}"})  # fmt: skip
+                told["failed"].append({"for": x.day.isoformat(), "slot": x.slot,
+                                       "due": stamp(x.at), "why": f"{type(why).__name__}: {why}"})  # fmt: skip
             else:
                 told[kind].append(record)
         return told
@@ -245,19 +307,18 @@ class Issuer:
                 wait = min(wait, (instant(told["next"]["due"]) - self.clock()).total_seconds())
             sleep(max(wait, 1.0))
 
-    def _one(self, day: date, slot: Slot, at: datetime, now: datetime,
-             last: datetime | None) -> tuple[str, dict]:  # fmt: skip
+    def _one(self, x: Issue, now: datetime, last: datetime | None) -> tuple[str, dict]:
         """Settle one issue that is due: issued where an edition of it is kept in time, missed
         where none is and its time is over, else made now."""
-        tried, found = self._tried(day, slot, at)
+        tried, found = self._tried(x)
         if found is not None and self._timely(*found):
-            return "issued", self._issued(day, slot, at, now, *found)
+            return "issued", self._issued(x, now, *found)
         reached = now if self.replay else self.clock()
-        if found is None and reached <= at + GRACE:
-            found, tried = self._make(day, slot, at, now), True
+        if found is None and reached <= x.at + GRACE:
+            found, tried = self._make(x, now), True
             if self._timely(*found):
-                return "issued", self._issued(day, slot, at, now, *found)
-        return "missed", self._missed(day, slot, at, now, reached, last, tried, found)
+                return "issued", self._issued(x, now, *found)
+        return "missed", self._missed(x, now, reached, last, tried, found)
 
     def _timely(self, begun: Mapping, made: Mapping, record: Mapping) -> bool:
         """Whether a try's edition was kept by its time and ``GRACE``, and not before what it is
@@ -267,18 +328,18 @@ class Issuer:
             return instant(begun["noticed"]) <= end
         return instant(record["edition"]["as_of"]) <= instant(record["kept"]) <= end
 
-    def _tries(self, day: date, slot: Slot) -> Path:
-        return self.root / "tries" / day.isoformat() / slot.name
+    def _tries(self, x: Issue) -> Path:
+        return self.root / "tries" / x.day.isoformat() / x.slot
 
-    def _tried(self, day: date, slot: Slot, at: datetime) -> tuple[bool, tuple | None]:
+    def _tried(self, x: Issue) -> tuple[bool, tuple | None]:
         """Whether an issue was tried, and the edition the earliest try of it kept: read back
         and checked to be that try's. Only its own files are read."""
         tried = False
-        for path in sorted(self._tries(day, slot).glob("*.begun.json")):
+        for path in sorted(self._tries(x).glob("*.begun.json")):
             tried = True
             begun = _load(path)
-            if (begun["for"], begun["slot"], begun["due"]) != (day.isoformat(), slot.name,
-                                                                 stamp(at)):  # fmt: skip
+            if (begun["for"], begun["slot"], begun["due"]) != (x.day.isoformat(), x.slot,
+                                                                 stamp(x.at)):  # fmt: skip
                 raise ValueError(f"{path} is a try of another issue")
             said = path.with_name(path.name.replace(".begun.", ".made."))
             if not said.exists():
@@ -304,25 +365,25 @@ class Issuer:
         if sum(e["accounted"].values()) != len(e["games"]):
             raise ValueError(f"{path} does not account for every game of {e['for']}")
 
-    def _make(self, day: date, slot: Slot, at: datetime, now: datetime) -> tuple:
+    def _make(self, x: Issue, now: datetime) -> tuple:
         """Make one issue's edition, write down the try, keep it, and read it back whole."""
         from ..version import running
 
-        begun = {"for": day.isoformat(), "slot": slot.name, "due": stamp(at),
+        begun = {"for": x.day.isoformat(), "slot": x.slot, "due": stamp(x.at),
                  "noticed": stamp(now), "begun": stamp(self.clock()), "code": running(),
                  "replay": self.replay}  # fmt: skip
         name = f"{instant(begun['begun']).strftime('%Y%m%dT%H%M%S%fZ')}-{os.getpid()}"
-        _once(self._tries(day, slot) / f"{name}.begun.json", begun)
-        s = self.app.select(self._asked(at))
-        e = edition(self.app, s, day=day)
-        e = e | {"changes": changes(e, self._before(day, at))}
+        _once(self._tries(x) / f"{name}.begun.json", begun)
+        s = self.app.select(self._asked(x.at))
+        e = edition(self.app, s, day=x.day)
+        e = e | {"changes": changes(e, self._before(x.day, x.at))}
         world = self.app.world(s)
         provider = world.before.plan.provider.name if world.before is not None else None
         path = self.store._path(e)
         made = {"edition": e["id"], "file": path.relative_to(self.store.folder).as_posix(),
                 "made": stamp(self.clock()), "season": world.season.competition.season,
                 "provider": provider}  # fmt: skip
-        _once(self._tries(day, slot) / f"{name}.made.json", made)
+        _once(self._tries(x) / f"{name}.made.json", made)
         self.store.keep(e, now=self.clock())
         record = self.store.at(path)
         if canonical(record["edition"]) != canonical(e):
@@ -353,15 +414,16 @@ class Issuer:
                 return e
         return None
 
-    def _issued(self, day: date, slot: Slot, at: datetime, now: datetime, begun: Mapping,
-                made: Mapping, record: Mapping) -> dict:  # fmt: skip
+    def _issued(self, x: Issue, now: datetime, begun: Mapping, made: Mapping,
+                record: Mapping) -> dict:  # fmt: skip
         """Say an issue was issued, with its edition's times and code: those of the try that
         made it, and what reads it back now apart."""
         from ..version import running
 
         e = record["edition"]
         said = {
-            "for": day.isoformat(), "slot": slot.name, "due": stamp(at), "kind": "issued",
+            "for": x.day.isoformat(), "slot": x.slot, "due": stamp(x.at), "kind": "issued",
+            **_before_start(x, e),
             "replay": self.replay, "edition": e["id"], "file": made["file"],
             "as_of": e["as_of"], "begun": begun["begun"], "made": made["made"],
             "kept": record["kept"], "noticed": stamp(now), "written": stamp(self.clock()),
@@ -371,11 +433,11 @@ class Issuer:
             "watermarks": e["confidence"]["fresh"]["watermarks"],
             "code": record["code"], "recorded_by": running(), "why": e["why"],
         }  # fmt: skip
-        _once(self._path(day, slot), said)
+        _once(self._path(x), said)
         return said
 
-    def _missed(self, day: date, slot: Slot, at: datetime, now: datetime, reached: datetime,
-                last: datetime | None, tried: bool, found: tuple | None) -> dict:  # fmt: skip
+    def _missed(self, x: Issue, now: datetime, reached: datetime, last: datetime | None,
+                tried: bool, found: tuple | None) -> dict:  # fmt: skip
         minutes = int(GRACE.total_seconds() // 60)
         late = None
         if found is not None:
@@ -386,20 +448,20 @@ class Issuer:
                    "as issued")  # fmt: skip
         elif tried:
             why = "every try while it was in time failed"
-        elif now <= at + GRACE:
+        elif now <= x.at + GRACE:
             why = f"the run from {stamp(now)} came to it only at {stamp(reached)}"
-        elif last is None or last < at:
+        elif last is None or last < x.at:
             gap = "it had not run before" if last is None else f"it last ran at {stamp(last)}"
             why = f"nothing ran from its time until {stamp(now)}: {gap}"
         else:
             why = "no run while it was in time came to it"
-        said = {"for": day.isoformat(), "slot": slot.name, "due": stamp(at), "kind": "missed",
-                "replay": self.replay, "noticed": stamp(now), "written": stamp(self.clock()),
+        said = {"for": x.day.isoformat(), "slot": x.slot, "due": stamp(x.at), "kind": "missed",
+                "start": None if x.start is None else stamp(x.start), "replay": self.replay, "noticed": stamp(now), "written": stamp(self.clock()),
                 "edition": None, "late": late,
                 "why": f"not issued within {minutes} minutes of its time, as {why}. One made "
                        "now from what was known then would be a reconstruction, not issued "
                        "then"}  # fmt: skip
-        _once(self._path(day, slot), said)
+        _once(self._path(x), said)
         return said
 
     def _last(self) -> datetime | None:
@@ -407,8 +469,8 @@ class Issuer:
         path = self.root / "ran.json"
         return instant(_load(path)["ran"]) if path.exists() else None
 
-    def _path(self, day: date, slot: Slot) -> Path:
-        return self.root / day.isoformat() / f"{slot.name}.json"
+    def _path(self, x: Issue) -> Path:
+        return self.root / x.day.isoformat() / f"{x.slot}.json"
 
     # Reading.
 
@@ -422,7 +484,8 @@ def issues(folder: str | Path, sport: str, competition: str, until: datetime | N
     """What became of every issue of a competition kept in a folder, the earliest due first.
 
     As of a time, only what had been written by then, so what is said as of a time is never
-    changed by what is written after it. Each record said is checked against its file, its
+    changed by what is written after it. A replay is read by its own clock: as of a time, what
+    it had come to by then. Each record said is checked against its file, its
     schedule, the try that made its edition and the edition, read back: one that does not
     agree is refused, by its file."""
     root = Path(folder) / "issues" / sport / competition
@@ -431,14 +494,15 @@ def issues(folder: str | Path, sport: str, competition: str, until: datetime | N
         return []
     store = Editions(folder)
     terms = _load(root / "schedule.json")
+    said = "noticed" if terms.get("replay") else "written"
     found = []
     for path in paths:
         record = _load(path)
         try:
-            written = instant(record["written"])
+            written = instant(record[said])
         except (KeyError, TypeError, ValueError):
             raise ValueError(f"{path} is not a record of an issue: it says not when it was "
-                             "written") from None  # fmt: skip
+                             f"{said}") from None  # fmt: skip
         if until is not None and written > until:
             continue
         _checked(store, root, terms, path, record)
@@ -455,13 +519,26 @@ def _checked(store: Editions, root: Path, terms: Mapping, path: Path, r: Mapping
     try:
         if (r["for"], r["slot"]) != (path.parent.name, path.stem):
             raise wrong("its day and slot are not those of its file")
-        if r["slot"] not in [x["name"] for x in terms["slots"]]:
+        slot = next((x for x in terms["slots"] if x["name"] == r["slot"] or (
+            x.get("each") and r["slot"].startswith(f"{x['name']}-"))), None)  # fmt: skip
+        if slot is None:
             raise wrong("its slot is not on its schedule")
+        if (slot["before"] is None) != (r["start"] is None) or (
+            r["start"] is not None
+            and instant(r["start"]) - instant(r["due"]) != timedelta(seconds=slot["before"])
+        ):  # fmt: skip
+            raise wrong("it is not due the time its slot gives before the start it names")
+        if slot.get("each") and not re.fullmatch(
+            rf"{re.escape(slot['name'])}-\d{{4}}(-\d{{4}}z)?", r["slot"]
+        ):  # fmt: skip
+            raise wrong("its name is not its slot's and a time")
         if r["replay"] != terms["replay"]:
             raise wrong("it is a replay where its schedule is not, or not where it is")
         due, written = instant(r["due"]), instant(r["written"])
         if written < due:
             raise wrong("it was written before it was due")
+        if not due <= instant(r["noticed"]) <= written + SKEW:
+            raise wrong("it was not come to between its time and when it was written")
         if r["kind"] == "missed":
             if r["edition"] is not None:
                 raise wrong("it is missed, and names an edition")
@@ -486,6 +563,12 @@ def _checked(store: Editions, root: Path, terms: Mapping, path: Path, r: Mapping
         for k, v in held.items():
             if r[k] != v:
                 raise wrong(f"its {k} is not its edition's")
+        if slot.get("each"):
+            start = instant(r["start"])
+            named = f"{slot['name']}-{start.astimezone(ZoneInfo(e['zone'])):%H%M}"
+            if r["slot"] not in (named, f"{named}-{start:%H%M}z"):
+                raise wrong("its name is not the time, on its competition's clock, of the start "
+                            "it names")  # fmt: skip
         asked = {"scenario": {}, "turned": None, "draws": terms["draws"], "seed": terms["seed"]}
         if e["asked"] != asked:
             raise wrong("its edition was not asked on the terms of its schedule")
@@ -495,6 +578,9 @@ def _checked(store: Editions, root: Path, terms: Mapping, path: Path, r: Mapping
                         "it was said to be issued")  # fmt: skip
         if sum(e["accounted"].values()) != len(e["games"]):
             raise wrong("its edition does not account for every game of its day")
+        if r["games"] != _before_start(Issue(None, r["slot"], due, r["start"] and instant(
+                r["start"])), e)["games"] or r["games"] == []:  # fmt: skip
+            raise wrong("the games it names before its start are not its edition's")
         tries = root / "tries" / r["for"] / r["slot"]
         when = instant(r["begun"]).strftime("%Y%m%dT%H%M%S%fZ")
         made = [_load(p) for p in sorted(tries.glob(f"{when}-*.made.json"))]
@@ -503,6 +589,15 @@ def _checked(store: Editions, root: Path, terms: Mapping, path: Path, r: Mapping
             raise wrong("no try of it made its edition")
     except (KeyError, TypeError) as error:
         raise wrong(f"it lacks {error}") from None
+
+
+def _before_start(x: Issue, e: Mapping) -> dict:
+    """The start an issue is before, and its games as its edition knew them: the schedule its
+    time was taken from, as it was known then."""
+    if x.start is None:
+        return {"start": None, "games": None}
+    return {"start": stamp(x.start), "games": sorted(g["id"] for g in e["games"]
+                                                    if g["starts"] == stamp(x.start))}  # fmt: skip
 
 
 def _load(path: Path):
@@ -537,4 +632,4 @@ def _replace(path: Path, record: Mapping) -> None:
     os.replace(part, path)
 
 
-__all__ = ["GRACE", "SKEW", "SLOTS", "Issuer", "Slot", "issues"]
+__all__ = ["GRACE", "SKEW", "SLOTS", "Issue", "Issuer", "Slot", "issues", "slots_for"]

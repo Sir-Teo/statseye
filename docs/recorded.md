@@ -1,0 +1,53 @@
+# The recorded service, as it stood
+
+[Issued on schedule](issue.md) · [Before each game](slate.md) · [Module](../src/statseye/engine/season/recorded.py) · [Tests](../tests/test_engine_season_recorded.py)
+
+The live service keeps the NBA season up to date in a folder of its own, from what its follower records. `snapshot` copies its ledgers into another folder, read-only, and pins them there. The copy reads as a place like any other, so the schedule can be issued from it, as a replay.
+
+```
+python -m statseye.engine.season snapshot .archives/live-nba .archives/follow-nba work/recorded
+python -m statseye.engine.season issue --recorded work/recorded --editions work/editions --at 2026-12-13T13:30:00Z --until 2026-12-18T16:30:00Z --every 30
+```
+
+```python
+from statseye.engine.season import recorded
+
+recorded.snapshot(".archives/live-nba", ".archives/follow-nba", "work/recorded")
+place = recorded.nba("work/recorded", data=".data/nba")
+```
+
+## The copy
+
+The service's season ledger and registry and the follower's ledger are each copied whole, as one state of it, by SQLite's own backup from a connection opened read-only. The three are copied one after another, in a second or so. The copy goes into a new or empty folder in neither of theirs.
+
+Nothing is written to their ledgers or their logs, and no file is made or taken away where they are. Like every reader of a SQLite ledger in write-ahead mode, the service's own included, the copy marks in each ledger's shared-memory index which state of it it reads. The tests check every other byte of both folders before and after.
+
+`pinned.json` says:
+
+| Field | What it is |
+|---|---|
+| `copied` | when the copy was begun |
+| `from` | the two folders it was copied from |
+| `archive` | the archive the service was made from, as its own `archive.json` names it |
+| `watermarks` | the watermark each copy stands at: `season`, `identity` and `plays` |
+
+## Read as a place
+
+The place's records are made by the service's own code, from the copies. A copy that no longer stands at its watermark is refused. So is an archive that is not the one the service was made from. Its reads go no further than when the copy was begun. Nothing is brought in: the follower's day lists are not read, so it holds what the service had brought in by then.
+
+The command issues from a snapshot only as a replay (`--at`), and no later than the copy.
+
+## Five days of the recorded service
+
+A snapshot taken at 16:51 UTC on 18 December 2026 stood at watermarks 9, 8 and 1,233. The schedule was replayed over it every 30 minutes, from the archive's cutoff, 13:30 UTC on 13 December, to 16:30 on the 18th, with 4,000 seasons and seed 42. It took 247 runs and 22 seconds. It issued 42 editions, one for each issue, none missed and none failed, each a replay.
+
+The service's record begins on the 18th. Its folder was made at 01:41 UTC that day. The follower kept the game lists of 12 to 17 December only from 01:38, one after another, and the service brought each in as of when it arrived. As of any time before, every game of those nights had started with nothing heard of it since. So none of the 40 issues up to then could simulate a season, and each says so, game by game. From the morning of the 18th the season is simulated again. The morning issue forecasts the 12 games of the 18th, and the week-ahead issue of the 25th forecasts that day's 5.
+
+[Coverage](slate.md#how-far-the-issues-reached-each-game) says the same for each game. Of the 90 games of the days issued, 17 had a forecast before they started. Each of the other 73 has the gap `no issue before it could forecast it`. None of the 35 games begun by the end of the replay was forecast. No player was projected: there are no frozen player forecasts of 2026–27.
+
+## What is not claimed
+
+- That the three ledgers were copied at one instant. Each is one state of itself, copied within a second or so of the others.
+- That a replay of a snapshot was issued at the time. No issuer ran then. The replay is a reconstruction from the record, and says so.
+- That anything was recorded while the follower was not running. A gap in the record is a gap in what can be issued, and is said as one.
+- Anything about how good any forecast was. Nothing is graded.

@@ -1,6 +1,6 @@
 # Tomorrow: one edition for one day
 
-[The application](application.md) · [Every horizon from one place](horizons.md) · [What was said, and when](history.md) · [Issued on schedule](issue.md) · [Questions in words](ask.md) · [Module](../src/statseye/engine/season/edition.py) · [Tests](../tests/test_engine_season_edition.py)
+[The application](application.md) · [Every horizon from one place](horizons.md) · [What was said, and when](history.md) · [Issued on schedule](issue.md) · [Before each game](slate.md) · [Questions in words](ask.md) · [Module](../src/statseye/engine/season/edition.py) · [Tests](../tests/test_engine_season_edition.py)
 
 An edition is the forecast of one day, made once from what was known at one time. It holds:
 

@@ -1,6 +1,6 @@
 # Issued on schedule
 
-[Tomorrow: one edition for one day](tomorrow.md) · [What was said, and when](history.md) · [The application](application.md) · [Module](../src/statseye/engine/season/issue.py) · [Tests](../tests/test_engine_season_issue.py)
+[Tomorrow: one edition for one day](tomorrow.md) · [Before each game](slate.md) · [The recorded service, as it stood](recorded.md) · [What was said, and when](history.md) · [The application](application.md) · [Module](../src/statseye/engine/season/issue.py) · [Tests](../tests/test_engine_season_issue.py)
 
 An [edition](tomorrow.md) is made when someone asks for one. The issuer makes them on a fixed schedule instead. It keeps each one as it was issued, and writes down what became of every issue: made, or missed. Read back later, the folder shows what was forecast at each of those times. It also shows which times have no forecast, and why.
 
@@ -16,14 +16,16 @@ issuer.issues()     # what became of every issue, the earliest due first
 The command runs it once now, by the clock until it is stopped with `--follow`, or as a [replay](#a-replay-is-kept-apart) of a time gone by:
 
 ```bash
-python -m statseye.engine.season issue --nba 2026 --editions editions --at 2026-03-18T12:00:00Z --until 2026-03-20T04:00:00Z --every 30
+python -m statseye.engine.season issue --nba 2026 --editions editions --at 2026-03-18T12:00:00Z --until 2026-03-20T05:00:00Z --every 30
 ```
 
- The application serves what became of each issue at `/api/issued`, and the **Tomorrow** page lists the latest twenty under "Issued on schedule".
+With `--recorded`, it replays a [snapshot of the recorded service](recorded.md) instead.
+
+The application serves what became of each issue at `/api/issued`, and the **Tomorrow** page lists the latest twenty under "Issued on schedule".
 
 ## The schedule
 
-Each day with a game has five issues:
+Each day with a game has five issues, and one more for each later start:
 
 | Slot | When |
 |---|---|
@@ -32,8 +34,13 @@ Each day with a game has five issues:
 | `morning` | 9 AM on the day |
 | `three-hours` | three hours before the day's first game |
 | `half-hour` | half an hour before the day's first game |
+| `start-HHMM` | half an hour before each start of the day, games starting together as one, named by the start's time on the competition's clock |
 
-The times are by the competition's own clock. The last two come from the first game as listed when the issuer runs, so a game that moves moves them too. A day whose games are all called off has none. Two slots due at the same time make the same edition.
+The times are by the competition's own clock. Half an hour is when the frozen player forecasts are issued, so each game's own last issue is the first with its players projected. An issuer given frozen forecasts with another lead time uses theirs (`issue.slots_for(lead)`). An issue before a start that is due when another issue of the day is due is that issue: the first start's is the half-hour issue.
+
+The issues before a start come from the schedule as it was known when each is due, never from a later one. A game moved before its issue moves the issue, and the issue it had before is not on the schedule. An issue's record names the start it is before (`start`) and the games starting then as its edition knew them (`games`). A day whose games are all called off has none. Two slots due at the same time make the same edition.
+
+On the 2025–26 NBA archive, 1,216 of the 1,230 games have frozen player forecasts. The five slots alone have an issue between a game's player forecast and its start for 272 of them. With one issue before each start, from the schedule known then, all 1,216 have one: 1,591 issues in all, against 1,060. That is a count of times on the saved schedule, with nothing simulated. It runs with `STATSEYE_FULL_ARCHIVE=1`.
 
 The schedule is fixed when the issuer first runs in a folder: its slots, draws and seed are written down then, in `issues/<sport>/<competition>/schedule.json`. A later run on other terms is refused. An issue due before the first run is not on the schedule at all.
 
@@ -56,6 +63,7 @@ Only then is its record written, beside the editions, in `issues/<sport>/<compet
 | Field | What it is |
 |---|---|
 | `for`, `slot`, `due` | the day, the slot and when it was due |
+| `start`, `games` | for an issue before a start, the start and its games, as its edition knew them |
 | `kind` | `issued` |
 | `replay` | whether it is a [replay](#a-replay-is-kept-apart) |
 | `edition`, `file` | the edition's name and its file |
@@ -96,9 +104,9 @@ A file that is broken, where an issue's edition is to be kept or where its try l
 
 ## As of a time
 
-As of a time, `issues()` and `/api/issued` give what had been written by then, and nothing written later. An issue found missed only after a stop is said to be missed from when it was found. One finished after a stop is said to be issued from when its record was written, with the earlier time its edition was kept. So what is said as of a time is the same before and after anything written later. The tests compare the whole answer as of 14:31, before and after a run at 16:00, and as of a microsecond before 16:00 and on the dot.
+As of a time, `issues()` and `/api/issued` give what had been written by then, and nothing written later. An issue found missed only after a stop is said to be missed from when it was found. One finished after a stop is said to be issued from when its record was written, with the earlier time its edition was kept. So what is said as of a time is the same before and after anything written later. The tests compare the whole answer as of 14:31, before and after a run at 16:00, and as of a microsecond before 16:00 and on the dot. A replay is read by its own clock: as of a time, what it had come to by then.
 
-Each record said is checked against its file, its schedule, the try that made its edition, and the edition, read back. Its day and slot must be its file's. Its edition, file, times, code, question, seasons and watermarks must be the edition's. The edition must be asked on the schedule's terms, kept between its time and its grace, and before the record was written. One that does not agree is refused, by its file.
+Each record said is checked against its file, its schedule, the try that made its edition, and the edition, read back. Its day and slot must be its file's, and an issue before a start must be named by the start's time on the competition's clock and due its lead before it. It must have been come to between its time and when it was written. Its edition, file, times, code, question, seasons and watermarks must be the edition's, and the games it names before its start the edition's games starting then. The edition must be asked on the schedule's terms, kept between its time and its grace, and before the record was written. One that does not agree is refused, by its file.
 
 ## A replay is kept apart
 
@@ -108,9 +116,9 @@ A replay shows that the schedule works on the records as they were. It never sho
 
 ## An example
 
-The NBA season of 2025–26, from the local archive, with 4,000 seasons, seed 42 and the frozen player forecasts. The replay runs every 30 minutes from noon UTC on 18 March to 4 AM on 20 March 2026, into `editions/replay/`. No source is asked for anything.
+The NBA season of 2025–26, from the local archive, with 4,000 seasons, seed 42 and the frozen player forecasts. The replay runs every 30 minutes from noon UTC on 18 March to 5 AM on 20 March 2026, into `editions/replay/`. No source is asked for anything.
 
-It ran 81 times and issued 10 editions, none missed: the 18th's from noon on, all four of the 19th's, the eve of the 20th, and the week-ahead issues of the 25th and 26th. Every one says it is a replay, and rebuilt. The four issues of 19 March:
+It ran 83 times and issued 17 editions, none missed: the 18th's from noon on, all seven of the 19th's, the eve of the 20th, and the week-ahead issues of the 25th and 26th. Every one says it is a replay, and rebuilt. The seven issues of 19 March:
 
 | Slot | Due (UTC) | Games | Player forecasts |
 |---|---|---|---|
@@ -118,17 +126,23 @@ It ran 81 times and issued 10 editions, none missed: the 18th's from noon on, al
 | `morning` | 19 March, 13:00 | 8 unsupported | 8 not yet |
 | `three-hours` | 19 March, 20:00 | 8 forecast | 8 not yet |
 | `half-hour` | 19 March, 22:30 | 8 forecast | 2 projected, 6 not yet |
+| `start-2000` | 19 March, 23:30 | 6 forecast, 2 unsupported | 6 projected, 2 not yet |
+| `start-2100` | 20 March, 00:30 | 2 forecast, 6 unsupported | 7 projected, 1 not yet |
+| `start-2200` | 20 March, 01:30 | 1 forecast, 7 unsupported | 8 projected |
 
-At 9 AM in New York the archive had nothing yet of the previous night's last game, 0022501007, though its start had passed. The engine does not simulate a season with a game in that state, so the morning edition says so and gives every game of the day as `unsupported`, with why. By 4 PM, three hours before the first game, the result was on record, and that issue forecasts every game again. The half-hour issue is due at the time the frozen model issues its forecasts of the two 7 PM games, so those two are projected and the six later ones are not yet.
+At 9 AM in New York the archive had nothing yet of the previous night's last game, 0022501007, though its start had passed. The engine does not simulate a season with a game in that state, so the morning edition says so and gives every game of the day as `unsupported`, with why. By 4 PM, three hours before the first game, the result was on record, and that issue forecasts every game again.
+
+The half-hour issue is due when the frozen model issues its forecasts of the two 7 PM games, so those two are projected. Each later start has its own issue, due when its games' players are projected. A game that has begun is `unsupported` in the issues after its start: the archive has nothing of it until its result. [Before each game](slate.md) keeps each game's last forecast issued before it began. Each of the eight games has its own last issue, and each is the first that projects its players.
 
 ## How long it takes
 
-The replay above, 81 runs and 10 editions of 4,000 seasons each, took 34 seconds on this machine. A run with nothing due reads the games on record and simulates nothing. On the invented league with 400 seasons, the issuer's tests take about 10 seconds.
+The replay above, 83 runs and 17 editions of 4,000 seasons each, took 49 seconds on this machine. A run with nothing due reads the games on record and simulates nothing. On the invented league with 400 seasons, the issuer's tests take about 10 seconds.
 
 ## What is not claimed
 
 - That an issue was made at its time when it was not. An edition kept after its grace, or by hand, is not issued. A replay's editions are reconstructions, kept apart, and say so. So is any edition kept more than an hour after the time it is as of.
 - That a clock is right. An issue is timed by the clock of the machine it runs on, which is taken as it is.
 - That the issuer runs beside the live service. It runs on whatever the application can open: the invented competitions, the archive, a recorded night. Reading the live service's own records needs a place opened on its folder, read only, and there is none yet.
-- That a schedule this one is right for anything. The five slots are a choice, written down and kept fixed. They are not a finding.
+- That a schedule this one is right for anything. The slots are a choice, written down and kept fixed. They are not a finding.
+- That an issue is made for a start the schedule did not know of at the time. One moved while the issuer was stopped may leave a game with no issue just before it; [coverage](slate.md#how-far-the-issues-reached-each-game) says so, game by game.
 - That any issue was right. None is graded, and nothing here learns anything.

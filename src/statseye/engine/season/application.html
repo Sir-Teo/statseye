@@ -426,7 +426,24 @@ async function tomorrow(){const d=await view("edition",here.day?{day:here.day}:{
  const by=x=>x.score?`${x.score.home.middle}–${x.score.away.middle}`:x.margin?`${x.margin.middle>0?"+":""}${x.margin.middle} (${x.margin.low} to ${x.margin.high})`:"None";
  const g=d.games.length?table(["Game","Kind","Home side wins","Home margin, middle and range","Why"],d.games.map(x=>cells([el("td",{},gameLink(x.id)),KIND[x.kind]+(x.under_way?", under way":""),told(x),by(x),el("td",{class:"wrapit"},x.why?cap(x.why)+".":"")]))):el("p",{},`No game is known to start on ${d.for}.`);
  const parts=[section(`Every game of ${d.for}`,"Each game known to start that day, forecast or with the reason it is not. A game's chance is the one every page shows. The range holds 80% of its margins.",head,card(g))];
- if(d.why)return [...parts,note(cap(d.why)+".")];
+ // The last forecast of each game issued before it began: each from its own edition and time.
+ const sl=await view("slate",{day:d.for});
+ if(sl.games&&sl.games.length){const slot=s=>/^start-\d{4}/.test(s)?`before the ${s.slice(6,8)}:${s.slice(8,10)} starts`:s.replace(/-/g," "),
+   same=sl.games.every(x=>!x.players&&x.players_why===sl.games[0].players_why),lastly=x=>!x.forecast?(x.refused?`None: ${x.refused.why}`:"None issued before it"):el("span",{},`${told(x.forecast)}, issued as of ${at(x.forecast.as_of)} (${slot(x.forecast.slot)})`,x.stale?el("strong",{},` Stale: the issue as of ${at(x.refused.as_of)}, before the start, could not forecast it, as ${x.refused.why}.`):"");
+  parts.push(section("Before each game","The last forecast of each game issued on the schedule before it started, as of this time, from its own edition and the time it is as of. One marked stale is kept as it was issued, beside why a later issue before the start could not forecast the game. No chance here is made from two editions.",card(table(["Game","Starts","Last forecast before it",...same?[]:["Players"]],sl.games.map(x=>cells([el("td",{},gameLink(x.game)),at(x.starts),el("td",{class:"wrapit"},lastly(x)),...same?[]:[el("td",{class:"wrapit"},x.players?`Projected, issued ${at(x.players.issued)}`:cap(x.players_why||"")+".")]])))),
+   same&&sl.games[0].players_why?note(`Players: ${sl.games[0].players_why}.`):"",
+   sl.season&&sl.season.stale?note(`The season was last simulated as of ${at(sl.season.from.as_of)}, so what each result does to it is stale: the issue as of ${at(sl.season.refused.as_of)} could not simulate it, as ${sl.season.refused.why}.`):""))}
+ // Every edition kept, and what became of each issue: shown whether or not this one has a season.
+ const records=async()=>{const parts=[];
+ const open=r=>link("Open",{day:r.for,sel:{cutoff:r.as_of,draws:r.asked.draws,seed:r.asked.seed,scenario:r.asked.scenario,turned:r.asked.turned}});
+ if(hist)parts.push(saidBefore(hist,ht,[...new Set(d.season.map(r=>r.team))],at));
+ if(kept.kept&&kept.kept.length)parts.push(section("Kept editions","Each as it was issued, the latest twenty. One kept long after it is as of was made later, from what had been recorded by then.",card(table(["As of","For","Kept",""],kept.kept.slice(-20).reverse().map(r=>cells([at(r.as_of),r.for,at(r.kept)+(r.rebuilt?", rebuilt later":""),r.id===d.id?"This one":open(r)]))))));
+ if(issued.issues&&issued.issues.length){const byId=Object.fromEntries((kept.kept||[]).map(r=>[r.id,r]));
+  const replay=issued.issues.some(r=>r.replay),cov=await view("coverage"),T=cov.total;
+  parts.push(section(replay?"Replayed on schedule":"Issued on schedule",(replay?"A replay of the schedule, made after the times it is as of: every edition in it is a reconstruction, never what was issued then. ":"")+"Each edition due on the schedule, the latest twenty said by this time: made as of the time it was due and kept within 30 minutes of it, or missed. One missed is never made later as though it had been issued then.",card(table(["For","When","Due","What became of it"],issued.issues.slice(-20).reverse().map(r=>cells([r.for,r.slot.replace("-"," "),at(r.due),r.kind==="issued"?el("span",{},`${r.replay?"Replayed":"Issued"}, kept ${at(r.kept)}${r.rebuilt?", which makes it a reconstruction":""} `,byId[r.edition]&&r.edition!==d.id?open(byId[r.edition]):r.edition===d.id?"(this one)":""):cap(r.why)+"."])))),
+   T&&T.games?note(`Of ${plural(T.games,"game")} of the days issued, ${T["forecast before the start"]} had a forecast issued before they started, and ${T["forecast by the last issue before the start"]} were forecast by the last issue before their start. ${plural(T["players projected before the start"],"game")} had their players projected before the start. A count of what was issued, not of how good any of it was.`):""))}
+ return parts};
+ if(d.why)return [...parts,note(cap(d.why)+"."),...await records()];
  parts.push(section("Upsets","The side less likely to win, by its chance, the likeliest first.",card(d.upsets.length?table(["Game","Underdog","Its chance","Favourite"],d.upsets.map(u=>cells([el("td",{},gameLink(u.id)),name(u.underdog)+(u.if_played?", if played":""),pct(u.chance),name(u.favourite)]))):el("p",{},"No game of the day has a favourite."))));
  const way={home:"Home side wins",away:"Away side wins",draw:"Draw"},what=w=>cap(w.replace(/_/g," "));
  const st=d.games.flatMap(x=>x.stakes.map(r=>[x,r])).filter(([,r])=>r.swing&&r.swing.chance>0).sort((a,b)=>b[1].swing.chance-a[1].swing.chance).slice(0,12);
@@ -453,14 +470,7 @@ async function tomorrow(){const d=await view("edition",here.day?{day:here.day}:{
   ...[["Listed since",ch.added],["No longer listed",ch.gone]].filter(([,l])=>l.length).map(([k,l])=>el("p",{},`${k}: `,...l.flatMap((id,i)=>[i?", ":"",gameLink(id)]),".")),
   ch.games.length?table(["Game","Was","Now","Home side wins"],ch.games.map(r=>cells([el("td",{},gameLink(r.id)),KIND[r.was],KIND[r.now],r.home?`${pct(r.home.was)} to ${pct(r.home.now)}`:"None"]))):el("p",{},"No game in both has moved."),
   ch.teams.some(r=>r.change)?table(["Team","Chance of","Was","Now","Change"],ch.teams.filter(r=>r.change).slice(0,10).map(r=>cells([name(r.team),what(r.what),pct(r.was),pct(r.now),`${r.change>0?"+":"−"}${pct(Math.abs(r.change))}`+(r.clear?"":", not clear")]))):el("p",{},"No team's chance of anything asked has moved.")]:el("p",{},cap(ch.why)+"."))));
- // Every edition kept, as it was issued: one click opens it again, from what was known then.
- const open=r=>link("Open",{day:r.for,sel:{cutoff:r.as_of,draws:r.asked.draws,seed:r.asked.seed,scenario:r.asked.scenario,turned:r.asked.turned}});
- if(hist)parts.push(saidBefore(hist,ht,[...new Set(d.season.map(r=>r.team))],at));
- if(kept.kept&&kept.kept.length)parts.push(section("Kept editions","Each as it was issued, the latest twenty. One kept long after it is as of was made later, from what had been recorded by then.",card(table(["As of","For","Kept",""],kept.kept.slice(-20).reverse().map(r=>cells([at(r.as_of),r.for,at(r.kept)+(r.rebuilt?", rebuilt later":""),r.id===d.id?"This one":open(r)]))))));
- if(issued.issues&&issued.issues.length){const byId=Object.fromEntries((kept.kept||[]).map(r=>[r.id,r]));
-  const replay=issued.issues.some(r=>r.replay);
-  parts.push(section(replay?"Replayed on schedule":"Issued on schedule",(replay?"A replay of the schedule, made after the times it is as of: every edition in it is a reconstruction, never what was issued then. ":"")+"Each edition due on the schedule, the latest twenty said by this time: made as of the time it was due and kept within 30 minutes of it, or missed. One missed is never made later as though it had been issued then.",card(table(["For","When","Due","What became of it"],issued.issues.slice(-20).reverse().map(r=>cells([r.for,r.slot.replace("-"," "),at(r.due),r.kind==="issued"?el("span",{},`${r.replay?"Replayed":"Issued"}, kept ${at(r.kept)}${r.rebuilt?", which makes it a reconstruction":""} `,byId[r.edition]&&r.edition!==d.id?open(byId[r.edition]):r.edition===d.id?"(this one)":""):cap(r.why)+"."]))))))}
- return parts}
+ return [...parts,...await records()]}
 
 // What was said before: one team's chance over the editions kept up to this one, and its largest move.
 function saidBefore(w,ht,teams,at){const S="font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--axis);background:var(--surface);color:var(--ink)";
