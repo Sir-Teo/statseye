@@ -244,3 +244,17 @@ def test_a_ledger_that_cannot_be_copied_as_one_state_is_refused(tmp_path, monkey
     (tmp_path / "live" / "season.sqlite-wal").write_bytes(b"")
     with pytest.raises(Unsupported, match="has a log without its index"):
         recorded.snapshot(tmp_path / "live", tmp_path / "follower", tmp_path / "half")
+
+
+def test_the_schedule_walked_past_a_snapshot_s_pin_is_the_one_copied(service, tmp_path):
+    """Asked for the issues due up to eight days after the copy, the issuer reads no record after
+    the pin: the schedule as copied gives them, each as known at the pin."""
+    recorded.snapshot(tmp_path / "live", tmp_path / "follower", tmp_path / "snap",
+                      clock=lambda: COPIED)  # fmt: skip
+    place = _open(tmp_path / "snap")
+    i = Issuer(Application([place], editions=tmp_path / "e"), tmp_path / "e", draws=DRAWS,
+               replay=True)  # fmt: skip
+    later = COPIED + 8 * 24 * HOUR
+    walked = i.owed(COPIED - HOUR, later)
+    assert walked == [x for x in i.due(place.end) if COPIED - HOUR <= x.at <= later]
+    assert walked and all(x.known for x in walked)

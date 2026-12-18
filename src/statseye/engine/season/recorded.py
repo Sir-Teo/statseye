@@ -36,6 +36,7 @@ from ...core import instant, stamp
 from ...ledger import Ledger
 from ..future import Unsupported
 from .application import Place
+from .timeline import Records, _time
 
 LEDGERS = {"season": ("service", "season.sqlite"), "identity": ("service", "identity.sqlite"),
            "plays": ("follower", "follow.sqlite")}  # fmt: skip
@@ -80,6 +81,32 @@ def _copy(source: Path, target: Path) -> None:
     if not any(beside) and _state(source) != before:
         target.unlink()
         raise ValueError(f"{source} was written while it was copied: copy it again")
+
+
+def _open_ro(source: Path) -> sqlite3.Connection:
+    """A connection to a ledger that cannot write to it, made as ``_copy`` makes one."""
+    if not source.is_file():
+        raise Unsupported(f"{source} is not there")
+    beside = _beside(source)
+    if not all(beside) and any(beside):
+        raise Unsupported(f"{source} has a log without its index, or an index without its log: "
+                          "let the program it is of open it again before it is read")  # fmt: skip
+    asked = "mode=ro" if all(beside) else "immutable=1"
+    return sqlite3.connect(f"{source.resolve().as_uri()}?{asked}", uri=True)
+
+
+def stands(service: str | Path, follower: str | Path) -> dict:
+    """The watermark each of the service's ledgers and the follower's stands at now, read
+    without writing to any."""
+    folders = {"service": Path(service), "follower": Path(follower)}
+    found = {}
+    for name, (folder, file) in LEDGERS.items():
+        held = _open_ro(folders[folder] / file)
+        try:
+            found[name] = held.execute("SELECT coalesce(max(id),0) FROM batches").fetchone()[0]
+        finally:
+            held.close()
+    return found
 
 
 def _stands(path: Path) -> int:
@@ -145,6 +172,31 @@ def _night(into: Path, archive, *, team, stage, provider):
     return night
 
 
+class Pinned(Records):
+    """A snapshot's records, read no later than they were copied. What came into a copy while
+    it was being made is in it, after its pin: it is never read, as of any time."""
+
+    def __init__(self, records: Records, copied: datetime):
+        super().__init__(records.competition, records.sources, identity=records.identity)
+        self.copied = instant(copied)
+
+    def _by(self, cutoff) -> datetime:
+        at = _time(cutoff)
+        if at > self.copied:
+            raise Unsupported(f"the snapshot was copied at {stamp(self.copied)}: it is read as "
+                              f"of then or earlier, not as of {stamp(at)}")  # fmt: skip
+        return at
+
+    def read(self, cutoff, watermarks=None):
+        return super().read(self._by(cutoff), watermarks)
+
+    def between(self, after, until) -> bool:
+        return super().between(after, min(_time(until), self.copied))
+
+    def arrived(self, after, until) -> list:
+        return super().arrived(after, (self._by(until[0]), *until[1:]))
+
+
 def open(into: str | Path, archive, *, team: Callable, stage: Callable, provider,
          note: str = "") -> Place:  # fmt: skip
     """A place of a snapshot: the service's season as it had it when the copy was begun."""
@@ -159,7 +211,9 @@ def open(into: str | Path, archive, *, team: Callable, stage: Callable, provider
         note or f"The live service's ledgers as copied at {pin['copied']}, read and never "
         "written. Before the service began, its season is the archive's.",
         _rules(c.sport), provider=provider, start=instant(pin["archive"]["cutoff"]), end=copied,
-        open=lambda: _night(into, archive, team=team, stage=stage, provider=provider).records,
+        open=lambda: Pinned(
+            _night(into, archive, team=team, stage=stage, provider=provider).records, copied
+        ),
     )  # fmt: skip
 
 
@@ -181,4 +235,4 @@ def nba(into: str | Path, *, data: str | Path = ".data/nba") -> Place:
                 stage=lambda id, value: archive.stage(id), provider=learned)  # fmt: skip
 
 
-__all__ = ["nba", "open", "pinned", "snapshot"]
+__all__ = ["Pinned", "nba", "open", "pinned", "snapshot", "stands"]

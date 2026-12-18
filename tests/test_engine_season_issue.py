@@ -55,7 +55,7 @@ def run(issuer, clock, at):
 
 def test_each_day_with_games_is_issued_at_its_five_times(place, tmp_path):
     i, _ = issuer(place, tmp_path)
-    due = [(d.isoformat(), s, stamp(at)) for d, s, at, _ in i.due(instant(START))]
+    due = [(d.isoformat(), s, stamp(at)) for d, s, at, *_ in i.due(instant(START))]
     of_4th = [x for x in due if x[0] == "2026-11-04"]
     # 9 AM and 6 PM in New York, and three hours and half an hour before its 23:00 UTC games.
     # Half an hour before its one start is the half-hour issue: there is no other.
@@ -163,7 +163,7 @@ def test_the_first_game_of_a_day_sets_its_last_issues_and_one_called_off_none(pl
     moved = {**fixtures, early.id: early, **{x.id: x for x in off}}
     season = replace(read.season, fixtures=tuple(moved.values()))
     i.app.places[("basketball", "four")] = Place(place, replace(read, season=season))
-    due = {(d.isoformat(), s): stamp(at) for d, s, at, _ in i.due(instant(START))}
+    due = {(d.isoformat(), s): stamp(at) for d, s, at, *_ in i.due(instant(START))}
     day = early.starts.astimezone(ZoneInfo("America/New_York")).date().isoformat()
     assert due[(day, "three-hours")] == stamp(early.starts - timedelta(hours=3))
     assert due[(day, "half-hour")] == stamp(early.starts - timedelta(minutes=30))
@@ -199,6 +199,18 @@ def test_one_that_does_not_read_back_whole_is_not_said_to_be_issued(place, tmp_p
     assert "does not account for every game of 2026-11-04" in told["failed"][0]["why"]
     # Kept, it is read back on the next try, and still not said to be issued.
     assert "does not account" in run(i, clock, "2026-11-04T14:03:00Z")["failed"][0]["why"]
+    assert not list(i.root.glob("2026-11-04/*.json"))
+
+
+def test_a_folder_kept_by_an_earlier_version_is_refused(place, tmp_path):
+    """Issues kept otherwise, each by its slot alone, are not read or added to."""
+    i, clock = issuer(place, tmp_path)
+    run(i, clock, START)
+    path = i.root / "schedule.json"
+    held = json.loads(path.read_text())
+    path.write_text(json.dumps({k: v for k, v in held.items() if k != "format"}))
+    with pytest.raises(ValueError, match="was kept by an earlier version"):
+        run(i, clock, "2026-11-04T14:05:00Z")
     assert not list(i.root.glob("2026-11-04/*.json"))
 
 
@@ -405,7 +417,7 @@ def test_what_became_of_each_issue_is_served_up_to_the_cutoff(place, tmp_path):
     shown = _page("return JSON.stringify(text({kids:await tomorrow()}));",
                   views.edition(app, later), tmp_path, kept["kept"], None, every)  # fmt: skip
     assert "Issued on schedule" in shown and "three hours" in shown
-    assert "Issued, kept 2026-11-04T14:05:00.000000Z" in shown
+    assert "Issued, there by 2026-11-04T14:05:00.000000Z" in shown
     assert "Not issued within 30 minutes" in shown
 
 
@@ -494,7 +506,7 @@ def test_an_issue_is_issued_only_where_its_edition_is_kept_by_its_time(
     kept = stamp(END - timedelta(seconds=1) + took)
     assert morning["edition"] is None and morning["late"]["kept"] == kept
     assert (
-        f"as its edition was kept only at {kept}: it is kept, as made, but not as issued"
+        f"as its edition was there only at {kept}: it is kept, as made, but not as issued"
         in (morning["why"])
     )
     (late,) = Editions(tmp_path).all("basketball", "four", "2026-11-04")
@@ -613,40 +625,55 @@ def test_one_finished_after_a_stop_keeps_the_code_and_times_of_its_try(
 
 
 def _tamper(record, week):
-    yield "its edition is not that of its file", record | {"edition": week["edition"]}
+    yield "its edition is not its edition's", record | {"edition": week["edition"]}
     yield "kept", record | {"kept": "2026-11-04T14:06:00.000000Z"}
     yield "code", record | {"code": record["code"] | {"code": "another"}}
     yield "simulation", record | {"simulation": week["simulation"] + "x"}
     yield "watermarks", record | {"watermarks": None}
-    yield "file", record | {"file": week["file"]}
-    yield "written before", record | {"written": "2026-11-04T14:04:00.000000Z"}
-    yield "slot", record | {"slot": "eve"}
+    yield "its edition is not its edition's", record | {"file": week["file"]}
+    # Come to in time, and said to be issued before its edition was there.
+    yield "before it was said to be issued", record | {"written": "2026-11-04T14:04:59.500000Z"}
+    yield "day, time and slot", record | {"slot": "eve"}
+    yield "day, time and slot", record | {"due": "2026-11-04T14:00:00.000001Z"}
+    yield "no receipt", record | {"available": "2026-11-04T14:05:00.000001Z"}
+    yield "no receipt", record | {"proof": "found by a later run"}
+    yield "not one of its day's games", record | {"known": {}}
+    yield "not its edition's", record | {"known": record["known"] | {"game-x": record["due"]}}
     yield "made", record | {"made": "2026-11-04T14:04:00.000000Z"}
     yield "neither", record | {"kind": "said"}
     yield "lacks", {k: v for k, v in record.items() if k != "selection"}
     yield "replay", record | {"replay": True, "rebuilt": True}
     yield "come to between", record | {"noticed": "2026-11-04T13:59:59.000000Z"}
     yield "come to between", record | {"noticed": "2026-11-04T14:05:02.000000Z"}
-    missed = {k: record[k] for k in ("for", "slot", "due", "noticed", "written")}
+    missed = {k: record[k] for k in ("for", "slot", "due", "noticed", "written", "start",
+                                     "known")}  # fmt: skip
     missed |= {"kind": "missed", "replay": False, "edition": None, "late": None, "why": "."}
     yield "written before it was due", missed | {"written": "2026-11-04T13:59:00.000000Z"}
-    # Named as kept too late, an edition kept in time.
-    late = {"edition": record["edition"], "file": record["file"], "kept": record["kept"]}
-    yield "kept too late is not that", missed | {"late": late}
+    # Named as there too late, an edition there in time.
+    late = {k: record[k] for k in ("edition", "file", "kept", "available")}
+    yield "there too late is not that", missed | {"late": late}
 
 
-@pytest.mark.parametrize("case", range(16))
+def _at(i, day: str, slot: str) -> Path:
+    """The file of the one issue of a slot of a day."""
+    (path,) = (i.root / day).glob(f"*-{slot}.json")
+    return path
+
+
+@pytest.mark.parametrize("case", range(21))
 def test_a_record_must_agree_with_its_edition_try_and_file(place, tmp_path, case):
     from statseye.engine.season import views
 
     i, clock = issuer(place, tmp_path)
     run(i, clock, START)
     morning, week = run(i, clock, "2026-11-04T14:05:00Z")["issued"]
-    path = i.root / "2026-11-04" / "morning.json"
+    path = _at(i, "2026-11-04", "morning")
     held = path.read_text()
     what, changed = list(_tamper(morning, week))[case]
     path.write_text(json.dumps(changed))
     with pytest.raises(ValueError, match=f"{path} is not a record of an issue as it was written"):
+        i.issues()
+    with pytest.raises(ValueError, match=what):
         i.issues()
     said = views.issued(i.app, i.app.select({"cutoff": AFTER, "draws": DRAWS}))
     assert said["issues"] is None and str(path) in said["why"]
@@ -658,9 +685,9 @@ def test_a_record_copied_to_another_issue_is_refused(place, tmp_path):
     i, clock = issuer(place, tmp_path)
     run(i, clock, START)
     morning, _ = run(i, clock, "2026-11-04T14:05:00Z")["issued"]
-    copied = i.root / "2026-11-04" / "eve.json"
+    copied = _at(i, "2026-11-04", "morning").with_name("20261103T230000000000Z-eve.json")
     copied.write_text(json.dumps(morning))
-    with pytest.raises(ValueError, match="its day and slot are not those of its file"):
+    with pytest.raises(ValueError, match="its day, time and slot are not those of its file"):
         i.issues()
 
 
@@ -688,7 +715,7 @@ def test_a_broken_file_stops_only_its_own_issue_and_is_never_written_over(place,
 
     i.follow(until=instant("2026-11-04T14:20:00Z"), every=600, sleep=sleep)
     assert path.read_text() == "{" and len(slept) == 2
-    assert not (i.root / "2026-11-04" / "morning.json").exists()
+    assert not list((i.root / "2026-11-04").glob("*-morning.json"))
     # The week's edition broken after it was issued: the next issue is compared with the one
     # before it that can be read, and what was issued is refused by the file that is broken.
     week = i.store.find("basketball", "four", told["issued"][0]["edition"])
@@ -794,7 +821,7 @@ def test_a_record_of_an_edition_kept_late_is_refused_though_written(place, tmp_p
     monkeypatch.setattr(Issuer, "_timely", lambda self, *found: True)
     (morning,) = i.run()["issued"]
     assert morning["slot"] == "morning" and instant(morning["kept"]) == END + TINY
-    with pytest.raises(ValueError, match="not kept between its time and its grace"):
+    with pytest.raises(ValueError, match="not there between its time and its grace"):
         i.issues()
 
 
@@ -824,7 +851,7 @@ def test_the_try_that_kept_its_edition_is_found_after_one_that_did_not(
         _stopped(m, "issued")
         with pytest.raises(KeyboardInterrupt):
             run(i, clock, "2026-11-04T14:03:00Z")
-    assert len(list(i.root.glob("tries/2026-11-04/morning/*.begun.json"))) == 2
+    assert len(list(i.root.glob("tries/2026-11-04/*-morning/*.begun.json"))) == 2
     (r,) = run(i, clock, AFTER)["issued"]
     assert r["slot"] == "morning" and r["begun"] == r["kept"] == "2026-11-04T14:03:00.000000Z"
 
@@ -854,7 +881,9 @@ SAVED = Path(".data/models/season-2026.jsonl"), Path(".data/models/nba-2026.json
 def test_one_issue_before_each_start_reaches_every_game_s_player_forecast(tmp_path):
     """On the saved 2025-26 schedule, with nothing simulated: how many games with frozen player
     forecasts have an issue from when the forecast is issued to their start. A count of times,
-    not of anything forecast."""
+    not of anything forecast. Walked as the schedule stood at each change, a day is owed an
+    issue only where its games were known when it was due: not the week before a playoff day
+    scheduled later."""
     from statseye.engine.season.frozen import Frozen
     from statseye.engine.season.places import archived
 
@@ -865,9 +894,10 @@ def test_one_issue_before_each_start_reaches_every_game_s_player_forecast(tmp_pa
     zone = ZoneInfo("America/New_York")
     rows = [r for r in frozen.rows.values() if r["players"]]
 
-    def reached(slots, then):
+    def reached(slots, walked):
         i = Issuer(app, tmp_path / "e", slots=slots)
-        found = [x for x in i.due(place.end) if not then or i._known_then(x)]
+        every = i.due(place.end)
+        found = i.owed(min(x.at for x in every), place.end) if walked else every
         days = {}
         for x in found:
             days.setdefault(x.day, []).append(x.at)
@@ -877,4 +907,5 @@ def test_one_issue_before_each_start_reaches_every_game_s_player_forecast(tmp_pa
 
     assert (len(frozen.rows), len(rows)) == (1230, 1216)
     assert reached(SLOTS[:5], False) == (1060, 272)
-    assert reached(None, True) == (1591, 1216)
+    assert reached(SLOTS[:5], True) == (820, 272)
+    assert reached(None, True) == (1447, 1216)

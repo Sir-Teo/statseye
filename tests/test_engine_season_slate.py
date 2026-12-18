@@ -15,6 +15,7 @@ edition and before saying so.
 
 import json
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -123,7 +124,7 @@ def test_each_issue_of_the_night_is_made_once_from_the_schedule_known_at_its_tim
     ]
     every = [(r["for"], r["slot"]) for r in i.issues()]
     assert len(every) == len(set(every))
-    assert not list(i.root.glob(f"{DAY}/start-1830.json"))
+    assert not list(i.root.glob(f"{DAY}/*-start-1830.json"))
     # Stopped after keeping, the half-hour issue is said on the next run, with its own times.
     (half,) = [r for r in i.issues() if r["slot"] == "half-hour"]
     assert half["kept"] == "2026-11-15T14:31:00.000000Z"
@@ -188,9 +189,10 @@ def test_how_far_the_issues_reached_each_game_is_counted_with_every_gap_said(nig
         "forecast", "forecast", "forecast", "unsupported", "forecast"]  # fmt: skip
     assert games["2-3-game-1"]["last"] == "forecast" and games["2-3-game-1"]["gap"] is None
     assert c["total"] == {
-        "games": 3, "forecast before the start": 3,
-        "forecast by the last issue before the start": 2,
-        "players projected before the start": 0,
+        "games": 3, "named once and since on no day": 0, "listings": 3,
+        "with an issue due before the start": 3, "with an edition there before the start": 3,
+        "forecast before the start": 3, "forecast by the last issue before the start": 2,
+        "gaps": {}, "players projected before the start": 0,
         "players by the last issue before the start": {"nothing said": 3},
         "by slot": {"half-hour": {"forecast": 3}, "morning": {"forecast": 3},
                     "start": {"forecast": 1, "unsupported": 2}, "three-hours": {"forecast": 3}},
@@ -220,7 +222,10 @@ def test_the_page_shows_each_game_s_last_forecast_and_when_it_went_stale(night, 
     assert "Before each game" in shown
     assert "Stale: the issue as of" in shown and "could not forecast it, as no season" in shown
     assert "The season was last simulated as of" in shown
-    assert "Of 3 games of the days issued, 3 had a forecast issued before they started" in shown
+    assert (
+        "Of 3 games named by the issues, 3 had an issue due before they started, 3 an edition "
+        "there before they started, and 3 a forecast there before they started" in shown
+    )
     # No player forecasts were given: said once, for every game.
     assert shown.count("No player is projected") + shown.count("no player is projected") == 1
     end = asked["2026-11-16T00:35:00Z"]
@@ -228,7 +233,10 @@ def test_the_page_shows_each_game_s_last_forecast_and_when_it_went_stale(night, 
                   views.edition(i.app, end, day=DAY), tmp_path, views.editions(i.app, end)["kept"],
                   None, *(then["2026-11-16T00:35:00Z"][k] for k in ("issued", "slate",
                                                                     "coverage")))  # fmt: skip
-    assert "issued as of 2026-11-16T00:30:00.000000Z,  (before the 20:00 starts)" in later
+    assert (
+        "issued as of 2026-11-16T00:30:00.000000Z,  (before the 20:00 starts), there by "
+        "2026-11-16T00:31:00.000000Z, " in later
+    )
     assert "Players: no player is projected" in later
     # Served as the views are, by the application's own address.
     from statseye.engine.season.server import respond
@@ -265,13 +273,12 @@ def test_without_a_folder_or_issues_nothing_is_made_up(tmp_path):
     assert views.slate(Application([place]), s)["why"] == "no folder of editions was given"
     assert views.coverage(Application([place]), s)["total"] is None
     app = Application([place], editions=tmp_path / "e")
-    assert views.slate(app, s) == {"selection": s.id, "for": DAY, "games": [], "season": None,
-                                   "why": f"no edition of {DAY} was issued by then"}  # fmt: skip
+    assert views.slate(app, s) == {"selection": s.id, "for": DAY, "games": [], "moved": [],
+                                   "season": None, "delivery": None,
+                                   "why": f"no issue of {DAY} was due by then"}  # fmt: skip
     assert views.coverage(app, s)["why"] == "nothing was issued on a schedule into this folder"
     assert Editions(tmp_path / "e").all("basketball", "four") == []
-    assert (
-        slate(tmp_path / "e", "basketball", "four", DAY)["why"] == f"no edition of {DAY} was issued"
-    )
+    assert slate(tmp_path / "e", "basketball", "four", DAY)["why"] == f"no issue of {DAY} was due"
 
 
 def _moved(record):
@@ -279,30 +286,37 @@ def _moved(record):
     yield "not due the time its slot gives", record | {"start": later}
     yield "not due the time its slot gives", record | {"start": None}
     sooner = {k: stamp(instant(record[k]) - timedelta(minutes=30)) for k in ("start", "due")}
-    yield "its due is not its edition's", record | sooner
+    yield "the start it is before is not one of its day's games", record | sooner
+    # Before the exhibition's start, as its name is not yet checked: not its edition's time.
+    other = {"start": "2026-11-15T15:00:00.000000Z", "due": "2026-11-15T14:30:00.000000Z"}
+    yield "its due is not its edition's", record | other
     yield "the games it names before its start", record | {"games": ["2-3-game-1"]}
     yield "the games it names before its start", record | {"games": []}
     yield "its name is not its slot's and a time", record | {"slot": "start-6pm"}
     yield "its name is not the time, on its competition's clock", record | {"slot": "start-1830"}
 
 
-@pytest.mark.parametrize("case", range(7))
+def _file(i, r) -> Path:
+    return i.root / r["for"] / f"{module._compact(instant(r['due']))}-{r['slot']}.json"
+
+
+@pytest.mark.parametrize("case", range(8))
 def test_an_issue_before_a_start_must_be_named_and_timed_by_it(night, case):
     i, _, _, _ = night
     (record,) = [r for r in i.issues() if r["slot"] == "start-1800"]
     what, changed = list(_moved(record))[case]
-    path = i.root / DAY / f"{changed['slot']}.json"
-    held = (i.root / DAY / "start-1800.json").read_text()
+    own, path = _file(i, record), _file(i, changed)
+    held = own.read_text()
     try:
-        if path.name != "start-1800.json":
-            (i.root / DAY / "start-1800.json").rename(path)
+        if path != own:
+            own.rename(path)
         path.write_text(json.dumps(changed))
         with pytest.raises(ValueError, match=f"{path} is not a record of an issue as it was "
                                              f"written: .*{what}"):  # fmt: skip
             i.issues()
     finally:
         path.unlink()
-        (i.root / DAY / "start-1800.json").write_text(held)
+        own.write_text(held)
     assert [r["slot"] for r in i.issues() if r["for"] == DAY][-2:] == ["start-1800", "start-2000"]
 
 
@@ -325,12 +339,13 @@ def test_an_issue_is_never_made_or_missed_for_a_start_not_known_at_its_time(tmp_
     assert [x["slot"] for x in run(i, clock, "2026-11-15T22:31:00Z")["issued"]] == ["half-hour"]
     found = i.due(instant("2026-11-15T23:01:00Z"), date.fromisoformat(DAY))
     sooner = next(x for x in found if x.slot == "start-1810")
-    assert sooner.at == instant("2026-11-15T22:40:00Z") and not i._known_then(sooner)
+    owed = i.owed(instant("2026-11-15T22:31:00Z"), instant("2026-11-15T23:01:00Z"))
+    assert sooner.at == instant("2026-11-15T22:40:00Z") and sooner.key not in [x.key for x in owed]
     told = run(i, clock, "2026-11-15T23:01:00Z")
     assert told["issued"] == told["missed"] == told["failed"] == []
     assert [r["slot"] for r in i.issues() if r["for"] == DAY] == ["half-hour"]
-    assert not (i.root / DAY / "start-1810.json").exists()
-    assert not list((i.root / "tries" / DAY).glob("start-18*"))
+    assert not list((i.root / DAY).glob("*-start-1810.json"))
+    assert not list((i.root / "tries" / DAY).glob("*-start-18*"))
     (game,) = [g for g in coverage(i.store.folder, "basketball", "four")["games"]
                if g["game"] == moved.id]  # fmt: skip
     assert [x["slot"] for x in game["reached"]] == ["half-hour"] and game["last"] == "forecast"
@@ -385,8 +400,8 @@ def test_a_game_never_forecast_is_not_stale_and_its_last_refusal_is_said(quiet):
     assert list(games) == ["exhibition-1", "1-4-game-1", "2-3-game-1", "exhibition-2"]
     # The 6 PM game: the six o'clock issue is as of its start, not before it.
     six = games["1-4-game-1"]
-    assert [(x["slot"], x["kind"]) for x in six["issues"]] == [
-        ("nine", "unsupported"), ("four", "unsupported")]  # fmt: skip
+    assert [(x["slot"], x["said"]) for x in six["issues"]] == [
+        ("nine", "unsupported"), ("noon", None), ("four", "unsupported")]  # fmt: skip
     assert six["forecast"] is None and not six["stale"]
     assert six["refused"]["slot"] == "four" and "exhibition-1: its start has passed" in (
         six["refused"]["why"])  # fmt: skip
@@ -406,7 +421,7 @@ def test_a_game_never_forecast_is_not_stale_and_its_last_refusal_is_said(quiet):
     )
     exhibition = games["exhibition-1"]
     assert exhibition["issues"] == [] and exhibition["refused"] is None
-    assert exhibition["players_why"] == "no player forecast of it was issued before it started"
+    assert exhibition["players_why"] == "no player forecast of it was there before it started"
     assert by["season"]["from"] is None and not by["season"]["stale"]
     assert by["season"]["refused"]["slot"] == "quarter-past"
 
@@ -415,10 +430,10 @@ def test_coverage_says_why_each_game_went_without_a_forecast(quiet):
     i, _ = quiet
     c = coverage(i.store.folder, "basketball", "four")
     games = {g["game"]: g for g in c["games"]}
-    assert games["exhibition-1"]["gap"] == "no issue of its day was due before it started"
+    assert games["exhibition-1"]["gap"] == "no issue naming it was due before it started"
     assert [(x["slot"], x["said"]) for x in games["1-4-game-1"]["reached"]] == [
         ("nine", "unsupported"), ("noon", "missed"), ("four", "unsupported")]  # fmt: skip
-    assert games["1-4-game-1"]["gap"] == "no issue before it could forecast it"
+    assert games["1-4-game-1"]["gap"] == "no edition there before it started could forecast it"
     assert (games["1-4-game-1"]["projected"], games["1-4-game-1"]["players"]) == (False, "not yet")
     assert (games["2-3-game-1"]["projected"], games["2-3-game-1"]["players"]) == (
         True, "projected")  # fmt: skip
@@ -428,8 +443,11 @@ def test_coverage_says_why_each_game_went_without_a_forecast(quiet):
     assert (games["exhibition-2"]["projected"], games["exhibition-2"]["players"]) == (
         False, "uncovered")  # fmt: skip
     assert c["total"] == {
-        "games": 4, "forecast before the start": 0,
-        "forecast by the last issue before the start": 0,
+        "games": 4, "named once and since on no day": 0, "listings": 4,
+        "with an issue due before the start": 3, "with an edition there before the start": 3,
+        "forecast before the start": 0, "forecast by the last issue before the start": 0,
+        "gaps": {"no edition there before it started could forecast it": 3,
+                 "no issue naming it was due before it started": 1},
         "players projected before the start": 1,
         "players by the last issue before the start": {
             "not yet": 1, "nothing said": 1, "projected": 1, "uncovered": 1},
