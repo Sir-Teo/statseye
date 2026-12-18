@@ -1,6 +1,6 @@
 # Every page as one application
 
-[Seasons](seasons.md) · [A night](dashboard.md) · [A whole season](chronicle.md) · [Asking in words](ask.md) · [Module](../src/statseye/engine/season/application.py) · [Tests](../tests/test_engine_season_application.py) and [previews](../tests/test_engine_season_previews.py)
+[Seasons](seasons.md) · [Every horizon](horizons.md) · [A night](dashboard.md) · [A whole season](chronicle.md) · [Asking in words](ask.md) · [Module](../src/statseye/engine/season/application.py) · [Tests](../tests/test_engine_season_application.py) and [previews](../tests/test_engine_season_previews.py)
 
 There were pages for a season, a night, a year, every sport and the players, each made on its own. This puts them behind one selection, so that one can start with a title chance, go back to the possession that moved it, change how that ended, and be in the season that would have followed.
 
@@ -50,6 +50,7 @@ Today and Replay show what happened, and say that what was put in has no part th
 | Part | What is in it |
 |---|---|
 | Today | games under way, what moved most since the day began and why, and what is wrong with the records |
+| Ahead | [every horizon](horizons.md) and whether it can be answered, a day's games with their margins, and each team's next seven days, all from the selection's simulated seasons |
 | Explore | all sports and what can be asked of each, a team, a player, and what made a chance |
 | Simulate | the games to come either way, one game, the bracket, and scenarios side by side |
 | Replay | a game, a night, a season |

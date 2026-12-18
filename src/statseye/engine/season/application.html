@@ -45,7 +45,7 @@ let D={games:{},zone:"UTC"},C={field:null},T={};
 const S={t:Infinity},T0=0,T1=1;
 __KIT_JS__
 // The address holds everything: where one is, what is selected and what is looked at.
-const PARTS=[["today","Today"],["explore","Explore"],["simulate","Simulate"],["replay","Replay"],["ask","Ask"],["research","Research"]];
+const PARTS=[["today","Today"],["ahead","Ahead"],["explore","Explore"],["simulate","Simulate"],["replay","Replay"],["ask","Ask"],["research","Research"]];
 const INNER={explore:[["sports","Sports"],["team","Team"],["player","Player"],["trace","What made a chance"],["all","All sports in full"],["players","Players in full"]],
  simulate:[["season","Remaining season"],["game","Game"],["tournament","Tournament"],["scenarios","Scenarios"],["full","Season in full"]],
  replay:[["game","A game"],["night","A night"],["season","The season"],["nightfull","Night in full"],["seasonfull","Season in full"]]};
@@ -126,7 +126,7 @@ function paintHead(){const s=ENV?ENV.selection:here.sel,P=SHELL,sports=[...new S
  const local=s.cutoff?new Date(Date.parse(s.cutoff)):null;
  const inZone=d=>{const f=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:D.zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d).map(p=>[p.type,p.value]));return `${f.year}-${f.month}-${f.day}T${f.hour}:${f.minute}`};
  const days=P.days.map(d=>d[0]),step=k=>{const list=k<0?days.filter(d=>d<s.date):days.filter(d=>d>s.date);return k<0?list[list.length-1]:list[0]};
- const toDay=d=>d&&when({date:d,cutoff:null});
+ const toDay=d=>d&&(here.part==="ahead"?go({sel:{date:d}}):when({date:d,cutoff:null}));
  const changes=[...(P.scenario||[]).map((t,k)=>el("span",{class:"put"},t,k<Object.keys((s.scenario||{}).force||{}).length&&el("button",{class:"num","aria-label":`Take out: ${t}`,on:{click(){force(Object.keys(s.scenario.force)[k],null)}}},"remove"))),
   s.turned&&el("span",{class:"put"},`${P.games[s.turned.game]?match(P.games[s.turned.game]):s.turned.game}, possession ${s.turned.possession}: ${P.games[s.turned.game]?label(P.games[s.turned.game],s.turned.way):s.turned.way}`,
    el("button",{class:"num","aria-label":"Take the possession back as it was",on:{click(){go({sel:{turned:null}})}}},"remove"))].filter(Boolean);
@@ -134,7 +134,7 @@ function paintHead(){const s=ENV?ENV.selection:here.sel,P=SHELL,sports=[...new S
   el("div",{class:"filters"},
    pick("Sport",s.sport,sports.map(k=>[k,cap(k)]),v=>go({sel:{sport:v,competition:null,date:null,cutoff:null,scenario:null,turned:null},team:null,game:null,n:null,who:null,what:null})),
    pick("Competition",s.competition,P.places.filter(p=>p.sport===s.sport).map(p=>[p.competition,p.title]),v=>go({sel:{competition:v,date:null,cutoff:null,scenario:null,turned:null},team:null,game:null,n:null,who:null,what:null})),
-   s.cutoff&&el("label",{},"Day",el("span",{class:"row",style:"gap:4px;flex-wrap:nowrap"},el("button",{"aria-label":"The day with games before",disabled:!step(-1),on:{click(){toDay(step(-1))}}},"‹"),
+   s.cutoff&&el("label",{},here.part==="ahead"?"Forecast for":"Day",el("span",{class:"row",style:"gap:4px;flex-wrap:nowrap"},el("button",{"aria-label":"The day with games before",disabled:!step(-1),on:{click(){toDay(step(-1))}}},"‹"),
     el("input",{type:"date",value:s.date,min:P.start.slice(0,10),max:P.end.slice(0,10),on:{change(e){toDay(e.target.value)}}}),
     el("button",{"aria-label":"The next day with games",disabled:!step(1),on:{click(){toDay(step(1))}}},"›"))),
    s.cutoff&&el("label",{},"As known at",el("input",{type:"datetime-local",value:inZone(local),on:{change(e){const want=e.target.value;if(!want)return;
@@ -349,6 +349,20 @@ async function ask(){const d=await view("ask",{question:here.q||null});
    el("td",{},el("span",{class:"row",style:"flex-wrap:nowrap"},el("button",{on:{click(){go({q:k.text})}}},"Ask now"),el("button",{on:{click(){const s=k.selection;go({q:k.text,sel:{...s}})}}},"As it was then"),el("button",{on:{async click(){await keep({kind:"questions",name:k.name,forget:true});load()}}},"Forget")))]))):el("p",{},"None is kept yet."))),
   el("details",{},el("summary",{},"Everything that can be named"),Object.entries(d.names).map(([k,v])=>[el("h3",{style:"margin-top:12px"},cap(k)),rows(Object.entries(v).map(([a,b])=>[code(a),b||""]))]))]}
 
+// Ahead: every horizon, and a day and the week after it from the same seasons.
+async function ahead(){const d=await view("forecast");
+ const st={supported:"Answered",conditional:"Answered, on an assumption",unavailable:"Not answered"};
+ const h=section("What can be asked","Every horizon, from the next action to several seasons, and what each answer rests on.",card(table(["Horizon","What it predicts","Here","What it rests on"],d.horizons.map(x=>cells([cap(x.key),el("td",{class:"wrapit"},cap(x.asks)),st[x.status],el("td",{class:"wrapit"},cap(x.rests)+".")])))));
+ if(d.why)return [note(cap(d.why)+"."),h];
+ const seen=x=>!x.seasons?(x.result?"Over":"Not in the seasons"):x.seasons.home==null?"Never played":`${pct(x.seasons.home)} ± ${pct(x.seasons.error)}`+(x.seasons.plays<1?`, if played (${pct(x.seasons.plays)})`:"");
+ const g=d.games.length?table(["Game","Home side wins","In the seasons","Home margin, middle and range"],d.games.map(x=>cells([el("td",{},gameLink(x.id)),x.chance?pct(x.chance.home):x.result?"Over":"None",seen(x),x.margin?`${x.margin.middle} (${x.margin.low} to ${x.margin.high})`:"None"]))):el("p",{},`No game starts on ${d.day}.`);
+ // A game not counted is never shown as none won: it says how many there are.
+ const apart=r=>r.apart.length?` + ${plural(r.apart.length,"game")} not counted`:"",left=(r,v)=>v?pct(v.chance)+(r.apart.length?", of those counted":""):r.apart.length?"Not counted":"None left";
+ const w=table(["Team","Games","Over","Won","Wins expected","Wins every one","Wins none"],d.week.teams.map(r=>cells([el("td",{},link(name(r.team),{part:"explore",inner:"team",team:r.team})),String(r.games)+(r.contingent.length?`, ${r.contingent.length} if needed`:""),String(r.over),String(r.won),(r.wins?num(r.wins.mean,2):String(r.won))+apart(r),left(r,r.all),left(r,r.none)])));
+ const why=d.week.teams.filter(r=>r.why).map(r=>note(`${name(r.team)}: ${r.why}.`));
+ return [section(`The games of ${d.day}`,"Each game's chance is the one every page shows. Beside it is how often the home side wins it in the simulated seasons, and the range that holds 80% of its margins.",card(g)),
+  section(`${d.week.days} days from ${d.day}`,"Games over count as they went. Those to come are counted in the same simulated seasons as the table and the title. A game played only if needed counts only where it is.",card(w,why)),h]}
+
 // Research.
 async function research(){const d=await view("research");
  const q=d.service&&d.service.quantities;
@@ -368,7 +382,7 @@ async function load(){const mine=++turnNo;here=read();here.inner=INNER[here.part
   here.sel=e.selection;paintHead();
   if(here.team&&!T[here.team])here.team=null;
   const top=INNER[here.part]?inner(here.part):null;
-  const kids=await(INNER[here.part]?DRAW[here.part][here.inner]:{today,ask,research}[here.part])();
+  const kids=await(INNER[here.part]?DRAW[here.part][here.inner]:{today,ahead,ask,research}[here.part])();
   // What happened is shown as it happened. Only what comes of it can be put in otherwise.
   const apart=ENV.changed&&(here.part==="today"||here.part==="replay"&&!here.inner.endsWith("full"))&&note("This is the season as it happened. What was put in has no part in it. Simulate and Explore show what comes of it.");
   if(mine!==turnNo)return;paintHead();main.replaceChildren(...[top,apart,kids].flat(9).filter(x=>x!=null&&x!==false));over();

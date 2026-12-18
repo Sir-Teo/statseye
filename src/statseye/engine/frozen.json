@@ -5,7 +5,7 @@
   "four": {
    "snapshot": "f6d6c2f04679d9c015c4c6d618c8216ee9c48f7adc1539972d265f99a5684e2b",
    "simulation": "710ed491a8c872b45be51e518bc34bf8a7eee7a8ec5c163e3311d6c9341764ab",
-   "contents": "edc2c002a9fc2097b53f9048c849b0f69b5ec28c755e188a419af520c79a5f0d"
+   "contents": "7b7f2d7e39e49c29c72977339d350ad3ab994a4f6bb8dcfa31724e105d370425"
   },
   "league": {
    "snapshot": "d3ba4c56f19c855770c323c36f10fc0353b0631cfea9438c3d3027a80bfaa326",
@@ -15,12 +15,12 @@
   "draw": {
    "snapshot": "9e0454ee11f6b773842255bdf00130b2b317047e9a9c7bcf603e7222777485b9",
    "simulation": "c184ae8e53b165c1e92dba2253fd3058923fb525440b13fb6d84e67c8cc4d10c",
-   "contents": "8b7438b4ae48df444ce73c536c63137ccb76ed17fa6ef20b146667cd3055188d"
+   "contents": "e501fdfe24ebbbbc7b399965f5bc039ba9d008ecfecf7d939e8c4e668bbc63a1"
   },
   "nba": {
    "snapshot": "684b777013c601573772537d3a52541b4275fa0d68130edfe95a17c0adfe899c",
    "simulation": "5e40d8a9f300618c1b12641ec0d75987ce01a3139dd77dca0a90e70153e12ab4",
-   "contents": "58ceea18b9e6882aceaecd9ad6bb659cdc0c0cecde6139ffc9544e8d445ef203"
+   "contents": "da68914215c3cd029731fa326b918c00726cb0761662459bc040357416d80e10"
   }
  },
  "games": {

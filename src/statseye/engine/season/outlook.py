@@ -330,7 +330,9 @@ class SeasonFuture:
                 found = (held["a"][:, ties] == i) | (held["b"][:, ties] == i)
                 return found.any(1).astype(np.int8)
         if key[0] == "fixture":
-            return self._outcome(self._place[key[1]])
+            if key[1] in self._place:
+                return self._outcome(self._place[key[1]])
+            return self._knockout(key[1])
         if key[0] == "tie":
             t = [tie.key for tie in self.bracket.ties].index(key[1])
             return held[key[2]][:, t]
@@ -370,6 +372,42 @@ class SeasonFuture:
     def _place(self) -> dict[str, int]:
         return {f.id: k for k, f in enumerate(self.plan.games)}
 
+    @cached_property
+    def _knocked(self) -> dict[str, tuple[list[int], int, int, int]]:
+        """Each listed game of a later round between two known teams: the ties of its round,
+        which of its pair's games it is, and its home and away sides by number."""
+        plan = self.plan
+        if plan.bracket is None or "won_by" not in self._held:
+            return {}
+        stages: dict[str, list[int]] = {}
+        for t, tie in enumerate(plan.bracket.ties):
+            stages.setdefault(tie.stage, []).append(t)
+        most, pairs = self._held["won_by"].shape[2], {}
+        for f in self.season.fixtures:
+            if (f.stage in stages and None not in f.sides and f.status != "canceled"
+                    and set(f.sides) <= set(plan.at)):  # fmt: skip
+                pairs.setdefault((f.stage, frozenset(f.sides)), []).append(f)
+        found = {}
+        for (stage, _), games in pairs.items():
+            # In the order they are played, as the bracket plays them.
+            games.sort(key=lambda f: (f.starts is None, f.starts and f.starts.timestamp(), f.id))
+            for g, f in enumerate(games[:most]):
+                found[f.id] = (stages[stage], g, plan.at[f.home], plan.at[f.away])
+        return found
+
+    def _knockout(self, id: str) -> np.ndarray:
+        """1 where the home side won a listed game of a later round, -1 the away side, and 0
+        where it was not played: its pair did not meet, or their tie was over before it."""
+        ties, g, home, away = self._knocked[id]
+        held, found = self._held, np.zeros(self.rows, np.int8)
+        for t in ties:
+            a, b = held["a"][:, t], held["b"][:, t]
+            here = ((a == home) & (b == away)) | ((a == away) & (b == home))
+            won = held["won_by"][:, t, g].astype(int) - 1
+            found[here & (won == home)] = 1
+            found[here & (won == away)] = -1
+        return found
+
     def _outcome(self, k: int) -> np.ndarray:
         """1 where the home side won a game, -1 the away side and 0 neither."""
         held = self._held["outcome"]
@@ -385,6 +423,8 @@ class SeasonFuture:
                 found |= self._held["tied"][:, self.plan.at[key[1]]]
             elif key[0] == "team" and key[2].startswith("place:"):
                 found |= self._zone(key[1], key[2][6:])[1]
+            elif key[0] == "fixture" and key[1] in self._knocked:
+                found |= self._held["open"]
             elif key[0] == "tie" or (
                 key[0] == "team" and (key[2] in ("champion", "direct") or key[2].startswith("in:"))
             ):
@@ -409,15 +449,30 @@ class SeasonFuture:
         return TeamOutlook(self, self.competition.team(name))
 
     def wins_fixture(self, fixture: str, team: str) -> Event:
-        """A team wins one of the games still to come."""
-        if fixture not in self._place:
-            raise Unsupported(f"{fixture} is not one of the games still to come in the table")
+        """A team wins one of the games still to come: of the table, or a listed one of a later
+        round, which it wins only where it is played."""
+        if fixture not in self._place and fixture not in self._knocked:
+            raise Unsupported(
+                f"{fixture} is neither a game still to come in the table nor a listed game of a "
+                "later round between two known teams"
+            )
         f = self.season.fixture(fixture)
         team = self.competition.team(team)
         if team.id not in f.sides:
             raise ValueError(f"{team.name} does not play in {fixture}")
         key, way = ("fixture", fixture), 1 if team.id == f.home else -1
         return Event(f"{team.name} wins {fixture}", {key}, lambda c: c[key] == way, family="game")
+
+    def plays_fixture(self, fixture: str) -> Event:
+        """A game still to come is played. Always, for one of the table."""
+        if fixture not in self._place and fixture not in self._knocked:
+            raise Unsupported(f"{fixture} is not a game still to come that these seasons play")
+        key = ("fixture", fixture)
+        f = self.season.fixture(fixture)
+        if fixture in self._place:
+            return Event(f"{f.id} is played", {key}, lambda c: np.ones(len(c[key]), bool),
+                         family="game")  # fmt: skip
+        return Event(f"{f.id} is played", {key}, lambda c: c[key] != 0, family="game")
 
     def estimate(self, event: Event) -> Chance:
         """A probability with its sampling error and the share of seasons it cannot answer for."""

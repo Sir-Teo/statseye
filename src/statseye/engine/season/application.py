@@ -509,7 +509,7 @@ class Application:
         return Turn(
             game=f.id, possession=possession, over=over, held=tuple(held), state=state,
             ended=ended, ways={p.label: p for p in nexts}, happened=policy.law(ended, held[-1]),
-            stood=policy.law(state, last), provider=provider,
+            stood=policy.law(state, last), provider=provider, last=last,
         )  # fmt: skip
 
     def _went(self, before, turn: "Turn", way):
@@ -669,6 +669,8 @@ class Turn:
     stood: object
     provider: object
     """The chances as they were learned without this game's end, whether that was known or not."""
+    last: object = None
+    """The action its other ends were told after, where one counts."""
 
 
 def _reopened(season: Season, id: str) -> Season:

@@ -595,6 +595,9 @@ class _Run:
         for name in ("a", "b", "winner"):
             held[name] = np.full((self.rows, size), NOBODY, small)
         held["length"] = np.zeros((self.rows, size), np.int8)
+        # Who won each game of each tie, by number from 1. 0 where it was not played.
+        most = max((len(tie.hosts) for tie in bracket.ties), default=0)
+        held["won_by"] = np.zeros((self.rows, size, most), np.int8 if n < 127 else np.int16)
         held["second"] = np.zeros((self.rows, size), bool)
         held["place"] = np.zeros((self.rows, n), np.int16)
         held["open"] = np.zeros(self.rows, bool)
@@ -694,6 +697,10 @@ class _Run:
             held["won"] += (live & mine).astype(np.int8)
             held["lost"] += (live & ~mine).astype(np.int8)
             held["length"][:, t] += live.astype(np.int8)
+            a, b = held["a"][:, t].astype(int), held["b"][:, t].astype(int)
+            first = np.where(held["second"][:, t], b, a)
+            second = np.where(held["second"][:, t], a, b)
+            held["won_by"][:, t, g] = np.where(live, np.where(mine, first, second) + 1, 0)
         held = self.held
         turn, won = held["second"][:, t], held.pop("won")
         held.pop("lost")

@@ -80,6 +80,8 @@ class _Shared(Attacks):
     _lock = threading.Lock()
 
     def law(self, matchup: Matchup):
+        # A law kept for the pairing has nobody missing. One with somebody missing is refused.
+        self.refuse(matchup)
         key = matchup.home, matchup.away, matchup.neutral
         if key not in self._laws:
             policy = self.policy(matchup)

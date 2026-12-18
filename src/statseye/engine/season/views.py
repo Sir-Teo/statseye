@@ -880,6 +880,16 @@ def ask(app: Application, s: Selection, question: str | None = None) -> dict:
 # Research.
 
 
+def forecast(app: Application, s: Selection, day: str | None = None, days: int = 7) -> dict:
+    """Every horizon of a selection, and its answers for a day and the days after it.
+
+    All of it is read from the selection's own simulated seasons. See ``horizons``.
+    """
+    from .horizons import Forecast
+
+    return Forecast(app, s).to_dict(day, days)
+
+
 def research(app: Application, s: Selection) -> dict:
     """What data there is, which studies, what was checked and what may be admitted. Read only."""
     from .. import study
@@ -971,7 +981,7 @@ VIEWS = {
     "trace": trace, "game": game, "possession": possession, "simulate": simulate,
     "outcome": outcome, "stake": stake,
     "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
-    "ask": ask, "research": research,
+    "ask": ask, "forecast": forecast, "research": research,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]
