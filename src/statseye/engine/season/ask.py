@@ -557,8 +557,13 @@ TEAMS = {
     "reaches": ("event", "it plays in this round", "round"),
     "beats": ("event", "it wins this game", "game"),
     "meets": ("event", "it meets this team after the table, in any round or in one", "team"),
+    "games": ("number", "games it plays in this round, those played already among them", "round"),
+    "games_won": ("number", "games it wins in this round, those won already among them", "round"),
 }
 """What can be asked of a team in a season to come, each with what it is and what it takes."""
+MORE = {"meets": "round", "wins": "day", "losses": "day", "draws": "day", "points": "day"}
+"""What some of them may also take: ``wins(corran, "2026-11-12")`` is its wins by the end of
+that day, the competition's own."""
 CHANGES = {
     "out": "out(player, team) or out(player, team, games)",
     "move": 'move(game, "2026-12-01T20:00:00Z")',
@@ -609,8 +614,11 @@ class World:
         if self.future is not None:
             rules = self.future.competition
             found["of a season to come"] = {
-                f"{k}({', '.join(('team', *v[2:]))})": v[1] for k, v in TEAMS.items()
+                f"{k}({', '.join(('team', *v[2:]))})": v[1]
+                + (f", or by the end of a day: {k}(team, day)" if MORE.get(k) == "day" else "")
+                for k, v in TEAMS.items()
             }
+            found["of a season to come"]["count(event, event, ...)"] = "how many of them happen"
             found["teams"] = {t.id: t.name for t in rules.teams}
             found["games to come"] = {
                 f.id: f"{f.away} at {f.home}" for f in self.future.season.remaining
@@ -658,6 +666,8 @@ class _Season:
             if part.text in TEAMS:
                 raise Mistake(f"say whose: {part.text}(team)", part.at)
             raise _near(part.text, TEAMS, "question", part.at)
+        if isinstance(part, Call) and part.name == "count":
+            return self._count(part)
         if isinstance(part, Call):
             return self._call(part)
         if isinstance(part, Not):
@@ -699,14 +709,22 @@ class _Season:
         if part.name not in TEAMS:
             raise _near(part.name, TEAMS, "question", part.at)
         kind, _, *takes = TEAMS[part.name]
-        most = 1 + len(takes) + (part.name == "meets")
-        if not 1 + len(takes) <= len(part.args) <= most:
-            raise Mistake(f"{part.name} takes {' and '.join(('a team', *(f'a {x}' for x in takes)))}",
+        more = MORE.get(part.name)
+        if not 1 + len(takes) <= len(part.args) <= 1 + len(takes) + (more is not None):
+            said = " and ".join(("a team", *(f"a {x}" for x in takes)))
+            raise Mistake(f"{part.name} takes {said}" + (f", or that and a {more}" if more else ""),
                           part.at)  # fmt: skip
         name, id = self.team(part.args[0])
         held, rest = self.future.team(id), [_text(a, f"a {x}") for a, x in
-                                            zip(part.args[1:], [*takes, "round"], strict=False)]  # fmt: skip
+                                            zip(part.args[1:], [*takes, more], strict=False)]  # fmt: skip
         args = [name, *(Name(t, at) for t, at in rest)]
+        if more == "day" and rest:
+            day, at = rest[0]
+            try:
+                made = getattr(held, f"{part.name}_by")(day)
+            except Unsupported as why:
+                raise Mistake(str(why), at) from None
+            return Call(part.name, tuple(args), part.at), kind, made
         if part.name == "beats":
             game, at = rest[0]
             coming = {f.id: f for f in self.future.season.remaining if f.id in self.future._place}
@@ -726,6 +744,8 @@ class _Season:
             made = self.future.meets(id, two, round=round)
         elif part.name == "reaches":
             made = held.reaches(self._round(*rest[0]))
+        elif part.name in ("games", "games_won"):
+            made = getattr(held, f"{part.name}_in")(self._round(*rest[0]))
         elif part.name == "finishes":
             if rest[0][0] not in self.rules.places:
                 raise _near(rest[0][0], self.rules.places, "set of places", rest[0][1])
@@ -734,6 +754,22 @@ class _Season:
             made = getattr(held, {"playoffs": "makes_playoffs", "direct": "qualifies_directly"}
                            .get(part.name, part.name))  # fmt: skip
         return Call(part.name, tuple(args), part.at), kind, made
+
+    def _count(self, part):
+        """How many of some things happen. The order they are given in makes no difference."""
+        if len(part.args) < 2:
+            raise Mistake("count takes two things that happen or not, or more", part.at)
+        found = []
+        for arg in part.args:
+            inner, kind, event = self.settle(arg)
+            _want(kind, "event", "count", arg)
+            found.append((str(inner), inner, event))
+        found.sort(key=lambda x: x[0])
+        for one, two in zip(found, found[1:], strict=False):
+            if one[0] == two[0]:
+                raise Mistake(f"count takes each thing once, and {one[0]} is here twice", part.at)
+        made = self.future.count(*(event for *_, event in found))
+        return Call("count", tuple(inner for _, inner, _ in found), part.at), "number", made
 
     def _round(self, text, at) -> str:
         rounds = self.future.bracket.rounds

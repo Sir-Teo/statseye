@@ -13,9 +13,11 @@ teams in it and no bracket. Such seasons are counted and kept apart.
 
 import hashlib
 from collections.abc import Mapping
+from datetime import date
 from functools import cached_property
 from math import fsum, sqrt
 from typing import NamedTuple
+from zoneinfo import ZoneInfo
 
 import numpy as np
 
@@ -182,6 +184,58 @@ class TeamOutlook:
             raise Unsupported(f"no round {round!r}. Known: {list(self.future.bracket.rounds)}")
         return self._is(f"in:{round}", f"plays in {round}")
 
+    def wins_by(self, day) -> Asked:
+        """Games it wins in the table by the end of a day, the competition's own: those it has
+        won already, and those still to come that start on or before that day."""
+        return self._by("wins", day)
+
+    def losses_by(self, day) -> Asked:
+        """Games it loses in the table by the end of a day. See ``wins_by``."""
+        return self._by("losses", day)
+
+    def draws_by(self, day) -> Asked:
+        """Games it draws in the table by the end of a day. See ``wins_by``."""
+        return self._by("draws", day)
+
+    def points_by(self, day) -> Asked:
+        """Points in the table by the end of a day, where the competition orders it by them."""
+        return self._by("points", day)
+
+    def _by(self, what: str, day) -> Asked:
+        future = self.future
+        if what == "points" and future.competition.points is None:
+            raise Unsupported("this competition's table is not ordered by points")
+        try:
+            day = date.fromisoformat(str(day))
+        except ValueError:
+            raise Unsupported(f"{str(day)!r} is not a day: write one as 2026-11-12") from None
+        zone = ZoneInfo(future.competition.zone)
+        known = future.season.cutoff.astimezone(zone).date()
+        if day < known:
+            raise Unsupported(f"{day} is before {known}, the day of the cutoff: what had happened by "
+                              "then is on record, not to come")  # fmt: skip
+        for g in future.plan.games:
+            if self.id in g.sides and g.starts is None:
+                raise Unsupported(f"{g.id} has no start time, so whether it is played by {day} is "
+                                  "not known")  # fmt: skip
+        key = ("team", self.id, f"{what}@{day.isoformat()}")
+        return Asked.about(future, key, f"{self.name} {what} by {day}", what)
+
+    def games_in(self, round: str) -> Asked:
+        """Games it plays in a round, those played already among them: 0 where it is not in it,
+        or goes through it without a game."""
+        return self._round("games", round, "games in")
+
+    def games_won_in(self, round: str) -> Asked:
+        """Games it wins in a round, those won already among them: 0 where it is not in it."""
+        return self._round("won", round, "games won in")
+
+    def _round(self, what: str, round: str, label: str) -> Asked:
+        if round not in self.future.bracket.rounds:
+            raise Unsupported(f"no round {round!r}. Known: {list(self.future.bracket.rounds)}")
+        key = ("team", self.id, f"{what}:{round}")
+        return Asked.about(self.future, key, f"{self.name} {label} {round}", what)
+
     def seed_distribution(self) -> dict[int, float]:
         """The chance of each place, over the seasons where it has one."""
         held = self.seed.distribution()
@@ -291,6 +345,9 @@ class SeasonFuture:
         if key[0] == "team":
             _, team, what = key
             i = at[team]
+            if "@" in what:
+                what, day = what.split("@")
+                return self._by(team, what, date.fromisoformat(day))
             if what == "wins":
                 return held["wins"][:, i]
             if what == "draws":
@@ -329,6 +386,15 @@ class SeasonFuture:
                 ties = self._in(what[3:])
                 found = (held["a"][:, ties] == i) | (held["b"][:, ties] == i)
                 return found.any(1).astype(np.int8)
+            if what.startswith("games:"):
+                found = np.zeros(self.rows, int)
+                for t in self._in(what[6:]):
+                    here = (held["a"][:, t] == i) | (held["b"][:, t] == i)
+                    found += np.where(here, held["length"][:, t], 0)
+                return found
+            if what.startswith("won:"):
+                ties = self._in(what[4:])
+                return (held["won_by"][:, ties, :] == i + 1).sum((1, 2))
         if key[0] == "fixture":
             if key[1] in self._place:
                 return self._outcome(self._place[key[1]])
@@ -359,6 +425,21 @@ class SeasonFuture:
 
     def _in(self, round: str) -> list[int]:
         return [t for t, tie in enumerate(self.bracket.ties) if tie.round == round]
+
+    def _by(self, team: str, what: str, day: date) -> np.ndarray:
+        """A team's wins, draws, losses or points in the table by the end of a day."""
+        zone, now = ZoneInfo(self.competition.zone), self._now[team]
+        won = np.full(self.rows, now.won)
+        drew, lost = np.full(self.rows, now.drew), np.full(self.rows, now.lost)
+        for k, g in enumerate(self.plan.games):
+            if team not in g.sides or g.starts.astimezone(zone).date() > day:
+                continue
+            out = self._outcome(k).astype(int) * (1 if team == g.home else -1)
+            won, drew, lost = won + (out == 1), drew + (out == 0), lost + (out == -1)
+        if what == "points":
+            worth = self.competition.points
+            return won * worth[0] + drew * worth[1] + lost * worth[2]
+        return {"wins": won, "draws": drew, "losses": lost}[what]
 
     @cached_property
     def _owed(self) -> np.ndarray:
@@ -426,7 +507,10 @@ class SeasonFuture:
             elif key[0] == "fixture" and key[1] in self._knocked:
                 found |= self._held["open"]
             elif key[0] == "tie" or (
-                key[0] == "team" and (key[2] in ("champion", "direct") or key[2].startswith("in:"))
+                key[0] == "team"
+                and (
+                    key[2] in ("champion", "direct") or key[2].startswith(("in:", "games:", "won:"))
+                )
             ):
                 found |= self._held["open"]
         return found
@@ -628,6 +712,19 @@ class SeasonFuture:
     @cached_property
     def _now(self):
         return self.season.table()
+
+    def count(self, *events: Event) -> Asked:
+        """How many of some things happen, in each season."""
+        if not events:
+            raise ValueError("count what? Give one thing that happens or more")
+        found = Asked(
+            f"how many of: {'; '.join(e.label for e in events)}",
+            frozenset().union(*(e.needs for e in events)),
+            lambda c: sum(e.holds(c).astype(int) for e in events),
+            family="count",
+        )
+        found.future = self
+        return found
 
     def championship_odds(self) -> dict[str, Chance]:
         """Each team's chance of the title, the best first."""

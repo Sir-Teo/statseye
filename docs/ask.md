@@ -18,6 +18,9 @@ This asks an invented season, half played, and needs no data. `--names` lists ev
 | `average of wins(corran) - wins(dunmere)` | a mean |
 | `spread of wins(corran) at 10%, 50%, 90%` | the values at those points |
 | `distribution of seed(corran)` | every value and its chance |
+| `average of wins(corran, 2026-11-12)` | its wins by the end of that day, the competition's own |
+| `distribution of games(corran, final)` | how many games it plays in a round, with 0 where it is not in it |
+| `chance of count(beats(corran, game-07-2), champion(dunmere), playoffs(alder-bay)) >= 2` | how many of some things happen |
 | `past share of home_win where lead("4Q 02:00") between -3 and 3 by season` | how often, in games that are over |
 | `past average of final_margin where not overtime` | a mean over past games |
 | `rate of pts(corran-1) - pts(corran-2)` | one player's rate less another's |
@@ -47,6 +50,9 @@ After `if` a game can go to a team, end in a `draw` or have a score such as `90-
 - **`given` and `if` stay apart.** The first is learning that something happened. The second is making it happen. Where strengths are uncertain the two differ. With both, the condition is asked of the season as it is and again of the changed one.
 - **What was learned is kept.** A season that was already given something stays so when a change is put in. Where the change takes away the game it was about, the question is refused.
 - **What cannot be answered says why.** A condition that no simulated season meets is not called impossible.
+- **A day is the competition's own.** `wins(team, day)` counts its wins so far and those of its games still to come that start on or before that day where the competition plays. That is New York for the NBA, so a game at 01:00 UTC is counted on the day before. A day before the cutoff's own is refused, since what had happened by then is on record. So is a day where one of the team's games has no start time, since nobody can say whether it is played by then. `losses`, `draws` and `points` take a day the same way.
+- **A round's games include those played already.** `games(team, round)` and `games_won(team, round)` count every game of its tie in that round, as each season plays it out, with 0 where it does not reach it or goes through without a game.
+- **`count` takes each thing once.** In any order, two or more things that happen or not. The order makes no difference to the question's ID.
 
 ## In code
 
@@ -60,6 +66,30 @@ answer.rows, answer.question.id, answer.to_dict()
 
 `World(future=…, history=…, book=…, workspace=…)` takes any of the four. A question about a part that is missing is refused.
 
+Each of the newer words is a part of the engine first, and the tests hold the two to the same number:
+
+```python
+corran = future.team("corran")
+corran.wins_by("2026-11-12"), corran.losses_by("2026-11-12"), corran.points_by("2026-11-12")
+corran.games_in("final"), corran.games_won_in("final")
+future.count(corran.champion, future.wins_fixture("game-07-2", "corran"))
+```
+
+## An example
+
+The NBA season of 2025–26 as known on 15 January 2026 at 17:00 UTC, with 4,000 seasons and seed 42, rebuilt after the season from the archive. Denver were 28–13. Of their games left, 14 were played by 15 February.
+
+| Question | Answer |
+|---|---|
+| `average of wins(DEN, 2026-02-15)` | 35.99 (95% 35.94 to 36.05) |
+| `spread of wins(DEN, 2026-02-15) at 10%, 50%, 90%` | 34, 36, 38 |
+| `chance of wins(DEN, 2026-02-15) >= 36` | 61.1% (95% 59.5% to 62.6%) |
+| `chance of count(playoffs(DEN), playoffs(LAL), playoffs(PHX), playoffs(GSW)) >= 3` | 94.3% (95% 93.5% to 95.0%) |
+| `distribution of games(OKC, finals)` | 0 45.2%, 4 10.8%, 5 16.8%, 6 15.0%, 7 12.3% |
+| `chance of games(OKC, finals) = 7 given reaches(OKC, finals)` | 22.4% (95% 20.7% to 24.2%), of 2,193 seasons |
+
+Its rounds are `play_in`, `first_round`, `conference_semifinals`, `conference_finals` and `finals`, so the last two rows are of Oklahoma City in the NBA Finals. The first question took 8.1 to 8.8 seconds, which is the time to make the seasons. Each one after it took 0.01 seconds.
+
 ## What is not claimed
 
-The language adds no knowledge. Chances rest on the provider given, and figures of past games and players describe them and forecast nothing. With `top` and `for each`, whoever comes first is partly the luckiest.
+The language adds no knowledge. A record by a day counts each game on its day as listed at the cutoff, or as a scenario moves it. A game postponed after the cutoff is still counted on its listed day. Chances rest on the provider given, and figures of past games and players describe them and forecast nothing. With `top` and `for each`, whoever comes first is partly the luckiest.
