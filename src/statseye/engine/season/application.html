@@ -350,7 +350,7 @@ async function ask(){const d=await view("ask",{question:here.q||null});
   el("details",{},el("summary",{},"Everything that can be named"),Object.entries(d.names).map(([k,v])=>[el("h3",{style:"margin-top:12px"},cap(k)),rows(Object.entries(v).map(([a,b])=>[code(a),b||""]))]))]}
 
 // Ahead: every horizon, and a day and the week after it from the same seasons.
-async function ahead(){const d=await view("forecast");
+async function ahead(){const d=await view("forecast"),e=d.why?null:await view("final");
  const st={supported:"Answered",conditional:"Answered, on an assumption",unavailable:"Not answered"};
  const h=section("What can be asked","Every horizon, from the next action to several seasons, and what each answer rests on.",card(table(["Horizon","What it predicts","Here","What it rests on"],d.horizons.map(x=>cells([cap(x.key),el("td",{class:"wrapit"},cap(x.asks)),st[x.status],el("td",{class:"wrapit"},cap(x.rests)+".")])))));
  if(d.why)return [note(cap(d.why)+"."),h];
@@ -361,7 +361,31 @@ async function ahead(){const d=await view("forecast");
  const w=table(["Team","Games","Over","Won","Wins expected","Wins every one","Wins none"],d.week.teams.map(r=>cells([el("td",{},link(name(r.team),{part:"explore",inner:"team",team:r.team})),String(r.games)+(r.contingent.length?`, ${r.contingent.length} if needed`:""),String(r.over),String(r.won),(r.wins?num(r.wins.mean,2):String(r.won))+apart(r),left(r,r.all),left(r,r.none)])));
  const why=d.week.teams.filter(r=>r.why).map(r=>note(`${name(r.team)}: ${r.why}.`));
  return [section(`The games of ${d.day}`,"Each game's chance is the one every page shows. Beside it is how often the home side wins it in the simulated seasons, and the range that holds 80% of its margins.",card(g)),
-  section(`${d.week.days} days from ${d.day}`,"Games over count as they went. Those to come are counted in the same simulated seasons as the table and the title. A game played only if needed counts only where it is.",card(w,why)),h]}
+  section(`${d.week.days} days from ${d.day}`,"Games over count as they went. Those to come are counted in the same simulated seasons as the table and the title. A game played only if needed counts only where it is.",card(w,why)),...ending(e),h]}
+
+// Where the season ends, and its postseason: the same seasons as the games and the week, beside
+// what is proved from every way the games left can go.
+function ending(e){const T=e.table,P=e.postseason,out=[],u=T.unit;
+ if(T.status!=="supported")out.push(section("Where the season ends","",note(cap(T.why)+".")));
+ else{const said=o=>o.chance==null?cap(o.why||"")+".":pct(o.chance)+(o.proof==="certain"?", proved":o.proof==="impossible"?", proved out of reach":"")
+   +(o.proof==="open"&&o.guarantee!=null?`. ${o.guarantee} ${u} make it certain`:"")+(o.proof==null&&o.proof_why?`. Nothing is proved: ${o.proof_why}`:"");
+  const rec=n=>`${n.won}–${n.lost}`+(n.drew?`–${n.drew}`:"");
+  for(const g of T.groups){const named=T.outcomes[g.group];
+   out.push(section(T.groups.length>1?`Where the ${g.group} ends`:"Where the season ends",
+    "Each team's chance of each run of places, from the same simulated seasons as the games above. Proved means in every way the games left can go, with no chance in it. Where only a tie-break would settle it, it stays open.",
+    card(table(["Team","Now","Left",`Final ${u}, middle 90%`,...named.map(o=>cap(o.label))],g.teams.map(r=>cells([link(name(r.team),{part:"explore",inner:"team",team:r.team}),rec(r.now),String(r.left),
+     `${num(r.final.mean,1)} (${r.final.low} to ${r.final.high})`,...named.map(o=>said(r.outcomes[o.name]))]))),
+     T.unresolved>0&&note(`${pct(T.unresolved)} of the seasons end with teams level that no rule parts. They are left out of the places.`))))}}
+ if(P.status!=="supported"){if(T.status==="supported")out.push(section("The postseason","",note(cap(P.why)+".")));return out}
+ const games=l=>Object.entries(l).map(([k,v])=>`${plural(+k,"game")} ${pct(v)}`).join(", ");
+ for(const r of P.rounds){const top=r.reach.slice(0,10).map(x=>`${name(x.team)} ${pct(x.chance)}`).join(", ")+(r.reach.length>10?`, and ${r.reach.length-10} more`:"");
+  const ties=r.ties.flatMap(x=>{const so=x.so_far?`, ${x.so_far.a}–${x.so_far.b} so far`+(x.so_far.under_way?", a game under way":""):"";
+   return [el("h4",{},cap(x.tie)+so),table(["Who meets","How often","The first named wins it","Games"],x.pairs.map(p=>cells([x.bye?`${name(p.a)}, through on a bye`:`${name(p.a)} v ${name(p.b)}`,
+    `${pct(p.chance)}`+(p.error?` ± ${pct(p.error)}`:""),x.bye?"":pct(p.a_wins),x.bye?"":num(p.games,1)]))),x.other>0&&note(`Another pair: ${pct(x.other)}.`)]});
+  out.push(section(cap(r.round.replace(/_/g," ")),`Who plays in it: ${top}.`+(Object.keys(r.lengths).length?` How long a tie of it lasts: ${games(r.lengths)}.`:"")+(r.field?" Whoever plays in it made the postseason.":""),card(...ties)))}
+ out.push(section("The title",P.unresolved>0?`${pct(P.unresolved)} of the seasons leave the bracket open with teams level that no rule parts, and are not counted.`:"",
+  card(table(["Team","Wins it"],P.champion.map(x=>cells([name(x.team),`${pct(x.chance)}`+(x.error?` ± ${pct(x.error)}`:"")]))))));
+ return out}
 
 // Tomorrow: one edition, for one day, from what was known at one time.
 async function tomorrow(){const d=await view("edition",here.day?{day:here.day}:{}),kept=await view("editions");

@@ -1,6 +1,6 @@
 # Every horizon from one place
 
-[The application](application.md) · [Tomorrow](tomorrow.md) · [Questions in words](ask.md) · [Seasons](seasons.md) · [One interface for every forecast](unified.md) · [Module](../src/statseye/engine/season/horizons.py) · [Tests](../tests/test_engine_season_horizons.py)
+[The application](application.md) · [Tomorrow](tomorrow.md) · [Where a season ends](final.md) · [Questions in words](ask.md) · [Seasons](seasons.md) · [One interface for every forecast](unified.md) · [Module](../src/statseye/engine/season/horizons.py) · [Tests](../tests/test_engine_season_horizons.py)
 
 A competition at a moment can be asked about the next action, a game, a day, a week, the season and the postseason. Those were answered in different places. This puts them behind one entry point and answers all of them from one simulated future. It also says, for every other horizon, why it cannot be answered here.
 
@@ -17,6 +17,8 @@ f.probability(f.wins("0022500582", "1610612759") & f.team("1610612759").champion
 f.given(f.wins("0022500582", "1610612759")).standings()
 f.ask("chance of champion(1610612743) if out(203999, 1610612743, 10)")  # refused, and why
 f.next(game)                              # what may come next in a game under way
+f.table()                                 # each team's final record and places, and what is proved
+f.postseason()                            # each round: who reaches it, meets whom, and how
 ```
 
 Here `app` holds the NBA season of 2025–26 from the local archive, as `python -m statseye.engine.season app --nba 2026` builds it. The same forecast is printed by
@@ -41,8 +43,8 @@ It is also served at `/api/forecast?s=SELECTION&day=DAY&days=N` and shown on the
 | player | A player's minutes, points and the rest, ahead | Conditional where frozen forecasts are given, else unavailable | The forecasts the frozen `nba-linear-v1` model made of each game before its start, shown once issued and [apart from the seasons](players.md). No player is played in the seasons |
 | day | Every game of a day | Supported | The provider's chances for each game |
 | week | Each team's games over the next days: wins, sweeps and runs | Supported | The simulated seasons |
-| season | Wins, places, seeds and the table at the end | Supported | The simulated seasons, played by the competition's own rules |
-| postseason | Who reaches each round, meets whom, and wins the title | Supported where there is a bracket | The simulated seasons, played on through the bracket. Invented soccer has none, and says so |
+| season | Wins, places, seeds and the table at the end | Supported | The simulated seasons, played by the competition's own rules. [What is proved](final.md#what-is-proved) is worked out from every way the games left can go, with no chance in it |
+| postseason | Who reaches each round, meets whom, and wins the title | Supported where there is a bracket | The simulated seasons, played on through the bracket. Invented soccer has none, and says so. [Each tie](final.md#the-postseason) and the games of it already played |
 | honours | Awards and leaders | Unavailable | No player is played in these seasons, so nothing of a player's can be counted to the end of one |
 | seasons | Several seasons ahead | Unavailable | A simulation ends with its season. Nothing carries a roster or a strength into the next |
 | what if | A result put in, a game moved or called off, a team withdrawn, a player out, a possession that went another way | Conditional | What was put in changes only what it names. A player out changes a game only as the provider counts an absence. The chances of these places are of teams and count none, so a player out is refused with that reason |

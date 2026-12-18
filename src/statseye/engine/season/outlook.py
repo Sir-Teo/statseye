@@ -14,7 +14,7 @@ teams in it and no bracket. Such seasons are counted and kept apart.
 import hashlib
 from collections.abc import Mapping
 from functools import cached_property
-from math import sqrt
+from math import fsum, sqrt
 from typing import NamedTuple
 
 import numpy as np
@@ -729,6 +729,64 @@ class SeasonFuture:
         count = sum(np.bincount(held["length"][:, t], share, 64) for t in ties)
         count = count / count.sum()
         return {int(k): float(v) for k, v in enumerate(count) if v > 0}
+
+    def pairings(self, round: str, most: int = 4) -> list[dict]:
+        """Each tie of a round, with the pairs likeliest to meet in it, the likeliest first.
+
+        For each pair: how often it meets there, with its sampling error; how often the side the
+        bracket lists first wins the tie when it does; and how many games it takes them, with
+        the chance of each number. ``other`` is how often a pair not listed meets there. A tie
+        with a bye lists the one side that goes through. Seasons a tie leaves open are not
+        counted.
+        """
+        held, ids, share = self._held, self.plan.teams, self._share
+        n, found = len(ids), []
+        for t in self._ties(round):
+            tie, walk = self.bracket.ties[t], self._walk(t)
+            needs = {("tie", tie.key, side) for side in ("a", "b")}
+            code = self._pair(held, t)
+            some = (code >= 0) & ~held["open"] & (share > 0)
+            weight = np.bincount(code[some], share[some], n * n)
+            order = sorted(np.flatnonzero(weight).tolist(),
+                           key=lambda c: (-weight[c], ids[c // n], ids[c % n]))  # fmt: skip
+            pairs = []
+            for c in order[:most]:
+                i, j = divmod(c, n)
+                event = Event(
+                    f"{ids[i]} meets {ids[j]} in {tie.key}" if not walk
+                    else f"{ids[i]} goes through {tie.key}", needs,
+                    lambda columns, t=t, c=c: self._pair(columns.future._held, t) == c,
+                    family="meeting",
+                )  # fmt: skip
+                told = self.estimate(event)
+                here = some & (code == c)
+                part = share[here]
+                met = part.sum()
+                pair = {"a": ids[i], "b": None if walk else ids[j], "chance": told.probability,
+                        "error": told.standard_error, "a_wins": 1.0, "games": 0.0,
+                        "lengths": {}}  # fmt: skip
+                if not walk:
+                    length = held["length"][here, t].astype(int)
+                    count = np.bincount(length, part)
+                    pair |= {
+                        "a_wins": float(part[held["winner"][here, t] == i].sum() / met),
+                        "games": float(part @ length / met),
+                        "lengths": {k: float(v / met) for k, v in enumerate(count) if v > 0},
+                    }
+                pairs.append(pair)
+            other = max(0.0, 1.0 - fsum(p["chance"] for p in pairs))
+            found.append({"tie": tie.key, "round": tie.round, "needed": tie.needed,
+                          "bye": walk, "pairs": pairs, "other": other})  # fmt: skip
+        return found
+
+    def _pair(self, held, t: int) -> np.ndarray:
+        """Who meets in a tie, in each season, as one number: -1 where nobody is known yet."""
+        n, tie = len(self.plan.teams), self.bracket.ties[t]
+        a, b = held["a"][:, t].astype(np.int64), held["b"][:, t].astype(np.int64)
+        if self._walk(t):
+            side = b if isinstance(tie.a, Bye) else a
+            return np.where(side >= 0, side * n + side, -1)
+        return np.where((a >= 0) & (b >= 0), a * n + b, -1)
 
     def _walk(self, t: int) -> bool:
         tie = self.bracket.ties[t]

@@ -13,6 +13,8 @@
     f.ask("chance of champion(DEN) if 401910140 = DEN")
     f.next("401910132")                   # what may come next in a game under way
     f.players("401910140")                # its frozen player forecast, where one was given
+    f.table()                             # each team's final record and places, and what is proved
+    f.postseason()                        # each round: who reaches it, meets whom, and how
 
 A ``Forecast`` is one ``Selection`` of an ``Application``: a competition,
 what was known by a cutoff, what was put in, a number of draws and a
@@ -150,13 +152,15 @@ class Forecast:
             ),
             Horizon(
                 "season", "wins, places, seeds and the table at the end", SUPPORTED,
-                "Forecast.team(team), Forecast.standings(), Forecast.ask(question)",
-                f"the simulated seasons, played by the competition's own rules and {chances}",
+                "Forecast.table(), Forecast.team(team), Forecast.ask(question)",
+                f"the simulated seasons, played by the competition's own rules and {chances}. "
+                "What is proved is worked out from every way the games left can go, with no "
+                "chance in it",
             ),
             Horizon(
                 "postseason", "who reaches each round, meets whom, and wins the title",
                 SUPPORTED if rules.bracket is not None else UNAVAILABLE,
-                "Forecast.team(team).champion, views.tournament",
+                "Forecast.postseason(), Forecast.team(team).champion",
                 f"the simulated seasons, played on through the bracket by {chances}. A listed "
                 "game of a later round is counted where its pair meets and their tie is not "
                 "over before it; one not yet listed counts only as part of its tie"
@@ -423,6 +427,18 @@ class Forecast:
     def given(self, event: Event):
         """The simulated seasons in which something happens, and nothing else."""
         return self.future.given(event)
+
+    def table(self) -> dict:
+        """Each team's final record and places, and what is proved of them. See ``final``."""
+        from .final import table
+
+        return table(self)
+
+    def postseason(self) -> dict:
+        """Each round of the bracket: who reaches it, meets whom, and how. See ``final``."""
+        from .final import postseason
+
+        return postseason(self)
 
     def standings(self) -> list[dict]:
         return self.future.standings()

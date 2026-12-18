@@ -410,7 +410,7 @@ def test_the_forecast_day_moves_and_what_is_known_does_not(app):
 # The page.
 
 
-def _page(body: str, payload, folder) -> object:
+def _page(body: str, payload, folder, final=None) -> object:
     """Run the page's own navigation and Ahead code on stubs, with Node or macOS's own engine."""
     import re
     import shutil
@@ -436,12 +436,14 @@ if(typeof URLSearchParams==="undefined")globalThis.URLSearchParams=class{
 let nextDay,weekly;
 function el(tag,opts,...kids){if(opts&&opts['aria-label']==='The next day with games')nextDay=opts.on.click;return kids}
 const head={replaceChildren(){}},pick=()=>null,button=()=>null,note=x=>x,plural=(n,one)=>`${n} ${one}${n===1?"":"s"}`;
-const section=()=>null,card=x=>x,cells=x=>x,link=x=>x,cap=x=>x,name=x=>x,gameLink=x=>x;
+let SECTIONS=[];const section=(t,x,...k)=>{SECTIONS.push(t);return [t,x,...k]},card=(...k)=>k,cells=x=>x,link=x=>x,cap=x=>x,name=x=>x,gameLink=x=>x;
 const num=(n,d)=>n.toFixed(d),pct=n=>String(n*100)+'%';
 function table(labels,rows){if(labels.includes('Wins expected'))weekly=rows;return rows}
 """
-    source = (stubs + f"const payload={json.dumps(payload)};function view(){{return payload}}"
-              + code + body)  # fmt: skip
+    final = final or {"table": {"status": "unavailable", "why": "none"},
+                      "postseason": {"status": "unavailable", "why": "none"}}  # fmt: skip
+    source = (stubs + f"const payload={json.dumps(payload)},final={json.dumps(final)};"
+              "function view(name){return name==='final'?final:payload}" + code + body)  # fmt: skip
     file = folder / "run.js"
     if shutil.which("node"):
         file.write_text(f"(async()=>{{{source}}})().then(x=>process.stdout.write(String(x)))")
