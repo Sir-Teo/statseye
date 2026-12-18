@@ -157,3 +157,22 @@ def test_the_application_answers_the_same_with_a_folder_and_without(tmp_path, ca
     # The second run with the folder found every law the first one kept.
     kept = len(list((tmp_path / "law").glob("*.pickle")))
     assert kept > 0 and places.KEPT.found == kept and places.KEPT.missed == 0
+
+
+def test_the_folder_never_holds_more_than_it_may(tmp_path):
+    kept = Kept(tmp_path, most=10_000)
+    for n in range(60):
+        kept.put("law", n, bytes(100 + n))
+        held = sum(p.stat().st_size for p in tmp_path.rglob("*.pickle"))
+        assert held <= 10_000, (n, held)
+        assert kept._path("law", n).exists()
+    # One larger than the whole folder is worked out and not kept, and takes nothing out.
+    before = sorted(tmp_path.rglob("*.pickle"))
+    assert kept.put("law", "big", bytes(20_000)) == bytes(20_000)
+    assert not kept._path("law", "big").exists() and sorted(tmp_path.rglob("*.pickle")) == before
+    # Another program's entries count too.
+    other = Kept(tmp_path, most=10_000)
+    for n in range(60, 80):
+        other.put("law", n, bytes(100))
+    kept.put("law", 99, bytes(4_000))
+    assert sum(p.stat().st_size for p in tmp_path.rglob("*.pickle")) <= 10_000

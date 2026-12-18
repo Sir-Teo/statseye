@@ -508,6 +508,12 @@ def test_a_day_s_games_that_have_started_are_followed_from_the_command(tmp_path,
         # The command keeps the source's own scoreboard beside the actions.
         assert [f.data["home"] for f in facts if f.kind == BOARD] == [5]
     assert len((keep / "polls.jsonl").read_text().splitlines()) == 4
+    # It says when it began, with which code and with what settings.
+    from statseye.engine import version
+
+    (began,) = module._lines(keep / module.STARTS)
+    assert began["code"] == version.code() and began["settings"]["day"] == "20261215"
+    assert began["settings"]["keep"] == str(keep) and began["at"] <= lists[0]["asked"]
     # How many unchanged answers end a game is the caller's to say.
     asked.clear()
     patient = [
@@ -646,6 +652,7 @@ def test_the_follower_is_a_writer_of_its_own():
         ".intake",
         ".rules",
         ".translate",
+        ".version",
         "argparse",
         "collections.abc",
         "dataclasses",
@@ -659,6 +666,13 @@ def test_the_follower_is_a_writer_of_its_own():
         "time",
         "urllib.request",
     }
+    # What says which code is running reads only its own files, and asks git of its folder.
+    from statseye.engine import version
+
+    tree = ast.parse(Path(version.__file__).read_text())
+    named = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+    named |= {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    assert named == {"functools", "hashlib", "pathlib", "subprocess"}
     assert isinstance(Polled("g1", START, "failed"), Polled) and module.STATUSES == (
         "taken",
         "repeat",

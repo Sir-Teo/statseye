@@ -30,7 +30,9 @@ Forty made-up pairings of teams, all timed in one new process, twice for each ve
 | `law` | the policy, its rules, its try times and both sides' chances | how the game can end, by margin |
 | `people` | the season, and the SHA-256 of every file of that season and every play list read | who played, with whom, and how much |
 
-Every entry is also found by a digest of the engine's code, every Python file of it by its bytes. A change to any of them misses rather than returns something made another way. Each entry carries the SHA-256 of its bytes. One that is not what it says is removed and worked out again, and so is one that cannot be read. The folder keeps at most 512 MB, the entries used longest ago going first. A folder that cannot be written holds nothing up: the work is done and not kept.
+Every entry is also found by a digest of the engine's code, every Python file of it by its bytes. A change to any of them misses rather than returns something made another way. Each entry carries the SHA-256 of its bytes. One that is not what it says is removed and worked out again, and so is one that cannot be read. A folder that cannot be written holds nothing up: the work is done and not kept.
+
+The entries, counted by the bytes their files take, never come to more than 512 MB. Room is made before an entry is written, the entries used longest ago going first, and an entry larger than the whole folder is not kept. That holds for one program. Several programs sharing a folder each keep to it as far as they have looked, and between looks it may hold what the others wrote since.
 
 What is kept is Python's pickle, which runs code when it is read. Keep the folder where only you can write.
 

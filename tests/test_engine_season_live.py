@@ -4,6 +4,7 @@ to the archive's, and a report of how each night went."""
 import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from test_engine_season_timeline import EXAMPLE
@@ -325,3 +326,314 @@ def test_games_that_leave_the_live_list_together_are_counted_together():
     # Beyond the bound only where nothing hindered the service.
     assert waited["news waited beyond the bound"] == 1 and waited["news waited"]["n"] == 4
     assert waited["took"] == {"n": 2, "median": 1.5, "p95": 2.0, "most": 2.0}
+
+
+# What is written, and what is not, when writing fails or the service starts again.
+
+
+def _held(n) -> tuple:
+    """What a night's own ledgers hold: every fact of the source's, and every registry statement."""
+    facts = [f.to_dict() for f in n.season.view(n.supply.scope).changes(live._EVER)
+             if f.source == live.SOURCE]  # fmt: skip
+    # Every statement in the registry, whatever it is about, in the order written.
+    statements = [row for row in n.names._db.execute(
+        "SELECT scope, event, source, kind, revision, available, hash FROM facts "
+        "ORDER BY batch, rowid")]  # fmt: skip
+    return facts, statements
+
+
+@pytest.fixture
+def straight(tmp_path):
+    """What a night comes to with nothing going wrong."""
+    n = made(tmp_path / "straight")
+    try:
+        n.supply.poll(THIRD)
+        return _held(n), n.season.watermark, n.names.watermark
+    finally:
+        n.close()
+
+
+@pytest.mark.parametrize("where", ["registry", "ledger", "after both"])
+def test_a_list_whose_writing_fails_is_brought_again_whole(tmp_path, monkeypatch, straight, where):
+    n = made(tmp_path)
+    original, failed = Ledger.append, []
+
+    def fail(self, *a, **kw):
+        # The registry is written first, then the ledger.
+        if not failed and (where == "registry") == (self is n.names):
+            if where == "after both":
+                original(self, *a, **kw)
+            failed.append(where)
+            raise OSError("the disk went away")
+        return original(self, *a, **kw)
+
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(Ledger, "append", fail)
+            with pytest.raises(OSError):
+                n.supply.poll(FIRST)
+        assert failed == [where]
+        # Brought again in the same program, it comes to what it would have.
+        n.supply.poll(THIRD)
+        assert (_held(n), n.season.watermark, n.names.watermark) == straight
+    finally:
+        n.close()
+
+
+@pytest.mark.parametrize("where", ["registry", "ledger", "after both"])
+def test_a_program_that_dies_while_writing_is_started_again_whole(tmp_path, straight, where):
+    n = made(tmp_path)
+    original, failed = Ledger.append, []
+
+    def die(self, *a, **kw):
+        if not failed and (where == "registry") == (self is n.names):
+            if where == "after both":
+                original(self, *a, **kw)
+            failed.append(where)
+            raise SystemExit("killed")
+        return original(self, *a, **kw)
+
+    try:
+        Ledger.append = die
+        with pytest.raises(SystemExit):
+            n.supply.poll(FIRST)
+    finally:
+        Ledger.append = original
+        n.close()
+    # A new program, with nothing of the old one but its files.
+    n = made(tmp_path, lists=[])
+    try:
+        n.supply.poll(THIRD)
+        assert (_held(n), n.season.watermark, n.names.watermark) == straight
+    finally:
+        n.close()
+
+
+def test_started_again_twice_nothing_is_written_again(tmp_path):
+    n = made(tmp_path)
+    try:
+        n.supply.poll(THIRD)
+        held, marks = _held(n), (n.season.watermark, n.names.watermark)
+        then = n.records.read(SECOND).season.fixture("9006").result
+    finally:
+        n.close()
+    for _ in range(2):
+        n = made(tmp_path, lists=[])
+        try:
+            assert n.supply.poll(THIRD) == 0 and n.supply.late == []
+            assert (_held(n), (n.season.watermark, n.names.watermark)) == (held, marks)
+            # What was read of the past is read the same.
+            assert n.records.read(SECOND).season.fixture("9006").result == then
+            assert (then.home, then.away) == (101, 99)
+        finally:
+            n.close()
+
+
+def test_the_same_bytes_after_a_correction_say_it_again(tmp_path):
+    # The first word, the correction, then the first word once more: three revisions.
+    lists = [(FIRST, [event("9006", SIX, "CO", "BR")]), (SECOND, [scored((101, 99))]),
+             (SECOND + HOUR, [scored((101, 98))]), (THIRD, [scored((101, 99))])]  # fmt: skip
+    n = made(tmp_path, lists=lists)
+    try:
+        n.supply.poll(THIRD)
+        results = [f for f in n.season.view(n.supply.scope).changes(live._EVER, kind="result")]
+        assert [(f.revision, f.data["score"]["CO"] - f.data["score"]["BR"]) for f in results] == [
+            (1, 2), (2, 3), (3, 2)]  # fmt: skip
+    finally:
+        n.close()
+
+
+def test_a_list_that_turns_up_after_a_later_one_is_passed_over(tmp_path):
+    n = made(tmp_path)
+    try:
+        n.supply.poll(THIRD)
+        mark = n.season.watermark
+        # One asked between the second and third, whose line is written only now.
+        write(tmp_path / "follower" / "kept", [(SECOND + HOUR, [scored((90, 80))])])
+        assert n.supply.poll(THIRD + HOUR) == 0 and n.season.watermark == mark
+        assert [at for at, _ in n.supply.late] == [SECOND + HOUR]
+        game = n.records.read(THIRD + HOUR).season.fixture("9006").result
+        assert (game.home, game.away) == (101, 98)
+    finally:
+        n.close()
+
+
+def _reopened(score=None, *, state="in", name="STATUS_IN_PROGRESS", id="9006", starts=SIX,
+              home="CO", away="BR"):  # fmt: skip
+    return event(id, starts, home, away, state=state, name=name, score=score)
+
+
+def test_a_game_the_source_reopens_has_no_result_until_it_is_over_again(tmp_path):
+    lists = [(FIRST, [event("9006", SIX, "CO", "BR")]), (SECOND, [scored((101, 99))]),
+             (SECOND + HOUR, [_reopened()]), (THIRD, [scored((103, 99))])]  # fmt: skip
+    n = made(tmp_path, lists=lists)
+    try:
+        n.supply.poll(THIRD)
+
+        def at(when):
+            return n.records.read(when).season.fixture("9006")
+
+        assert (at(SECOND).result.home, at(SECOND).result.away) == (101, 99)
+        assert at(SECOND + HOUR).result is None and at(SECOND + HOUR).status == "in_progress"
+        assert (at(THIRD).result.home, at(THIRD).result.away) == (103, 99)
+        results = list(n.season.view(n.supply.scope).changes(live._EVER, kind="result"))
+        assert [(f.revision, f.withdrawn) for f in results] == [(1, False), (2, True), (3, False)]
+    finally:
+        n.close()
+
+
+def test_a_final_with_a_score_that_cannot_be_read_keeps_the_result(tmp_path):
+    unreadable = scored((101, 99))
+    unreadable["competitions"][0]["competitors"][0]["score"] = "1O1"
+    lists = [(FIRST, [event("9006", SIX, "CO", "BR")]), (SECOND, [scored((101, 99))]),
+             (THIRD, [unreadable])]  # fmt: skip
+    (game,) = listed({"events": [unreadable]})
+    assert (game.status, game.unread, game.reopens) == ("started", True, False)
+    n = made(tmp_path, lists=lists)
+    try:
+        n.supply.poll(THIRD)
+        result = n.records.read(THIRD).season.fixture("9006").result
+        assert (result.home, result.away) == (101, 99)
+    finally:
+        n.close()
+    # Put off, called off or scheduled again, it is not over either.
+    for state, name in (("post", "STATUS_POSTPONED"), ("post", "STATUS_CANCELED"),
+                        ("pre", "STATUS_SCHEDULED")):  # fmt: skip
+        (game,) = listed({"events": [_reopened(state=state, name=name)]})
+        assert game.reopens and not game.unread
+
+
+def test_a_game_the_source_reopens_keeps_the_archive_s_later_word(tmp_path):
+    five = SIX - 3 * 24 * HOUR
+    lists = [(five + 3 * HOUR, [_reopened((93, 104), state="post", name="STATUS_FINAL",
+                                          id="9005", starts=five, home="DU", away="AB")]),
+             (five + 5 * HOUR, [_reopened(id="9005", starts=five, home="DU", away="AB")])]  # fmt: skip
+    n = made(tmp_path, lists=lists)
+    try:
+        n.supply.poll(five + 20 * HOUR)
+
+        def at(when):
+            (game,) = [f for f in n.records.read(when).season.fixtures
+                       if ("archive", "game-05") in f.listed]  # fmt: skip
+            return game
+
+        assert (at(five + 4 * HOUR).result.home, at(five + 4 * HOUR).result.away) == (93, 104)
+        # The source has it under way again, and its word stands over the archive's earlier one.
+        assert at(five + 6 * HOUR).result is None
+        # The archive's own result, known twelve hours after the start, is later still.
+        assert (at(five + 13 * HOUR).result.home, at(five + 13 * HOUR).result.away) == (93, 104)
+    finally:
+        n.close()
+
+
+def test_the_report_counts_alerts_once_and_says_how_each_program_began(night, tmp_path):
+    said = [
+        {"at": "a", "kind": "started", "about": "service", "why": ""},
+        {"at": "b", "kind": "wrong", "about": "differs:9006", "why": "98-90"},
+        {"at": "c", "kind": "wrong", "about": "late:9007", "why": ""},
+        {"at": "d", "kind": "over", "about": "differs:9006", "why": ""},
+        {"at": "e", "kind": "stopped", "about": "service", "why": ""},
+        {"at": "f", "kind": "started", "about": "service", "why": ""},
+        {"at": "g", "kind": "recovered", "about": "service", "why": "it ended without a word"},
+    ]
+    # One alert open across three projections is three flags and one alert.
+    records = [{"flags": [["differs", "9006"]], "refused": None, "live": {}}] * 3
+    run = live._service([], said, records)
+    assert run["flags"] == {"differs": 3} and run["alerts opened"] == {"differs": 1, "late": 1}
+    assert run["service starts"] == {"first": 1, "after a stop": 1, "after a crash": 1}
+    # Each start of a program says when, with which code and settings.
+    folder, kept = tmp_path / "live", tmp_path / "follower" / "kept"
+    line = live.started(folder, SIX, draws=4000, cache=None)
+    from statseye.engine import version
+
+    assert line["code"] == version.code() and line["settings"] == {"draws": 4000, "cache": None}
+    follow._append(kept / follow.STARTS, {"at": live.stamp(SIX + HOUR), **version.running(),
+                                          "settings": {"interval": 30}})  # fmt: skip
+    found = live.report(folder, tmp_path / "follower")
+    (one,) = found["nights"]
+    began = one["programs"]
+    assert [x["at"] for x in began["service"]] == [live.stamp(SIX)]
+    assert began["follower"][0]["settings"] == {"interval": 30}
+    told = live.text(found)
+    assert f"the service began at {live.stamp(SIX)}: code {version.code()[:12]}" in told
+    assert "the follower began at" in told
+
+
+def test_two_lists_that_arrived_at_once_are_told_apart_after_a_restart(tmp_path):
+    lists = [(FIRST, [event("9006", SIX, "CO", "BR")]), (SECOND, [scored((101, 99))]),
+             (SECOND, [scored((101, 98))])]  # fmt: skip
+    n = made(tmp_path, lists=lists)
+    try:
+        n.supply.poll(THIRD)
+        held, mark = _held(n), n.season.watermark
+    finally:
+        n.close()
+    n = made(tmp_path, lists=[])
+    try:
+        assert n.supply.poll(THIRD) == 0 and (_held(n), n.season.watermark) == (held, mark)
+    finally:
+        n.close()
+
+
+def test_a_ledger_the_earlier_importer_wrote_is_not_written_again(tmp_path, monkeypatch):
+    # Before v2.23.1 a batch named its list, but not when the list arrived.
+    original = Ledger.append
+
+    def earlier(self, facts, *, provenance=None):
+        if provenance and provenance.get("writer") == live.WRITER:
+            provenance = {k: v for k, v in provenance.items() if k != "received"}
+        return original(self, facts, provenance=provenance)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Ledger, "append", earlier)
+        n = made(tmp_path)
+        try:
+            n.supply.poll(THIRD)
+            held, marks = _held(n), (n.season.watermark, n.names.watermark)
+        finally:
+            n.close()
+    n = made(tmp_path, lists=[])
+    try:
+        assert n.supply.poll(THIRD) == 0
+        assert (_held(n), (n.season.watermark, n.names.watermark)) == (held, marks)
+    finally:
+        n.close()
+
+
+KILLED = """
+import os, sys
+sys.path.insert(0, sys.argv[2])
+from pathlib import Path
+from statseye import Ledger
+from test_engine_season_live import THIRD, made
+
+where, n = sys.argv[3], made(Path(sys.argv[1]))
+original = Ledger.append
+
+def die(self, *a, **kw):
+    if (where == "registry") == (self is n.names):
+        if where == "after both":
+            original(self, *a, **kw)
+        os._exit(9)  # Nothing is closed, flushed or caught.
+    return original(self, *a, **kw)
+
+Ledger.append = die
+n.supply.poll(THIRD)
+"""
+
+
+@pytest.mark.parametrize("where", ["registry", "ledger", "after both"])
+def test_a_program_killed_while_writing_leaves_what_a_new_one_finishes(tmp_path, straight, where):
+    import subprocess
+    import sys
+
+    tests = Path(__file__).parent
+    done = subprocess.run([sys.executable, "-c", KILLED, str(tmp_path), str(tests), where],
+                          capture_output=True, text=True, timeout=120)  # fmt: skip
+    assert done.returncode == 9, done.stderr
+    n = made(tmp_path, lists=[])
+    try:
+        n.supply.poll(THIRD)
+        assert (_held(n), n.season.watermark, n.names.watermark) == straight
+    finally:
+        n.close()

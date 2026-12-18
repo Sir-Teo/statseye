@@ -19,11 +19,14 @@ The same is then asked of every run:
 
 | Check | What must hold |
 |---|---|
-| nothing lost | everything recorded by the last projection is in the service's own ledger, in order |
+| nothing lost | everything recorded by the end asked for is in the service's own ledger, in order, and nothing else is |
 | made again | each projection sampled says the same, to the last digit, when made again from what it rested on |
 | as if nothing happened | the last projection is the one made from the record alone at its time |
-| recovered | killed, the service said it had ended without a word and went on. Not killed, it said no such thing |
+| recovered | killed, the service said it had ended without a word, and brought in what came after. Not killed, it said no such thing |
 | on time | where nothing hindered it, no news waited longer than the [bound](service.md#what-one-turn-does) |
+| fresh | from the opening to the end asked for, no stretch went longer without a projection than the pace allows, news or not |
+
+The kill leaves nothing open. Every ledger is closed, and the run is opened again from its files as a new program would be, which then has to bring in what came after. A run in which no sport could be run says so, and does not say that everything held.
 
 A projection made with other chances than the ones recorded is refused when it is made again, and that is reported under "made again".
 
@@ -36,18 +39,18 @@ A projection made with other chances than the ones recorded is refused when it i
 | Tennis | the invented draw: its matches, their results, and the points of those played out |
 | Football | unavailable: its invented competition is games with no season, since its tie-break rules have not been read |
 
-## The run of 17 December 2026
+## The runs of 17 December 2026
 
-With the defaults, in 31 seconds, everything held:
+With the defaults, everything held:
 
 | Sport | News | Killed at | Facts brought in | Projections | Refused | Median projection |
 |---|---|---|---:|---:|---:|---:|
-| Basketball | 20 Oct to 3 Nov | 27 Oct 23:04 | 4,734 | 65 and 65 | 0 | 0.03 s |
-| Soccer | 21 Oct to 4 Nov | 28 Oct 02:00 | 410 | 88 and 88 | 0 | 0.04 s |
-| Tennis | 21 Oct 05:00 to 22 Oct 09:00, the whole draw | 21 Oct 19:00 | 833 | 84 and 84 | 0 | 0.07 s |
+| Basketball | 20 Oct to 3 Nov | 27 Oct 23:04 | 4,734 | 65 and 65 | 0 | 0.03 to 0.08 s |
+| Soccer | 21 Oct to 4 Nov | 28 Oct 02:00 | 410 | 88 and 88 | 0 | 0.04 to 0.09 s |
+| Tennis | 21 Oct 05:00 to 22 Oct 09:00, the whole draw | 21 Oct 19:00 | 833 | 84 and 84 | 0 | 0.07 to 0.45 s |
 | Football | unavailable | | | | | |
 
-Two figures are the straight run and the killed one. Each run passed all five checks. The invented soccer and tennis competitions open a month before their first news, so the days are counted from that news. Counted from the opening, as at first, no game of theirs was played in the days run, and every check passed over an empty stretch.
+Two figures are the straight run and the killed one. The run with five checks took 31 seconds. With six checks, and the kill opening everything anew, it took 107 seconds with another test run beside it, which is also why its projections were slower. Each run passed every check of its version. The invented soccer and tennis competitions open a month before their first news, so the days are counted from that news. Counted from the opening, as at first, no game of theirs was played in the days run, and every check passed over an empty stretch.
 
 ## What is not claimed
 

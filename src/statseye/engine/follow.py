@@ -47,12 +47,15 @@ from .grammar import Action, SportRules, current, reduce
 from .intake import Intake, Shrunk, Taken
 from .rules import BASKETBALL_RULES
 from .translate import espn_basketball, espn_board
+from .version import running
 
 ESPN_NBA = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
 LIMIT = 8 * 1024 * 1024
 """The most bytes one response may have."""
 STATUSES = ("taken", "repeat", "stale", "doubted", "unreadable", "failed")
 DAYS = "days.jsonl"
+STARTS = "starts.jsonl"
+"""A line for each time the follower began: when, which code, and with what settings."""
 """Beside the poll log: each time a day's list of games was asked for."""
 OFF = frozenset({"STATUS_POSTPONED", "STATUS_CANCELED"})
 """The source's words for a game that will not be played when it was listed."""
@@ -694,6 +697,9 @@ def main(
         parser.error("--hours is a positive number")
     # The day's list is kept beside the answers, so that what it said can be read again.
     if args.keep:
+        Path(args.keep).mkdir(parents=True, exist_ok=True)
+        _append(Path(args.keep) / STARTS,
+                {"at": stamp(instant(clock())), **running(), "settings": vars(args)})  # fmt: skip
         answer = ask_day(args.keep, args.day, fetch=ask, clock=clock)
         if answer is None:
             print(f"the day's list could not be had: see {Path(args.keep) / DAYS}")
@@ -762,6 +768,7 @@ def _said(error: Exception) -> str:
 
 
 __all__ = [
+    "STARTS",
     "DAYS",
     "ESPN_NBA",
     "OFF",

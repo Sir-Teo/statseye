@@ -10,11 +10,15 @@ and started again. The same is then asked of every sport:
 
 | Check | What must hold |
 |---|---|
-| nothing lost | everything recorded by the end is in the service's own ledger |
+| nothing lost | everything recorded by the end asked for is in the service's own ledger, and nothing else |
 | made again | each projection sampled says the same when made again from what it rested on |
 | as if nothing happened | the last projection of each run is the one made at its time from the record alone |
-| recovered | after the kill the service said it ended without a word, and went on |
+| recovered | after the kill the service said it ended without a word, and brought in what came after |
 | on time | where nothing hindered it, no news waited longer than the bound |
+| fresh | no stretch, to the end asked for, went longer without a projection than the pace allows |
+
+The kill leaves nothing open: every ledger is closed and the run is
+opened again from its files, as a new program would.
 
 No connection is opened and nothing is written outside ``OUT``. With a
 live service's folder, its nights are reported beside the sports. The
@@ -26,6 +30,7 @@ import statistics
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 from ...core import Scope, canonical, instant, stamp
@@ -48,6 +53,9 @@ class Run:
 
     def __init__(self, place, folder: Path, *, draws: int, seed: int, pace: Pace = PACE):
         self.place, self.folder, self.draws, self.seed, self.pace = place, folder, draws, seed, pace
+        self.until: datetime | None = None
+        """The end it was run to."""
+        self.killed: datetime | None = None
         self.recorded = place.open()
         (source,) = self.recorded.sources
         if source.plays is not None:
@@ -88,17 +96,25 @@ class Run:
 
 def rehearse(place, folder, *, until: datetime, kill: datetime | None = None, draws: int = 200,
              seed: int = 42, pace: Pace = PACE) -> Run:  # fmt: skip
-    """One sport run to ``until``. With ``kill``, killed then, its sign of life lost, and started again."""
+    """One sport run to ``until``. With ``kill``, killed then, its sign of life lost, and started again.
+
+    Started again, it is opened anew from its files, as a new program would be.
+    """
     run = Run(place, Path(folder), draws=draws, seed=seed, pace=pace)
     if kill is not None:
         try:
-            with run.service() as service:
-                service.run(kill)
-                raise Killed
+            try:
+                with run.service() as service:
+                    service.run(kill)
+                    raise Killed
+            finally:
+                run.close()
         except Killed:
             pass
         # The power went with it: the last sign of life was never written whole.
         (run.folder / "status.json").write_bytes(b"")
+        run = Run(place, Path(folder), draws=draws, seed=seed, pace=pace)
+    run.until, run.killed = until, kill
     with run.service() as service:
         service.run(until)
     return run
@@ -124,21 +140,38 @@ def checks(run: Run, *, killed: bool, again: int = 8) -> dict[str, str | None]:
                           store=store)  # fmt: skip
     made = projector.projections
     good = [p for p in made if not p.refused]
-    end = made[-1].at if made else run.place.start
+    # To the end it was run to, which may be well after the last projection.
+    end = run.until or (made[-1].at if made else run.place.start)
     return {
         "nothing lost": _lost(run, end),
         "made again": _again(run, good, again),
         "as if nothing happened": _calm(run, good),
-        "recovered": _recovered(run, killed),
+        "recovered": _recovered(run, killed, end),
         "on time": _on_time(run),
+        "fresh": _fresh(run, made, end),
     }
 
 
 def _lost(run: Run, end: datetime) -> str | None:
     told = [f for f in run.supply.facts if f.received_at <= end]
     held = list(run.own.view(run.scope).changes(_EVER))
-    if held[: len(told)] != told:
-        return f"{len(told) - len(held)} of {len(told)} facts told by the end are not there"
+    if held != told:
+        missing = sum(f not in held for f in told)
+        return (f"{missing} of {len(told)} facts told by {stamp(end)} are not there, "
+                f"and {sum(f not in told for f in held)} are that were not told")  # fmt: skip
+    return None
+
+
+def _fresh(run: Run, made: list, end: datetime) -> str | None:
+    """Whether a projection was made at least as often as the pace says, news or not."""
+    if not made:
+        return "no projection was made"
+    most = run.pace.every + run.pace.turn
+    times = [run.place.start, *(p.at for p in made), end]
+    worst = max(pairwise(times), key=lambda x: x[1] - x[0])
+    if (worst[1] - worst[0]).total_seconds() > most:
+        hours = (worst[1] - worst[0]).total_seconds() / 3600
+        return f"{hours:.1f} hours without a projection from {stamp(worst[0])}"
     return None
 
 
@@ -168,10 +201,15 @@ def _calm(run: Run, good: list) -> str | None:
     return None
 
 
-def _recovered(run: Run, killed: bool) -> str | None:
+def _recovered(run: Run, killed: bool, end: datetime) -> str | None:
     kinds = [i["kind"] for i in incidents(run.folder) if i["about"] == "service"]
     if kinds != (["started", "recovered", "stopped"] if killed else ["started", "stopped"]):
         return f"the service said: {', '.join(kinds)}"
+    if killed and run.killed is not None:
+        after = [f for f in run.supply.facts if run.killed < f.received_at <= end]
+        brought = [b for b in run.own.batches() if instant(b["provenance"]["replay"]) > run.killed]
+        if after and not brought:
+            return f"{len(after)} facts came after the kill, and none was brought in"
     return None
 
 
@@ -244,9 +282,11 @@ def report(folder, sports: Iterable[str] = SPORTS, *, days: float = 14.0, draws:
         from .live import report as nights
 
         found["live"] = nights(live, follower)
-    found["held"] = all(
-        x is None for sport in found["sports"].values() if "unavailable" not in sport
-        for name in ("straight", "killed") for x in sport[name]["checks"].values()
+    found["ran"] = [k for k, v in found["sports"].items() if "unavailable" not in v]
+    # With no sport run, nothing was checked, and that is not everything holding.
+    found["held"] = bool(found["ran"]) and all(
+        x is None for sport in found["ran"] for name in ("straight", "killed")
+        for x in found["sports"][sport][name]["checks"].values()
     )  # fmt: skip
     (folder / "reliability.json").write_text(json.dumps(found, indent=1) + "\n")
     return found
@@ -275,6 +315,8 @@ def text(found: Mapping) -> str:
         from .live import text as nights
 
         lines += ["", "Live nights", nights(found["live"])]
+    if not found["ran"]:
+        lines.append("no sport was run, so nothing was checked")
     lines.append("everything held" if found["held"] else "something did not hold")
     return "\n".join(lines)
 

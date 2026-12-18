@@ -704,6 +704,8 @@ def _live(args) -> int:
 
     keep(args.cache)
     night = live.prepare(args.folder, args.follower, data=args.data, year=args.year)
+    live.started(args.folder, datetime.now(UTC), **{k: str(v) if isinstance(v, Path) else v
+                                                    for k, v in vars(args).items()})  # fmt: skip
     try:
         until = None
         if args.hours is not None:

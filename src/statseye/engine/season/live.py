@@ -17,6 +17,7 @@ the source's lists what has happened since. Where both speak of one game
 the source is preferred, since it is the later word.
 """
 
+import contextlib
 import json
 import statistics
 from collections import Counter
@@ -41,6 +42,13 @@ NEAR = timedelta(hours=12)
 RELEASE = timedelta(hours=12)
 """After a game began, when the archive takes its result to have been known."""
 _EVER = datetime.max.replace(tzinfo=UTC)
+_BEGINNING = datetime.min.replace(tzinfo=UTC)
+
+
+def _instant(text: str) -> datetime:
+    return instant(datetime.fromisoformat(text.replace("Z", "+00:00")))
+
+
 _DONE = timedelta(hours=6)
 """A night's games end before this hour of the next morning."""
 
@@ -58,6 +66,13 @@ class Listed:
     score: tuple[int, int] | None
     """Home first, where the source has it over."""
     neutral: bool = False
+    unread: bool = False
+    """Over, by the source, with a score that could not be read. Then the game is ``started``."""
+
+    @property
+    def reopens(self) -> bool:
+        """Whether the source says, in so many words, that the game is not over."""
+        return self.status != "final" and not self.unread
 
     def schedule(self) -> dict:
         value = {"participants": list(self.names), "status": self.status, "neutral": self.neutral}
@@ -101,6 +116,7 @@ def listed(body: Mapping) -> list[Listed]:
             Listed(
                 str(event["id"]), starts, names, status, score,
                 bool(competition.get("neutralSite", False)),
+                unread=told.get("state") == "post" and bool(told.get("completed")) and score is None,
             )
         )  # fmt: skip
     return sorted(games, key=lambda g: (g.starts or _EVER, g.id))
@@ -150,6 +166,17 @@ class Followed:
     its evidence. A game that is none of the archive's, or that names a
     team nobody knows, is left out and kept in ``unjoined``, since
     adding it would add a game to every team's season.
+
+    A result is taken back when the source says the game is not over
+    after all, and kept when it says it is over with a score that cannot
+    be read.
+
+    Lists are brought in order of arrival. What a list brings is held as
+    brought only once it is written: the registry first, then the
+    ledger, whose batch names the list. Started again, or after a write
+    failed, what was written is read back from both, and every list up to
+    the last one written is passed over. A list that turns up after a
+    later one was brought is passed over too, and kept in ``late``.
     """
 
     name, asks = "the follower's day lists", False
@@ -162,23 +189,42 @@ class Followed:
         self.scope, self.team, self._stage = scope, team, stage
         self.fixtures = [f for f in archive.fixtures if f.starts is not None]
         self.unjoined: dict[str, Unjoined] = {}
-        self._held: dict[tuple[str, str], tuple[int, str]] = {}
-        for fact in ledger.view(scope).changes(_EVER):
+        self.late: list[tuple[datetime, str]] = []
+        """Lists that turned up after a later one was brought, by arrival and SHA-256."""
+        self._read()
+
+    def _read(self) -> None:
+        """What has been written, from both ledgers."""
+        held: dict[tuple[str, str], tuple[int, str | None]] = {}
+        last: datetime | None = None
+        for fact in self.ledger.view(self.scope).changes(_EVER):
             if fact.source == SOURCE:
-                self._held[fact.event_id, fact.kind] = (fact.revision, _said(fact))
-        self.joined: dict[str, str] = {}
-        """Each of the source's games by the archive's game it is."""
-        self._names: set[str] = set()
-        reading = identity.at(_EVER)
+                held[fact.event_id, fact.kind] = (fact.revision, _said(fact))
+                last = fact.received_at if last is None else max(last, fact.received_at)
+        done = None if last is None else (last, "")
+        for batch in self.ledger.batches():
+            said = batch["provenance"] or {}
+            if said.get("writer") == WRITER and "received" in said:
+                done = max(done or (_BEGINNING, ""), (_instant(said["received"]), said["list"]))
+        joined, names = {}, set()
+        reading = self.identity.at(_EVER)
         for refs in reading.things("event").values():
             ours = [r for r in refs if r.source == SOURCE]
             theirs = [r for r in refs if r.source == ARCHIVE]
             if len(ours) == 1 and len(theirs) == 1:
-                self.joined[_event(ours[0])] = _event(theirs[0])
+                joined[_event(ours[0])] = _event(theirs[0])
         for refs in reading.things("participant").values():
-            self._names |= {r.id for r in refs if r.source == SOURCE}
-        self._taken = set(self.joined.values())
-        self._seen: set[tuple[str, str]] = set()
+            names |= {r.id for r in refs if r.source == SOURCE}
+        self._held, self.joined, self._names = held, joined, names
+        """``joined``: each of the source's games by the archive's game it is."""
+        self._taken = set(joined.values())
+        self._done = done
+        """The last list brought, by arrival and SHA-256. Older ones are not brought again."""
+        # Those kept by now, up to the last one written, were brought before or passed over.
+        self._seen = {
+            key for x in follow.days(self.keep) if x.get("status") == "kept"
+            and done is not None and (key := (_instant(x["received"]), x["sha256"])) <= done
+        }  # fmt: skip
 
     def stage(self, id: str, value) -> tuple[str, bool]:
         """A game's stage and whether it counts, as the archive's game it is has them."""
@@ -189,61 +235,82 @@ class Followed:
     def poll(self, now: datetime) -> int:
         """Bring in each list that had arrived by now and was not brought before."""
         now, brought = instant(now), 0
-        lines = [x for x in follow.days(self.keep) if x.get("status") == "kept"]
-        for line in sorted(lines, key=lambda x: (x["received"], x["sha256"])):
-            received = instant(datetime.fromisoformat(line["received"].replace("Z", "+00:00")))
+        lines = [(_instant(x["received"]), x["sha256"], x) for x in follow.days(self.keep)
+                 if x.get("status") == "kept"]  # fmt: skip
+        for received, sha, line in sorted(lines, key=lambda x: x[:2]):
             if received > now:
                 break
-            if (line["sha256"], line["received"]) in self._seen:
+            if self._done is not None and (received, sha) <= self._done:
+                if (received, sha) not in self._seen:
+                    # It arrived before one already brought, so what it says is out of date.
+                    self.late.append((received, sha))
+                    self._seen.add((received, sha))
                 continue
-            body = json.loads(follow.kept(self.keep, line["sha256"]))
+            body = json.loads(follow.kept(self.keep, sha))
             brought += self._bring(listed(body), received, line)
-            self._seen.add((line["sha256"], line["received"]))
+            self._done = received, sha
+            self._seen.add(self._done)
         return brought
 
     def _bring(self, games: list[Listed], received: datetime, line: Mapping) -> int:
         evidence = {"list": line["sha256"], "day": line.get("day")}
+        # Nothing is held as brought until it is written.
+        joined, taken, names, held = (
+            dict(self.joined),
+            set(self._taken),
+            set(self._names),
+            dict(self._held),
+        )
         facts, joins = [], []
         for game in games:
-            if game.id not in self.joined:
-                found = self._join(game, line.get("day"))
+            if game.id not in joined:
+                found = self._join(game, line.get("day"), taken)
                 if found is None:
                     continue
                 joins.append((game, found))
-                self.joined[game.id] = found
-                self._taken.add(found)
+                joined[game.id] = found
+                taken.add(found)
             for kind, value in (("schedule", game.schedule()), ("result", game.result())):
-                if value is None:
+                revision, said = held.get((game.id, kind), (0, None))
+                if value is None and not (kind == "result" and said is not None and game.reopens):
                     continue
-                revision, said = self._held.get((game.id, kind), (0, None))
-                if said == canonical(value):
+                if value is not None and said == canonical(value):
                     continue
                 facts.append(
                     Fact(scope=self.scope, event_id=game.id, source=SOURCE, kind=kind,
                          revision=revision + 1, basis="recorded", received_at=received,
-                         value=value)
+                         value=value, withdrawn=value is None)
                 )  # fmt: skip
-                self._held[game.id, kind] = (revision + 1, canonical(value))
-        if joins:
-            with self.identity.write(received=received, by=WRITER) as w:
-                for game, found in joins:
-                    for name in game.names:
-                        if name not in self._names:
-                            w.same(Ref(SOURCE, "participant", name), self.team(name),
-                                   evidence={**evidence, "alias": name})  # fmt: skip
-                            self._names.add(name)
-                    sides = [self.team(n) for n in game.names]
-                    w.same(
-                        _ref(self.scope, SOURCE, game.id),
-                        _ref(self.scope, ARCHIVE, found),
-                        evidence={**evidence, "sides": sides, "starts": stamp(game.starts)},
-                        method="the same sides within twelve hours",
-                    )
-        if facts:
-            self.ledger.append(facts, provenance={"writer": WRITER, **evidence})
+                held[game.id, kind] = (revision + 1, None if value is None else canonical(value))
+        try:
+            if joins:
+                with self.identity.write(received=received, by=WRITER) as w:
+                    for game, found in joins:
+                        for name in game.names:
+                            if name not in names:
+                                w.same(Ref(SOURCE, "participant", name), self.team(name),
+                                       evidence={**evidence, "alias": name})  # fmt: skip
+                                names.add(name)
+                        sides = [self.team(n) for n in game.names]
+                        w.same(
+                            _ref(self.scope, SOURCE, game.id),
+                            _ref(self.scope, ARCHIVE, found),
+                            evidence={**evidence, "sides": sides, "starts": stamp(game.starts)},
+                            method="the same sides within twelve hours",
+                        )
+            if facts:
+                self.ledger.append(
+                    facts, provenance={"writer": WRITER, **evidence, "received": stamp(received)}
+                )
+        except BaseException:
+            # Part may have been written: what was is read back, and the rest is brought again.
+            with contextlib.suppress(Exception):
+                self._read()
+            raise
+        self.joined, self._taken, self._names, self._held = joined, taken, names, held
         return len(facts) + len(joins)
 
-    def _join(self, game: Listed, day: str | None) -> str | None:
+    def _join(self, game: Listed, day: str | None, taken: set[str]) -> str | None:
         sides = tuple(None if n is None else self.team(n) for n in game.names)
         why = ""
         if None in sides:
@@ -254,7 +321,7 @@ class Followed:
             near = [
                 f.id for f in self.fixtures
                 if f.sides == sides and abs(f.starts - game.starts) <= NEAR
-                and f.id not in self._taken
+                and f.id not in taken
             ]  # fmt: skip
             if len(near) == 1:
                 self.unjoined.pop(game.id, None)
@@ -422,15 +489,30 @@ def text(found: Mapping) -> str:
                     f"{run['news waited beyond the bound']} beyond the bound"
                 )
             if run["flags"]:
-                lines.append("  flags: " + ", ".join(f"{k} {v}" for k, v in run["flags"].items()))
+                shown = ", ".join(f"{k} {v}" for k, v in run["flags"].items())
+                lines.append(f"  flags, counted in each projection showing them: {shown}")
+            if run["alerts opened"]:
+                shown = ", ".join(f"{k} {v}" for k, v in run["alerts opened"].items())
+                lines.append(f"  alerts opened: {shown}")
             for why, count in run["refusals"].items():
                 lines.append(f"  refused {count} times: {why}")
             together = run["games left the live list together"]
             if together:
                 shown = ", ".join(f"{k} at once {v} times" for k, v in together.items())
                 lines.append(f"  games leaving the live list: {shown}")
+        if run["service starts"]:
+            shown = ", ".join(f"{k} {v}" for k, v in run["service starts"].items())
+            lines.append(f"  the service began: {shown}")
+        for who, began in n["programs"].items():
+            for x in began:
+                commit = (x["commit"] or "no commit")[:9] + (
+                    ", with changes" if x["changed"] else ""
+                )
+                lines.append(f"  the {who} began at {x['at']}: code {x['code'][:12]}, {commit}")
+        # Alerts are counted above. Each is in the JSON.
         for x in run["incidents"]:
-            lines.append(f"  {x['at']}  {x['kind']}  {x['about']}  {x['why']}".rstrip())
+            if x["kind"] not in ("wrong", "over"):
+                lines.append(f"  {x['at']}  {x['kind']}  {x['about']}  {x['why']}".rstrip())
     return "\n".join(lines)
 
 
@@ -470,6 +552,20 @@ def night_of(at: datetime, zone) -> date:
     return (instant(at).astimezone(zone) - _DONE).date()
 
 
+STARTS = "starts.jsonl"
+"""In a live folder, a line for each time the service began: when, which code, what settings."""
+
+
+def started(folder, at: datetime, **settings) -> dict:
+    """Say, in the folder, that the service begins now, with which code and settings."""
+    from ..version import running
+
+    line = {"at": stamp(instant(at)), **running(), "settings": settings}
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    follow._append(Path(folder) / STARTS, line)
+    return line
+
+
 def report(folder, follower) -> dict:
     """What each night came to: how the games were followed and how the service kept up.
 
@@ -486,12 +582,16 @@ def report(folder, follower) -> dict:
 
     def at(n: date) -> dict:
         return nights.setdefault(n, {"games": {}, "lists": [], "measures": [], "incidents": [],
-                                     "projections": []})  # fmt: skip
+                                     "projections": [], "starts": [], "following": []})  # fmt: skip
 
     for line in follow.polls(kept) if (kept / "polls.jsonl").is_file() else ():
         at(night_of(_time(line["asked"]), ZONE))["games"].setdefault(line["event"], []).append(line)
     for line in follow.days(kept):
         at(night_of(_time(line["asked"]), ZONE))["lists"].append(line)
+    for line in follow._lines(folder / STARTS):
+        at(night_of(_time(line["at"]), ZONE))["starts"].append(line)
+    for line in follow._lines(kept / follow.STARTS):
+        at(night_of(_time(line["at"]), ZONE))["following"].append(line)
     for line in measures(service):
         at(night_of(_time(line["at"]), ZONE))["measures"].append(line)
     if (service / "incidents.jsonl").is_file():
@@ -551,7 +651,16 @@ def _night(n: date, held: dict, unjoined: dict, kept: Path) -> dict:
             "none of the archive's": {id: x for id, x in unjoined.items() if id in shown},
         },
         "service": _service(held["measures"], held["incidents"], held["projections"]),
+        "programs": {
+            "service": [_began(x) for x in held["starts"]],
+            "follower": [_began(x) for x in held["following"]],
+        },
     }
+
+
+def _began(line: Mapping) -> dict:
+    """A start of a program, by when, its code and its settings."""
+    return {k: line.get(k) for k in ("at", "code", "commit", "changed", "settings")}
 
 
 def _game(lines: list[dict]) -> dict:
@@ -586,7 +695,18 @@ def _service(lines: list[dict], said: list[dict], records: list[dict]) -> dict:
     late = sum(
         n for x in lines if not x.get("hindered") for w, n in x.get("waits", ()) if w > x["bound"]
     )
+    # A flag is counted in each projection that shows it. An alert opens once, and stays open.
     flags = Counter(kind for r in records for kind, *_ in r.get("flags", ()))
+    opened = Counter(x["about"].split(":")[0] for x in said if x["kind"] == "wrong")
+    starts, before = Counter(), None
+    for x in said:
+        if x["about"] != "service":
+            continue
+        if x["kind"] == "started":
+            starts["after a stop" if before == "stopped" else "first"] += 1
+        elif x["kind"] == "recovered":
+            starts["after a crash"] += 1
+        before = x["kind"]
     refusals = Counter((r["refused"] or "")[:80] for r in records if r.get("refused"))
     ended, together = [], Counter()
     for before, after in zip(records, records[1:], strict=False):
@@ -604,6 +724,8 @@ def _service(lines: list[dict], said: list[dict], records: list[dict]) -> dict:
         "corrections": sum(x.get("corrections", 0) for x in lines),
         "memory": max((x["memory"] for x in lines if x.get("memory") is not None), default=None),
         "flags": dict(sorted(flags.items())),
+        "alerts opened": dict(sorted(opened.items())),
+        "service starts": dict(starts),
         "refusals": dict(refusals.most_common()),
         "games left the live list together": dict(sorted(together.items())),
         "incidents": [{k: x[k] for k in ("at", "kind", "about", "why")} for x in said],

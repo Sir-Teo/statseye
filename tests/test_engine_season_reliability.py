@@ -7,7 +7,7 @@ from datetime import timedelta
 
 import pytest
 
-from statseye.core import Fact, stamp
+from statseye.core import Fact, instant, stamp
 from statseye.engine.season import places, reliability
 from statseye.engine.season.__main__ import main
 from statseye.engine.season.service import incidents
@@ -61,6 +61,11 @@ def test_a_check_says_what_did_not_hold(tmp_path, tennis):
         )
         assert "1 of" in reliability.checks(run, killed=False)["nothing lost"]
         run.supply.facts.pop(0)
+        # And something in the service's ledger that the source never told.
+        last = max(i for i, f in enumerate(run.supply.facts) if f.received_at <= run.until)
+        told = run.supply.facts.pop(last)
+        assert "1 are that were not told" in reliability.checks(run, killed=False)["nothing lost"]
+        run.supply.facts.insert(last, told)
         # Other numbers to play the season with are found out.
         other = copy.copy(tennis.provider)
         other.base = tennis.provider.base + 0.02
@@ -105,12 +110,87 @@ def test_the_command_reports_and_says_whether_everything_held(tmp_path, capsys, 
         live, "report", lambda folder, follower: {"asked": [str(folder), str(follower)]}
     )
     monkeypatch.setattr(live, "text", lambda found: f"nights of {found['asked'][0]}")
+    # Football alone runs nothing, so nothing is said to have held.
     assert main(["reliability", str(tmp_path / "b"), "--sport", "football", "--live", "L",
-                 "--follower", "F", "--json"]) == 0  # fmt: skip
+                 "--follower", "F", "--json"]) == 1  # fmt: skip
     told = json.loads(capsys.readouterr().out)
-    assert told["live"] == {"asked": ["L", "F"]} and told["held"]
+    assert told["live"] == {"asked": ["L", "F"]} and told["ran"] == [] and not told["held"]
+    assert main(["reliability", str(tmp_path / "b2"), "--sport", "football"]) == 1
+    assert "no sport was run, so nothing was checked" in capsys.readouterr().out
     monkeypatch.setattr(reliability, "checks", lambda run, killed: {"made again": "no"})
     assert main(["reliability", str(tmp_path / "c"), "--sport", "tennis", "--days", "0.25"]) == 1
     assert capsys.readouterr().out.rstrip().endswith("something did not hold")
     assert main(["reliability", str(tmp_path / "d"), "--live", "L"]) == 2
     assert "--live and --follower go together" in capsys.readouterr().err
+
+
+def test_news_that_never_reached_the_service_is_missed_up_to_the_end_asked(
+    tmp_path, monkeypatch, tennis
+):
+    from statseye.engine.season.service import Replay
+
+    news = reliability.first_news(tennis)
+    end = news + timedelta(hours=4)
+    original = Replay.poll
+    # The service stops taking anything in after the first news, and goes on projecting.
+    monkeypatch.setattr(Replay, "poll", lambda self, now: original(self, min(now, news)))
+    run = reliability.rehearse(tennis, tmp_path / "run", until=end, draws=30)
+    try:
+        found = reliability.checks(run, killed=False)
+        assert "are not there" in found["nothing lost"]
+        assert found["made again"] is None and found["on time"] is None
+    finally:
+        run.close()
+
+
+def test_a_service_that_projects_too_seldom_is_not_fresh(tmp_path, tennis):
+    news = reliability.first_news(tennis)
+    run = reliability.rehearse(tennis, tmp_path / "run", until=news + timedelta(hours=6), draws=30)
+    try:
+        assert reliability.checks(run, killed=False)["fresh"] is None
+        # The longest stretch without a projection, to the end asked for.
+        made = [
+            line["record"]["at"] for line in Store(run.folder / "projections", reads=True).lines()
+        ]
+        times = [tennis.start, *map(instant, made), run.until]
+        longest = max((b - a).total_seconds() for a, b in zip(times, times[1:], strict=False))
+        # A pace that allows just that holds. One a second shorter does not.
+        run.pace = replace(run.pace, every=longest - run.pace.turn)
+        assert reliability.checks(run, killed=False)["fresh"] is None
+        run.pace = replace(run.pace, every=longest - run.pace.turn - 1)
+        assert "hours without a projection from" in reliability.checks(run, killed=False)["fresh"]
+    finally:
+        run.close()
+
+
+def test_a_service_killed_is_opened_anew_and_must_take_in_what_came_after(
+    tmp_path, monkeypatch, tennis
+):
+    from statseye.engine.season.service import Replay
+
+    news = reliability.first_news(tennis)
+    kill, until = news + timedelta(hours=2), news + timedelta(hours=8)
+    opened = []
+    original_init, original_poll = Replay.__init__, Replay.poll
+
+    def counting(self, *a, **kw):
+        opened.append(self)
+        original_init(self, *a, **kw)
+
+    monkeypatch.setattr(Replay, "__init__", counting)
+    run = reliability.rehearse(tennis, tmp_path / "run", until=until, kill=kill, draws=30)
+    try:
+        # A replay of its own for each program, the second from what the first had written.
+        assert len(opened) == 2 and run.supply is opened[1] and opened[1].n > 0
+        assert run.killed == kill and run.until == until
+        assert reliability.checks(run, killed=True)["recovered"] is None
+    finally:
+        run.close()
+    # One that took nothing in once it was started again is found out.
+    monkeypatch.setattr(Replay, "poll", lambda self, now: original_poll(self, min(now, kill)))
+    run = reliability.rehearse(tennis, tmp_path / "stuck", until=until, kill=kill, draws=30)
+    try:
+        assert "came after the kill, and none was brought in" in reliability.checks(
+            run, killed=True)["recovered"]  # fmt: skip
+    finally:
+        run.close()
