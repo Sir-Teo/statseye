@@ -391,6 +391,12 @@ CALM = {"data": {"why": None, "unusual": [], "was": {"published": "2026-11-04T11
 
 def _page(payload, again, folder, here=None, insight=CALM, **now):
     """What the page's Published part says of it, on stubs, with ``now`` in its timeline."""
+    shown = _drawn(payload, again, folder, here, insight, **now)
+    return shown["text"], shown["asked"]
+
+
+def _drawn(payload, again, folder, here=None, insight=CALM, **now):
+    """The same, with where each of its buttons, links and choices goes."""
     html = (Path(module.__file__).parent / "application.html").read_text(encoding="utf-8")
     i = html.index("const lasts=")
     code = html[i : html.index("// Research.", i)]
@@ -404,9 +410,11 @@ const section=(t,x,...k)=>({kids:["# "+t,x,...k].flat(9)}),card=(...k)=>({kids:k
 const table=(h,r)=>({kids:[...h,...r]}),cells=x=>({kids:["|",...x]}),rows=l=>({kids:l.flat()});
 const name=t=>t?`<${t}>`:"None",cap=t=>t&&t[0].toUpperCase()+t.slice(1),md=t=>t.slice(5,10),hm=t=>t.slice(11,16);
 const pct=p=>p==null?"none":(100*p).toFixed(1)+"%",num=(v,n=1)=>v.toFixed(n),what_=w=>w;
-const moved=d=>(d>0?"+":"−")+(100*Math.abs(d)).toFixed(2)+" pts",pick=(t,v,l)=>({kids:[t,...l.map(x=>x[1])]});
-function go(){}function load(){}
-const dayOf=t=>`${md(t)}, ${hm(t)}`,link=t=>t;
+const moved=d=>(d>0?"+":"−")+(100*Math.abs(d)).toFixed(2)+" pts",pick=(t,v,l,set)=>({kids:[t,...l.map(x=>x[1])],title:t,at:v,of:l.map(x=>x[0]),set});
+const nav={};let pressing=null;function go(x){nav[pressing]=x}function load(){nav[pressing]="load"}
+function press(x){if(!x||typeof x!=="object")return;if(x.tag==="button"&&!x.opts.disabled){pressing=text(x);x.opts.on.click()}
+ if(x.set){nav[x.title+" is at"]=x.at;nav[x.title+" of"]=x.of;for(const v of x.of){pressing=x.title+" "+v;x.set(v)}}(x.kids||[]).forEach(press)}
+const dayOf=t=>`${md(t)}, ${hm(t)}`,link=(t,x)=>{nav[t]=x;return t};
 const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 function view(name,more){asked.push([name,more||null]);return {again,timeline}[name]||payload}
 """.replace("HERE", json.dumps(here or {"pt": None, "pa": None}))
@@ -414,12 +422,145 @@ function view(name,more){asked.push([name,more||null]);return {again,timeline}[n
     source = (stubs + f"const payload={json.dumps(payload)},again={json.dumps(again)},"
               f"timeline={json.dumps(timeline)},insight={json.dumps(insight)};" + code
               + "const k=await published();"
-              "return JSON.stringify({text:text({kids:k}),asked,got});")  # fmt: skip
+              "k.forEach(press);return JSON.stringify({text:text({kids:k}),asked,got,nav});")  # fmt: skip
     shown = _script(source, folder)
-    at = (here or {}).get("pt") or "now"
+    # Asked of the very prediction that is shown, by its name, whatever was published since.
+    at = payload["prediction"] and payload["prediction"]["name"]
     assert shown["got"] in ([], [["/api/insight", {"of": "moved", "at": at}]])
     assert bool(shown["got"]) == ("# Unusual moves" in shown["text"])
-    return shown["text"], shown["asked"]
+    return shown
+
+
+def _bound(d, folder, here=None, **now):
+    """Every way on from what is shown: each is of that very prediction, by its name."""
+    me, unusual = d["prediction"]["name"], {"data": CALM["data"] | {"unusual": [
+        {"team": "corran", "what": "champion", "by": 0.1}]}}  # fmt: skip
+    nav = _drawn(d, None, folder, here, unusual, **now)["nav"]
+    assert nav["Ask this prediction"]["as"] == nav["What moved"]["as"] == me
+    assert nav["Make tonight again"]["pt"] == nav["Make tomorrow again"]["pt"] == me
+    (moved,) = [v for k, v in nav.items() if k.startswith("<corran> champion")]
+    assert (moved["part"], moved["as"], moved["team"]) == ("insight", me, "corran")
+    names = [x["name"] for x in d["times"]]
+    assert (nav["Published at is at"], nav["Published at of"]) == (me, names)
+    for name in names:
+        assert nav[f"Published at {name}"]["pt"] == name
+    k = names.index(me)
+    assert nav.get("The one before", {}).get("pt") == (names[k - 1] if k else None)
+    assert nav.get("The one after", {}).get("pt") == (names[k + 1] if k + 1 < len(names) else None)
+    # One button alone moves on, and it says so.
+    assert nav["What stands now"] == ({"pt": None, "pa": None} if here else "load")
+    return nav
+
+
+def test_every_way_on_is_of_the_prediction_shown_though_another_is_published(noon, tmp_path):
+    """The page is open on what stands now, and the watch publishes again behind it."""
+    _, clock = noon
+    w = _watch(tmp_path, clock)
+    assert w.tick()["made"]
+    app = Application([_opener(module.latest(w.folder, tmp_path / "copy"))], watch=w,
+                      opener=_opener, patience=None)  # fmt: skip
+    s = app.select({"draws": DRAWS})
+    d = module.published(app, s)
+    me = d["prediction"]["name"]
+    nav = _bound(d, tmp_path)
+    clock.at += HOUR
+    assert w.tick()["made"]
+    assert module.published(app, s)["prediction"]["name"] != me
+    at = nav["Ask this prediction"]["as"]
+    told = app.answer("ask", s, question="chance of champion(corran)", at=at)["data"]
+    assert told["prediction"]["name"] == me and told["prediction"]["latest"]
+    later = app.answer("ask", s, question="chance of champion(corran)", at="now")["data"]
+    assert later["prediction"]["name"] != me
+    assert module.published(app, s, at=nav["Make tonight again"]["pt"])["prediction"]["name"] == me
+    again_ = app.answer("again", s, which="tonight", at=nav["Make tonight again"]["pt"])["data"]
+    assert again_["published"]["name"] == me and again_["whole"]
+    # It is gone since. What is asked of it says so, and is of no other.
+    (w.folder / "made" / f"{me}.json").unlink()
+    said = module.published(app, s, at=at)
+    assert said["prediction"] is None and "no longer reads back as it was published" in said["why"]
+    with pytest.raises(Unsupported, match=f"{me} no longer reads back as it was published"):
+        app.answer("ask", s, question="chance of champion(corran)", at=at)
+    with pytest.raises(Unsupported, match="no longer reads back as it was published"):
+        app.answer("insight", s, of="games", at=at)
+
+
+def test_two_published_at_one_time_are_opened_each_by_its_own_name(noon, tmp_path, monkeypatch):
+    _, clock = noon
+    w = _watch(tmp_path, clock)
+    with monkeypatch.context() as m, pytest.raises(KeyboardInterrupt):
+        m.setattr(w, "_check", lambda told: (_ for _ in ()).throw(KeyboardInterrupt))
+        w.tick()
+    clock.at += HOUR
+    w.tick()
+    app = Application([_opener(module.latest(w.folder, tmp_path / "copy"))], watch=w,
+                      opener=_opener, patience=None)  # fmt: skip
+    first, second = w.made()
+    assert first["available"] == second["available"]
+    s = app.select({"draws": DRAWS})
+    times = module.timeline(app, s)["times"]
+    for r in (first, second):
+        d = module.published(app, s, at=r["name"])
+        nav = _drawn(d, None, tmp_path, {"pt": r["name"], "pa": None}, times=times)["nav"]
+        assert nav["Published at is at"] == nav["Ask this prediction"]["as"] == r["name"]
+    assert nav["The one before"]["pt"] == first["name"]
+
+
+def _held(source, folder, here):
+    """What the page holds on to as it asks a published prediction, on stubs."""
+    html = (Path(module.__file__).parent / "application.html").read_text(encoding="utf-8")
+    cut = lambda a, b: html[html.index(a) : html.index(b, html.index(a))]  # noqa: E731
+    code = (
+        cut("const ofAPrediction=", "const clean=")
+        + cut("const clean=", "async function view(")
+        + cut("async function view(", "// What a finished game")
+        + cut("const isName=", "async function ask()")
+        + cut("async function insight(", "const dayOf=")
+    )
+    stubs = """
+const URLSearchParams=function(o){this.kept={...o};this.set=(k,v)=>{this.kept[k]=String(v)};this.toString=()=>JSON.stringify(this.kept)};
+const sent=[],bar=[],history={replaceState:(a,b,x)=>bar.push(x)},address=h=>"#"+h.as,wait=()=>{};
+const SHELL={watched:true};let ENV=null,turnNo=0,here=HERE,reply=null;
+const md=t=>t.slice(5,10),hm=t=>t.slice(11,16),note=t=>t;
+async function fetch(u){const [path,q]=[u.slice(0,u.indexOf("?")),u.slice(u.indexOf("?")+1)];sent.push([path,JSON.parse(q)]);
+ return {status:200,ok:true,headers:{get:()=>"application/json"},json:()=>({data:reply})}}
+""".replace("HERE", json.dumps(here))
+    return _script(stubs + code + source, folder)
+
+
+OLD, NEW = "20261104T170000000000Z", "20261104T180000000000Z"
+
+
+@pytest.mark.parametrize("by", ["hold", "insight"])
+def test_what_is_asked_of_the_last_one_stays_with_the_one_that_answered(tmp_path, by):
+    ask = {
+        "hold": "reply={prediction:{name:N,available:T}};hold((await view('ask',{at:here.as})).prediction);",
+        "insight": "reply={now:{name:N,published:T}};await insight('games');",
+    }[by]
+    one, two = (ask.replace("N,", f"'{n}',").replace(":T", f":'2026-11-04T{h}:00:00Z'")
+                for n, h in ((OLD, 17), (NEW, 18)))  # fmt: skip
+    end = "return JSON.stringify({as:here.as,bar,sent:sent.map(x=>x[1].at),label:heldAs(here.as)});"
+    found = _held(one + two + end, tmp_path, {"as": "now", "sel": {}})
+    # A second question is of the first one's prediction, though a newer one would answer "now".
+    assert found == {"as": OLD, "bar": [f"#{OLD}"], "sent": ["now", OLD],
+                     "label": "The prediction published 11-04, 17:00"}  # fmt: skip
+    # Asked of the time that is selected, or of a time, nothing is changed.
+    for at in (None, "2026-11-04T17:30:00Z", NEW):
+        assert _held(one + end.replace("heldAs(here.as)", "1"), tmp_path,
+                     {"as": at, "sel": {}})["as"] == at  # fmt: skip
+
+
+def test_a_published_prediction_is_asked_without_what_is_put_in_here_and_that_is_said(tmp_path):
+    sel = {"cutoff": "2026-11-04T17:00:00Z", "scenario": {"cancel": ["9006"]}, "turned": None}
+    source = ("reply={now:null};await view('ask',{at:here.as});await view('ask',{});"
+              "await insight('games');await view('published',{at:here.as});"
+              "return JSON.stringify({sent,said:leftOut()});")  # fmt: skip
+    found = _held(source, tmp_path, {"as": OLD, "sel": sel})
+    given = [bool(json.loads(x["s"]).get("scenario")) for _, x in found["sent"]]
+    assert given == [False, True, False, True]
+    assert all(json.loads(x["s"])["cutoff"] == sel["cutoff"] for _, x in found["sent"])
+    assert "no part of a published prediction, and is left out" in found["said"]
+    for here in ({"as": None, "sel": sel}, {"as": OLD, "sel": {}}):
+        assert not _held("return JSON.stringify({said:!!leftOut()});", tmp_path, here)["said"]
 
 
 def test_the_page_tells_what_was_published_from_what_is_made_again(night, opened, tmp_path):
@@ -512,8 +653,14 @@ def test_the_page_says_what_is_stale_or_not_there_and_what_stands_in_for_it(
     )
     assert "2 predictions kept with nothing yet to prove it was published: 11-05, 00:00" in said
     stale["prediction"]["uncertain"] = stamp(SIX)
-    said, _ = _page(stale, None, tmp_path)
-    assert ". It may have been there from 11-04, 23:00: the program stopped before" in said
+    for proof, word in (("confirmed", "The program stopped before it had said so"),
+                        ("next check", "the next check found it there by then"),
+                        (None, "When it was there is not confirmed yet")):  # fmt: skip
+        stale["prediction"]["proof"] = proof
+        said, _ = _page(stale, None, tmp_path)
+        assert f". It may have been there from 11-04, 23:00. {word}" in said or (
+            "It may have been there from 11-04, 23:00. Its receipt does not say" in said
+            and word in said)  # fmt: skip
 
 
 def test_the_page_says_when_each_player_forecast_is_due(noon, tmp_path):

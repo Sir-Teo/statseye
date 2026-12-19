@@ -42,7 +42,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 from difflib import get_close_matches
-from math import prod, sqrt
+from math import ceil, floor, prod, sqrt
 from zoneinfo import ZoneInfo
 
 from ...core import canonical, digest, stamp
@@ -630,7 +630,8 @@ MORE = {"meets": "round", "wins": "time", "losses": "time", "draws": "time", "po
         "beats": "day", "loses": "day"}  # fmt: skip
 """What some of them may also take. A time is a day or a number of games: ``wins(corran,
 "2026-11-12")`` is its wins by the end of that day, the competition's own, with those it has
-already, and ``wins(corran, next(3))`` is how many of its next three games it wins."""
+already, ``wins(corran, next(3))`` is how many of its next three games it wins, and
+``wins(corran, left)`` how many of all it has left in the table."""
 CHANGES = {
     "out": "out(player, team) or out(player, team, games)",
     "move": 'move(game, "2026-12-01T20:00:00Z")',
@@ -693,8 +694,8 @@ class World:
             found["of a season to come"] = {
                 f"{k}({', '.join(('team', *v[2:]))})": v[1]
                 + (
-                    f", or by the end of a day: {k}(team, day), or over its next games: "
-                    f"{k}(team, next(3))"
+                    f", with those so far. By the end of a day: {k}(team, day). Over its next "
+                    f"games: {k}(team, next(3)). Over all it has left: {k}(team, left)"
                     if MORE.get(k) == "time"
                     else ""
                 )
@@ -735,6 +736,12 @@ class _Season:
         self.players = PLAYERS | set(world.book.counts() if world.book is not None else ())
         self.reads: dict[str, dict] = {}
         """Which games each part was read as, where the question does not name them."""
+        self.counts: dict[str, dict] = {}
+        """Of each total over the table, how much of it there is already."""
+        self.known: dict[str, tuple] = {}
+        """What each part that can be said in more than one way is of."""
+        self.counted: list[tuple[str, object]] = []
+        """The things a count is of, as they were said."""
 
     def team(self, part) -> tuple[Name, str]:
         text, at = _text(part, "a team")
@@ -817,6 +824,8 @@ class _Season:
             return self._game(part, name, id)
         if more == "time" and len(part.args) == 2 and isinstance(part.args[1], Call):
             return self._next(part, name, id)
+        if more == "time" and len(part.args) == 2 and _text(part.args[1], "a time")[0] == "left":
+            return self._left(part, name, id)
         held, rest = self.future.team(id), [_text(a, f"a {x}") for a, x in
                                             zip(part.args[1:], [*takes, more], strict=False)]  # fmt: skip
         args = [name, *(Name(t, at) for t, at in rest)]
@@ -847,14 +856,59 @@ class _Season:
         else:
             made = getattr(held, {"playoffs": "makes_playoffs", "direct": "qualifies_directly"}
                            .get(part.name, part.name))  # fmt: skip
+            if more == "time":
+                self._total(part.name, id)
         return Call(part.name, tuple(args), part.at), kind, made
+
+    def _total(self, what: str, id: str) -> None:
+        """Keeps how much of a total over the table there is already, for the answer to say."""
+        says = str(_shown(Call(what, (Name(id),)), self.rules))
+        sides = [(f.result.winner * (1 if f.home == id else -1)) for f in
+                 self.future.season.settled if id in f.sides and f.counts]  # fmt: skip
+        worth = {"wins": (1, 0, 0), "draws": (0, 1, 0), "losses": (0, 0, 1),
+                 "points": self.rules.points or (0, 0, 0)}[what]  # fmt: skip
+        self.counts[says] = {"says": says, "so_far": sum(worth[1 - x] for x in sides),
+                             "left": len(self.future.team(id).games_left())}  # fmt: skip
 
     def _read(self, said: Call, games, left: int | None = None) -> None:
         """Keeps which games a part was read as, for the answer to name."""
         says = str(_shown(said, self.rules))
         self.reads[says] = {"says": says, "left": left, "games": [
             {"game": f.id, "label": _between(self.rules, f.home, f.away), "home": f.home,
-             "away": f.away, "starts": f.starts and stamp(f.starts)} for f in games]}  # fmt: skip
+             "away": f.away, "starts": f.starts and stamp(f.starts),
+             "under_way": f.status == "in_progress"} for f in games]}  # fmt: skip
+
+    def _left(self, part, name, id):
+        """``wins(team, left)``: counted over all it has left in the table, and none so far."""
+        at = part.args[1].at
+        if self.rules.bracket is not None and not self.future.season.remaining:
+            raise Lacking("the table is over, so no game of it is left to count. Of a round, ask "
+                          f"games_won({Name(id)}, {Name(self.future.bracket.rounds[-1])})",
+                          at)  # fmt: skip
+        held = self.future.team(id)
+        try:
+            made = getattr(held, f"{part.name}_left")()
+        except Unsupported as why:
+            raise Lacking(str(why), at) from None
+        said = Call(part.name, (name, Name("left", at)), part.at)
+        games = held.games_left()
+        self._read(Call(part.name, (Name(id), said.args[1])), games)
+        self._over(said, part.name, id, games)
+        return said, "number", made
+
+    def _over(self, said, what: str, id: str, games) -> None:
+        """Keeps what a count over some games is of. Of one game it is who wins it."""
+        one = None
+        if len(games) == 1 and what in ("wins", "losses"):
+            (other,) = {*games[0].sides} - {id}
+            one = self._won(games[0], id if what == "wins" else other)
+        self.known[str(said)] = ("over", what, id, frozenset(f.id for f in games), one)
+
+    def _won(self, f, winner: str) -> tuple:
+        """One side winning a game. Where none is drawn, the other losing it is the same."""
+        if self.rules.draws or winner == f.home:
+            return "wins", f.id, winner
+        return _not(("wins", f.id, f.home))
 
     def _next(self, part, name, id):
         """``wins(team, next(3))``: counted over those games alone."""
@@ -871,6 +925,7 @@ class _Season:
             raise Lacking(str(why), window.at) from None
         said = Call(part.name, (name, Call("next", (n,), window.at)), part.at)
         self._read(Call(part.name, (Name(id), *said.args[1:])), games)
+        self._over(said, part.name, id, games)
         return said, "number", made
 
     def _game(self, part, name, id):
@@ -887,7 +942,9 @@ class _Season:
             # A game one side loses is one the other wins: asked either way, it is one question.
             said = (name if wins else Name(other, name.at), Name(text, at))
             made = self.future.wins_fixture(text, id if wins else other)
-            return Call("beats", said, part.at), "event", made
+            told = Call("beats", said, part.at)
+            self.known[str(told)] = self._won(f, id if wins else other)
+            return told, "event", made
         try:
             if text == "next" and len(part.args) == 2:
                 (f,) = self.future.team(id).next_games(1)
@@ -910,6 +967,7 @@ class _Season:
         other = next(x for x in f.sides if x != id)
         made = self.future.wins_fixture(f.id, id if wins else other)
         told = Call(part.name, said, part.at)
+        self.known[str(told)] = self._won(f, id if wins else other)
         own = Call(part.name, (Name(id), *said[1:]))
         self._read(own, [f], left)
         return told, "event", made
@@ -940,7 +998,8 @@ class _Season:
         return found[0], len(left)
 
     def _count(self, part):
-        """How many of some things happen. The order they are given in makes no difference."""
+        """How many of some things happen. The order they are given in makes no difference. One
+        thing said in two ways, as a game by its name and as a team's next, is still one."""
         if len(part.args) < 2:
             raise Mistake("count takes two things that happen or not, or more", part.at)
         found = []
@@ -949,17 +1008,101 @@ class _Season:
             _want(kind, "event", "count", arg)
             found.append((str(inner), inner, event))
         found.sort(key=lambda x: x[0])
-        for one, two in zip(found, found[1:], strict=False):
-            if one[0] == two[0]:
-                raise Mistake(f"count takes each thing once, and {one[0]} is here twice", part.at)
+        same: dict[tuple, str] = {}
+        for text, inner, _ in found:
+            was = same.setdefault(self._thing(inner), text)
+            if was is not text:
+                # Of every team in turn, it may be one thing for some and two for the rest.
+                raise (Mistake if self.each is None else Lacking)(
+                    f"count takes each thing once, and {text} is here twice" if was == text else
+                    f"count takes each thing once, and {was} and {text} are the same thing",
+                    part.at)  # fmt: skip
+        self.counted += [(text, event) for text, _, event in found]
         made = self.future.count(*(event for *_, event in found))
         return Call("count", tuple(inner for _, inner, _ in found), part.at), "number", made
+
+    def _thing(self, part) -> tuple:
+        """What a settled part is of, the same for every way of saying it that is known here: a
+        game by its name, a team's next or its next against another; a team losing it or the other
+        winning; over 2 or at least 3; and things joined in any order."""
+        if isinstance(part, Number):
+            return "number", part.value
+        if isinstance(part, Call):
+            if part.name == "count":
+                return "count", tuple(sorted((self._thing(x) for x in part.args), key=repr))
+            own = replace(part, args=tuple(
+                Name(self.each) if isinstance(a, Name) and a.text == "team" and self.each else a
+                for a in part.args))  # fmt: skip
+            return self.known.get(str(part)) or self._defined(own)
+        if isinstance(part, Not):
+            return _not(self._thing(part.of))
+        if isinstance(part, Between):
+            return _all_of(
+                "and",
+                [
+                    _more(self._thing(part.of), part.low.value, False),
+                    _not(_more(self._thing(part.of), part.high.value, True)),
+                ],
+            )
+        one, two = self._thing(part.left), self._thing(part.right)
+        if part.op in ("and", "or"):
+            return _all_of(part.op, [one, two])
+        if part.op not in FLIP:
+            return part.op, *(sorted((one, two), key=repr) if part.op in "+*" else (one, two))
+        if two[0] != "number":
+            if part.op in ("=", "!="):
+                told = "=", *sorted((one, two), key=repr)
+                return told if part.op == "=" else _not(told)
+            if part.op in ("<", "<="):
+                return {"<": ">", "<=": ">="}[part.op], two, one
+            return part.op, one, two
+        n = two[1]
+        if part.op in (">", ">="):
+            return _more(one, n, part.op == ">")
+        if part.op in ("<", "<="):
+            return _not(_more(one, n, part.op == "<="))
+        told = _all_of("and", [_more(one, n, False), _not(_more(one, n, True))])
+        return told if part.op == "=" else _not(told)
+
+    def _defined(self, part: Call) -> tuple:
+        """One thing asked of a team, by what it is defined as where that is another."""
+        if part.name == "playoffs":
+            part = Call("reaches", (*part.args, Name(self.future.bracket.field)))
+        if part.name == "champion" and self.rules.bracket is None:
+            part = Call("finishes", (*part.args, Name("champion")))
+        if part.name == "meets":
+            part = replace(part, args=(*sorted(part.args[:2], key=str), *part.args[2:]))
+        return "call", str(part)
 
     def _round(self, text, at) -> str:
         rounds = self.future.bracket.rounds
         if text not in rounds:
             raise _near(text, rounds, "round", at)
         return text
+
+
+def _not(thing: tuple) -> tuple:
+    return thing[1] if thing[0] == "not" else ("not", thing)
+
+
+def _all_of(op: str, things: list[tuple]) -> tuple:
+    """Things joined by one word, each once and in no order."""
+    held = {y for x in things for y in (x[1] if x[0] == op else (x,)) if y != SURE or op == "or"}
+    return next(iter(held)) if len(held) == 1 else (op, frozenset(held)) if held else SURE
+
+
+SURE = ("sure",)
+
+
+def _more(thing: tuple, n: float, past: bool) -> tuple:
+    """At least a number, or past it. What is counted is whole, so past 2 is at least 3. Of one
+    game, at least one win of it is winning it."""
+    if thing[0] not in ("over", "call", "count"):
+        return (">" if past else ">="), thing, ("number", n)
+    n = floor(n) + 1 if past else ceil(n)
+    if thing[0] == "over" and thing[4] is not None:
+        return SURE if n <= 0 else thing[4] if n == 1 else _not(SURE)
+    return ">=", thing, ("number", float(n))
 
 
 _OPS = {
@@ -1170,8 +1313,13 @@ def _beside(row: Mapping) -> list[str]:
     found, support = [], row.get("support") or {}
     told = lambda x: f"(error {x['error']:.4f})" + ("" if x["clear"] else ", not clear")  # noqa: E731
     for read in row.get("reads", ()):
-        games = ", ".join(f"{g['label']} ({g['game']})" for g in read["games"])
-        found.append(f"{read['says']}: {games}")
+        games = ", ".join(f"{g['label']} ({g['game']}{', under way' if g['under_way'] else ''})"
+                          for g in read["games"])  # fmt: skip
+        found.append(f"{read['says']}: {games or 'no game, as none is left'}")
+    for count in row.get("counts", ()):
+        left = "1 game" if count["left"] == 1 else f"{count['left']} games"
+        found.append(f"{count['says']} is over the whole table: {count['so_far']} so far, and "
+                     f"{left} left")  # fmt: skip
     if given := support.get("given"):
         found.append(f"{given['says']} in {given['seasons']:,} of {support['seasons']:,} seasons"
                      if given["seasons"] is not None else
@@ -1356,6 +1504,21 @@ def _scenario(world: World, reader: _Season, changes) -> tuple[tuple, Scenario]:
     return tuple(said), whole
 
 
+def _together(things: list[tuple[str, object]], future) -> list[str]:
+    """A word on any two things that are told apart here, and yet happen in the very same
+    seasons: they may be one thing said in two ways, which a reader should know."""
+    held, found = {}, []
+    for text, event in things:
+        inside = event.holds(future.columns)[future._share > 0]
+        if inside.all() or not inside.any():
+            continue
+        was = held.setdefault(inside.tobytes(), text)
+        if was != text:
+            found.append(f"{was} and {text} happen in the very same simulated seasons. They are "
+                         "taken as two things, and may be one")  # fmt: skip
+    return found
+
+
 def event(world: World, text: str) -> tuple[str, object]:
     """Something that happens or not in a season to come, from its words, in its settled form and
     as the engine's own event: ``event(world, "playoffs(DEN)")``. Nothing else may come with it."""
@@ -1436,11 +1599,13 @@ def _season(world: World, asked: Question) -> Answer:
             if team is None:
                 raise
             row |= {"value": None, "why": str(why)}
-        reads = list(reader.reads.values())
+        read_ = {k: list(v.values()) for k, v in (("reads", reader.reads),
+                                                  ("counts", reader.counts)) if v}  # fmt: skip
+        notes += [x for x in _together([*reader.counted, *parts], before) if x not in notes]
         if asked.ask in ("stakes", "path"):
-            detail = detail | ({"reads": reads} if reads else {})
+            detail = detail | read_
             continue
-        rows.append(row | ({"reads": reads} if reads else {}))
+        rows.append(row | read_)
     if settled is None:
         raise lacks
     if asked.top and asked.each:
@@ -1475,7 +1640,10 @@ def against(before: World, after: World, question: str | Mapping | Question,
     """One chance or average asked of two seasons to come, an earlier one and a later, each read
     by its own. The difference is told season by season where both drew the same random numbers.
     Where the question means other games at each time, such as a team's next three, the two are
-    given and no difference is. ``names`` has the earlier name of each game renamed since."""
+    given and no difference is. ``names`` has the earlier name of each game renamed since.
+
+    Asked for the top few teams, it is of those that lead at the later time, as ``ask`` has them
+    then, and of the same ones at the earlier: ``ranked`` says so."""
     if isinstance(question, str):
         try:
             asked, said = _understood(after, question)
@@ -1484,8 +1652,11 @@ def against(before: World, after: World, question: str | Mapping | Question,
     else:
         asked = question if isinstance(question, Question) else Question.from_dict(question)
         said = None
-    if asked.ask not in ("chance", "average") or asked.changes:
-        raise Unsupported("a chance or an average is asked of two times, with nothing put in")
+    if asked.ask not in ("chance", "average"):
+        raise Unsupported(f"{asked.ask!r} is not asked of two times: a chance or an average is")
+    if asked.changes:
+        raise Unsupported("'if' is not asked of two times: what it puts in is no part of what "
+                          "moved between them. Ask it of one")  # fmt: skip
     rules = after.future.competition
     rows = []
     for team in rules.ids if asked.each else (None,):
@@ -1506,18 +1677,20 @@ def against(before: World, after: World, question: str | Mapping | Question,
                     future = future.given(condition)
                 told = future.estimate(what) if asked.ask == "chance" else future.mean(what)
                 value = told.probability if asked.ask == "chance" else told.value
-                found.append((value, told.standard_error, future, what, reader.reads, None))
+                found.append((value, told.standard_error, future, what, reader, None))
             except (Mistake, Unsupported) as why:
                 # A game over by the later time is none still to come there. One wrong at both is.
                 if isinstance(why, Mistake) and not isinstance(why, Lacking):
                     wrong.append(why)
                 text = why.why if isinstance(why, Mistake) else str(why)
-                found.append((None, None, None, None, {}, text))
+                found.append((None, None, None, None, None, text))
         if len(wrong) == 2:
             raise wrong[0].within(question) if isinstance(question, str) else wrong[0]
-        (was, error1, one, then, read1, why1), (now, error2, two, here, read2, why2) = found
+        (was, error1, one, then, by1, why1), (now, error2, two, here, by2, why2) = found
+        read1, read2 = (x.reads if x else {} for x in (by1, by2))
         row |= {"was": was, "was_error": error1, "now": now, "now_error": error2, "by": None,
                 "error": None, "clear": None, "reads": [list(read1.values()), list(read2.values())],
+                "counts": [list(x.counts.values()) if x else [] for x in (by1, by2)],
                 "why": "; ".join(f"{when}: {w}" for when, w in (("then", why1), ("now", why2))
                                  if w) or None}  # fmt: skip
         if row["why"] is None:
@@ -1534,8 +1707,13 @@ def against(before: World, after: World, question: str | Mapping | Question,
         rows.append(row)
     if all(r["was"] is None and r["now"] is None for r in rows):
         raise Unsupported(rows[0]["why"])
+    if asked.top:
+        # As ``ask`` has them at the later time, and the same teams at the earlier.
+        rows.sort(key=lambda r: (r["now"] is None, -(r["now"] or 0), r["team"]))
+        rows = rows[: asked.top]
     return {"question": str(asked), "shown": str(_shown(asked, rules)), "said": said,
-            "ask": asked.ask, "rows": rows}  # fmt: skip
+            "ask": asked.ask, "rows": rows,
+            "ranked": asked.top and {"top": asked.top, "by": "now", "of": len(rules.ids)}}  # fmt: skip
 
 
 def _parts(of) -> list:

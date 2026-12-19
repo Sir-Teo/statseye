@@ -655,7 +655,7 @@ def test_what_moved_on_the_day_of_a_game_is_asked_for_each_cutoff(place):
 
 def test_an_answer_still_being_made_is_not_waited_for_when_the_page_is_left(tmp_path):
     code = web.shell().rsplit("<script>", 1)[1]
-    getting = code[code.index("async function get(") : code.index("\nconst clean=")]
+    getting = code[code.index("const ofAPrediction=") : code.index("\nconst clean=")]
     source = f"""let turnNo=1,asked=0;const here={{sel:{{}}}},clean=x=>x,said=[],wait=x=>said.push(x);
 const URLSearchParams=function(){{this.set=()=>0}},Promise=function(){{}},setTimeout=()=>0;
 const fetch=()=>{{if(++asked===3)turnNo=2;if(asked>9)throw "for ever";return {{status:202,json:()=>({{making:"day "+asked}})}}}};

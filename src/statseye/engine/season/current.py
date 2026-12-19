@@ -58,18 +58,33 @@ are kept in ``editions/`` and read back, at a time the prediction gives as
 
 Every tick is written down in ``checks.jsonl``, with where the service stood,
 what was made, or why nothing was. That line is written once the prediction
-is whole on the disk, and is its receipt: it has the digest of what was kept,
-and its time is when the prediction was published, ``available`` wherever it
-is read. Until the line is there the prediction is not, for any reader, and
-one changed since is not what was published, and is not read.
+is whole on the disk, and is its receipt: it has the digest of what was kept.
+Until the line is there the prediction is not, for any reader; once it is, any
+reader can open it. One changed since is not what was published, and is not
+read.
 
-A tick stopped between the two leaves a prediction with no receipt. The next
+When that was is a matter of its own. A line cannot say when it was there, as
+its own time, ``written``, is taken before it is. So once it is on the disk a
+second line says so, with a time taken after. A prediction is ``available``
+from that time: by then it was surely there. ``proof`` is how that is known:
+
+- ``confirmed``: by that second line;
+- ``next check``: there is none, as in a folder of an older format or where
+  the tick was stopped. The next tick read the line, so it was there when that
+  tick began;
+- None: neither is there yet. It was there when it was read, and no earlier
+  time is claimed for it.
+
+``earliest`` is the first it may have been there. Where a game began between
+the two, the prediction is never said to have been there before its start.
+
+A tick stopped before its line leaves a prediction with no receipt. The next
 tick finds it, checks it against its editions and writes its receipt: it is
 published from then, and ``uncertain`` says since when it may have been there.
-It is never said to have been there in time for a start in between.
 
-``status`` is read as of a time, from what had been written by then: now, where
-none is given, or the end of a replay. For each answer it says:
+``status`` is read as of a time, from what was there by then: now, where
+none is given, or the end of a replay. It can also be read as of one
+prediction, by its name, which stays the same one whatever is published after. For each answer it says:
 
 - when it was calculated and from what;
 - when it was there;
@@ -107,10 +122,12 @@ asked of any source, nothing is graded, and nothing learns anything.
 import hashlib
 import json
 import os
+import re
 import sqlite3
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from itertools import count
 from pathlib import Path
@@ -138,9 +155,14 @@ ENDED = timedelta(days=2)
 """How far back from its cutoff a prediction lists the games whose result it holds."""
 DRAWS, SEED = 4_000, 42
 ANSWERS = ("tonight", "tomorrow", "season", "players")
-FORMAT, READS = 3, (2, 3)
-"""How a folder is kept, and what can still be read. A prediction of format 2 has no digest in its
-receipt, and no schedule of its own."""
+FORMAT, READS = 4, (2, 3, 4)
+"""How a folder is kept, and what can still be read. Format 3 has no second line that says when a
+receipt was there. A prediction of format 2 has no digest in its receipt either, and no schedule of
+its own."""
+CONFIRMED, NEXT = "confirmed", "next check"
+"""How it is known by when a receipt was there."""
+NAME = re.compile(r"\d{8}T\d{12}Z")
+"""A prediction's name. No time is written so, and it is the same prediction for good."""
 PARTS = ("answers", "at", "because", "code", "competition", "inputs", "replay", "settled", "sport",
          "written", "zone")  # fmt: skip
 """What every prediction has, of either format."""
@@ -152,6 +174,17 @@ TRANSIENT = (sqlite3.OperationalError, recorded.Unsettled, OSError)
 NOTHING = "nothing came in since the last prediction"
 LOST = "the last prediction does not read back as it was published"
 MOVING = "while it was copied"
+
+
+@dataclass(frozen=True)
+class Stand:
+    """What was there as of a time, or as of one prediction, read once, so that all that is said
+    of it is of the same."""
+
+    at: datetime
+    made: list[dict]
+    lost: list[dict]
+    checks: list[dict]
 
 
 class Watched:
@@ -177,14 +210,16 @@ class Watched:
                              f"{READS[-1]}")  # fmt: skip
         return found
 
-    def _receipts(self, until: datetime | None = None) -> dict[str, dict]:
-        """The receipt of each prediction published by a time: the line of the tick that kept it,
-        or, where that one was stopped before its line, of the next, which found it."""
+    @staticmethod
+    def _receipts(checks: list[dict]) -> dict[str, dict]:
+        """The receipt of each prediction some ticks published: the line of the tick that kept
+        it, or, where that one was stopped before its line, of the next, which found it."""
         found: dict[str, dict] = {}
-        for c in self.checks(until):
+        for c in checks:
             digests = c.get("records") or {}
             for name in filter(None, (c["made"], *digests)):
-                found.setdefault(name, {"at": c["written"], "found": name != c["made"],
+                found.setdefault(name, {"at": c["there"], "since": c["written"],
+                                        "proof": c["proof"], "found": name != c["made"],
                                         "digest": digests.get(name)})  # fmt: skip
         return dict(sorted(found.items()))
 
@@ -207,11 +242,13 @@ class Watched:
             if gone := sorted({*PARTS} - {*r}) + sorted({*ANSWERS} - {*r["answers"]}):
                 raise ValueError(f"it has no {', '.join(gone)}")
             ready = r["ready"] if "ready" in r else r["available"]
-            since = r["written"] if receipt and receipt["found"] else None
+            since = r["written"] if receipt is None or receipt["found"] else receipt["since"]
         except (ValueError, KeyError, TypeError) as why:
             raise ValueError(f"{path} is not a prediction as it was kept: {_said(why)}") from None
-        return {**r, "ready": ready, "available": receipt and receipt["at"], "uncertain": since,
-                "proved": bool(want)}  # fmt: skip
+        there, proof = receipt and receipt["at"], receipt and receipt["proof"]
+        sure = receipt is None or (proof == CONFIRMED and not receipt["found"]) or since == there
+        return {**r, "ready": ready, "available": there, "proof": proof, "earliest": since,
+                "uncertain": None if sure else since, "proved": bool(want)}  # fmt: skip
 
     def made(self, until: datetime | None = None) -> list[dict]:
         """Every prediction published by a time that reads back as it was, the earliest first."""
@@ -222,19 +259,48 @@ class Watched:
         return self._all(until)[1]
 
     def _all(self, until: datetime | None = None) -> tuple[list[dict], list[dict]]:
+        return self._opened(self.checks(until))
+
+    def _opened(self, checks: list[dict]) -> tuple[list[dict], list[dict]]:
         made, lost = [], []
-        for name, receipt in self._receipts(until).items():
+        for name, receipt in self._receipts(checks).items():
             try:
                 made.append(self._one(name, receipt))
             except ValueError as why:
                 lost.append({"name": name, "available": receipt["at"], "why": str(why)})
         return made, lost
 
+    def stand(self, as_of: "datetime | str | Stand | None" = None) -> Stand:
+        """What was there as of a time, or now where none is given; or as of one prediction, by
+        its name: that one and those before it, when it was there. A name no prediction has, or
+        one that cannot be opened, is refused, and never read as another."""
+        if isinstance(as_of, Stand):
+            return as_of
+        if not (isinstance(as_of, str) and NAME.fullmatch(as_of)):
+            checks, read = self._log()
+            at = read if as_of is None else instant(as_of)
+            checks = [c for c in checks if instant(c["there"]) <= at]
+            return Stand(at, *self._opened(checks), checks)
+        checks, _ = self._log()
+        made, lost = self._opened(checks)
+        if why := next((x["why"] for x in lost if x["name"] == as_of), None):
+            raise ValueError(f"the prediction {as_of} no longer reads back as it was published: "
+                             f"{why}")  # fmt: skip
+        if (r := next((r for r in made if r["name"] == as_of), None)) is None:
+            kept = (self.folder / "made" / f"{as_of}.json").exists()
+            raise ValueError(f"the prediction {as_of} " + (
+                "was kept with nothing to prove it was published" if kept else
+                "is not here"))  # fmt: skip
+        at = instant(r["available"])
+        return Stand(at, [x for x in made if x["name"] <= as_of],
+                     [x for x in lost if x["name"] < as_of],
+                     [c for c in checks if instant(c["there"]) <= at])  # fmt: skip
+
     def _latest(self) -> tuple[dict | None, str | None]:
         """The latest prediction that reads back, reading none before it, and why the one
         published last does not, where it is not that one."""
         lost = None
-        for name, receipt in reversed(self._receipts().items()):
+        for name, receipt in reversed(self._receipts(self.checks()).items()):
             try:
                 return self._one(name, receipt), lost
             except ValueError as why:
@@ -244,7 +310,7 @@ class Watched:
     def unconfirmed(self) -> list[dict]:
         """Each prediction kept with no receipt, as things are now: one being published, or one a
         tick was stopped on. It is not published until a tick says so."""
-        known, found = self._receipts(), []
+        known, found = self._receipts(self.checks()), []
         for path in sorted((self.folder / "made").glob("*.json")):
             if path.stem not in known:
                 try:
@@ -254,29 +320,54 @@ class Watched:
         return found
 
     def checks(self, until: datetime | None = None) -> list[dict]:
-        """Every tick written down by a time, the earliest first. A last line not written whole,
+        """Every tick whose line was there by a time, the earliest first, each with ``there``, when
+        it surely was, and ``proof``, how that is known: see the module. A line not written whole,
         as a tick was stopped while writing it, is not one."""
+        found, _ = self._log()
+        return [c for c in found if until is None or instant(c["there"]) <= instant(until)]
+
+    def _log(self) -> tuple[list[dict], datetime]:
+        """Every tick written down, and the time they were read: now, by the watch's clock; or,
+        of a replay read by no clock of its own, when the last of it was."""
         path = self.folder / "checks.jsonl"
-        if not path.exists():
-            return []
-        found = []
-        for line in path.read_text(encoding="utf-8").splitlines():
+        raw = path.read_bytes() if path.exists() else b""
+        found, by = [], {}
+        for line in raw.split(b"\n"):
             try:
                 c = json.loads(line)
             except ValueError:
                 continue
-            if until is None or instant(c["written"]) <= instant(until):
-                found.append(c)
-        return found
+            if not isinstance(c, dict):
+                continue
+            if "confirms" in c:
+                held = by.get(c["confirms"])
+                if held is not None and held["there"] is None:
+                    held |= {"there": max(held["written"], c["there"], key=instant),
+                             "proof": CONFIRMED}  # fmt: skip
+                continue
+            # The tick before it was over when this one began, which read its line.
+            if found and found[-1]["there"] is None:
+                found[-1] |= {"there": max(found[-1]["written"], c["at"], key=instant),
+                              "proof": NEXT}  # fmt: skip
+            found.append({**c, "there": None, "proof": None})
+            by[hashlib.sha256(line).hexdigest()] = found[-1]
+        if self.clocked or not raw or not self._kept()["replay"]:
+            read = instant(self.clock())  # Taken after it was read.
+        else:
+            read = max((instant(c["there"] or c["written"]) for c in found),
+                       default=instant(self.clock()))  # fmt: skip
+        if found and found[-1]["there"] is None:
+            found[-1]["there"] = max(found[-1]["written"], stamp(read), key=instant)
+        return found, read
 
     def _at(self, as_of: datetime | str | None) -> datetime:
-        """The one time everything is read as of: the one given; or now, by the watch's clock;
-        or, of a replay read by no clock of its own, when the last of it was written."""
-        if as_of is not None:
-            return instant(as_of)
-        if self.clocked or not self._kept()["replay"]:
-            return instant(self.clock())
-        return max((instant(c["written"]) for c in self.checks()), default=instant(self.clock()))
+        """The one time everything is read as of: the one given, or that of a prediction named,
+        or when it is read."""
+        if as_of is None:
+            return self._log()[1]
+        if isinstance(as_of, str) and NAME.fullmatch(as_of):
+            return self.stand(as_of).at
+        return instant(as_of)
 
     def served(self, r: Mapping, name: str) -> str | None:
         """Why one answer of a prediction cannot be served as it was made, or None: each edition
@@ -316,11 +407,11 @@ class Watched:
                             f"{e['id']} says: {', '.join(wrong)}")  # fmt: skip
         return None
 
-    def sound(self, until: datetime | None = None) -> list[dict]:
+    def sound(self, as_of: datetime | str | Stand | None = None) -> list[dict]:
         """Every prediction published by a time, with no word on any game, season or player that
         is not proved to be what was published: not by its receipt, and not by its editions."""
         found = []
-        for r in self.made(until):
+        for r in self.stand(as_of).made:
             if not r["proved"]:
                 answers = dict(r["answers"])
                 for name in ANSWERS:
@@ -330,20 +421,19 @@ class Watched:
             found.append(r)
         return found
 
-    def status(self, as_of: datetime | str | None = None) -> dict:
-        """Each answer as of a time, from what had been written by then, by the terms the
-        folder was watched on: see the module."""
-        kept, at = self._kept(), self._at(as_of)
-        made, lost = self._all(at)
-        return status(made, self.checks(at), at, lost=lost,
+    def status(self, as_of: datetime | str | Stand | None = None) -> dict:
+        """Each answer as of a time, or of one prediction by its name, from what was there by
+        then, by the terms the folder was watched on: see the module."""
+        kept, held = self._kept(), self.stand(as_of)
+        return status(held.made, held.checks, held.at, lost=held.lost,
                       refresh=timedelta(seconds=kept["refresh"]),
                       gap=timedelta(seconds=kept["gap"]), served=self.served)  # fmt: skip
 
-    def coverage(self, as_of: datetime | str | None = None) -> dict:
-        """Every distinct game watched, from what had been written by a time: see
-        ``coverage``."""
-        kept, at = self._kept(), self._at(as_of)
-        return {"as_of": stamp(at), **coverage(self.sound(at), replay=kept["replay"])}
+    def coverage(self, as_of: datetime | str | Stand | None = None) -> dict:
+        """Every distinct game watched, from what was there by a time: see ``coverage``."""
+        held = self.stand(as_of)
+        return {"as_of": stamp(held.at),
+                **coverage(self.sound(held), replay=self._kept()["replay"])}  # fmt: skip
 
 
 class Watch(Watched):
@@ -438,10 +528,10 @@ class Watch(Watched):
         """Read where the service stands, and predict again where anything came in, the day
         turned, a player forecast came due or the last prediction is old. Says what it did,
         and writes it down."""
-        now = instant(self.clock())
-        self._begin(now)
+        self._begin(instant(self.clock()))
         with self._only():
-            return self._tick(now)
+            # Taken once no other watch is at work here: whatever is in the log was there by now.
+            return self._tick(instant(self.clock()))
 
     def _tick(self, now: datetime) -> dict:
         # What a tick stopped before its line had kept is published by this one's.
@@ -663,21 +753,33 @@ class Watch(Watched):
         return record
 
     def _check(self, told: dict) -> dict:
-        """Write a tick down, whole, at the end of the log."""
+        """Write a tick down, whole, at the end of the log; and once it is on the disk, that it is,
+        with a time taken after. A reader needs the first line alone. The second only says when."""
         told = told | {"written": stamp(self.clock())}
+        line = self._write(told)
+        there = stamp(max(instant(told["written"]), instant(self.clock())))
+        self._write({"confirms": line, "there": there})
+        return told | {"there": there, "proof": CONFIRMED}
+
+    def _write(self, record: Mapping) -> str:
+        """One line at the end of the log, on the disk once this returns, and its digest."""
         path = self.folder / "checks.jsonl"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        line = (json.dumps(told, sort_keys=True) + "\n").encode()
+        new = not path.exists()
+        raw = json.dumps(record, sort_keys=True).encode()
+        left = raw + b"\n"
         held = os.open(path, os.O_RDWR | os.O_APPEND | os.O_CREAT, 0o644)
         try:
             end = os.fstat(held).st_size
             if end and os.pread(held, 1, end - 1) != b"\n":
-                line = b"\n" + line  # The last line was cut off: it stays a line of its own.
-            os.write(held, line)
+                left = b"\n" + left  # The last line was cut off: it stays a line of its own.
+            while left:
+                left = left[os.write(held, left):]  # fmt: skip
             os.fsync(held)
         finally:
             os.close(held)
-        return told
+        if new:
+            _settled(path)
+        return hashlib.sha256(raw).hexdigest()
 
 
 DID = {"read": "read", "copy": "copied"}
@@ -862,6 +964,11 @@ def _why(r: Mapping, name: str) -> str | None:
     return tonight if tonight == tomorrow else f"tonight, {tonight}; tomorrow, {tomorrow}"
 
 
+def _there(check: Mapping) -> datetime:
+    """When a tick's line was surely there, or, of one told by itself, when it was written."""
+    return instant(check.get("there") or check["written"])
+
+
 def _readings(made: list[dict], checks: list[dict]) -> list[dict]:
     """Every time the watch is known to have run, the earliest first: each tick written down,
     and each prediction kept by a tick that was stopped before it was, which read the service
@@ -879,11 +986,11 @@ def status(made: list[dict], checks: list[dict], as_of: datetime | None = None, 
     """Each answer of the latest prediction, as of a time, or of the last thing written; see the
     module. ``lost`` are the predictions that no longer read back as they were published, and
     ``served`` says why an answer of one that does cannot be served, where it cannot."""
-    written = [*(instant(r["available"]) for r in made), *(instant(c["written"]) for c in checks)]
+    written = [*(instant(r["available"]) for r in made), *map(_there, checks)]
     at = instant(as_of) if as_of is not None else max(written, default=None)
     made = [r for r in made if instant(r["available"]) <= at]
     lost = [x for x in lost if instant(x["available"]) <= at]
-    checks = [c for c in checks if instant(c["written"]) <= at]
+    checks = [c for c in checks if _there(c) <= at]
     readings = _readings(made, checks)
     if not readings:
         return {"as_of": at and stamp(at), "replay": None, "answers": None,
@@ -948,11 +1055,11 @@ def _dated(r: Mapping | None, name: str, broken: str | None = None) -> dict:
     simulation, or, of players, each day's word on them. Where it is broken, and no receipt
     proves what the prediction says of it, that is left out."""
     own = ("days", "given") if name == "players" else ("day", "edition", "simulation")
-    none = dict.fromkeys(("made", "calculated", "available", "uncertain", *own))
+    none = dict.fromkeys(("made", "calculated", "available", "proof", "uncertain", *own))
     if r is None:
         return none
     none |= {"made": r["at"], "calculated": r["inputs"]["cutoff"], "available": r["available"],
-             "uncertain": r.get("uncertain")}  # fmt: skip
+             "proof": r.get("proof"), "uncertain": r.get("uncertain")}  # fmt: skip
     if broken and not r.get("proved", True):
         return none
     a = r["answers"][name]
@@ -1024,7 +1131,7 @@ def _again(check: Mapping, made: list[dict]) -> str | None:
     check itself where nothing had come in."""
     if check["made"]:
         return next((r["available"] for r in made if r["name"] == check["made"]), None)
-    return check["written"]
+    return stamp(_there(check))
 
 
 def coverage(made: list[dict], *, replay: bool | None = None) -> dict:
@@ -1081,8 +1188,8 @@ def coverage(made: list[dict], *, replay: bool | None = None) -> dict:
             "left": left, "there": before[0][0]["available"] if before else None,
             "forecast": next((x["available"] for x, h in before if h["kind"] == "forecast"),
                              None),
-            "perhaps": next((x["uncertain"] for x, _ in after if x.get("uncertain")
-                             and instant(x["uncertain"]) < starts), None),
+            "perhaps": next((x["earliest"] for x, _ in after if x.get("earliest")
+                             and instant(x["earliest"]) < starts), None),
             "under_way": next((x["available"] for x, h in after if h.get("under_way")), None),
             "last": None if last is None else {"kind": last["kind"], "why": last["why"]},
             "players": next((x["available"] for x, h in before if h["players"] == PROJECTED),
@@ -1126,5 +1233,6 @@ def _counted(rows: list[dict]) -> dict:
     return {"games": len(rows), **dict(sorted(total.items()))}
 
 
-__all__ = ["ANSWERS", "DRAWS", "ENDED", "GAP", "KEEP", "REFRESH", "SEED", "TRIES", "UNREAD",
-           "Watch", "Watched", "coverage", "delivery", "manifest", "status"]  # fmt: skip
+__all__ = ["ANSWERS", "CONFIRMED", "DRAWS", "ENDED", "GAP", "KEEP", "NAME", "NEXT", "REFRESH",
+           "SEED", "TRIES", "UNREAD", "Stand", "Watch", "Watched", "coverage", "delivery",
+           "manifest", "status"]  # fmt: skip

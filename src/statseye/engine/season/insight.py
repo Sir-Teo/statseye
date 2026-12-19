@@ -333,7 +333,8 @@ def _ways(future, games: list) -> tuple[np.ndarray, list[tuple]]:
 
 def coming(future, days: int) -> list:
     """The games that start in the next days and those under way, as the simulated seasons play
-    them: of the table, and of a round whose sides are known."""
+    them: of the table, and of a round whose sides are known. One whose result is certain, as
+    where it was put in, is left out: there is nothing to learn from it."""
     if type(days) is not int or not 1 <= days <= 366:
         raise ValueError("days is a whole number, from 1 to 366")
     now, until = future.season.cutoff, future.season.cutoff + timedelta(days=days)
@@ -341,6 +342,8 @@ def coming(future, days: int) -> list:
              if (f.id in future._place or f.id in future._knocked)
              and f.starts is not None and f.starts <= until
              and (f.status == "in_progress" or f.starts > now)]  # fmt: skip
+    played = future._share > 0
+    found = [f for f in found if len(np.unique(_outcome(future, f.id)[played])) > 1]
     return sorted(found, key=lambda f: (f.starts, f.id))
 
 
@@ -524,14 +527,17 @@ def _side(app, s, at: str | None) -> _Side:
         from .published import seasons
 
         held = seasons(app, s, None if at == "now" else at)
-        told = {k: held.to_dict()[k] for k in ("name", "cutoff", "simulation")}
+        told = {k: held.to_dict()[k] for k in ("name", "latest", "cutoff", "simulation")}
+        told["put_in"] = None
         return _Side(held.future, {"published": held.record["available"], **told},
                      held.app.place(held.selection).chances)  # fmt: skip
     world = app.world(s)
     if world.before is None:
         raise Unsupported(world.refused)
-    return _Side(world.before, {"published": None, "name": None, "cutoff": stamp(s.cutoff),
-                                "simulation": world.before.id}, app.place(s).chances)  # fmt: skip
+    future = world.future  # With what was put in, where anything was: ``insight`` says where.
+    return _Side(future, {"published": None, "name": None, "cutoff": stamp(s.cutoff),
+                          "simulation": future.id, "put_in": s.scenario.to_dict() if
+                          world.changed else None}, app.place(s).chances)  # fmt: skip
 
 
 def _earlier(app, s, now: _Side, since: str | None, back: int | None) -> _Side:
@@ -552,7 +558,7 @@ def _earlier(app, s, now: _Side, since: str | None, back: int | None) -> _Side:
                      None)  # fmt: skip
     from .published import before
 
-    then = before(app, s, want, end)
+    then = before(app, s, want, now.said["name"])
     if then is None:
         raise Unsupported("no earlier prediction simulated the season")
     return _side(app, s, then)
@@ -577,6 +583,11 @@ def insight(app, s, of: str = "moved", *, at: str | None = None, since: str | No
     for k in ("team", "question"):
         if k in takes and not given[k]:
             raise ValueError(f"{of} needs a {k}")
+    if "since" in takes and at is None and (s.scenario or s.turned):
+        raise Unsupported(f"{ASKED[of].lower()}: this sets two times side by side, each as it was "
+                          "known then, and what was put in is no part of either. Take it out of "
+                          "the selection; or ask the question under Ask, which sets the season "
+                          "with it beside the season as it was")  # fmt: skip
     now = _side(app, s, at)
     was = _earlier(app, s, now, since, back) if "since" in takes else None
     body = {"of": of, "words": ASKED[of], "now": now.said, "was": was and was.said}

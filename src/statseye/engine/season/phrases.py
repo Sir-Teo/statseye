@@ -64,7 +64,8 @@ FORMS = (
     "wins the championship", "finishes first", "finishes 3rd", "makes the playoffs",
     "misses the playoffs", "reaches the conference finals", "beats TEAM", "loses to TEAM",
     "beats TEAM on 2026-12-25", "wins its next game", "loses its next three games",
-    "wins at least 7 of its next 10 games", "wins at least 50 games", "meets TEAM",
+    "wins at least 7 of its next 10 games", "wins at least 50 games",
+    "wins at least 3 more games", "meets TEAM",
 )  # fmt: skip
 """What can be said of a team, each by an example."""
 SENTENCES = (
@@ -74,6 +75,7 @@ SENTENCES = (
     "three games",
     "expected wins for Memphis over the next 10 games",
     "how many games will Memphis win over its next 10 games",
+    "how many more games will Memphis win",
     "which three remaining games most affect San Antonio's championship probability",
     "who wins the championship",
 )  # fmt: skip
@@ -247,8 +249,8 @@ class _Reader:
             n = _number(m[2])
             return f"{'wins' if m[1][0] == 'w' else 'losses'}({team}, next({n})) = {n}"
         many = rf"(at least|at most|exactly|more than|fewer than|less than)? ?({N})( or more| or fewer)?"
-        if m := is_(rf"(wins?|los(?:es?)) {many}(?: games?)?(?: (?:of|in|over) {ITS} next ({N})"
-                    r"(?: games)?)?"):  # fmt: skip
+        if m := is_(rf"(wins?|los(?:es?)) {many}( more)?(?: games?)?(?: (?:of|in|over) {ITS} next "
+                    rf"({N})(?: games)?)?"):  # fmt: skip
             if bool(m[2]) == bool(m[4]):
                 raise Mistake(f"{rest!r} can mean two things. Say at least, at most or exactly "
                               "how many")  # fmt: skip
@@ -256,7 +258,7 @@ class _Reader:
                   "fewer than": "<", "less than": "<", " or more": ">=",
                   " or fewer": "<="}[m[2] or m[4]]  # fmt: skip
             what = "wins" if m[1][0] == "w" else "losses"
-            time = f", next({_number(m[5])})" if m[5] else ""
+            time = f", next({_number(m[6])})" if m[6] else ", left" if m[5] else ""
             return f"{what}({team}{time}) {op} {_number(m[3])}"
         if m := is_(r"(beats?|defeats?|loses? to) (.+?)(?: on (\d{4}-\d\d-\d\d))?"):
             what = "loses" if m[1].startswith("lose") else "beats"
@@ -293,11 +295,11 @@ class _Reader:
         if m := is_(r"(.+?)(?:'s|(?<=s)') (?:expected|average) (wins|losses|draws|points)(.*)"):
             time, given = self._split(m[3])
             return f"average of {self._figure(f'{m[2]} for {m[1]}{time}')}" + self._given(given)
-        if m := is_(r"how many (?:more )?(?:games )?(?:will|does|do|should) (.+) (win|lose)(.*)"):
-            time, given = self._split(m[3])
-            what = "wins" if m[2].lower() == "win" else "losses"
-            return (f"average of {what}({self.teams.called(self.teams.one(m[1]))}{self._time(time)})"
-                    + self._given(given))  # fmt: skip
+        if m := is_(r"how many (more )?(?:games )?(?:will|does|do|should) (.+) (win|lose)(.*)"):
+            time, given = self._split(m[4])
+            what = "wins" if m[3].lower() == "win" else "losses"
+            return (f"average of {what}({self.teams.called(self.teams.one(m[2]))}"
+                    f"{self._time(time, more=bool(m[1]))})" + self._given(given))  # fmt: skip
         if m := is_(r"(?:what(?:'s| is| are) )?(?:the )?(?:chances?|probability|odds|likelihood) "
                     r"(?:that|of) (.+)") or is_(r"how likely is it (?:that )?(.+)"):  # fmt: skip
             return self._chance(*self._split(m[1]))
@@ -323,15 +325,23 @@ class _Reader:
     def _chance(self, what: str, given: str | None) -> str:
         return f"chance of {self.event(what)}" + self._given(given)
 
-    def _time(self, text: str) -> str:
-        """Over its next games or by a day, as what a count may also take."""
+    def _time(self, text: str, more: bool = False) -> str:
+        """Over its next games, over all it has left or by a day, as what a count may also take.
+        ``more`` is of games still to come alone, and of none it has played."""
         text = text.strip().casefold()
+        if re.fullmatch(r"(?:games )?(?:(?:over|in|for|from) )?(?:the rest of (?:the|its|their) "
+                        r"season|(?:its|their|the) remaining games|here(?: on)?|now on)", text):  # fmt: skip
+            return ", left"
         if not text or re.fullmatch(r"(?:in all|this season|in the season|games)", text):
-            return ""
+            return ", left" if more else ""
         if m := re.fullmatch(rf"(?:games )?(?:(?:over|in|of|from|across) )?{ITS} next (?:({N}) )?"
                              r"games?", text):  # fmt: skip
             return f", next({_number(m[1]) if m[1] else 1})"
         if m := re.fullmatch(r"(?:games )?(?:by|through) (\d{4}-\d\d-\d\d)", text):
+            if more:
+                raise Mistake("how many more by a day is not asked in words, as a count by a day "
+                              "has those so far in it. Leave out 'more' for that, or say over its "
+                              "next 10 games")  # fmt: skip
             return f", {m[1]}"
         raise Mistake(f"this is not a time: {text!r}. Say over its next 10 games, or by 2026-12-25")
 
@@ -339,15 +349,20 @@ class _Reader:
         """Something counted of a team over a time."""
         if "(" in text:
             return str(_question(f"average of {text}").of)
+        more = re.match(r"(?:more|remaining|further|additional) (?=wins|losses|draws|points)", text,
+                        re.IGNORECASE)  # fmt: skip
+        text = text[more.end():] if more else text  # fmt: skip
         m = re.fullmatch(r"(wins|losses|draws|points) (?:for|of|by) (.+?)"
-                         r"((?: over| in| across| by| through) .+)?", text, re.IGNORECASE)  # fmt: skip
+                         r"((?: over| in| across| by| through| for the rest| from here| from now) .+"
+                         r"| from here)?", text, re.IGNORECASE)  # fmt: skip
         if m is None:
             m = re.fullmatch(r"(.+?)(?:'s|') (wins|losses|draws|points)(.*)", text, re.IGNORECASE)
             m = m and (None, m[2], m[1], m[3])
         if m is None:
             raise Mistake(f"this is not something counted of a team: {text!r}. Say wins, losses, "
                           "draws or points for a team, as in wins for TEAM over its next 10 games")  # fmt: skip
-        return f"{m[1].lower()}({self.teams.called(self.teams.one(m[2]))}{self._time(m[3] or '')})"
+        return (f"{m[1].lower()}({self.teams.called(self.teams.one(m[2]))}"
+                f"{self._time(m[3] or '', more=bool(more))})")  # fmt: skip
 
     def _aim(self, text: str) -> str:
         """A chance named as a thing, as in a team's championship probability."""
@@ -439,8 +454,9 @@ def targets(rules) -> list[dict]:
 def compose(rules, team: str, target: str, time: str | None = None, *,
             given: Iterable[str] = (), top: int | None = None) -> str:  # fmt: skip
     """A question from its parts: a team; a target, one of ``TARGETS`` or something said of the
-    team, such as ``wins at least 50 games``; a time where the target is counted over one, a day
-    or ``next 10``; and what is given, each said in words or in the language. Of several things
+    team, such as ``wins at least 50 games``; a time where the target is counted over one, a day,
+    ``next 10``, or ``left`` for all it has left; and what is given, each said in words or in the
+    language. Of several things
     given, all."""
     reader = _Reader(rules)
     id = reader.teams.called(reader.teams.one(team))
@@ -457,7 +473,9 @@ def compose(rules, team: str, target: str, time: str | None = None, *,
         if not timed:
             raise Mistake(f"{target!r} is not counted over a time")
         n = re.fullmatch(rf"next ({N})(?: games)?", time.strip(), re.IGNORECASE)
-        when = f", next({_number(n[1].lower())})" if n else f", {Name(time.strip())}"
+        left = time.strip().casefold() == "left"
+        when = (f", next({_number(n[1].lower())})" if n else ", left" if left else
+                f", {Name(time.strip())}")  # fmt: skip
     text = form.format(team=id, time=when)
     if held := [reader.event(x) for x in given if x.strip()]:
         text += " given " + " and ".join(f"({x})" if len(held) > 1 else x for x in held)

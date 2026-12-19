@@ -1,6 +1,6 @@
 # Questions in words
 
-[Seasons](seasons.md) · [What it would take](takes.md) · [A workspace for scenarios](workspace.md) · [Who played, and with whom](people.md) · [Questions about past games](unified.md#ask-questions-of-the-past) · [Module](../src/statseye/engine/season/ask.py) · [Sentences](../src/statseye/engine/season/phrases.py) · [Tests](../tests/test_engine_season_ask.py), [of joined questions](../tests/test_engine_season_composed.py), [of sentences](../tests/test_engine_season_phrases.py)
+[Seasons](seasons.md) · [What it would take](takes.md) · [A workspace for scenarios](workspace.md) · [Who played, and with whom](people.md) · [Questions about past games](unified.md#ask-questions-of-the-past) · [Module](../src/statseye/engine/season/ask.py) · [Sentences](../src/statseye/engine/season/phrases.py) · [Tests](../tests/test_engine_season_ask.py), [of joined questions](../tests/test_engine_season_composed.py), [of sentences](../tests/test_engine_season_phrases.py), [that one question is the same everywhere](../tests/test_engine_season_same_question.py)
 
 A small language for asking about a season to come, past games and players. A question is read into a tree, every part is checked for what it is, and then the engine's own code answers it. Nothing typed is run as code.
 
@@ -21,6 +21,7 @@ This asks an invented season, half played, and needs no data. `--names` lists ev
 | `distribution of seed(corran)` | every value and its chance |
 | `average of wins(corran, 2026-11-12)` | its wins by the end of that day, the competition's own |
 | `average of wins(corran, next(3))` | its wins in its next three games of the table alone |
+| `average of wins(corran, left)` | its wins in all the games of the table it has left. `wins(corran)` is over the whole table, with those it has won already |
 | `chance of beats(corran, dunmere) and beats(alder-bay, next)` | its next game against a team, and a team's next game. `beats(corran, dunmere, 2026-11-07)` is theirs on a day |
 | `stakes of champion(corran) top 3` | the games left whose results say most about a chance |
 | `path to champion(corran) at 60%` | [results that would bring it there](takes.md), put in |
@@ -58,7 +59,8 @@ Anything that can be asked of a season to come can be joined to anything else of
 | `support` | how many seasons answer it, in how many of them it happens, and whether that is enough to read it by. Fewer than 100 is `thin`. With something given, its own chance and the number of seasons that have it |
 | `without` | with something given: the answer without it, and how far it moves the answer, with the error of that difference taken season by season |
 | `joint` | of things asked together: each one alone, what they would come to were they unrelated, and how far from that they are, with its error |
-| `reads` | which games `next` and a pair of teams were read as, and how many games the two have left |
+| `reads` | which games `next`, `left` and a pair of teams were read as, which of them are under way, and how many games the two have left |
+| `counts` | of a total over the whole table: how much of it there is so far, and how many games are left |
 
 A difference is `clear` where it is more than three times its error.
 
@@ -75,6 +77,11 @@ A text that is not in the language is read as a sentence, where it is one of a f
 | `P(Cleveland reaches conference finals \| Cleveland loses its next three games)` | `chance of reaches(CLE, conference_finals) given losses(CLE, next(3)) = 3` |
 | `Expected wins for Memphis over the next 10 games` | `average of wins(MEM, next(10))` |
 | `Which three remaining games most affect San Antonio's championship probability?` | `stakes of champion(SAS) top 3` |
+| `How many games will Memphis win?` | `average of wins(MEM)` |
+| `How many more games will Memphis win?` | `average of wins(MEM, left)` |
+| `Will Memphis win at least 3 more games?` | `chance of wins(MEM, left) >= 3` |
+
+"More" is of games still to come, one under way among them, and of the table alone: a round of the playoffs is asked of with `games_won`. Once the table is over, "how many more" is refused and says so. So is "how many more by 31 January", since a count by a day has those so far in it.
 
 A sentence is never guessed at. One that could be read two ways is refused, and told what to say instead: "Los Angeles" is two teams, "wins 50 games" may be at least or exactly, and "if" may be learning that a thing happened or making it happen. A title or place the engine does not hold, such as a division's, is refused too. Parts in the language can stand in a sentence, as in `P(champion(BOS) | Boston finishes first)`.
 
@@ -82,7 +89,7 @@ A sentence is never guessed at. One that could be read two ways is refused, and 
 
 ## Of a published prediction
 
-A chance or an average can be asked of [two times at once](insight.md#then-and-now), to say how far it moved. With a [watch](published.md) opened, any question can be asked of one prediction it published, from that prediction's own simulated seasons: see [What was published](published.md#asked-anything).
+A chance or an average can be asked of [two times at once](insight.md#then-and-now), to say how far it moved. Both views answer the same question from the same seasons, or say which part of it they do not take. With a [watch](published.md) opened, any question can be asked of one prediction it published, from that prediction's own simulated seasons: see [What was published](published.md#asked-anything).
 
 ## Rules it keeps
 
@@ -96,7 +103,8 @@ A chance or an average can be asked of [two times at once](insight.md#then-and-n
 - **A day is the competition's own.** `wins(team, day)` counts its wins so far and those of its games still to come that start on or before that day where the competition plays. That is New York for the NBA, so a game at 01:00 UTC is counted on the day before. A day before the cutoff's own is refused, since what had happened by then is on record. So is a day where one of the team's games has no start time, since nobody can say whether it is played by then. `losses`, `draws` and `points` take a day the same way.
 - **A round's games include those played already.** `games(team, round)` and `games_won(team, round)` count every game of its tie in that round, as each season plays it out, with 0 where it does not reach it or goes through without a game.
 - **What happens can also be asked of [what it would take](takes.md):** the results of the games left that bring its chance up to a level.
-- **`count` takes each thing once.** In any order, two or more things that happen or not. The order makes no difference to the question's ID.
+- **`count` takes each thing once.** In any order, two or more things that happen or not. The order makes no difference to the question's ID. One thing said in two ways is refused: `beats(corran, next)` and `beats(corran, game-11-1)` where that is its next game, one side winning and the other losing, more than 3 and at least 4. Two things that are told apart, and yet happen in the very same simulated seasons, are counted as two with a note that they may be one.
+- **Nothing sent with a question is let go.** A written question takes no `team`, `time` or `given` beside it in the application. It is refused, with the name of what was sent and how to write it into the question.
 
 ## In code
 
@@ -115,6 +123,7 @@ Each of the newer words is a part of the engine first, and the tests hold the tw
 ```python
 corran = future.team("corran")
 corran.wins_by("2026-11-12"), corran.losses_by("2026-11-12"), corran.points_by("2026-11-12")
+corran.wins_next(3), corran.wins_left(), corran.losses_left()
 corran.games_in("final"), corran.games_won_in("final")
 future.count(corran.champion, future.wins_fixture("game-07-2", "corran"))
 ```

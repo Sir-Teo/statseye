@@ -29,9 +29,9 @@ print(nightly.text(told))      # the same, to be read
 | `season` | every team's chances in the first and the last season simulated, and the moves between them |
 | `unavailable` | each span of predictions in which an answer was unavailable, with every reason given and how often |
 | `delivery` | the [watch's own count](current.md#status) of ticks, failures, latency, gaps and outages, and how long each prediction took to make |
-| `timing` | each prediction's own times: begun, its cutoff, the newest thing it had, its editions ready, and published, with the program that made it |
+| `timing` | each prediction's own times: begun, its cutoff, the newest thing it had, its editions ready, the earliest it may have been there, and when it surely was, with [how that is known](current.md#when-a-prediction-is-published) and the program that made it |
 | `checks` | every edition read back against the prediction it was made with, every prediction's answers against the one simulation they name, and the predictions that no longer read back |
-| `operational` | how much the folder holds on the disk, and when that was read. It is the one part that is of now |
+| `operational` | how much the folder holds on the disk, and when that was read. It is the one part that is of now. Files SQLite keeps beside a pin only while it is open are not counted, so two reports agree whoever is reading |
 
 The season's first and last simulations are separate draws, so a move between them is clear only where it is more than three times the error of both together. Many moves are looked at, and the largest few are partly the luckiest.
 

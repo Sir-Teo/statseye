@@ -929,5 +929,5 @@ def test_of_what_was_published(night):
     )
     assert code == 200 and json.loads(body)["data"]["size"] == 2
     page = respond(app, "/", {})[2]
-    for text in ('["insight","Insight"]', "Unusual moves", "surfaced()"):
+    for text in ('["insight","Insight"]', "Unusual moves", "surfaced(me)"):
         assert text in page

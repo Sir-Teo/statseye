@@ -853,6 +853,18 @@ def ask(app: Application, s: Selection, question: str | None = None, at: str | N
     from .published import seasons
 
     place, saved, world = app.place(s), None, None
+    if question:
+        if target:
+            raise ValueError("give a question, or a team and a target, and not both")
+        # None of these is part of a question that is written out, and one let go without a word
+        # would be another question answered.
+        if apart := [k for k, v in (("team", team), ("time", time), ("given", given)) if v]:
+            how = {"team": "name the team in it", "time": "say the time in it, as in "
+                   "wins(TEAM, next(3))", "given": f"write it in, as in: {question} given EVENT"}  # fmt: skip
+            raise ValueError(f"a question that is written out takes no {' or '.join(apart)} beside "
+                             f"it: {'; '.join(how[k] for k in apart)}")  # fmt: skip
+    elif not target and (apart := [k for k, v in (("time", time), ("given", given)) if v]):
+        raise ValueError(f"{' and '.join(apart)} goes with a target")
     if at:
         saved = seasons(app, s, None if at == "now" else at)
         sides = [(f"as published by {saved.record['available']}", saved.future)]
@@ -864,8 +876,6 @@ def ask(app: Application, s: Selection, question: str | None = None, at: str | N
         if world.changed:
             sides.append(("with what was put in", world.future))
     if target:
-        if question:
-            raise ValueError("give a question, or a team and a target, and not both")
         if not team:
             raise ValueError("a target is of a team: give the team too")
         question = phrases.compose(sides[0][1].competition, team, target, time,

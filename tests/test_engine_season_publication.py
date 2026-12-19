@@ -222,7 +222,8 @@ def test_the_receipt_is_written_after_everything_it_is_for_is_on_the_disk(
     monkeypatch.setattr(w, "_check", lambda told: (order.append("receipt"), check(told))[1])
     w.tick()
     # Both editions, each in the folder of its day; the prediction; and then its receipt.
-    assert order == ["2026-11-04", "2026-11-05", "made", "receipt"]
+    # Then the folder the log was begun in, or the log itself might not be found again.
+    assert order == ["2026-11-04", "2026-11-05", "made", "receipt", "watch"]
 
 
 # What was changed since is not what was published.
@@ -423,6 +424,7 @@ def test_a_game_is_counted_once_by_what_was_there_before_its_start_and_on_its_ow
             "players": None, "under_way": under_way}  # fmt: skip
         return {
             "at": at(when), "available": at(when), "uncertain": uncertain and at(uncertain),
+            "earliest": at(uncertain or when),
             "replay": False, "settled": [], "answers": {"players": {}, "tonight": {
                 "day": "2026-11-04", "games": {g: told(*how) | {"names": [g]}
                                               for g, how in games.items()}},
@@ -477,3 +479,258 @@ def test_a_prediction_lost_since_takes_nothing_from_what_stood_before_it(noon, t
     assert len(w.lost()) == 1
     assert status(w.made(), w.checks(), at, lost=w.lost()) == whole
     assert whole["answers"]["tonight"]["status"] == "current" and whole["delivery"]["lost"] == []
+
+
+# When it was there. The time passes, or a write goes wrong, at each step on its way out.
+
+
+SECONDS = 5 * timedelta(seconds=1)
+EARLY = SIX - timedelta(seconds=1)
+
+
+def _before(monkeypatch, folder, step, do):
+    """Have something happen just before one step of publishing, the first time it comes to it."""
+    from statseye.engine.season import current
+
+    write, sync, settled = os.write, os.fsync, current._settled
+    state = {"written": False, "done": False}
+
+    def now(which):
+        if which == step and not state["done"]:
+            state["done"] = True
+            do()
+
+    def slow_write(held, data):
+        line = b'"made"' in data and b'"watermarks"' in data
+        now("line" if line else "confirmation" if b'"confirms"' in data else None)
+        n = write(held, data)
+        state["written"] |= line
+        return n
+
+    def slow_sync(held):
+        now("sync" if state["written"] else None)
+        return sync(held)
+
+    def slow_settled(path):
+        kind = "folder" if path.name == "checks.jsonl" else path.parent.name
+        now({"made": "prediction", "folder": "folder"}.get(kind, "edition"))
+        return settled(path)
+
+    monkeypatch.setattr(os, "write", slow_write)
+    monkeypatch.setattr(os, "fsync", slow_sync)
+    monkeypatch.setattr(current, "_settled", slow_settled)
+    return state
+
+
+STEPS_ = ("edition", "prediction", "line", "sync", "folder", "confirmation")
+
+
+@pytest.mark.parametrize("step", STEPS_)
+def test_a_stall_at_any_step_never_makes_it_there_before_the_start(
+        noon, tmp_path, monkeypatch, step):  # fmt: skip
+    """Five seconds pass before one step, and the game starts in the first of them. Only once its
+    receipt is on the disk was it there: that the second line comes late takes nothing from it."""
+    _, clock = noon
+    w = _watch(tmp_path, clock)
+    clock.at = EARLY
+
+    def stall():
+        clock.at += SECONDS
+
+    with monkeypatch.context() as m:
+        state = _before(m, w.folder, step, stall)
+        c = w.tick()
+    assert state["done"] and c["made"]
+    there = EARLY if step == "confirmation" else EARLY + SECONDS
+    (r,) = w.made()
+    assert (r["available"], r["proof"], r["uncertain"]) == (stamp(there), "confirmed", None)
+    assert c["there"] == stamp(there) and len(w.made(SIX)) == (there < SIX)
+    # As of the start it is there for every reader, or for none.
+    assert len(w.stand(SIX).made) == len(w.stand(SIX).checks) == (there < SIX)
+    assert (w.status(SIX)["answers"] is not None) == (there < SIX)
+    game = next(g for g in w.coverage()["games"] if g["game"] == "9006")
+    assert game["forecast"] == (stamp(there) if there < SIX else None)
+    # It may have been there where its line was under way before the start, and that is said.
+    perhaps = step in ("line", "sync", "folder")
+    assert game["perhaps"] == (stamp(EARLY) if perhaps else None)
+    assert (r["earliest"] == stamp(EARLY)) == (step not in ("edition", "prediction"))
+    # A reader that was not here, and one after another tick, say the same.
+    clock.at += MIN
+    w.tick()
+    for reader in (Watched(w.folder, clock=clock), Watched(w.folder)):
+        assert reader.made()[0] == r and len(reader.made(SIX)) == (there < SIX)
+
+
+@pytest.mark.parametrize("step", ["line", "confirmation"])
+def test_a_reader_during_a_stall_is_told_only_what_is_there(noon, tmp_path, monkeypatch, step):
+    """Before its line there is nothing to read. Between the two lines there is, and it is said to
+    be there from when it was read, and from no time before."""
+    _, clock = noon
+    w = _watch(tmp_path, clock)
+    clock.at, seen = EARLY, []
+
+    def look():
+        clock.at += SECONDS
+        seen.append((w.made(), w.made(SIX), [x["name"] for x in w.unconfirmed()]))
+
+    with monkeypatch.context() as m:
+        _before(m, w.folder, step, look)
+        c = w.tick()
+    ((made_, by_six, waiting),) = seen
+    assert by_six == []
+    if step == "line":
+        assert (made_, waiting) == ([], [c["made"]])
+    else:
+        (r,) = made_
+        assert waiting == [] and r["proof"] is None
+        assert (r["available"], r["uncertain"]) == (stamp(EARLY + SECONDS), stamp(EARLY))
+
+
+def test_a_line_written_in_pieces_is_written_whole(noon, tmp_path, monkeypatch):
+    _, clock = noon
+    w, real = _watch(tmp_path, clock), os.write
+    with monkeypatch.context() as m:
+        m.setattr(os, "write", lambda held, data: real(held, bytes(data[:7])))
+        assert w.tick()["made"]
+        clock.at += HOUR
+        assert w.tick()["made"]
+    log = w.folder / "checks.jsonl"
+    assert [("confirms" in json.loads(x)) for x in log.read_bytes().splitlines()] == [
+        False, True] * 2  # fmt: skip
+    with log.open("ab") as held:  # What is no line of a watch's is passed over.
+        held.write(b"7\n[]\nnone\n")
+    assert [r["proof"] for r in w.made()] == ["confirmed"] * 2
+
+
+@pytest.mark.parametrize("step", ["line", "sync", "confirmation"])
+def test_a_write_that_fails_proves_nothing_and_the_next_tick_says_when(
+        noon, tmp_path, monkeypatch, step):  # fmt: skip
+    """The disk is full, or will not say that it has it, a minute before the start. A part of a
+    line may be left. The next tick is a minute after."""
+    _, clock = noon
+    w = _watch(tmp_path, clock)
+    clock.at = SIX - MIN
+    log, real = w.folder / "checks.jsonl", os.write
+
+    def fail():
+        if step != "sync":
+            with log.open("ab") as held:
+                real(held.fileno(), b'{"confirms": "ab' if step == "confirmation" else b'{"at": "2')
+        raise OSError("no space left on the disk")
+
+    with monkeypatch.context() as m, pytest.raises(OSError, match="no space left"):
+        _before(m, w.folder, step, fail)
+        w.tick()
+    for clock.at in (SIX - MIN / 2, SIX + MIN):
+        for reader in (w, Watched(w.folder, clock=clock)):
+            if step == "line":
+                assert reader.made() == [] and len(reader.unconfirmed()) == 1
+                continue
+            # It can be read, and nothing says since when: so since now, whenever that is.
+            (r,) = reader.made()
+            assert (r["proof"], r["available"]) == (None, stamp(clock.at))
+            assert r["earliest"] == r["uncertain"] == stamp(SIX - MIN)
+    c = w.tick()
+    first = w.made()[0]
+    assert first["available"] == (c["there"] if step == "line" else c["at"]) == stamp(SIX + MIN)
+    assert first["proof"] == ("confirmed" if step == "line" else "next check")
+    assert (first["uncertain"], w.made(SIX)) == (stamp(SIX - MIN), [])
+    game = next(g for g in w.coverage()["games"] if g["game"] == "9006")
+    assert (game["forecast"], game["perhaps"]) == (None, stamp(SIX - MIN))
+    # What was left of the line that failed is no tick, and spoils none after it.
+    assert len(w.checks()) == (1 if step == "line" else 2)
+
+
+@pytest.mark.parametrize("format", [2, 3])
+def test_a_folder_of_an_older_format_is_read_by_what_it_proves(noon, tmp_path, format):
+    """It has no second lines. Each prediction was there when the next check began, and the last
+    when it is read: no time is taken from its own line, which was written before it was there."""
+    w, clock = _start(noon, tmp_path, ticks=3)
+    log, terms = w.folder / "checks.jsonl", w.folder / "watch.json"
+    lines = [x for x in log.read_text().splitlines() if "confirms" not in json.loads(x)]
+    log.write_text("".join(x + "\n" for x in lines))
+    terms.write_text(json.dumps(json.loads(terms.read_text()) | {"format": format}))
+    before, checks = log.read_bytes(), [json.loads(x) for x in lines]
+    clock.at += MIN
+    made_ = Watched(w.folder, clock=clock).made()
+    assert [(r["available"], r["proof"]) for r in made_] == [
+        (checks[1]["at"], "next check"),
+        (checks[2]["at"], "next check"),
+        (stamp(clock.at), None),
+    ]
+    assert [r["earliest"] for r in made_] == [c["written"] for c in checks]
+    assert log.read_bytes() == before  # And nothing is added to it.
+
+
+def test_a_clock_set_back_never_makes_it_there_before_it_was_written(noon, tmp_path, monkeypatch):
+    _, clock = noon
+    w = _watch(tmp_path, clock)
+
+    def back():
+        clock.at -= HOUR
+
+    with monkeypatch.context() as m:
+        _before(m, w.folder, "sync", back)
+        c = w.tick()
+    assert c["there"] == c["written"] == w.made()[0]["available"]
+
+
+# One prediction, by its name.
+
+
+def test_two_that_came_to_be_there_at_one_time_are_told_apart_by_name(noon, tmp_path, monkeypatch):
+    _, clock = noon
+    w = _watch(tmp_path, clock)
+    with monkeypatch.context() as m, pytest.raises(KeyboardInterrupt):
+        m.setattr(w, "_check", lambda told: (_ for _ in ()).throw(KeyboardInterrupt))
+        w.tick()
+    clock.at += HOUR
+    w.tick()
+    first, second = w.made()
+    assert first["available"] == second["available"]
+    app = _app(w, tmp_path)
+    for r, n in ((first, 1), (second, 2)):
+        stood = w.stand(r["name"])
+        assert [x["name"] for x in stood.made] == [x["name"] for x in (first, second)[:n]]
+        d = _published(app, at=r["name"])
+        assert d["prediction"]["name"] == r["name"]
+        assert w.status(r["name"])["answers"]["tonight"]["made"] == r["at"]
+        own = published.again(app, app.select({"draws": DRAWS}), at=r["name"])
+        assert own["published"]["name"] == r["name"]
+    assert _published(app, at=first["available"])["prediction"]["name"] == second["name"]
+
+
+def test_the_seasons_of_a_prediction_are_never_given_with_something_put_in(noon, tmp_path):
+    w, _ = _start(noon, tmp_path)
+    app, terms = _app(w, tmp_path), {"draws": DRAWS}
+    put = app.select(terms | {"scenario": {"cancel": ["9006"]}})
+    with pytest.raises(Unsupported, match="put in"):
+        published.seasons(app, put)
+    with pytest.raises(Unsupported, match="put in"):
+        app.answer("ask", put, question="chance of champion(corran)", at=w.made()[0]["name"])
+    assert published.seasons(app, app.select(terms)).to_dict()["name"] == w.made()[0]["name"]
+
+
+def test_a_prediction_named_is_that_one_or_none(noon, tmp_path, monkeypatch):
+    w, clock = _start(noon, tmp_path, ticks=2)
+    app, (first, second) = _app(w, tmp_path), w.made()
+    s = app.select({"draws": DRAWS})
+    clock.at += HOUR
+    with monkeypatch.context() as m, pytest.raises(KeyboardInterrupt):
+        m.setattr(w, "_check", lambda told: (_ for _ in ()).throw(KeyboardInterrupt))
+        w.tick()
+    (waiting,) = w.unconfirmed()
+    _change(w.folder / "made" / f"{second['name']}.json", lambda r: r.update(replay=None))
+    for name, why in ((waiting["name"], "nothing to prove it was published"),
+                      ("20200101T000000000000Z", "is not here"),
+                      (second["name"], "no longer reads back as it was published")):  # fmt: skip
+        for look in (w.stand, w.status, w.coverage):
+            with pytest.raises(ValueError, match=why):
+                look(name)
+        d = _published(app, at=name)
+        assert d["prediction"] is None and why in d["why"]
+        assert d["tonight"] is d["tomorrow"] is d["season"] is None
+        with pytest.raises(ValueError, match=why):
+            published.seasons(app, s, name)
+    # The one before the one lost stands as it did.
+    assert _published(app, at=first["name"])["prediction"]["name"] == first["name"]

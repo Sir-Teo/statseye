@@ -74,7 +74,9 @@ function force(id,team){const s=structuredClone(here.sel.scenario||{});s.force={
  if(team==null)delete s.force[id];else s.force[id]={winner:team,...(SHELL.games[id]&&SHELL.games[id].status==="settled"?{rewrite:true}:{})};
  if(!Object.keys(s.force).length)delete s.force;put(s)}
 
-async function get(path,more,say=wait){const p=new URLSearchParams({s:JSON.stringify(clean(here.sel))});
+// A published prediction is asked as it was published: what is put in here is no part of it, and is left out of the question.
+const ofAPrediction=(path,more)=>more&&more.at&&["/api/ask","/api/insight"].includes(path);
+async function get(path,more,say=wait){const p=new URLSearchParams({s:JSON.stringify(clean(ofAPrediction(path,more)?{...here.sel,scenario:null,turned:null}:here.sel))});
  for(const [k,v] of Object.entries(more||{}))if(v!=null)p.set(k,v);
  const mine=turnNo;
  for(;;){const r=await fetch(`${path}?${p}`);
@@ -369,26 +371,38 @@ function told(a){const one=a.rows.length===1&&a.rows[0].value!=null?a.rows[0]:nu
   if(j)list.push(...j.parts.map(p=>row([code(p.says)," alone"],pct(p.chance),p.error,"")),row("Were these unrelated",pct(j.apart),null,"Their chances put together as if none bore on another"),row("So together they differ by",move(j.by,j.clear),j.error,"Counted in the same seasons, not multiplied"));
   if("change" in one)list.push(row("Before what was put in",fig(one.now),null,""),row("So that changes it by",move(one.change,one.clear),one.change_error,"The same seasons, played again"));
   out.push(table(["","Figure","Standard error","What it rests on"],list));
-  for(const r of one.reads||[])out.push(note([code(r.says)," is ",r.games.map((x,k)=>[k?"; ":"",SHELL.games[x.game]?gameLink(x.game):x.label]),r.left>1?`, the next of their ${r.left} games left`:""]))}
+  out.push(...readsOf(one.reads),...countsOf(one.counts))}
  else if(a.asked.ask==="stakes")out.push(table(["Game","Moves it by","If the home side wins","If it does not","Seasons of each"],a.rows.map(r=>cells([el("td",{class:"c"},SHELL.games[r.game]?gameLink(r.game):r.label),`${(100*r.value).toFixed(2)} pts`+(r.clear?"":", not clear"),fig((r.ways.find(w=>w.winner===r.home)||{}).then),r.ways.filter(w=>w.winner!==r.home).map(w=>(w.winner?"":"drawn ")+fig(w.then)).join(", "),r.ways.map(w=>w.seasons==null?"every way":w.seasons.toLocaleString("en-US")).join(" and ")]))));
  else if(a.rows.length>1&&a.rows.every(r=>r.team&&("value" in r)&&r.label))out.push(table(["Team","Figure","Standard error","What it rests on"],a.rows.map(r=>cells([r.label,r.value==null?"none":fig(r.value),r.value==null?"":give(r.error),el("td",{class:"wrapit"},r.why||`${of(r.support.answered,r.support.seasons)}${r.support.word==="enough"?"":", "+r.support.word}`)]))));
  out.push(el("details",{open:out.length===1},el("summary",{},"As text"),el("pre",{},a.text)));
  return out}
+// What a total is made of, so that one over the season is not taken for one from here on.
+const countsOf=(list,when="")=>(list||[]).map(c=>note([when,code(c.says),` is over the whole table: ${c.so_far} so far, and ${plural(c.left,"game")} left`]));
+// The games a part was read as, with any that has begun.
+const readAs=x=>[SHELL.games[x.game]?gameLink(x.game):x.label,x.under_way?", under way":""];
+const readsOf=(list,when="")=>(list||[]).map(r=>note([when,code(r.says)," is ",r.games.length?r.games.map((x,k)=>[k?"; ":"",...readAs(x)]):"no game, as none is left",r.left>1?`, the next of their ${r.left} games left`:""]));
 // A question put together: a team, what is asked of it, over what time, and what is given.
 function builder(d){const b={bt:here.bt||here.team||teams()[0],bg:here.bg||"champion",bw:here.bw||"",bc:here.bc||""},timed=k=>(d.targets.find(t=>t.key===k)||{}).timed;
- const span=[["","The rest of the season"],["next 1","Its next game"],...[3,5,10].map(n=>["next "+n,`Its next ${n} games`])];if(b.bw&&!span.some(x=>x[0]===b.bw))span.push([b.bw,cap(b.bw)]);
+ const span=[["","The whole season, with those so far"],["left","The games it has left"],["next 1","Its next game"],...[3,5,10].map(n=>["next "+n,`Its next ${n} games`])];if(b.bw&&!span.some(x=>x[0]===b.bw))span.push([b.bw,cap(b.bw)]);
  const over_=pick("Over",b.bw,span,v=>{b.bw=v}),shut=()=>{over_.hidden=!timed(b.bg)};shut();
  const given=el("textarea",{"aria-label":"What is given, one thing to a line",rows:"2",spellcheck:"false",placeholder:`What is given, one thing to a line, such as: ${name(teams()[1])} loses its next three games`});given.value=b.bc;
  return [el("div",{class:"row"},pick("Team",b.bt,teams().map(t=>[t,name(t)]),v=>{b.bt=v}),pick("Asked",b.bg,d.targets.map(t=>[t.key,cap(t.words)]),v=>{b.bg=v;shut()}),over_),given,
   el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"play",on:{click(){go({...b,bw:timed(b.bg)?b.bw:null,bc:given.value.trim()||null,q:null})}}},"Put it together and ask"))]}
-async function ask(){const at=SHELL.watched&&here.as||null,put=here.bg&&!here.q,from=at?{at}:{};let d,no=null,w=null;
+// The last published prediction is another one once the watch publishes again. So what is asked of it is held to the one that
+// answered, by its name, until the reader chooses again.
+const isName=t=>/^\d{8}T\d{12}Z$/.test(t||""),heldTo={};
+function hold(p){if(!p||!p.name)return;heldTo[p.name]=p.available||p.published;if(here.as==="now"){here.as=p.name;history.replaceState(null,"",address(here))}}
+const heldAs=t=>isName(t)?heldTo[t]?`The prediction published ${md(heldTo[t])}, ${hm(heldTo[t])}`:`The prediction ${t}`:`What had been published by ${md(t)}, ${hm(t)}`;
+const leftOut=()=>here.as&&here.sel.scenario&&Object.keys(here.sel.scenario).length>0&&note("What is put in here is no part of a published prediction, and is left out of what it is asked.");
+async function ask(){let at=SHELL.watched&&here.as||null;const put=here.bg&&!here.q,from=at?{at}:{};let d,no=null,w=null;
  try{d=await view("ask",put?{team:here.bt||teams()[0],target:here.bg,time:here.bw,given:here.bc,...from}:{question:here.q||null,...from})}
  catch(e){if(!e||e.gone||!e.refused)throw e;no=e.refused;if(at)try{d=await view("ask",from)}catch(x){if(!x||x.gone||!x.refused)throw x}if(!d)d=await view("ask",{})}
+ hold(d.prediction);if(at&&d.prediction)at=here.as;
  const shut=at&&!d.prediction,qs=shut?null:await questions(at),p=d.prediction,day_=t=>`${md(t)}, ${hm(t)}`;
  if(!at&&here.tk&&(here.to||here.ago))try{w=await view("takes",here.to?{question:here.tk,level:here.to+"%"}:{question:here.tk,back:here.ago})}catch(e){if(e.gone)throw e;w={refused:e.refused}}
  const box=el("textarea",{"aria-label":"Question",spellcheck:"false"});box.value=here.q||d.question||`chance of champion(${here.team||teams()[0]})`;
  const run=()=>go({q:box.value.trim(),bg:null});box.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();run()}});
- const whose=SHELL.watched&&section("Asked of",null,card(el("div",{class:"row"},...[[null,"The time that is selected"],["now","The last published prediction"]].map(([k,t])=>el("button",{"aria-pressed":String((here.as||null)===k),on:{click(){go({as:k})}}},t)),at&&at!=="now"&&el("span",{},`What had been published by ${day_(at)}`)),
+ const whose=SHELL.watched&&section("Asked of",null,card(el("div",{class:"row"},...[[null,"The time that is selected"],["now","The last published prediction"]].map(([k,t])=>el("button",{"aria-pressed":String((here.as||null)===k),on:{click(){go({as:k})}}},t)),at&&at!=="now"&&el("span",{},heldAs(at))),leftOut(),
   p&&rows([["Published",day_(p.available)+(p.latest?"":". The last of those there by then had no season, so this one before it is asked")],["From what was known at",day_(p.cutoff)],["Simulation",code(p.simulation)],["Read from",cap(p.from)]]),
   p&&note("Every answer below is of this prediction's own simulated seasons, made again from its saved input and found to be the same. Past games and players were no part of it.")));
  const nm=el("input",{"aria-label":"Name of the question",placeholder:"Name it to keep it",style:"font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--axis);background:var(--surface);color:var(--ink)"}),say=el("span",{class:"small",role:"status"});
@@ -405,14 +419,14 @@ async function ask(){const at=SHELL.watched&&here.as||null,put=here.bg&&!here.q,
   el("details",{},el("summary",{},"Everything that can be named"),Object.entries(d.names).map(([k,v])=>[el("h3",{style:"margin-top:12px"},cap(k)),rows(Object.entries(v).map(([a,b])=>[code(a),b||""]))]))]}
 
 // What moved since an earlier prediction and why, which games to come matter most, and which results do most together.
-const insight=(of,more)=>view("insight",{of,at:SHELL.watched&&here.as||null,...more});
+async function insight(of,more){const d=await view("insight",{of,at:SHELL.watched&&here.as||null,...more});hold(d.now);return d}
 const dayOf=t=>`${md(t)}, ${hm(t)}`;
 const days_=[[1,"The day before"],[3,"Three days before"],[7,"A week before"],[30,"A month before"]],ahead_=[[1,"The next day"],[3,"The next three days"],[7,"The next week"],[14,"The next two weeks"],[30,"The next month"]];
 const also=(list,v)=>v&&!list.some(x=>String(x[0])===String(v))?[...list,[v,plural(+v,"day")]]:list;
-const ofWhom=()=>SHELL.watched&&pick("Of",here.as||"",[["","The time that is selected"],["now","The last published prediction"],...(here.as&&here.as!=="now"?[[here.as,`What was published by ${dayOf(here.as)}`]]:[])],v=>go({as:v||null}));
+const ofWhom=()=>SHELL.watched&&pick("Of",here.as||"",[["","The time that is selected"],["now","The last published prediction"],...(here.as&&here.as!=="now"?[[here.as,heldAs(here.as)]]:[])],v=>go({as:v||null}));
 const since_=()=>pick("Set against",here.ib||1,also(days_,here.ib),v=>go({ib:v})),within=()=>pick("Games of",here.iw||7,also(ahead_,here.iw),v=>go({iw:v}));
 const main_=v=>pick("Chance that it",v,SHELL.questions.filter(w=>w==="champion"||w==="reaches "+C.field||w.startsWith("place:")).map(w=>[w,what_(w)]),w=>go({what:w}));
-const side_=s=>[s.published?`The prediction published ${dayOf(s.published)}, from what was known at ${dayOf(s.cutoff)}. Simulation `:`The season as known at ${dayOf(s.cutoff)}. Simulation `,code(s.simulation.slice(0,10))];
+const side_=s=>[s.put_in&&"With what was put in. ",s.published?`The prediction published ${dayOf(s.published)}, from what was known at ${dayOf(s.cutoff)}. Simulation `:`The season as known at ${dayOf(s.cutoff)}. Simulation `,code(s.simulation.slice(0,10))];
 const restsOn=d=>section("What it rests on",null,card(rows([["Now",el("span",{},...side_(d.now))],d.was&&["Set against",el("span",{},...side_(d.was))]]),note("Both are simulated seasons. Nothing here says how often such chances come true.")));
 const gives=e=>`give or take ${(200*e).toFixed(2)} pts`;
 const won_=r=>r.winner==null?r.table?`${name(r.home)} and ${name(r.away)} draw`:`${name(r.away)} at ${name(r.home)} is not played`:`${name(r.winner)} beats ${name(r.winner===r.home?r.away:r.home)}`;
@@ -447,7 +461,11 @@ async function thenNow(){const q=here.iq||`chance of champion(${(here.team||team
  try{d=await insight("asked",{question:q,back:here.ib||1})}catch(e){if(!e||e.gone||!e.refused)throw e;no=e.refused}
  const how=v=>v==null?"none":d.ask==="chance"?pct(v):num(v,2),by=v=>v==null?"none":d.ask==="chance"?moved(v):(v>0?"+":"")+num(v,2),err=v=>v==null?"none":d.ask==="chance"?(200*v).toFixed(2)+" pts":num(2*v,2);
  return [el("div",{class:"filters"},ofWhom(),since_()),section("One question, then and now","Any chance or average that Ask can answer of the season to come, asked of both.",card(box,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"play",on:{click:run}},"Ask both"),...["average of wins(team) for each team"].map(t=>el("button",{class:"num",on:{click(){go({iq:t})}}},t))),no&&(no.includes("\n")?el("pre",{},cap(no)):el("p",{},cap(no)+(/[.?]$/.test(no)?"":"."))))),
-  d&&section(cap(d.shown),d.said&&`${d.said} is read so.`,card(table([...(d.rows[0].team?["Team"]:[]),"Then","Now","Moved","Give or take"],d.rows.map(r=>cells([...(r.team?[el("td",{},r.label)]:[]),how(r.was),how(r.now),el("td",{class:"num "+way(r.by,r.clear)},by(r.by)),err(r.error)]))),[...new Set(d.rows.map(r=>r.why).filter(Boolean))].map(w=>note(cap(w)+(w.endsWith(".")?"":"."))))),d&&restsOn(d)]}
+  d&&section(cap(d.shown),d.said&&`${d.said} is read so.`,card(table([...(d.rows[0].team?["Team"]:[]),"Then","Now","Moved","Give or take"],d.rows.map(r=>cells([...(r.team?[el("td",{},r.label)]:[]),how(r.was),how(r.now),el("td",{class:"num "+way(r.by,r.clear)},by(r.by)),err(r.error)]))),[...new Set(d.rows.map(r=>r.why).filter(Boolean))].map(w=>note(cap(w)+(w.endsWith(".")?"":"."))),...scopeOf(d))),d&&restsOn(d)]}
+// Which teams are shown and which games each side was read of, where the question leaves either to be worked out.
+const scopeOf=d=>{const r=d.rows.length===1&&d.rows[0],t=["Then, ","Now, "];
+ return [d.ranked&&note(`The ${d.ranked.top} of ${d.ranked.of} teams that lead now, as Ask has them, and the same teams then.`),
+  ...(r?t.flatMap((w,k)=>[...readsOf((r.reads||[])[k],w),...countsOf((r.counts||[])[k],w)]):[])]};
 
 // What it would take: results of the games left that, put in together, bring a chance up to a level.
 function taking(w,t){const S="font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--axis);background:var(--surface);color:var(--ink)";
@@ -594,19 +612,20 @@ function saidBefore(w,ht,teams,at){const S="font:inherit;padding:5px 8px;border-
 const lasts=s=>s==null?"none":s<90?`${Math.round(s)} seconds`:s<5400?`${Math.round(s/60)} minutes`:s<172800?`${num(s/3600,1)} hours`:`${num(s/86400,1)} days`;
 // Whether a published prediction moved unusually since the day before. It takes the seasons of both, so it is asked for after
 // the page is drawn, and says so where it cannot be told.
-function surfaced(){const out=el("p",{role:"status"},"Whether anything moved unusually since the day before is being worked out."),to=more=>({part:"insight",as:here.pt||"now",ib:null,...more});
- get("/api/insight",{of:"moved",at:here.pt||"now"},t=>{out.textContent=`Whether anything moved unusually since the day before is being worked out: ${t}.`}).then(b=>{const d=b.data,u=d.unusual;
+function surfaced(me){const out=el("p",{role:"status"},"Whether anything moved unusually since the day before is being worked out."),to=more=>({part:"insight",as:me,ib:null,...more});
+ get("/api/insight",{of:"moved",at:me},t=>{out.textContent=`Whether anything moved unusually since the day before is being worked out: ${t}.`}).then(b=>{const d=b.data,u=d.unusual;
    out.replaceChildren(...(d.why?[`Which moves are unusual cannot be told: ${d.why}.`]:u.length?[`${plural(u.length,"chance")} moved unusually since ${dayOf(d.was.published)}: `,...u.slice(0,5).flatMap((r,i)=>[i?"; ":"",link(`${name(r.team)} ${what_(r.what)}, ${moved(r.by)}`,to({inner:"why",team:r.team,what:r.what}))]),u.length>5?`; and ${u.length-5} more.`:"."]:[`Nothing moved unusually since ${dayOf(d.was.published)}.`]))})
   .catch(x=>{if(x&&x.gone)return;if(!x||!x.refused)console.error(x);out.textContent=`Whether anything moved unusually is not told: ${x&&x.refused||"it could not be answered"}.`});
  return section("Unusual moves",null,card(out))}
 async function published(){const d=await view("published",here.pt?{at:here.pt}:{}),L=await view("timeline");
- const at=t=>`${md(t)}, ${hm(t)}`,times=L.times,k=d.prediction?times.findIndex(x=>x.available===d.prediction.available):-1;
- const open=x=>x&&go({pt:x.available,pa:null}),list=times.length>240?[...times.slice(0,40),...times.slice(-200)]:times;
+ const at=t=>`${md(t)}, ${hm(t)}`,times=L.times,me=d.prediction&&d.prediction.name,k=me?times.findIndex(x=>x.name===me):-1;
+ // Every button is of the prediction shown, by its name. Only "What stands now" moves on to a newer one.
+ const open=x=>x&&go({pt:x.name,pa:null}),list=times.length>240?[...times.slice(0,40),...times.slice(-200)]:times;
  const turn=el("div",{class:"row"},el("button",{disabled:k<1,on:{click(){open(times[k-1])}}},"The one before"),
-  times.length>0&&pick("Published at",k<0?"":times[k].available,[...(k<0?[["","Choose one"]]:list.includes(times[k])?[]:[[times[k].available,at(times[k].available)]]),...list.map(x=>[x.available,at(x.available)+(x.season?"":", no season")])],v=>v&&go({pt:v,pa:null})),
+  times.length>0&&pick("Published at",k<0?"":me,[...(k<0?[["","Choose one"]]:list.includes(times[k])?[]:[[me,at(times[k].available)]]),...list.map(x=>[x.name,at(x.available)+(x.season?"":", no season")])],v=>v&&go({pt:v,pa:null})),
   el("button",{disabled:k<0||k===times.length-1,on:{click(){open(times[k+1])}}},"The one after"),el("button",{on:{click(){here.pt||here.pa?go({pt:null,pa:null}):load()}}},"What stands now"),
-  d.prediction&&el("button",{on:{click(){go({part:"ask",as:here.pt||"now",q:null,bg:null})}}},"Ask this prediction"),
-  d.prediction&&el("button",{on:{click(){go({part:"insight",inner:"moved",as:here.pt||"now"})}}},"What moved"));
+  d.prediction&&el("button",{on:{click(){go({part:"ask",as:me,q:null,bg:null})}}},"Ask this prediction"),
+  d.prediction&&el("button",{on:{click(){go({part:"insight",inner:"moved",as:me})}}},"What moved"));
  const gone=[L.lost.length&&note(`${plural(L.lost.length,"prediction")} no longer read back as published, and cannot be opened: ${L.lost.map(x=>at(x.available)).join("; ")}.`),L.unconfirmed.length&&note(`${plural(L.unconfirmed.length,"prediction")} kept with nothing yet to prove it was published: ${L.unconfirmed.map(x=>at(x.since)).join("; ")}.`)].filter(Boolean);
  if(d.why)return [section("Published",null,card(turn,...gone,el("p",{},cap(d.why)+".")))];
  const p=d.prediction,A=d.answers,SAYS={current:"Current",stale:"Stale",unavailable:"Unavailable"};
@@ -614,7 +633,7 @@ async function published(){const d=await view("published",here.pt?{at:here.pt}:{
  const stands=a=>SAYS[a.status]+(a.why?`: ${brief(a.why)}`:a.stale.length?`: ${a.stale.join(", ")}`:"")+(a.why&&a.stale.length?`. It is stale too: ${a.stale.join(", ")}`:"");
  const good=a=>a.last_good?`The last that was there is from ${at(a.last_good.available)}, and is stale`:"",ahead=here.pt?"as it stood then":"as it stands now";
  const parts=[section("As published",`Exactly what was kept then, read back and not worked out again here.${p.replay?" This watch is a replay: it is what one running then would have had.":""}`,card(turn,...gone,rows([
-  ["Published",at(p.available)+(p.uncertain?`. It may have been there from ${at(p.uncertain)}: the program stopped before it had said so`:"")],["From what was known at",at(p.cutoff)],["The newest of it came in at",p.newest?at(p.newest):"None"],["Made because",p.because.join("; ")],["Seasons",`${p.draws.toLocaleString("en-US")}, seed ${p.seed}`],["Read as of",at(d.as_of)]])),
+  ["Published",`By ${at(p.available)}`+(p.uncertain?`. It may have been there from ${at(p.uncertain)}. ${p.proof==="confirmed"?"The program stopped before it had said so":p.proof?"Its receipt does not say when it was there: the next check found it there by then":"When it was there is not confirmed yet: it was when this was read"}`:"")],["From what was known at",at(p.cutoff)],["The newest of it came in at",p.newest?at(p.newest):"None"],["Made because",p.because.join("; ")],["Seasons",`${p.draws.toLocaleString("en-US")}, seed ${p.seed}`],["Read as of",at(d.as_of)]])),
   card(table(["Answer",cap(ahead),"Where it is not there"],[["Tonight","tonight"],["Tomorrow","tomorrow"],["The season","season"],["Players","players"]].map(([t,k])=>cells([t,el("td",{class:"wrapit"},stands(A[k])+"."),el("td",{class:"wrapit"},A[k].why?good(A[k])||"None was there before it":"")])))))];
  const KIND={forecast:"Forecast",conditional:"Forecast on an assumption",postponed:"Postponed",cancelled:"Called off",unsupported:"Not forecast",over:"Over"};
  const told=x=>x.kind==="over"&&x.result?`${x.result.home}–${x.result.away}`:x.chance?pct(x.chance.home)+(x.chance.draw?`, draw ${pct(x.chance.draw)}`:""):"None";
@@ -634,13 +653,13 @@ async function published(){const d=await view("published",here.pt?{at:here.pt}:{
    went.length?table(["Team","Chance of","Was","Now","Moved"],went.slice(0,12).map(r=>cells([name(r.team),cap(what_(r.what)),pct(r.was),pct(r.now),mv(r)]))):el("p",{},"No team's chance has moved."),
    M.games.length?table(["Game","Day","Home side won then","Now"],M.games.map(g=>{const x=[d.tonight,d.tomorrow].flatMap(e=>e?e.games:[]).find(y=>y.id===g.id);return cells([el("td",{},x?`${name(x.away)} at ${name(x.home)}`:g.id),g.day,g.home?pct(g.home.was):KIND[g.was],g.home?pct(g.home.now):KIND[g.now]])})):el("p",{},"No game of both has moved."),
    el("p",{},M.results.length?`Results read in between: ${M.results.map(res).join("; ")}.`:"No result was read in between."))))}
- if(S&&S.latest)parts.push(surfaced());
+ if(S&&S.latest)parts.push(surfaced(me));
  const days=A.players.days;
  if(days){const due=["tonight","tomorrow"].flatMap(k=>Object.entries(days[k].games).filter(([,g])=>g.due).map(([id,g])=>[id,g,k])),of=id=>[d.tonight,d.tomorrow].flatMap(e=>e?e.games:[]).find(x=>x.id===id);
   parts.push(section("Players","From a model of their own, which no season is drawn with. Each is projected once, a set time before its game.",card(rows(["tonight","tomorrow"].map(k=>[`${cap(k)}, ${days[k].day}`,cap(days[k].status)+(days[k].why?`: ${days[k].why.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g,at)}`:"")])),
    due.length?table(["Still due","At"],due.sort((a,b)=>a[1].due<b[1].due?-1:1).map(([id,g])=>{const x=of(id);return cells([el("td",{},x?`${name(x.away)} at ${name(x.home)}`:id),at(g.due)])})):note("None is still due."))))}
  // Made again only when asked for, under its own name and never in the place of what was published.
- const ask=el("div",{class:"row"},...[["tonight","Make tonight again"],["tomorrow","Make tomorrow again"]].map(([k,t])=>el("button",{on:{click(){go({pa:k,pt:here.pt||d.as_of})}}},t)));
+ const ask=el("div",{class:"row"},...[["tonight","Make tonight again"],["tomorrow","Make tomorrow again"]].map(([k,t])=>el("button",{on:{click(){go({pa:k,pt:me})}}},t)));
  const kids=[ask];
  if(here.pa){const a=await view("again",{which:here.pa,...(here.pt?{at:here.pt}:{})});
   if(!a.edition)kids.push(el("p",{},cap(a.why)+"."));

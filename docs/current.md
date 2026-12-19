@@ -70,26 +70,39 @@ Each prediction also lists the games of the last two days whose result it holds.
 The first three answers come from one simulation, and each names it, so any two chances read together come from the same draws. The players' come from the frozen model, which `players` names; no season is drawn with them. 
 ## When a prediction is published
 
-Four things happen in this order, each on the disk before the next:
+Five things happen in this order, each on the disk before the next:
 
 1. both editions are kept in `editions/` and read back. The prediction gives that time as `ready`;
 2. the prediction is kept in `made/`, with the schedule of its two days and the teams' names as the records then had them (`manifest`);
-3. the clock is read;
-4. the tick's line is written to `checks.jsonl`, with that time, where the service stood, what was made or why nothing was, and the digest of the prediction as it is on the disk.
+3. the tick's line is written to `checks.jsonl`, with the time before it was (`written`), where the service stood, what was made or why nothing was, and the digest of the prediction as it is on the disk;
+4. the clock is read;
+5. a second line is written, with the first one's digest and that time.
 
-That line is the receipt. The prediction is published from the time in it, which is `available` everywhere a prediction is read. Until the line is there, no reader is given the prediction. So what was there before a game started is never decided later: a prediction begun in time and kept five seconds after the start counts as there after the start.
+The first line is the receipt, and what publishes the prediction. Until it is there, no reader is given the prediction, and from then on every reader is. It cannot say when it was there, since its own time is taken before it is. The second line can, as its time is taken after.
+
+So `available`, everywhere a prediction is read, is a time by which it was surely there, and `proof` is how that is known:
+
+| `proof` | What is known | `available` |
+|---|---|---|
+| `confirmed` | the second line is there | its time |
+| `next check` | there is no second line, as the tick was stopped or the folder is older. The next tick read the receipt | when that tick began |
+| none yet | neither is there | when it is read, and so later each time, until a tick settles it |
+
+`earliest` is the first it may have been there. A game that began between the two is counted as perhaps forecast before its start, and never as forecast. So a prediction begun in time whose receipt takes five seconds to reach the disk, and gets there after the start, counts as there after the start.
 
 | What happened | What is said |
 |---|---|
 | The tick was stopped with its prediction kept and no receipt | it is not published. The next tick finds it, checks it against its editions and publishes it, at its own time. `uncertain` gives the earliest time it may have been there. It is not counted as there before a start in between, but as perhaps there |
 | The prediction was changed, cut short or taken away since | it is lost: it is never shown or counted. The answers are unavailable, with why, beside the last ones that read back. The next tick predicts again |
+| Only a part of a line was written, or the disk did not confirm it | the tick fails. What can be read of it proves no time by itself, as above |
+| The folder is of format 2 or 3, from before the second line | every receipt is taken to have been there when the next tick began, and the last of them when it is read. Nothing is added to the folder |
 | The folder is of format 2, from before receipts had a digest | all that the prediction says of an answer is made again from its edition. Where the two differ, that answer is unavailable, with the parts that differ, and none of its games counts as forecast |
 
 A tick stopped partway through a line leaves that line on its own, and it is skipped when read.
 
 ## Status
 
-`status` is read as of one time, and everything in it is from what had been written by then. With no time given, that is now, by the clock; a replay read by a program with no clock of its own is read as of its end. So a watch that has stopped grows stale with nobody to say so. For each answer it says:
+`status` is read as of one time, or of one prediction by its name, and everything in it is from what was there by then. With no time given, that is now, by the clock; a replay read by a program with no clock of its own is read as of its end. So a watch that has stopped grows stale with nobody to say so. For each answer it says:
 
 - when the answer was calculated, from which watermarks, and when it was available;
 - whether it is current, and if not, each reason: newer input not yet taken in, the day turned, a game began, too old, no check since, or the service not read since;

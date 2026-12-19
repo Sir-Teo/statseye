@@ -14,6 +14,8 @@ app.answer("insight", s, of="asked", question="average of wins(team) for each te
 
 With `at`, a time or `now`, it works from the seasons of a [prediction that was published](published.md#asked-anything), made again from its own saved input and refused unless they are the ones it was published with. Without it, it works from the time selected. What it is set against is the same competition `back` days before (1 unless given) or at a time, `since`. For a published prediction that is the last one there by then, or the first there is where the watch is younger. Every answer names both simulations.
 
+**With something put in.** The games that matter and the results that go together are of the season that is selected, with what was put in, and `put_in` says what that was. A game whose result was put in is left out, as there is nothing left to learn from it. What moved, why, and then and now set two times side by side, each as it was known then. What was put in is no part of either, so they are refused, and say so. [Ask](ask.md) sets a season with it beside the season as it was. A published prediction has nothing put in.
+
 The same is served at `/api/insight`, printed by `app --view insight --with of=games --with at=now`, and shown under **Insight**. **Published** asks by itself, after the page is drawn, whether anything moved unusually since the day before, and says so there.
 
 ## What moved
@@ -72,6 +74,8 @@ These are chances on learning the results. Bringing them about is [another quest
 
 Any chance or average [Ask](ask.md) can answer of a season to come, asked of both. Where the question means other games at each time, as a team's next three does, both answers are given and no move is.
 
+`for each team top 3` has the three that lead now, in the order Ask has them, and the same three then. `ranked` says so. `if`, `stakes`, `path`, `spread` and `distribution` are refused by name.
+
 ## Time
 
 With 4,000 seasons of the NBA, on a laptop that was doing other things too: 20 to 35 seconds for what moved, most of it the 40 replays, and 3 to 11 more for why. The rest took under a second. It is worked out once for each pair of predictions and then kept while the application runs.
@@ -86,6 +90,7 @@ The replays use game chances that are nearly the right ones: two games whose sid
 - The games that matter, against every way a small season can go, and by hand from the two halves. Asked of what no game bears on, they come out as far above nothing as below.
 - The combinations, against every one there is in that small season. Their errors, against drawing the seasons over 4,000 times. Asked of luck alone, none is called clear.
 - Games of a later round: their scores as often as their own chances have them, and no season changed by a listing that came late.
+- Every kind of question it takes, with each thing that can be added to it alone and in pairs, against Ask: the same question read, the same games, the same simulation, the same teams in the same order and the same figures, then and now. Or it is refused, and the refusal names what it does not take ([tests](../tests/test_engine_season_same_question.py)).
 - The whole on the [invented night](current.md#a-whole-night-twice), where both of the games in between had changed their names.
 
 ## What is not claimed

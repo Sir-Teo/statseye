@@ -6,6 +6,7 @@
     app = Application(places, watch="work/current")    # the folder of a watch, only read
     published(app, app.select())                       # what stands now
     published(app, app.select(), at="2026-12-19T23:00:00Z")   # what stood then
+    published(app, app.select(), at="20261219T225103114201Z")  # one prediction, by its name
     timeline(app, app.select())                        # every prediction there is by now
     again(app, app.select(), "tonight")                # the same input, calculated again now
     seasons(app, app.select(), at=None).future         # its own simulated seasons, to ask anything
@@ -20,7 +21,10 @@ lists the results read in between.
 
 As of a time, ``published`` holds nothing that came later, not even that
 there was anything: read again after the next prediction it is the same, word
-for word. ``timeline`` is the list of every prediction there is to open. It
+for word. Now moves on as the watch publishes, and a time can have more than one
+prediction that came to it together. A name is one prediction for good: what
+is asked of it is asked of that one, or, where it is gone, of none, with why.
+``timeline`` is the list of every prediction there is to open. It
 is of now, and says so. It also names each prediction that no longer reads
 back as it was published, which is not shown, and each that no receipt says
 was published.
@@ -56,7 +60,7 @@ from pathlib import Path
 
 from ...core import canonical, instant, stamp
 from ..future import Unsupported
-from .current import LOST, Watched, _why
+from .current import LOST, NAME, Stand, Watched, _why
 from .edition import changes, edition
 
 DAYS = ("tonight", "tomorrow")
@@ -89,17 +93,23 @@ def _watch(app, s) -> tuple[Watched | None, str | None]:
     return app.watch, None
 
 
-def _by(watch: Watched, at: datetime | str | None) -> datetime:
-    """The time what was published is read as of. None is read as of a time to come."""
-    by = watch._at(at)
-    if at is not None and by > instant(watch.clock()):
-        raise ValueError(f"{stamp(by)} has not come yet")
-    return by
+def _by(watch: Watched, at: datetime | str | None) -> tuple[Stand | None, str | None]:
+    """What was published as of a time, now, or one prediction by its name; or why that one
+    cannot be opened. None is read as of a time to come."""
+    if isinstance(at, str) and NAME.fullmatch(at):
+        try:
+            return watch.stand(at), None
+        except ValueError as why:
+            return None, str(why)
+    held = watch.stand(at)
+    if at is not None and held.at > instant(watch.clock()):
+        raise ValueError(f"{stamp(held.at)} has not come yet")
+    return held, None
 
 
 def published(app, s, at: str | None = None, back: int = 1) -> dict:
-    """What a watch had published by a time, now where none is given, and what moved since the
-    prediction there ``back`` days before; see the module."""
+    """What a watch had published by a time, now where none is given, or one prediction by its
+    name, and what moved since the prediction there ``back`` days before; see the module."""
     none = {"selection": s.id, "as_of": None, "prediction": None, "answers": None, "tonight": None,
             "tomorrow": None, "season": None, "since": None, "times": []}  # fmt: skip
     if back < 1:
@@ -107,12 +117,14 @@ def published(app, s, at: str | None = None, back: int = 1) -> dict:
     watch, why = _watch(app, s)
     if watch is None:
         return none | {"why": why}
-    by = _by(watch, at)
-    none["as_of"] = stamp(by)
-    made, why = _by_then(watch, by)
+    stood, why = _by(watch, at)
+    if stood is None:
+        return none | {"why": why}
+    none["as_of"] = stamp(stood.at)
+    made, why = _by_then(stood)
     if why is not None:
         return none | {"times": _times(made), "why": why}
-    r, kept, now = made[-1], watch._kept(), watch.status(by)
+    r, kept, now = made[-1], watch._kept(), watch.status(stood)
     held = {name: None if watch.served(r, name) else _edition(watch, r, name) for name in DAYS}
     good = r if not _why(r, "season") and held["tonight"] else next(
         (x for x in reversed(made) if not _why(x, "season") and not watch.served(x, "season")),
@@ -120,7 +132,8 @@ def published(app, s, at: str | None = None, back: int = 1) -> dict:
     return none | {
         "prediction": {
             "name": r["name"], "made": r["at"], "cutoff": r["inputs"]["cutoff"],
-            "ready": r["ready"], "available": r["available"], "uncertain": r["uncertain"],
+            "ready": r["ready"], "available": r["available"], "earliest": r["earliest"],
+            "proof": r["proof"], "uncertain": r["uncertain"],
             "proved": r["proved"], "because": r["because"], "replay": r["replay"],
             "watermarks": r["inputs"]["watermarks"], "newest": r["inputs"]["newest"],
             "draws": kept["draws"], "seed": kept["seed"], "code": r["code"]},
@@ -130,12 +143,12 @@ def published(app, s, at: str | None = None, back: int = 1) -> dict:
     }  # fmt: skip
 
 
-def _by_then(watch: Watched, by: datetime) -> tuple[list[dict], str | None]:
+def _by_then(stood: Stand) -> tuple[list[dict], str | None]:
     """Every prediction published by a time, or why the last of them cannot be opened."""
-    made, lost = watch._all(by)
+    made, lost = stood.made, stood.lost
     if lost and (not made or lost[-1]["name"] > made[-1]["name"]):
         return made, f"{LOST}: {lost[-1]['why']}"
-    return made, None if made else f"nothing had been predicted by {stamp(by)}"
+    return made, None if made else f"nothing had been predicted by {stamp(stood.at)}"
 
 
 def timeline(app, s) -> dict:
@@ -145,17 +158,17 @@ def timeline(app, s) -> dict:
     watch, why = _watch(app, s)
     if watch is None:
         return none | {"why": why}
-    made, lost = watch._all()
+    stood = watch.stand()
     return none | {
-        "read": stamp(watch._at(None)),
-        "times": _times(made), "lost": lost, "unconfirmed": [
+        "read": stamp(stood.at),
+        "times": _times(stood.made), "lost": stood.lost, "unconfirmed": [
             {"name": r["name"], "since": r["written"]} for r in watch.unconfirmed()],
         "why": None}  # fmt: skip
 
 
 def _times(made: list[dict]) -> list[dict]:
-    """When each of some predictions was there, and why it was made."""
-    return [{"available": r["available"], "because": r["because"],
+    """Each of some predictions by its name, when it was there, and why it was made."""
+    return [{"name": r["name"], "available": r["available"], "because": r["because"],
              "season": r["answers"]["season"]["why"] is None} for r in made]  # fmt: skip
 
 
@@ -245,13 +258,13 @@ def again(app, s, which: str = "tonight", at: str | None = None) -> dict:
     watch, why = _watch(app, s)
     if watch is None:
         return none | {"why": why}
-    by = _by(watch, at)
-    made, why = _by_then(watch, by)
+    stood, why = _by(watch, at)
+    made, why = _by_then(stood) if stood is not None else ([], why)
     if why is not None:
         return none | {"why": why}
     r, kept = made[-1], watch._kept()
     a = r["answers"][which]
-    none["published"] = {"edition": a["edition"], "available": r["available"], "day": a["day"],
+    none["published"] = {"name": r["name"], "edition": a["edition"], "available": r["available"], "day": a["day"],
                          "cutoff": r["inputs"]["cutoff"], "code": r["code"]}  # fmt: skip
     asked = {"sport": s.sport, "competition": s.competition, "cutoff": r["inputs"]["cutoff"],
              "draws": kept["draws"], "seed": kept["seed"]}  # fmt: skip
@@ -342,16 +355,25 @@ _opening = threading.Lock()
 
 def seasons(app, s, at: str | None = None) -> Seasons:
     """The prediction there by a time, now where none is given, opened to be asked; see the
-    module. Of those there by then it is the last that simulated the season. Refused where it
-    cannot be read, or its seasons would not be the ones published."""
+    module. Of those there by then it is the last that simulated the season. One given by its
+    name is that one, and no other stands in for it. Refused where it cannot be read, or its
+    seasons would not be the ones published."""
     watch, why = _watch(app, s)
     if watch is None:
         raise Unsupported(f"no prediction can be asked: {why}")
-    made, why = _by_then(watch, _by(watch, at))
+    if s.scenario or s.turned:
+        raise Unsupported("a published prediction is asked as it was published, with nothing put "
+                          "in: take the scenario out of the selection")  # fmt: skip
+    stood, why = _by(watch, at)
+    made, why = _by_then(stood) if stood is not None else ([], why)
     if why is not None:
         raise Unsupported(f"no prediction can be asked: {why}")
     r = next((x for x in reversed(made)
               if not _why(x, "season") and not watch.served(x, "season")), None)  # fmt: skip
+    if isinstance(at, str) and NAME.fullmatch(at) and r is not made[-1]:
+        why = _why(made[-1], "season") or watch.served(made[-1], "season")
+        raise Unsupported(f"the prediction {at} has no season to ask: {why}" + (
+            f". The last before it that has one is {r['name']}" if r else ""))  # fmt: skip
     if r is None:
         raise Unsupported("no prediction by then simulated the season: "
                           f"{_why(made[-1], 'season') or watch.served(made[-1], 'season')}")  # fmt: skip
@@ -372,17 +394,18 @@ def seasons(app, s, at: str | None = None) -> Seasons:
     return Seasons(record, r is made[-1], source, own, selection, folder)
 
 
-def before(app, s, want: datetime, end: datetime) -> str | None:
-    """When the last prediction there by a time with a season was there; where the watch is
-    younger than that, the first that has one and was there before an end. None where none was."""
+def before(app, s, want: datetime, than: str) -> str | None:
+    """Of the predictions before one, given by its name, the last with a season that was there by
+    a time, by its name; where the watch is younger than that, the first with one. None where
+    there is none."""
     watch, why = _watch(app, s)
     if watch is None:
         raise Unsupported(f"no prediction can be asked: {why}")
-    made = [x for x in watch._all(end)[0] if not _why(x, "season") and not watch.served(x, "season")
-            and instant(x["available"]) < end]  # fmt: skip
+    made = [x for x in watch.stand(than).made[:-1]
+            if not _why(x, "season") and not watch.served(x, "season")]  # fmt: skip
     early = [x for x in made if instant(x["available"]) <= want]
     found = early[-1] if early else made[0] if made else None
-    return found and found["available"]
+    return found and found["name"]
 
 
 def _seasons(app, watch: Watched, r: Mapping, s, tell: Callable[[str], None]) -> tuple:

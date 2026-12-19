@@ -318,13 +318,14 @@ def test_the_names_list_them(world):
     assert names["games(team, round)"].startswith("games it plays in this round")
     assert names["games_won(team, round)"].startswith("games it wins in this round")
     assert names["wins(team)"] == (
-        "games it wins, or by the end of a day: wins(team, day), or over its next games: "
-        "wins(team, next(3))")  # fmt: skip
+        "games it wins, with those so far. By the end of a day: wins(team, day). Over its next "
+        "games: wins(team, next(3)). Over all it has left: wins(team, left)")  # fmt: skip
     assert names["count(event, event, ...)"] == "how many of them happen"
     for name in ("seed(team)", "meets(team, team)", "games(team, round)"):
-        assert "or by the end of a day" not in names[name]
+        assert "y the end of a day" not in names[name]
     for name in ("losses(team)", "draws(team)", "points(team)"):
-        assert f"or by the end of a day: {name[:-1]}, day), " in names[name]
+        assert f"By the end of a day: {name[:-1]}, day). " in names[name]
+        assert f"Over all it has left: {name[:-1]}, left)" in names[name]
 
 
 def test_the_same_through_python_the_api_and_another_app(app, tmp_path):

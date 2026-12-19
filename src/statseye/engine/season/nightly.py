@@ -49,11 +49,13 @@ now: how much the folder holds on the disk.
 No forecast is set beside its result. Nothing here is graded.
 """
 
+import os
 import re
 from collections import Counter
 from collections.abc import Mapping
 from datetime import date, datetime
 from itertools import groupby
+from pathlib import Path
 from statistics import median
 from zoneinfo import ZoneInfo
 
@@ -86,13 +88,13 @@ STAMP = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z")
 
 def report(watch: Watch, as_of: datetime | str | None = None) -> dict:
     """What a watch delivered, from what it had written by a time; see the module."""
-    at = watch._at(as_of)
-    made, checks = watch.sound(at), watch.checks(at)
+    stood = watch.stand(as_of)
+    at, made, checks = stood.at, watch.sound(stood), stood.checks
     if not made:
         raise ValueError(f"nothing was predicted in {watch.folder} by {stamp(at)}")
-    now, cover = watch.status(at), watch.coverage(at)
+    now, cover = watch.status(stood), watch.coverage(stood)
     unserved, editions = [], {}
-    for r in watch.made(at):
+    for r in stood.made:
         for name in ("tonight", "tomorrow"):
             why = watch.served(r, name)
             if why is not None:
@@ -123,13 +125,31 @@ def report(watch: Watch, as_of: datetime | str | None = None) -> dict:
         "delivery": now["delivery"] | {"took": {"median": median(took), "most": max(took)}},
         "timing": [{"prediction": r["name"], "begun": r["at"], "cutoff": r["inputs"]["cutoff"],
                     "newest": r["inputs"]["newest"],
-                    **{k: r[k] for k in ("ready", "available", "uncertain", "because", "code")}}
+                    **{k: r[k] for k in ("ready", "earliest", "available", "proof", "uncertain",
+                                         "because", "code")}}
                    for r in made],
         "checks": {"editions": len(editions), "unserved": unserved, "apart": apart,
-                   "lost": watch.lost(at)},
-        "operational": {"read": stamp(watch.clock()), "bytes": sum(
-            p.stat().st_size for p in watch.folder.rglob("*") if p.is_file())},
+                   "lost": stood.lost},
+        "operational": {"read": stamp(watch.clock()), "bytes": _bytes(watch.folder)},
     }  # fmt: skip
+
+
+PASSING = ("-wal", "-shm", "-journal")
+"""What SQLite puts beside a ledger while any program has it open, and takes away after."""
+
+
+def _bytes(folder: Path) -> int:
+    """What a watch keeps on the disk: its files, with what is only there while one of its pins
+    is being read left out, as that is no part of what is kept."""
+    size = 0
+    for root, _, files in os.walk(folder):
+        for name in files:
+            if not name.endswith(PASSING):
+                try:
+                    size += os.stat(os.path.join(root, name)).st_size
+                except FileNotFoundError:
+                    continue  # Taken away by the watch as this looked.
+    return size
 
 
 def _on(day: str, cover: Mapping, schedule: Mapping, games: list[dict]) -> dict:

@@ -256,24 +256,50 @@ class TeamOutlook:
         """Points from its next games of the table, where the competition orders it by them."""
         return self._next("points", count)
 
+    def games_left(self) -> tuple:
+        """Its games of the table still to finish, one under way among them, by when they start."""
+        season = self.future.season
+        return tuple(f for f in season.remaining if self.id in f.sides and f.id in
+                     self.future._place)  # fmt: skip
+
+    def wins_left(self) -> Asked:
+        """How many more games of the table it wins: none of those it has won already. With what
+        it has, this is ``wins``."""
+        return self._over("wins", self.games_left())
+
+    def losses_left(self) -> Asked:
+        """How many more games of the table it loses. See ``wins_left``."""
+        return self._over("losses", self.games_left())
+
+    def draws_left(self) -> Asked:
+        """How many more games of the table it draws. See ``wins_left``."""
+        return self._over("draws", self.games_left())
+
+    def points_left(self) -> Asked:
+        """How many more points it takes in the table, where that is ordered by them."""
+        return self._over("points", self.games_left())
+
     def _next(self, what: str, count: int) -> Asked:
+        return self._over(what, self.next_games(count))
+
+    def _over(self, what: str, over: tuple) -> Asked:
         """Counted over those very games: asked of a season with a game moved, they are the same
         ones still, and of one with a game called off there is no answer."""
         worth = {"wins": (1, 0, 0), "draws": (0, 1, 0), "losses": (0, 0, 1),
                  "points": self.future.competition.points}[what]  # fmt: skip
         if worth is None:
             raise Unsupported("this competition's table is not ordered by points")
-        games = [(("fixture", f.id), 1 if f.home == self.id else -1)
-                 for f in self.next_games(count)]  # fmt: skip
+        games = [(("fixture", f.id), 1 if f.home == self.id else -1) for f in over]
+        rows = self.future.rows
 
         def total(columns):
-            found = 0
+            found = 0 if games else np.zeros(rows, int)
             for key, side in games:
                 out = columns[key].astype(int) * side
                 found = found + np.choose(out + 1, (worth[2], worth[1], worth[0]))
             return found
 
-        label = f"{self.name} {what} over {', '.join(k[1] for k, _ in games)}"
+        label = f"{self.name} {what} over {', '.join(k[1] for k, _ in games) or 'no game'}"
         found = Asked(label, {k for k, _ in games}, total, family=what)
         found.future = self.future
         return found

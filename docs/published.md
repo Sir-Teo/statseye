@@ -18,6 +18,7 @@ app = Application([opener(latest("work/night", "work/pin"))], watch="work/night"
 s = app.select()
 app.answer("published", s)["data"]                             # what stands now
 app.answer("published", s, at="2026-12-19T23:00:00Z")["data"]  # what stood then
+app.answer("published", s, at="20261219T225904512345Z")["data"]  # one prediction, by its name
 app.answer("timeline", s)["data"]                              # every prediction there is to open, now
 app.answer("again", s, which="tonight")["data"]                # the same, calculated again now
 ```
@@ -26,11 +27,19 @@ app.answer("again", s, which="tonight")["data"]                # the same, calcu
 
 The server gives the same at `/api/published`, `/api/timeline` and `/api/again`, and the command with `app --watch FOLDER --view published --with at=TIME`.
 
+## One prediction, held on to
+
+`at` is a time, or the `name` of one prediction. A name is of that prediction alone: two can be there from the same time, and by the next check there is a newer one. Where the one named is not here, no longer reads back as it was published or was never proved to be published, that is said, and no other is shown for it.
+
+The page goes by names. All that leads on from a prediction that is shown is of that very one, whatever the watch has published since: asking it, what moved, its unusual moves and the links to them, and making it again. Only **What stands now** under Published, and **The last published prediction** under Ask and Insight, move on to a newer one. What is asked of the last one is then held to the one that answered, and the address says which.
+
+A prediction is asked as it was published. What is put in on the page is no part of it, is left out of the question, and the page says so.
+
 ## As published
 
 | Part | What it is |
 |---|---|
-| `prediction` | the last prediction there by the time asked: when it was there, what was known when it was made, why it was made, its watermarks, seasons, seed and program |
+| `prediction` | the last prediction there by the time asked: its name, when it was [surely there and how that is known](current.md#when-a-prediction-is-published), what was known when it was made, why it was made, its watermarks, seasons, seed and program |
 | `answers` | whether each answer stood at that time, or was stale or unavailable, and why, in the watch's own words ([status](current.md#status)) |
 | `tonight`, `tomorrow` | the two editions as they were kept, whole |
 | `season` | every team's chances from this prediction. Where it has none, those of the last that had, marked `latest: false` |
@@ -67,7 +76,7 @@ app.answer("ask", s, team="corran", target="wins", time="next 3", given="Corran 
 app.answer("centre", s, question="matters", team="corran", at="now")  # one of the eight questions
 ```
 
-`at` is a time, or `now` for the last there is. The seasons are made again from the prediction's own saved input, with its draws and seed, and their ID is compared with the one it was published with. Only where the two are the same is anything answered from them. Otherwise the question is refused, with both IDs: an answer from other seasons would not be that prediction's.
+`at` is a time, a prediction's name, or `now` for the last there is. The seasons are made again from the prediction's own saved input, with its draws and seed, and their ID is compared with the one it was published with. Only where the two are the same is anything answered from them. Otherwise the question is refused, with both IDs: an answer from other seasons would not be that prediction's.
 
 Every answer gives the `prediction` it is of: its name, when it was there, its cutoff, its simulation, the program that made it and where its records were read from. Where the last one there by then had no season, the one before that had is asked, and `latest` is false. The [eight questions](centre.md) are asked of the same seasons, so both give the same figures.
 
@@ -86,6 +95,7 @@ On [the invented night](current.md#a-whole-night-twice):
 - Made again with another horizon, it says which two parts differ, and what was published is still what is shown as published.
 - What was published at noon reads the same after three more predictions, and lists no other.
 - A copy into a folder that is there already, holding a file, empty or a link, is refused, and all in it stays. So is one that comes to be there while the copy is made. A pin taken away as it is copied gives the one before it.
+- With a newer prediction published behind the page, every button, link and choice on it is still of the one shown. Of two there from one time, each opens by its own name.
 - A time to come is refused. Before the first prediction, with no watch, and for another competition, it says what is missing.
 - Opening and making again leave every file of the watch's folder as it was.
 - The module, the server and the command give the same answers, and the page keeps the two apart in words.

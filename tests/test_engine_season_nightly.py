@@ -2,6 +2,8 @@
 counted from its folder alone, and the same to be read."""
 
 import json
+import sqlite3
+from dataclasses import replace
 
 import pytest
 
@@ -272,7 +274,8 @@ def test_answers_from_more_than_one_simulation_are_named(night, monkeypatch):
     rows[1]["answers"]["tomorrow"]["simulation"] = "another"
     for r in rows:
         r["proved"] = False
-    monkeypatch.setattr(watch, "made", lambda until=None: rows)
+    stood = watch.stand()
+    monkeypatch.setattr(watch, "stand", lambda as_of=None: replace(stood, made=rows))
     told = nightly.report(watch)
     assert told["checks"]["apart"] == [rows[1]["name"]]
     # It is not the edition the prediction was made with, either.
@@ -281,6 +284,27 @@ def test_answers_from_more_than_one_simulation_are_named(night, monkeypatch):
     assert "| Predictions whose answers are from more than one simulation | 1 |" in nightly.text(
         told
     )
+
+
+def test_what_is_kept_is_counted_the_same_while_a_pin_is_being_read(tmp_path):
+    """A pin that is open has files beside it that go when it is closed. Two reports made of one
+    folder, one of them while the page has a pin open, say the same size."""
+    pin = tmp_path / "pins" / "one"
+    pin.mkdir(parents=True)
+    path = pin / "facts.sqlite"
+    made = sqlite3.connect(path)
+    made.execute("PRAGMA journal_mode=WAL")
+    made.execute("CREATE TABLE facts (id)")
+    made.commit()
+    made.close()
+    (tmp_path / "checks.jsonl").write_text("{}\n")
+    kept = path.stat().st_size + 3
+    assert {p.name for p in pin.iterdir()} == {"facts.sqlite"} and nightly._bytes(tmp_path) == kept
+    reading = sqlite3.connect(path)
+    assert reading.execute("SELECT count(*) FROM facts").fetchone() == (0,)
+    assert {p.name for p in pin.iterdir()} > {"facts.sqlite"}
+    assert nightly._bytes(tmp_path) == kept
+    reading.close()
 
 
 def test_the_command_prints_it_to_be_read_or_as_json(night, told, capsys, monkeypatch):

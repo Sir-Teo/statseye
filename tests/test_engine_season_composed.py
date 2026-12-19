@@ -662,7 +662,8 @@ def _ask_page(folder, here, watched=True, **payloads):
     code = html[i : html.index("// What it would take:", i)]
     blank = dict.fromkeys(("q", "as", "bt", "bg", "bw", "bc", "tk", "to", "ago", "cq", "team"))
     stubs = f"""
-const here={json.dumps(blank | here)},payloads={json.dumps(payloads)},asked=[],went=[],made=[];
+const here={json.dumps({"sel": {}} | blank | here)},history={{replaceState(){{}}}},address=()=>"";
+const payloads={json.dumps(payloads)},asked=[],went=[],made=[];
 const T={{"alder-bay":{{}},corran:{{}}}},SHELL={{watched:{json.dumps(watched)},games:{{}}}};
 """
     stubs += r"""
@@ -691,7 +692,9 @@ def test_the_page_asks_a_prediction_and_shows_what_each_number_rests_on(opened, 
     d = _asked(opened, question=q, at="now")
     listed = opened.answer("centre", opened.select({"draws": DRAWS}), at="now")["data"]
     got = _ask_page(tmp_path, {"q": q, "as": "now"}, ask=d, centre=listed)
-    assert got["asked"] == [["ask", {"question": q, "at": "now"}], ["centre", {"at": "now"}]]
+    # The eight questions are of the prediction that answered, whatever is published meanwhile.
+    me = d["prediction"]["name"]
+    assert got["asked"] == [["ask", {"question": q, "at": "now"}], ["centre", {"at": me}]]
     text, r = got["text"], d["answers"][0]["rows"][0]
     for part in ("# Asked of", d["prediction"]["simulation"], "The watch's own copy",
                  "this prediction's own simulated seasons", "from the published prediction chosen",
@@ -702,6 +705,13 @@ def test_the_page_asks_a_prediction_and_shows_what_each_number_rests_on(opened, 
                  "`champion(corran)` alone", "`loses(dunmere, next)` alone"):  # fmt: skip
         assert part in " ".join(text.split(" ")).replace("  ", " "), part
     assert not r["without"]["clear"] and " pts, not clear | ± " in text
+    assert "The prediction published" in text and "is left out of what it is asked" not in text
+    # What is put in on the page is no part of it, and that is said beside it.
+    got = _ask_page(tmp_path, {"q": q, "as": "now", "sel": {"scenario": {"cancel": ["9006"]}}},
+                    ask=d, centre=listed)  # fmt: skip
+    assert (
+        "is no part of a published prediction, and is left out of what it is asked" in got["text"]
+    )
     # A prediction has no past of its own to keep or to search, so neither is offered.
     assert "# What it would take" not in text and "Keep this question" not in text
     # Of the time selected, nothing is said of a prediction, and both are offered.
@@ -755,5 +765,5 @@ def test_the_page_says_why_and_keeps_the_question_to_be_mended(opened, tmp_path)
     # A prediction that cannot be opened is said so, and nothing of another is shown as its own.
     none = blank | {"prediction": None}
     got = _ask_page(tmp_path, {"q": "x", "as": "now"}, ask=[no, no, none], centre=listed)
-    assert ["centre", {"at": "now"}] not in got["asked"] and "# Eight questions" not in got["text"]
+    assert "centre" not in [a[0] for a in got["asked"]] and "# Eight questions" not in got["text"]
     assert "Read from" not in got["text"] and "No team is called" in got["text"]
