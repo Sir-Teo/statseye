@@ -35,6 +35,8 @@ and where that is small the error is large.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from collections.abc import Callable, Iterable
 from math import inf, log, sqrt
@@ -72,6 +74,14 @@ LEAST, SOON, DESPITE, ONCE, YOURS = "least", "soon", "despite", "once", "yours"
 RULES, SEASONS, FEW, ROOM = "rules", "seasons", "few", "room"
 """Why a view is refused: the rules leave no season of a kind it needs, or only these seasons have
 none, or too few would carry it, or no chance from 0 to 100% would do."""
+
+
+def _reaches(x: float, least: float) -> bool:
+    """Whether a figure comes to a limit, the limit itself included. One chance taken from another is
+    off by rounding error, so that 70% less 65% is a hair under five points: that much is allowed,
+    and no more. Nothing is rounded to what is shown."""
+    return bool(x >= least - 1e-9)
+
 
 _NUMBER = r"(\d+(?:\.\d+)?|\.\d+)\s*(%|percent|per cent)?"
 _OVER = r"at least|no less than|more than|over|above|>=|>|≥"
@@ -509,7 +519,7 @@ def _built_on(rows: list[dict]) -> dict | None:
         for r in rows:
             if r["reach"] == wanted and r["needs"]:
                 q = r["needs"]["value"]
-                if (q if r["towards"] else 1 - q) <= SURE:
+                if _reaches(SURE, q if r["towards"] else 1 - q):
                     return r
     return None
 
@@ -518,14 +528,18 @@ def _built_on(rows: list[dict]) -> dict | None:
 
 
 def _weighed(asker: _Asker, cells: _Cells, key: str, t: float, on: dict | None,
-             sure: float | None) -> tuple[_View | None, dict]:  # fmt: skip
-    """One view, held to the chance that was said, and what it was made of; or why there is none."""
+             sure: float | None, took: list | None = None) -> tuple[_View | None, dict]:  # fmt: skip
+    """One view, held to the chance that was said, and what it was made of; or why there is none.
+    ``took`` is how likely each of the four kinds was in the view that somebody took as theirs.
+    Over other seasons the same working would come to other numbers: they keep the ones they took."""
     future, p, row = asker.future, cells.p, {"key": key, "why": None, "no": None}
     side = on and (on["towards"] if key == DESPITE else not on["towards"])
     to = {LEAST: lambda: _least(t), SOON: lambda: _soon(t), YOURS: lambda: _both(sure, t),
           DESPITE: lambda: _despite(t, side), ONCE: lambda: _despite(t, side)}[key]()  # fmt: skip
     keeps = {YOURS: sure, DESPITE: float(p[:2].sum()), ONCE: float(p[:2].sum())}.get(key)
     try:
+        if took is not None:
+            to, keeps = _kept(to, p, took), took[0] + took[1]
         view = _View(cells, to)
         if not view.comes_to(t, keeps):
             raise _Unfit("its seasons do not come to the chance that was said")
@@ -545,12 +559,27 @@ def _weighed(asker: _Asker, cells: _Cells, key: str, t: float, on: dict | None,
         else:
             row |= {"no": ROOM, "why": str(why)}
         return None, row
-    if not future.exact and view.effective < SEEN:
+    if not future.exact and not _reaches(view.effective, SEEN):
         return None, row | {"no": FEW, "why": "it would rest on as little as "
                             f"{view.effective:.0f} seasons, fewer than {SEEN}"}  # fmt: skip
     row["effective"] = None if future.exact else view.effective
     row["comes_to"] = view.figure(cells.thing)
     return view, row | (_kinds(view) if on else {})
+
+
+def _kept(to: Callable, p: np.ndarray, took: list) -> Callable:
+    """The same working, moved by as much as it takes to come to what was taken. How each of the four
+    moves with the seasons is as it was, so its sampling error is still counted."""
+    with np.errstate(all="ignore"):
+        off = np.array(took) - np.array(to(p.astype(complex))).real
+    off[np.abs(off) < 1e-12] = 0.0  # Over the seasons it was taken of, nothing is moved at all.
+    return lambda p: [x + by for x, by in zip(to(p), off, strict=True)]
+
+
+def _took(row: dict) -> list[float]:
+    """How likely each of the four kinds is in a view, from what was told of it."""
+    q, a, b = (row[k]["value"] if row[k] else 0.0 for k in ("reason", "with_it", "without_it"))
+    return [q * a, q * (1 - a), (1 - q) * b, (1 - q) * (1 - b)]
 
 
 def _kinds(view: _View) -> dict:
@@ -625,7 +654,7 @@ def _middle(asker: _Asker, team: str, n: int, left: int) -> str | None:
     held = future.team(team)
     won = (held.wins_left() if n == left else held.wins_next(n)).values(future.columns)
     for k in range(1, n + 1):
-        if float(future._share[won >= k].sum()) <= 0.5:
+        if _reaches(0.5, float(future._share[won >= k].sum())):
             time = "left" if n == left else f"next({n})"
             return f"wins({name}, {time}) >= {k}"
     return None
@@ -674,6 +703,7 @@ def _tests(asker: _Asker, asis: _View, views: dict, pair: list[str], events: lis
             **row, "shown": _named(asker, e), "games": games, "last": last,
             "views": {k: {"value": got[k][0], "error": asis.error(got[k][1])} for k in views},
             "gap": gap, "gap_error": error, "clear": _clear(gap, error),
+            "far": _clear(gap, error) and _reaches(abs(gap), FAR),
             "then": {w: {k: _then(v, known & (inside if w == "yes" else ~inside))
                          for k, v in sides.items()} for w in ("yes", "no")},
             # Were the two as likely as each other before, how likely the first is after it.
@@ -682,7 +712,7 @@ def _tests(asker: _Asker, asis: _View, views: dict, pair: list[str], events: lis
     if not rows:
         raise Unsupported("no result to come has enough seasons either way to tell them apart by")
     rows.sort(key=lambda r: (r["last"] is None, r["last"] or "", r["event"]))
-    first = next((r["event"] for r in rows if abs(r["gap"]) >= FAR and r["clear"]), None)
+    first = next((r["event"] for r in rows if r["far"]), None)
     return {"rows": rows, "first": first, "any": any(r["clear"] for r in rows)}
 
 
@@ -767,23 +797,50 @@ def _team_of(event) -> str | None:
     return teams.pop() if len(teams) == 1 and all(k[0] == "team" for k in event.needs) else None
 
 
-def _close(low: float, high: float, figure: dict) -> tuple[float, bool]:
-    """The end of what is believed that is nearest to what the seasons have, and whether the two
-    are the same to within sampling error."""
+def _close(low: float, high: float, figure: dict, near: float | None) -> tuple[float, bool]:
+    """Of what is believed, what is nearest to what the seasons have, or to another chance that is
+    given, and whether that is the same as theirs to within sampling error."""
     p = figure["value"]
-    t = min(max(p, low), high)
+    t = min(max(p if near is None else near, low), high)
     return t, not _clear(t - p, figure["error"])
 
 
+def _event(asker: _Asker, thing: str) -> tuple:
+    """Something that happens, as somebody says it: what it is in the language, and what it is made
+    of."""
+    return settled(asker.world, said(asker.rules, " ".join(thing.split())))
+
+
+def _stands(asker: _Asker, d: dict, sure: float | None) -> dict[str, str]:
+    """A name for exactly what somebody takes as theirs with each view, and with the chance alone: the
+    seasons, what the chance is of and the games that settle it, every chance they gave, and then
+    the one it was worked from, the reason with its games, how sure they are of it, and each number
+    they were shown. Were any of these another, so would the name be."""
+    needs = lambda e: sorted(map(repr, settled(asker.world, e)[1].needs))  # noqa: E731
+    event, on = d["thing"]["event"], d["built_on"]
+    asked, taken = [asker.future.id, event, needs(event), d["low"], d["high"]], {LEAST: []}
+    for v in d["views"]:
+        if v["key"] != LEAST and not v["why"]:
+            taken[v["key"]] = [d["taken"], on["event"], needs(on["event"]),
+                               sure if v["key"] == YOURS else None, _took(v)]  # fmt: skip
+    return {k: hashlib.sha256(json.dumps([k, *asked, *x]).encode()).hexdigest()[:16]
+            for k, x in taken.items()}  # fmt: skip
+
+
 def believe(app, s, thing: str, chance_: str | float, *, because: str | None = None,
-            sure: str | float | None = None, at: str | None = None) -> dict:  # fmt: skip
+            sure: str | float | None = None, near: str | float | None = None,
+            at: str | None = None) -> dict:  # fmt: skip
     """What has to be true for a chance somebody gives to something to be right: how far each
     reason alone could take it, the explanations that would do with what else each says, and the
     results to come that tell them apart. With ``because``, and how ``sure`` one is of it, what
     that reason does and what is left to explain.
 
     Of several chances one is worked with: the nearest to what the seasons have, or where it is said
-    how sure one is of a reason, the nearest to what that reason comes to."""
+    how sure one is of a reason, the nearest to what that reason comes to. With ``near`` it is the
+    nearest to that one, such as somebody else's.
+
+    ``stands`` names what somebody takes who takes a view, so that it can be told later whether
+    what they took is what is there."""
     low, high = chance(chance_)
     if high <= 0 or low >= 1 or (low == high and low in (0, 1)):
         raise ValueError("a chance of 0 or 100% leaves nothing to weigh. To see what follows once "
@@ -797,11 +854,15 @@ def believe(app, s, thing: str, chance_: str | float, *, because: str | None = N
         if one != two:
             raise ValueError("say how sure of the reason you are as one chance, such as 80%")
         surely = one
+    if near is not None:
+        near, two = chance(near)
+        if near != two:
+            raise ValueError("say the chance to be near to as one chance, such as 45%")
     side = _side(app, s, at)
     asker = _Asker(side.future)
     if not thing or not thing.strip():
         raise ValueError("say what the chance is of: something that happens")
-    event, made = settled(asker.world, said(asker.rules, " ".join(thing.split())))
+    event, made = _event(asker, thing)
     reason = None
     if because is not None:
         reason = settled(asker.world, _all_of(_picked(asker, because)))[0]
@@ -820,7 +881,7 @@ def believe(app, s, thing: str, chance_: str | float, *, because: str | None = N
             raise Unsupported(f"only {few} of {now['seasons']:,} seasons are "
                               f"{'with' if few == now['with'] else 'without'} it, too few to say "
                               "what they are like. With more seasons played there are more")  # fmt: skip
-        nearest, agrees = _close(low, high, now)
+        nearest, agrees = _close(low, high, now, near)
         t = nearest
         team, on, body = _team_of(made), None, {}
         if reason is not None:
@@ -828,7 +889,7 @@ def believe(app, s, thing: str, chance_: str | float, *, because: str | None = N
             body["reason"] = _part(lambda: _because(asker, event, reason, t, t > now["value"],
                                                     surely, low, high))  # fmt: skip
             on = body["reason"] if not body["reason"]["why"] else None
-            if on and surely is not None:
+            if on and surely is not None and near is None:
                 t = min(max(on["implied"]["value"], low), high)
         up = t > now["value"]
         body = {"thing": now | {"shown": _named(asker, event)}, "team": team, "low": low,
@@ -837,7 +898,7 @@ def believe(app, s, thing: str, chance_: str | float, *, because: str | None = N
                 "seasons": None, "views": [], "pair": None, "tests": None, "also": None,
                 "limits": {"clear": CLEAR, "sure": SURE, "far": FAR, "seen": SEEN}} | body  # fmt: skip
         if agrees and surely is None:
-            return body
+            return body | {"stands": _stands(asker, body, surely)}
         if surely is None:
             tell("looking for runs that would do")
             body["rungs"] = _part(lambda: _rungs(asker, team, event, t, up))
@@ -855,9 +916,9 @@ def believe(app, s, thing: str, chance_: str | float, *, because: str | None = N
             body["tests"] = _part(lambda: _tests(asker, asis, views, body["pair"], events))
             tell("asking what else each of them says")
             body["also"] = _part(lambda: _also(asker, asis, views, team, event))
-        return body
+        return body | {"stands": _stands(asker, body, surely)}
 
-    key = "believe", side.future.id, side.selection.id, event, low, high, reason, surely
+    key = "believe", side.future.id, side.selection.id, event, low, high, reason, surely, near
     return {"now": side.said, **app._job(key, make)}
 
 

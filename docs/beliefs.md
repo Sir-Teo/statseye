@@ -17,7 +17,7 @@ The same is served at `/api/believe`, printed by `app --view believe --with "thi
 
 `thing` and `because` are anything Ask takes, in words or in the [language](ask.md). Several lines are all of them together.
 
-A chance is `45%`, `0.45`, `40% to 60%`, `at least 45%`, `under 10%`, `more likely than not`, or `a coin flip`. A bare `45` is refused and told how to say it. Of several chances the nearest to the engine's is worked back from, since it needs the least to be true. Where somebody says how sure they are of a reason, it is the nearest to what that reason comes to. `taken` says which. Somebody whose chances include the engine's, or come within three times its sampling error, has nothing to explain, and is told that.
+A chance is `45%`, `0.45`, `40% to 60%`, `at least 45%`, `under 10%`, `more likely than not`, or `a coin flip`. A bare `45` is refused and told how to say it. Of several chances the nearest to the engine's is worked back from, since it needs the least to be true. Where somebody says how sure they are of a reason, it is the nearest to what that reason comes to. With `near` it is the nearest to a chance that is given, such as another person's. `taken` says which. Somebody whose chances include the engine's, or come within three times its sampling error, has nothing to explain, and is told that.
 
 ## An example
 
@@ -59,7 +59,7 @@ Five views may be told. Each weighs the same seasons anew, by which of four kind
 - **Likelier once it happens** (`once`). The reason is as likely as it was. All of the difference is in how often the thing follows. It is told where the one before cannot be.
 - **As you say** (`yours`). Where `sure` is given, both chances are as they were said, with the two tied to each other as strongly as in the seasons. That too is the closest there is.
 
-The views show how a number could be held. None is anybody's until they say so, and others would fit it as well. Two people can each take, change or turn down what is suggested, and [set the two side by side](between.md).
+The views show how a number could be held. None is anybody's until they say so, and others would fit it as well. Two people can each take, change or turn down what is suggested, and [set the two side by side](between.md). So that it can be told later what somebody took, `stands` has a name for each view, and for the chance alone. It is made from the question, the seasons and every number in the view, and is another name where any of these is another.
 
 ## Every view adds up
 
@@ -89,7 +89,7 @@ A refusal says which of these it is (`no`):
 - **How likely it would have to be** comes with every chance that sampling error allows, at 95%. Near the most a reason can do that range is wide, and it is not the same on both sides.
 - **What the views are built on** is the first reason, of those looked at, that clearly could do it without one having to be more than 90% sure, or else the first that is too close to say. Runs of the next 1, 3, 5, 10 and 20 games are looked at, and all that are left. One of another length may do too, and sooner: give it as the reason to see.
 - **A reason with how sure somebody is of it** is held against every chance they gave. Only where it comes to less than the least of them or more than the most is anything left to explain.
-- **The first result that would tell two views apart** must set them 20 points apart, and by more than three times the error. Where none does, it says that these seasons cannot tell them apart.
+- **The first result that would tell two views apart** must set them at least 20 points apart, and by more than three times the error. Where none does, it says that these seasons cannot tell them apart.
 - Every figure of a view has an error for the weights as well as for the count, since both come from the same seasons. Every figure of the engine's own is Ask's, and a test asks each one again.
 - **What stands side by side is of the same seasons.** A tie can leave a season without a champion, and then it says nothing of a view about the title. What the engine has beside a view is of the seasons the view is of, so that each can be taken from the other. Where Ask has the same thing of more seasons, that is kept apart (`asked`).
 

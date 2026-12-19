@@ -2,13 +2,15 @@
 
 [Two people, one chance](between.md) · [What you believe](beliefs.md)
 
-A guide for sitting down with pairs of basketball fans. The opening line:
+A guide for sitting down with pairs of basketball fans. It opens with a question, and not with a number:
 
-> You both think Denver has a 50% playoff chance. Let's find out whether you actually agree.
+> What chance do you give this team of reaching the first round? A range is fine. Which result, if any, would change your mind?
 
-It is a first look at whether people can use this. Eight pairs cannot show that people in general want it, or that anybody forecasts well.
+Do not say 50%, and do not say that they agree. If they turn out to differ, let them find it.
 
-## Before
+It is a first look at whether people can use this. Eight pairs cannot show that people in general want it, or that anybody forecasts well. The page stays as it is until all eight are done.
+
+## Before anyone sees a forecast
 
 Copy what the [live service](recorded.md) has recorded once, and open the application on the copy. Use the same copy for every pair, so that all of them see the same forecast:
 
@@ -17,57 +19,86 @@ python -m statseye.engine.season snapshot .archives/live-nba .archives/follow-nb
 python -m statseye.engine.season app --recorded .archives/pilot
 ```
 
-The copy does not change the service or ask anything of the network. The folder it goes into has to be new or empty.
+The copy does not change the service or ask anything of the network. The folder it goes into has to be new or empty. Write the simulation shown under "What it rests on" at the top of each sheet.
 
-Then Predictions, "The two of you". Try it once alone, with a team you will not use. Choose two teams, one for each round. Have paper ready: the page keeps nothing.
+- **Two teams**, each with many seasons both ways, so that neither is close to 0 or 100%. Every pair gets both.
+- **One wording**, read out the same to everybody: "reaches the first round, also by way of the play-in".
+- **Numbers for names.** Give each pair a number beforehand. Use no real names, on the page or on paper.
+- Go through it once alone, with a third team.
 
-## With each pair
+## The order
 
-Each pair does two rounds, with a different team in each. In a **forecast first** round they see StatsEye's plain figure under "What is predicted" before anything else. In an **explanation first** round they go straight to "The two of you".
+Which team comes first, and which way round, are balanced apart from each other, so that neither can be mistaken for the other.
 
 | Pairs | First round | Second round |
 |---|---|---|
-| 1 to 4 | forecast first | explanation first, other team |
-| 5 to 8 | explanation first, other team | forecast first |
+| 1, 2 | Team A, forecast first | Team B, explanation first |
+| 3, 4 | Team A, explanation first | Team B, forecast first |
+| 5, 6 | Team B, forecast first | Team A, explanation first |
+| 7, 8 | Team B, explanation first | Team A, forecast first |
 
-1. **Apart.** Ask each in private how likely it is that the team makes the playoffs, and what would change their mind. Write down their own words only if they agree to it.
-2. **On the page, one at a time.** The other one looks away. Each takes, changes or turns down what is suggested. Do not help or explain. Note where they stop.
-3. **Before they compare.** The page waits at "Both of you are done". Ask each, apart, the three questions below. Do not prompt.
-4. **Together.** Start a clock. Can they settle on one result to go by within 90 seconds?
-5. **At the end.** Ask whether they would want to look again once that result is in. Ask this apart from everything else, and do not offer to remind them.
+**Forecast first:** once both have given their own chance, show StatsEye's plain figure for that team under "What is predicted", and then "The two of you". **Explanation first:** go straight to "The two of you". Both see StatsEye's figure in the end. What differs is when.
 
-The three questions:
+## With each pair
 
-- Which number came from you?
-- Which one did StatsEye suggest?
-- If the team falls short, what did you actually commit to?
+1. **Apart, before any number is shown.** Ask each in private for the chance and the result that would change their mind. Write it down before they see anything.
+2. **On the page, one at a time.** The other one looks away. Each takes, changes or turns down what is suggested. Do not help or explain. Note where they stop. If they now give another chance than the one on paper, write down both.
+3. **Before they compare.** The page waits at "Both of you are done". Ask each, apart, the questions below. Do not prompt.
+4. **Together.** Press "Show us both" and start a clock. Ask: "Can you pick one result to come back to, or is there a reason you would not?" Stop at 90 seconds.
+5. **At the end.** Ask apart from everything else whether they would want to look again once that result is in. Do not offer to remind them.
 
-## What to write down
+Between pairs press "Begin again", and stop the application and start it anew if nothing of the last pair should be left in its memory.
 
-| | How |
+## The sheet, one for each pair and round
+
+Pair ___ Round ___ Team ___ Order ___ Simulation ___ Observer ___
+
+| Asked in private | First | Second |
+|---|---|---|
+| Their chance, or range, before StatsEye's is shown | | |
+| The chance they gave on the page | | |
+| The result they wanted to talk about | | |
+| Which number came from you? | | |
+| Which number did StatsEye suggest? | | |
+| What did you accept about the results to come, if anything? | | |
+| Could they turn down or correct what was suggested? | | |
+
+Hold each answer against what they did on the page. Somebody who stayed with the chance alone is right to say that they accepted nothing about the results. What somebody turned down is never counted as theirs.
+
+| Together | |
 |---|---|
-| Could say the two explanations back in their own words | yes or no, and the seconds it took, of 90 |
-| Told their own number from StatsEye's | how many of the three questions were right, unprompted |
-| Found something they had not known they disagree on | yes or no, and what |
-| Settled on one result within 90 seconds | yes or no, and which |
-| Named a game they now want to watch | yes or no, and which |
-| Wants to look again | yes or no, apart from the rest |
-| Came back, on a second occasion, without being asked | later |
+| Seconds, of 90 | |
+| How it ended | a result · we agree · neither story fits · not settled |
+| Would watch a game for it | |
+| Where the page misled them | |
+| In their own words, with their leave | |
+| Wants to look again | |
+| Came back on another day, unasked | yes · no · no chance to yet |
 
-These are good outcomes too, and are counted as such:
+**We agree** and **neither story fits** are good outcomes too. But it has to be the pair that says so. A page on which nothing tells them apart does not show that they agree: ask both what they mean.
 
-- **Neither story fits.** They turn both down and stay with the chance alone, or give a reason of their own.
-- **We agree.** The page finds nothing that tells them apart, or they find that out by talking.
+If the page says that they are not compared at the same chance, one of them can press "look at it there, alone". That is a new answer, and they may turn it down. Write down which of the two they kept.
 
-## What to look for
+## What counts
 
-Write the mark down before the first pair: **six of the eight pairs** get through both rounds, tell their own number from the suggested one, and settle on a result or on one of the two outcomes above. Below that, what to change comes first, and nothing is built to keep people's forecasts. At or above it, the next thing to see is whether they come back.
+Write this down before the first pair. A pair passes if both finish both rounds, and in both rounds
 
-Look at the two orders apart. If a plain figure first pulls people's own chances towards it, that matters more than which order they liked.
+- each tells the number they gave from the one that was suggested,
+- each says rightly what they accepted, if anything, and
+- together they come to a result, to agreeing, or to neither story fitting, within 90 seconds.
+
+**Six of eight pairs** is the mark. It is about whether people can use this, and nothing else. Below it, what to change comes first, and nothing is built to keep people's forecasts.
+
+- Where something breaks, that round has failed. Write down what broke.
+- A question that was not asked is written down as missing, and not as right or wrong.
+- Coming back is told apart from the mark. Until somebody has had a way to come back, and a day to do it, there is no rate to speak of.
+- Look at the two orders apart, and at the two teams. If seeing the plain figure first pulls people's later chances towards it, that matters more than which order they liked.
+
+What would say the most is somebody, unasked, telling you that they thought they agreed, see now why they do not, and want to watch the next game to find out.
 
 ## What to tell them
 
 - StatsEye's figure is a forecast from simulated seasons. It can be wrong, and so can they.
 - A suggestion is worked out from their number. It is not what they think until they say so.
-- Nothing they type is kept.
+- Names and what they write in their own words stay on the page, and are gone when it is closed. Chances and reasons go to the application on this computer. It writes none of them down, and may hold them in memory until it is stopped.
 - Nobody wins. One result does not show who was right.

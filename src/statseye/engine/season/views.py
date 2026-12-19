@@ -1124,19 +1124,19 @@ def predictions(app: Application, s: Selection, over: str = "tomorrow", at: str 
 
 
 def believe(app: Application, s: Selection, thing: str, chance: str, because: str | None = None,
-            sure: str | None = None, at: str | None = None) -> dict:  # fmt: skip
+            sure: str | None = None, near: str | None = None, at: str | None = None) -> dict:  # fmt: skip
     """What has to be true for a chance somebody gives to something to be right, and the results
     to come that would tell one explanation from another. See ``beliefs``."""
     from .beliefs import believe as told
 
-    return told(app, s, thing, chance, because=because, sure=sure, at=at)
+    return told(app, s, thing, chance, because=because, sure=sure, near=near, at=at)
 
 
 def between(app: Application, s: Selection, thing: str, one: str, two: str,
             at: str | None = None) -> dict:  # fmt: skip
     """Where two people who give a chance to the same thing are apart, and the first result to come
-    that would show it. What each holds is an object: ``chance``, ``holds``, ``because``, ``sure``.
-    See ``between``."""
+    that would show it. What each holds is an object: ``chance``, ``holds``, ``because``, ``sure``,
+    and what they took it of. See ``between``."""
     from .between import between as told
 
     return told(app, s, thing, one, two, at=at)
