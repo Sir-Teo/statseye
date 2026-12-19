@@ -1,6 +1,6 @@
 # Kept current
 
-[The recorded service, as it stood](recorded.md) · [Issued on schedule](issue.md) · [Before each game](slate.md) · [Module](../src/statseye/engine/season/current.py) · [Tests](../tests/test_engine_season_current.py), [and when things go wrong](../tests/test_engine_season_watched.py)
+[What a watch delivered](nightly.md) · [The recorded service, as it stood](recorded.md) · [Issued on schedule](issue.md) · [Before each game](slate.md) · [Module](../src/statseye/engine/season/current.py) · [Tests](../tests/test_engine_season_current.py), [and when things go wrong](../tests/test_engine_season_watched.py)
 
 A watch keeps predictions current from a running service, reading it and never writing to it. It reads the service's ledgers and its follower's, and keeps everything it makes in a folder of its own. Each tick reads where each ledger stands, and predicts again whenever:
 
@@ -29,7 +29,7 @@ watch.status()     # each answer, now: when, from what, whether current, why not
 watch.coverage()   # every game watched: what was there for it before it started
 ```
 
-These commands have not been run on the live service. They will be only once the evidence below has been reviewed and a reader for the live service is agreed to.
+[`report`](nightly.md) tells what a night delivered. On the live service, `tick` has been run once, supervised, as [below](#one-tick-of-the-live-service). `follow` is run on it only with `--until`, and only where a bounded night has been asked for.
 
 ## One state, pinned
 
@@ -184,9 +184,27 @@ A copy of the recorded NBA service, made at 4:51 PM on 18 December 2026 and at r
 | Results read | the 3 games of 17 December at 2:30, 3 and 4:30 AM. None of the 16 forecast games had begun when the copy was made, so no forecast's result was read |
 | Latency | none measured: the copy never moved, so no prediction took in anything new |
 
+## One tick of the live service
+
+On 18 December 2026 at 9:09 PM Eastern time, after review, one `tick` was run on the live service while it followed that night's games. It was run from the committed code, into a new folder outside the service's and the follower's, by the clock.
+
+| What | Result |
+|---|---|
+| Time | 6.8 seconds from start to end, 252 MB of memory, 15 MB on disk, nearly all of it the pin |
+| Input | watermarks 9, 8 and 3,068. The newest thing received was 25 seconds old at the cutoff. The copy holds nothing received after it, and each ledger in it is whole |
+| One simulation | `tonight`, `tomorrow` and `season` name the same one, as do both editions read back |
+| Against the service | all 60 season chances are the service's own, projected 18 seconds earlier |
+| Tonight | 12 games, all under way and all forecast as games under way |
+| Tomorrow | 4 games, all forecast, more than 20 hours before they start |
+| Players | unavailable for all 16 games: no player forecast was given for them |
+| Read as of other times | nothing was there a second before it was delivered. With no other tick it is `stale`, not checked since, after the gap of 10 minutes, and too old after 30 |
+| The service and its follower | the same files, sizes and times before and after, and both still running |
+
+It was one tick, so it measures no latency, outage or recovery. No forecast of it has been set beside a result.
+
 ## What is not claimed
 
-- That the watch has run on the live service. It has run only on throwaway services and on copies of the recorded one, at rest, on a clock of its own.
+- That the watch has followed the live service through a night. One tick has been run on it. Everything else here is of throwaway services, and of copies of the recorded one, at rest, on a clock of its own.
 - That the predictions are accurate. Nothing is graded, not even where a result has been read since, and no model was fit, tuned or compared.
 - That a game the service could not name is counted. Coverage counts the games the predictions name.
 - That a result read more than two days after its game began is counted. A prediction lists only those of the last two days.

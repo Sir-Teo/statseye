@@ -450,7 +450,7 @@ def test_the_command_reads_what_the_watch_made_as_of_a_time(night, capsys):
     assert json.loads(capsys.readouterr().out) == w.coverage()
     assert w.coverage()["delivery"] == "replayed"
     assert main(["current", "tick", *base, "--as-of", at]) == 2
-    assert "--as-of goes with status and coverage" in capsys.readouterr().err
+    assert "--as-of goes with status, coverage and report" in capsys.readouterr().err
     assert main(["current", "tick", *base]) == 2
     assert "watches on other terms" in capsys.readouterr().err
 

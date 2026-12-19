@@ -284,6 +284,7 @@ def test_only_a_receipt_written_as_it_was_issued_says_an_edition_was_there(said,
     late = {"available": stamp(instant(six["kept"]) + timedelta(minutes=9)), "replay": False}
     status, why = History._there(r, instant(six["kept"]) + timedelta(minutes=8), late)
     assert status == "unavailable" and late["available"] in why
+    assert why.endswith("after then: it is not what was said then")  # Late, and no rebuilding.
     # Where the receipts cannot be read, what they would say is not guessed.
     (tmp_path / "issued" / "issues" / "basketball" / "four" / "schedule.json").write_text("{")
     told = _believed(own, s, instant(nine["available"]))

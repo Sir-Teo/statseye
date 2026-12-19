@@ -269,8 +269,9 @@ def _parser() -> argparse.ArgumentParser:
     watch = commands.add_parser(
         "current", help="keep predictions current from the recorded NBA service, read only"
     )
-    watch.add_argument("action", choices=("tick", "follow", "status", "coverage"),
-                       help="tick once, tick every --every until stopped, or read what was made")  # fmt: skip
+    watch.add_argument("action", choices=("tick", "follow", "status", "coverage", "report"),
+                       help="tick once, tick every --every until stopped, or read what was made; "
+                       "report is all of it, to be read")  # fmt: skip
     watch.add_argument("service", type=Path, help="the service's folder")
     watch.add_argument("follower", type=Path, help="its follower's folder")
     watch.add_argument("--into", type=Path, metavar="FOLDER", required=True,
@@ -285,7 +286,8 @@ def _parser() -> argparse.ArgumentParser:
     watch.add_argument("--every", type=float, default=1.0, metavar="MINUTES")
     watch.add_argument("--until", metavar="TIME", help="with follow, the time to stop at")
     watch.add_argument("--as-of", dest="as_of", metavar="TIME",
-                       help="with status or coverage, as of this time, and not now")  # fmt: skip
+                       help="with status, coverage or report, as of this time, and not now")  # fmt: skip
+    watch.add_argument("--json", action="store_true", help="with report, as JSON")
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -802,8 +804,10 @@ def _current(args) -> int:
 
     if args.bundle and not args.frozen:
         raise ValueError("--bundle goes with --frozen")
-    if args.as_of and args.action not in ("status", "coverage"):
-        raise ValueError("--as-of goes with status and coverage")
+    if args.as_of and args.action not in ("status", "coverage", "report"):
+        raise ValueError("--as-of goes with status, coverage and report")
+    if args.json and args.action != "report":
+        raise ValueError("--json goes with report: the others are JSON already")
     if args.until and args.action != "follow":
         raise ValueError("--until goes with follow")
     if not args.every > 0:
@@ -824,6 +828,12 @@ def _current(args) -> int:
             pass  # Stopped by hand: every tick that ended is written down.
         return 0
     as_of = instant(args.as_of) if args.as_of else None
+    if args.action == "report":
+        from . import nightly
+
+        told = nightly.report(watch, as_of)
+        print(json.dumps(told, sort_keys=True) if args.json else nightly.text(told))
+        return 0
     found = {"tick": watch.tick, "status": lambda: watch.status(as_of),
              "coverage": lambda: watch.coverage(as_of)}[args.action]()  # fmt: skip
     print(json.dumps(found, sort_keys=True), flush=True)
