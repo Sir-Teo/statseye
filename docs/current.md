@@ -1,6 +1,6 @@
 # Kept current
 
-[What a watch delivered](nightly.md) · [The recorded service, as it stood](recorded.md) · [Issued on schedule](issue.md) · [Before each game](slate.md) · [Module](../src/statseye/engine/season/current.py) · [Tests](../tests/test_engine_season_current.py), [and when things go wrong](../tests/test_engine_season_watched.py)
+[What was published](published.md) · [What a watch delivered](nightly.md) · [The recorded service, as it stood](recorded.md) · [Issued on schedule](issue.md) · [Before each game](slate.md) · [Module](../src/statseye/engine/season/current.py) · [Tests](../tests/test_engine_season_current.py), [and when things go wrong](../tests/test_engine_season_watched.py)
 
 A watch keeps predictions current from a running service, reading it and never writing to it. It reads the service's ledgers and its follower's, and keeps everything it makes in a folder of its own. Each tick reads where each ledger stands, and predicts again whenever:
 

@@ -52,7 +52,7 @@ def shell(app: Application, s: Selection) -> dict:
         "periods": len(place.rules.sport.periods), "people": dict(place.names), "zone": "UTC",
         "start": None, "end": None, "opening": None, "days": [], "teams": {}, "games": {},
         "field": None, "questions": [], "scenario": [], "lacks": dict(place.lacks),
-        "kept": sorted(app.kept.body["scenarios"]),
+        "kept": sorted(app.kept.body["scenarios"]), "watched": app.watch is not None,
     }  # fmt: skip
     if place.open is None:
         body["teams"] = {t: {"name": place.names.get(t, t)}
@@ -959,6 +959,22 @@ def coverage(app: Application, s: Selection) -> dict:
         return {"selection": s.id, "games": None, "total": None, "why": str(why)}
 
 
+def published(app: Application, s: Selection, at: str | None = None, back: int = 1) -> dict:
+    """What a watch had published by a time, now where none is given, exactly as it was kept,
+    and what moved since the prediction ``back`` days before it. See ``published``."""
+    from .published import published as made
+
+    return made(app, s, at, back)
+
+
+def again(app: Application, s: Selection, which: str = "tonight", at: str | None = None) -> dict:
+    """One day a watch published, made again now from the same saved input, and whether it is
+    the same. See ``published``."""
+    from .published import again as made
+
+    return made(app, s, which, at)
+
+
 def forecast(app: Application, s: Selection, day: str | None = None, days: int = 7) -> dict:
     """Every horizon of a selection, and its answers for a day and the days after it.
 
@@ -1123,7 +1139,7 @@ VIEWS = {
     "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
     "ask": ask, "forecast": forecast, "final": final, "together": together, "takes": takes, "history": history, "edition": edition,
     "editions": editions, "issued": issued, "slate": slate, "coverage": coverage,
-    "research": research, "centre": centre,
+    "research": research, "centre": centre, "published": published, "again": again,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

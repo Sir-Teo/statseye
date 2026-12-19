@@ -264,20 +264,29 @@ class Application:
     ``editions``, the editions kept in that folder are what each new one
     is compared with. Nothing here writes one: ``Editions.keep`` does.
     ``frozen`` holds the frozen per-game player forecasts of a competition,
-    by its key, to be shown beside its seasons. See ``frozen``.
+    by its key, to be shown beside its seasons. See ``frozen``. ``watch``
+    is the folder of a watch, or its reader, whose predictions are shown as
+    they were published; ``opener`` makes a place of one of its pins, so
+    that one can be made again from the same input. See ``published``.
     """
 
     def __init__(
         self, places: Iterable[Place], *, folder: str | Path | None = None,
         patience: float | None = None, studies: str | Path | None = None,
         service: str | Path | None = None, editions: str | Path | None = None,
-        frozen: Mapping | None = None,
+        frozen: Mapping | None = None, watch: object = None,
+        opener: Callable[[Path], Place] | None = None,
     ):  # fmt: skip
         from .edition import Editions
 
         self.places = {p.key: p for p in places}
         self.editions = None if editions is None else Editions(editions)
         self.frozen = dict(frozen or {})
+        if isinstance(watch, (str, Path)):
+            from .current import Watched
+
+            watch = Watched(watch)
+        self.watch, self.opener = watch, opener
         if extra := set(self.frozen) - set(self.places):
             raise ValueError(f"frozen forecasts of no competition here: {sorted(extra)}")
         if not self.places:

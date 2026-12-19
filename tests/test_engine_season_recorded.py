@@ -165,7 +165,7 @@ def test_the_application_reads_a_snapshot_and_what_was_issued_from_it(service, t
     assert game["forecast"]["slot"] == "half-hour" and not game["stale"]
     assert cli.main(["app", "--recorded", str(tmp_path / "snap"), "--nba", "2026", "--view",
                      "slate"]) == 2  # fmt: skip
-    assert "give one of --nba, --night, --recorded and --sport" in capsys.readouterr().err
+    assert "give one of --nba, --night, --recorded, --watch and --sport" in capsys.readouterr().err
 
 
 def test_a_stopped_service_is_copied_as_it_lies_with_nothing_made_beside_it(tmp_path,

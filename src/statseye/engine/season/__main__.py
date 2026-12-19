@@ -214,6 +214,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     app.add_argument("--recorded", type=Path, metavar="SNAPSHOT",
                      help="a snapshot of the recorded NBA service, made by snapshot")  # fmt: skip
+    app.add_argument("--watch", type=Path, metavar="FOLDER",
+                     help="what a watch published, from its folder, with the rest of the pages "
+                     "from its latest pin")  # fmt: skip
     app.add_argument("--data", type=Path, default=Path(".data/nba"))
     app.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
     app.add_argument("--keep", type=Path, metavar="FOLDER",
@@ -704,13 +707,21 @@ def _app(args) -> int:
         raise ValueError("--select and --with go with --view")
     if args.keep_edition and (args.view != "edition" or not args.editions):
         raise ValueError("--keep-edition goes with --view edition and --editions")
-    if (args.frozen and not args.nba) or (args.bundle and not args.frozen):
-        raise ValueError("--frozen goes with --nba, and --bundle with --frozen")
+    if (args.frozen and not (args.nba or args.watch)) or (args.bundle and not args.frozen):
+        raise ValueError("--frozen goes with --nba or --watch, and --bundle with --frozen")
     with tempfile.TemporaryDirectory() as folder:
-        files = dict(data=args.data, plays=args.plays)
-        if sum(map(bool, (args.nba, args.night, args.sport, args.recorded))) > 1:
-            raise ValueError("give one of --nba, --night, --recorded and --sport")
-        if args.recorded:
+        files, opener = dict(data=args.data, plays=args.plays), None
+        if sum(map(bool, (args.nba, args.night, args.sport, args.recorded, args.watch))) > 1:
+            raise ValueError("give one of --nba, --night, --recorded, --watch and --sport")
+        if args.watch:
+            from . import recorded
+            from .published import latest
+
+            def opener(into):
+                return recorded.nba(into, data=args.data)
+
+            places = [opener(latest(args.watch, Path(folder) / "pin"))]
+        elif args.recorded:
             from . import recorded
 
             places = [recorded.nba(args.recorded, data=args.data)]
@@ -727,7 +738,7 @@ def _app(args) -> int:
             frozen[places[0].key] = Frozen.read(args.frozen, bundle=args.bundle)
         app = Application(places, folder=args.keep, studies=args.studies, service=args.service,
                           patience=None if args.view else 0.8, editions=args.editions,
-                          frozen=frozen)  # fmt: skip
+                          frozen=frozen, watch=args.watch, opener=opener)  # fmt: skip
         if not args.view:
             serve(app, args.port)
             return 0

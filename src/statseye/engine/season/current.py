@@ -135,7 +135,104 @@ NOTHING = "nothing came in since the last prediction"
 MOVING = "while it was copied"
 
 
-class Watch:
+class Watched:
+    """What a watch wrote in its folder, read and never written: every prediction as it was
+    made, every tick, and how each answer stands as of a time. A reader needs nothing but the
+    folder. ``clock`` is for a replay still being made; with none, one is read as of its end."""
+
+    def __init__(self, folder: str | Path, *, clock: Callable[[], datetime] | None = None):
+        self.folder, self.clocked = Path(folder), clock is not None
+        self.clock = clock or (lambda: datetime.now(UTC))
+        self.store = Editions(self.folder / "editions")
+
+    def _kept(self) -> dict:
+        """The terms the folder was watched on, which every reader of it reads by, so that all
+        say the same of it."""
+        path = self.folder / "watch.json"
+        if not path.exists():
+            raise ValueError(f"{self.folder} is no watch's folder: it has no watch.json")
+        found = _load(path)
+        if found.get("format") != FORMAT:
+            raise ValueError(f"{self.folder} was watched in another format, "
+                             f"{found.get('format')}: this reads {FORMAT}")  # fmt: skip
+        return found
+
+    def made(self, until: datetime | None = None) -> list[dict]:
+        """Every prediction written by a time, the earliest first."""
+        found = []
+        folder = self.folder / "made"
+        for path in sorted(folder.glob("*.json")) if folder.exists() else []:
+            r = _load(path)
+            if path.stem != r["name"]:
+                raise ValueError(f"{path} is not the prediction its name says")
+            if until is None or instant(r["written"]) <= instant(until):
+                found.append(r)
+        return found
+
+    def checks(self, until: datetime | None = None) -> list[dict]:
+        """Every tick written down by a time, the earliest first. A last line not written whole,
+        as a tick was stopped while writing it, is not one."""
+        path = self.folder / "checks.jsonl"
+        if not path.exists():
+            return []
+        found = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                c = json.loads(line)
+            except ValueError:
+                continue
+            if until is None or instant(c["written"]) <= instant(until):
+                found.append(c)
+        return found
+
+    def _last(self) -> dict | None:
+        """The latest prediction, reading no other."""
+        found = sorted((self.folder / "made").glob("*.json"))
+        return _load(found[-1]) if found else None
+
+    def _at(self, as_of: datetime | str | None) -> datetime:
+        """The one time everything is read as of: the one given; or now, by the watch's clock;
+        or, of a replay read by no clock of its own, when the last of it was written."""
+        if as_of is not None:
+            return instant(as_of)
+        if self.clocked or not self._kept()["replay"]:
+            return instant(self.clock())
+        written = [instant(x["written"]) for x in (*self.made(), *self.checks())]
+        return max(written, default=instant(self.clock()))
+
+    def served(self, r: Mapping, name: str) -> str | None:
+        """Why one answer of a prediction cannot be served as it was made, or None: each edition
+        it is from must be there, read back whole, and be the one the prediction names, of its
+        cutoff, day, simulation and games."""
+        for day in {"season": ("tonight",), "players": ("tonight", "tomorrow")}.get(name, (name,)):
+            a = r["answers"][day]
+            try:
+                e = self.store.read(r["sport"], r["competition"], a["edition"])
+            except (KeyError, ValueError, OSError) as why:
+                return f"its edition {a['edition']} does not read back: {_said(why)}"
+            if (e["as_of"], e["for"], e["simulation"]) != (
+                    r["inputs"]["cutoff"], a["day"], a["simulation"]) or {
+                    g["id"]: _digest(g) for g in e["games"]} != {
+                    id: g["digest"] for id, g in a["games"].items()}:  # fmt: skip
+                return f"its edition {a['edition']} is not the one this prediction was made with"
+        return None
+
+    def status(self, as_of: datetime | str | None = None) -> dict:
+        """Each answer as of a time, from what had been written by then, by the terms the
+        folder was watched on: see the module."""
+        kept, at = self._kept(), self._at(as_of)
+        return status(self.made(at), self.checks(at), at,
+                      refresh=timedelta(seconds=kept["refresh"]),
+                      gap=timedelta(seconds=kept["gap"]), served=self.served)  # fmt: skip
+
+    def coverage(self, as_of: datetime | str | None = None) -> dict:
+        """Every distinct game watched, from what had been written by a time: see
+        ``coverage``."""
+        kept, at = self._kept(), self._at(as_of)
+        return {"as_of": stamp(at), **coverage(self.made(at), replay=kept["replay"])}
+
+
+class Watch(Watched):
     """Predictions kept current from one service, read only, in a folder of their own.
 
     ``opener`` makes a place of a pin, as ``recorded.nba`` does; ``frozen``
@@ -153,7 +250,8 @@ class Watch:
                  seed: int = SEED, clock: Callable[[], datetime] | None = None,
                  replay: bool | None = None, tries: int = TRIES, keep: int = KEEP,
                  refresh: timedelta = REFRESH, gap: timedelta = GAP):  # fmt: skip
-        self.service, self.follower, self.folder = Path(service), Path(follower), Path(folder)
+        super().__init__(folder, clock=clock)
+        self.service, self.follower = Path(service), Path(follower)
         for name, held in (("service", self.service), ("follower", self.follower)):
             if self.folder.resolve().is_relative_to(held.resolve()):
                 raise ValueError(f"{self.folder} is in the {name}'s folder: a watch keeps its "
@@ -165,12 +263,9 @@ class Watch:
             raise ValueError("a watch copies at least once, and keeps at least one pin")
         self.opener, self.frozen, self.draws, self.seed = opener, frozen, draws, seed
         self.replay = clock is not None if replay is None else replay
-        self.clocked = clock is not None
-        self.clock = clock or (lambda: datetime.now(UTC))
         self.tries, self.keep, self.refresh, self.gap = tries, keep, refresh, gap
         self._projections: Frozen | None = None
         self._alone = False
-        self.store = Editions(self.folder / "editions")
 
     # Terms.
 
@@ -181,16 +276,8 @@ class Watch:
                 "format": FORMAT}  # fmt: skip
 
     def _kept(self) -> dict:
-        """The terms the folder was watched on, which every reader of it reads by, so that all
-        say the same of it; or, before any tick, this watch's own."""
-        path = self.folder / "watch.json"
-        if not path.exists():
-            return self._terms()
-        found = _load(path)
-        if found.get("format") != FORMAT:
-            raise ValueError(f"{self.folder} was watched in another format, "
-                             f"{found.get('format')}: this reads {FORMAT}")  # fmt: skip
-        return found
+        """The terms the folder was watched on; or, before any tick, this watch's own."""
+        return super()._kept() if (self.folder / "watch.json").exists() else self._terms()
 
     def _begin(self, now: datetime) -> None:
         path, terms = self.folder / "watch.json", self._terms()
@@ -464,82 +551,6 @@ class Watch:
         finally:
             os.close(held)
         return told
-
-    # Reading.
-
-    def made(self, until: datetime | None = None) -> list[dict]:
-        """Every prediction written by a time, the earliest first."""
-        found = []
-        folder = self.folder / "made"
-        for path in sorted(folder.glob("*.json")) if folder.exists() else []:
-            r = _load(path)
-            if path.stem != r["name"]:
-                raise ValueError(f"{path} is not the prediction its name says")
-            if until is None or instant(r["written"]) <= instant(until):
-                found.append(r)
-        return found
-
-    def checks(self, until: datetime | None = None) -> list[dict]:
-        """Every tick written down by a time, the earliest first. A last line not written whole,
-        as a tick was stopped while writing it, is not one."""
-        path = self.folder / "checks.jsonl"
-        if not path.exists():
-            return []
-        found = []
-        for line in path.read_text(encoding="utf-8").splitlines():
-            try:
-                c = json.loads(line)
-            except ValueError:
-                continue
-            if until is None or instant(c["written"]) <= instant(until):
-                found.append(c)
-        return found
-
-    def _last(self) -> dict | None:
-        """The latest prediction, reading no other."""
-        found = sorted((self.folder / "made").glob("*.json"))
-        return _load(found[-1]) if found else None
-
-    def _at(self, as_of: datetime | str | None) -> datetime:
-        """The one time everything is read as of: the one given; or now, by the watch's clock;
-        or, of a replay read by no clock of its own, when the last of it was written."""
-        if as_of is not None:
-            return instant(as_of)
-        if self.clocked or not self._kept()["replay"]:
-            return instant(self.clock())
-        written = [instant(x["written"]) for x in (*self.made(), *self.checks())]
-        return max(written, default=instant(self.clock()))
-
-    def served(self, r: Mapping, name: str) -> str | None:
-        """Why one answer of a prediction cannot be served as it was made, or None: each edition
-        it is from must be there, read back whole, and be the one the prediction names, of its
-        cutoff, day, simulation and games."""
-        for day in {"season": ("tonight",), "players": ("tonight", "tomorrow")}.get(name, (name,)):
-            a = r["answers"][day]
-            try:
-                e = self.store.read(r["sport"], r["competition"], a["edition"])
-            except (KeyError, ValueError, OSError) as why:
-                return f"its edition {a['edition']} does not read back: {_said(why)}"
-            if (e["as_of"], e["for"], e["simulation"]) != (
-                    r["inputs"]["cutoff"], a["day"], a["simulation"]) or {
-                    g["id"]: _digest(g) for g in e["games"]} != {
-                    id: g["digest"] for id, g in a["games"].items()}:  # fmt: skip
-                return f"its edition {a['edition']} is not the one this prediction was made with"
-        return None
-
-    def status(self, as_of: datetime | str | None = None) -> dict:
-        """Each answer as of a time, from what had been written by then, by the terms the
-        folder was watched on: see the module."""
-        kept, at = self._kept(), self._at(as_of)
-        return status(self.made(at), self.checks(at), at,
-                      refresh=timedelta(seconds=kept["refresh"]),
-                      gap=timedelta(seconds=kept["gap"]), served=self.served)  # fmt: skip
-
-    def coverage(self, as_of: datetime | str | None = None) -> dict:
-        """Every distinct game watched, from what had been written by a time: see
-        ``coverage``."""
-        kept, at = self._kept(), self._at(as_of)
-        return {"as_of": stamp(at), **coverage(self.made(at), replay=kept["replay"])}
 
 
 DID = {"read": "read", "copy": "copied"}
@@ -897,5 +908,5 @@ def coverage(made: list[dict], *, replay: bool | None = None) -> dict:
     return {"games": rows, "total": total, "delivery": "replayed" if replay else "by receipt"}
 
 
-__all__ = ["ANSWERS", "DRAWS", "ENDED", "GAP", "KEEP", "REFRESH", "SEED", "TRIES", "Watch", "coverage",
-           "delivery", "status"]  # fmt: skip
+__all__ = ["ANSWERS", "DRAWS", "ENDED", "GAP", "KEEP", "REFRESH", "SEED", "TRIES", "Watch", "Watched",
+           "coverage", "delivery", "status"]  # fmt: skip

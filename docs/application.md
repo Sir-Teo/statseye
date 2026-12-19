@@ -8,7 +8,7 @@ There were pages for a season, a night, a year, every sport and the players, eac
 python -m statseye.engine.season app
 ```
 
-This makes up four competitions and shows them in a browser on this computer. It needs no data and no network. With the local NBA archive, `--night 2026-04-12` opens a past night play by play, and `--nba 2026` a whole past season. Both are put together afterwards, and every page of them says so. `--recorded FOLDER` opens a [snapshot of the recorded service](recorded.md) as it stood when it was copied. `--keep FOLDER` keeps questions and scenarios from one time to the next.
+This makes up four competitions and shows them in a browser on this computer. It needs no data and no network. With the local NBA archive, `--night 2026-04-12` opens a past night play by play, and `--nba 2026` a whole past season. Both are put together afterwards, and every page of them says so. `--recorded FOLDER` opens a [snapshot of the recorded service](recorded.md) as it stood when it was copied. `--watch FOLDER` opens [what a watch published](published.md), with the other pages from its latest copy. `--keep FOLDER` keeps questions and scenarios from one time to the next.
 
 ## The way back
 
@@ -57,6 +57,7 @@ Today and Replay show what happened, and say that what was put in has no part th
 | Replay | a game, a night, a season |
 | Ask | [questions in words](ask.md), kept by name with their answer at the time, and [what it would take](takes.md): results of the games left that bring a chance up to a level, or back to where it was |
 | Research | what is on record, studies, how a service has done, and what a model must pass. It only reads |
+| Published | only with a watch: [tonight, tomorrow and the season as they were published](published.md), now or at any earlier time, what moved in the day before, which player forecasts are still due, and, apart and only when asked for, the same calculated again |
 
 "In full" under Explore, Simulate and Replay has the single pages there were before, made for the same selection.
 
