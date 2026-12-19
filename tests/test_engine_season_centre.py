@@ -9,9 +9,10 @@ import pytest
 
 pytest.importorskip("numpy")
 
-from statseye.core import stamp
+from statseye.core import instant, stamp
 from statseye.engine.season import centre
 from statseye.engine.season.application import Application
+from statseye.engine.season.history import History
 from statseye.engine.season.places import invented
 from statseye.engine.season.server import _given, respond
 from statseye.engine.season.timeline import _asked
@@ -192,12 +193,170 @@ def test_what_was_believed_then_is_rebuilt_and_what_was_said_then_is_kept_apart(
     assert rebuilt["selection"] == then.id
     assert rebuilt["first"] == centre.ask(app, then, "first")["answer"]
     assert a["answer"]["kept"]["status"] == "unavailable"
-    assert "kept" in a["answer"]["kept"]["why"] or "edition" in a["answer"]["kept"]["why"]
-    made = app.answer("edition", then)["data"]
-    app.editions.keep(made)
-    kept = centre.ask(app, s, "then", days=7)["answer"]["kept"]
-    assert kept == {"status": "supported", "at": rebuilt["cutoff"], "edition": made["id"],
-                    "issued": made["issued"]}  # fmt: skip
+    assert a["answer"]["kept"]["why"].startswith("no edition asked this way is kept from")
+
+
+WEEK = timedelta(days=7)
+
+
+@pytest.fixture
+def said(app, tmp_path):
+    """Basketball with an empty folder of editions, what is asked, and the same a week before."""
+    own = Application(list(app.places.values()), patience=None, editions=tmp_path / "editions")
+    s = _select(own, "basketball")
+    return own, s, s.cutoff - WEEK
+
+
+def _edition(app, at):
+    return app.answer("edition", app.select({"sport": "basketball", "draws": DRAWS, "cutoff": at}))[
+        "data"]  # fmt: skip
+
+
+def _kept(app, s):
+    return centre.ask(app, s, "then")["answer"]["kept"]
+
+
+def test_an_edition_kept_after_the_time_asked_of_was_not_said_then(said):
+    app, s, at = said
+    e = _edition(app, at)
+    app.editions.keep(e, now=at + timedelta(days=6))
+    k = _kept(app, s)
+    assert (k["status"], k["edition"], k["issued"], k["at"]) == (
+        "unavailable", e["id"], stamp(at), stamp(at))  # fmt: skip
+    assert (k["kept"], k["rebuilt"], k["receipt"]) == (stamp(at + timedelta(days=6)), True, None)
+    assert k["why"] == (f"it was there only from {k['kept']}, after then: it is a reconstruction, "
+                        "made later from what was known then, not what was said then")  # fmt: skip
+    # One kept minutes after, as it was issued, is no reconstruction, but was not there by then.
+    early = _edition(app, at - timedelta(hours=1))
+    app.editions.keep(early, now=at + timedelta(minutes=5))
+    assert _kept(app, s)["edition"] == e["id"]  # None was there by then: the latest as of then.
+
+
+def test_an_edition_its_store_says_was_there_is_conditional_and_one_made_since_stands_behind(said):
+    app, s, at = said
+    early, late = _edition(app, at - timedelta(hours=4)), _edition(app, at)
+    app.editions.keep(early, now=at - timedelta(hours=3))
+    app.editions.keep(late, now=at + timedelta(minutes=2))
+    k = _kept(app, s)
+    # The later knows more, but was kept two minutes after the time: the earlier was believed.
+    assert (k["status"], k["edition"], k["rebuilt"]) == ("conditional", early["id"], False)
+    assert k["why"] == (f"its store says it was kept at {stamp(at - timedelta(hours=3))}, and no "
+                        "receipt says it was there by then")  # fmt: skip
+    # Kept just as it was asked of, it was there.
+    exact = _edition(app, at - timedelta(minutes=30))
+    app.editions.keep(exact, now=at)
+    assert _kept(app, s)["edition"] == exact["id"]
+
+
+def _issued(app, s, folder, replay):
+    """The two morning editions of a day with games, issued as each was due: the app that reads
+    them, and each issue."""
+    from statseye.engine.season.issue import Issuer, Slot
+
+    at = [instant("2026-10-20T11:00:00Z")]
+    issuer = Issuer(app, folder, sport="basketball", draws=DRAWS, seed=s.seed, replay=replay,
+                    slots=[Slot("six", days=0, clock="06:00"), Slot("nine", days=0, clock="09:00")],
+                    clock=lambda: at[0])  # fmt: skip
+    rows = []
+    issuer.run(at[0])
+    for due in [x.at for x in issuer.due(at[0]) if x.at > at[0]][:2]:
+        at[0] = due
+        rows += issuer.run(due)["issued"]
+    return Application(list(app.places.values()), patience=None, editions=issuer.store.folder), rows
+
+
+def _believed(app, s, at):
+    return app.answer("history", s, at=stamp(at))["data"]["believed"]
+
+
+def test_only_a_receipt_written_as_it_was_issued_says_an_edition_was_there(said, tmp_path):
+    app, s, _ = said
+    own, (six, nine) = _issued(app, s, tmp_path / "issued", False)
+    told = _believed(own, s, instant(nine["available"]))
+    assert (told["status"], told["why"], told["edition"]) == ("supported", None, nine["edition"])
+    assert told["receipt"] == {"available": nine["available"], "replay": False}
+    assert not told["rebuilt"]
+    # A minute before it was there, the one before it was.
+    told = _believed(own, s, instant(nine["available"]) - timedelta(minutes=1))
+    assert (told["status"], told["edition"]) == ("supported", six["edition"])
+    # Its receipt, and not when its store says it was kept, says when it was there.
+    r = {"as_of": six["as_of"], "kept": six["kept"], "rebuilt": False}
+    late = {"available": stamp(instant(six["kept"]) + timedelta(minutes=9)), "replay": False}
+    status, why = History._there(r, instant(six["kept"]) + timedelta(minutes=8), late)
+    assert status == "unavailable" and late["available"] in why
+    # Where the receipts cannot be read, what they would say is not guessed.
+    (tmp_path / "issued" / "issues" / "basketball" / "four" / "schedule.json").write_text("{")
+    told = _believed(own, s, instant(nine["available"]))
+    assert told["status"] == "conditional" and "The receipts cannot be read: " in told["why"]
+
+
+def test_an_edition_a_replay_issued_was_never_said(said, tmp_path):
+    app, s, _ = said
+    own, (six, nine) = _issued(app, s, tmp_path / "issued", True)
+    told = _believed(own, s, s.cutoff)
+    assert (told["status"], told["edition"]) == ("unavailable", nine["edition"])
+    assert told["receipt"]["replay"] and "it was issued by a replay" in told["why"]
+
+
+def test_what_was_said_then_is_the_same_everywhere_and_in_words_on_the_page(
+        said, tmp_path, capsys):  # fmt: skip
+    from statseye.engine.season.__main__ import main
+
+    app, s, at = said
+    asked = {"draws": DRAWS, "date": DAYS["basketball"]}
+
+    def told():
+        once = centre.ask(app, s, "then")
+        assert app.answer("centre", s, question="then")["data"] == once
+        code, _, text = respond(app, "/api/centre", {"s": json.dumps(s.to_dict()),
+                                                     "question": "then"})  # fmt: skip
+        assert (code, json.loads(text)["data"]) == (200, once)
+        assert main(["app", "--sport", "basketball", "--view", "centre", "--editions",
+                     str(app.editions.folder), "--select", json.dumps(asked),
+                     "--with", "question=then"]) == 0  # fmt: skip
+        assert json.loads(capsys.readouterr().out)["data"] == once
+        return once["answer"]["kept"], _page(once, tmp_path)
+
+    k, shown = told()
+    assert f"Said by then: nothing, as {k['why']}." in shown
+    e = _edition(app, at)
+    app.editions.keep(e, now=at + timedelta(days=6))
+    k, shown = told()
+    assert k["rebuilt"] and k["kept"] in k["why"]
+    assert f"nothing that is kept. Edition {e['id']} is as of" in shown and k["why"] in shown
+    early = _edition(app, at - timedelta(hours=4))
+    app.editions.keep(early, now=at - timedelta(hours=4))
+    k, shown = told()
+    assert k["status"] == "conditional"
+    assert f"Said by then: edition {early['id']}, as of" in shown and k["why"][4:] in shown
+    proved = {"status": "supported", "why": None, "receipt": {"available": "NOW", "replay": False}}
+    once = centre.ask(app, s, "then")
+    once["answer"]["kept"] |= proved
+    assert "and there at NOW, at, by its receipt." in _page(once, tmp_path)
+
+
+def _page(answer, folder):
+    """What the page's Ask section says of one question answered."""
+    from pathlib import Path
+
+    from test_engine_season_edition import _script
+
+    from statseye.engine.season import server
+
+    html = (Path(server.__file__).parent / "application.html").read_text(encoding="utf-8")
+    i = html.index("// What was said by a time")
+    code = html[i : html.index("// Ask.\n", i)]
+    stubs = """
+const here={cq:"then"},el=(tag,opts,...kids)=>({kids:kids.flat(9)}),teams=()=>["a"],pct=x=>x;
+const text=n=>n==null||n===false?"":typeof n==="string"?n:n.kids?n.kids.map(text).join(" "):"";
+const section=(t,x,...k)=>({kids:[t,x,...k]}),card=(...k)=>({kids:k}),cells=x=>({kids:x}),code=t=>t;
+const table=(h,r)=>({kids:[...h,...r]}),rows=l=>({kids:l.flat()}),teamPick=()=>"",go=()=>0;
+const cap=t=>t[0].toUpperCase()+t.slice(1),md=t=>t,hm=t=>"at",link=t=>t;
+const listed={questions:[{question:"then",words:"Then?",kind:"reconstruction",status:"supported",needs:[]}]};
+function view(name,asked){return asked?payload:listed}
+"""
+    return _script(f"const payload={json.dumps(answer)};{stubs}{code}"
+                   "return JSON.stringify(text(await questions()));", folder)  # fmt: skip
 
 
 def test_the_same_question_gets_the_same_answer_however_it_is_asked(app, capsys):
@@ -264,6 +423,24 @@ def test_where_nothing_can_be_forecast_every_question_says_why(tmp_path):
     assert [q["question"] for q in listed] == list(centre.BY)
     assert {(q["status"], q["why"].split(":")[0]) for q in listed} == {
         ("unavailable", "no football competition is declared here")}  # fmt: skip
-    told = centre.ask(app, s, "winner")
-    assert (told["status"], told["answer"]) == ("unavailable", None)
-    assert told["why"].startswith("no football competition is declared here")
+    for q in listed:
+        told = centre.ask(app, s, q["question"], **({"team": "anyone"} if q["needs"] else {}))
+        assert (told["status"], told["why"], told["answer"]) == ("unavailable", q["why"], None)
+        assert told["from"]["cutoff"] is told["from"]["simulation"] is None
+        code, _, text = respond(app, "/api/centre", {"s": json.dumps(s.to_dict()),
+                                                     "question": q["question"], "team": "anyone"}
+                                if q["needs"] else {"s": json.dumps(s.to_dict()),
+                                                    "question": q["question"]})  # fmt: skip
+        assert (code, json.loads(text)["data"]) == (200, told)
+
+
+def test_a_time_no_calendar_holds_is_refused_and_not_worked_out(said):
+    app, s, at = said
+    app.editions.keep(_edition(app, at), now=at)
+    for days in (10**9, 10**12):
+        with pytest.raises(ValueError, match="days before the cutoff is no time"):
+            centre.ask(app, s, "then", days=days)
+        with pytest.raises(ValueError, match="days before the cutoff is no time"):
+            app.answer("history", s, ago=days)
+    with pytest.raises(ValueError, match="a whole number of days"):
+        centre.ask(app, s, "then", days=0)

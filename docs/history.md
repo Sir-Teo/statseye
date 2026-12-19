@@ -13,7 +13,8 @@ Each [edition](tomorrow.md) is kept as it was issued. Read together, the kept ed
 from statseye.engine.season.history import History, told
 
 h = History(app, selection)
-h.said("2026-03-17T12:00:00Z")      # the edition that was the latest then
+h.said("2026-03-17T12:00:00Z")      # the latest edition as of then
+h.believed("2026-03-17T12:00:00Z")  # the latest that was there by then, and how that is known
 h.game("0022501016")                # what each edition said of a game, until one said it was over
 h.team("SAS", "champion")           # a chance, edition by edition, and how far it moved
 h.revision("SAS", "champion")       # its largest move, and the results that came in between
@@ -43,6 +44,7 @@ Of two editions made from the same knowledge for different days, `said` gives th
 | Answer | What it says |
 |---|---|
 | `said(at)` | The whole edition that was the latest at that time: the last one as of then or before. |
+| `believed(at)` | The latest edition that was there by that time, with when it was kept and how it is known: `supported` by the receipt of its issue, `conditional` by its store's word alone, or `unavailable`, naming the latest as of then and why it is not what was said: it was kept after, or by a replay. `told(at=…)` and `told(ago=…)` give it beside `said`. |
 | `game(id)` | Each edition that listed the game, with its kind, chance, margin and seasons, until one said it was over or called off (`done`). `before` is the last one made before the game began, with that edition's account of how far to trust it. |
 | `team(id, what)` | The team's chance as each edition said it, with its error. `moved` is the change from the one before, clear only where it is more than three times the error of the two together, as [the edition itself](tomorrow.md#since-the-edition-before) says. `what` is one of the things every edition says of every team, such as `champion`. |
 | `revision(id, what)` | The largest move of that chance, from one edition to the next, and the results that came in between. |

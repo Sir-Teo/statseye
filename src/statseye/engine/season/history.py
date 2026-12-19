@@ -3,7 +3,8 @@
     from statseye.engine.season.history import History
 
     h = History(app, selection)
-    h.said("2026-01-14T17:00:00Z")      # the edition that was the latest then
+    h.said("2026-01-14T17:00:00Z")      # the latest edition as of then
+    h.believed("2026-01-14T17:00:00Z")  # the latest that was there by then, and how that is known
     h.game("0022500601")                # what each edition said of a game, before it was over
     h.team("DEN", "champion")           # how a chance moved, edition by edition
     h.revision("DEN", "champion")       # its largest move, and the results that came in between
@@ -14,7 +15,9 @@ or before it are read, and only those can be asked for by name. Each is
 checked as it is read, and one that is not as it was kept is refused by
 the name of its file. Each says when it was kept, and one kept more than
 ``edition.LATE`` after the time it is as of is rebuilt: made later from
-what was known then, not what was said at the time.
+what was known then, not what was said at the time. ``believed`` goes by
+when each was there, not by what it is as of. Only a receipt, written as the
+edition was issued, proves it was.
 
 Only the editions asked the way the selection is asked are read: the same
 competition, what was put in, draws and seed. An edition says what it
@@ -35,6 +38,7 @@ from ...core import instant, stamp
 from ..future import Unsupported
 from .application import Application, Selection
 from .edition import _moved
+from .horizons import CONDITIONAL, SUPPORTED, UNAVAILABLE
 
 
 class History:
@@ -99,6 +103,66 @@ class History:
         latest = instant(before[-1]["as_of"])
         # Editions made from the same knowledge for several days: the one for the latest day.
         return self.edition([r for r in before if instant(r["as_of"]) == latest][-1]["id"])
+
+    def believed(self, at) -> dict:
+        """What had been said by a time: the latest edition that was there by then, with how that
+        is known.
+
+        ``supported`` where the receipt of its issue says so, written as it was issued.
+        ``conditional`` where only its store does, by when it says the edition was kept.
+        ``unavailable`` where none was there. The latest as of then is named all the same, with
+        when it was kept: it was made after, from what was known by then, and is a
+        reconstruction of what might have been said, not what was."""
+        at = _instant(at)
+        before = [r for r in self.kept if instant(r["as_of"]) <= at]
+        if not before:
+            raise Unsupported(f"no edition asked this way is kept from {stamp(at)} or before")
+        receipts, unread = self._receipts()
+        told = [(r, *self._there(r, at, receipts.get(r["id"]))) for r in before]
+        r, status, why = next((x for x in reversed(told) if x[1] != UNAVAILABLE), told[-1])
+        self.edition(r["id"])  # Read back, and refused where it is not as it was kept.
+        if unread and status != SUPPORTED:
+            why += f". The receipts cannot be read: {unread}"
+        return {"status": status, "why": why, "at": stamp(at), "edition": r["id"],
+                "for": r["for"], "issued": r["as_of"], "kept": r["kept"],
+                "rebuilt": r["rebuilt"], "receipt": receipts.get(r["id"])}  # fmt: skip
+
+    def _receipts(self) -> tuple[dict[str, dict], str | None]:
+        """The receipt of each edition issued on a schedule, by its name, and why none can be
+        read, where none can. Of more than one, the earliest that is no replay's."""
+        from .issue import issues
+
+        s, found = self.selection, {}
+        try:
+            rows = issues(self.app.editions.folder, s.sport, s.competition)
+        except ValueError as why:
+            return {}, str(why)
+        for row in rows:
+            x = row if row["kind"] == "issued" else row["late"]
+            if x is None:
+                continue
+            told = {"available": x["available"], "replay": row["replay"]}
+            held = found.get(x["edition"])
+            if held is None or (told["replay"], instant(told["available"])) < (
+                    held["replay"], instant(held["available"])):  # fmt: skip
+                found[x["edition"]] = told
+        return found, None
+
+    @staticmethod
+    def _there(r: Mapping, at: datetime, receipt: Mapping | None) -> tuple[str, str | None]:
+        """Whether an edition was there by a time, and why that is not certain, or not so."""
+        if receipt and not receipt["replay"] and instant(receipt["available"]) <= at:
+            return SUPPORTED, None
+        if receipt and receipt["replay"]:
+            return UNAVAILABLE, (f"it was issued by a replay, and kept at {r['kept']}: it is a "
+                                 "reconstruction, not what was said then")  # fmt: skip
+        there = receipt["available"] if receipt else r["kept"]
+        if instant(there) > at:
+            return UNAVAILABLE, (f"it was there only from {there}, after then: it is "
+                                 + ("a reconstruction, made later from what was known then, "
+                                    if r["rebuilt"] else "") + "not what was said then")  # fmt: skip
+        return CONDITIONAL, (f"its store says it was kept at {r['kept']}, and no receipt says it "
+                             "was there by then")  # fmt: skip
 
     def game(self, id: str) -> dict:
         """What each edition said of a game, until one said it was over or called off."""
@@ -188,10 +252,14 @@ def told(app: Application, s: Selection, *, team: str | None = None, what: str =
     if ago is not None:
         if type(ago) is not int or ago < 1:
             raise Unsupported("ago is a whole number of days, 1 or more")
-        at = s.cutoff - timedelta(days=ago)
+        try:
+            at = s.cutoff - timedelta(days=ago)
+        except OverflowError:
+            raise Unsupported(f"{ago} days before the cutoff is no time") from None
     when = _instant(at)
     e = h.said(when)
-    return {"kind": "said", "at": stamp(when), **h.made(e["id"]), "edition": e}
+    return {"kind": "said", "at": stamp(when), **h.made(e["id"]), "edition": e,
+            "believed": h.believed(when)}  # fmt: skip
 
 
 def _between(h: History, team: str, what: str, was: Mapping, now: Mapping) -> dict:

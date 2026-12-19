@@ -20,6 +20,8 @@ place = recorded.nba("work/recorded", data=".data/nba")
 
 The service's season ledger and registry and the follower's ledger are each copied whole, as one state of it, by SQLite's own backup from a connection opened read-only. The three are copied one after another, in a second or so. The copy goes into a new or empty folder in neither of theirs.
 
+A copy waits up to 5 seconds for a ledger another program holds, and is then refused. A ledger between two states, with its log and no index or written to while at rest, is refused as `Unsettled`: it may well be read a moment later.
+
 Nothing is written to their ledgers or their logs, and no file is made or taken away where they are. Like every reader of a SQLite ledger in write-ahead mode, the service's own included, the copy marks in each ledger's shared-memory index which state of it it reads. The tests check every other byte of both folders before and after.
 
 `pinned.json` says:

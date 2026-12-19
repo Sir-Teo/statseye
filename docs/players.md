@@ -14,6 +14,8 @@ f.players("0022500589")   # Cleveland at Philadelphia, as the frozen model forec
 edition(app, cutoff="2026-01-16T23:45:00Z", day="2026-01-16")["players"]
 ```
 
+`frozen.reread(path, bundle=…)` gives them to [a watch](current.md), reading the file again whenever it has changed. `known(as_of)` says what there is of them as of a time: the model, its lead time, and how many had been issued by then, with a digest. Nothing of one issued later is in it.
+
 The command takes them with `--frozen` and `--bundle`, beside `--nba`:
 
 ```bash

@@ -29,7 +29,7 @@ app.answer("centre", selection, question="first")  # the same, as the pages ask 
 | Which game left matters most? | `matters` | conditional | the simulated seasons, split by each game's result | `team`; `what`, `top` |
 | How can a team get there? | `path` | intervention | the path search | `team`; `what`, `level` |
 | Why did its chances change? | `why` | attribution | the trace of every result and change since the season opened | `team`; `what`, `back`, `top` |
-| What did we believe a week ago? | `then` | reconstruction | the records as known then, played again; and the edition kept then | `days`, `team`, `what` |
+| What did we believe a week ago? | `then` | reconstruction | the records as known then, played again; and apart from it, the edition that was there by then | `days`, `team`, `what` |
 
 A team is asked by a name the competition gives it, such as `corran` or `CLE`. `what` is what a team's chance is of: `champion` by default, or a place or round the competition names. A question given anything it does not take is refused, with what it does take. So is one not given what it needs, or not on the list.
 
@@ -49,6 +49,18 @@ A team is asked by a name the competition gives it, such as `corran` or `CLE`. `
 - Where nothing can be forecast at all, as in a competition whose rules have not been read, every question is listed as unavailable, with the reason.
 - `then` is listed by whether the time a week before is on record. The season may still have been refused then, which asking it says.
 - A question of a team is listed from the horizons of the selection's forecasts. A refused season makes it unavailable, as does a season with no game left for those about games left. An intervention rests on the what-if horizon's terms as well as its own, so a path is listed as conditional. Asked of a team, it may still be unavailable for that team alone, such as one with no game left or one no result raises.
+
+## What was said then
+
+`then` gives two answers apart. `rebuilt` is the season as it was known at the time, played again now. `kept` is what was said at the time, by when an edition was there, not by what it is as of:
+
+| `kept` | When |
+|---|---|
+| `supported` | the receipt of its issue, written as it was issued, says it was there by then |
+| `conditional` | its store says it was kept by then, and no receipt does |
+| `unavailable` | none was there by then. The latest as of then is named all the same, with when it was kept and whether it is `rebuilt`: it is a reconstruction, not what was said |
+
+An edition kept two minutes after the time asked of was not there by then, so an earlier one that was is what was believed. One a replay issued is always a reconstruction. The page says the same in words, above the answer.
 
 ## Two seasons, asked everything
 
@@ -95,9 +107,10 @@ Asked by date instead, the cutoff fell after that night's games had begun, with 
 - `matters` gives the games that move the chance most, the most first. Each game's results, weighted by their chances, add back up to the chance as it stands.
 - `path` agrees with the path search where it finds a way, and gives the search's reason where it finds none. Both name the simulation.
 - `why` gives the steps that moved the chance most, the largest first.
-- `then` rebuilds the season as of the time asked, the same as asking that selection directly. What was said then is unavailable until an edition is kept, and once one is, it is that edition.
+- `then` rebuilds the season as of the time asked, the same as asking that selection directly. What was said then is unavailable where no edition is kept, or only one kept six days after; conditional by its store's word; and supported by a receipt of an issue made on schedule. A minute before the later of two issues was there, it is the earlier. The module, the API, the command and the page say the same.
 - The same question through the module, `app.answer("centre", ...)`, the served API (`/api/centre?question=...`) and the command gives the same answer, and asked twice gives it twice.
-- Where nothing can be forecast, every question is listed and asked as unavailable, with the reason.
+- Where nothing can be forecast, every one of the eight questions is listed as unavailable and, asked, says so with the same reason, by the module and the API.
+- All eight were asked of basketball, soccer, tennis and football at their opening, their end and by default. Each was answered, or unavailable with a reason. A team not in the competition was refused.
 - The Ask page asks for the catalogue, and for one question when one is chosen, as the page's own test requires of every view. Seen in a browser on invented soccer: the table of questions, the likeliest scores, and Redfield's next game put in, with what it rests on.
 
 Making this found a fault in the edition view. With no edition kept before it, the first edition kept through the command said why in its own words. Read back, the store's comparison gave other words, so the next edition was refused as not as kept. It now keeps the comparison's words, and a test covers it.
@@ -106,7 +119,7 @@ Making this found a fault in the edition view. With no edition kept before it, t
 
 - That any answer is accurate. Nothing is graded, and no model was fit, tuned or compared. The chances are those the selection's forecasts give.
 - That `matters` finds the game that matters most. Of many games the first is partly the luckiest, and `clear` says whether it stands out from sampling error.
-- That `then`'s rebuilt answer is what was said at the time. It is the records as known then, played again now by the same code, draws and seed. What was said is only `kept`, and only where an edition was kept.
+- That `then`'s rebuilt answer is what was said at the time. It is the records as known then, played again now by the same code, draws and seed. What was said is only `kept`, and only a receipt proves it was there: a store's own word on when it kept an edition is `conditional`.
 - That a team is found by its common name. It is asked by a name the competition gives it: `CLE`, not `Cleveland`.
 - That player questions are answered here. Player projections are in the editions and the watch, where frozen forecasts are given.
 - That the centre has been asked of the live service. It has been asked of invented seasons and of the local NBA archive.

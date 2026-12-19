@@ -336,6 +336,10 @@ async function whole(page,text){await get("/page/"+page,{team:here.team});
  const p=new URLSearchParams({s:JSON.stringify(clean(here.sel))});if(here.team)p.set("team",here.team);
  return [el("p",{},text),el("iframe",{src:`/page/${page}?${p}`,title:text})]}
 
+// What was said by a time, apart from what is played again now, with when it was really there.
+function saidThen(a){const k=a.kept,r=k.receipt,at=t=>`${md(t)}, ${hm(t)}`;return el("p",{class:"wrapit"},`Played again now, from what was known at ${at(a.at)}: every chance below under “rebuilt”. Said by then: `+
+ (!k.edition?`nothing, as ${k.why}.`:k.status==="supported"?`edition ${k.edition}, as of ${at(k.issued)} and there at ${at(r.available)}, by its receipt.`:k.status==="conditional"?`edition ${k.edition}, as of ${at(k.issued)}. ${cap(k.why)}.`:`nothing that is kept. Edition ${k.edition} is as of ${at(k.issued)}, and ${k.why}.`))}
+
 // One place to ask: eight questions, each supported, conditional or unavailable, and why.
 async function questions(){const c=await view("centre"),q=here.cq&&c.questions.find(x=>x.question===here.cq);let a=null;
  const team=q&&q.needs.includes("team")?(here.team||teams()[0]):null;
@@ -345,6 +349,7 @@ async function questions(){const c=await view("centre"),q=here.cq&&c.questions.f
  if(team)kids.push(el("div",{class:"row",style:"margin-top:12px"},teamPick(team)));
  if(a&&a.refused)kids.push(el("p",{},cap(a.refused)+"."));
  else if(a){kids.push(el("h3",{style:"margin-top:12px"},a.words),el("p",{},`${cap(a.kind)}, ${a.status}${a.why?": "+a.why:""}.`));
+  if(a.question==="then"&&a.answer)kids.push(saidThen(a.answer));
   const shown=a.answer||a.nearest;if(shown)kids.push(el("pre",{},JSON.stringify(shown,null,1)));
   kids.push(el("details",{},el("summary",{},"What it rests on"),rows(Object.entries(a.from).map(([k,v])=>[cap(k),code(v==null?"none":String(v))]))))}
  return section("Eight questions","Each is answered by the part of the application that answers it, at the time that is selected, and says what it rests on.",card(...kids))}

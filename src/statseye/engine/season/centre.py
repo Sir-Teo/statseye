@@ -157,6 +157,8 @@ def ask(app: Application, s: Selection, question: str, **asked) -> dict:
                      "cutoff": s.cutoff and stamp(s.cutoff), "draws": s.draws, "seed": s.seed,
                      "simulation": None}}  # fmt: skip
     try:
+        if s.cutoff is None:
+            app.answer("forecast", s)  # Nothing can be forecast here at all, and it says why.
         found = ANSWERS[q.key](app, s, **asked)
     except Unsupported as why:
         found = {"status": UNAVAILABLE, "why": str(why), "answer": None}
@@ -396,7 +398,10 @@ def _then(app: Application, s: Selection, days: int | str = 7, team: str | None 
     days = int(days)
     if days < 1:
         raise ValueError("days is a whole number of days before the cutoff, 1 or more")
-    at = s.cutoff - timedelta(days=days)
+    try:
+        at = s.cutoff - timedelta(days=days)
+    except OverflowError:
+        raise ValueError(f"{days} days before the cutoff is no time") from None
     then = app.select(s.to_dict() | {"cutoff": stamp(at), "date": None})
     if team is None:
         told = _first(app, then)
@@ -406,9 +411,7 @@ def _then(app: Application, s: Selection, days: int | str = 7, team: str | None 
         rebuilt = {"team": id, "what": what, "chance": _told(world, id, what)["chance"],
                    "simulation": world.after and world.after.id}  # fmt: skip
     try:
-        h = app.answer("history", s, ago=days)["data"]
-        kept = {"status": SUPPORTED, "at": h["at"], "edition": h["edition"]["id"],
-                "issued": h["edition"]["issued"]}  # fmt: skip
+        kept = app.answer("history", s, ago=days)["data"]["believed"]
     except Unsupported as why:
         kept = {"status": UNAVAILABLE, "why": str(why)}
     answer = {"at": stamp(at), "days": days,

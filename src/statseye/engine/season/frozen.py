@@ -28,7 +28,7 @@ read is copied, so nothing changed by whoever gave it changes it here.
 """
 
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from copy import deepcopy
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -105,6 +105,15 @@ class Frozen:
     def model(self) -> str:
         return MODEL
 
+    def known(self, as_of: datetime) -> dict:
+        """What there is of it as of a time: its source, model and lead time, how many forecasts
+        had been issued by then and a digest of them. Nothing of one issued later is in it."""
+        issued = sorted(r["forecast_id"] for r in self._rows.values()
+                        if instant(r["cutoff"]) <= as_of)  # fmt: skip
+        return {"source": self.source, "model_id": (self._bundle or {}).get("model_id"),
+                "lead_seconds": self.lead, "issued": len(issued),
+                "digest": digest(canonical(issued))}  # fmt: skip
+
     def game(self, f, as_of: datetime, book=None) -> dict:
         """One game's frozen forecast as known at a time, with what it does not cover.
 
@@ -179,6 +188,19 @@ class Frozen:
         return {"why": "the frozen model made no forecast of this game by this time"}
 
 
+def reread(path: str | Path, *, bundle: str | Path | None = None) -> Callable[[], Frozen]:
+    """``Frozen.read``, read again whenever the file or the bundle has changed since."""
+    paths, held = [Path(p) for p in (path, bundle) if p is not None], {}
+
+    def read() -> Frozen:
+        state = [(s.st_mtime_ns, s.st_size) for s in (p.stat() for p in paths)]
+        if held.get("state") != state:
+            held.update(frozen=Frozen.read(path, bundle=bundle), state=state)
+        return held["frozen"]
+
+    return read
+
+
 def _player(who: str, told: Mapping, name, reported: str | None) -> dict:
     return {"id": who, "name": name(who), "reported": reported, "play": told["play"],
             "expected": {k: told["expected"][k] for k in STATS},
@@ -192,4 +214,4 @@ def _lead(seconds: int) -> str:
     return f"{minutes} minutes" if minutes < 120 else f"{minutes / 60:g} hours"
 
 
-__all__ = ["NOT_YET", "PROJECTED", "STATS", "STATUSES", "UNCOVERED", "Frozen"]
+__all__ = ["NOT_YET", "PROJECTED", "STATS", "STATUSES", "UNCOVERED", "Frozen", "reread"]

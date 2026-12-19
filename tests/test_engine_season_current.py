@@ -98,6 +98,23 @@ def _late(watch, clock, by):
     watch.store.keep = slow
 
 
+def _stopped_copying(watch):
+    """A tick stopped halfway through its copy, which leaves what it had copied."""
+    snapshot = recorded.snapshot
+
+    def stopped(service, follower, into, **kw):
+        snapshot(service, follower, into, **kw)
+        (into / "pinned.json").unlink()
+        raise KeyboardInterrupt
+
+    recorded.snapshot = stopped
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            watch.tick()
+    finally:
+        recorded.snapshot = snapshot
+
+
 def _down(t):
     return DOWN[0] < t < DOWN[1]
 
@@ -128,7 +145,13 @@ def night(tmp_path_factory):
             service = _service(top)
             with open(top / "watch" / "checks.jsonl", "a") as log:
                 log.write('{"at": "2026-11-05T03')
-            (top / "watch" / "pins" / f"{t:%Y%m%dT%H%M%S}000000Z-0").mkdir()
+            wclock.at = t
+            watch = _watch(top, wclock, refresh=HOUR)
+            _stopped_copying(watch)
+            # Somebody's own, beside the watch's pins and under the name its next would take.
+            for name in ("kept by hand", f"{t:%Y%m%dT%H%M%S}000000Z-0"):
+                (top / "watch" / "pins" / name).mkdir(exist_ok=True)
+            (top / "watch" / "pins" / "kept by hand" / "note").write_text("mine")
             watch = _watch(top, wclock, refresh=HOUR)
         if _down(t):
             rclock.at = t
@@ -169,8 +192,13 @@ def test_every_prediction_is_the_reference_s_at_the_same_inputs(night):
         assert r["inputs"] == same["inputs"] | {"pin": r["inputs"]["pin"]}
         assert r["answers"] == same["answers"]
     assert [r["inputs"]["cutoff"] for r in made] == [r["at"] for r in made]
-    # Only the latest pins are kept: each prediction keeps the watermarks it was made from.
-    assert len(list((night["top"] / "watch" / "pins").iterdir())) == current.KEEP
+    # Only the latest pins are kept: each prediction keeps the watermarks it was made from. What
+    # a tick stopped while copying left is gone, and what is not the watch's is not.
+    pins = night["top"] / "watch" / "pins"
+    assert sorted(p.name for p in pins.iterdir()) == sorted(
+        [*(r["inputs"]["pin"] for r in made[-current.KEEP :]), "kept by hand"])  # fmt: skip
+    assert (pins / "kept by hand" / "note").read_text() == "mine"
+    assert len(list((night["top"] / "watch" / "claims").iterdir())) == current.KEEP
 
 
 def test_the_watch_predicts_when_anything_came_in_the_day_turned_or_it_grew_old(night):
@@ -245,9 +273,13 @@ def test_a_season_refused_is_shown_beside_the_last_one_simulated(night):
     found = {s["as_of"][:16]: s for c, s, _ in night["told"]}
     under_way = found["2026-11-05T01:30"]["answers"]["season"]
     assert under_way["status"] == "unavailable" and "under way" in under_way["why"]
-    assert under_way["last_simulated"]["made"] == "2026-11-05T00:30:00.000000Z"
-    assert under_way["last_simulated"]["status"] == "stale"
-    assert under_way["last_simulated"]["simulation"]
+    assert under_way["last_good"]["made"] == "2026-11-05T00:30:00.000000Z"
+    assert under_way["last_good"]["status"] == "stale"
+    assert under_way["last_good"]["simulation"]
+    # An hour on, refused again: still the last that was simulated, and not the last refused.
+    later = found["2026-11-05T02:00"]["answers"]["season"]
+    assert later["made"] == "2026-11-05T02:00:00.000000Z"
+    assert later["last_good"] == under_way["last_good"]
     assert found["2026-11-05T00:30"]["answers"]["season"]["status"] == "current"
 
 
@@ -269,9 +301,15 @@ def test_each_answer_says_when_it_was_made_from_what_and_whether_it_is_current(n
 def test_an_answer_not_checked_for_a_while_is_not_said_to_be_current(night):
     s = night["watch"].status(SIX + 4 * HOUR)
     assert s["answers"]["tonight"]["status"] == "unavailable"
-    assert s["answers"]["players"]["status"] == "stale"
-    assert "not checked since" in s["answers"]["players"]["stale"]
-    assert s["answers"]["players"]["checked"] == stamp(DOWN[0])
+    assert "not checked since" in s["answers"]["tonight"]["stale"]
+    assert s["answers"]["tonight"]["checked"] == stamp(DOWN[0])
+    # By the clock alone, with the same prediction: current as it was made, and not an hour on.
+    early = [night["watch"].status(FIRST + n * HOUR)["answers"]["season"] for n in (0, 1)]
+    assert [a["status"] for a in early] == ["current", "current"]
+    made, checks = night["watch"].made(FIRST), night["watch"].checks(FIRST)
+    late = current.status(made, checks, FIRST + HOUR, refresh=2 * HOUR, gap=45 * MIN)
+    assert late["answers"]["season"]["status"] == "stale"
+    assert late["answers"]["season"]["stale"] == ["not checked since"]
 
 
 def test_delivery_counts_latency_and_the_time_nothing_ran(night):
@@ -446,7 +484,11 @@ def _made(at, tonight, tomorrow, *, day="2026-11-04", settled=()):
 
     return {"at": at, "available": at, "replay": False, "settled": settled,
             "answers": {"tonight": answer(day, tonight),
-                        "tomorrow": answer("2026-11-05", tomorrow)}}  # fmt: skip
+                        "tomorrow": answer("2026-11-05", tomorrow),
+                        "players": {name: {"games": {id: {"status": "uncovered", "why": "none"}
+                                                     for id in games}}
+                                    for name, games in (("tonight", tonight),
+                                                        ("tomorrow", tomorrow))}}}  # fmt: skip
 
 
 def test_a_game_that_left_the_days_watched_or_was_called_off_is_counted_apart():

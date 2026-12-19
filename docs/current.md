@@ -1,17 +1,20 @@
 # Kept current
 
-[The recorded service, as it stood](recorded.md) · [Issued on schedule](issue.md) · [Before each game](slate.md) · [Module](../src/statseye/engine/season/current.py) · [Tests](../tests/test_engine_season_current.py)
+[The recorded service, as it stood](recorded.md) · [Issued on schedule](issue.md) · [Before each game](slate.md) · [Module](../src/statseye/engine/season/current.py) · [Tests](../tests/test_engine_season_current.py), [and when things go wrong](../tests/test_engine_season_watched.py)
 
 A watch keeps predictions current from a running service, reading it and never writing to it. It reads the service's ledgers and its follower's, and keeps everything it makes in a folder of its own. Each tick reads where each ledger stands, and predicts again whenever:
 
 - anything came in;
 - the day turned;
 - a game it names began;
-- its last prediction is half an hour old.
+- a player forecast came due, or the player forecasts it was given changed;
+- its last prediction is half an hour old, or its editions no longer read back.
+
+Each prediction says which of these it was made for.
 
 ```
 python -m statseye.engine.season current tick   .archives/live-nba .archives/follow-nba --into work/current
-python -m statseye.engine.season current follow .archives/live-nba .archives/follow-nba --into work/current --every 1
+python -m statseye.engine.season current follow .archives/live-nba .archives/follow-nba --into work/current --every 1 [--until TIME]
 python -m statseye.engine.season current status .archives/live-nba .archives/follow-nba --into work/current [--as-of TIME]
 python -m statseye.engine.season current coverage .archives/live-nba .archives/follow-nba --into work/current [--as-of TIME]
 ```
@@ -22,7 +25,7 @@ from statseye.engine.season.current import Watch
 
 watch = Watch(service, follower, "work/current", opener=lambda into: recorded.nba(into))
 watch.tick()
-watch.status()     # each answer: when, from what, whether current, why not
+watch.status()     # each answer, now: when, from what, whether current, why not
 watch.coverage()   # every game watched: what was there for it before it started
 ```
 
@@ -34,6 +37,23 @@ A prediction is made from one state of the service, never from a mix of two. The
 
 Each prediction keeps the watermarks and cutoff it was made from. The cutoff is taken once the first watermarks are read, so everything they count was received by then. The same watermarks and cutoff give the same editions. Only the latest two pins are kept.
 
+## When the service cannot be read
+
+| What happens | What the watch does |
+|---|---|
+| A ledger is locked, between two states, or not there for a moment | reads or copies it again, up to three times in the tick, and counts each try that failed |
+| It still cannot be read | writes the tick down with the stage that failed and why, keeps the last prediction, and tries again at the next tick |
+| The folder is no service's, or a ledger was never there | before the first prediction, writes the tick down and stops with the reason; after one, treats it as an outage |
+| A copy waits on a ledger another program holds | gives up after 5 seconds, where SQLite's own copying waits for as long as it is held |
+
+A failed reading says nothing of where the service stands, so it never counts as nothing new. Until the service is read again, the last prediction is `stale`, `the service could not be read since`, with when it was last read.
+
+## What is the watch's own
+
+A watch begins in a new or empty folder. It refuses one that holds anything else, one inside the service's or the follower's folder, and one that holds either of them. One watch runs in a folder at a time.
+
+Each pin is claimed by name in `claims/` before anything is copied into it. Only a claimed pin is ever taken away, and only by the files a pin is made of. A folder somebody else put among the pins stays, and so does a file put inside one, and nothing is taken away through a link. What a tick stopped while copying left behind is taken away by the next one.
+
 ## What a prediction holds
 
 From one pin, as of the time it was taken:
@@ -43,30 +63,42 @@ From one pin, as of the time it was taken:
 | `tonight` | every game of the day, by the competition's clock: forecast, under way, over, or why not; its players where projected; every name the records know it by |
 | `tomorrow` | every game of the next day, the same way |
 | `season` | each team's chances, and what each of tonight's results does to them |
-| `players` | the frozen player forecasts of both days, apart from the seasons |
+| `players` | the frozen player forecasts of both days, game by game: projected, not yet and when it is due, or why not |
 
 Each prediction also lists the games of the last two days whose result it holds. A game that ends after the competition's day has turned has left `tonight` by then, and the list is where its result is read.
 
-All four answers come from one simulation, and each answer names it, so any two chances read together come from the same draws. The editions are kept in `editions/` and read back. Only after that does the prediction count as available, at the time taken then. Every tick is written to `checks.jsonl`, with where the service stood and either what was made or why nothing was. A tick stopped partway through a line leaves that line on its own, and it is skipped when read.
+The first three answers come from one simulation, and each names it, so any two chances read together come from the same draws. The players' come from the frozen model, which `players` names; no season is drawn with them. The editions are kept in `editions/` and read back. Only after that does the prediction count as available, at the time taken then. Every tick is written to `checks.jsonl`, with where the service stood and either what was made or why nothing was. A tick stopped partway through a line leaves that line on its own, and it is skipped when read.
 
 ## Status
 
-`status` is read as of a time, from what had been written by then. For each answer it says:
+`status` is read as of one time, and everything in it is from what had been written by then. With no time given, that is now, by the clock; a replay read by a program with no clock of its own is read as of its end. So a watch that has stopped grows stale with nobody to say so. For each answer it says:
 
 - when the answer was calculated, from which watermarks, and when it was available;
-- whether it is current, and if not, each reason: newer input not yet taken in, the day turned, a game began, too old, or no check since;
+- whether it is current, and if not, each reason: newer input not yet taken in, the day turned, a game began, too old, no check since, or the service not read since;
 - why it is unavailable, where it is;
+- whether the tick that made it was written down (`finished`);
 - for each game, since when its prediction has stayed what it is.
 
-A season that could not be simulated, for instance while a game is under way and nothing of it is on record, is shown beside `last_simulated`. That is the last season that was simulated, and it is always marked `stale`, never current.
+Being fresh is not being there. An answer is unavailable, whatever its age, when:
+
+- no season could be simulated, for instance while a game is under way and nothing of it is on record;
+- no player of either day is projected;
+- an edition it is from is gone, does not read back as it was kept, or is not the one the prediction was made with. The next tick finds that out too, and predicts again.
+
+An unavailable answer is shown beside `last_good`, the last one that was not, with its own times. It is always marked `stale`, never current.
+
+`players` gives each day apart: `available`, `partial` or `unavailable`, how many of its games are projected, why the others are not, and when the next is due. When one is due is known from the game's start and the model's lead time, and from nothing in a forecast not yet issued. The watch predicts again as it comes due, though nothing else is new.
+
+A tick can be stopped after its prediction is kept and before the tick is written down. The prediction stands, says it is not `finished`, and counts as having read the service when it was made.
 
 `delivery` gives:
 
 - the ticks and predictions;
+- the predictions whose tick was never written down;
 - the pins refused because the service kept writing;
-- the failures, with their reasons;
+- the failures, with their reasons, and the tries that failed and were made again;
 - for every prediction that took in new input, how long it took from the newest thing received to the prediction being available;
-- each span longer than the gap with no check, and how long after it the predictions were current again.
+- each span longer than the gap with no check, and each in which the service could not be read, and how long after it the predictions were current again.
 
 The refresh time, the gap and whether the watch is a replay are fixed in the folder's `watch.json` at the first tick. Every reader takes them from there, so the command and the module report the same thing about the folder.
 
@@ -78,7 +110,7 @@ The refresh time, the gap and whether the watch is a replay are fixed in the fol
 - when a prediction naming it was first available before it started;
 - whether any prediction forecast it before the start;
 - what the last prediction before the start said, and why;
-- whether its players were projected before then;
+- whether its players were projected before then, and what the last word on them was;
 - when a prediction after the start first held its result.
 
 So four things are counted apart: the games scheduled on the days watched, the predictions made, those there before each start, and the forecasts whose result has since been read. A forecast could be checked against that result, but none is: grading waits for the review after the research freeze.
@@ -93,7 +125,7 @@ A watch on a clock of its own is a replay. What it says was available by a time 
 
 - the 11 PM game and the 11:30 PM game are both under way at 1 AM, the later one having been moved an hour, past midnight;
 - nothing runs from 2 AM to 4:30 AM, neither the service nor the watch, so the 4 AM result is saved by the service half an hour late;
-- the watch is started again, after one tick stopped partway through a line and another stopped partway through a copy;
+- the watch is started again, after one tick stopped partway through a line and another stopped partway through a copy, with somebody's own folder beside its pins;
 - the watch's own saves take two minutes and one minute;
 - the next morning the source takes a point back.
 
@@ -117,6 +149,24 @@ The checks:
 | The service writing during every copy | refused after three copies; the answers say `stale`, behind the watermarks last seen |
 
 Read again after the night, from the stopped service and as of 12:30 PM, a watch on a clock of its own gives the same simulation and the same word on every game as the reference made at 12:30 PM. Its editions differ from those only in the watermarks they say they were read from, the whole night's. Its newest input is noon's list, not anything received later.
+
+## When things go wrong
+
+[More tests](../tests/test_engine_season_watched.py) put a watch through these, at noon on the same throwaway service:
+
+| What went wrong | What was found |
+|---|---|
+| The watch stopped two hours ago | `stale`, too old and not checked since, by the module and by the command |
+| Stopped between keeping a prediction and writing its tick down | read as of 1 PM with the 1 PM prediction, not `finished`; after a restart, nothing new, and the same |
+| The service locked twice in a tick, as it was read and as it was copied | predicted in the same tick, with two tries counted |
+| Locked for a whole first tick | unavailable, with the stage and the error; predicted at the next |
+| The follower's folder gone for six minutes | `stale` throughout, with one outage of 6 minutes and current again at once when it was back |
+| A folder that is no service's | written down, and the watch stopped with the reason |
+| A ledger held for good by another program | the copy refused in the time allowed |
+| An edition taken away, cut short or changed | unavailable, beside the last one that reads back; predicted again at the next tick |
+| A folder, a snapshot and a file of somebody's own among the pins | all still there after the pins around them were taken away |
+| Player forecasts due at 10:30 PM and 11 PM, with nothing else new | each taken in as it came due: first 1 of 2 games projected, then both |
+| A file of player forecasts that grows, is cut off, and changes over a restart | read again each time; cut off, the last ones stand and are `stale` |
 
 ## A day of the recorded NBA service
 
@@ -143,4 +193,5 @@ A copy of the recorded NBA service, made at 4:51 PM on 18 December 2026 and at r
 - That a prediction is current for any longer than the time since the last check, or that the watch notices anything between two ticks.
 - That latency counts the time before the service received something. It is measured from the newest thing the service had received by the cutoff, as the service recorded it.
 - That a replay shows what was actually delivered. It shows what a watch running then would have had.
-- That player coverage was exercised with player forecasts. The night here has none, so only the count of none is checked.
+- That the player forecasts watched here are a model's. The night has none. The tests give made-up ones, to check when they are due and what is covered.
+- That a service written to while it cannot be read is caught up with at once. What came in is taken in at the next tick that can read it.

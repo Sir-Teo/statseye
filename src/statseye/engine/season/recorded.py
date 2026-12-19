@@ -28,6 +28,7 @@ so it holds what the service had brought in by then.
 
 import json
 import sqlite3
+import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -41,6 +42,12 @@ from .timeline import Records, _time
 LEDGERS = {"season": ("service", "season.sqlite"), "identity": ("service", "identity.sqlite"),
            "plays": ("follower", "follow.sqlite")}  # fmt: skip
 """Each ledger copied: the folder it is in, by which of the two, and its file."""
+BUSY = 5.0
+"""How many seconds a copy waits for a ledger held by another program before it is refused."""
+
+
+class Unsettled(Unsupported):
+    """A ledger was between two states as it was read. It may well be read a moment later."""
 
 
 def _beside(source: Path) -> tuple[bool, bool]:
@@ -67,20 +74,29 @@ def _copy(source: Path, target: Path) -> None:
     elif not any(beside):
         asked, before = "immutable=1", _state(source)
     else:
-        raise Unsupported(f"{source} has a log without its index, or an index without its log: "
-                          "let the program it is of open it again before it is copied")  # fmt: skip
-    held = sqlite3.connect(f"{source.resolve().as_uri()}?{asked}", uri=True)
+        raise Unsettled(f"{source} has a log without its index, or an index without its log: "
+                        "let the program it is of open it again before it is copied")  # fmt: skip
+    begun = time.monotonic()
+
+    def waited(status: int, remaining: int, total: int) -> None:
+        # Left alone, a copy waits for a ledger held by another program for as long as it is.
+        if status in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED) and (
+                time.monotonic() - begun > BUSY):  # fmt: skip
+            raise sqlite3.OperationalError(f"{source} is held by another program")
+
+    # It waits no time of its own at a step, so that ``waited`` is asked at each.
+    held = sqlite3.connect(f"{source.resolve().as_uri()}?{asked}", uri=True, timeout=0)
     try:
         made = sqlite3.connect(target)
         try:
-            held.backup(made)
+            held.backup(made, progress=waited)
         finally:
             made.close()
     finally:
         held.close()
     if not any(beside) and _state(source) != before:
         target.unlink()
-        raise ValueError(f"{source} was written while it was copied: copy it again")
+        raise Unsettled(f"{source} was written while it was copied: copy it again")
 
 
 def _open_ro(source: Path) -> sqlite3.Connection:
@@ -89,10 +105,10 @@ def _open_ro(source: Path) -> sqlite3.Connection:
         raise Unsupported(f"{source} is not there")
     beside = _beside(source)
     if not all(beside) and any(beside):
-        raise Unsupported(f"{source} has a log without its index, or an index without its log: "
-                          "let the program it is of open it again before it is read")  # fmt: skip
+        raise Unsettled(f"{source} has a log without its index, or an index without its log: "
+                        "let the program it is of open it again before it is read")  # fmt: skip
     asked = "mode=ro" if all(beside) else "immutable=1"
-    return sqlite3.connect(f"{source.resolve().as_uri()}?{asked}", uri=True)
+    return sqlite3.connect(f"{source.resolve().as_uri()}?{asked}", uri=True, timeout=BUSY)
 
 
 def stands(service: str | Path, follower: str | Path) -> dict:
@@ -235,4 +251,4 @@ def nba(into: str | Path, *, data: str | Path = ".data/nba") -> Place:
                 stage=lambda id, value: archive.stage(id), provider=learned)  # fmt: skip
 
 
-__all__ = ["Pinned", "nba", "open", "pinned", "snapshot", "stands"]
+__all__ = ["Pinned", "Unsettled", "nba", "open", "pinned", "snapshot", "stands"]

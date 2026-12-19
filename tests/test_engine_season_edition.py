@@ -433,11 +433,7 @@ def test_the_command_keeps_the_edition_it_prints(tmp_path, capsys):
 def _page(
     body: str, payload, folder, kept=None, history=None, issued=None, slate=None, coverage=None
 ) -> object:
-    """Run the page's Tomorrow code on stubs, with Node or macOS's own engine."""
-    import re
-    import shutil
-    import subprocess
-
+    """Run the page's Tomorrow code on stubs."""
     from statseye.engine.season import server
 
     html = (Path(server.__file__).parent / "application.html").read_text(encoding="utf-8")
@@ -465,6 +461,15 @@ function view(name,more){asked[name]=more||null;if(name==="issued")return issued
     source = (stubs + f"const payload={json.dumps(payload)},kept={json.dumps(kept)},"
               f"history={json.dumps(history)},issued={json.dumps(issued)},"
               f"slate={json.dumps(slate)},coverage={json.dumps(coverage)};" + code + body)  # fmt: skip
+    return _script(source, folder)
+
+
+def _script(source: str, folder) -> object:
+    """What a script returns, run with Node or macOS's own engine."""
+    import re
+    import shutil
+    import subprocess
+
     file = folder / "run.js"
     if shutil.which("node"):
         file.write_text(f"(async()=>{{{source}}})().then(x=>process.stdout.write(String(x)))")

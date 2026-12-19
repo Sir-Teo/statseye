@@ -283,8 +283,9 @@ def _parser() -> argparse.ArgumentParser:
     watch.add_argument("--draws", type=int, default=4_000)
     watch.add_argument("--seed", type=int, default=42)
     watch.add_argument("--every", type=float, default=1.0, metavar="MINUTES")
+    watch.add_argument("--until", metavar="TIME", help="with follow, the time to stop at")
     watch.add_argument("--as-of", dest="as_of", metavar="TIME",
-                       help="with status or coverage, as of this time gone by")  # fmt: skip
+                       help="with status or coverage, as of this time, and not now")  # fmt: skip
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
@@ -794,8 +795,8 @@ def _issue(args) -> int:
 
 def _current(args) -> int:
     """Keep predictions current from the recorded NBA service, read only, or read what was made
-    and how it was delivered. Prints one JSON line, or, following, nothing: every tick is
-    written down in the watch's folder."""
+    and how it was delivered. Prints one JSON line, or, following, one for each tick that did
+    anything but find nothing new: every tick is written down in the watch's folder."""
     from . import recorded
     from .current import Watch
 
@@ -803,17 +804,24 @@ def _current(args) -> int:
         raise ValueError("--bundle goes with --frozen")
     if args.as_of and args.action not in ("status", "coverage"):
         raise ValueError("--as-of goes with status and coverage")
+    if args.until and args.action != "follow":
+        raise ValueError("--until goes with follow")
     if not args.every > 0:
         raise ValueError("--every is a number of minutes above 0")
     frozen = None
     if args.frozen:
-        from .frozen import Frozen
+        from .frozen import reread
 
-        frozen = Frozen.read(args.frozen, bundle=args.bundle)
+        frozen = reread(args.frozen, bundle=args.bundle)
+        frozen()  # Read once before anything else, so that what is wrong with it is said now.
     watch = Watch(args.service, args.follower, args.into, frozen=frozen, draws=args.draws,
                   seed=args.seed, opener=lambda into: recorded.nba(into, data=args.data))  # fmt: skip
     if args.action == "follow":
-        watch.follow(every=60 * args.every)
+        try:
+            watch.follow(every=60 * args.every, until=instant(args.until) if args.until else None,
+                         say=lambda c: print(json.dumps(c, sort_keys=True), flush=True))  # fmt: skip
+        except KeyboardInterrupt:
+            pass  # Stopped by hand: every tick that ended is written down.
         return 0
     as_of = instant(args.as_of) if args.as_of else None
     found = {"tick": watch.tick, "status": lambda: watch.status(as_of),
