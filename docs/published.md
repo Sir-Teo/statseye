@@ -57,6 +57,22 @@ In `since`, a day is compared with the same day: tonight's games with what was s
 
 It carries the time it was calculated. It is never kept, and the page shows it only when asked, under its own heading.
 
+## Asked anything
+
+A prediction keeps a few answers. Its simulated seasons hold many more, and any [question of a season](ask.md) can be asked of them:
+
+```python
+app.answer("ask", s, question="P(Corran wins the title | Corran finishes first)", at="now")
+app.answer("ask", s, team="corran", target="wins", time="next 3", given="Corran beats Dunmere", at="2026-12-19T23:00:00Z")
+app.answer("centre", s, question="matters", team="corran", at="now")  # one of the eight questions
+```
+
+`at` is a time, or `now` for the last there is. The seasons are made again from the prediction's own saved input, with its draws and seed, and their ID is compared with the one it was published with. Only where the two are the same is anything answered from them. Otherwise the question is refused, with both IDs: an answer from other seasons would not be that prediction's.
+
+Every answer gives the `prediction` it is of: its name, when it was there, its cutoff, its simulation, the program that made it and where its records were read from. Where the last one there by then had no season, the one before that had is asked, and `latest` is false. The [eight questions](centre.md) are asked of the same seasons, so both give the same figures.
+
+Past games and players were no part of a prediction of the season, so they are not asked of one. The page has this under Ask, as "Asked of", and a button for it on each prediction under Published. Three predictions are kept open at once, each with its own copy of its saved input, which goes when the prediction is closed or the program ends.
+
 ## Tested
 
 On [the invented night](current.md#a-whole-night-twice):

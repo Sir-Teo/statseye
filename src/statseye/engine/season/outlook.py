@@ -221,6 +221,63 @@ class TeamOutlook:
         key = ("team", self.id, f"{what}@{day.isoformat()}")
         return Asked.about(future, key, f"{self.name} {what} by {day}", what)
 
+    def next_games(self, count: int) -> tuple:
+        """Its next games of the table still to come, in the order they start. One under way is
+        the first of them, since its result is still to come."""
+        if type(count) is not int or count < 1:
+            raise ValueError("how many games: a whole number above zero")
+        left = [f for f in self.future.season.remaining if self.id in f.sides]
+        for f in left:
+            # Without its time there is no telling which games come before it.
+            if f.starts is None or f.status == "unresolved" or (
+                f.status == "postponed" and f.starts <= self.future.season.cutoff
+            ):  # fmt: skip
+                why = "has no result on record" if f.status == "unresolved" else "has no start time"
+                raise Unsupported(f"{f.id} {why}, so which games of {self.name} come next is not "
+                                  "known")  # fmt: skip
+        if len(left) < count:
+            games = "1 game" if len(left) == 1 else f"{len(left)} games"
+            raise Unsupported(f"{self.name} has {games} of the table left, not {count}")
+        return tuple(left[:count])
+
+    def wins_next(self, count: int) -> Asked:
+        """How many of its next games of the table it wins. See ``next_games``."""
+        return self._next("wins", count)
+
+    def losses_next(self, count: int) -> Asked:
+        """How many of its next games of the table it loses."""
+        return self._next("losses", count)
+
+    def draws_next(self, count: int) -> Asked:
+        """How many of its next games of the table it draws."""
+        return self._next("draws", count)
+
+    def points_next(self, count: int) -> Asked:
+        """Points from its next games of the table, where the competition orders it by them."""
+        return self._next("points", count)
+
+    def _next(self, what: str, count: int) -> Asked:
+        """Counted over those very games: asked of a season with a game moved, they are the same
+        ones still, and of one with a game called off there is no answer."""
+        worth = {"wins": (1, 0, 0), "draws": (0, 1, 0), "losses": (0, 0, 1),
+                 "points": self.future.competition.points}[what]  # fmt: skip
+        if worth is None:
+            raise Unsupported("this competition's table is not ordered by points")
+        games = [(("fixture", f.id), 1 if f.home == self.id else -1)
+                 for f in self.next_games(count)]  # fmt: skip
+
+        def total(columns):
+            found = 0
+            for key, side in games:
+                out = columns[key].astype(int) * side
+                found = found + np.choose(out + 1, (worth[2], worth[1], worth[0]))
+            return found
+
+        label = f"{self.name} {what} over {', '.join(k[1] for k, _ in games)}"
+        found = Asked(label, {k for k, _ in games}, total, family=what)
+        found.future = self.future
+        return found
+
     def games_in(self, round: str) -> Asked:
         """Games it plays in a round, those played already among them: 0 where it is not in it,
         or goes through it without a game."""

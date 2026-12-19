@@ -837,14 +837,39 @@ def season(app: Application, s: Selection) -> dict:
 # Ask.
 
 
-def ask(app: Application, s: Selection, question: str | None = None) -> dict:
-    """A question in words, of the season as it was and as it was put in, side by side."""
+def ask(app: Application, s: Selection, question: str | None = None, at: str | None = None,
+        team: str | None = None, target: str | None = None, time: str | None = None,
+        given: str | None = None) -> dict:  # fmt: skip
+    """A question in words, of the season as it was and as it was put in, side by side.
+
+    With ``at``, a time or ``now``, it is asked of the prediction published by then instead, of
+    its own simulated seasons and no others: see ``published.seasons``. In place of a question
+    a team and a target may be given, with a time and what is given, one thing to a line: see
+    ``phrases.compose``.
+    """
+    from . import phrases
     from .ask import World as Asked
     from .ask import ask as answer
+    from .published import seasons
 
-    world, place = app.world(s), app.place(s)
-    if world.refused:
-        raise Unsupported(world.refused)
+    place, saved, world = app.place(s), None, None
+    if at:
+        saved = seasons(app, s, None if at == "now" else at)
+        sides = [(f"as published by {saved.record['available']}", saved.future)]
+    else:
+        world = app.world(s)
+        if world.refused:
+            raise Unsupported(world.refused)
+        sides = [("as it was", world.before)]
+        if world.changed:
+            sides.append(("with what was put in", world.future))
+    if target:
+        if question:
+            raise ValueError("give a question, or a team and a target, and not both")
+        if not team:
+            raise ValueError("a target is of a team: give the team too")
+        question = phrases.compose(sides[0][1].competition, team, target, time,
+                                   given=(given or "").splitlines())  # fmt: skip
 
     def past():
         from ..analytics import history
@@ -857,6 +882,10 @@ def ask(app: Application, s: Selection, question: str | None = None) -> dict:
         return history(place.rules, games)
 
     def made(future):
+        if world is None:
+            # A prediction is of the season. Past games and players were no part of it.
+            return Asked(future=future, only="a published prediction is asked of its simulated "
+                         "seasons alone. Ask this of the time that is selected")  # fmt: skip
         try:
             book = app._once(("book", place.key, s.cutoff), lambda: place.book(world.season))
         except Unsupported:
@@ -864,13 +893,14 @@ def ask(app: Application, s: Selection, question: str | None = None) -> dict:
         return Asked(future=future, book=book,
                      history=app._once(("past", place.key, s.cutoff), past))  # fmt: skip
 
-    body = {"question": question, "answers": [], "names": made(world.before).vocabulary(),
+    said, sentences = phrases.examples(sides[0][1].competition)
+    body = {"question": question, "prediction": saved and saved.to_dict(), "answers": [],
+            "names": made(sides[0][1]).vocabulary(),
+            "said": said, "sentences": sentences,
+            "targets": phrases.targets(sides[0][1].competition),
             "kept": [{"name": n, **q} for n, q in sorted(app.kept.body["questions"].items())
                      if (q["selection"]["sport"], q["selection"]["competition"]) == place.key]}  # fmt: skip
     if question:
-        sides = [("as it was", world.before)]
-        if world.changed:
-            sides.append(("with what was put in", world.future))
         for title, future in sides:
             told = answer(made(future), question)
             body["answers"].append({"of": title, "text": str(told), **told.to_dict()})
@@ -1038,10 +1068,13 @@ def together(app: Application, s: Selection) -> dict:
 def centre(app: Application, s: Selection, question: str | None = None, team: str | None = None,
            what: str | None = None, game: str | None = None, day: str | None = None,
            level: str | None = None, back: int | None = None, top: str | None = None,
-           days: int | None = None) -> dict:  # fmt: skip
+           days: int | None = None, at: str | None = None) -> dict:  # fmt: skip
     """Every question the selection can be asked, each with whether it can be answered and why
-    not; or one of them answered, with what it rests on. See ``centre``."""
+    not; or one of them answered, with what it rests on. See ``centre``. With ``at``, a time or
+    ``now``, they are asked of the prediction published by then, of its own saved input and its
+    own simulated seasons: see ``published.seasons``."""
     from . import centre as asked
+    from .published import seasons
 
     given = {k: v for k, v in (("team", team), ("what", what), ("game", game), ("day", day),
                                ("level", level), ("back", back), ("top", top), ("days", days))
@@ -1049,8 +1082,14 @@ def centre(app: Application, s: Selection, question: str | None = None, team: st
     if question is None:
         if given:
             raise ValueError(f"name a question to give it {', '.join(given)}")
-        return asked.catalogue(app, s)
-    return asked.ask(app, s, question, **given)
+    ask = lambda app, s: (asked.catalogue(app, s) if question is None else  # noqa: E731
+                          asked.ask(app, s, question, **given))  # fmt: skip
+    if not at:
+        return ask(app, s)
+    saved = seasons(app, s, None if at == "now" else at)
+    key = ("centre", saved.record["name"], question, *sorted(given.items()))
+    told = app._job(key, lambda tell: ask(saved.app, saved.selection))
+    return told | {"prediction": saved.to_dict()}
 
 
 def research(app: Application, s: Selection) -> dict:

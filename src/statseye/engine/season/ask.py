@@ -8,6 +8,11 @@
     ask(world, "average of wins(team) for each team if g1 = corran, cancel(g2) top 5")
     ask(world, "past share of home_win where lead(halftime) between -5 and 5 by overtime")
     ask(world, "rate of pts(corran-1) - pts(corran-2)")
+    ask(world, "P(champion(corran) | first(corran))")     # the same as: chance of … given …
+    ask(world, "average of wins(corran, next(3))")
+    ask(world, "stakes of champion(corran) top 3")        # the games left that say most of it
+    ask(world, "path to champion(corran) at 60%")         # results that would take it there
+    ask(world, "Which three remaining games most affect Corran's championship probability?")
 
 A question is read into a tree of small parts, every part is checked for
 what it is, and only then is it answered, by the same code that answers
@@ -17,20 +22,36 @@ be asked is refused at the word where it goes wrong.
 ``given`` and ``if`` are two questions. ``given`` keeps the simulated
 seasons in which something happens. ``if`` changes the season and plays
 it again, and its answer is set beside the season as it is.
+
+Every part of a question of a season to come is read from the same
+simulated seasons, however many it has. So each answer names the one
+simulation, and says how many of its seasons the answer rests on: those a
+condition kept, and those in which what was asked happened. Where two
+things are asked together it gives each alone beside them. Where something
+is given it gives the chance without it. A player's figures are no part of
+those seasons, and are never joined to them.
+
+A sentence in plain words is read by ``phrases`` into one of these
+questions, and the answer gives the question it was read as.
 """
 
 import json
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
+from datetime import date
 from decimal import Decimal
 from difflib import get_close_matches
+from math import prod, sqrt
+from zoneinfo import ZoneInfo
 
-from ...core import canonical, digest
+from ...core import canonical, digest, stamp
 from ..future import Unsupported
 from ..past import FIELDS, Field, Query
-from ..query import Event, Quantity
+from ..query import Event
 from .change import SeasonComparison, replay
+from .dashboard import ENOUGH, SEEN, THIN, standing
+from .horizons import CONDITIONAL, SUPPORTED
 from .workspace import Scenario, _clear
 
 FORMAT = 1
@@ -39,6 +60,8 @@ LONGEST = 2_000
 DEEPEST = 40
 """Parentheses inside parentheses."""
 LEVELS = (0.05, 0.25, 0.5, 0.75, 0.95)
+TOP = 5
+"""Games given for ``stakes`` where no number is."""
 
 WORDS = frozenset(
     "chance average spread distribution past share rate of given if for each top at by where "
@@ -47,19 +70,25 @@ WORDS = frozenset(
 
 
 class Mistake(ValueError):
-    """A question that cannot be read, or asks for what is not there. ``at`` is the place."""
+    """A question that cannot be read, or asks for what is not there. ``at`` is the place, and
+    None where it is all of it."""
 
-    def __init__(self, why: str, at: int = 0, text: str = ""):
+    def __init__(self, why: str, at: int | None = 0, text: str = ""):
         self.why, self.at, self.text = why, at, text
         super().__init__(why)
 
     def within(self, text: str) -> "Mistake":
-        return self if self.text else Mistake(self.why, self.at, text)
+        return self if self.text else type(self)(self.why, self.at, text)
 
     def __str__(self):
         if not self.text:
             return self.why
-        return f"{self.why}\n  {self.text}\n  {' ' * self.at}^"
+        where = "" if self.at is None else f"\n  {' ' * self.at}^"
+        return f"{self.why}\n  {self.text}{where}"
+
+
+class Lacking(Mistake):
+    """A question that one team cannot be asked, as it has no such game, though another may."""
 
 
 # The parts of a question. Where each was typed is kept, and is no part of what it says.
@@ -158,6 +187,25 @@ def _figures(value: float) -> str:
     return str(whole) if value == whole else format(Decimal(repr(float(value))), "f")
 
 
+def _shown(part, rules):
+    """A question, or a part of one, with each team a source knows by a bare number by its name
+    instead. It is the same question, for a person to read."""
+    if isinstance(part, Question):
+        keep = {k: v if v is None else _shown(v, rules) for k, v in (
+            ("of", part.of), ("given", part.given))}  # fmt: skip
+        return replace(part, **keep, changes=tuple(_shown(c, rules) for c in part.changes))
+    if isinstance(part, Name):
+        known = part.text.isdigit() and part.text in rules.ids
+        return Name(rules.team(part.text).name, part.at) if known else part
+    if isinstance(part, Call):
+        return replace(part, args=tuple(_shown(a, rules) for a in part.args))
+    if isinstance(part, Joined):
+        return replace(part, left=_shown(part.left, rules), right=_shown(part.right, rules))
+    if isinstance(part, (Not, Between)):
+        return replace(part, of=_shown(part.of, rules))
+    return part
+
+
 def _held(part) -> str:
     """A part as it stands inside another, with parentheses wherever two could be read."""
     return f"({part})" if isinstance(part, (Joined, Between, Not)) else str(part)
@@ -168,8 +216,8 @@ class Question:
     """One question, read. ``str`` writes it in one settled way, and that reads back as the same."""
 
     ask: str
-    """``chance``, ``average``, ``spread``, ``distribution``, ``past share``, ``past average``
-    or ``rate``."""
+    """``chance``, ``average``, ``spread``, ``distribution``, ``stakes``, ``path``,
+    ``past share``, ``past average`` or ``rate``."""
     of: object
     given: object | None = None
     changes: tuple = ()
@@ -181,7 +229,7 @@ class Question:
     by: tuple = ()
 
     def __str__(self):
-        text = f"{self.ask} of {self.of}"
+        text = f"{self.ask} {'to' if self.ask == 'path' else 'of'} {self.of}"
         if self.levels:
             text += " at " + ", ".join(f"{_figures(round(100 * q, 10))}%" for q in self.levels)
         if self.where is not None:
@@ -272,7 +320,7 @@ _NUMBER = re.compile(r"(0|[1-9]\d*)(\.\d+)?", re.ASCII)
 _TOKEN = re.compile(
     r"""\s*(?:(?P<quoted>"(?:[^"\\]|\\.)*")
     |(?P<word>[A-Za-z0-9_](?:[A-Za-z0-9_:'-]|\.(?=[A-Za-z0-9_]))*)
-    |(?P<sign>>=|<=|!=|==|[-+*=<>(),%]))""",
+    |(?P<sign>>=|<=|!=|==|[-+*=<>(),%|]))""",
     re.VERBOSE,
 )
 COMPARES = {"=": "=", "==": "=", "!=": "!=", "<": "<", "<=": "<=", ">": ">", ">=": ">="}
@@ -350,14 +398,24 @@ class _Reader:
                 raise Mistake("ask for a 'share' or an 'average' of past games", self.at)
             ask = f"past {ask}"
         else:
-            ask = self.takes("chance", "average", "spread", "distribution", "rate")
+            ask = self.takes("chance", "average", "spread", "distribution", "rate", "stakes",
+                             "path", "P", "E")  # fmt: skip
             if not ask:
                 raise Mistake(
-                    "begin with chance, average, spread, distribution, rate, past share "
-                    "or past average", start,
+                    "begin with chance, average, spread, distribution, stakes, path, rate, "
+                    "past share or past average", start,
                 )  # fmt: skip
-        self.wants("of", f"after {ask!r}")
-        told: dict = {"ask": ask, "of": self.either()}
+        if ask in ("P", "E"):
+            # As it is written in books: P(this | that), and E(a number | that).
+            self.wants("(", f"after {ask!r}")
+            told: dict = {"ask": "chance" if ask == "P" else "average", "of": self.either()}
+            if self.takes("|"):
+                told["given"] = self.either()
+            self.wants(")", f"to close {ask}(")
+            ask = told["ask"]
+        else:
+            self.wants("to" if ask == "path" else "of", f"after {ask!r}")
+            told = {"ask": ask, "of": self.either()}
         while self.held[self.n][0] != "end":
             at = self.at
             word = self.takes("at", "where", "by", "for", "given", "if", "top")
@@ -367,17 +425,22 @@ class _Reader:
             if key in told:
                 raise Mistake(f"{word!r} is said twice", at)
             told[key] = getattr(self, f"_{key}")()
-            fits = {"levels": ("spread",), "where": ("past share", "past average"),
+            fits = {"levels": ("spread", "path"), "where": ("past share", "past average"),
                     "by": ("past share", "past average"),
-                    "given": SEASON, "changes": SEASON, "each": (*SEASON, "rate"),
-                    "top": (*SEASON, "rate")}[key]  # fmt: skip
+                    "given": (*SEASON, "stakes"), "changes": (*SEASON, "stakes", "path"),
+                    "each": (*SEASON, "rate"), "top": (*SEASON, "rate", "stakes")}[key]  # fmt: skip
             if ask not in fits:
                 raise Mistake(f"{word!r} is not for {ask!r}", at)
             if key == "each" and told["each"][0] != ("player" if ask == "rate" else "team"):
                 raise Mistake(
                     f"{ask!r} is asked for each {'player' if ask == 'rate' else 'team'}", at
                 )
-        if "top" in told and ("each" not in told or ask not in ("chance", "average", "rate")):
+        if ask == "path" and len(told.get("levels", ())) != 1:
+            raise Mistake("say the one chance to bring it to, as in path to champion(team) at 60%",
+                          start)  # fmt: skip
+        if "top" in told and ask != "stakes" and (
+            "each" not in told or ask not in ("chance", "average", "rate")
+        ):  # fmt: skip
             raise Mistake(
                 "'top' orders a chance, an average or a rate 'for each' of several", start
             )
@@ -550,20 +613,24 @@ TEAMS = {
     "points": ("number", "points in the table"),
     "margin": ("number", "points scored less points conceded"),
     "seed": ("number", "its place in its group, from 1"),
+    "first": ("event", "it ends first in its group. The same as seed(team) = 1"),
     "playoffs": ("event", "it plays in the round that makes up the field"),
     "direct": ("event", "it has a place in the field by its seed alone"),
     "champion": ("event", "it wins the title"),
     "finishes": ("event", "it ends in the places called this", "places"),
     "reaches": ("event", "it plays in this round", "round"),
-    "beats": ("event", "it wins this game", "game"),
+    "beats": ("event", "it wins this game, its next one, or its next against a team", "game"),
+    "loses": ("event", "it loses this game, its next one, or its next against a team", "game"),
     "meets": ("event", "it meets this team after the table, in any round or in one", "team"),
     "games": ("number", "games it plays in this round, those played already among them", "round"),
     "games_won": ("number", "games it wins in this round, those won already among them", "round"),
 }
 """What can be asked of a team in a season to come, each with what it is and what it takes."""
-MORE = {"meets": "round", "wins": "day", "losses": "day", "draws": "day", "points": "day"}
-"""What some of them may also take: ``wins(corran, "2026-11-12")`` is its wins by the end of
-that day, the competition's own."""
+MORE = {"meets": "round", "wins": "time", "losses": "time", "draws": "time", "points": "time",
+        "beats": "day", "loses": "day"}  # fmt: skip
+"""What some of them may also take. A time is a day or a number of games: ``wins(corran,
+"2026-11-12")`` is its wins by the end of that day, the competition's own, with those it has
+already, and ``wins(corran, next(3))`` is how many of its next three games it wins."""
 CHANGES = {
     "out": "out(player, team) or out(player, team, games)",
     "move": 'move(game, "2026-12-01T20:00:00Z")',
@@ -571,6 +638,14 @@ CHANGES = {
     "withdraw": "withdraw(team)",
     "scenario": "scenario(name), one kept in a workspace",
 }
+
+
+PLAYERS = frozenset(
+    "together pts reb oreb dreb ast stl blk tov pf min minutes fgm fga fg3m fg3a ftm fta shots "
+    "assists rebounds plays status available".split()
+)
+"""Words for a player's own figures, with whatever else a book counts. They are told apart from
+the season's, and joined to nothing of it."""
 
 
 def _near(word: str, known: Iterable[str], what: str, at: int) -> Mistake:
@@ -598,6 +673,8 @@ class World:
     """What is on record of the players: a ``people.Book``."""
     workspace: object | None = None
     """Where ``scenario(name)`` is looked up."""
+    only: str | None = None
+    """Why past games and players are not asked here, where that is meant so."""
 
     def __post_init__(self):
         self._made = {}
@@ -615,7 +692,18 @@ class World:
             rules = self.future.competition
             found["of a season to come"] = {
                 f"{k}({', '.join(('team', *v[2:]))})": v[1]
-                + (f", or by the end of a day: {k}(team, day)" if MORE.get(k) == "day" else "")
+                + (
+                    f", or by the end of a day: {k}(team, day), or over its next games: "
+                    f"{k}(team, next(3))"
+                    if MORE.get(k) == "time"
+                    else ""
+                )
+                + (
+                    f". In place of a game: {k}(team, next), {k}(team, team) or "
+                    f"{k}(team, team, day)"
+                    if MORE.get(k) == "day"
+                    else ""
+                )
                 for k, v in TEAMS.items()
             }
             found["of a season to come"]["count(event, event, ...)"] = "how many of them happen"
@@ -644,6 +732,9 @@ class _Season:
         if world.future is None:
             raise Unsupported("no season to come is given to ask about")
         self.future, self.rules, self.each = world.future, world.future.competition, each
+        self.players = PLAYERS | set(world.book.counts() if world.book is not None else ())
+        self.reads: dict[str, dict] = {}
+        """Which games each part was read as, where the question does not name them."""
 
     def team(self, part) -> tuple[Name, str]:
         text, at = _text(part, "a team")
@@ -706,6 +797,10 @@ class _Season:
         return Between(of, Number(low), Number(high), part.at), "event", (a >= low) & (a <= high)
 
     def _call(self, part):
+        if part.name in self.players:
+            raise Mistake(f"{part.name} is of players, whose figures are estimated apart: they are "
+                          "no part of the simulated seasons, so the two have no joint or "
+                          "conditional chance here. Ask of players alone", part.at)  # fmt: skip
         if part.name not in TEAMS:
             raise _near(part.name, TEAMS, "question", part.at)
         kind, _, *takes = TEAMS[part.name]
@@ -715,25 +810,24 @@ class _Season:
             raise Mistake(f"{part.name} takes {said}" + (f", or that and a {more}" if more else ""),
                           part.at)  # fmt: skip
         name, id = self.team(part.args[0])
+        if part.name == "first":
+            # Asked either way, it is one question.
+            return self.settle(Joined("=", Call("seed", (name,), part.at), Number(1.0), part.at))
+        if part.name in ("beats", "loses"):
+            return self._game(part, name, id)
+        if more == "time" and len(part.args) == 2 and isinstance(part.args[1], Call):
+            return self._next(part, name, id)
         held, rest = self.future.team(id), [_text(a, f"a {x}") for a, x in
                                             zip(part.args[1:], [*takes, more], strict=False)]  # fmt: skip
         args = [name, *(Name(t, at) for t, at in rest)]
-        if more == "day" and rest:
+        if more == "time" and rest:
             day, at = rest[0]
             try:
                 made = getattr(held, f"{part.name}_by")(day)
             except Unsupported as why:
                 raise Mistake(str(why), at) from None
             return Call(part.name, tuple(args), part.at), kind, made
-        if part.name == "beats":
-            game, at = rest[0]
-            coming = {f.id: f for f in self.future.season.remaining if f.id in self.future._place}
-            if game not in coming:
-                raise _near(game, coming, "game still to come", at)
-            if id not in coming[game].sides:
-                raise Mistake(f"{id} does not play in {game}", at)
-            made = self.future.wins_fixture(game, id)
-        elif part.name == "meets":
+        if part.name == "meets":
             other, two = self.team(part.args[1])
             if two == id:
                 raise Mistake("a team does not meet itself", part.at)
@@ -754,6 +848,96 @@ class _Season:
             made = getattr(held, {"playoffs": "makes_playoffs", "direct": "qualifies_directly"}
                            .get(part.name, part.name))  # fmt: skip
         return Call(part.name, tuple(args), part.at), kind, made
+
+    def _read(self, said: Call, games, left: int | None = None) -> None:
+        """Keeps which games a part was read as, for the answer to name."""
+        says = str(_shown(said, self.rules))
+        self.reads[says] = {"says": says, "left": left, "games": [
+            {"game": f.id, "label": _between(self.rules, f.home, f.away), "home": f.home,
+             "away": f.away, "starts": f.starts and stamp(f.starts)} for f in games]}  # fmt: skip
+
+    def _next(self, part, name, id):
+        """``wins(team, next(3))``: counted over those games alone."""
+        window = part.args[1]
+        n = window.args[0] if len(window.args) == 1 else None
+        whole = isinstance(n, Number) and n.value == int(n.value) and n.value >= 1
+        if window.name != "next" or not whole:
+            raise Mistake("a time is a day, or next(3) for the next three games", window.at)
+        held = self.future.team(id)
+        try:
+            games = held.next_games(int(n.value))
+            made = getattr(held, f"{part.name}_next")(int(n.value))
+        except Unsupported as why:
+            raise Lacking(str(why), window.at) from None
+        said = Call(part.name, (name, Call("next", (n,), window.at)), part.at)
+        self._read(Call(part.name, (Name(id), *said.args[1:])), games)
+        return said, "number", made
+
+    def _game(self, part, name, id):
+        """A team winning or losing one game: one named, its next, or its next against a team, on
+        a day where one is given."""
+        text, at = _text(part.args[1], "a game, a team or next")
+        coming = {f.id: f for f in self.future.season.remaining if f.id in self.future._place}
+        wins = part.name == "beats"
+        if text in coming and len(part.args) == 2:
+            f = coming[text]
+            if id not in f.sides:
+                raise Mistake(f"{id} does not play in {text}", at)
+            other = next(x for x in f.sides if x != id)
+            # A game one side loses is one the other wins: asked either way, it is one question.
+            said = (name if wins else Name(other, name.at), Name(text, at))
+            made = self.future.wins_fixture(text, id if wins else other)
+            return Call("beats", said, part.at), "event", made
+        try:
+            if text == "next" and len(part.args) == 2:
+                (f,) = self.future.team(id).next_games(1)
+                said, left = (name, Name("next", at)), None
+            else:
+                try:
+                    rival, two = self.team(part.args[1])
+                except Mistake:
+                    known = [*coming, *(x for t in self.rules.teams for x in (t.id, t.name))]
+                    raise _near(text, dict.fromkeys(known), "game still to come, or team",
+                                at) from None  # fmt: skip
+                if two == id:
+                    raise Mistake("a team does not play itself", at)
+                said = (name, rival)
+                f, left = self._between_them(id, two, part.args[2] if len(part.args) > 2 else None)
+                if len(part.args) > 2:
+                    said = (*said, Name(_text(part.args[2], "a day")[0], part.args[2].at))
+        except Unsupported as why:
+            raise Lacking(str(why), at) from None
+        other = next(x for x in f.sides if x != id)
+        made = self.future.wins_fixture(f.id, id if wins else other)
+        told = Call(part.name, said, part.at)
+        own = Call(part.name, (Name(id), *said[1:]))
+        self._read(own, [f], left)
+        return told, "event", made
+
+    def _between_them(self, one: str, two: str, day):
+        """The next game of the table between two teams, or theirs on a day, and how many they
+        have left."""
+        left = [f for f in self.future.season.remaining if {one, two} == set(f.sides)]
+        if not left:
+            raise Unsupported(f"{one} and {two} have no game of the table left between them")
+        if day is None:
+            for f in left:
+                if f.starts is None or f.status == "unresolved":
+                    raise Unsupported(f"{f.id} between {one} and {two} has no time or result on "
+                                      "record, so which of theirs is next is not known. Name the "
+                                      "game")  # fmt: skip
+            return left[0], len(left)
+        text, at = _text(day, "a day")
+        zone = ZoneInfo(self.rules.zone)
+        try:
+            wanted = date.fromisoformat(text)
+        except ValueError:
+            raise Mistake(f"{text!r} is not a day: write one as 2026-11-12", at) from None
+        found = [f for f in left if f.starts and f.starts.astimezone(zone).date() == wanted]
+        if len(found) != 1:
+            many = "no game" if not found else f"{len(found)} games"
+            raise Mistake(f"{one} and {two} have {many} still to come on {text}", at)
+        return found[0], len(left)
 
     def _count(self, part):
         """How many of some things happen. The order they are given in makes no difference."""
@@ -823,7 +1007,7 @@ class _Past:
 
     def __init__(self, world: World):
         if world.history is None:
-            raise Unsupported("no past games are given to ask about")
+            raise Unsupported(world.only or "no past games are given to ask about")
         self.sport = world.history.sport
 
     def field(self, part):
@@ -930,6 +1114,19 @@ class Answer:
     basis: Mapping
     """What it rests on: the simulation, the past games or the book, by ID."""
     notes: tuple[str, ...] = ()
+    reasoning: tuple[str, ...] = ("description",)
+    """How it was come by, each of: ``probability`` or ``average``; ``joint``, several things
+    asked of the same seasons; ``conditional``, on something given; and ``intervention``, with
+    something put in and the rest played again."""
+    status: str = SUPPORTED
+    why: str | None = None
+    """Why it is not supported outright, where it is not."""
+    detail: Mapping = field(default_factory=dict)
+    """For ``path``, how far the results found take the chance."""
+    said: str | None = None
+    """The sentence it was read from, where it was one."""
+    shown: str = ""
+    """The question with teams by name, where a source knows them by bare numbers."""
 
     @property
     def value(self):
@@ -942,25 +1139,66 @@ class Answer:
         body = {
             "question": str(self.question),
             "question_id": self.question.id,
+            "shown": self.shown or str(self.question),
             "asked": self.question.to_dict(),
             "kind": self.kind,
+            "reasoning": list(self.reasoning),
+            "status": self.status,
+            "why": self.why,
             "rows": [dict(r) for r in self.rows],
+            "detail": dict(self.detail),
             "basis": dict(self.basis),
             "notes": list(self.notes),
         }
+        if self.said is not None:
+            body["said"] = self.said
         return {"id": digest(canonical(body)), **body}
 
     def __str__(self):
-        lines = [str(self.question)]
+        lines = [self.shown or str(self.question)]
         for row in self.rows:
             head = row.get("label", "")
             lines.append(f"  {head + '  ' if head else ''}{_line(self.question.ask, row)}")
+            if len(self.rows) == 1:
+                lines += [f"    {x}" for x in _beside(row)]
         return "\n".join([*lines, *(f"  {note}" for note in self.notes)])
+
+
+def _beside(row: Mapping) -> list[str]:
+    """What stands beside one figure: what it rests on, and what it is without what was given or
+    asked together."""
+    found, support = [], row.get("support") or {}
+    told = lambda x: f"(error {x['error']:.4f})" + ("" if x["clear"] else ", not clear")  # noqa: E731
+    for read in row.get("reads", ()):
+        games = ", ".join(f"{g['label']} ({g['game']})" for g in read["games"])
+        found.append(f"{read['says']}: {games}")
+    if given := support.get("given"):
+        found.append(f"{given['says']} in {given['seasons']:,} of {support['seasons']:,} seasons"
+                     if given["seasons"] is not None else
+                     f"{given['says']}: {given['chance']:.4f} of all there is")  # fmt: skip
+    if without := row.get("without"):
+        found.append(f"without it {without['value']:.4f}, so it moves {without['by']:+.4f} "
+                     f"{told(without)}")  # fmt: skip
+    if joint := row.get("joint"):
+        found += [f"{p['says']} alone {p['chance']:.4f}" for p in joint["parts"]]
+        found.append(f"were they unrelated {joint['apart']:.4f}, so together {joint['by']:+.4f} "
+                     f"{told(joint)}")  # fmt: skip
+    if support.get("word") in ("thin", "none"):
+        found.append(f"thin: {support['why']}")
+    return found
 
 
 def _line(ask: str, row: Mapping) -> str:
     if row.get("why"):
         return f"no answer: {row['why']}"
+    if ask == "stakes":
+        way = lambda w: f"{w['name']} win" if w["winner"] else "drawn"  # noqa: E731
+        ways = ", ".join(f"{w['then']:.4f} if {way(w)}" if w["then"] is not None
+                         else f"no season has {way(w)}" for w in row["ways"])  # fmt: skip
+        return f"moves it {row['value']:.4f}: {ways}" + ("" if row["clear"] else ", not clear")
+    if ask == "path":
+        won = f"{row['name']} win" if row["result"] else "drawn"
+        return f"{won}, as {row['chance']:.4f} of those seasons have it"
     if "levels" in row:
         return ", ".join(f"{100 * float(q):g}%: {v:g}" for q, v in row["levels"])
     if "chances" in row:
@@ -983,14 +1221,60 @@ def ask(world: World, question: str | Mapping | Question) -> Answer:
     """One question answered, from its words, its data or one already read."""
     if isinstance(question, str):
         try:
-            return _ask(world, read(question))
+            asked, said = _understood(world, question)
         except Mistake as why:
             raise why.within(question) from None
+        text = question if said is None else str(asked)
+        try:
+            return replace(_ask(world, asked), said=said)
+        except Mistake as why:
+            raise why.within(text) from None
         except RecursionError:
             raise Mistake("this question is too involved") from None
     asked = question if isinstance(question, Question) else Question.from_dict(question)
     text = str(asked)
     return ask(world, text)  # Read from its own words, so that a mistake has its place.
+
+
+def early(text: str) -> Question | None:
+    """A text read before there is a season to find its teams in, to know what it needs. None
+    where it may be a sentence, which ``ask`` reads once there is one."""
+    try:
+        return read(text)
+    except Mistake as why:
+        if not text.strip() or len(text) > LONGEST or _OWN.match(text):
+            raise why.within(text) from None
+        return None
+
+
+def _understood(world: World, text: str) -> tuple[Question, str | None]:
+    """A text as a question: in the language or, where it is none, as a sentence, which is then
+    given back with it."""
+    try:
+        return read(text), None
+    except Mistake as why:
+        first = why
+    if world.future is None or len(text) > LONGEST or not text.strip():
+        raise first
+    from . import phrases
+
+    try:
+        return read(phrases.read(world.future.competition, text)), text
+    except phrases.Unknown:
+        if _OWN.match(text):
+            raise first from None
+        raise Mistake(f"{first.why}. Or say it in words, as in: "
+                      f"{phrases.examples(world.future.competition)[1][0]}",
+                      first.at) from None  # fmt: skip
+    except Mistake:
+        # A text in the language's own words is told what is wrong with it as that.
+        if _OWN.match(text):
+            raise first from None
+        raise
+
+
+_OWN = re.compile(r"\s*(?:chance|average|spread|distribution|stakes|rate|past\s+(?:share|average)) "
+                  r"?of\b|\s*path\s+to\b")  # fmt: skip
 
 
 def _ask(world: World, asked: Question) -> Answer:
@@ -1090,35 +1374,76 @@ def event(world: World, text: str) -> tuple[str, object]:
     return str(of), made
 
 
+PUT = ("what follows 'if' is put in and the season played again from the same draws; everything "
+       "else is played as before")  # fmt: skip
+HOW = {"chance": "probability", "average": "average", "spread": "distribution",
+       "distribution": "distribution", "stakes": "conditional", "path": "intervention"}  # fmt: skip
+
+
+def _reasoning(asked: Question) -> tuple[str, ...]:
+    """The kinds of reasoning one question takes, the plainest first."""
+    found = [HOW[asked.ask]]
+    if isinstance(asked.of, Joined) and asked.of.op in ("and", "or"):
+        found.append("joint")
+    if asked.given is not None:
+        found.append("conditional")
+    if asked.changes:
+        found.append("intervention")
+    return tuple(dict.fromkeys(found))
+
+
 def _season(world: World, asked: Question) -> Answer:
-    wanted = "event" if asked.ask == "chance" else "number"
+    wanted = "event" if asked.ask in ("chance", "stakes", "path") else "number"
     base = _Season(world)
     said, scenario = _scenario(world, base, asked.changes) if asked.changes else ((), None)
     before = world.future
     after = world.changed(scenario) if scenario else before
     teams = base.rules.ids if asked.each else (None,)
-    rows, settled, given = [], None, None
+    rows, settled, given, notes, detail, lacks = [], None, None, [], {}, None
     for team in teams:
         reader = _Season(world, team)
-        of, kind, what = reader.settle(asked.of)
-        if kind == "constant":
-            raise Mistake("this does not depend on the season", _start(asked.of))
-        _want(kind, wanted, f"{asked.ask} of", asked.of)
-        condition = None
-        if asked.given is not None:
-            given, kind, condition = reader.settle(asked.given)
-            _want(kind, "event", "given", asked.given)
-        settled = of
         row = {} if team is None else {"team": team, "label": base.rules.team(team).name}
         try:
-            row |= _told(asked, what, condition, before, after)
+            of, kind, what = reader.settle(asked.of)
+            if kind == "constant":
+                raise Mistake("this does not depend on the season", _start(asked.of))
+            _want(kind, wanted, f"{asked.ask} of", asked.of)
+            condition = None
+            if asked.given is not None:
+                given, kind, condition = reader.settle(asked.given)
+                _want(kind, "event", "given", asked.given)
+        except Lacking as why:
+            # One team has no such game. That is no mistake where others have.
+            if team is None:
+                raise
+            lacks = lacks or why
+            rows.append(row | {"value": None, "why": why.why})
+            continue
+        settled = of
+        parts = [(str(_shown(x, base.rules)), reader.settle(x)[2]) for x in _parts(of)]
+        says = given and str(_shown(given, base.rules))
+        try:
+            case = _Case(what, condition, says, parts, before, after)
+            if asked.ask == "stakes":
+                rows, more = _stakes(case, base.rules, asked.top or TOP)
+                notes += more
+            elif asked.ask == "path":
+                rows, detail, more = _path(case, base.rules, asked.levels[0])
+                notes += more
+            else:
+                row |= _told(asked, case)
         except Unsupported as why:
             if team is None:
                 raise
             row |= {"value": None, "why": str(why)}
-        rows.append(row)
-    notes = []
-    if asked.top:
+        reads = list(reader.reads.values())
+        if asked.ask in ("stakes", "path"):
+            detail = detail | ({"reads": reads} if reads else {})
+            continue
+        rows.append(row | ({"reads": reads} if reads else {}))
+    if settled is None:
+        raise lacks
+    if asked.top and asked.each:
         # Those with an answer first, the largest of them leading.
         rows.sort(key=lambda r: (r["value"] is None, -(r["value"] or 0), r["team"]))
         rows = rows[: asked.top]
@@ -1136,27 +1461,157 @@ def _season(world: World, asked: Question) -> Answer:
         basis["conditions"] = held["conditions"]
     if scenario:
         basis |= {"before_id": before.id, "scenario_id": scenario.id}
-    return Answer(replace(asked, of=settled, given=given, changes=said), "simulated",
-                  tuple(rows), basis, tuple(notes))  # fmt: skip
+    told = replace(asked, of=settled, given=given, changes=said)
+    put = [PUT] if scenario else []
+    if asked.ask == "path":
+        put.append("the results found are put in, not foretold")
+    return Answer(told, "simulated", tuple(rows), basis, tuple(notes), _reasoning(told),
+                  CONDITIONAL if put else SUPPORTED, "; ".join(put) or None, detail,
+                  shown=str(_shown(told, base.rules)))  # fmt: skip
 
 
-def _told(asked: Question, what: Event | Quantity, condition, before, after) -> dict:
-    """One row: the figure, its error, and what it was without the changes."""
-    for part in (what, condition) if condition is not None else (what,):
-        for key in part.needs:
-            if key[0] == "fixture" and key[1] not in after._place:
-                raise Unsupported(f"{key[1]} is not played once the changes are made")
-    if condition is not None:
-        one = before.given(condition) if after is not before else None
-        after = after.given(condition)
-        before = after if one is None else one
+def _parts(of) -> list:
+    """The things a joint question asks together: those its outermost and, or or, is between."""
+    if not isinstance(of, Joined) or of.op not in ("and", "or"):
+        return []
+
+    def flat(x):
+        one = isinstance(x, Joined) and x.op == of.op
+        return [*flat(x.left), *flat(x.right)] if one else [x]
+
+    return flat(of)
+
+
+class _Case:
+    """One thing asked, of the season as it is and as it was changed, with what is given."""
+
+    def __init__(self, what, condition, given: str | None, parts, before, after):
+        self.what, self.condition, self.given, self.parts = what, condition, given, parts
+        for part in (what, condition) if condition is not None else (what,):
+            for key in part.needs:
+                if key[0] == "fixture" and key[1] not in after._place:
+                    raise Unsupported(f"{key[1]} is not played once the changes are made")
+        self.changed = after is not before
+        self.whole, self.after, self.before = after, after, before
+        if condition is not None:
+            self.after = after.given(condition)
+            self.before = before.given(condition) if self.changed else self.after
+
+    def support(self) -> dict:
+        """How many of the simulated seasons the answer rests on, and whether they are enough to
+        read it by; and how many of them have what was given."""
+        f, what = self.after, self.what
+        if isinstance(what, Event):
+            held = standing(f, what)
+            found = {"word": held["word"], "why": held["why"], "seasons": self.whole.draws,
+                     "answered": held["draws"], "with": held["seasons"]}  # fmt: skip
+        else:
+            n = None if f.exact else int(((f._share > 0) & ~f._unknown(what.needs)).sum())
+            few = n is not None and n < SEEN
+            why = (f"only {n} seasons answer it, fewer than {SEEN}" if few else
+                   "every way the season can go was followed" if n is None else
+                   "its error is that of sampling, as given")  # fmt: skip
+            found = {"word": THIN if few else ENOUGH, "why": why, "seasons": self.whole.draws,
+                     "answered": n, "with": None}  # fmt: skip
+        if self.condition is not None:
+            told = self.whole.estimate(self.condition)
+            found["given"] = {"says": self.given, "chance": told.probability,
+                              "error": told.standard_error, "seasons": told.successes,
+                              "unresolved": told.unresolved}  # fmt: skip
+        return found
+
+    def without(self) -> dict | None:
+        """The same without what was given, and how far that moves it, season by season."""
+        if self.condition is None:
+            return None
+        pair = SeasonComparison(self.whole, self.after)
+        x = pair.probability(self.what) if isinstance(self.what, Event) else pair.mean(self.what)
+        return {"value": x.before, "by": x.delta, "error": x.standard_error,
+                "clear": _clear(x.delta, x.standard_error)}  # fmt: skip
+
+    def joint(self, op: str, value: float) -> dict | None:
+        """Each thing asked together by itself, what they would come to were they unrelated, and
+        how far from it they are, with the error of that: all from the same seasons."""
+        if not self.parts:
+            return None
+        f = self.after
+        held = [f.estimate(event) for _, event in self.parts]
+        sides = [x.probability if op == "and" else 1 - x.probability for x in held]
+        apart = prod(sides) if op == "and" else 1 - prod(sides)
+        pull = f._pulls(self.what)
+        for k, (_, event) in enumerate(self.parts):
+            pull = pull - prod(sides[:k] + sides[k + 1 :]) * f._pulls(event)
+        error = 0.0 if f.exact else sqrt(float((pull**2).sum()))
+        return {"parts": [{"says": says, "chance": x.probability, "error": x.standard_error}
+                          for (says, _), x in zip(self.parts, held, strict=True)],
+                "apart": apart, "by": value - apart, "error": error,
+                "clear": _clear(value - apart, error)}  # fmt: skip
+
+
+def _stakes(case: _Case, rules, top: int) -> tuple[list[dict], list[str]]:
+    """The games left by how far learning each result moves a chance."""
+    levers = case.after.leverage(case.what, top=top)
+    if not levers:
+        raise Unsupported("no game is left to move it")
+    support, rows = case.support(), []
+    for x in levers:
+        ways = [{"winner": b.winner, "name": b.winner and rules.team(b.winner).name,
+                 "chance": b.chance, "then": b.then, "error": b.standard_error,
+                 "seasons": b.draws} for b in x.branches]  # fmt: skip
+        few = min((b.draws for b in x.branches if b.draws is not None), default=None)
+        thin = few is not None and few < SEEN
+        rows.append({
+            "game": x.fixture, "label": _between(rules, x.home, x.away), "home": x.home,
+            "away": x.away, "starts": x.starts and stamp(x.starts), "value": x.moves,
+            "swing": x.swing, "error": x.error, "clear": x.clear, "ways": ways,
+            "support": support | ({"word": THIN, "why": f"one way it can go comes about in only "
+                                   f"{few} seasons, fewer than {SEEN}"} if thin else {}),
+        })  # fmt: skip
+    return rows, [
+        "Each is told by how far learning its result moves the chance, on average over the ways "
+        "it can go. A result is also news of who is strong, where that is uncertain: to put one "
+        "in instead, ask with if.",
+        "Of many games the first is partly the luckiest. One not clear may move nothing.",
+    ]
+
+
+def _path(case: _Case, rules, level: float) -> tuple[list[dict], dict, list[str]]:
+    """Results that, put in together, bring a chance to a level: see ``takes``."""
+    from .takes import takes
+
+    body = takes(case.after, case.what, level)
+    steps, after, now = body.pop("steps"), body["after"], body["now"]
+    rows = [{"game": x["game"], "label": _between(rules, x["home"], x["away"]), "home": x["home"],
+             "away": x["away"], "starts": x["starts"], "result": x["result"],
+             "name": x["result"] and rules.team(x["result"]).name, "chance": x["chance"],
+             "then": x["then"]} for x in steps]  # fmt: skip
+    notes = [f"It is at {now['chance']:.4f} (error {now['error']:.4f}) now."]
+    if after is not None:
+        notes.append(f"Put in together and played again, they bring it to {after['chance']:.4f} "
+                     f"(error {after['error']:.4f}), which "
+                     f"{'reaches' if body['reached'] else 'falls short of'} {level:.0%}.")  # fmt: skip
+    if body["why"]:
+        notes.append(f"{body['why'][0].upper()}{body['why'][1:]}.")
+    notes.append("It is one way there, not the only one, and not proved the likeliest.")
+    return rows, body, notes
+
+
+def _between(rules, home: str, away: str) -> str:
+    return f"{rules.team(away).name} at {rules.team(home).name}"
+
+
+def _told(asked: Question, case: _Case) -> dict:
+    """One row: the figure, its error, what it rests on, and what it was without the changes."""
+    after, before, what = case.after, case.before, case.what
     if asked.ask == "spread":
         held = after.distribution(what)
-        return {"levels": [[q, float(held.quantile(q))] for q in asked.levels or LEVELS]}
+        return {"levels": [[q, float(held.quantile(q))] for q in asked.levels or LEVELS],
+                "support": case.support()}  # fmt: skip
     if asked.ask == "distribution":
         held = after.distribution(what)
         return {"chances": [[float(v), float(p)] for v, p in
-                            zip(held.values, held.probabilities, strict=True)]}  # fmt: skip
+                            zip(held.values, held.probabilities, strict=True)],
+                "support": case.support()}  # fmt: skip
     if asked.ask == "chance":
         held = after.estimate(what)
         low, high = held.interval
@@ -1167,7 +1622,12 @@ def _told(asked: Question, what: Event | Quantity, condition, before, after) -> 
         reach = 1.959963984540054 * held.standard_error
         row = {"value": held.value, "error": held.standard_error, "low": held.value - reach,
                "high": held.value + reach, "n": held.draws, "unresolved": held.unresolved}  # fmt: skip
-    if after is not before:
+    row["support"] = case.support()
+    if case.condition is not None:
+        row["without"] = case.without()
+    if case.parts:
+        row["joint"] = case.joint(asked.of.op, row["value"])
+    if case.changed:
         pair = SeasonComparison(before, after)
         moved = pair.probability(what) if asked.ask == "chance" else pair.mean(what)
         row |= {"now": moved.before, "change": moved.delta, "change_error": moved.standard_error,
@@ -1222,7 +1682,7 @@ def _past(world: World, asked: Question) -> Answer:
 def _rate(world: World, asked: Question) -> Answer:
     book = world.book
     if book is None:
-        raise Unsupported("no players are given to ask about")
+        raise Unsupported(world.only or "no players are given to ask about")
     each, team = [None], None
     if asked.each:
         team, id = _Team(book).team(asked.each[1])

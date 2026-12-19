@@ -929,19 +929,18 @@ def _reliability(args) -> int:
 
 
 def _ask(args) -> int:
-    from .ask import ask, read
+    from .ask import ask, early
 
     if not args.question and not args.names:
         raise ValueError("ask something, or pass --names to see what can be asked")
-    questions = [read(text) for text in args.question]  # All are read before any is answered.
-    world = _world(args, questions)
+    questions = [early(text) for text in args.question]  # Read before anything is loaded.
+    world = _world(args, [q for q in questions if q is not None])
     if args.names:
         for title, held in world.vocabulary().items():
             print(title)
             for name, what in held.items():
                 print(f"  {name:<44} {what}".rstrip())
-    for text in args.question:
-        answer = ask(world, text)
+    for answer in [ask(world, text) for text in args.question]:  # All of them, or none.
         print(json.dumps(answer.to_dict(), sort_keys=True) if args.json else f"{answer}\n")
     return 0
 

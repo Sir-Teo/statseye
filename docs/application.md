@@ -55,7 +55,7 @@ Today and Replay show what happened, and say that what was put in has no part th
 | Explore | all sports and what can be asked of each, a team, a player, and what made a chance |
 | Simulate | the games to come either way, one game, the bracket, and scenarios side by side |
 | Replay | a game, a night, a season |
-| Ask | [questions in words](ask.md), kept by name with their answer at the time, and [what it would take](takes.md): results of the games left that bring a chance up to a level, or back to where it was |
+| Ask | [questions in words](ask.md), typed or put together from a team, a target, a time and what is given; with a watch, of a [published prediction](published.md#asked-anything) too. They are kept by name with their answer at the time, and [what it would take](takes.md): results of the games left that bring a chance up to a level, or back to where it was |
 | Research | what is on record, studies, how a service has done, and what a model must pass. It only reads |
 | Published | only with a watch: [tonight, tomorrow and the season as they were published](published.md), now or at any earlier time, what moved in the day before, which player forecasts are still due, and, apart and only when asked for, the same calculated again |
 

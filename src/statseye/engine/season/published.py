@@ -8,6 +8,7 @@
     published(app, app.select(), at="2026-12-19T23:00:00Z")   # what stood then
     timeline(app, app.select())                        # every prediction there is by now
     again(app, app.select(), "tonight")                # the same input, calculated again now
+    seasons(app, app.select(), at=None).future         # its own simulated seasons, to ask anything
 
 ``published`` gives the prediction there by a time: the editions of tonight and
 tomorrow as they were kept, the season, and the players' word by day, each
@@ -33,12 +34,23 @@ program has changed since.
 
 The two are never mixed: what was published is only read, and what is made
 again is never kept and never shown as published.
+
+``seasons`` gives the simulated seasons of one prediction, for questions that
+were not asked when it was made. They are played again from its own saved
+input, and are given only where they are the very seasons it was published
+with, by the name every answer of it gives. Where the records or the program
+have changed since, so that they would be others, it says so and gives none:
+an answer from other seasons would not be that prediction's.
 """
 
 import os
 import shutil
 import tempfile
-from collections.abc import Mapping
+import threading
+import weakref
+from collections import OrderedDict
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -48,6 +60,8 @@ from .current import LOST, Watched, _why
 from .edition import changes, edition
 
 DAYS = ("tonight", "tomorrow")
+OPEN = 3
+"""Predictions kept open to be asked of, each with its own copy of its saved input."""
 APART = ("id", "changes")
 """What of an edition says nothing of the prediction: its name, which is the digest of the rest,
 and what it was compared with."""
@@ -264,22 +278,114 @@ def again(app, s, which: str = "tonight", at: str | None = None) -> dict:
 
 def _made(app, watch: Watched, r: Mapping, asked: Mapping, day: str) -> tuple[str, dict]:
     """An edition from the records a prediction was made from, and which they were."""
+    with tempfile.TemporaryDirectory() as folder:
+        source, own = _records(app, watch, r, Path(folder))
+        return source, edition(own, own.select(asked), day=day)
+
+
+def _records(app, watch: Watched, r: Mapping, folder: Path) -> tuple[str, object]:
+    """An application on the records a prediction was made from, and which they were: the watch's
+    own pin, copied into a folder, where it is kept; or the application's own."""
     from .application import Application
 
     key = (r["sport"], r["competition"])
     pin = watch.folder / "pins" / r["inputs"]["pin"]
     if app.opener is not None and (pin / "pinned.json").exists():
-        with tempfile.TemporaryDirectory() as folder:
-            try:
-                own = app.opener(_taken(pin, Path(folder) / "pin"))
-            except (OSError, Unsupported):
-                own = None  # Taken away as it was copied.
-            if own is not None:
-                one = Application([own], patience=None, frozen={
-                    k: v for k, v in app.frozen.items() if k == key})  # fmt: skip
-                return "the watch's own copy", edition(one, one.select(asked), day=day)
-    chosen = app.select(asked)
-    return "this application's records", edition(app, chosen, day=day)
+        try:
+            own = app.opener(_taken(pin, folder / "pin"))
+        except (OSError, Unsupported):
+            own = None  # Taken away as it was copied.
+        if own is not None:
+            return "the watch's own copy", Application([own], patience=None, frozen={
+                k: v for k, v in app.frozen.items() if k == key})  # fmt: skip
+    return "this application's records", app
+
+
+# Asked of its own seasons.
+
+
+@dataclass(frozen=True)
+class Seasons:
+    """One published prediction opened to be asked: its record, and an application on its own
+    saved input whose simulated seasons are the ones it was published with."""
+
+    record: Mapping
+    latest: bool
+    """Whether it is the last there was by then. An earlier one is opened where that has none."""
+    source: str
+    app: object
+    selection: object
+    folder: object
+    """The copy of its saved input, which goes when this does."""
+
+    @property
+    def future(self):
+        return self.app.world(self.selection).before
+
+    def to_dict(self) -> dict:
+        r = self.record
+        return {"name": r["name"], "available": r["available"], "latest": self.latest,
+                "cutoff": r["inputs"]["cutoff"], "simulation": self.future.id,
+                "code": r["code"], "from": self.source}  # fmt: skip
+
+
+class _Folder:
+    """A folder of this program's own, gone once nothing has it any more."""
+
+    def __init__(self):
+        self.path = Path(tempfile.mkdtemp(prefix="statseye-prediction-"))
+        weakref.finalize(self, shutil.rmtree, self.path, ignore_errors=True)
+
+
+_opening = threading.Lock()
+
+
+def seasons(app, s, at: str | None = None) -> Seasons:
+    """The prediction there by a time, now where none is given, opened to be asked; see the
+    module. Of those there by then it is the last that simulated the season. Refused where it
+    cannot be read, or its seasons would not be the ones published."""
+    watch, why = _watch(app, s)
+    if watch is None:
+        raise Unsupported(f"no prediction can be asked: {why}")
+    made, why = _by_then(watch, _by(watch, at))
+    if why is not None:
+        raise Unsupported(f"no prediction can be asked: {why}")
+    r = next((x for x in reversed(made)
+              if not _why(x, "season") and not watch.served(x, "season")), None)  # fmt: skip
+    if r is None:
+        raise Unsupported("no prediction by then simulated the season: "
+                          f"{_why(made[-1], 'season') or watch.served(made[-1], 'season')}")  # fmt: skip
+    with _opening:
+        held = vars(app).setdefault("_asked_of", OrderedDict())
+        found = held.get(r["name"])
+        if found is not None:
+            held.move_to_end(r["name"])
+    if found is None:
+        found = app._job(("seasons", r["name"]), lambda tell: _seasons(app, watch, r, s, tell))
+        with _opening:
+            held[r["name"]] = found
+            while len(held) > OPEN:
+                held.popitem(last=False)
+        with app._lock:
+            app._jobs.pop(("seasons", r["name"]), None)
+    record, source, own, selection, folder = found
+    return Seasons(record, r is made[-1], source, own, selection, folder)
+
+
+def _seasons(app, watch: Watched, r: Mapping, s, tell: Callable[[str], None]) -> tuple:
+    kept, folder = watch._kept(), _Folder()
+    tell("playing the prediction's own seasons again")
+    source, own = _records(app, watch, r, folder.path)
+    selection = own.select({"sport": s.sport, "competition": s.competition,
+                            "cutoff": r["inputs"]["cutoff"], "draws": kept["draws"],
+                            "seed": kept["seed"]})  # fmt: skip
+    world, wanted = own.world(selection), r["answers"]["season"]["simulation"]
+    if world.before is None or world.before.id != wanted:
+        came = world.refused or f"they come out as {world.before.id[:12]}"
+        raise Unsupported(f"the seasons of the prediction there at {r['available']} cannot be "
+                          f"made again as they were published, as {wanted[:12]}, from {source}: "
+                          f"{came}. An answer from others would not be that prediction's")  # fmt: skip
+    return r, source, own, selection, folder
 
 
 def _taken(pin: Path, into: Path) -> Path:
@@ -324,4 +430,4 @@ def latest(folder: str | Path, into: str | Path) -> Path:
     raise Unsupported(f"{folder} keeps no pin to read the season from")
 
 
-__all__ = ["DAYS", "again", "latest", "published", "timeline"]
+__all__ = ["DAYS", "Seasons", "again", "latest", "published", "seasons", "timeline"]

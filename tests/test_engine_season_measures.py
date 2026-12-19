@@ -293,7 +293,7 @@ def test_one_question_one_id(world, one, two):
          '"2026-01-01"'),
         ('average of wins(corran, "soon")', "'soon' is not a day", '"soon"'),
         ('average of points(corran, "2026-11-12")', "not ordered by points", '"2026-11-12"'),
-        ('average of wins(corran, "2026-11-12", 3)', "wins takes a team, or that and a day",
+        ('average of wins(corran, "2026-11-12", 3)', "wins takes a team, or that and a time",
          "wins("),
         ("average of games(corran)", "games takes a team and a round", "games("),
         ("average of games(corran, last)", "no round is called 'last'", "last"),
@@ -317,12 +317,14 @@ def test_the_names_list_them(world):
     names = world.vocabulary()["of a season to come"]
     assert names["games(team, round)"].startswith("games it plays in this round")
     assert names["games_won(team, round)"].startswith("games it wins in this round")
-    assert names["wins(team)"] == "games it wins, or by the end of a day: wins(team, day)"
+    assert names["wins(team)"] == (
+        "games it wins, or by the end of a day: wins(team, day), or over its next games: "
+        "wins(team, next(3))")  # fmt: skip
     assert names["count(event, event, ...)"] == "how many of them happen"
     for name in ("seed(team)", "meets(team, team)", "games(team, round)"):
         assert "or by the end of a day" not in names[name]
     for name in ("losses(team)", "draws(team)", "points(team)"):
-        assert names[name].endswith(f"or by the end of a day: {name[:-1]}, day)")
+        assert f"or by the end of a day: {name[:-1]}, day), " in names[name]
 
 
 def test_the_same_through_python_the_api_and_another_app(app, tmp_path):

@@ -1,6 +1,6 @@
 # Questions in words
 
-[Seasons](seasons.md) · [What it would take](takes.md) · [A workspace for scenarios](workspace.md) · [Who played, and with whom](people.md) · [Questions about past games](unified.md#ask-questions-of-the-past) · [Module](../src/statseye/engine/season/ask.py) · [Tests](../tests/test_engine_season_ask.py)
+[Seasons](seasons.md) · [What it would take](takes.md) · [A workspace for scenarios](workspace.md) · [Who played, and with whom](people.md) · [Questions about past games](unified.md#ask-questions-of-the-past) · [Module](../src/statseye/engine/season/ask.py) · [Sentences](../src/statseye/engine/season/phrases.py) · [Tests](../tests/test_engine_season_ask.py), [of joined questions](../tests/test_engine_season_composed.py), [of sentences](../tests/test_engine_season_phrases.py)
 
 A small language for asking about a season to come, past games and players. A question is read into a tree, every part is checked for what it is, and then the engine's own code answers it. Nothing typed is run as code.
 
@@ -15,10 +15,15 @@ This asks an invented season, half played, and needs no data. `--names` lists ev
 | Question | Answer |
 |---|---|
 | `chance of champion(corran)` | a probability with its sampling error |
+| `P(champion(corran) \| first(corran))` | the same as `chance of … given …`, as it is written in books. `E(wins(corran) \| …)` is a mean |
 | `average of wins(corran) - wins(dunmere)` | a mean |
 | `spread of wins(corran) at 10%, 50%, 90%` | the values at those points |
 | `distribution of seed(corran)` | every value and its chance |
 | `average of wins(corran, 2026-11-12)` | its wins by the end of that day, the competition's own |
+| `average of wins(corran, next(3))` | its wins in its next three games of the table alone |
+| `chance of beats(corran, dunmere) and beats(alder-bay, next)` | its next game against a team, and a team's next game. `beats(corran, dunmere, 2026-11-07)` is theirs on a day |
+| `stakes of champion(corran) top 3` | the games left whose results say most about a chance |
+| `path to champion(corran) at 60%` | [results that would bring it there](takes.md), put in |
 | `distribution of games(corran, final)` | how many games it plays in a round, with 0 where it is not in it |
 | `chance of count(beats(corran, game-07-2), champion(dunmere), playoffs(alder-bay)) >= 2` | how many of some things happen |
 | `past share of home_win where lead("4Q 02:00") between -3 and 3 by season` | how often, in games that are over |
@@ -40,6 +45,44 @@ These can follow:
 Conditions are joined by `and`, `or`, `not` and parentheses, and numbers by `+`, `-` and `*`. A minus sign between two names needs spaces, since names can have hyphens. A name with a space or an unusual character goes in quotes.
 
 After `if` a game can go to a team, end in a `draw` or have a score such as `90-101`, the home side first. `out(player, team, 3)`, `move(game, "2026-12-01T20:00:00Z")`, `cancel(game)`, `withdraw(team)` and `scenario("name")` are the other changes.
+
+## Joined questions
+
+Anything that can be asked of a season to come can be joined to anything else of it, since every part is read from the same simulated seasons. Nothing is multiplied together. Beside its figure and error, each answer has:
+
+| Field | What it says |
+|---|---|
+| `basis` | the one simulation it is read from, by its ID, with the season, the provider, the seed, the draws and what they assume |
+| `reasoning` | `probability` or `average`; `joint` where things are asked together; `conditional` where something is given; `intervention` where something is put in |
+| `status`, `why` | `supported`, or `conditional` on what was put in |
+| `support` | how many seasons answer it, in how many of them it happens, and whether that is enough to read it by. Fewer than 100 is `thin`. With something given, its own chance and the number of seasons that have it |
+| `without` | with something given: the answer without it, and how far it moves the answer, with the error of that difference taken season by season |
+| `joint` | of things asked together: each one alone, what they would come to were they unrelated, and how far from that they are, with its error |
+| `reads` | which games `next` and a pair of teams were read as, and how many games the two have left |
+
+A difference is `clear` where it is more than three times its error.
+
+The figures of a player are estimated apart. They are no part of the simulated seasons, so nothing here gives a joint or conditional chance of the two, and a question that joins them is refused.
+
+## In plain words
+
+A text that is not in the language is read as a sentence, where it is one of a few forms. The answer then gives the question it was read as.
+
+| Sentence | Read as |
+|---|---|
+| `P(Boston wins championship \| Boston finishes first)` | `chance of champion(BOS) given seed(BOS) = 1` |
+| `P(Lakers beat Denver AND Dallas beats Chicago)` | `chance of beats(LAL, DEN) and beats(DAL, CHI)` |
+| `P(Cleveland reaches conference finals \| Cleveland loses its next three games)` | `chance of reaches(CLE, conference_finals) given losses(CLE, next(3)) = 3` |
+| `Expected wins for Memphis over the next 10 games` | `average of wins(MEM, next(10))` |
+| `Which three remaining games most affect San Antonio's championship probability?` | `stakes of champion(SAS) top 3` |
+
+A sentence is never guessed at. One that could be read two ways is refused, and told what to say instead: "Los Angeles" is two teams, "wins 50 games" may be at least or exactly, and "if" may be learning that a thing happened or making it happen. A title or place the engine does not hold, such as a division's, is refused too. Parts in the language can stand in a sentence, as in `P(champion(BOS) | Boston finishes first)`.
+
+`compose` in `phrases.py` puts a question together from a team, a target, a time and what is given. The Ask page does the same with a form.
+
+## Of a published prediction
+
+With a [watch](published.md) opened, any question can be asked of one prediction it published, from that prediction's own simulated seasons: see [What was published](published.md#asked-anything).
 
 ## Rules it keeps
 
@@ -91,6 +134,18 @@ The NBA season of 2025–26 as known on 15 January 2026 at 17:00 UTC, with 4,000
 
 Its rounds are `play_in`, `first_round`, `conference_semifinals`, `conference_finals` and `finals`, so the last two rows are of Oklahoma City in the NBA Finals. The first question took 8.1 to 8.8 seconds, which is the time to make the seasons. Each one after it took 0.01 seconds.
 
+The [questions of the section above](#in-plain-words) were asked of the same season, as known then, with 20,000 seasons:
+
+| Question | Answer | What it rests on |
+|---|---|---|
+| `P(Denver wins the championship \| Denver finishes first)` | 15.2% (95% 11.6% to 19.7%) | Denver finish first in 302 seasons, and win in 46 of those: `thin`. Without it 1.7% |
+| `P(Lakers win their next game and Dallas wins its next game)` | 27.4% (95% 26.8% to 28.0%) | alone 43.6% and 62.3%, and 27.2% were they unrelated. The difference is not clear |
+| `P(Cleveland reaches the conference finals \| Cleveland loses its next three games)` | 12.2% (95% 11.2% to 13.2%) | 4,146 seasons. Without it 21.1%, so it moves it by −8.9 points, error 0.5 |
+| `P(Oklahoma City wins the finals and Denver reaches the conference finals)` | 3.2% (95% 2.9% to 3.4%) | alone 35.9% and 11.2%, and 4.0% were they unrelated. They are of one conference, and together come about less often, by 0.9 points, error 0.1 |
+| `Expected wins for Memphis over the next 10 games` | 4.90 (95% 4.87 to 4.92) | 20,000 seasons |
+
+The six took 1.3 seconds together, season and all.
+
 ## What is not claimed
 
-The language adds no knowledge. A record by a day counts each game on its day as listed at the cutoff, or as a scenario moves it. A game postponed after the cutoff is still counted on its listed day. Chances rest on the provider given, and figures of past games and players describe them and forecast nothing. With `top` and `for each`, whoever comes first is partly the luckiest.
+The language adds no knowledge. A conditional chance is what to expect on learning a thing, in this simulation, and no measure of what it causes. The words for what is enough are by sampling alone: they say nothing of whether the provider's chances are right. A record by a day counts each game on its day as listed at the cutoff, or as a scenario moves it. A game postponed after the cutoff is still counted on its listed day. Chances rest on the provider given, and figures of past games and players describe them and forecast nothing. With `top` and `for each`, whoever comes first is partly the luckiest.

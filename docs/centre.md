@@ -31,6 +31,20 @@ app.answer("centre", selection, question="first")  # the same, as the pages ask 
 | Why did its chances change? | `why` | attribution | the trace of every result and change since the season opened | `team`; `what`, `back`, `top` |
 | What did we believe a week ago? | `then` | reconstruction | the records as known then, played again; and apart from it, the edition that was there by then | `days`, `team`, `what` |
 
+Most of them can also be said in the [language of questions](ask.md), where each joins with any other:
+
+| Question | In the language |
+|---|---|
+| `winner` | `chance of beats(corran, next)`, or `beats(corran, dunmere, 2026-11-07)` |
+| `first` | `chance of first(team) for each team` |
+| `what-if` | `chance of champion(corran) if game-07-2 = brinmouth` |
+| `matters` | `stakes of champion(corran) top 3` |
+| `path` | `path to champion(corran) at 60%` |
+
+The seasons keep who won each game and not its score, so `score` joins with nothing. `why` and `then` compare two times, and each time has its own seasons.
+
+With `at`, a time or `now`, all eight are asked of the [prediction published](published.md#asked-anything) by then.
+
 A team is asked by a name the competition gives it, such as `corran` or `CLE`. `what` is what a team's chance is of: `champion` by default, or a place or round the competition names. A question given anything it does not take is refused, with what it does take. So is one not given what it needs, or not on the list.
 
 ## Every answer
