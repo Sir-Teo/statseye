@@ -905,8 +905,9 @@ class _Season:
         self.known[str(said)] = ("over", what, id, frozenset(f.id for f in games), one)
 
     def _won(self, f, winner: str) -> tuple:
-        """One side winning a game. Where none is drawn, the other losing it is the same."""
-        if self.rules.draws or winner == f.home:
+        """One side winning a game. Where none is drawn, the other losing it is the same, except
+        for a game after the table, which may not be played at all."""
+        if self.rules.draws or winner == f.home or f.id in self.future._knocked:
             return "wins", f.id, winner
         return _not(("wins", f.id, f.home))
 
@@ -932,7 +933,9 @@ class _Season:
         """A team winning or losing one game: one named, its next, or its next against a team, on
         a day where one is given."""
         text, at = _text(part.args[1], "a game, a team or next")
-        coming = {f.id: f for f in self.future.season.remaining if f.id in self.future._place}
+        # Of the table, or a listed game after it between two known teams.
+        coming = {f.id: f for f in self.future.season.fixtures if f.remaining
+                  and (f.id in self.future._place or f.id in self.future._knocked)}  # fmt: skip
         wins = part.name == "beats"
         if text in coming and len(part.args) == 2:
             f = coming[text]
@@ -947,7 +950,16 @@ class _Season:
             return told, "event", made
         try:
             if text == "next" and len(part.args) == 2:
-                (f,) = self.future.team(id).next_games(1)
+                left = [f for f in coming.values() if id in f.sides]
+                if left and not any(f.id in self.future._place for f in left):
+                    # The table is over for it: the next of its games after that.
+                    # One with no time yet comes after those that have one, as the bracket has it.
+                    f = min(left, key=lambda f: (f.starts is None, f.starts or f.id, f.id))
+                    if f.starts is None and len(left) > 1:
+                        raise Unsupported(f"no game of {id}'s after the table has a start time, so "
+                                          "which is its next is not known. Name the game")  # fmt: skip
+                else:
+                    (f,) = self.future.team(id).next_games(1)
                 said, left = (name, Name("next", at)), None
             else:
                 try:
@@ -1735,7 +1747,8 @@ class _Case:
         self.what, self.condition, self.given, self.parts = what, condition, given, parts
         for part in (what, condition) if condition is not None else (what,):
             for key in part.needs:
-                if key[0] == "fixture" and key[1] not in after._place:
+                if (key[0] == "fixture" and key[1] not in after._place
+                        and key[1] not in after._knocked):  # fmt: skip
                     raise Unsupported(f"{key[1]} is not played once the changes are made")
         self.changed = after is not before
         self.whole, self.after, self.before = after, after, before

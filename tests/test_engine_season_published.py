@@ -515,6 +515,7 @@ def _held(source, folder, here):
         + cut("async function view(", "// What a finished game")
         + cut("const isName=", "async function ask()")
         + cut("async function insight(", "const dayOf=")
+        + cut("async function foretold(", "const picks=")
     )
     stubs = """
 const URLSearchParams=function(o){this.kept={...o};this.set=(k,v)=>{this.kept[k]=String(v)};this.toString=()=>JSON.stringify(this.kept)};
@@ -530,11 +531,12 @@ async function fetch(u){const [path,q]=[u.slice(0,u.indexOf("?")),u.slice(u.inde
 OLD, NEW = "20261104T170000000000Z", "20261104T180000000000Z"
 
 
-@pytest.mark.parametrize("by", ["hold", "insight"])
+@pytest.mark.parametrize("by", ["hold", "insight", "foretold"])
 def test_what_is_asked_of_the_last_one_stays_with_the_one_that_answered(tmp_path, by):
     ask = {
         "hold": "reply={prediction:{name:N,available:T}};hold((await view('ask',{at:here.as})).prediction);",
         "insight": "reply={now:{name:N,published:T}};await insight('games');",
+        "foretold": "reply={now:{name:N,published:T}};await foretold('predictions',{over:'week'});",
     }[by]
     one, two = (ask.replace("N,", f"'{n}',").replace(":T", f":'2026-11-04T{h}:00:00Z'")
                 for n, h in ((OLD, 17), (NEW, 18)))  # fmt: skip
@@ -553,10 +555,11 @@ def test_a_published_prediction_is_asked_without_what_is_put_in_here_and_that_is
     sel = {"cutoff": "2026-11-04T17:00:00Z", "scenario": {"cancel": ["9006"]}, "turned": None}
     source = ("reply={now:null};await view('ask',{at:here.as});await view('ask',{});"
               "await insight('games');await view('published',{at:here.as});"
+              "await foretold('predictions');await foretold('follow',{given:'x'});"
               "return JSON.stringify({sent,said:leftOut()});")  # fmt: skip
     found = _held(source, tmp_path, {"as": OLD, "sel": sel})
     given = [bool(json.loads(x["s"]).get("scenario")) for _, x in found["sent"]]
-    assert given == [False, True, False, True]
+    assert given == [False, True, False, True, False, False]
     assert all(json.loads(x["s"])["cutoff"] == sel["cutoff"] for _, x in found["sent"])
     assert "no part of a published prediction, and is left out" in found["said"]
     for here in ({"as": None, "sel": sel}, {"as": OLD, "sel": {}}):

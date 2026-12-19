@@ -31,7 +31,7 @@ The server gives the same at `/api/published`, `/api/timeline` and `/api/again`,
 
 `at` is a time, or the `name` of one prediction. A name is of that prediction alone: two can be there from the same time, and by the next check there is a newer one. Where the one named is not here, no longer reads back as it was published or was never proved to be published, that is said, and no other is shown for it.
 
-The page goes by names. All that leads on from a prediction that is shown is of that very one, whatever the watch has published since: asking it, what moved, its unusual moves and the links to them, and making it again. Only **What stands now** under Published, and **The last published prediction** under Ask and Insight, move on to a newer one. What is asked of the last one is then held to the one that answered, and the address says which.
+The page goes by names. All that leads on from a prediction that is shown is of that very one, whatever the watch has published since: asking it, what moved, its unusual moves and the links to them, and making it again. Only **What stands now** under Published, and **The last published prediction** under Predictions, Ask and Insight, move on to a newer one. What is asked of the last one is then held to the one that answered, and the address says which.
 
 A prediction is asked as it was published. What is put in on the page is no part of it, is left out of the question, and the page says so.
 

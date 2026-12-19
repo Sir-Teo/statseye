@@ -1114,6 +1114,23 @@ def insight(app: Application, s: Selection, of: str = "moved", at: str | None = 
                 question=question, days=days, size=size, top=top)  # fmt: skip
 
 
+def predictions(app: Application, s: Selection, over: str = "tomorrow", at: str | None = None,
+                what: str | None = None, top: int | None = None) -> dict:  # fmt: skip
+    """Everything predicted of a day, some days, the rest of the table, the playoffs or how the
+    season ends, with what would change the picture most. See ``predictions``."""
+    from .predictions import predictions as told
+
+    return told(app, s, over, at=at, what=what, top=top)
+
+
+def follow(app: Application, s: Selection, given: str, at: str | None = None,
+           what: str | None = None, days: int | None = None) -> dict:  # fmt: skip
+    """What follows from one or more things that may happen, one to a line. See ``predictions``."""
+    from .predictions import follow as told
+
+    return told(app, s, given, at=at, what=what, days=days)
+
+
 def research(app: Application, s: Selection) -> dict:
     """What data there is, which studies, what was checked and what may be admitted. Read only."""
     from .. import study
@@ -1208,7 +1225,7 @@ VIEWS = {
     "ask": ask, "forecast": forecast, "final": final, "together": together, "takes": takes, "history": history, "edition": edition,
     "editions": editions, "issued": issued, "slate": slate, "coverage": coverage,
     "research": research, "centre": centre, "published": published, "again": again,
-    "timeline": timeline, "insight": insight,
+    "timeline": timeline, "insight": insight, "predictions": predictions, "follow": follow,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

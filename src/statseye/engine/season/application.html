@@ -47,12 +47,13 @@ let D={games:{},zone:"UTC"},C={field:null},T={};
 const S={t:Infinity},T0=0,T1=1;
 __KIT_JS__
 // The address holds everything: where one is, what is selected and what is looked at.
-const PARTS=[["today","Today"],["tomorrow","Tomorrow"],["ahead","Ahead"],["explore","Explore"],["simulate","Simulate"],["replay","Replay"],["ask","Ask"],["insight","Insight"],["research","Research"],["published","Published"]];
+const PARTS=[["today","Today"],["tomorrow","Tomorrow"],["ahead","Ahead"],["explore","Explore"],["simulate","Simulate"],["replay","Replay"],["predictions","Predictions"],["ask","Ask"],["insight","Insight"],["research","Research"],["published","Published"]];
 const INNER={explore:[["sports","Sports"],["team","Team"],["player","Player"],["trace","What made a chance"],["all","All sports in full"],["players","Players in full"]],
  simulate:[["season","Remaining season"],["game","Game"],["tournament","Tournament"],["scenarios","Scenarios"],["full","Season in full"]],
  replay:[["game","A game"],["night","A night"],["season","The season"],["nightfull","Night in full"],["seasonfull","Season in full"]],
+ predictions:[["all","What is predicted"],["follow","What follows"]],
  insight:[["moved","What moved"],["why","Why it moved"],["games","Games that matter"],["together","Results together"],["asked","Then and now"]]};
-const ASKED=["part","inner","team","what","game","n","who","q","back","day","tk","to","ago","ht","cq","pt","pa","as","bt","bg","bw","bc","ib","iw","iz","iq"];
+const ASKED=["part","inner","team","what","game","n","who","q","back","day","tk","to","ago","ht","cq","pt","pa","as","bt","bg","bw","bc","ib","iw","iz","iq","pw","pg"];
 const KEYS=["sport","competition","date","cutoff","draws","seed"];
 let here={part:"today",inner:null,team:null,what:null,game:null,n:null,who:null,q:null,sel:{}},SHELL=null,ENV=null,turnNo=0,expect=null;
 function read(){const p=new URLSearchParams(location.hash.slice(1)),h={sel:{}};
@@ -75,7 +76,7 @@ function force(id,team){const s=structuredClone(here.sel.scenario||{});s.force={
  if(!Object.keys(s.force).length)delete s.force;put(s)}
 
 // A published prediction is asked as it was published: what is put in here is no part of it, and is left out of the question.
-const ofAPrediction=(path,more)=>more&&more.at&&["/api/ask","/api/insight"].includes(path);
+const ofAPrediction=(path,more)=>more&&more.at&&["/api/ask","/api/insight","/api/predictions","/api/follow"].includes(path);
 async function get(path,more,say=wait){const p=new URLSearchParams({s:JSON.stringify(clean(ofAPrediction(path,more)?{...here.sel,scenario:null,turned:null}:here.sel))});
  for(const [k,v] of Object.entries(more||{}))if(v!=null)p.set(k,v);
  const mine=turnNo;
@@ -127,7 +128,7 @@ function ofChance(x){return ()=>[el("p",{},`${name(x.team)} ${what_(x.what)}`),e
 const chance=x=>button(pct(x.chance),ofChance(x));
 
 // The head: one selection for every page.
-function paintHead(){const s=ENV?ENV.selection:here.sel,P=SHELL,own=here.part!=="published"&&!(["ask","insight"].includes(here.part)&&here.as),sports=[...new Set(P.places.map(p=>p.sport))];
+function paintHead(){const s=ENV?ENV.selection:here.sel,P=SHELL,own=here.part!=="published"&&!(["ask","insight","predictions"].includes(here.part)&&here.as),sports=[...new Set(P.places.map(p=>p.sport))];
  const local=s.cutoff?new Date(Date.parse(s.cutoff)):null;
  const inZone=d=>{const f=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:D.zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d).map(p=>[p.type,p.value]));return `${f.year}-${f.month}-${f.day}T${f.hour}:${f.minute}`};
  const days=P.days.map(d=>d[0]),step=k=>{const list=k<0?days.filter(d=>d<s.date):days.filter(d=>d>s.date);return k<0?list[list.length-1]:list[0]};
@@ -425,7 +426,7 @@ const days_=[[1,"The day before"],[3,"Three days before"],[7,"A week before"],[3
 const also=(list,v)=>v&&!list.some(x=>String(x[0])===String(v))?[...list,[v,plural(+v,"day")]]:list;
 const ofWhom=()=>SHELL.watched&&pick("Of",here.as||"",[["","The time that is selected"],["now","The last published prediction"],...(here.as&&here.as!=="now"?[[here.as,heldAs(here.as)]]:[])],v=>go({as:v||null}));
 const since_=()=>pick("Set against",here.ib||1,also(days_,here.ib),v=>go({ib:v})),within=()=>pick("Games of",here.iw||7,also(ahead_,here.iw),v=>go({iw:v}));
-const main_=v=>pick("Chance that it",v,SHELL.questions.filter(w=>w==="champion"||w==="reaches "+C.field||w.startsWith("place:")).map(w=>[w,what_(w)]),w=>go({what:w}));
+const main_=v=>pick("Chance that it",v,SHELL.questions.filter(w=>!w.startsWith("reaches ")||w==="reaches "+C.field).map(w=>[w,what_(w)]),w=>go({what:w}));
 const side_=s=>[s.put_in&&"With what was put in. ",s.published?`The prediction published ${dayOf(s.published)}, from what was known at ${dayOf(s.cutoff)}. Simulation `:`The season as known at ${dayOf(s.cutoff)}. Simulation `,code(s.simulation.slice(0,10))];
 const restsOn=d=>section("What it rests on",null,card(rows([["Now",el("span",{},...side_(d.now))],d.was&&["Set against",el("span",{},...side_(d.was))]]),note("Both are simulated seasons. Nothing here says how often such chances come true.")));
 const gives=e=>`give or take ${(200*e).toFixed(2)} pts`;
@@ -466,6 +467,63 @@ async function thenNow(){const q=here.iq||`chance of champion(${(here.team||team
 const scopeOf=d=>{const r=d.rows.length===1&&d.rows[0],t=["Then, ","Now, "];
  return [d.ranked&&note(`The ${d.ranked.top} of ${d.ranked.of} teams that lead now, as Ask has them, and the same teams then.`),
   ...(r?t.flatMap((w,k)=>[...readsOf((r.reads||[])[k],w),...countsOf((r.counts||[])[k],w)]):[])]};
+
+// Everything predicted of a day, of some days, of the table, the playoffs and how the season ends; and what follows from any
+// of it. Each figure is one that Ask gives, and each thing that may happen can be followed.
+async function foretold(of,more){const d=await view(of,{at:SHELL.watched&&here.as||null,...more});hold(d.now);return d}
+const picks=()=>(here.pg||"").split("\n").map(x=>x.trim()).filter(Boolean);
+// What is picked with something: of several results together each by itself, so that any can be left out.
+const pickOf=x=>x.results?x.results.map(r=>r.event).join("\n"):x.event;
+const followed=x=>link("Follow it",{inner:"follow",pg:pickOf(x)});
+// The games an event names, in words.
+const plainly=t=>{const who=x=>name(x.replace(/^"|"$/g,"").trim()),g=x=>SHELL.games[x.replace(/^"|"$/g,"")],on=x=>g(x).starts?`, ${md(g(x).starts)}`:"",say=t.replace(/\(?not beats\(([^,()]+), ([^()]+)\) and not beats\(([^,()]+), \2\)\)?/g,(all,a,x,b)=>g(x)?`${who(a)} and ${who(b)} draw or do not play${on(x)}`:all).replace(/beats\(([^,()]+), ([^()]+)\)/g,(all,a,x)=>g(x)?`${who(a)} wins ${match(g(x))}${on(x)}`:all);return say===t?null:say};
+const onTop=event=>picks().includes(event)?"":link("And this",{pg:[...picks(),event].join("\n")});
+const figure=x=>x.event?pct(x.value):num(x.value,2);
+const askOf=(x,given)=>`${x.event?"chance":"average"} of ${x.event||x.of}${given?` given ${given}`:""}`;
+// One figure, with what it rests on, the question that gives it, and where it leads.
+const foretell=(x,given,text)=>button(text||figure(x),()=>[el("p",{class:"big"},figure(x)),rows([["Give or take",x.event?(200*x.error).toFixed(2)+" pts":num(2*x.error,2)],
+  ["Seasons",x.seasons==null?"every way it can go":x.seasons.toLocaleString("en-US")],...(x.with==null?[]:[["With it",x.with.toLocaleString("en-US")]]),...(x.was==null?[]:[["Were it not given",x.event?pct(x.was):num(x.was,2)]]),["Question",code(askOf(x,given))]]),
+ x.word!=="enough"&&el("p",{},`${cap(x.why)}.`),
+ el("div",{class:"row",style:"margin-top:12px"},el("button",{on:{click(){why.close();go({part:"ask",q:askOf(x,given),bg:null})}}},"Ask it"),x.event&&el("button",{on:{click(){why.close();go({part:"predictions",inner:"follow",pg:given?[...picks(),x.event].join("\n"):pickOf(x)})}}},"Follow it"))],{class:x.word==="enough"?"num":"num quiet"});
+const wayOf=(g,w)=>w.winner==null?g.table?"Drawn":"Not played":`${name(w.winner)} wins`;
+const gameOf_=g=>[match(g),g.under_way&&", under way"];
+const whenOf=g=>g.starts?dayOf(g.starts):"No time known";
+const size_=(v,e)=>v==null?"too few seasons":`${num(100*v,2)} pts${e==null?"":` ± ${(200*e).toFixed(2)}`}`;
+const shiftOf=x=>size_(x.shift,x.shift_error);
+const swung=list=>list.map(t=>el("div",{class:t.clear?"":"quiet"},`${name(t.team)}: ${pct(t.was)} to ${pct(t.value)}`));
+const none_=w=>el("p",{},`${cap(w)}.`);
+async function foreseen(){const d=await foretold("predictions",{over:here.pw||"tomorrow",what:here.what}),W=d.windows,w=W.find(x=>x.over===d.over),C_=d.changing,S_=d.surprising,U=d.unlikely,what=what_(d.what);
+ const nothing=t=>none_(t),grey=list=>list.some(x=>!x.clear&&!x.shift_clear)&&note("Those in grey do not stand out from sampling error.");
+ const head=el("div",{class:"filters"},ofWhom(),pick("Look over",d.over,W.map(x=>[x.over,x.words+(x.games==null?"":`, ${plural(x.games,"game")}`)]),v=>go({pw:v})),main_(d.what));
+ const out=[head,leftOut(),d.counts&&el("p",{},[w.days&&`${w.days[0]===w.days[1]?w.days[0]:`${w.days[0]} to ${w.days[1]}`}, by the clock where it is played. `,`${plural(d.counts.games,"game")}`,d.counts.not?`, ${d.counts.not} of which cannot be told, and why is said beside each.`:"."]),
+  d.later&&el("p",{},"No game is in it. ",link(`Look over ${W.find(x=>x.over===d.later).words.toLowerCase()} instead`,{pw:d.later}))];
+ if(C_&&(C_.rows.length||!d.later))out.push(section("What may change the picture most",`The games by how much of the chance that a team ${what} changes hands between all teams once the result is known, on average over how it may go. Beside each way it can go is how much changes hands then. One at nothing or below it says nothing.`,
+  card(C_.why?nothing(C_.why):table(["Game","Changes hands","If","Chance","","Then changes hands","Moves most"],C_.rows.flatMap(g=>g.ways.map((x,k)=>el("tr",{class:g.clear?"":"quiet"},[el("td",{class:"c"},k?"":[el("div",{},match(g)),el("div",{class:"small"},whenOf(g))]),el("td",{},k?"":size_(g.moves,g.error)),el("td",{class:"c"},wayOf(g,x)),el("td",{},foretell(x)),el("td",{},followed(x)),el("td",{class:x.shift_clear?"":"quiet"},shiftOf(x)),el("td",{class:"wrapit"},swung(x.teams))])))),!C_.why&&grey(C_.rows))),
+  section("What would surprise most",`Results together that would leave the picture furthest from what it is now. Each result in a combination adds to what the others do by more than sampling error. They were found in one half of the seasons, and how much changes hands is told from the other.`,
+  card(S_.why?nothing(S_.why):S_.rows.length?table(["Results","How often","","Changes hands","Moves most"],S_.rows.map(r=>el("tr",{class:r.shift_clear?"":"quiet"},[el("td",{class:"wrapit"},r.results.map(x=>el("div",{},`${won_(x)}, ${md(x.starts)} (alone ${size_(x.alone)})`))),el("td",{},foretell(r)),el("td",{},followed(r)),el("td",{},shiftOf(r)),el("td",{class:"wrapit"},swung(r.teams))])))
+   :el("p",{},S_.tried?`Of ${S_.tried.toLocaleString("en-US")} combinations tried, none clearly does more than the results in it do with one left out. With these seasons a result would have to add at least ${(100*S_.least).toFixed(1)} pts to be seen. More seasons played would show smaller ones.`:"No combination comes about in enough seasons to be read.")),
+   U.rows.length>0&&[el("h3",{style:"margin-top:16px"},"The single results least expected"),card(table(["Result","When","Chance","Then changes hands",""],U.rows.map(x=>cells([el("td",{class:"c"},won_(x)),whenOf(x),foretell(x),el("td",{class:x.shift_clear?"":"quiet"},shiftOf(x)),followed(x)]))))]));
+ if(d.games.length)out.push(section("Every game","Each way it can go, with its chance. A game that cannot be told says why.",card(table(["Game","When","Chances","Changes hands"],d.games.map(g=>cells([el("td",{class:"c"},gameOf_(g)),whenOf(g),el("td",{class:"wrapit"},g.why?cap(g.why)+".":g.ways.map((x,k)=>[k?" · ":"",wayOf(g,x)," ",foretell(x)])),el("td",{class:g.clear?"":"quiet"},g.moves==null?g.why?"":"settled, or no time known":size_(g.moves,g.error))]))))));
+ if(d.teams&&!(d.teams.why&&d.later))out.push(section("What each team does",`Its games of the table in ${d.words.toLowerCase()}, and how many of them it wins.`,card(d.teams.why?nothing(d.teams.why):table(["Team","Games","Wins of them","Wins every one","Wins none"],d.teams.rows.map(r=>cells([el("td",{},name(r.team)),String(r.games),foretell(r.wins),foretell(r.all),foretell(r.none)]))))));
+ if(d.rounds)out.push(d.rounds.why?section("Round by round",null,card(nothing(d.rounds.why))):d.rounds.rows.map(r=>section(cap(what_(`reaches ${r.round}`).replace(/^(reaches|makes) the /,"")),null,card(el("div",{class:"cards",style:"display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:8px 32px"},el("div",{},el("h3",{},"Who is in it"),table(["Team","Chance"],r.reach.map(x=>cells([el("td",{},name(x.team)),foretell(x)])))),
+   el("div",{},el("h3",{},"Likeliest to meet"),r.meetings.length?table(["They meet","Chance","The first goes through"],r.meetings.map(m=>cells([el("td",{class:"c"},`${name(m.a)} and ${name(m.b)}`),foretell(m),foretell(m.a_wins,m.event)]))):el("p",{},"Nobody is known to meet yet.")))))));
+ if(d.ends)out.push(section("How the season ends","Wins are of the whole table, with those so far.",card(table(["Team","Won so far","Games left","Wins",...d.ends.columns.map(c=>cap(short(c)))],d.ends.rows.map(r=>cells([el("td",{},name(r.team)),String(r.won),String(r.left),foretell(r.wins),...d.ends.columns.map(c=>foretell(r.chances[c]))]))))));
+ out.push(el("details",{},el("summary",{},"What is not predicted here"),rows(d.apart.map(x=>[cap(x.what),cap(x.why)+"."]))),restsOn(d));return out}
+async function follows(){const list=picks(),box=el("textarea",{"aria-label":"What to follow, one thing to a line",rows:"2",spellcheck:"false",placeholder:`One thing to a line, such as: ${name(teams()[0])} wins its next game`});box.value=list.join("\n");let d=null,no=null;
+ if(list.length)try{d=await foretold("follow",{given:list.join("\n"),what:here.what,days:here.iw||7})}catch(e){if(!e||e.gone||!e.refused)throw e;no=e.refused}
+ const run=()=>go({pg:box.value.trim()||null});box.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();run()}});
+ const out=[el("div",{class:"filters"},ofWhom(),main_(d?d.what:here.what||"champion"),within()),leftOut(),section("Say what happens","These are the seasons in which it does. To learn that it happened is also to learn who is strong, where that is uncertain. To put a result in instead, use Simulate.",
+  card(box,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"play",on:{click:run}},"Follow it"),link("Choose from what is predicted",{inner:"all"})),no&&(no.includes("\n")?el("pre",{},cap(no)):el("p",{},cap(no)+(/[.?]$/.test(no)?"":".")))))];
+ if(!d)return out;
+ const E=d.event,fig=(g,v)=>g.unit==="chance"?pct(v):num(v,2),by=(g,v)=>g.unit==="chance"?moved(v):(v>0?"+":"")+num(v,2),lines=(g,rows_)=>table(["Team","Without it","With it","Moves","Give or take",""],rows_.map(r=>el("tr",{class:r.clear?"":"quiet"},[el("td",{},name(r.team)),el("td",{},fig(g,r.was)),el("td",{},foretell(r,E)),el("td",{class:"num "+way(r.by,r.clear)},by(g,r.by)),el("td",{},g.unit==="chance"?(200*r.by_error).toFixed(2)+" pts":num(2*r.by_error,2)),el("td",{},r.event?onTop(r.event):"")]))),
+  title=g=>g.key==="wins"?"Games it wins, over the whole table":cap(what_(g.key)),part=(t,x,make)=>section(t,null,card(x.why?none_(x.why):make(x)));
+ out.push(section(`${pct(d.both.value)} of seasons have ${d.given.length>1?"all of it":"it"}`,null,card(table(["What happens","Chance alone",""],d.given.map((x,k)=>cells([el("td",{class:"wrapit"},plainly(x.event)&&el("div",{},plainly(x.event)),code(x.event),...readsOf(x.reads)),foretell(x),list.length>1?link("Leave it out",{pg:list.filter((_,i)=>i!==k).join("\n")}):""]))),
+   el("p",{},d.both.with==null?"Every way the season can go was followed.":`${d.both.with.toLocaleString("en-US")} of ${d.both.seasons.toLocaleString("en-US")} seasons.`,d.both.word==="enough"?"":` ${cap(d.both.why)}.`))),
+  d.groups.map(g=>{const lead=g.rows.slice(0,6),rest=g.rows.slice(6);return section(title(g),null,card(g.rows.length?lines(g,lead):el("p",{},"It moves no team's."),rest.length>0&&el("details",{},el("summary",{},`${plural(rest.length,"more team")}`),lines(g,rest))))}),
+  part("Who meets",d.meetings,m=>m.rows.length?table(["They meet","In","Without it","With it","Moves",""],m.rows.map(r=>el("tr",{class:r.clear?"":"quiet"},[el("td",{class:"c"},`${name(r.a)} and ${name(r.b)}`),el("td",{class:"c"},cap(r.round.replace(/_/g," "))),el("td",{},pct(r.was)),el("td",{},foretell(r,E)),el("td",{class:"num "+way(r.by,r.clear)},moved(r.by)),el("td",{},onTop(r.event))]))):el("p",{},"It moves no meeting.")),
+  part(`Other games of the next ${plural(d.days,"day")}`,d.others,o=>o.rows.length?table(["Game","When","The home side wins, without it","With it","Moves",""],o.rows.map(r=>cells([el("td",{class:"c"},match(r)),whenOf(r),pct(r.was),foretell(r,E),el("td",{class:"num "+way(r.by,r.clear)},moved(r.by)),onTop(r.event)]))):el("p",{},`It says nothing clear of the ${plural(o.looked,"other game")} looked at.`)),
+  part(`What matters most from there: that a team ${what_(d.what)}`,d.next,n=>[table(["Game","When","Changes hands","And then"],n.rows.map(g=>el("tr",{class:g.clear?"":"quiet"},[el("td",{class:"c"},match(g)),el("td",{},whenOf(g)),el("td",{},size_(g.moves,g.error)),el("td",{class:"wrapit"},g.ways.map((w,k)=>[k?" · ":"",link(`${wayOf(g,w)} (${pct(w.chance)})`,{pg:[...list,w.event].join("\n")})]))]))),n.rows.some(g=>!g.clear)&&note("Those in grey do not stand out from sampling error.")]),restsOn(d));
+ return out}
 
 // What it would take: results of the games left that, put in together, bring a chance up to a level.
 function taking(w,t){const S="font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--axis);background:var(--surface);color:var(--ink)";
@@ -678,8 +736,11 @@ async function research(){const d=await view("research");
 
 const DRAW={explore:{sports,team,player,trace,all:()=>whole("explorer","Every sport here, asked the same questions."),players:()=>whole("people","Who played, with whom, and who was missing, as known at the time selected.")},
  simulate:{season:rest,game:gameSim,tournament,scenarios,full:()=>whole("season","The season with every number and what it rests on, and what was put in beside it.")},
+ predictions:{all:foreseen,follow:follows},
  insight:{moved:whatMoved,why:whyMoved,games:matters,together,asked:thenNow},
  replay:{game,night,season,nightfull:()=>whole("night","The whole day, action by action, as it happened. What was put in has no part in it."),seasonfull:()=>whole("chronicle","The whole season so far, day by day, as it happened. What was put in has no part in it.")}};
+// Something else that is followed is read from its beginning, wherever on the page it was picked.
+let lastly_=null;function fresh(){const at=here.part==="predictions"?`${here.inner} ${here.pg||""}`:null;if(at!==lastly_&&at&&lastly_)window.scrollTo(0,0);lastly_=at}
 async function load(){const mine=++turnNo;here=read();here.inner=INNER[here.part]?(INNER[here.part].some(x=>x[0]===here.inner)?here.inner:INNER[here.part][0][0]):null;
  main.setAttribute("aria-busy","true");if(why.open)why.close();hush();
  try{const e=await get("/api/shell");SHELL=e.data;ENV=e;D={games:SHELL.games,zone:SHELL.zone,hasSeason:!!e.selection.cutoff};C={field:SHELL.field};T=SHELL.teams;
@@ -690,7 +751,7 @@ async function load(){const mine=++turnNo;here=read();here.inner=INNER[here.part
   const kids=await(INNER[here.part]?DRAW[here.part][here.inner]:{today,tomorrow,ahead,ask,research,published}[here.part])();
   // What happened is shown as it happened. Only what comes of it can be put in otherwise.
   const apart=ENV.changed&&(here.part==="today"||here.part==="replay"&&!here.inner.endsWith("full"))&&note("This is the season as it happened. What was put in has no part in it. Simulate and Explore show what comes of it.");
-  if(mine!==turnNo)return;paintHead();main.replaceChildren(...[top,apart,kids].flat(9).filter(x=>x!=null&&x!==false));over();
+  if(mine!==turnNo)return;paintHead();main.replaceChildren(...[top,apart,kids].flat(9).filter(x=>x!=null&&x!==false));over();fresh();
  }catch(x){if(x&&x.gone||mine!==turnNo)return;if(!x||!x.refused)console.error(x);const text=x&&x.refused||"The application did not answer. Is it still running?";
   main.replaceChildren(...[INNER[here.part]&&inner(here.part),card(el("p",{},cap(String(text))+(/[.?]$/.test(text)?"":".")),SHELL&&el("div",{class:"row",style:"margin-top:12px"},link(D.hasSeason?"To the day's games":"To its games",D.hasSeason?{part:"today",inner:null}:{part:"replay",inner:"game",game:null})))].filter(Boolean));
  }finally{if(mine===turnNo)main.setAttribute("aria-busy","false")}}

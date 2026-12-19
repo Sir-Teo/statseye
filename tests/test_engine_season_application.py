@@ -718,7 +718,8 @@ def test_every_sport_answers_or_says_why_not(others):
         "tennis": {"player": "not on record", "possession": "not taken by possessions"},
         "football": dict.fromkeys(
             ("today", "team", "trace", "simulate", "outcome", "stake", "tournament", "scenarios", "night",
-             "season", "ask", "player", "possession", "forecast", "final", "together", "takes", "edition", "insight"),
+             "season", "ask", "player", "possession", "forecast", "final", "together", "takes", "edition", "insight",
+             "predictions", "follow"),
             "no football competition"),
     }  # fmt: skip
     for sport, why in refuses.items():
@@ -738,6 +739,10 @@ def test_every_sport_answers_or_says_why_not(others):
                 if sport != "football":
                     first = place.records.competition.teams[0].id
                     more["question"] = f"champion({first})"
+            if view == "follow":
+                more = {"given": "not champion(team)"}
+                if sport != "football":
+                    more = {"given": f"not champion({place.records.competition.teams[0].id})"}
             if view == "season" and sport == "soccer":
                 continue  # Two hundred days of it. The way there is the trace's.
             if view == "history":  # Kept nowhere here: see test_engine_season_history.
@@ -886,7 +891,7 @@ def test_the_page_loads_nothing_and_asks_only_for_what_there_is():
     raw = (Path(web.__file__).parent / "application.html").read_text(encoding="utf-8")
     assert not re.search(r"https?://|@import|<link|src=\"", raw)
     assert "innerHTML" not in raw and "eval(" not in raw
-    asked = set(re.findall(r'(?:view\("|get\("/api/)(\w+)"', raw)) | {"shell"}
+    asked = set(re.findall(r'(?:view\("|foretold\("|get\("/api/)(\w+)"', raw)) | {"shell"}
     assert asked == set(VIEWS)
     assert set(re.findall(r'whole\("(\w+)"', raw)) <= set(web.PAGES)
 

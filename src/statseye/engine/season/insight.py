@@ -338,8 +338,8 @@ def coming(future, days: int) -> list:
     if type(days) is not int or not 1 <= days <= 366:
         raise ValueError("days is a whole number, from 1 to 366")
     now, until = future.season.cutoff, future.season.cutoff + timedelta(days=days)
-    found = [f for f in future.season.remaining
-             if (f.id in future._place or f.id in future._knocked)
+    found = [f for f in future.season.fixtures
+             if f.remaining and (f.id in future._place or f.id in future._knocked)
              and f.starts is not None and f.starts <= until
              and (f.status == "in_progress" or f.starts > now)]  # fmt: skip
     played = future._share > 0
@@ -519,6 +519,9 @@ class _Side:
     said: dict
     learn: Callable
     """Makes the chances from a season, as this side's own were."""
+    app: object = None
+    selection: object = None
+    """Where the seasons are from: for a published prediction, what it was read from."""
 
 
 def _side(app, s, at: str | None) -> _Side:
@@ -530,14 +533,14 @@ def _side(app, s, at: str | None) -> _Side:
         told = {k: held.to_dict()[k] for k in ("name", "latest", "cutoff", "simulation")}
         told["put_in"] = None
         return _Side(held.future, {"published": held.record["available"], **told},
-                     held.app.place(held.selection).chances)  # fmt: skip
+                     held.app.place(held.selection).chances, held.app, held.selection)  # fmt: skip
     world = app.world(s)
     if world.before is None:
         raise Unsupported(world.refused)
     future = world.future  # With what was put in, where anything was: ``insight`` says where.
     return _Side(future, {"published": None, "name": None, "cutoff": stamp(s.cutoff),
                           "simulation": future.id, "put_in": s.scenario.to_dict() if
-                          world.changed else None}, app.place(s).chances)  # fmt: skip
+                          world.changed else None}, app.place(s).chances, app, s)  # fmt: skip
 
 
 def _earlier(app, s, now: _Side, since: str | None, back: int | None) -> _Side:

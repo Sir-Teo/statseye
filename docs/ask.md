@@ -22,7 +22,7 @@ This asks an invented season, half played, and needs no data. `--names` lists ev
 | `average of wins(corran, 2026-11-12)` | its wins by the end of that day, the competition's own |
 | `average of wins(corran, next(3))` | its wins in its next three games of the table alone |
 | `average of wins(corran, left)` | its wins in all the games of the table it has left. `wins(corran)` is over the whole table, with those it has won already |
-| `chance of beats(corran, dunmere) and beats(alder-bay, next)` | its next game against a team, and a team's next game. `beats(corran, dunmere, 2026-11-07)` is theirs on a day |
+| `chance of beats(corran, dunmere) and beats(alder-bay, next)` | its next game against a team, and a team's next game. `beats(corran, dunmere, 2026-11-07)` is theirs on a day. After the table, a listed game is asked of by its name, and a team's next is the next of those |
 | `stakes of champion(corran) top 3` | the games left whose results say most about a chance |
 | `path to champion(corran) at 60%` | [results that would bring it there](takes.md), put in |
 | `distribution of games(corran, final)` | how many games it plays in a round, with 0 where it is not in it |
@@ -89,7 +89,7 @@ A sentence is never guessed at. One that could be read two ways is refused, and 
 
 ## Of a published prediction
 
-A chance or an average can be asked of [two times at once](insight.md#then-and-now), to say how far it moved. Both views answer the same question from the same seasons, or say which part of it they do not take. With a [watch](published.md) opened, any question can be asked of one prediction it published, from that prediction's own simulated seasons: see [What was published](published.md#asked-anything).
+A chance or an average can be asked of [two times at once](insight.md#then-and-now), to say how far it moved. Both views answer the same question from the same seasons, or say which part of it they do not take. With a [watch](published.md) opened, any question can be asked of one prediction it published, from that prediction's own simulated seasons: see [What was published](published.md#asked-anything). What there is to ask, with each question written out, is listed under [Predictions](predictions.md).
 
 ## Rules it keeps
 
