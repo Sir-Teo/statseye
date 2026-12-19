@@ -1123,6 +1123,15 @@ def predictions(app: Application, s: Selection, over: str = "tomorrow", at: str 
     return told(app, s, over, at=at, what=what, top=top)
 
 
+def believe(app: Application, s: Selection, thing: str, chance: str, because: str | None = None,
+            sure: str | None = None, at: str | None = None) -> dict:  # fmt: skip
+    """What has to be true for a chance somebody gives to something to be right, and the results
+    to come that would tell one explanation from another. See ``beliefs``."""
+    from .beliefs import believe as told
+
+    return told(app, s, thing, chance, because=because, sure=sure, at=at)
+
+
 def follow(app: Application, s: Selection, given: str, at: str | None = None,
            what: str | None = None, days: int | None = None) -> dict:  # fmt: skip
     """What follows from one or more things that may happen, one to a line. See ``predictions``."""
@@ -1226,6 +1235,7 @@ VIEWS = {
     "editions": editions, "issued": issued, "slate": slate, "coverage": coverage,
     "research": research, "centre": centre, "published": published, "again": again,
     "timeline": timeline, "insight": insight, "predictions": predictions, "follow": follow,
+    "believe": believe,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

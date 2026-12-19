@@ -87,6 +87,8 @@ A sentence is never guessed at. One that could be read two ways is refused, and 
 
 `compose` in `phrases.py` puts a question together from a team, a target, a time and what is given. The Ask page does the same with a form.
 
+A chance that somebody thinks is another can be [worked back from](beliefs.md), to what would have to be true.
+
 ## Of a published prediction
 
 A chance or an average can be asked of [two times at once](insight.md#then-and-now), to say how far it moved. Both views answer the same question from the same seasons, or say which part of it they do not take. With a [watch](published.md) opened, any question can be asked of one prediction it published, from that prediction's own simulated seasons: see [What was published](published.md#asked-anything). What there is to ask, with each question written out, is listed under [Predictions](predictions.md).

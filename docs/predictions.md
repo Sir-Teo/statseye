@@ -1,6 +1,6 @@
 # Everything predicted, and what follows from it
 
-[Questions in words](ask.md) · [What moved and what matters](insight.md) · [What was published](published.md) · [Every horizon](horizons.md) · [The application](application.md) · [Module](../src/statseye/engine/season/predictions.py) · [Tests](../tests/test_engine_season_predictions.py)
+[What you believe](beliefs.md) · [Questions in words](ask.md) · [What moved and what matters](insight.md) · [What was published](published.md) · [Every horizon](horizons.md) · [The application](application.md) · [Module](../src/statseye/engine/season/predictions.py) · [Tests](../tests/test_engine_season_predictions.py)
 
 One simulated season answers a great many questions, and a reader has to know them to ask. This lists them: every game of a day, of some days, of the rest of the table and of the playoffs, what each team does over them, each round, and how the season ends. It says which of it would change the picture most. Anything that is listed can be picked, and is then followed through the rest of the season.
 
@@ -59,6 +59,8 @@ Where none passes, `tried` says how many were tried and `least` the least that a
 - the games that matter most from there. Any way one of them can go can be put on top, and so on through the season.
 
 `both` says how many seasons have it all. Fewer than 100 make it thin. Fewer than 200 are too few to look for what matters from there, and it says so. What no season has is refused, with how unlikely that makes it, as that does not show it to be impossible.
+
+Whoever thinks a chance is another than the one told can [work back from theirs](beliefs.md) to what would have to be true.
 
 **Learning it is not making it happen.** These are the seasons in which it happened, as they are. Where strength is uncertain, a win is also news of who is strong. To put a result in and play on, use Simulate, or `if` in Ask.
 

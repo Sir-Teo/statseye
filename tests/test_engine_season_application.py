@@ -719,9 +719,10 @@ def test_every_sport_answers_or_says_why_not(others):
         "football": dict.fromkeys(
             ("today", "team", "trace", "simulate", "outcome", "stake", "tournament", "scenarios", "night",
              "season", "ask", "player", "possession", "forecast", "final", "together", "takes", "edition", "insight",
-             "predictions", "follow"),
+             "predictions", "follow", "believe"),
             "no football competition"),
     }  # fmt: skip
+    more_ = {"soccer": "beats(brinmouth, next)", "tennis": "reaches(player-09, quarterfinals)"}
     for sport, why in refuses.items():
         s = others.select({"sport": sport, "draws": 200})
         games = others.answer("shell", s)["data"]["games"]
@@ -743,6 +744,15 @@ def test_every_sport_answers_or_says_why_not(others):
                 more = {"given": "not champion(team)"}
                 if sport != "football":
                     more = {"given": f"not champion({place.records.competition.teams[0].id})"}
+            if view == "believe":
+                more = {"thing": "champion(team)", "chance": "50%"}
+                if sport != "football":  # It takes a hundred seasons with it and a hundred without.
+                    more["thing"] = more_[sport]
+                    many = others.select({"sport": sport, "draws": 1000})
+                    assert others.answer(view, many, **more)["data"]["rungs"]
+                    with pytest.raises(Unsupported, match="too few to say what they are like"):
+                        others.answer(view, s, **more)
+                    continue
             if view == "season" and sport == "soccer":
                 continue  # Two hundred days of it. The way there is the trace's.
             if view == "history":  # Kept nowhere here: see test_engine_season_history.
