@@ -21,6 +21,12 @@ python -m statseye.engine.season app --recorded .archives/pilot
 
 The copy does not change the service or ask anything of the network. The folder it goes into has to be new or empty. Write the simulation shown under "What it rests on" at the top of each sheet.
 
+The version for the pilot is tagged `pilot-two-people`. While the application is still that version, this prints nothing:
+
+```
+git diff --stat pilot-two-people -- src/statseye/engine
+```
+
 - **Two teams**, each with many seasons both ways, so that neither is close to 0 or 100%. Every pair gets both.
 - **One wording**, read out the same to everybody: "reaches the first round, also by way of the play-in".
 - **Numbers for names.** Give each pair a number beforehand. Use no real names, on the page or on paper.
@@ -70,6 +76,7 @@ Hold each answer against what they did on the page. Somebody who stayed with the
 | Seconds, of 90 | |
 | How it ended | a result · we agree · neither story fits · not settled |
 | Would watch a game for it | |
+| Said, unasked, that they had expected to agree, or to differ | |
 | Where the page misled them | |
 | In their own words, with their leave | |
 | Wants to look again | |
@@ -77,7 +84,7 @@ Hold each answer against what they did on the page. Somebody who stayed with the
 
 **We agree** and **neither story fits** are good outcomes too. But it has to be the pair that says so. A page on which nothing tells them apart does not show that they agree: ask both what they mean.
 
-If the page says that they are not compared at the same chance, one of them can press "look at it there, alone". That is a new answer, and they may turn it down. Write down which of the two they kept.
+If the page says that they are not compared at the same chance, one of them can press "look at it there, alone". That is a new answer, and they may turn it down: "Keep my original answer" takes them back with nothing changed. Write down which of the two they kept.
 
 ## What counts
 

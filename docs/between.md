@@ -17,7 +17,7 @@ app.answer("between", s, thing="Brinmouth wins the title",
 1. The first says what it is about, their chance of it, and in their own words what would change their mind. Only then is StatsEye's own figure shown.
 2. What [would have to be true](beliefs.md) for their chance is set out as suggestions, each marked as StatsEye's. Each can be taken ("I think so too"), changed ("Change it") or turned down ("I do not think so"). They can give a reason of their own instead, or stay with the chance alone ("Only my chance").
 3. The screen is cleared and handed over. The second does the same, and sees nothing of the first. Then it waits until both are there to look.
-4. Both are shown side by side, with the first result that would clearly tell them apart, and what each would then say whichever way it goes. They can settle on that one or on another, look again, or begin again.
+4. Both are shown side by side, with the first result that would clearly tell them apart, and what each would then say whichever way it goes. They can settle on that one or on another, look again, or begin again. Whoever looks again can leave at any point with the answer they had ("Keep my original answer", or "Keep my last answer" once they have taken another since).
 
 Once anybody has answered, what it is about stays as it is for both. Asking about something else means beginning again, and then each of them answers afresh.
 
@@ -52,7 +52,7 @@ Somebody may give several chances, such as 30% to 45%.
 - **If they stayed with the chance alone**, they took no number of any result to come, and gave every chance from the least to the most. They are compared where they are nearest to the other, so which end of a range was worked from is never called a disagreement.
 - **If they took an explanation**, they stay where they took it. Say that one person is at 45%, and the other gave 30% to 45% and took "four wins of five" at 42.0%, which goes with 30%. At 45% the same explanation would put those four wins at 79.0%. That is another claim, and they never made it. So the two are compared at 45% and 30%, and the page says that it cannot be told how much of it is their reasons and how much their chances (`unsettled`).
 
-For both to be at one chance, somebody has to take it anew. What that would come to is told beside the comparison (`chances.together`), and changes nothing in it. With "look at it there, alone" they see it all again at that chance, and can take it, change it or turn it down. What they took before stays in sight. Where an explanation does not stretch to a chance that both allow, that is said instead (`chances.why`).
+For both to be at one chance, somebody has to take it anew. What that would come to is told beside the comparison (`chances.together`), and changes nothing in it. With "look at it there, alone" they see it all again at that chance, and can take it, change it or turn it down. What they took before stays in sight, and "Keep my original answer" goes back to it. Where an explanation does not stretch to a chance that both allow, that is said instead (`chances.why`).
 
 ## An example
 

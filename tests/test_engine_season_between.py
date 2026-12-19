@@ -998,6 +998,100 @@ def test_what_would_have_to_be_taken_anew_is_asked_of_them_alone(app, tmp_path, 
     assert asked[0] == {k: v for k, v in sent.items() if v} and asked[-1] == anew
 
 
+ORIGINAL, LAST = "Keep my original answer", "Keep my last answer"
+
+
+@pytest.mark.parametrize("holds", [SOON, YOURS])
+def test_whoever_turns_down_another_chance_keeps_the_answer_they_had(app, tmp_path, holds):
+    """With their reason, how sure they are of it and every number, and with nothing asked anew."""
+    s, wide, sure = pick(app, SOCCER, draws=4000), "30% to 45%", "70%" if holds == YOURS else None
+    start, there = (reply(app, s, LEAGUE, wide, RUN, sure, near=n) for n in (None, "45%"))
+    one = {"chance": "45%", "holds": SOON}
+    sent = {"chance": wide, "holds": holds, "because": RUN, "sure": sure, "thing": LEAGUE,
+            "simulation": start["now"]["simulation"], "accepted": start["stands"][holds]}  # fmt: skip
+    anew = sent | {"near": "45%", "reason": "you", "accepted": there["stands"][holds]}
+    replies = {key("believe", "45%"): reply(app, s, LEAGUE, "45%"),
+               key("believe", wide): reply(app, s, LEAGUE, wide),
+               key("believe", wide, RUN, sure): start, key("believe", wide, RUN, sure, near="45%"): there,
+               key("between"): between(app, s, LEAGUE, one, sent),
+               key("between", near="45%"): between(app, s, LEAGUE, one, anew)}  # fmt: skip
+    yes = "That is what I think" if holds == YOURS else "I think so too"
+    no = [] if holds == YOURS else [["press", "I do not think so"]]
+    look = ["press", "The second of you: look at it there, alone"]
+    steps = [["fill", "Your chance", "45%"], ["press", "Go on"], ["press", "I think so too"],
+             ["press", "I am the second"], ["fill", "Your chance", wide],
+             ["fill", "What would change", "an injury"], ["press", "Go on"], ["fill", "Because", RUN],
+             *([["fill", "How sure of", sure]] if sure else []), ["press", "Work it out"],
+             ["press", yes], ["press", "Show us both"], ["press", "We both go by this"]]  # fmt: skip
+    after = f"""
+    const before=text(tree()),n=asked.length,had=JSON.stringify({{...PAIR.said.two,kept:null}});
+    for(const [,b] of {json.dumps([look, *no])})await press_(b);
+    const there=text(tree());await press_({json.dumps(ORIGINAL)});
+    const back=text(tree()),same=JSON.stringify({{...PAIR.said.two,kept:null}})===had;
+    await press_({json.dumps(look[1])});await press_({json.dumps(yes)});const taken=text(tree());
+    await press_("The second of you: look again");const again=text(tree());
+    await press_({json.dumps(LAST)});
+    return JSON.stringify({{seen,before,there,back,same,taken,again,last:text(tree()),asked:asked.slice(n-1)}});"""
+    got = play(tmp_path, json.loads(json.dumps(replies)), steps, {"vt": LEAGUE}, after)
+    # Until somebody has answered there is nothing to keep, and nobody is told that the other has.
+    assert not [page for page in got["seen"] if ORIGINAL in page or LAST in page]
+    assert ORIGINAL in got["there"] and LAST not in got["there"]
+    assert "You both go by this one." in got["before"] and "an injury" in got["before"]
+    assert got["back"] == got["before"] and got["same"]  # What they settled on stands as well.
+    # Once another is taken it is that one they can go back to, and it is not called the original.
+    assert got["taken"] != got["before"] and "Taken before:" in got["taken"]
+    assert LAST in got["again"] and ORIGINAL not in got["again"]
+    assert got["last"] == got["taken"]
+    asked = [json.loads(m["two"]) for of, m in got["asked"] if of == "between"]
+    first, then = ({k: v for k, v in x.items() if v} for x in (sent, anew))
+    assert asked == [first, first, then, then]
+    assert not [m for m in got["asked"] if "injury" in json.dumps(m) or "kept" in json.dumps(m)]
+
+
+def test_an_answer_is_kept_from_wherever_they_are_in_giving_another(app, tmp_path):
+    s = pick(app, SOCCER, draws=4000)
+    replies = {key("believe", t): reply(app, s, LEAGUE, t) for t in ("45%", "45", "35%")}
+    replies[key("between")] = between(app, s, LEAGUE, {"chance": "45%", "holds": SOON},
+                                      {"chance": "35%"})  # fmt: skip
+    steps = [["fill", "Your chance", "45%"], ["press", "Go on"], ["press", "I think so too"],
+             ["press", "I am the second"], ["fill", "Your chance", "35%"], ["press", "Go on"],
+             ["press", "Only my chance"], ["press", "Show us both"]]  # fmt: skip
+    ways = {
+        "looking": [],
+        "asked for a chance": [["press", "Say another chance"]],
+        "with none given": [["press", "Say another chance"], ["fill", "Your chance", ""], ["press", "Go on"]],
+        "what cannot be worked with": [["press", "Say another chance"], ["fill", "Your chance", "45"],
+                                       ["press", "Go on"]],
+        "changing it": [["press", "Change it"]],
+        "another chance": [["press", "Say another chance"], ["fill", "Your chance", "35%"],
+                           ["fill", "Your name", "Ana"], ["fill", "What would change", "a trade"],
+                           ["press", "Go on"]],
+    }  # fmt: skip
+    after = f"""
+    const before=text(tree()),got={{}};
+    for(const [way,steps] of Object.entries({json.dumps(ways)})){{await press_("The first of you: look again");
+     for(const [what,a,b] of steps)what==="press"?await press_(a):fill(a,b);
+     const at=text(tree());await press_({json.dumps(ORIGINAL)});got[way]=[at,text(tree()),PAIR.no,PAIR.said.one.words,PAIR.said.one.edit||null]}}
+    return JSON.stringify({{before,got,asked}});"""
+    got = play(tmp_path, json.loads(json.dumps(replies)), steps, {"vt": LEAGUE}, after)
+    for way, (_, back, no, words, edit) in got["got"].items():
+        named = back.replace("Ana", "The first of you").replace(
+            "The first of you", "the first of you"
+        )
+        assert named == got["before"].replace("The first of you", "the first of you"), way
+        assert (no, words, edit) == (None, "", None), way
+    at = {way: page for way, (page, *_) in got["got"].items()}
+    assert "Say what it is, and your chance of it." in at["with none given"]
+    assert "That cannot be worked with" in at["what cannot be worked with"]
+    assert "you say 35.0%" in at["another chance"] and "a trade" in at["another chance"]
+    assert "Leave it" in at["changing it"]
+    # A name is not part of an answer, so one that was put in meanwhile stays.
+    assert "Ana" in got["got"]["another chance"][1]
+    asked = [json.loads(m["one"]) for of, m in got["asked"] if of == "between"]
+    assert len(asked) == len(ways) + 1 and all(x == asked[0] for x in asked)
+    assert (asked[0]["chance"], asked[0]["holds"]) == ("45%", SOON)
+
+
 def test_what_they_then_say_themselves_is_not_taken_for_suggested_or_kept_near(app, tmp_path):
     s = pick(app, SOCCER, draws=4000)
     wide, own = "30% to 45%", f"wins({B}, next(5)) >= 3"
