@@ -372,6 +372,19 @@ def seasons(app, s, at: str | None = None) -> Seasons:
     return Seasons(record, r is made[-1], source, own, selection, folder)
 
 
+def before(app, s, want: datetime, end: datetime) -> str | None:
+    """When the last prediction there by a time with a season was there; where the watch is
+    younger than that, the first that has one and was there before an end. None where none was."""
+    watch, why = _watch(app, s)
+    if watch is None:
+        raise Unsupported(f"no prediction can be asked: {why}")
+    made = [x for x in watch._all(end)[0] if not _why(x, "season") and not watch.served(x, "season")
+            and instant(x["available"]) < end]  # fmt: skip
+    early = [x for x in made if instant(x["available"]) <= want]
+    found = early[-1] if early else made[0] if made else None
+    return found and found["available"]
+
+
 def _seasons(app, watch: Watched, r: Mapping, s, tell: Callable[[str], None]) -> tuple:
     kept, folder = watch._kept(), _Folder()
     tell("playing the prediction's own seasons again")

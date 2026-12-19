@@ -1470,6 +1470,74 @@ def _season(world: World, asked: Question) -> Answer:
                   shown=str(_shown(told, base.rules)))  # fmt: skip
 
 
+def against(before: World, after: World, question: str | Mapping | Question,
+            names: Mapping[str, str] | None = None) -> dict:  # fmt: skip
+    """One chance or average asked of two seasons to come, an earlier one and a later, each read
+    by its own. The difference is told season by season where both drew the same random numbers.
+    Where the question means other games at each time, such as a team's next three, the two are
+    given and no difference is. ``names`` has the earlier name of each game renamed since."""
+    if isinstance(question, str):
+        try:
+            asked, said = _understood(after, question)
+        except Mistake as why:
+            raise why.within(question) from None
+    else:
+        asked = question if isinstance(question, Question) else Question.from_dict(question)
+        said = None
+    if asked.ask not in ("chance", "average") or asked.changes:
+        raise Unsupported("a chance or an average is asked of two times, with nothing put in")
+    rules = after.future.competition
+    rows = []
+    for team in rules.ids if asked.each else (None,):
+        row = {} if team is None else {"team": team, "label": rules.team(team).name}
+        found, wrong = [], []
+        for world in (before, after):
+            reader = _Season(world, team)
+            try:
+                of, kind, what = reader.settle(asked.of)
+                if kind == "constant":
+                    raise Mistake("this does not depend on the season", _start(asked.of))
+                _want(kind, "event" if asked.ask == "chance" else "number", f"{asked.ask} of",
+                      asked.of)  # fmt: skip
+                future = world.future
+                if asked.given is not None:
+                    _, kind, condition = reader.settle(asked.given)
+                    _want(kind, "event", "given", asked.given)
+                    future = future.given(condition)
+                told = future.estimate(what) if asked.ask == "chance" else future.mean(what)
+                value = told.probability if asked.ask == "chance" else told.value
+                found.append((value, told.standard_error, future, what, reader.reads, None))
+            except (Mistake, Unsupported) as why:
+                # A game over by the later time is none still to come there. One wrong at both is.
+                if isinstance(why, Mistake) and not isinstance(why, Lacking):
+                    wrong.append(why)
+                text = why.why if isinstance(why, Mistake) else str(why)
+                found.append((None, None, None, None, {}, text))
+        if len(wrong) == 2:
+            raise wrong[0].within(question) if isinstance(question, str) else wrong[0]
+        (was, error1, one, then, read1, why1), (now, error2, two, here, read2, why2) = found
+        row |= {"was": was, "was_error": error1, "now": now, "now_error": error2, "by": None,
+                "error": None, "clear": None, "reads": [list(read1.values()), list(read2.values())],
+                "why": "; ".join(f"{when}: {w}" for when, w in (("then", why1), ("now", why2))
+                                 if w) or None}  # fmt: skip
+        if row["why"] is None:
+            games = [[[(names or {}).get(g["game"], g["game"]) for g in r["games"]]
+                      for r in read.values()] for read in (read1, read2)]  # fmt: skip
+            if games[0] != games[1]:
+                row["why"] = "it is of other games at each time, so there is no move to tell"
+            else:
+                pair = SeasonComparison(one, two)
+                tell = pair.probability if asked.ask == "chance" else pair.mean
+                x = tell(here, then)
+                row |= {"by": x.delta, "error": x.standard_error,
+                        "clear": _clear(x.delta, x.standard_error)}  # fmt: skip
+        rows.append(row)
+    if all(r["was"] is None and r["now"] is None for r in rows):
+        raise Unsupported(rows[0]["why"])
+    return {"question": str(asked), "shown": str(_shown(asked, rules)), "said": said,
+            "ask": asked.ask, "rows": rows}  # fmt: skip
+
+
 def _parts(of) -> list:
     """The things a joint question asks together: those its outermost and, or or, is between."""
     if not isinstance(of, Joined) or of.op not in ("and", "or"):

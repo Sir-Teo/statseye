@@ -73,6 +73,8 @@ Every answer gives the `prediction` it is of: its name, when it was there, its c
 
 Past games and players were no part of a prediction of the season, so they are not asked of one. The page has this under Ask, as "Asked of", and a button for it on each prediction under Published. Three predictions are kept open at once, each with its own copy of its saved input, which goes when the prediction is closed or the program ends.
 
+Set against the prediction there a day before, it says [what moved, why, and whether that is unusual](insight.md). The page asks that by itself for the prediction shown.
+
 ## Tested
 
 On [the invented night](current.md#a-whole-night-twice):

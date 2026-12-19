@@ -244,40 +244,41 @@ class SeasonComparison:
         a, b = self.before, self.after
         return not (a.exact or b.exact) and a.seed == b.seed
 
-    def probability(self, event: Event) -> ChangeEstimate:
-        one, two = self.before.estimate(event), self.after.estimate(event)
+    def probability(self, event: Event, was: Event | None = None) -> ChangeEstimate:
+        """How a chance changed. ``was`` is the same event as the season before has it, where a
+        game it is about goes by another name there."""
+        one, two = self.before.estimate(event if was is None else was), self.after.estimate(event)
         return self._change(
             event,
             one.probability,
             two.probability,
             one.standard_error,
             two.standard_error,
+            was,
         )
 
-    def mean(self, quantity: Quantity) -> ChangeEstimate:
-        one, two = self.before.mean(quantity), self.after.mean(quantity)
+    def mean(self, quantity: Quantity, was: Quantity | None = None) -> ChangeEstimate:
+        one, two = self.before.mean(quantity if was is None else was), self.after.mean(quantity)
         return self._change(
             quantity,
             one.value,
             two.value,
             one.standard_error,
             two.standard_error,
+            was,
         )
 
-    def _change(self, asked, first, second, error1, error2) -> ChangeEstimate:
+    def _change(self, asked, first, second, error1, error2, was=None) -> ChangeEstimate:
+        sides = (self.before, asked if was is None else was), (self.after, asked)
         exact = self.before.exact and self.after.exact
         if not self.paired:
             error = sqrt(error1**2 + error2**2)
             return ChangeEstimate(first, second, second - first, error, None, False, exact)
         pulls = np.zeros((2, max(self.before.rows, self.after.rows)))
-        for row, future in zip(pulls, (self.before, self.after), strict=True):
-            row[: future.rows] = future._pulls(asked)
+        for row, (future, of) in zip(pulls, sides, strict=True):
+            row[: future.rows] = future._pulls(of)
         error = sqrt(float(((pulls[1] - pulls[0]) ** 2).sum()))
-        used = [f._share > 0 for f in (self.before, self.after)]
-        used = [
-            k & ~f._unknown(asked.needs)
-            for k, f in zip(used, (self.before, self.after), strict=True)
-        ]
+        used = [(f._share > 0) & ~f._unknown(of.needs) for f, of in sides]
         either = np.zeros(pulls.shape[1], bool)
         for k in used:
             either[: len(k)] |= k

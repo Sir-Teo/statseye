@@ -32,6 +32,7 @@ change does. Nothing is graded against what happened.
 """
 
 from collections.abc import Mapping
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 from ...core import instant, stamp
@@ -292,9 +293,11 @@ def _between(h: History, team: str, what: str, was: Mapping, now: Mapping) -> di
         why.append("the later edition's seasons, made again, are not the ones it was issued "
                    "with, so the results that came in between may not be the ones it knew")  # fmt: skip
     results, every, apart = [], None, []
-    for kind, old, x in _came(one.season.fixtures, two.season.fixtures):
+    names = renamed(one.season, two.season)
+    later = {old: new for new, old in names.items()}
+    for kind, old, x in _came(one.season.fixtures, called(two.season, names).fixtures):
         g = x or old
-        row = {"game": g.id, "kind": kind, "home": g.home, "away": g.away,
+        row = {"game": later.get(g.id, g.id), "kind": kind, "home": g.home, "away": g.away,
                "starts": g.starts and stamp(g.starts), "status": x and x.status,
                "result": _score(x), "was": _score(old)}  # fmt: skip
         way = None
@@ -338,6 +341,22 @@ LIMITS = {
                   "can say what not playing it does",
 }  # fmt: skip
 """Why what came in between is not put to the earlier seasons, by what it is."""
+
+
+def renamed(was, now) -> dict[str, str]:
+    """The earlier name of each game a later season knows by another. A game is listed under its
+    schedule's name until its day, and from then on under that of who follows it."""
+    known, listed = {f.id for f in was.fixtures}, {f.id for f in now.fixtures}
+    return {f.id: old for f in now.fixtures if f.id not in known
+            for _, old in f.listed if old in known and old not in listed}  # fmt: skip
+
+
+def called(season, names: Mapping[str, str]):
+    """A season with some of its games under other names."""
+    if not names:
+        return season
+    return replace(season, fixtures=tuple(
+        replace(f, id=names[f.id]) if f.id in names else f for f in season.fixtures))  # fmt: skip
 
 
 def _came(was, now) -> list[tuple]:

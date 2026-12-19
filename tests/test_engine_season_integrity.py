@@ -384,7 +384,7 @@ def test_nothing_is_wrong_with_a_season_around_a_game_under_way(under_way):
     ("fault", "what"),
     [
         (("change.SeasonComparison", "_change",
-          lambda self, asked, a, b, e1, e2: SeasonComparison._real(self, asked, a, b, e1, e2)
+          lambda self, asked, *given: SeasonComparison._real(self, asked, *given)
           ._replace(standard_error=0.0)), "an error of"),
         (("outlook.SeasonFuture", "path",
           lambda self, draw=None: __import__("statseye.engine.season.path", fromlist=["Path"])

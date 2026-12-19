@@ -386,14 +386,19 @@ def test_it_is_the_same_by_the_server_and_the_command(night, opened, capsys, mon
     assert "give one of --nba, --night, --recorded, --watch and --sport" in capsys.readouterr().err
 
 
-def _page(payload, again, folder, here=None, **now):
+CALM = {"data": {"why": None, "unusual": [], "was": {"published": "2026-11-04T11:00:00Z"}}}
+
+
+def _page(payload, again, folder, here=None, insight=CALM, **now):
     """What the page's Published part says of it, on stubs, with ``now`` in its timeline."""
     html = (Path(module.__file__).parent / "application.html").read_text(encoding="utf-8")
     i = html.index("const lasts=")
     code = html[i : html.index("// Research.", i)]
     stubs = """
 const asked=[];let here=HERE;
-function el(tag,opts,...kids){return {tag,opts,kids:kids.flat(9)}}
+function el(tag,opts,...kids){return {tag,opts,kids:kids.flat(9),replaceChildren(...k){this.kids=k},set textContent(t){this.kids=[t]}}}
+const got=[],get=(path,more,say)=>{got.push([path,more]);say("at work");
+ return {then(f){if(!insight.refused)f(insight);return {catch(g){insight.refused&&g(insight)}}}}};
 const text=n=>n==null||n===false?"":typeof n!=="object"?String(n):(n.kids||[]).map(text).join(" ");
 const section=(t,x,...k)=>({kids:["# "+t,x,...k].flat(9)}),card=(...k)=>({kids:k.flat(9)}),note=t=>t;
 const table=(h,r)=>({kids:[...h,...r]}),cells=x=>({kids:["|",...x]}),rows=l=>({kids:l.flat()});
@@ -401,14 +406,19 @@ const name=t=>t?`<${t}>`:"None",cap=t=>t&&t[0].toUpperCase()+t.slice(1),md=t=>t.
 const pct=p=>p==null?"none":(100*p).toFixed(1)+"%",num=(v,n=1)=>v.toFixed(n),what_=w=>w;
 const moved=d=>(d>0?"+":"−")+(100*Math.abs(d)).toFixed(2)+" pts",pick=(t,v,l)=>({kids:[t,...l.map(x=>x[1])]});
 function go(){}function load(){}
+const dayOf=t=>`${md(t)}, ${hm(t)}`,link=t=>t;
 const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 function view(name,more){asked.push([name,more||null]);return {again,timeline}[name]||payload}
 """.replace("HERE", json.dumps(here or {"pt": None, "pa": None}))
     timeline = {"times": payload["times"], "lost": [], "unconfirmed": []} | now
     source = (stubs + f"const payload={json.dumps(payload)},again={json.dumps(again)},"
-              f"timeline={json.dumps(timeline)};" + code
-              + "const k=await published();return JSON.stringify({text:text({kids:k}),asked});")  # fmt: skip
+              f"timeline={json.dumps(timeline)},insight={json.dumps(insight)};" + code
+              + "const k=await published();"
+              "return JSON.stringify({text:text({kids:k}),asked,got});")  # fmt: skip
     shown = _script(source, folder)
+    at = (here or {}).get("pt") or "now"
+    assert shown["got"] in ([], [["/api/insight", {"of": "moved", "at": at}]])
+    assert bool(shown["got"]) == ("# Unusual moves" in shown["text"])
     return shown["text"], shown["asked"]
 
 
@@ -417,7 +427,7 @@ def test_the_page_tells_what_was_published_from_what_is_made_again(night, opened
     last = made_[-1]
     d = _published(opened, at=last["written"])
     said, asked = _page(d, None, tmp_path)
-    # Nothing is made again unless it is asked for.
+    # No edition is calculated again unless it is asked for.
     assert asked == [["published", {}], ["timeline", None]]
     head, _, rest = said.partition("# Calculated again")
     assert "Exactly what was kept then, read back and not worked out again here." in head
@@ -449,6 +459,28 @@ def test_the_page_tells_what_was_published_from_what_is_made_again(night, opened
         d, a | {"edition": None, "why": "it cannot be made again: gone"}, tmp_path, here
     )
     assert "It cannot be made again: gone." in said
+
+
+def test_the_page_says_by_itself_what_moved_unusually(night, opened, tmp_path):
+    d = _published(opened, at=night["watch"].made()[-1]["written"])
+
+    def said(insight):
+        found = _page(d, None, tmp_path, insight=insight)[0]
+        return found.partition("# Unusual moves")[2].partition("# ")[0]
+
+    assert "Nothing moved unusually since 11-04, 11:00." in said(CALM)
+    odd = [{"team": t, "what": "wins the title", "by": by}
+           for t, by in zip("abcdef", (0.2, -0.1, 0.09, 0.08, 0.07, 0.06), strict=True)]  # fmt: skip
+    few = said({"data": CALM["data"] | {"unusual": odd[:2]}})
+    assert "2 chances moved unusually since 11-04, 11:00:" in few
+    assert "<a> wins the title, +20.00 pts" in few and "<b> wins the title, −10.00 pts" in few
+    assert "more." not in few
+    many = said({"data": CALM["data"] | {"unusual": odd}})
+    assert "6 chances moved unusually" in many and "and 1 more." in many and "<f>" not in many
+    why = said({"data": CALM["data"] | {"why": "a game was called off"}})
+    assert "Which moves are unusual cannot be told: a game was called off." in why
+    none = said({"refused": "no earlier prediction simulated the season"})
+    assert "is not told: no earlier prediction simulated the season." in none
 
 
 def test_the_page_says_what_is_stale_or_not_there_and_what_stands_in_for_it(

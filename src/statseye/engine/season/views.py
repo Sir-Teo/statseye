@@ -1092,6 +1092,18 @@ def centre(app: Application, s: Selection, question: str | None = None, team: st
     return told | {"prediction": saved.to_dict()}
 
 
+def insight(app: Application, s: Selection, of: str = "moved", at: str | None = None,
+            since: str | None = None, back: int | None = None, team: str | None = None,
+            what: str | None = None, question: str | None = None, days: int | None = None,
+            size: int | None = None, top: int | None = None) -> dict:  # fmt: skip
+    """What moved since an earlier prediction and why, which games to come matter most, and which
+    results do most together. See ``insight``."""
+    from .insight import insight as told
+
+    return told(app, s, of, at=at, since=since, back=back, team=team, what=what,
+                question=question, days=days, size=size, top=top)  # fmt: skip
+
+
 def research(app: Application, s: Selection) -> dict:
     """What data there is, which studies, what was checked and what may be admitted. Read only."""
     from .. import study
@@ -1186,7 +1198,7 @@ VIEWS = {
     "ask": ask, "forecast": forecast, "final": final, "together": together, "takes": takes, "history": history, "edition": edition,
     "editions": editions, "issued": issued, "slate": slate, "coverage": coverage,
     "research": research, "centre": centre, "published": published, "again": again,
-    "timeline": timeline,
+    "timeline": timeline, "insight": insight,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

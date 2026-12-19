@@ -43,9 +43,12 @@ KNOWN = timedelta(days=30)
 LASTS = {"soccer": timedelta(minutes=110), "tennis": timedelta(hours=2)}
 """How long an invented game takes from first action to last."""
 SCALE, HOME = 13.0, 2.0
+"""The repository's rating filter, with the parameters it has had all along."""
 LAWS = 20_000
 """Pairings whose laws are kept."""
-"""The repository's rating filter, with the parameters it has had all along."""
+NEAR = 0.0005
+"""Chances of two that two games may differ by and be taken as alike, in ``near``: about a tenth
+of a point in how far apart the two sides are."""
 
 
 def _stage(id: str, value) -> tuple[str, bool]:
@@ -96,6 +99,34 @@ class _Shared(Attacks):
                         self._known.popitem(last=False)
             self._laws[key] = law
         return self._laws[key]
+
+    def near(self) -> "_Near":
+        """Nearly the same chances, for playing many seasons that each have ratings of their own."""
+        return _Near(self.attacks, home=self.home, times=self.times, rules=self.rules,
+                     note=f"{self.note}, each game's to the nearest of a few")  # fmt: skip
+
+
+class _Near(_Shared):
+    """Attacks that tell games apart only by how far apart the two sides are, to ``NEAR``.
+
+    The law of a game takes some time, and ratings learned again are all a
+    little different. There are only so many laws here, whatever the
+    ratings. It is for setting such seasons against each other, and no
+    chance is published from it.
+    """
+
+    def policy(self, matchup: Matchup):
+        if (key := (matchup.home, matchup.away, matchup.neutral)) not in self._held:
+            own = super().policy(matchup)
+            one, two = own.attacks["home"], own.attacks["away"]
+            middle = round(sum(a.two for a in self.attacks.values()) / len(self.attacks), 2)
+            half = round((one.two - two.two) / NEAR) * NEAR / 2
+            self._held[key] = type(own)(
+                replace(one, two=middle + half), replace(two, two=middle - half),
+                times=self.times, rules=self.rules, note=self.note,
+            )  # fmt: skip
+        self.refuse(matchup)
+        return self._held[key]
 
 
 KEPT = None

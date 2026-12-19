@@ -82,7 +82,7 @@ A sentence is never guessed at. One that could be read two ways is refused, and 
 
 ## Of a published prediction
 
-With a [watch](published.md) opened, any question can be asked of one prediction it published, from that prediction's own simulated seasons: see [What was published](published.md#asked-anything).
+A chance or an average can be asked of [two times at once](insight.md#then-and-now), to say how far it moved. With a [watch](published.md) opened, any question can be asked of one prediction it published, from that prediction's own simulated seasons: see [What was published](published.md#asked-anything).
 
 ## Rules it keeps
 
