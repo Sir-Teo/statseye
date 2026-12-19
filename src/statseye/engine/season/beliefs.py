@@ -240,6 +240,44 @@ def _both(s: float, t: float):
     return to
 
 
+def _proven(asker: _Asker, event: str) -> str | None:
+    """Whether the standings settle something of a team however the games left go, as ``final``
+    proves it: that is more than that no season has it."""
+    from .final import CERTAIN, IMPOSSIBLE, _outcomes, _proofs
+
+    future, rules = asker.future, asker.future.competition
+    team = _team_of(settled(asker.world, event)[1])
+    if team is None or rules.ranking is None:
+        return None
+    name, turn = asker.called(team), {CERTAIN: IMPOSSIBLE, IMPOSSIBLE: CERTAIN}
+    group = next(g for g, ts in rules.groups(rules.ranking.level).items() if team in ts)
+    outcomes, used = _outcomes(future), future.plan.used.get(group, ())
+    proofs, found = _proofs(future.season, outcomes)[team], {}
+    for what, _, lo, hi in outcomes[group]:
+        proof = proofs[what]["proof"]
+        if proof not in turn:
+            continue
+        same = [asker.outcome(team, what)] if what in rules.places else []
+        same += [f"seed({name}) <= {hi}" if hi > 1 else f"first({name})"] if lo == 1 else []
+        # Whoever has no place in the bracket is in none of its rounds.
+        if (lo, hi) == (1, max(used, default=0)) and proof == IMPOSSIBLE:
+            same += [f"reaches({name}, {r})" for r in future.bracket.rounds] + [f"champion({name})"]
+        for text in same:
+            found[settled(asker.world, text)[0]] = proof
+            found[settled(asker.world, _not(text))[0]] = turn[proof]
+    return found.get(event)
+
+
+def _beyond(asker: _Asker, event: str) -> str:
+    """Whether something that no season has, or every one, is beyond doubt, in words."""
+    proof = None if asker.future.exact else _proven(asker, event)
+    if proof is None:
+        return "" if asker.future.exact else "That does not show that it is certain or impossible"
+    return ("It is ruled out: however the games left go, the standings cannot give it"
+            if proof == "impossible" else
+            "It is settled: however the games left go, the standings give it")  # fmt: skip
+
+
 # A reason.
 
 
@@ -279,8 +317,9 @@ def _reach(asker: _Asker, thing: str, reason: str, t: float, up: bool) -> dict:
             seasons = (
                 f"{n or 'none'} of the {future.draws:,} seasons" if future.draws else "no season"
             )
+            more = "" if n else _beyond(asker, reason)
             raise Unsupported(f"{'only ' if n else ''}{seasons} {words} it, too few to say what "
-                              "follows from it")  # fmt: skip
+                              "follows from it" + (f". {more}" if more else ""))  # fmt: skip
     if not cells.p[1] and not cells.p[2]:
         raise Unsupported("in these seasons it comes about just where the thing itself does, so "
                           "it is no reason for it")  # fmt: skip
@@ -585,9 +624,9 @@ def believe(app, s, thing: str, chance_: str | float, *, because: str | None = N
         now, exact = asker("chance", event), side.future.exact
         for n, words in ((now["value"], "none"), (1 - now["value"], "every one")):
             if n <= 0:
+                more = _beyond(asker, event)
                 raise Unsupported(f"{words} of these seasons has it, so they cannot be weighed to "
-                                  "give it another chance" + ("" if exact else ". That does not "
-                                  "show that it is certain or impossible"))  # fmt: skip
+                                  "give it another chance" + (f". {more}" if more else ""))  # fmt: skip
         if not exact and min(now["with"], now["seasons"] - now["with"]) < SEEN:
             few = min(now["with"], now["seasons"] - now["with"])
             raise Unsupported(f"only {few} of {now['seasons']:,} seasons are "

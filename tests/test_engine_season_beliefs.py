@@ -29,6 +29,7 @@ from test_engine_season_predictions import (
 )
 
 from statseye.engine.future import Unsupported
+from statseye.engine.season import Bracket, Seed, Tie
 from statseye.engine.season import beliefs as module
 from statseye.engine.season.__main__ import main
 from statseye.engine.season.ask import World, ask, event
@@ -627,6 +628,58 @@ def test_what_cannot_be_worked_back_from_is_refused_and_says_why(app, case, more
 
 def _selection(app, case):
     return json.dumps(pick(app, case).to_dict())
+
+
+def test_what_is_ruled_out_is_told_from_what_no_season_has(app):
+    """After the table it is proved who came first. Of a table by points nothing is proved, so
+    that no season has a team relegated shows no more than that."""
+    after, soccer = pick(app, AFTER), pick(app, SOCCER)
+    for s, thing, why in (
+        (after, f"first({B})", "has it, .*It is ruled out: however the games left go"),
+        (after, f"not first({B})", "It is settled: however the games left go"),
+        (after, f"first({A})", "every one of these seasons has it, .*It is settled"),
+        (after, f"not first({A})", "It is ruled out"),
+        (soccer, f"finishes({B}, relegated)", "does not show that it is certain or impossible"),
+    ):  # fmt: skip
+        with pytest.raises(Unsupported, match=why):
+            believe(app, s, thing, "50%")
+    asker = _Asker(app.world(after).future)  # Not first, and in the bracket, which is open.
+    for thing in (f"champion({B})", f"reaches({B}, final)", f"champion({A})"):
+        assert module._proven(asker, thing) is None
+    d = believe(app, after, f"champion({A})", "40%", because=f"first({B})")
+    assert "It is ruled out" in d["reason"]["why"] and d["rungs"]["rows"]
+    d = believe(app, soccer, f"finishes({B}, champion)", "45%", because=f"finishes({B}, relegated)")
+    assert "does not show that it is certain or impossible" in d["reason"]["why"]
+
+
+def test_a_team_that_cannot_come_into_the_bracket_is_in_none_of_its_rounds():
+    """Of four teams two go on. With two games lost and the others' won, one is out of it, and
+    it is not certain that another is not."""
+    top = Bracket((Tie("final", "final", Seed("toy", 1), Seed("toy", 2), hosts="N", stage="late",
+                       first="place"),), ("final",), "final")  # fmt: skip
+    season = league_of(("BEE", "CAT", "CAT", "BEE"), rules=toy(bracket=top))
+    asker = _Asker(season.simulate(provider=Matrix(UNEVEN, neutral="average"), draws=500))
+
+    def proven(text):
+        return module._proven(asker, event(asker.world, text)[0])
+
+    for thing in ("champion(ANT)", "reaches(ANT, final)", "seed(ANT) <= 2", "first(ANT)"):
+        assert proven(thing) == "impossible" and proven(f"not {thing}") == "certain", thing
+    for thing in ("champion(BEE)", "first(BEE)", "wins(ANT) >= 9", "beats(ANT, next)"):
+        assert proven(thing) is None, thing
+
+
+def test_two_views_that_are_the_same_have_nothing_to_tell_them_apart(app):
+    s = pick(app, SOCCER, draws=4000)
+    thing, reason = f"finishes({B}, champion)", f"beats({B}, next)"
+    now, p = (asked(app, s, f"chance of {x}")["value"] for x in (thing, reason))
+    d = believe(app, s, thing, str(now), because=reason, sure=str(p))
+    assert d["agrees"] and d["tests"]["first"] is None and not d["tests"]["any"]
+    for r in d["tests"]["rows"]:
+        assert (r["gap"], r["clear"]) == (pytest.approx(0, abs=1e-12), False)
+        assert r["tells"]["yes"] == pytest.approx(0.5)
+    for r in d["also"]["own"] + d["also"]["others"]:
+        assert r["views"][YOURS]["by"] == pytest.approx(0, abs=1e-9)
 
 
 def test_a_reason_too_few_seasons_have_is_refused_and_the_rest_is_told(app):

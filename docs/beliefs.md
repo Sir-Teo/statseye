@@ -69,6 +69,8 @@ The views show how a number could be held. None is anybody's until they say so, 
 
 Refused, with why: a chance of 0% or 100%, which leaves nothing to weigh (follow it instead); a thing that fewer than 100 of the seasons have, or fewer than 100 lack; a view that would rest on as little as 100 seasons. A chance that conflicts with the rest is never moved to one that fits.
 
+Three kinds of "no" are kept apart. That a reason cannot do it alone holds with what follows from it left as these seasons have it. That no season has a thing does not show it to be impossible, and says so. That the standings rule it out, however the games left go, is said only where that is [proved](final.md).
+
 ## How well the rules hold
 
 The run told for each length is picked from several by what the same seasons say of them, and what is picked so may look better than it is. On the invented leagues, 60 samples of 1,000 seasons were each held against 20,000. The most a run could do came out too high or too low by 0.12 to 0.25 of its own error on average. The 95% range of how likely it would have to be held the larger sample's figure in 89% to 96% of the samples. That is close to what is claimed and not all of it.
