@@ -37,6 +37,7 @@ from statseye.engine.season.beliefs import (
     DESPITE,
     FAR,
     LEAST,
+    ONCE,
     SOON,
     SURE,
     YOURS,
@@ -55,6 +56,7 @@ from statseye.engine.season.beliefs import (
     chance,
 )
 from statseye.engine.season.dashboard import SEEN
+from statseye.engine.season.fates import _fates, _value, never
 from statseye.engine.season.insight import _asks
 from statseye.engine.season.predictions import _Asker
 from statseye.engine.season.providers import Matrix
@@ -129,8 +131,11 @@ def test_every_figure_of_the_engines_is_the_one_ask_gives(app, case, thing, said
         text = f"chance of {x['event']}" if "event" in x else f"average of {x['of']}"
         text += f" given {given[id(x)]}" if "was" in x else ""
         row = asked(app, s, text)
-        assert (x["value"], x["error"]) == (row["value"], row["error"]), text
-        assert x["seasons"] == row["support"]["answered"], text
+        of_ask = x.get("asked", x)  # What is set beside a view is of the view's seasons.
+        assert (of_ask["value"], of_ask["error"]) == (row["value"], row["error"]), text
+        assert of_ask["seasons"] == row["support"]["answered"], text
+        if of_ask["seasons"] == x["seasons"]:
+            assert (x["value"], x["error"]) == (row["value"], row["error"]), text
         checked += 1
     assert checked > 12
     assert d["now"]["simulation"] == app.world(s).future.id
@@ -391,7 +396,10 @@ def test_a_reason_the_thing_never_comes_without_cannot_be_the_less_likely_of_the
     assert v["without_it"]["value"] == pytest.approx(0)
     assert [v[k]["error"] for k in ("reason", "with_it", "without_it")] == pytest.approx([0] * 3)
     other = believe(app, s, step, "30%", because=thing, sure="40%")
-    assert "the reason come about without the thing" in view(other, YOURS)["why"]
+    assert (
+        "it cannot happen without the thing, so it cannot be the likelier"
+        in view(other, YOURS)["why"]
+    )
 
 
 def test_one_who_says_how_sure_they_are_is_held_to_just_that(app):
@@ -460,13 +468,447 @@ def test_every_way_a_season_can_go_leaves_no_error(every, app, monkeypatch):
     now = every.probability(every.team(team).champion)
     d = believe(app, None, f"champion({team})", str(round(now + 0.1, 3)))
     assert d["thing"]["error"] == 0 and d["views"]
+    assert [v["key"] for v in d["views"] if v["why"]] == [DESPITE]  # It is won in the final.
     for v in d["views"]:
-        assert v["why"] is None and v["effective"] is None and v["reason"]["error"] == 0
+        if not v["why"]:
+            assert v["effective"] is None and v["reason"]["error"] == 0
+            assert v["comes_to"] == {"value": pytest.approx(round(now + 0.1, 3)), "error": 0}
     for r in d["rungs"]["rows"]:
         assert r["reach"] in ("can", "cannot")
         if r["needs"]:
             assert r["needs"]["low"] == pytest.approx(r["needs"]["high"])
     assert all(r["gap_error"] == 0 for r in d["tests"]["rows"])
+
+
+# Every view comes to the chance that was said.
+
+
+def told_views(d):
+    return {v["key"]: v for v in d["views"] if not v["why"]}
+
+
+CASES = [
+    (TABLE, TITLE), (TABLE, f"reaches({C}, final)"), (TABLE, f"not champion({C})"),
+    (TABLE, f"first({A})"), (SOCCER, f"finishes({B}, champion)"), (AFTER, f"champion({A})"),
+    (TENNIS, "reaches(player-09, semifinals)"), (TENNIS, "champion(seed-1)"),
+]  # fmt: skip
+REASONS = {
+    TABLE: (None, f"reaches({C}, final)", f"beats({C}, next)", f"champion({D})", f"not first({A})"),
+    AFTER: (None, f"reaches({A}, final)", f"champion({D})"),
+    SOCCER: (None, f"beats({B}, next)", f"not beats({B}, next)", "finishes(tallgrass, champion)"),
+    TENNIS: (None, "reaches(player-09, quarterfinals)", "champion(seed-2)"),
+}
+
+
+@pytest.mark.parametrize(("case", "thing"), CASES)
+def test_every_view_told_comes_to_the_chance_that_was_said(app, monkeypatch, case, thing):
+    """Added up from the weights its seasons were given, and from the figures that are shown. Nothing
+    that is told has a figure that is none."""
+    made, real = [], module._weighed
+
+    def kept(asker, cells, key, t, on, sure):
+        view, row = real(asker, cells, key, t, on, sure)
+        made.append((view, row, key, t, on, sure))
+        return view, row
+
+    monkeypatch.setattr(module, "_weighed", kept)
+    s, seen = pick(app, case, draws=4000, seed=24), 0
+    for because in REASONS[case]:
+        for said in ("3%", "18%", "45%", "72%", "20% to 36%", "at least 60%"):
+            for sure in (None, "5%", "55%", "96%") if because else (None,):
+                made.clear()
+                try:
+                    d = believe(app, s, thing, said, because=because, sure=sure)
+                except Unsupported:  # Too few seasons with it, or without.
+                    continue
+                json.dumps(d, allow_nan=False)
+                for view_, row, key, t, on, sure_ in made:
+                    if view_ is None:
+                        assert row["why"] and row["no"], (because, said, sure)
+                        continue
+                    seen += 1
+                    w, cells = view_.weight, view_.cells
+                    assert t == d["taken"] and w.min() >= 0 and w.sum() == pytest.approx(1)
+                    assert w[cells.thing].sum() == pytest.approx(t, abs=1e-9)
+                    assert row["comes_to"]["value"] == pytest.approx(t, abs=1e-9)
+                    if not on:
+                        continue
+                    q = w[cells.reason].sum()
+                    if key in (DESPITE, ONCE):
+                        assert q == pytest.approx(cells.p[:2].sum(), abs=1e-9)
+                    if sure_ is not None and key == YOURS:
+                        assert q == pytest.approx(sure_, abs=1e-9)
+                    parts = [(row["reason"]["value"], row["with_it"]),
+                             (1 - row["reason"]["value"], row["without_it"])]  # fmt: skip
+                    assert sum(x * f["value"] for x, f in parts if f) == pytest.approx(t, abs=1e-9)
+                for r in (d["tests"] or {}).get("rows", []):
+                    for k, x in r[
+                        "views"
+                    ].items():  # What it says after either way comes to it too.
+                        ways = [
+                            (x["value"], r["then"]["yes"][k]),
+                            (1 - x["value"], r["then"]["no"][k]),
+                        ]
+                        if r["asked"]["seasons"] == d["seasons"]["seasons"]:
+                            now = sum(p * f["value"] for p, f in ways if f)
+                            assert now == pytest.approx(d["taken"], abs=1e-9)
+    assert seen > 20
+
+
+def test_what_cannot_come_without_a_reason_is_not_explained_by_doing_without_it(app):
+    """A title is won in the final. Nobody's chance of it can be higher in the seasons in which they
+    are not in the final, and that is said, with what may be higher instead."""
+    s = pick(app, TABLE, draws=4000)
+    d = believe(app, s, TITLE, "30%")
+    assert d["built_on"]["event"] == f"reaches({C}, final)"
+    assert [v["key"] for v in d["views"]] == [LEAST, SOON, DESPITE, ONCE]
+    despite, once = view(d, DESPITE), view(d, ONCE)
+    assert (despite["no"], despite["why"]) == ("rules", "by the rules the thing cannot happen without "
+                                               "it, so none of the difference can come from there")  # fmt: skip
+    assert "reason" not in despite and once["why"] is None
+    now = d["seasons"]
+    assert once["reason"]["value"] == pytest.approx(now["reason"]["value"])
+    assert once["without_it"]["value"] == now["without_it"]["value"] == 0
+    assert once["with_it"]["value"] == pytest.approx(0.30 / now["reason"]["value"])
+    assert once["with_it"]["value"] > now["with_it"]["value"] + 0.05
+    assert view(d, SOON)["with_it"]["value"] == pytest.approx(now["with_it"]["value"])
+    # What is compared is what is told, in every part of the answer.
+    assert d["pair"] == [SOON, ONCE]
+    for r in d["tests"]["rows"] + d["also"]["own"] + d["also"]["others"]:
+        assert set(r["views"]) == {LEAST, SOON, ONCE}
+    (row,) = [r for r in d["tests"]["rows"] if r["event"] == d["built_on"]["event"]]
+    for k in (LEAST, SOON, ONCE):
+        assert row["views"][k]["value"] == pytest.approx(view(d, k)["reason"]["value"])
+        assert row["then"]["yes"][k]["value"] == pytest.approx(view(d, k)["with_it"]["value"])
+
+
+def test_the_other_explanation_is_told_only_where_the_first_cannot_be(app):
+    d = believe(app, pick(app, SOCCER, draws=4000), f"finishes({B}, champion)", "45%")
+    assert [v["key"] for v in d["views"]] == [LEAST, SOON, DESPITE]
+    assert module._pair({LEAST: 1, SOON: 1, DESPITE: 1}) == [SOON, DESPITE]
+    assert module._pair({LEAST: 1, SOON: 1, ONCE: 1}) == [SOON, ONCE]
+    assert module._pair({LEAST: 1, SOON: 1}) == [SOON, "engine"]
+    assert module._pair({LEAST: 1, YOURS: 1}) == [YOURS, "engine"]
+    assert module._pair({LEAST: 1}) == [LEAST, "engine"]
+
+
+def test_how_often_it_follows_has_a_limit_too(app):
+    """A team in two finals in five cannot win the title more often than that by winning it better."""
+    s = pick(app, TABLE, draws=4000)
+    asker = _Asker(app.world(s).future)
+    cells = cells_of(app, s, TITLE, f"reaches({C}, final)")
+    most = float(cells.p[:2].sum())
+    on = {"event": f"reaches({C}, final)", "towards": True}
+    view_, row = module._weighed(asker, cells, ONCE, most + 0.1, on, None)
+    assert view_ is None and row["no"] == "room"
+    assert f"would come to at most {100 * most:.1f}% that way" in row["why"]
+    view_, row = module._weighed(asker, cells, ONCE, most - 0.01, on, None)
+    assert row["with_it"]["value"] == pytest.approx((most - 0.01) / most)
+    against = {"event": f"not reaches({C}, final)", "towards": False}
+    cells = cells_of(app, s, TITLE, f"not reaches({C}, final)")
+    view_, row = module._weighed(asker, cells, DESPITE, 0.3, against, None)
+    assert view_ is None and "the two cannot both happen" in row["why"]
+    view_, row = module._weighed(asker, cells, ONCE, 0.3, against, None)
+    assert row["why"] is None and row["without_it"]["value"] == pytest.approx(0.3 / most)
+    reason = f"beats({C}, next)"  # And it happens as often as it does when the game is not won.
+    cells = cells_of(app, s, TITLE, reason)
+    least = float(cells.p[2])
+    on = {"event": reason, "towards": True}
+    _, row = module._weighed(asker, cells, ONCE, least / 2, on, None)
+    assert row["no"] == "room" and f"at least {100 * least:.1f}% that way" in row["why"]
+
+
+# Two chances that go together, or do not.
+
+
+PATTERNS = [k for k in range(15)]
+"""Which of the four kinds there are no seasons of, as bits: every pattern but all four."""
+GRID = (0.0, 0.1, 0.3, 0.45, 0.55, 0.7, 0.9, 1.0)
+
+
+@pytest.mark.parametrize("empty", PATTERNS)
+def test_two_chances_are_taken_just_where_some_weighing_has_both(empty):
+    """Held against looking for one: how likely both are can only be 0, all of either, or what is
+    over 100%, or lie between two of these."""
+    none = [k for k in range(4) if empty >> k & 1]
+    p = np.array([0.1, 0.2, 0.3, 0.4]) * [k not in none for k in range(4)]
+    p = p / p.sum()
+    cells = SimpleNamespace(p=p, at=np.arange(4), share=p, future=SimpleNamespace(exact=False),
+                            thing=np.array([True, False, True, False]),
+                            reason=np.array([True, True, False, False]))  # fmt: skip
+    for s in GRID:
+        for t in GRID:
+            ends = [0.0, s, t, s + t - 1]
+            tries = ends + [(a + b) / 2 for a in ends for b in ends]
+            table = lambda x: np.array([x, s - x, t - x, 1 - s - t + x])  # noqa: E731,B023
+            fits = [x for x in tries if table(x).min() > -1e-12
+                    and all(abs(table(x)[k]) < 1e-12 for k in none)]  # fmt: skip
+            try:
+                v = _View(cells, _both(s, t))
+            except module._Unfit as why:
+                assert not fits and why.empty and set(why.empty) <= set(none), (none, s, t)
+                continue
+            assert fits, (none, s, t)
+            assert v.comes_to(t, s) and np.isfinite(v.turn).all() and np.isfinite(v.effective)
+            assert all(v.q[k] == 0 for k in none)
+            assert v.weight @ cells.thing == pytest.approx(t)
+            assert v.weight @ cells.reason == pytest.approx(s)
+            if not none and 0 < s < 1 and 0 < t < 1:
+                odds = lambda q: q[0] * q[3] / (q[1] * q[2])  # noqa: E731
+                assert odds(v.q) == pytest.approx(odds(p))
+
+
+def test_either_chance_may_be_said_the_other_way_round():
+    rng = np.random.default_rng(8)
+    for _ in range(200):
+        p = rng.dirichlet(np.ones(4) * 0.4) * (rng.random(4) > 0.25)
+        if not p.sum():
+            continue
+        p, (s, t) = p / p.sum(), rng.random(2)
+
+        def told(p, s, t):
+            try:
+                return np.array(_both(s, t)(p.astype(complex))).real
+            except module._Unfit as why:
+                return why.empty
+
+        here = told(p, s, t)
+        for turn, s_, t_ in (([1, 0, 3, 2], s, 1 - t), ([2, 3, 0, 1], 1 - s, t),
+                             ([3, 2, 1, 0], 1 - s, 1 - t)):  # fmt: skip
+            other = told(p[turn], s_, t_)
+            if isinstance(here, tuple):
+                assert {turn[k] for k in here} == set(other)
+            else:
+                assert other == pytest.approx(here[turn], abs=1e-9)
+
+
+def test_two_numbers_next_to_each_other_do_not_lose_their_difference():
+    p = np.array([1e-7, 0.5, 0.4999998, 1e-7])  # Tied to each other as loosely as can be.
+    for s, t in ((0.9, 0.9), (0.99, 0.6), (0.2, 0.3)):
+        q = np.array(_both(s, t)(p))
+        assert q.min() > 0 and q[0] * q[3] / (q[1] * q[2]) == pytest.approx(
+            p[0] * p[3] / (p[1] * p[2]), rel=1e-6)  # fmt: skip
+
+
+@pytest.mark.parametrize(("thing", "t", "reason", "sure", "why"), [
+    (TITLE, "45%", f"champion({B})", "70%", "the two cannot both happen, so the two chances cannot "
+     "come to more than 100% together, and these come to 115%"),
+    (f"not champion({C})", "52%", f"reaches({C}, final)", "22%", "one of the two has to happen, so the "
+     "two chances cannot come to less than 100% together, and these come to 74%"),
+    (TITLE, "45%", f"reaches({C}, final)", "30%", "so the thing cannot be the likelier of the two"),
+    (f"reaches({C}, final)", "40%", TITLE, "60%", "so it cannot be the likelier of the two"),
+])  # fmt: skip
+def test_two_chances_that_cannot_both_be_are_refused_and_neither_is_changed(
+    app, thing, t, reason, sure, why
+):
+    d = believe(app, pick(app, TABLE, draws=4000), thing, t, because=reason, sure=sure)
+    v = view(d, YOURS)
+    assert v["no"] == "rules" and v["why"].startswith("by the rules ") and why in v["why"]
+    assert "does not show" not in v["why"] and "effective" not in v
+    assert (d["taken"], d["reason"]["sure"]) == (pytest.approx(chance(t)[0]), chance(sure)[0])
+    assert d["pair"] == [LEAST, "engine"]
+    for r in d["tests"]["rows"] + d["also"]["own"] + d["also"]["others"]:
+        assert set(r["views"]) == {LEAST}
+
+
+def test_two_teams_may_share_every_title_between_them(app):
+    s = pick(app, TABLE, draws=4000)
+    d = believe(app, s, TITLE, "45%", because=f"champion({B})", sure="55%")
+    v = view(d, YOURS)
+    assert (
+        v["why"] is None
+        and v["with_it"]["value"] == 0
+        and v["without_it"]["value"] == pytest.approx(1)
+    )
+    for r in d["also"]["others"]:  # And nobody else has any.
+        if r["team"] != B:
+            assert r["views"][YOURS]["value"] == pytest.approx(0, abs=1e-12)
+    assert "one of the two" not in json.dumps(d["views"])
+
+
+def test_the_same_said_the_other_way_round_is_no_reason(app):
+    for sure in (None, "60%", "70%"):
+        d = believe(
+            app, pick(app, TABLE, draws=4000), TITLE, "30%", because=f"not {TITLE}", sure=sure
+        )
+        assert "the same said the other way round" in d["reason"]["why"]
+        assert YOURS not in [v["key"] for v in d["views"]]
+
+
+def test_what_only_these_seasons_lack_is_not_said_to_be_against_the_rules(app, monkeypatch):
+    monkeypatch.setattr(module, "never", lambda *_: False)
+    s = pick(app, TABLE, draws=4000, seed=25)
+    d = believe(app, s, TITLE, "30%")
+    v = view(d, DESPITE)
+    assert v["no"] == "seasons" and v["why"] == (
+        "in none of these seasons does the thing happen without it, so none of the difference can come "
+        "from there. That no season here has it does not show that it cannot be")  # fmt: skip
+    v = view(believe(app, s, TITLE, "45%", because=f"champion({B})", sure="70%"), YOURS)
+    assert v["no"] == "seasons" and v["why"].startswith("in none of these seasons do both happen")
+
+
+# What the rules alone rule out.
+
+
+@pytest.mark.parametrize("case", [TABLE, AFTER, SOCCER, TENNIS])
+def test_every_season_played_goes_one_of_the_ways_there_are(app, case):
+    """Were a way missing, something could be called ruled out that is not."""
+    future = app.world(pick(app, case)).future
+    rules, bracket = future.competition, future.plan.bracket
+    groups = {} if rules.ranking is None else {
+        t: (g, len(ts)) for g, ts in rules.groups(rules.ranking.level).items() for t in ts}  # fmt: skip
+    whats = [f"in:{r}" for r in bracket.rounds] + ["champion"] if bracket else []
+    whats += ["seed", *(f"place:{x}" for x in rules.places)] if groups else []
+    for team in rules.ids:
+        keys = [("team", team, w) for w in whats]
+        closed = ~future._unknown(keys) & (future._share > 0)
+        rows = np.stack([np.asarray(future.columns[k])[closed] for k in keys], 1)
+        ways = {tuple(_value(rules, bracket, f, w) for w in whats)
+                for f in _fates(bracket, *groups.get(team, (None, 0)), team)}  # fmt: skip
+        assert {tuple(int(x) for x in r) for r in np.unique(rows, axis=0)} <= ways, team
+
+
+def test_what_the_rules_rule_out_is_never_played_and_what_is_played_never_is(app):
+    soccer = app.world(pick(app, SOCCER)).future
+    table, tennis = (app.world(pick(app, c)).future for c in (TABLE, TENNIS))
+    out = [(table, f"champion({A}) and champion({B})"), (table, f"champion({A}) and not reaches({A}, final)"),
+           (table, f"first({A}) and not seed({A}) <= 2"), (table, f"champion({A}) and seed({A}) > 4"),
+           (table, f"seed({A}) = 1 and seed({B}) = 1"), (tennis, "champion(seed-1) and champion(seed-2)"),
+           (tennis, "reaches(player-09, final) and not reaches(player-09, semifinals)"),
+           # They meet in the first round, so only one of them goes on.
+           (tennis, "reaches(player-20, round_of_16) and reaches(player-21, round_of_16)"),
+           (soccer, f"finishes({A}, champion) and finishes({B}, champion)"),
+           (soccer, f"finishes({A}, champion) and finishes({A}, relegated)")]  # fmt: skip
+    may = [(table, f"reaches({A}, final) and reaches({B}, final)"), (table, f"champion({A}) and seed({A}) = 4"),
+           (table, f"champion({A}) and not first({A})"), (tennis, "reaches(seed-1, final) and champion(seed-2)"),
+           (soccer, f"finishes({A}, relegated) and finishes({B}, relegated)"),
+           # These rest on more than the table and the bracket, or on three teams.
+           (table, f"champion({A}) and wins({A}, left) >= 99"),
+           (table, f"reaches({A}, final) and reaches({B}, final) and reaches({C}, final)")]  # fmt: skip
+    for expected, rows in ((True, out), (False, may)):
+        for future, text in rows:
+            e = event(World(future=future), text)[1]
+            assert never(future, e) is expected, text
+            if expected:
+                held = e.holds(future.columns) & ~future._unknown(e.needs)
+                assert not held[future._share > 0].any(), text
+
+
+# Several chances, and a reason that comes to one of them.
+
+
+@pytest.mark.parametrize(("said", "within", "end"), [
+    ("{low} to {high}", True, None), ("{low} to {mid}", False, "{mid}"),
+    ("at least {high}", False, "{high}"), ("under {low}", False, "{low}"),
+    ("at least {low}", True, None), ("{high} to {top}", False, "{high}"), ("{high}", False, "{high}"),
+])  # fmt: skip
+def test_a_reason_is_held_against_every_chance_that_was_said(app, said, within, end):
+    s, reason = pick(app, TABLE, draws=4000), f"reaches({C}, final)"
+    implied = believe(app, s, TITLE, "90%", because=reason, sure="85%")["reason"]["implied"]
+    q = implied["value"]
+    ends = {"low": q - 0.12, "mid": q - 0.07, "high": q + 0.08, "top": q + 0.2}
+    words = {k: f"{v:.6f}" for k, v in ends.items()}
+    d = believe(app, s, TITLE, said.format(**words), because=reason, sure="85%")
+    r = d["reason"]
+    assert r["implied"] == implied and r["within"] is within
+    if within:
+        assert (r["left"], r["left_clear"]) == (0, False)
+        assert d["taken"] == pytest.approx(q)  # What was said of the reason comes to this one.
+        v = view(d, YOURS)
+        assert v["with_it"]["value"] == pytest.approx(
+            r["with_it"]["value"]
+        )  # So nothing else differs.
+        assert v["without_it"]["value"] == pytest.approx(r["without_it"]["value"], abs=1e-9)
+    else:
+        bound = float(end.format(**words))
+        assert r["left"] == pytest.approx(bound - q) and r["left_clear"]
+        assert d["taken"] == pytest.approx(bound)
+    assert d["low"] <= d["taken"] <= d["high"]
+
+
+def test_without_how_sure_one_is_the_nearest_to_the_seasons_is_worked_with(app):
+    s = pick(app, TABLE, draws=4000)
+    d = believe(app, s, TITLE, "25% to 60%", because=f"reaches({C}, final)")
+    assert d["taken"] == d["nearest"] == pytest.approx(0.25)
+    assert all(d["reason"][k] is None for k in ("implied", "within", "left", "left_clear"))
+    d = believe(app, s, TITLE, "25% to 60%", because=f"reaches({C}, final)", sure="100%")
+    assert d["nearest"] == pytest.approx(0.25) and d["taken"] > 0.3
+    with_it = d["reason"]["with_it"]["value"]
+    assert d["reason"]["needs"]["value"] * with_it == pytest.approx(0.25)  # To be at the nearest.
+
+
+# One row is of the same seasons throughout.
+
+
+def test_whatever_stands_side_by_side_can_be_taken_from_each_other(app):
+    """Ties leave some seasons open, so that the engine's own figure of something is of more of them
+    than the views are. What is shown beside them is of theirs, and Ask's is kept apart."""
+    s = pick(app, TABLE, draws=4000)
+    for more in ({"because": f"beats({C}, next)", "sure": "65%"}, {}, {"because": f"first({A})"}):
+        d = believe(app, s, TITLE, "30%", **more)
+        future = app.world(s).future
+        reason = d["built_on"]["event"]
+        cells = cells_of(app, s, TITLE, reason)
+        assert d["seasons"]["open"] > 0
+        assert d["seasons"]["seasons"] + d["seasons"]["open"] == future.draws
+        apart = 0
+        for r in d["tests"]["rows"] + d["also"]["own"] + d["also"]["others"]:
+            of = r.get("event") or r["of"]
+            world = World(future=future)
+            if "event" in r:
+                e = event(world, of)[1]
+                x = e.holds(future.columns)
+            else:
+                held = future.team(C)
+                e = held.wins if of == f"wins({C})" else held.wins_left() if "left" in of else (
+                    held.wins_next(int(of.split("next(")[1].split(")")[0])))  # fmt: skip
+                x = e.values(future.columns)
+            known = ~future._unknown(e.needs) & (cells.share > 0)
+            assert r["seasons"] == known.sum()
+            assert r["value"] == pytest.approx(x[known].mean())
+            assert r["error"] == pytest.approx(x[known].std() / sqrt(known.sum()), rel=1e-3)
+            if "event" in r:
+                assert r["with"] == x[known].sum()
+            assert r["asked"]["seasons"] >= r["seasons"]
+            apart += r["asked"]["seasons"] != r["seasons"]
+            for v in r["views"].values():
+                if "by" in v:
+                    assert v["value"] - r["value"] == pytest.approx(v["by"], abs=1e-12)
+        assert apart
+        for r in d["tests"]["rows"]:
+            sides = {"engine": r["value"]} | {k: v["value"] for k, v in r["views"].items()}
+            one, two = (sides[k] for k in d["pair"])
+            assert one - two == pytest.approx(r["gap"], abs=1e-12)
+            assert r["tells"]["yes"] == pytest.approx(one / (one + two))
+        now = d["seasons"]
+        for k, inside in (("with_it", cells.reason), ("without_it", ~cells.reason)):
+            held = inside & (cells.share > 0)
+            assert now[k]["value"] == pytest.approx(cells.thing[held].mean())
+        assert now["chance"]["value"] == pytest.approx(cells.thing[cells.share > 0].mean())
+
+
+def test_a_result_that_both_leave_out_speaks_for_neither(app):
+    s = pick(app, TABLE, draws=4000)
+    asker = _Asker(app.world(s).future)
+    cells = cells_of(app, s, TITLE, f"champion({B})")
+    one, two = _View(cells, _both(0.0, 0.45)), _View(cells, _both(0.0, 0.3))
+    asis = _View(cells, _as_is)
+    t = module._tests(asker, asis, {"one": one, "two": two}, ["one", "two"], [f"champion({B})"])
+    (row,) = t["rows"]
+    assert row["tells"]["yes"] is None and row["tells"]["no"] == 0.5
+    assert row["then"]["yes"]["one"] is None and (row["gap"], row["clear"]) == (0, False)
+
+
+def test_which_runs_were_looked_at_is_said(app):
+    s = pick(app, SOCCER, draws=4000)
+    d = believe(app, s, f"finishes({B}, champion)", "45%")
+    assert d["looked"] == {"runs": [1, 3, 5], "left": 8}
+    assert [len(r["games"]) for r in d["rungs"]["rows"]] == [1, 3, 5, 8]
+    # One of a length that was not looked at may do, and may be sooner: none is called the soonest.
+    r = believe(app, s, f"finishes({B}, champion)", "45%", because=f"wins({B}, next(4)) >= 4")[
+        "reason"
+    ]
+    assert r["needs"] and len(r["games"]) == 4
 
 
 # Where one would find out, and what else is said.
@@ -697,7 +1139,9 @@ def test_a_view_that_would_rest_on_too_few_seasons_is_not_told(app, monkeypatch)
     s, thing = pick(app, SOCCER), f"finishes({B}, champion)"
     monkeypatch.setattr(_View, "effective", property(lambda self: 99.0))
     d = believe(app, pick(app, SOCCER, seed=11), thing, "45%")
-    assert [v["why"] for v in d["views"]] == ["it would rest on as little as 99 seasons, fewer than 100"] * 3  # fmt: skip
+    few = "it would rest on as little as 99 seasons, fewer than 100"
+    assert [(v["key"], v["no"], v["why"]) for v in d["views"]][:3] == [
+        (k, "few", few) for k in (LEAST, SOON, DESPITE)]  # fmt: skip
     assert d["pair"] is None and d["tests"] is None and d["also"] is None
     assert s is not None
 
@@ -762,7 +1206,11 @@ def drawn(payload, folder, here):
     (SOCCER, {"vt": f"finishes({B}, champion)", "vc": "45%", "vb": f"finishes({B}, relegated)"}),
     (SOCCER, {"vt": f"beats({B}, next)", "vc": "80%"}), (SOCCER, {"vt": f"finishes({B}, champion)", "vc": "over 1%"}),
     (TENNIS, {"vt": "champion(player-09)", "vc": "2%"}), (TABLE, {"vt": f"reaches({A}, final)", "vc": "20%"}),
-    (AFTER, {"vt": f"champion({A})", "vc": "40%"}),
+    (AFTER, {"vt": f"champion({A})", "vc": "40%"}), (TABLE, {"vt": TITLE, "vc": "45%"}),
+    (TABLE, {"vt": TITLE, "vc": "45%", "vb": f"champion({B})", "vs": "70%"}),
+    (TABLE, {"vt": TITLE, "vc": "45%", "vb": f"champion({B})", "vs": "55%"}),
+    (TABLE, {"vt": TITLE, "vc": "20% to 36%", "vb": f"reaches({C}, final)", "vs": "85%"}),
+    (TABLE, {"vt": TITLE, "vc": "at least 50%", "vb": f"reaches({C}, final)", "vs": "85%"}),
 ])  # fmt: skip
 def test_the_page_tells_all_of_it(app, tmp_path, case, here):
     s = pick(app, case, draws=4000)
@@ -785,12 +1233,26 @@ def test_the_page_tells_all_of_it(app, tmp_path, case, here):
             assert f"{100 * r['needs']['value']:.1f}%" in said
     for v in d["views"]:
         if v["why"]:
-            assert v["why"] in said
+            assert v["why"][1:] in said
     for part in ("rungs", "tests", "also", "reason"):
         if d[part] and d[part]["why"]:
             assert d[part]["why"][1:] in said
     if d["agrees"]:
         assert "nothing to explain" in said
+    r, bad = d["reason"], [v for v in d["views"] if v["key"] == YOURS and v["why"]]
+    if r and not r["why"] and r["implied"]:
+        ranged = d["low"] < d["high"]
+        assert ("That is within what you say" in said) == (r["within"] and ranged)
+        assert ("are left to explain" in said) == r["left_clear"]
+        assert ("see “As you say” below" in said) == (r["left_clear"] and not bad)
+    assert ("do not go together" in said) == bool(bad)
+    if any(v["key"] == ONCE for v in d["views"]):
+        assert "Likelier once it happens" in said
+    if d["looked"] and d["looked"]["left"]:
+        assert "A run of another length may do too, or sooner." in said
+    if d["views"] and d["built_on"]:
+        assert f"{100 * d['seasons']['reason']['value']:.1f}%" in said
+        assert "So the thing in all" in said
 
 
 def test_the_page_asks_nothing_until_both_are_said(app, tmp_path):
