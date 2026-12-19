@@ -1,6 +1,6 @@
 # What you believe, worked back from
 
-[Everything predicted](predictions.md) · [Questions in words](ask.md) · [What moved and what matters](insight.md) · [What was published](published.md) · [The application](application.md) · [Module](../src/statseye/engine/season/beliefs.py) · [The rules alone](../src/statseye/engine/season/fates.py) · [Tests](../tests/test_engine_season_beliefs.py)
+[Everything predicted](predictions.md) · [Questions in words](ask.md) · [What moved and what matters](insight.md) · [Two people, one chance](between.md) · [What was published](published.md) · [The application](application.md) · [Module](../src/statseye/engine/season/beliefs.py) · [The rules alone](../src/statseye/engine/season/fates.py) · [Tests](../tests/test_engine_season_beliefs.py)
 
 The engine says 22% and somebody says 45%. Whose number is better cannot be known today. What can be known is what else has to be true for 45% to be right, what else they are then saying, and which game to come would show it.
 
@@ -59,7 +59,7 @@ Five views may be told. Each weighs the same seasons anew, by which of four kind
 - **Likelier once it happens** (`once`). The reason is as likely as it was. All of the difference is in how often the thing follows. It is told where the one before cannot be.
 - **As you say** (`yours`). Where `sure` is given, both chances are as they were said, with the two tied to each other as strongly as in the seasons. That too is the closest there is.
 
-The views show how a number could be held. None is anybody's until they say so, and others would fit it as well.
+The views show how a number could be held. None is anybody's until they say so, and others would fit it as well. Two people can each take, change or turn down what is suggested, and [set the two side by side](between.md).
 
 ## Every view adds up
 

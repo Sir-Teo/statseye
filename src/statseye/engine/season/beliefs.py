@@ -175,9 +175,10 @@ class _View:
         if empty := tuple(k for k in range(4) if self.q[k] > 0 and not p[k]):
             raise _Unfit(empty=empty)
         # How each moves with each of the four, exactly: a step along the imaginary axis has no
-        # rounding error. One there are none of does not move.
-        self.turn = np.stack([np.array(to(p + 1j * step * one)).imag / step if p[k] else np.zeros(4)
-                              for k, one in enumerate(np.eye(4))], 1)  # fmt: skip
+        # rounding error.
+        self.turn = np.stack(
+            [np.array(to(p + 1j * step * one)).imag / step for one in np.eye(4)], 1
+        )
         self.by = np.divide(self.q, p, out=np.zeros(4), where=p > 0)
         self.weight = cells.share * self.by[cells.at]
 
@@ -204,15 +205,17 @@ class _View:
 
     def mean(self, x: np.ndarray, where: np.ndarray | None = None) -> tuple[float, np.ndarray]:
         """The mean of something over the seasons, or over some of them, and how far each season
-        pulls it. The pulls squared and added are its variance."""
+        pulls it. The pulls squared and added are its variance. It is rounded where rounding error
+        begins, so that one figure added up in two ways is not shown as two."""
         x = np.asarray(x, float)
         if where is None:
-            return self._sum(x)
+            value, pull = self._sum(x)
+            return round(value, 13), pull
         over, pulls = self._sum(where.astype(float))
         if over < 1e-12:
             raise Unsupported("no season that this view gives any weight to has it")
         total, pull = self._sum(x * where)
-        return total / over, (pull - total / over * pulls) / over
+        return round(total / over, 13), (pull - total / over * pulls) / over
 
     def error(self, pull: np.ndarray) -> float:
         return 0.0 if self.cells.future.exact else sqrt(float((pull**2).sum()))
@@ -690,9 +693,11 @@ def _then(view: _View, inside: np.ndarray) -> dict | None:
         return None
 
 
-def _also(asker: _Asker, asis: _View, views: dict, team: str | None, thing: str) -> dict:
+def _also(asker: _Asker, asis: _View, views: dict, team: str | None, thing: str,
+          pair: list[str] | None = None) -> dict:  # fmt: skip
     """What else each view says: the team's games and its other chances, and the other teams whose
-    chance of the same it moves most. Whoever says the one says the others too."""
+    chance of the same it moves most. Whoever says the one says the others too. With a ``pair``,
+    also how far apart those two are on each, and the other teams are those they are most apart on."""
     future, world, asks = asker.future, asker.world, _asks(asker.future)
     lead = next(iter(asks.values()))
     what = "champion" if "champion" in lead else next(iter(lead))
@@ -700,12 +705,17 @@ def _also(asker: _Asker, asis: _View, views: dict, team: str | None, thing: str)
     def row(t: str, ask: str, of: str, values: np.ndarray, needs) -> dict:
         known = ~future._unknown(needs)
         base, pull = _beside(asker, asis, known, ask, of, values), asis.mean(values, known)[1]
+        got = {k: view.mean(values, known) for k, view in views.items()}
         told = {}
-        for k, view in views.items():
-            value, pulls = view.mean(values, known)
+        for k, (value, pulls) in got.items():
             by, error = value - base["value"], asis.error(pulls - pull)
             told[k] = {"value": value, "by": by, "by_error": error, "clear": _clear(by, error)}
-        return {"team": t, **base, "views": told}
+        apart = {}
+        if pair is not None:
+            (one, pulls), (two, others) = (got[k] for k in pair)
+            error = asis.error(pulls - others)
+            apart = {"gap": one - two, "gap_error": error, "clear": _clear(one - two, error)}
+        return {"team": t, **base, "views": told, **apart}
 
     own, rows = [], []
     if team is not None:
@@ -728,7 +738,9 @@ def _also(asker: _Asker, asis: _View, views: dict, team: str | None, thing: str)
             e = known[what]
             rows.append(row(t, "chance", settled(world, asker.outcome(t, what))[0],
                             e.holds(future.columns), e.needs))  # fmt: skip
-    rows.sort(key=lambda r: (-max(abs(v["by"]) for v in r["views"].values()), r["team"]))
+    most = lambda r: (abs(r["gap"]) if pair is not None else  # noqa: E731
+                      max(abs(v["by"]) for v in r["views"].values()))  # fmt: skip
+    rows.sort(key=lambda r: (-most(r), r["team"]))
     return {"what": what, "own": own, "others": rows[:OTHERS], "looked": len(rows)}
 
 

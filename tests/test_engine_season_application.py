@@ -719,7 +719,7 @@ def test_every_sport_answers_or_says_why_not(others):
         "football": dict.fromkeys(
             ("today", "team", "trace", "simulate", "outcome", "stake", "tournament", "scenarios", "night",
              "season", "ask", "player", "possession", "forecast", "final", "together", "takes", "edition", "insight",
-             "predictions", "follow", "believe"),
+             "predictions", "follow", "believe", "between"),
             "no football competition"),
     }  # fmt: skip
     more_ = {"soccer": "beats(brinmouth, next)", "tennis": "reaches(player-09, quarterfinals)"}
@@ -744,12 +744,20 @@ def test_every_sport_answers_or_says_why_not(others):
                 more = {"given": "not champion(team)"}
                 if sport != "football":
                     more = {"given": f"not champion({place.records.competition.teams[0].id})"}
-            if view == "believe":
+            if view in ("believe", "between"):
                 more = {"thing": "champion(team)", "chance": "50%"}
+                if view == "between":
+                    more = {
+                        "thing": "champion(team)",
+                        "one": '{"chance": "50%"}',
+                        "two": '{"chance": "40%"}',
+                    }
                 if sport != "football":  # It takes a hundred seasons with it and a hundred without.
                     more["thing"] = more_[sport]
                     many = others.select({"sport": sport, "draws": 1000})
-                    assert others.answer(view, many, **more)["data"]["rungs"]
+                    assert others.answer(view, many, **more)["data"][
+                        "tests" if view == "between" else "rungs"
+                    ]
                     with pytest.raises(Unsupported, match="too few to say what they are like"):
                         others.answer(view, s, **more)
                     continue

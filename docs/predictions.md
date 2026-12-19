@@ -60,7 +60,7 @@ Where none passes, `tried` says how many were tried and `least` the least that a
 
 `both` says how many seasons have it all. Fewer than 100 make it thin. Fewer than 200 are too few to look for what matters from there, and it says so. What no season has is refused, with how unlikely that makes it, as that does not show it to be impossible.
 
-Whoever thinks a chance is another than the one told can [work back from theirs](beliefs.md) to what would have to be true.
+Whoever thinks a chance is another than the one told can [work back from theirs](beliefs.md) to what would have to be true. Two who do can find out [where they are apart](between.md).
 
 **Learning it is not making it happen.** These are the seasons in which it happened, as they are. Where strength is uncertain, a win is also news of who is strong. To put a result in and play on, use Simulate, or `if` in Ask.
 

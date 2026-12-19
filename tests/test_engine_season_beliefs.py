@@ -2,6 +2,7 @@
 view is held against weighing the seasons by hand, and every error against drawing them again."""
 
 import json
+import re
 from math import log, sqrt
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,7 +30,8 @@ from test_engine_season_predictions import (
 )
 
 from statseye.engine.future import Unsupported
-from statseye.engine.season import Bracket, Seed, Tie
+from statseye.engine.query import Event
+from statseye.engine.season import Bracket, Seed, Tie, knockout
 from statseye.engine.season import beliefs as module
 from statseye.engine.season.__main__ import main
 from statseye.engine.season.ask import World, ask, event
@@ -452,6 +454,18 @@ def test_every_error_is_what_drawing_the_seasons_again_would_give(app):
     assert told["gap"] < told["soon"] + told["despite"]
 
 
+def test_one_figure_added_up_in_two_ways_is_one_figure(app):
+    """Of every season, and of those that settle it where all do. Else 37.95% is once 37.9 and
+    once 38.0 on one page."""
+    s = pick(app, SOCCER, draws=4000)
+    cells = cells_of(app, s, f"finishes({B}, champion)", f"beats({B}, next)")
+    every, parts = np.ones(len(cells.share), bool), (cells.thing, cells.reason, cells.at == 3)
+    views = [_View(cells, to) for to in (_as_is, _least(0.45), _both(0.7, 0.45), _least(1 / 3))]
+    for view_ in views:
+        for x in parts:
+            assert view_.mean(x)[0] == view_.mean(x, every)[0]
+
+
 def test_the_seasons_as_they_are_is_a_view_too(app):
     cells = cells_of(app, pick(app, SOCCER), f"finishes({B}, champion)", f"beats({B}, next)")
     asis = _View(cells, _as_is)
@@ -582,6 +596,18 @@ def test_what_cannot_come_without_a_reason_is_not_explained_by_doing_without_it(
         assert row["then"]["yes"][k]["value"] == pytest.approx(view(d, k)["with_it"]["value"])
 
 
+def test_a_view_that_does_not_come_to_what_was_said_is_not_told(app, monkeypatch):
+    """Whatever made it: here one that is out by a point."""
+    s, real = pick(app, SOCCER, draws=4000), module._soon
+    monkeypatch.setattr(module, "_soon", lambda t: real(t - 0.01))
+    d = believe(app, s, f"finishes({B}, champion)", "44.9%")
+    row = view(d, SOON)
+    assert row["why"] == "its seasons do not come to the chance that was said"
+    assert row["no"] == "room" and "with_it" not in row
+    assert d["pair"] == [DESPITE, "engine"]
+    assert all(SOON not in r["views"] for r in d["tests"]["rows"])
+
+
 def test_the_other_explanation_is_told_only_where_the_first_cannot_be(app):
     d = believe(app, pick(app, SOCCER, draws=4000), f"finishes({B}, champion)", "45%")
     assert [v["key"] for v in d["views"]] == [LEAST, SOON, DESPITE]
@@ -616,6 +642,11 @@ def test_how_often_it_follows_has_a_limit_too(app):
     on = {"event": reason, "towards": True}
     _, row = module._weighed(asker, cells, ONCE, least / 2, on, None)
     assert row["no"] == "room" and f"at least {100 * least:.1f}% that way" in row["why"]
+    most = float(1 - cells.p[1])  # Won in every season without it, and as before with it.
+    _, row = module._weighed(asker, cells, DESPITE, (1 + most) / 2, on, None)
+    assert row["no"] == "room" and f"at most {100 * most:.1f}% that way" in row["why"]
+    _, row = module._weighed(asker, cells, DESPITE, float(cells.p[0]) / 2, on, None)
+    assert f"at least {100 * cells.p[0]:.1f}% that way" in row["why"]
 
 
 # Two chances that go together, or do not.
@@ -794,6 +825,22 @@ def test_what_the_rules_rule_out_is_never_played_and_what_is_played_never_is(app
                 assert not held[future._share > 0].any(), text
 
 
+def test_nobody_loses_a_tie_that_has_no_other_side():
+    """Three in a draw of four: the first has a bye, and is in the final whatever happens. Two who
+    meet do not both lose, so of two in the final one wins it."""
+    draw = knockout(["a", None, "b", "c"])
+    rules = SimpleNamespace(ranking=None, places={})
+    future = SimpleNamespace(competition=rules, plan=SimpleNamespace(bracket=draw))
+    has = lambda t, k, n=1: Event(k, {("team", t, k)}, lambda c: c["team", t, k] == n)  # noqa: E731
+    final, won = ({t: has(t, k) for t in "abc"} for k in ("in:final", "champion"))
+    assert never(future, ~final["a"]) and not never(future, ~final["b"])
+    assert never(future, ~final["b"] & ~final["c"]) and never(future, final["b"] & final["c"])
+    assert never(future, final["a"] & final["b"] & ~won["a"] & ~won["b"])
+    assert not never(future, final["a"] & final["b"] & ~won["a"])
+    # What is not of the bracket is not known of, and that is no proof that it cannot be.
+    assert not never(future, has("a", "wins", -1))
+
+
 # Several chances, and a reason that comes to one of them.
 
 
@@ -959,6 +1006,14 @@ def test_the_results_to_come_are_the_same_for_everybody_and_in_order_of_time(app
         assert r["value"] <= 0.5 < asked(app, s, f"chance of {run} >= {int(k) - 1}")["value"]
     other = believe(app, s, f"finishes({B}, champion)", "10%", because=f"wins({B}, left) <= 3")
     assert [r["event"] for r in other["tests"]["rows"]][:3] == [r["event"] for r in rows][:3]
+
+
+def test_no_two_results_are_of_the_very_same_games(app):
+    s, reason = pick(app, SOCCER, draws=4000), f"wins({B}, next(3)) >= 1"
+    d = believe(app, s, f"finishes({B}, champion)", "30%", because=reason, sure="99%")
+    rows = d["tests"]["rows"]
+    assert reason in [r["event"] for r in rows]  # And not the usual one of those three games too.
+    assert len({tuple(r["games"]) for r in rows}) == len(rows) >= 3
 
 
 def test_where_no_result_tells_them_apart_that_is_said(app):
@@ -1252,7 +1307,9 @@ def test_the_page_tells_all_of_it(app, tmp_path, case, here):
         assert "A run of another length may do too, or sooner." in said
     if d["views"] and d["built_on"]:
         assert f"{100 * d['seasons']['reason']['value']:.1f}%" in said
-        assert "So the thing in all" in said
+        (row,) = re.findall(r"So the thing in all(.*?)(?=[A-Z])", said + "Z")
+        assert row.count(f"{100 * d['taken']:.1f}%") >= sum(not v["why"] for v in d["views"])
+        assert f"{100 * d['seasons']['chance']['value']:.1f}%" in row
 
 
 def test_the_page_asks_nothing_until_both_are_said(app, tmp_path):

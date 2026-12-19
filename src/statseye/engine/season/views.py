@@ -1132,6 +1132,16 @@ def believe(app: Application, s: Selection, thing: str, chance: str, because: st
     return told(app, s, thing, chance, because=because, sure=sure, at=at)
 
 
+def between(app: Application, s: Selection, thing: str, one: str, two: str,
+            at: str | None = None) -> dict:  # fmt: skip
+    """Where two people who give a chance to the same thing are apart, and the first result to come
+    that would show it. What each holds is an object: ``chance``, ``holds``, ``because``, ``sure``.
+    See ``between``."""
+    from .between import between as told
+
+    return told(app, s, thing, one, two, at=at)
+
+
 def follow(app: Application, s: Selection, given: str, at: str | None = None,
            what: str | None = None, days: int | None = None) -> dict:  # fmt: skip
     """What follows from one or more things that may happen, one to a line. See ``predictions``."""
@@ -1235,7 +1245,7 @@ VIEWS = {
     "editions": editions, "issued": issued, "slate": slate, "coverage": coverage,
     "research": research, "centre": centre, "published": published, "again": again,
     "timeline": timeline, "insight": insight, "predictions": predictions, "follow": follow,
-    "believe": believe,
+    "believe": believe, "between": between,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]
