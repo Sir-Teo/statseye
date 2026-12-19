@@ -51,8 +51,8 @@ def test_every_prediction_opens_exactly_as_it_was_kept(night, opened):
     watch = night["watch"]
     all_ = watch.made()
     for r in all_:
-        d = _published(opened, at=r["written"])
-        assert d["why"] is None and d["as_of"] == r["written"]
+        d = _published(opened, at=r["available"])
+        assert d["why"] is None and d["as_of"] == r["available"]
         for name in ("tonight", "tomorrow"):
             id = r["answers"][name]["edition"]
             assert d[name] == watch.store.read("basketball", "four", id)
@@ -63,8 +63,15 @@ def test_every_prediction_opens_exactly_as_it_was_kept(night, opened):
             r["because"], r["code"])  # fmt: skip
         assert (p["draws"], p["seed"], p["replay"]) == (DRAWS, watch.seed, True)
         # Whether it stood, and why not, is the watch's own word at that time.
-        assert d["answers"] == json.loads(json.dumps(watch.status(r["written"])["answers"]))
-        assert [x["written"] for x in d["times"]] == [x["written"] for x in all_]
+        assert d["answers"] == json.loads(json.dumps(watch.status(r["available"])["answers"]))
+        assert (p["proved"], p["uncertain"]) == (True, None)
+        # What there is to open by then, and no word of any other.
+        assert [x["available"] for x in d["times"]] == [
+            x["available"] for x in all_ if x["available"] <= r["available"]]  # fmt: skip
+    now = opened.answer("timeline", opened.select({"draws": DRAWS}))["data"]
+    assert [x["available"] for x in now["times"]] == [x["available"] for x in all_]
+    assert (now["read"], now["lost"], now["unconfirmed"], now["why"]) == (
+        watch.checks()[-1]["written"], [], [], None)  # fmt: skip
 
 
 def test_what_stood_at_any_time_is_the_last_there_by_then_and_says_if_it_was_stale(night, opened):
@@ -290,7 +297,7 @@ def test_what_is_not_there_is_said_and_no_time_to_come_is_read(night, opened, no
     before = stamp(SIX - 1000 * HOUR)
     d = _published(opened, at=before)
     assert d["why"] == f"nothing had been predicted by {before}"
-    assert d["prediction"] is None and len(d["times"]) == len(night["watch"].made())
+    assert d["prediction"] is None and d["times"] == []
     assert _again(opened, at=before)["why"] == d["why"]
     with pytest.raises(ValueError, match="has not come yet"):
         _published(opened, at="2999-01-01T00:00:00Z")
@@ -379,8 +386,8 @@ def test_it_is_the_same_by_the_server_and_the_command(night, opened, capsys, mon
     assert "give one of --nba, --night, --recorded, --watch and --sport" in capsys.readouterr().err
 
 
-def _page(payload, again, folder, here=None):
-    """What the page's Published part says of it, on stubs."""
+def _page(payload, again, folder, here=None, **now):
+    """What the page's Published part says of it, on stubs, with ``now`` in its timeline."""
     html = (Path(module.__file__).parent / "application.html").read_text(encoding="utf-8")
     i = html.index("const lasts=")
     code = html[i : html.index("// Research.", i)]
@@ -394,9 +401,12 @@ const name=t=>t?`<${t}>`:"None",cap=t=>t&&t[0].toUpperCase()+t.slice(1),md=t=>t.
 const pct=p=>p==null?"none":(100*p).toFixed(1)+"%",num=(v,n=1)=>v.toFixed(n),what_=w=>w;
 const moved=d=>(d>0?"+":"−")+(100*Math.abs(d)).toFixed(2)+" pts",pick=(t,v,l)=>({kids:[t,...l.map(x=>x[1])]});
 function go(){}function load(){}
-function view(name,more){asked.push([name,more||null]);return name==="again"?again:payload}
+const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+function view(name,more){asked.push([name,more||null]);return {again,timeline}[name]||payload}
 """.replace("HERE", json.dumps(here or {"pt": None, "pa": None}))
-    source = (stubs + f"const payload={json.dumps(payload)},again={json.dumps(again)};" + code
+    timeline = {"times": payload["times"], "lost": [], "unconfirmed": []} | now
+    source = (stubs + f"const payload={json.dumps(payload)},again={json.dumps(again)},"
+              f"timeline={json.dumps(timeline)};" + code
               + "const k=await published();return JSON.stringify({text:text({kids:k}),asked});")  # fmt: skip
     shown = _script(source, folder)
     return shown["text"], shown["asked"]
@@ -407,7 +417,8 @@ def test_the_page_tells_what_was_published_from_what_is_made_again(night, opened
     last = made_[-1]
     d = _published(opened, at=last["written"])
     said, asked = _page(d, None, tmp_path)
-    assert asked == [["published", {}]]  # Nothing is made again unless it is asked for.
+    # Nothing is made again unless it is asked for.
+    assert asked == [["published", {}], ["timeline", None]]
     head, _, rest = said.partition("# Calculated again")
     assert "Exactly what was kept then, read back and not worked out again here." in head
     assert "This watch is a replay" in head
@@ -420,7 +431,7 @@ def test_the_page_tells_what_was_published_from_what_is_made_again(night, opened
     a = _again(opened, at=last["written"])
     here = {"pt": last["written"], "pa": "tonight"}
     said, asked = _page(d, a, tmp_path, here)
-    assert asked == [["published", {"at": last["written"]}],
+    assert asked == [["published", {"at": last["written"]}], ["timeline", None],
                      ["again", {"which": "tonight", "at": last["written"]}]]  # fmt: skip
     assert "The same edition, whole" in said.partition("# Calculated again")[2]
     said, _ = _page(d, a | {"whole": False}, tmp_path, here)
@@ -461,6 +472,16 @@ def test_the_page_says_what_is_stale_or_not_there_and_what_stands_in_for_it(
     none = _published(opened, at=stamp(SIX - 1000 * HOUR))
     said, _ = _page(none, None, tmp_path)
     assert "Nothing had been predicted by " in said and "# Tonight" not in said
+    # What can no longer be opened, and what nothing proves was published, are named apart.
+    said, _ = _page(stale, None, tmp_path, lost=[{"available": stamp(SIX)}],
+                    unconfirmed=[{"since": stamp(SIX + HOUR)}] * 2)  # fmt: skip
+    assert (
+        "1 prediction no longer read back as published, and cannot be opened: 11-04, 23:00." in said
+    )
+    assert "2 predictions kept with nothing yet to prove it was published: 11-05, 00:00" in said
+    stale["prediction"]["uncertain"] = stamp(SIX)
+    said, _ = _page(stale, None, tmp_path)
+    assert ". It may have been there from 11-04, 23:00: the program stopped before" in said
 
 
 def test_the_page_says_when_each_player_forecast_is_due(noon, tmp_path):

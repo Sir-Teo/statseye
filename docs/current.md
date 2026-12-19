@@ -1,6 +1,6 @@
 # Kept current
 
-[What was published](published.md) · [What a watch delivered](nightly.md) · [The recorded service, as it stood](recorded.md) · [Issued on schedule](issue.md) · [Before each game](slate.md) · [Module](../src/statseye/engine/season/current.py) · [Tests](../tests/test_engine_season_current.py), [and when things go wrong](../tests/test_engine_season_watched.py)
+[What was published](published.md) · [What a watch delivered](nightly.md) · [The recorded service, as it stood](recorded.md) · [Issued on schedule](issue.md) · [Before each game](slate.md) · [Module](../src/statseye/engine/season/current.py) · [Tests](../tests/test_engine_season_current.py), [when things go wrong](../tests/test_engine_season_watched.py) and [what stays as it was published](../tests/test_engine_season_publication.py)
 
 A watch keeps predictions current from a running service, reading it and never writing to it. It reads the service's ledgers and its follower's, and keeps everything it makes in a folder of its own. Each tick reads where each ledger stands, and predicts again whenever:
 
@@ -67,7 +67,25 @@ From one pin, as of the time it was taken:
 
 Each prediction also lists the games of the last two days whose result it holds. A game that ends after the competition's day has turned has left `tonight` by then, and the list is where its result is read.
 
-The first three answers come from one simulation, and each names it, so any two chances read together come from the same draws. The players' come from the frozen model, which `players` names; no season is drawn with them. The editions are kept in `editions/` and read back. Only after that does the prediction count as available, at the time taken then. Every tick is written to `checks.jsonl`, with where the service stood and either what was made or why nothing was. A tick stopped partway through a line leaves that line on its own, and it is skipped when read.
+The first three answers come from one simulation, and each names it, so any two chances read together come from the same draws. The players' come from the frozen model, which `players` names; no season is drawn with them. 
+## When a prediction is published
+
+Four things happen in this order, each on the disk before the next:
+
+1. both editions are kept in `editions/` and read back. The prediction gives that time as `ready`;
+2. the prediction is kept in `made/`, with the schedule of its two days and the teams' names as the records then had them (`manifest`);
+3. the clock is read;
+4. the tick's line is written to `checks.jsonl`, with that time, where the service stood, what was made or why nothing was, and the digest of the prediction as it is on the disk.
+
+That line is the receipt. The prediction is published from the time in it, which is `available` everywhere a prediction is read. Until the line is there, no reader is given the prediction. So what was there before a game started is never decided later: a prediction begun in time and kept five seconds after the start counts as there after the start.
+
+| What happened | What is said |
+|---|---|
+| The tick was stopped with its prediction kept and no receipt | it is not published. The next tick finds it, checks it against its editions and publishes it, at its own time. `uncertain` gives the earliest time it may have been there. It is not counted as there before a start in between, but as perhaps there |
+| The prediction was changed, cut short or taken away since | it is lost: it is never shown or counted. The answers are unavailable, with why, beside the last ones that read back. The next tick predicts again |
+| The folder is of format 2, from before receipts had a digest | all that the prediction says of an answer is made again from its edition. Where the two differ, that answer is unavailable, with the parts that differ, and none of its games counts as forecast |
+
+A tick stopped partway through a line leaves that line on its own, and it is skipped when read.
 
 ## Status
 
@@ -83,18 +101,16 @@ Being fresh is not being there. An answer is unavailable, whatever its age, when
 
 - no season could be simulated, for instance while a game is under way and nothing of it is on record;
 - no player of either day is projected;
-- an edition it is from is gone, does not read back as it was kept, or is not the one the prediction was made with. The next tick finds that out too, and predicts again.
+- the prediction, or an edition it is from, is gone or does not read back [as it was published](#when-a-prediction-is-published). The next tick finds that out too, and predicts again.
 
 An unavailable answer is shown beside `last_good`, the last one that was not, with its own times. It is always marked `stale`, never current.
 
 `players` gives each day apart: `available`, `partial` or `unavailable`, how many of its games are projected, why the others are not, and when the next is due. When one is due is known from the game's start and the model's lead time, and from nothing in a forecast not yet issued. The watch predicts again as it comes due, though nothing else is new.
 
-A tick can be stopped after its prediction is kept and before the tick is written down. The prediction stands, says it is not `finished`, and counts as having read the service when it was made.
-
 `delivery` gives:
 
 - the ticks and predictions;
-- the predictions whose tick was never written down;
+- the predictions published only by a later tick, and those that no longer read back (`lost`);
 - the pins refused because the service kept writing;
 - the failures, with their reasons, and the tries that failed and were made again;
 - for every prediction that took in new input, how long it took from the newest thing received to the prediction being available;
@@ -111,11 +127,12 @@ The refresh time, the gap and whether the watch is a replay are fixed in the fol
 - whether any prediction forecast it before the start;
 - what the last prediction before the start said, and why;
 - whether its players were projected before then, and what the last word on them was;
-- when a prediction after the start first held its result.
+- when a prediction after the start first held its result;
+- when it was first forecast with the game already under way (`under_way`), and whether a forecast may have been there before the start with nothing that proves it (`perhaps`).
 
 So four things are counted apart: the games scheduled on the days watched, the predictions made, those there before each start, and the forecasts whose result has since been read. A forecast could be checked against that result, but none is: grading waits for the review after the research freeze.
 
-A game that was called off, or named once and since on neither day watched, is counted separately. The totals reconcile: every game named is called off, left or watched. Every watched game was forecast, conditional, unsupported or not there by the last prediction before its start.
+A game that was called off, or named once and since on neither day watched, is counted separately. The totals reconcile: every game named is called off, left or watched. Every watched game was forecast, conditional, unsupported or not there by the last prediction before its start. `days` gives the same counts for each day by itself, each game on the day it was last named on.
 
 A watch on a clock of its own is a replay. What it says was available by a time is what a watch running then would have had, not what one actually did. Its coverage says `replayed`. A watch on the wall clock says `by receipt`.
 
@@ -157,7 +174,9 @@ Read again after the night, from the stopped service and as of 12:30 PM, a watch
 | What went wrong | What was found |
 |---|---|
 | The watch stopped two hours ago | `stale`, too old and not checked since, by the module and by the command |
-| Stopped between keeping a prediction and writing its tick down | read as of 1 PM with the 1 PM prediction, not `finished`; after a restart, nothing new, and the same |
+| Stopped between keeping a prediction and writing its tick down | as of 1 PM, noon's prediction stands and is `stale`; after a restart at 1:01 PM the 1 PM prediction is published from then, `uncertain` since 1 PM, and 1 PM still reads as it did |
+| Five seconds between making a prediction and having it on the disk, over the start of a game | not there before the start, to anyone, then or later; a minute earlier, it is |
+| Eleven changes to what a prediction says, from a game's word to its league | none shown or counted, with the digest in its receipt and, in the older format, without |
 | The service locked twice in a tick, as it was read and as it was copied | predicted in the same tick, with two tries counted |
 | Locked for a whole first tick | unavailable, with the stage and the error; predicted at the next |
 | The follower's folder gone for six minutes | `stale` throughout, with one outage of 6 minutes and current again at once when it was back |

@@ -967,6 +967,13 @@ def published(app: Application, s: Selection, at: str | None = None, back: int =
     return made(app, s, at, back)
 
 
+def timeline(app: Application, s: Selection) -> dict:
+    """Every prediction of a watch there is to open, as things are now. See ``published``."""
+    from .published import timeline as made
+
+    return made(app, s)
+
+
 def again(app: Application, s: Selection, which: str = "tonight", at: str | None = None) -> dict:
     """One day a watch published, made again now from the same saved input, and whether it is
     the same. See ``published``."""
@@ -1140,6 +1147,7 @@ VIEWS = {
     "ask": ask, "forecast": forecast, "final": final, "together": together, "takes": takes, "history": history, "edition": edition,
     "editions": editions, "issued": issued, "slate": slate, "coverage": coverage,
     "research": research, "centre": centre, "published": published, "again": again,
+    "timeline": timeline,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

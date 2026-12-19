@@ -512,19 +512,20 @@ function saidBefore(w,ht,teams,at){const S="font:inherit;padding:5px 8px;border-
 
 // What a watch published, read and never worked out here; and, apart from it, the same made again.
 const lasts=s=>s==null?"none":s<90?`${Math.round(s)} seconds`:s<5400?`${Math.round(s/60)} minutes`:s<172800?`${num(s/3600,1)} hours`:`${num(s/86400,1)} days`;
-async function published(){const d=await view("published",here.pt?{at:here.pt}:{});
- const at=t=>`${md(t)}, ${hm(t)}`,times=d.times,k=d.prediction?times.findIndex(x=>x.available===d.prediction.available):-1;
- const open=x=>x&&go({pt:x.written,pa:null}),list=times.length>240?[...times.slice(0,40),...times.slice(-200)]:times;
+async function published(){const d=await view("published",here.pt?{at:here.pt}:{}),L=await view("timeline");
+ const at=t=>`${md(t)}, ${hm(t)}`,times=L.times,k=d.prediction?times.findIndex(x=>x.available===d.prediction.available):-1;
+ const open=x=>x&&go({pt:x.available,pa:null}),list=times.length>240?[...times.slice(0,40),...times.slice(-200)]:times;
  const turn=el("div",{class:"row"},el("button",{disabled:k<1,on:{click(){open(times[k-1])}}},"The one before"),
-  times.length>0&&pick("Published at",k<0?"":times[k].written,[...(k<0?[["","Choose one"]]:list.includes(times[k])?[]:[[times[k].written,at(times[k].available)]]),...list.map(x=>[x.written,at(x.available)+(x.season?"":", no season")])],v=>v&&go({pt:v,pa:null})),
+  times.length>0&&pick("Published at",k<0?"":times[k].available,[...(k<0?[["","Choose one"]]:list.includes(times[k])?[]:[[times[k].available,at(times[k].available)]]),...list.map(x=>[x.available,at(x.available)+(x.season?"":", no season")])],v=>v&&go({pt:v,pa:null})),
   el("button",{disabled:k<0||k===times.length-1,on:{click(){open(times[k+1])}}},"The one after"),el("button",{on:{click(){here.pt||here.pa?go({pt:null,pa:null}):load()}}},"What stands now"));
- if(d.why)return [section("Published",null,card(turn,el("p",{},cap(d.why)+".")))];
+ const gone=[L.lost.length&&note(`${plural(L.lost.length,"prediction")} no longer read back as published, and cannot be opened: ${L.lost.map(x=>at(x.available)).join("; ")}.`),L.unconfirmed.length&&note(`${plural(L.unconfirmed.length,"prediction")} kept with nothing yet to prove it was published: ${L.unconfirmed.map(x=>at(x.since)).join("; ")}.`)].filter(Boolean);
+ if(d.why)return [section("Published",null,card(turn,...gone,el("p",{},cap(d.why)+".")))];
  const p=d.prediction,A=d.answers,SAYS={current:"Current",stale:"Stale",unavailable:"Unavailable"};
  const brief=w=>{const l=w.split("; ");return l.length>3?`${l.slice(0,2).join("; ")}; and ${l.length-2} more`:w};
  const stands=a=>SAYS[a.status]+(a.why?`: ${brief(a.why)}`:a.stale.length?`: ${a.stale.join(", ")}`:"")+(a.why&&a.stale.length?`. It is stale too: ${a.stale.join(", ")}`:"");
  const good=a=>a.last_good?`The last that was there is from ${at(a.last_good.available)}, and is stale`:"",ahead=here.pt?"as it stood then":"as it stands now";
- const parts=[section("As published",`Exactly what was kept then, read back and not worked out again here.${p.replay?" This watch is a replay: it is what one running then would have had.":""}`,card(turn,rows([
-  ["There from",at(p.available)],["From what was known at",at(p.cutoff)],["The newest of it came in at",p.newest?at(p.newest):"None"],["Made because",p.because.join("; ")],["Seasons",`${p.draws.toLocaleString("en-US")}, seed ${p.seed}`],["Read as of",at(d.as_of)]])),
+ const parts=[section("As published",`Exactly what was kept then, read back and not worked out again here.${p.replay?" This watch is a replay: it is what one running then would have had.":""}`,card(turn,...gone,rows([
+  ["Published",at(p.available)+(p.uncertain?`. It may have been there from ${at(p.uncertain)}: the program stopped before it had said so`:"")],["From what was known at",at(p.cutoff)],["The newest of it came in at",p.newest?at(p.newest):"None"],["Made because",p.because.join("; ")],["Seasons",`${p.draws.toLocaleString("en-US")}, seed ${p.seed}`],["Read as of",at(d.as_of)]])),
   card(table(["Answer",cap(ahead),"Where it is not there"],[["Tonight","tonight"],["Tomorrow","tomorrow"],["The season","season"],["Players","players"]].map(([t,k])=>cells([t,el("td",{class:"wrapit"},stands(A[k])+"."),el("td",{class:"wrapit"},A[k].why?good(A[k])||"None was there before it":"")])))))];
  const KIND={forecast:"Forecast",conditional:"Forecast on an assumption",postponed:"Postponed",cancelled:"Called off",unsupported:"Not forecast",over:"Over"};
  const told=x=>x.kind==="over"&&x.result?`${x.result.home}–${x.result.away}`:x.chance?pct(x.chance.home)+(x.chance.draw?`, draw ${pct(x.chance.draw)}`:""):"None";

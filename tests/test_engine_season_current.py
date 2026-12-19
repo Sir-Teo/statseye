@@ -249,8 +249,12 @@ def test_coverage_counts_each_game_once_and_reconciles(night):
     assert cover["total"] == {
         "games": 2, "watched": 2, "there before the start": 2, "forecast before the start": 2,
         "last before the start: forecast": 2, "players projected before the start": 0,
-        "forecast before the start, its result read since": 2,
+        "forecast before the start, its result read since": 2, "forecast only once under way": 0,
+        "perhaps forecast before the start": 0,
         "predictions": len(night["watch"].made())}  # fmt: skip
+    # Each day by itself: the moved game is counted on the day it was last named on, and only there.
+    assert {day: (x["games"], x["forecast before the start"]) for day, x in cover["days"].items()} == {
+        "2026-11-04": (1, 1), "2026-11-05": (1, 1)}  # fmt: skip
     # Both ended while the watch was down, and were read as over by the first prediction after.
     # 9006 had left tonight at midnight, its result not yet in: its latest word is from before.
     back = "2026-11-05T04:31:00.000000Z"
@@ -517,7 +521,10 @@ def test_a_game_that_left_the_days_watched_or_was_called_off_is_counted_apart():
         "there before the start": 2, "forecast before the start": 1,
         "last before the start: forecast": 1, "last before the start: unsupported": 1,
         "players projected before the start": 0,
-        "forecast before the start, its result read since": 1, "predictions": 3}  # fmt: skip
+        "forecast before the start, its result read since": 1, "forecast only once under way": 0,
+        "perhaps forecast before the start": 0, "predictions": 3}  # fmt: skip
+    for k in ("games", "watched", "called off", "named and since on neither day"):
+        assert cover["total"][k] == sum(x.get(k, 0) for x in cover["days"].values()), k
     assert (
         current.coverage(made[:2])["total"]["forecast before the start, its result read since"] == 0
     )

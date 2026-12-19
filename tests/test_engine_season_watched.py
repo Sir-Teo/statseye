@@ -112,24 +112,29 @@ def test_a_tick_stopped_before_it_was_written_down_leaves_its_prediction_and_say
     with monkeypatch.context() as m, pytest.raises(KeyboardInterrupt):
         m.setattr(w, "_check", crash)
         w.tick()
+    # Nothing says that it was published, so noon's is the last that was.
     s = w.status()
     a = s["answers"]["season"]
-    assert (s["as_of"], a["made"], a["available"]) == (stamp(NOON + HOUR),) * 3
-    # It read the service as it was made: that is when it was last read, and not at noon.
-    assert (a["status"], a["checked"], a["finished"]) == ("current", stamp(NOON + HOUR), False)
-    d = s["delivery"]
-    assert (d["checks"], d["predictions"], d["unfinished"]) == (1, 2, 1)
-    assert d["gaps"] == [{"from": stamp(NOON), "to": stamp(NOON + HOUR), "seconds": 3600.0,
-                          "current_again": stamp(NOON + HOUR), "recovery": 0.0}]  # fmt: skip
-    # Started again, it finds nothing new: the save stands, and stays one never written down.
+    assert (s["as_of"], a["made"], a["status"]) == (stamp(NOON + HOUR), stamp(NOON), "stale")
+    assert (s["delivery"]["predictions"], s["delivery"]["unfinished"]) == (1, 0)
+    (left,) = w.unconfirmed()
+    assert (left["at"], left["available"]) == (stamp(NOON + HOUR), None)
+    # Started again, it finds nothing new but that: it is published from then, and no earlier.
     clock.at += MIN
     again = _watch(tmp_path, clock)
-    assert again.tick()["why"] == NOTHING
+    c = again.tick()
+    assert (c["why"], c["made"], list(c["records"])) == (NOTHING, None, [left["name"]])
     a = _answers(again)["season"]
-    assert (a["made"], a["checked"], a["finished"]) == (
-        stamp(NOON + HOUR), stamp(NOON + HOUR + MIN), False)  # fmt: skip
-    assert again.status()["delivery"]["unfinished"] == 1
-    assert again.status(NOON) == before
+    assert (a["made"], a["available"], a["uncertain"], a["checked"], a["finished"]) == (
+        stamp(NOON + HOUR), stamp(NOON + HOUR + MIN), stamp(NOON + HOUR),
+        stamp(NOON + HOUR + MIN), False)  # fmt: skip
+    assert a["status"] == "current" and again.unconfirmed() == []
+    # It read the service as it was made, which is when the watch is known to have run again.
+    d = again.status()["delivery"]
+    assert (d["checks"], d["predictions"], d["unfinished"]) == (2, 2, 1)
+    assert d["gaps"] == [{"from": stamp(NOON), "to": stamp(NOON + HOUR), "seconds": 3600.0,
+                          "current_again": stamp(NOON + HOUR + MIN), "recovery": 60.0}]  # fmt: skip
+    assert again.status(NOON + HOUR) == s and again.status(NOON) == before
     assert before["answers"]["season"]["finished"]
 
 
@@ -341,11 +346,14 @@ def test_nothing_is_taken_away_through_a_link_to_elsewhere(noon, tmp_path):
     kept = tmp_path / "kept"
     (pin / "service").rename(kept)
     (pin / "service").symlink_to(kept)
-    before = sorted(p.name for p in kept.iterdir())
+
+    def files():  # But SQLite's own beside a ledger, which go as its last reader does.
+        return sorted(p.name for p in kept.iterdir() if not p.name.endswith(("-shm", "-wal")))
+
+    before = files()
     clock.at += HOUR
     assert w.tick()["made"]
-    assert sorted(p.name for p in kept.iterdir()) == before
-    assert "season.sqlite" in before
+    assert files() == before and "season.sqlite" in before
 
 
 def test_what_a_stopped_copy_left_is_taken_away_by_the_next_tick(noon, tmp_path):

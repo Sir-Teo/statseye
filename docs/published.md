@@ -18,10 +18,13 @@ app = Application([opener(latest("work/night", "work/pin"))], watch="work/night"
 s = app.select()
 app.answer("published", s)["data"]                             # what stands now
 app.answer("published", s, at="2026-12-19T23:00:00Z")["data"]  # what stood then
+app.answer("timeline", s)["data"]                              # every prediction there is to open, now
 app.answer("again", s, which="tonight")["data"]                # the same, calculated again now
 ```
 
-The server gives the same at `/api/published` and `/api/again`, and the command with `app --watch FOLDER --view published --with at=TIME`.
+`latest` copies to a new folder only. One that is there already, empty or not, is refused and left as it is.
+
+The server gives the same at `/api/published`, `/api/timeline` and `/api/again`, and the command with `app --watch FOLDER --view published --with at=TIME`.
 
 ## As published
 
@@ -33,9 +36,11 @@ The server gives the same at `/api/published` and `/api/again`, and the command 
 | `season` | every team's chances from this prediction. Where it has none, those of the last that had, marked `latest: false` |
 | `players`, in `answers` | each day's games, projected or not, and when each is still due |
 | `since` | what moved since the last prediction there a day before, or `back` days; for a younger watch, since its first |
-| `times` | when every prediction was there, so that any can be opened |
+| `times` | when each prediction published by that time was there |
 
-Nothing here is calculated but the differences in `since`. An edition that no longer reads back as it was kept is not shown, and its answer says so.
+Nothing here is calculated but the differences in `since`. An edition that no longer reads back as it was kept is not shown, and its answer says so. A prediction changed since it [was published](current.md#when-a-prediction-is-published) is not shown at all, and the reason is.
+
+As of a time, all of this is what there was then. Read again after later predictions, it is the same, and nothing in it says that there are any. The list of every prediction there is by now is a question of its own, `timeline`, which says when it was read. It also lists the predictions that are lost, and those kept with nothing yet to prove they were published. The page steps from one prediction to another by it.
 
 In `since`, a day is compared with the same day: tonight's games with what was said of them when they were tomorrow's. The season's chances come from two separate simulations, so a move is clear only where it is more than three times the error of both. A game known then by its schedule's name and since by its listing's is one game. `results` lists the games whose results were read in between.
 
@@ -61,6 +66,8 @@ On [the invented night](current.md#a-whole-night-twice):
 - A prediction with no season shows the last season simulated, as that and as stale, and what moved is unavailable with the reason.
 - The last prediction is compared with the one a day before, its tonight with that one's tomorrow. Of several there a day before, the latest that still reads back is the one compared with. Both results read in between are listed, the corrected one as it was told last.
 - Made again with another horizon, it says which two parts differ, and what was published is still what is shown as published.
+- What was published at noon reads the same after three more predictions, and lists no other.
+- A copy into a folder that is there already, holding a file, empty or a link, is refused, and all in it stays. So is one that comes to be there while the copy is made. A pin taken away as it is copied gives the one before it.
 - A time to come is refused. Before the first prediction, with no watch, and for another competition, it says what is missing.
 - Opening and making again leave every file of the watch's folder as it was.
 - The module, the server and the command give the same answers, and the page keeps the two apart in words.

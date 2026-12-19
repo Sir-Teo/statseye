@@ -2,7 +2,6 @@
 counted from its folder alone, and the same to be read."""
 
 import json
-from types import SimpleNamespace
 
 import pytest
 
@@ -40,27 +39,27 @@ def test_every_game_the_season_lists_is_named_and_counted_once(night, told):
     assert told["delivered"] == "replayed"
 
 
-def test_a_game_named_only_as_it_was_known_before_is_the_one_listed_since(night, monkeypatch):
-    """Off the days watched before it was listed by its later name, it is the same game still."""
-    watch = night["watch"]
+def test_a_game_named_only_as_it_was_known_before_is_the_one_listed_since():
+    """Off the days watched before it was listed by its later name, it is the same game still. One
+    moved from a day to another between two predictions is on both schedules, and one game."""
 
-    def opener(into):
-        season = _opener(into).read(watch.clock.at).season
-        fixtures = [SimpleNamespace(id=f.id, starts=f.starts, listed=f.listed)
-                    for f in season.fixtures if f.id == "9006"]  # fmt: skip
-        fixtures += [SimpleNamespace(id="new", starts=fixtures[0].starts,
-                                     listed=(("schedule", "old"),))]  # fmt: skip
-        reading = SimpleNamespace(season=SimpleNamespace(
-            fixtures=fixtures, competition=season.competition))  # fmt: skip
-        return SimpleNamespace(read=lambda cutoff: reading)
+    def r(tonight, tomorrow, **on):
+        days = {day: [{"id": x[0], "names": list(x)} for x in games] for day, games in on.items()}
+        return {"proved": True, "manifest": {"days": days, "teams": {"t": tonight}},
+                "answers": {"tonight": {"day": tonight}, "tomorrow": {"day": tomorrow}}}  # fmt: skip
 
-    monkeypatch.setattr(watch, "opener", opener)
+    made = [r("d1", "d2", d1=[("9006",), ("gone",)], d2=[("7", "moved")]),
+            r("d1", "d2", d1=[("9006",), ("moved",)], d2=[]),
+            r("d2", "d3", d2=[("7", "moved"), ("new", "old")], d3=[])]  # fmt: skip
     games = [{"game": "9006", "names": ["9006"]}, {"game": "old", "names": ["old"]},
-             {"game": "lost", "names": ["lost"]}]  # fmt: skip
-    s, _ = nightly._schedule(watch, watch.made(), {"games": games})
-    assert (s["listed"], s["unnamed"], s["unlisted"]) == (2, [], ["lost"])
-    s, _ = nightly._schedule(watch, watch.made(), {"games": games[:1]})
-    assert (s["unnamed"], s["unlisted"]) == (["new"], [])
+             {"game": "7", "names": ["7", "moved"]}, {"game": "lost", "names": ["lost"]}]  # fmt: skip
+    s, teams = nightly._schedule(None, made, {"games": games})
+    # Each day is as the last prediction to name it had it.
+    assert (s["days"], s["by"]) == (["d1", "d2", "d3"], {"d1": 2, "d2": 2, "d3": 0})
+    assert (s["listed"], s["unnamed"], s["unlisted"]) == (3, [], ["lost"])
+    assert teams == {"t": "d2"}
+    s, _ = nightly._schedule(None, made, {"games": games[:1]})
+    assert (s["unnamed"], s["unlisted"]) == (["moved", "new"], [])
 
 
 def test_each_game_s_last_forecast_is_the_one_there_before_it_started(night, told):
@@ -101,8 +100,10 @@ def test_each_span_a_game_was_not_forecast_is_listed_with_its_reason(told):
             word("15", "tonight", "conditional", "if needed", id="b"),
             word("18", "tonight", "forecast")]  # fmt: skip
     g = {"game": "b", "names": ["a", "b"], "starts": "2026-11-04T18:00:00.000000Z"} | dict.fromkeys(
-        ("day", "days", "status", "left", "there", "last", "players", "players_last", "settled"))  # fmt: skip
-    found = nightly._game(g, made, {})
+        ("day", "days", "status", "left", "there", "last", "players", "players_last", "settled",
+         "under_way", "perhaps"))  # fmt: skip
+    found = nightly._game(g, made, {}, {"a": {"home": "h", "away": "w"}})
+    assert (found["home"], found["away"]) == ("h", "w")  # By the schedule, with no edition of it.
     at = "2026-11-04T{}:00:00.000000Z".format
     assert found["missed"] == [
         {"from": at(10), "to": at(12), "kind": "unsupported", "why": "one", "predictions": 2},
@@ -160,7 +161,11 @@ def test_the_delivery_and_checks_are_the_watch_s_own(night, told):
     editions = {a["edition"] for r in night["watch"].made() for a in (
         r["answers"]["tonight"], r["answers"]["tomorrow"])}  # fmt: skip
     assert told["checks"]["editions"] == len(editions)
-    assert told["bytes"] > 0
+    assert told["checks"]["lost"] == [] and told["operational"]["bytes"] > 0
+    for x, r in zip(told["timing"], night["watch"].made(), strict=True):
+        assert (x["prediction"], x["begun"], x["available"], x["code"]) == (
+            r["name"], r["at"], r["available"], r["code"])  # fmt: skip
+        assert x["begun"] <= x["ready"] <= x["available"] and x["uncertain"] is None
 
 
 def test_as_of_a_time_it_is_what_had_been_written_by_then(night, told):
@@ -170,8 +175,9 @@ def test_as_of_a_time_it_is_what_had_been_written_by_then(night, told):
     assert early["as_of"] == stamp(at) and early["to"] == stamp(at)
     assert early["total"] == w.coverage(at)["total"]
     assert [g["settled"] for g in early["games"]] == [None, None]
-    assert early["tomorrow"]["day"] == "2026-11-05"
-    assert [g["game"] for g in early["tomorrow"]["games"]] == ["9011"]  # Moved past midnight.
+    (slate,) = early["slates"]
+    assert slate["day"] == "2026-11-05"
+    assert [g["game"] for g in slate["games"]] == ["9011"]  # Moved past midnight.
     with pytest.raises(ValueError, match="nothing was predicted in"):
         nightly.report(w, SIX - 1000 * HOUR)
 
@@ -185,7 +191,9 @@ def test_it_reads_in_words_with_the_times_of_the_competition_s_clock(told):
         "| Forecast before the start | 2 |",
         "| Still forecast by the last word before it | 2 |",
         f"| Predictions | {told['delivery']['predictions']} |",
-        "## Every game", "## The next day, ", "## The season", "## Players", "## Delivery",
+        "## Day by day", "| What | Wed Nov 4 | Thu Nov 5 | Fri Nov 6 |", "| Games the season lists | 1 | 1 | 0 |",
+        "## Every game", "## Thu Nov 5, as the next day", "## Fri Nov 6, as the next day",
+        "| Wed Nov 4 | 1 | 0 | 1: no player is projected", "## The season", "## Players", "## Delivery",
         "## Not predicted, and why", "0.0 seconds at the median, 31.0 minutes at most, over 5",
         "| not running | ", "| 2.5 hours | after 60.0 seconds |",
     ):  # fmt: skip
@@ -205,6 +213,8 @@ def test_it_reads_in_words_with_the_times_of_the_competition_s_clock(told):
     assert (
         line.startswith("| Brinmouth at Corran, Dunmere at Alder Bay |") and line.count(" at ") == 2
     )
+    one = nightly.text(told | {"season": told["season"] | {"simulations": 1}})
+    assert "all as one simulation: no chance moved." in one
     # Nothing to list is said in words.
     quiet = told | {"unavailable": [], "games": [g | {"missed": []} for g in told["games"]],
                     "delivery": told["delivery"] | {"gaps": [], "outages": [], "latency": None},
@@ -241,7 +251,8 @@ def test_what_is_lost_or_out_is_said_and_not_counted_as_there(noon, tmp_path):
     told = nightly.report(w)
     assert [(x["prediction"], x["answer"]) for x in told["checks"]["unserved"]] == [
         (w.made()[-1]["name"], "tonight")]  # fmt: skip
-    assert told["schedule"]["why"] == "no pin is kept to read the schedule from"
+    # With no pin left, the schedule is the one each prediction kept.
+    assert (told["schedule"]["why"], told["schedule"]["listed"]) == (None, 2)
     assert told["season"]["simulated"] == 1  # The other's edition is gone.
     # Its last forecast was there in time, and its chances can no longer be read.
     assert [(x["forecasts"], x["forecast"]["chance"]) for x in told["games"]] == [(2, None)] * 2
@@ -259,6 +270,8 @@ def test_answers_from_more_than_one_simulation_are_named(night, monkeypatch):
     watch = night["watch"]
     rows = json.loads(json.dumps(watch.made()))
     rows[1]["answers"]["tomorrow"]["simulation"] = "another"
+    for r in rows:
+        r["proved"] = False
     monkeypatch.setattr(watch, "made", lambda until=None: rows)
     told = nightly.report(watch)
     assert told["checks"]["apart"] == [rows[1]["name"]]
@@ -279,9 +292,14 @@ def test_the_command_prints_it_to_be_read_or_as_json(night, told, capsys, monkey
     base = ["current", "report", str(top / "live"), str(top / "follower"), "--into",
             str(top / "watch"), "--draws", str(DRAWS)]  # fmt: skip
     assert main(base) == 0
-    assert capsys.readouterr().out.strip() == nightly.text(told).strip()
+
+    def lasting(said):  # All of it but how much is on the disk as it is read.
+        return [x for x in said.strip().splitlines() if not x.startswith("| On disk, at ")]
+
+    assert lasting(capsys.readouterr().out) == lasting(nightly.text(told))
     assert main([*base, "--json", "--as-of", stamp(DOWN[0])]) == 0
-    assert json.loads(capsys.readouterr().out) == json.loads(
-        json.dumps(nightly.report(night["watch"], DOWN[0])))  # fmt: skip
+    printed, own = json.loads(capsys.readouterr().out), nightly.report(night["watch"], DOWN[0])
+    assert printed.pop("operational")["bytes"] == own.pop("operational")["bytes"]
+    assert printed == json.loads(json.dumps(own))
     assert main(["current", "status", *base[2:], "--json"]) == 2
     assert "--json goes with report" in capsys.readouterr().err

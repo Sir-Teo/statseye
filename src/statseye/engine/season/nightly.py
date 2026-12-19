@@ -5,22 +5,30 @@
     told = nightly.report(watch)          # as of now, or of a time
     print(nightly.text(told))             # the same, to be read
 
-The report is made from the watch's own folder, and from the last pin it kept
-for the schedule and the teams' names. It asks nothing of the service, and
-writes nothing. As of a time, it is what had been written by then, as
-``current.status`` reads it.
+The report is made from what the watch's own folder keeps for good: its
+predictions, their receipts and editions, and the schedule each prediction
+was made with. It asks nothing of the service, and writes nothing. As of a
+time, it is what had been published by then, and is the same whenever it is
+made, whatever came later or was taken away since. Only ``operational`` is of
+now: how much the folder holds on the disk.
 
 ``games``
-    Every distinct game the watch named, by start: when it was first there,
+    Every distinct game the watch named, by start: when it was first published,
     how many predictions before its start forecast it, the last of those with
     its chances and how long before the start it was there, each span before
     the start in which it was not forecast and why, its players' last word,
     and when its result was read.
+    A forecast published only once its game was under way is counted as that,
+    and never as one before it.
+``days``
+    The same counts for each day by itself, against the games the season lists
+    on that day, with its players counted apart from its games.
 ``schedule``
     The season's own list of the days watched, beside the games the watch
     named: each is in both, or is listed here by what it is missing from.
-``tomorrow``
-    The latest prediction's slate for the next day, every game of it.
+``slates``
+    Each day that was once the next, with every game of it, as the last
+    prediction to look ahead to it had it.
 ``season``
     Every team's chances in the first and the last season simulated, and the
     moves between them. The two are separate simulations, so a move is clear
@@ -30,9 +38,13 @@ writes nothing. As of a time, it is what had been written by then, as
 ``delivery``
     Ticks, failures, latency, gaps and outages, as ``current.delivery`` says,
     and how long each prediction took to make.
+``timing``
+    Each prediction's own times: begun, the cutoff, the newest thing it had,
+    its editions ready, and published, with the program that made it.
 ``checks``
-    Every edition read back against the prediction it was made with, and
-    every prediction's answers against the one simulation they name.
+    Every edition read back against the prediction it was made with, every
+    prediction's answers against the one simulation they name, and the
+    predictions that no longer read back as they were published.
 
 No forecast is set beside its result. Nothing here is graded.
 """
@@ -40,31 +52,47 @@ No forecast is set beside its result. Nothing here is graded.
 import re
 from collections import Counter
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import date, datetime
 from itertools import groupby
-from pathlib import Path
 from statistics import median
 from zoneinfo import ZoneInfo
 
 from ...core import instant, stamp
-from .current import ANSWERS, Watch, _why
+from .current import ANSWERS, CALLED_OFF, Watch, _why, manifest
 from .edition import _moved
 from .frozen import PROJECTED
 
 MOVES = 12
 """How many of the season's largest moves the text lists."""
+COUNTS = (
+    ("Called off", "called off"),
+    ("Named, and since on no day watched", "named and since on neither day"),
+    ("Watched", "watched"),
+    ("Begun before any prediction was there", "last before the start: not there"),
+    ("Forecast only once under way", "forecast only once under way"),
+    ("With a prediction there before the start", "there before the start"),
+    ("Forecast before the start", "forecast before the start"),
+    (
+        "Perhaps forecast before it, with nothing that proves it",
+        "perhaps forecast before the start",
+    ),
+    ("Still forecast by the last word before it", "last before the start: forecast"),
+    ("With players projected before it", "players projected before the start"),
+    ("Forecast, and its result read since", "forecast before the start, its result read since"),
+)
+"""What the text counts of the games watched, and what each is called in the coverage."""
 STAMP = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z")
 
 
 def report(watch: Watch, as_of: datetime | str | None = None) -> dict:
     """What a watch delivered, from what it had written by a time; see the module."""
     at = watch._at(as_of)
-    made, checks = watch.made(at), watch.checks(at)
+    made, checks = watch.sound(at), watch.checks(at)
     if not made:
         raise ValueError(f"nothing was predicted in {watch.folder} by {stamp(at)}")
     now, cover = watch.status(at), watch.coverage(at)
     unserved, editions = [], {}
-    for r in made:
+    for r in watch.made(at):
         for name in ("tonight", "tomorrow"):
             why = watch.served(r, name)
             if why is not None:
@@ -76,25 +104,49 @@ def report(watch: Watch, as_of: datetime | str | None = None) -> dict:
              if len({r["answers"][n]["simulation"] for n in ANSWERS if n != "players"}) > 1]  # fmt: skip
     took = [(instant(r["available"]) - instant(r["at"])).total_seconds() for r in made]
     schedule, teams = _schedule(watch, made, cover)
+    listed = {n: g for r in made if r["proved"] for day in r.get("manifest", {}).get(
+        "days", {}).values() for g in day for n in g["names"]}  # fmt: skip
+    games = [_game(g, made, editions, listed) for g in cover["games"]]
     ran = [c["at"] for c in (*checks, *made)]
     return {
         "as_of": stamp(at), "from": min(ran, key=instant), "to": max(ran, key=instant),
         "zone": made[-1]["zone"], "sport": made[-1]["sport"],
         "competition": made[-1]["competition"],
         "delivered": cover["delivery"], "teams": teams,
-        "games": [_game(g, made, editions) for g in cover["games"]], "total": cover["total"],
-        "schedule": schedule, "tomorrow": _slate(made[-1], editions),
+        "games": games, "total": cover["total"],
+        "days": [_on(day, cover, schedule, games) for day in schedule["days"]],
+        "schedule": schedule, "slates": _slates(made, editions),
         "season": _season(made, editions),
         "players": now["answers"]["players"], "unavailable": _unavailable(made),
         "status": {n: {k: now["answers"][n][k] for k in ("status", "why", "stale", "available")}
                    for n in ANSWERS},
         "delivery": now["delivery"] | {"took": {"median": median(took), "most": max(took)}},
-        "checks": {"editions": len(editions), "unserved": unserved, "apart": apart},
-        "bytes": sum(p.stat().st_size for p in watch.folder.rglob("*") if p.is_file()),
+        "timing": [{"prediction": r["name"], "begun": r["at"], "cutoff": r["inputs"]["cutoff"],
+                    "newest": r["inputs"]["newest"],
+                    **{k: r[k] for k in ("ready", "available", "uncertain", "because", "code")}}
+                   for r in made],
+        "checks": {"editions": len(editions), "unserved": unserved, "apart": apart,
+                   "lost": watch.lost(at)},
+        "operational": {"read": stamp(watch.clock()), "bytes": sum(
+            p.stat().st_size for p in watch.folder.rglob("*") if p.is_file())},
     }  # fmt: skip
 
 
-def _game(g: Mapping, made: list[dict], editions: Mapping) -> dict:
+def _on(day: str, cover: Mapping, schedule: Mapping, games: list[dict]) -> dict:
+    """One day by itself: the games the season lists on it, what was there for each game named
+    on it before it started, and, apart, its players, with the last word on those not
+    projected."""
+    mine = [g for g in games if g["day"] == day and g["status"] not in CALLED_OFF and not g["left"]]
+    whys = Counter(g["players_last"]["why"] if g["players_last"] else
+                   "no prediction was there before it started"
+                   for g in mine if not g["players"])  # fmt: skip
+    return {"day": day, "listed": schedule["by"][day], "total": cover["days"].get(day) or {
+                "games": 0},
+            "players": {"games": len(mine), "projected": sum(1 for g in mine if g["players"]),
+                        "whys": [{"why": w, "games": n} for w, n in whys.most_common()]}}  # fmt: skip
+
+
+def _game(g: Mapping, made: list[dict], editions: Mapping, listed: Mapping) -> dict:
     """One game of the coverage, with what was said of it before it started."""
     starts, names = instant(g["starts"]), set(g["names"])
     said = []  # Each prediction's word on it there before the start, the earliest first.
@@ -117,6 +169,7 @@ def _game(g: Mapping, made: list[dict], editions: Mapping) -> dict:
                 "ahead": (starts - instant(r["available"])).total_seconds(),
                 "chance": own and own["chance"], "margin": own and own["margin"]}  # fmt: skip
     sides = [x for e in editions.values() for x in e["games"] if x["id"] in names]
+    sides = sides or [listed[n] for n in g["names"] if n in listed]
     missed = []
     for key, span in groupby(enumerate(said), key=lambda x: (x[1][3]["kind"], x[1][3]["why"])):
         span = list(span)
@@ -132,39 +185,65 @@ def _game(g: Mapping, made: list[dict], editions: Mapping) -> dict:
         "there": g["there"], "predictions": len(said), "forecasts": len(told), "forecast": last,
         "last": g["last"], "missed": missed, "players": g["players"],
         "players_last": g["players_last"], "settled": g["settled"],
+        "under_way": g["under_way"], "perhaps": g["perhaps"],
     }  # fmt: skip
 
 
 def _schedule(watch: Watch, made: list[dict], cover: Mapping) -> tuple[dict, dict]:
-    """The season's own list of the days watched beside the games named, and the teams' names,
-    from the latest pin still kept; or why there is none to read."""
-    days = {r["answers"][n]["day"] for r in made for n in ("tonight", "tomorrow")}
-    last = next((r for r in reversed(made)
-                 if (watch.folder / "pins" / r["inputs"]["pin"] / "pinned.json").exists()), None)  # fmt: skip
-    empty = {"days": sorted(days), "listed": None, "unnamed": None, "unlisted": None}
-    if last is None:
-        return empty | {"why": "no pin is kept to read the schedule from"}, {}
-    try:
-        place = watch.opener(Path(watch.folder / "pins" / last["inputs"]["pin"]))
-        season = place.read(instant(last["inputs"]["cutoff"])).season
-    except (ValueError, OSError) as why:
-        return empty | {"why": f"the last pin cannot be read: {why}"}, {}
-    zone = ZoneInfo(last["zone"])
-    listed = {f.id: {f.id, *(v for _, v in f.listed)} for f in season.fixtures
-              if f.starts and f.starts.astimezone(zone).date().isoformat() in days}  # fmt: skip
+    """The season's own list of each day watched beside the games named, and the teams' names:
+    each day as the last prediction to name it had it on its schedule. One watched before
+    predictions kept theirs is read from the latest pin still there, or says there is none."""
+    days = sorted({r["answers"][n]["day"] for r in made for n in ("tonight", "tomorrow")})
+    held, why = [r["manifest"] for r in made if r["proved"] and "manifest" in r], None
+    if not held:
+        own, why = _pinned(watch, made, days)
+        held = [own] if own else []
+    by = {day: next((m["days"][day] for m in reversed(held) if day in m["days"]), None)
+          for day in days}  # fmt: skip
+    told = {"days": days, "by": {d: None if x is None else len(x) for d, x in by.items()},
+            "listed": None, "unnamed": None, "unlisted": None, "why": why}  # fmt: skip
+    if not held:
+        return told, {}
+    listed: dict[str, set] = {}  # One moved from a day to another since is on both, and one game.
+    for day in days:
+        for g in by[day] or ():
+            same = next((id for id, x in listed.items() if x & set(g["names"])), g["id"])
+            listed[same] = listed.get(same, set()) | set(g["names"])
     named = {g["game"]: {g["game"], *g["names"]} for g in cover["games"]}
-    return {
-        "days": sorted(days), "listed": len(listed),
+    return told | {
+        "listed": len(listed),
         "unnamed": sorted(id for id, x in listed.items()
                           if not any(x & y for y in named.values())),
         "unlisted": sorted(id for id, x in named.items()
                            if not any(x & y for y in listed.values())),
-        "why": None,
-    }, {t.id: t.name for t in season.competition.teams}  # fmt: skip
+    }, held[-1]["teams"]  # fmt: skip
+
+
+def _pinned(watch: Watch, made: list[dict], days: list[str]) -> tuple[dict | None, str | None]:
+    """The schedule of some days from the latest pin still kept, or why there is none to read."""
+    last = next((r for r in reversed(made)
+                 if (watch.folder / "pins" / r["inputs"]["pin"] / "pinned.json").exists()), None)  # fmt: skip
+    if last is None:
+        return None, "no prediction kept its schedule, and no pin is kept to read one from"
+    opener = getattr(watch, "opener", None)
+    if opener is None:
+        return None, "no prediction kept its schedule, and nothing was given to open a pin with"
+    try:
+        place = opener(watch.folder / "pins" / last["inputs"]["pin"])
+        season = place.read(instant(last["inputs"]["cutoff"])).season
+    except (ValueError, OSError) as why:
+        return None, f"no prediction kept its schedule, and the last pin cannot be read: {why}"
+    return manifest(season, ZoneInfo(last["zone"]), days), None
+
+
+def _slates(made: list[dict], editions: Mapping) -> list[dict]:
+    """Each day that was once the next, as the last prediction to look ahead to it had it."""
+    last = {r["answers"]["tomorrow"]["day"]: r for r in made}
+    return [_slate(r, editions) for _, r in sorted(last.items())]
 
 
 def _slate(r: Mapping, editions: Mapping) -> dict:
-    """The latest prediction's next day, every game of it."""
+    """One prediction's next day, every game of it."""
     a = r["answers"]["tomorrow"]
     e = editions.get(a["edition"])
     games = [{"game": g["id"], **{k: g[k] for k in ("home", "away", "starts", "kind", "why",
@@ -253,40 +332,41 @@ def text(told: Mapping) -> str:
         ["Listed and never named by the watch",
          s["why"] or ", ".join(s["unnamed"]) or "none"],
         ["Games the watch named", t["games"]],
-        ["Called off", t.get("called off", 0)],
-        ["Named, and since on no day watched", t.get("named and since on neither day", 0)],
-        ["Watched", t.get("watched", 0)],
-        ["Begun before any prediction was there", t.get("last before the start: not there", 0)],
-        ["With a prediction there before the start", t.get("there before the start", 0)],
-        ["Forecast before the start", t.get("forecast before the start", 0)],
-        ["Still forecast by the last word before it",
-         t.get("last before the start: forecast", 0)],
-        ["With players projected before it", t.get("players projected before the start", 0)],
-        ["Forecast, and its result read since",
-         t.get("forecast before the start, its result read since", 0)],
+        *([label, t.get(key, 0)] for label, key in COUNTS),
     ])]  # fmt: skip
+    out += ["## Day by day", "Each game is counted on the day it was last named on.", table(
+        ["What", *(_day(x["day"]) for x in told["days"])],
+        [["Games the season lists", *("—" if x["listed"] is None else x["listed"]
+                                      for x in told["days"])],
+         ["Games the watch named", *(x["total"]["games"] for x in told["days"])],
+         *([label, *(x["total"].get(key, 0) for x in told["days"])] for label, key in COUNTS)])]  # fmt: skip
     rows = []
     for g in told["games"]:
         f, p = g["forecast"], g["players_last"]
         rows.append([
             f"{name(g['away'])} at {name(g['home'])}", at(g["starts"]), at(g["there"]),
-            f"{at(f['available'])}, {_for(f['ahead'])} before" if f else "none",
+            f"{at(f['available'])}, {_for(f['ahead'])} before" if f else "none" + (
+                f"; only under way, from {at(g['under_way'])}" if g["under_way"] else ""),
             chance(f and f["chance"]), g["forecasts"],
             "projected" if p and p["status"] == PROJECTED else "no", at(g["settled"])])  # fmt: skip
     out += ["## Every game", table(["Game", "Starts", "First there", "Last forecast before it",
                                     "Home – away", "Forecasts", "Players", "Result read"], rows)]  # fmt: skip
-    slate = told["tomorrow"]
-    out += [f"## The next day, {slate['day']}",
-            f"From the prediction there at {at(slate['available'])}: "
-            + (", ".join(f"{n} {k}" for k, n in slate["accounted"].items()) or "no game is set")
-            + "." + (f" {_cap(slate['why'])}." if slate["why"] else "")]  # fmt: skip
-    if slate["games"]:
-        out.append(table(["Game", "Starts", "Home – away", "Word"], [
-            [f"{name(g['away'])} at {name(g['home'])}", at(g["starts"]), chance(g["chance"]),
-             g["kind"] + (f": {g['why']}" if g["why"] else "")] for g in slate["games"]]))  # fmt: skip
+    for slate in told["slates"]:
+        out += [f"## {_day(slate['day'])}, as the next day",
+                f"From the last prediction to look ahead to it, there at {at(slate['available'])}: "
+                + (", ".join(f"{n} {k}" for k, n in slate["accounted"].items()) or "no game is set")
+                + "." + (f" {_cap(slate['why'])}." if slate["why"] else "")]  # fmt: skip
+        if slate["games"]:
+            out.append(table(["Game", "Starts", "Home – away", "Word"], [
+                [f"{name(g['away'])} at {name(g['home'])}", at(g["starts"]), chance(g["chance"]),
+                 g["kind"] + (f": {g['why']}" if g["why"] else "")] for g in slate["games"]]))  # fmt: skip
     season = told["season"]
     if season["last"] is None:
         out += ["## The season", "No season was simulated."]
+    elif season["simulations"] == 1:
+        out += ["## The season", f"{season['simulated']} of {d['predictions']} predictions simulated "
+                f"it, the first there at {at(season['first']['available'])}, all as one simulation: "
+                "no chance moved."]  # fmt: skip
     else:
         clear = [x for x in season["teams"] if x["clear"]]
         out += ["## The season", (
@@ -298,13 +378,21 @@ def text(told: Mapping) -> str:
             [name(x["team"]), x["what"], f"{x['was']:.1%}", f"{x['now']:.1%}",
              f"{100 * x['change']:+.1f} points", "yes" if x["clear"] else "no"]
             for x in season["teams"][:MOVES]]))  # fmt: skip
-    out += ["## Players", "\n".join(
-        f"- {_cap(k)}, {x['day']}: {x['status']}" + (f", {x['why']}" if x["why"] else "") + "."
-        for k in ("tonight", "tomorrow") for x in (told["players"]["days"][k],))]  # fmt: skip
+    out += ["## Players", "Counted apart: no season is drawn with them. A game's are projected once, "
+            "a set time before it.", table(["Day", "Games", "Projected before the start", "Of the others, the last word"], [
+        [_day(x["day"]), x["players"]["games"], x["players"]["projected"],
+         "; ".join(f"{w['games']}: {_short(w['why'])}" for w in x["players"]["whys"]) or "—"]
+        for x in told["days"]])]  # fmt: skip
+    if days := told["players"]["days"]:
+        out.append("At the end:")
+        out.append("\n".join(
+            f"- {_cap(k)}, {x['day']}: {x['status']}" + (f", {x['why']}" if x["why"] else "") + "."
+            for k in ("tonight", "tomorrow") for x in (days[k],)))  # fmt: skip
     late = d["latency"]
     rows = [["Ticks written down", d["checks"]], ["Predictions", d["predictions"]],
-            ["Predictions whose tick was never written down", d["unfinished"]],
-            ["Time to make one", f"{_for(d['took']['median'])} at the median, "
+            ["Published only by a later tick, the one that made it stopped", d["unfinished"]],
+            ["Predictions that no longer read back as published", len(told["checks"]["lost"])],
+            ["Time to make and publish one", f"{_for(d['took']['median'])} at the median, "
                                  f"{_for(d['took']['most'])} at most"],
             ["From new input to its prediction", "nothing new was taken in" if late is None else
              f"{_for(late['median'])} at the median, {_for(late['most'])} at most, over "
@@ -315,8 +403,12 @@ def text(told: Mapping) -> str:
              f"{len(told['checks']['unserved'])} not"],
             ["Predictions whose answers are from more than one simulation",
              len(told["checks"]["apart"])],
-            ["On disk", f"{told['bytes'] / 1e6:.0f} MB"]]  # fmt: skip
+            ["Made by", ", ".join(f"{v} ({n})" for v, n in Counter(
+                _program(x["code"]) for x in told["timing"]).items())],
+            [f"On disk, at {at(told['operational']['read'])}",
+             f"{told['operational']['bytes'] / 1e6:.0f} MB"]]  # fmt: skip
     out += ["## Delivery", table(["What", "Found"], rows)]
+    out += ["\n".join(f"- {x['name']}: {x['why']}" for x in told["checks"]["lost"])]
     spans = [("not running", x) for x in d["gaps"]]
     spans += [("service not read", x) for x in d["outages"]]
     if spans:
@@ -349,6 +441,17 @@ def text(told: Mapping) -> str:
 
 def _short(why: str, n: int = 240) -> str:
     return why if len(why) <= n else why[:n].rsplit(" ", 1)[0] + "…"
+
+
+def _program(code: Mapping) -> str:
+    """Which program made a prediction: its commit, where it was run from one."""
+    said = f"commit {code['commit'][:7]}" if code["commit"] else f"code {code['code'][:12]}"
+    return said + ", changed since" * bool(code["changed"])
+
+
+def _day(day: str) -> str:
+    x = date.fromisoformat(day)
+    return f"{x:%a} {x:%b} {x.day}"
 
 
 def _cap(x: str) -> str:

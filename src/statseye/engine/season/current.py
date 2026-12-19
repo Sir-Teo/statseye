@@ -51,10 +51,22 @@ chances read together are from the same draws. The players' come from a model
 of their own, which they name.
 
 Each prediction is kept with the watermarks and cutoff it was made from, so
-the same inputs read again give the same editions. The editions are kept in
-``editions/``, read back, and only then is the prediction said to be there,
-at the time taken then. Every tick is written down in ``checks.jsonl``, with
-where the service stood, what was made, or why nothing was.
+the same inputs read again give the same editions, and with the schedule of
+its two days and the teams' names as the records then had them. The editions
+are kept in ``editions/`` and read back, at a time the prediction gives as
+``ready``. Then it is kept itself, in ``made/``.
+
+Every tick is written down in ``checks.jsonl``, with where the service stood,
+what was made, or why nothing was. That line is written once the prediction
+is whole on the disk, and is its receipt: it has the digest of what was kept,
+and its time is when the prediction was published, ``available`` wherever it
+is read. Until the line is there the prediction is not, for any reader, and
+one changed since is not what was published, and is not read.
+
+A tick stopped between the two leaves a prediction with no receipt. The next
+tick finds it, checks it against its editions and writes its receipt: it is
+published from then, and ``uncertain`` says since when it may have been there.
+It is never said to have been there in time for a start in between.
 
 ``status`` is read as of a time, from what had been written by then: now, where
 none is given, or the end of a replay. For each answer it says:
@@ -64,14 +76,12 @@ none is given, or the end of a replay. For each answer it says:
 - whether it is still current, or why not: newer input not yet taken in, the
   day turned, a game began, too old, no check since, or the service not read
   since;
-- why it is unavailable, where it is: no season, no player projected, or an
-  edition that no longer reads back as it was made;
+- why it is unavailable, where it is: no season, no player projected, or a
+  prediction or an edition that no longer reads back as it was published;
 - for each game, since when its prediction has been what it is.
 
 Players are told by day: how many of its games are projected, why the others
-are not, and when the next is due. A tick stopped after its prediction was
-kept and before it was written down leaves the prediction there, and is
-counted as unfinished.
+are not, and when the next is due.
 
 An answer that is unavailable is shown beside the last one that was not,
 which is never said to be current. ``delivery`` counts the ticks and
@@ -80,7 +90,8 @@ not be read. For every prediction that took in something new, it gives how
 long it took from the newest thing received to the prediction being there. It
 lists the spans with no check and those with no reading, and how long after
 each the predictions were current again. ``coverage`` counts, for every
-distinct game watched, what was there before it started.
+distinct game watched, what was there before it started, in all and for each
+day by itself.
 
 A watch on a clock of its own is a replay: what it says was there by a time
 is what a watch running then would have had, not what one did, and every
@@ -127,11 +138,19 @@ ENDED = timedelta(days=2)
 """How far back from its cutoff a prediction lists the games whose result it holds."""
 DRAWS, SEED = 4_000, 42
 ANSWERS = ("tonight", "tomorrow", "season", "players")
-FORMAT = 2
+FORMAT, READS = 3, (2, 3)
+"""How a folder is kept, and what can still be read. A prediction of format 2 has no digest in its
+receipt, and no schedule of its own."""
+PARTS = ("answers", "at", "because", "code", "competition", "inputs", "replay", "settled", "sport",
+         "written", "zone")  # fmt: skip
+"""What every prediction has, of either format."""
+UNREAD = "not read"
+"""The word on a game of a prediction that cannot be shown to be as it was published."""
 CALLED_OFF = ("postponed", "canceled", "cancelled")
 TRANSIENT = (sqlite3.OperationalError, recorded.Unsettled, OSError)
 """What may be over by the next try: a ledger held, or between two states, or a disk not there."""
 NOTHING = "nothing came in since the last prediction"
+LOST = "the last prediction does not read back as it was published"
 MOVING = "while it was copied"
 
 
@@ -152,21 +171,86 @@ class Watched:
         if not path.exists():
             raise ValueError(f"{self.folder} is no watch's folder: it has no watch.json")
         found = _load(path)
-        if found.get("format") != FORMAT:
+        if found.get("format") not in READS:
             raise ValueError(f"{self.folder} was watched in another format, "
-                             f"{found.get('format')}: this reads {FORMAT}")  # fmt: skip
+                             f"{found.get('format')}: this reads {READS[0]} to "
+                             f"{READS[-1]}")  # fmt: skip
         return found
 
+    def _receipts(self, until: datetime | None = None) -> dict[str, dict]:
+        """The receipt of each prediction published by a time: the line of the tick that kept it,
+        or, where that one was stopped before its line, of the next, which found it."""
+        found: dict[str, dict] = {}
+        for c in self.checks(until):
+            digests = c.get("records") or {}
+            for name in filter(None, (c["made"], *digests)):
+                found.setdefault(name, {"at": c["written"], "found": name != c["made"],
+                                        "digest": digests.get(name)})  # fmt: skip
+        return dict(sorted(found.items()))
+
+    def _one(self, name: str, receipt: Mapping | None) -> dict:
+        """One prediction as it was kept, with what its receipt says of it: when it was there,
+        since when it may have been, and whether what is kept is proved to be what was
+        published. Refused where it is not."""
+        path = self.folder / "made" / f"{name}.json"
+        try:
+            raw = path.read_bytes()
+        except OSError as why:
+            raise ValueError(f"{path} cannot be read: {_said(why)}") from None
+        want = receipt and receipt["digest"]
+        if want and hashlib.sha256(raw).hexdigest() != want:
+            raise ValueError(f"{path} was changed since it was published")
+        try:
+            r = json.loads(raw)
+            if r["name"] != name:
+                raise ValueError("it is of another name")
+            if gone := sorted({*PARTS} - {*r}) + sorted({*ANSWERS} - {*r["answers"]}):
+                raise ValueError(f"it has no {', '.join(gone)}")
+            ready = r["ready"] if "ready" in r else r["available"]
+            since = r["written"] if receipt and receipt["found"] else None
+        except (ValueError, KeyError, TypeError) as why:
+            raise ValueError(f"{path} is not a prediction as it was kept: {_said(why)}") from None
+        return {**r, "ready": ready, "available": receipt and receipt["at"], "uncertain": since,
+                "proved": bool(want)}  # fmt: skip
+
     def made(self, until: datetime | None = None) -> list[dict]:
-        """Every prediction written by a time, the earliest first."""
-        found = []
-        folder = self.folder / "made"
-        for path in sorted(folder.glob("*.json")) if folder.exists() else []:
-            r = _load(path)
-            if path.stem != r["name"]:
-                raise ValueError(f"{path} is not the prediction its name says")
-            if until is None or instant(r["written"]) <= instant(until):
-                found.append(r)
+        """Every prediction published by a time that reads back as it was, the earliest first."""
+        return self._all(until)[0]
+
+    def lost(self, until: datetime | None = None) -> list[dict]:
+        """Every prediction published by a time that no longer reads back as it was, and why."""
+        return self._all(until)[1]
+
+    def _all(self, until: datetime | None = None) -> tuple[list[dict], list[dict]]:
+        made, lost = [], []
+        for name, receipt in self._receipts(until).items():
+            try:
+                made.append(self._one(name, receipt))
+            except ValueError as why:
+                lost.append({"name": name, "available": receipt["at"], "why": str(why)})
+        return made, lost
+
+    def _latest(self) -> tuple[dict | None, str | None]:
+        """The latest prediction that reads back, reading none before it, and why the one
+        published last does not, where it is not that one."""
+        lost = None
+        for name, receipt in reversed(self._receipts().items()):
+            try:
+                return self._one(name, receipt), lost
+            except ValueError as why:
+                lost = lost or str(why)
+        return None, lost
+
+    def unconfirmed(self) -> list[dict]:
+        """Each prediction kept with no receipt, as things are now: one being published, or one a
+        tick was stopped on. It is not published until a tick says so."""
+        known, found = self._receipts(), []
+        for path in sorted((self.folder / "made").glob("*.json")):
+            if path.stem not in known:
+                try:
+                    found.append(self._one(path.stem, None))
+                except ValueError:
+                    continue  # Nothing can be said of it, and nothing is.
         return found
 
     def checks(self, until: datetime | None = None) -> list[dict]:
@@ -185,11 +269,6 @@ class Watched:
                 found.append(c)
         return found
 
-    def _last(self) -> dict | None:
-        """The latest prediction, reading no other."""
-        found = sorted((self.folder / "made").glob("*.json"))
-        return _load(found[-1]) if found else None
-
     def _at(self, as_of: datetime | str | None) -> datetime:
         """The one time everything is read as of: the one given; or now, by the watch's clock;
         or, of a replay read by no clock of its own, when the last of it was written."""
@@ -197,31 +276,66 @@ class Watched:
             return instant(as_of)
         if self.clocked or not self._kept()["replay"]:
             return instant(self.clock())
-        written = [instant(x["written"]) for x in (*self.made(), *self.checks())]
-        return max(written, default=instant(self.clock()))
+        return max((instant(c["written"]) for c in self.checks()), default=instant(self.clock()))
 
     def served(self, r: Mapping, name: str) -> str | None:
         """Why one answer of a prediction cannot be served as it was made, or None: each edition
         it is from must be there, read back whole, and be the one the prediction names, of its
-        cutoff, day, simulation and games."""
+        cutoff, day, simulation and games. Where no receipt proves that the prediction is as it
+        was published, all it says of the answer must be what its editions say too."""
+        try:
+            return self._served(r, name)
+        except (KeyError, TypeError, AttributeError, ValueError) as why:
+            return f"this prediction does not say what one says of {name}: {_said(why)}"
+
+    def _served(self, r: Mapping, name: str) -> str | None:
+        today = instant(r["inputs"]["cutoff"]).astimezone(ZoneInfo(r["zone"])).date()
         for day in {"season": ("tonight",), "players": ("tonight", "tomorrow")}.get(name, (name,)):
             a = r["answers"][day]
             try:
                 e = self.store.read(r["sport"], r["competition"], a["edition"])
             except (KeyError, ValueError, OSError) as why:
                 return f"its edition {a['edition']} does not read back: {_said(why)}"
+            on = today + timedelta(days=day == "tomorrow")
             if (e["as_of"], e["for"], e["simulation"]) != (
-                    r["inputs"]["cutoff"], a["day"], a["simulation"]) or {
+                    r["inputs"]["cutoff"], a["day"], a["simulation"]) or (
+                    e["for"] != on.isoformat()) or {
                     g["id"]: _digest(g) for g in e["games"]} != {
                     id: g["digest"] for id, g in a["games"].items()}:  # fmt: skip
                 return f"its edition {a['edition']} is not the one this prediction was made with"
+            if r.get("proved"):
+                continue  # What it says is what was published, whatever this program would say.
+            says = {day: (a, _day(e, {id: g["names"] for id, g in a["games"].items()}))}
+            if name == "season":
+                says[name] = r["answers"][name], _whole(e)
+            if name == "players":
+                says[name] = r["answers"][name][day], _players(e)
+            for part, (said, own) in says.items():
+                if wrong := sorted(k for k in {*said, *own} if said.get(k) != own.get(k)):
+                    return (f"what this prediction says of {part} is not what its edition "
+                            f"{e['id']} says: {', '.join(wrong)}")  # fmt: skip
         return None
+
+    def sound(self, until: datetime | None = None) -> list[dict]:
+        """Every prediction published by a time, with no word on any game, season or player that
+        is not proved to be what was published: not by its receipt, and not by its editions."""
+        found = []
+        for r in self.made(until):
+            if not r["proved"]:
+                answers = dict(r["answers"])
+                for name in ANSWERS:
+                    if why := self.served(r, name):
+                        answers[name] = _unread(answers[name], name, why)
+                r = {**r, "answers": answers}
+            found.append(r)
+        return found
 
     def status(self, as_of: datetime | str | None = None) -> dict:
         """Each answer as of a time, from what had been written by then, by the terms the
         folder was watched on: see the module."""
         kept, at = self._kept(), self._at(as_of)
-        return status(self.made(at), self.checks(at), at,
+        made, lost = self._all(at)
+        return status(made, self.checks(at), at, lost=lost,
                       refresh=timedelta(seconds=kept["refresh"]),
                       gap=timedelta(seconds=kept["gap"]), served=self.served)  # fmt: skip
 
@@ -229,7 +343,7 @@ class Watched:
         """Every distinct game watched, from what had been written by a time: see
         ``coverage``."""
         kept, at = self._kept(), self._at(as_of)
-        return {"as_of": stamp(at), **coverage(self.made(at), replay=kept["replay"])}
+        return {"as_of": stamp(at), **coverage(self.sound(at), replay=kept["replay"])}
 
 
 class Watch(Watched):
@@ -330,14 +444,20 @@ class Watch(Watched):
             return self._tick(now)
 
     def _tick(self, now: datetime) -> dict:
+        # What a tick stopped before its line had kept is published by this one's.
+        found = [r for r in self.unconfirmed() if not any(self.served(r, n) for n in ANSWERS)]
         told = {"at": stamp(now), "watermarks": None, "players": None, "players_why": None,
-                "because": [], "made": None, "why": None, "stage": None, "retried": []}  # fmt: skip
-        last = self._last()
+                "because": [], "made": None, "why": None, "stage": None, "retried": [],
+                "records": {r["name"]: self._sum(r["name"]) for r in found}}  # fmt: skip
+        last, lost = self._latest()
+        if found and (last is None or found[-1]["name"] > last["name"]):
+            last, lost = found[-1], None
         told |= self._known(now)
         stage = "read"
         try:
             told["watermarks"] = marks = self._read(told)
-            told["because"] = self._because(last, marks, told["players"], now)
+            told["because"] = [LOST] if lost else self._because(
+                last, marks, told["players"], now)  # fmt: skip
             if not told["because"]:
                 return self._check(told | {"why": NOTHING})
             stage = "copy"
@@ -353,10 +473,18 @@ class Watch(Watched):
         except Exception as why:  # One that fails is said, and the next tick tries again.
             said = str(why) if isinstance(why, _Unread) else _said(why)
             c = self._check(told | {"why": said, "stage": stage})
-            if last is None and stage != "predict" and not isinstance(why, _Unread):
+            if last is None and not lost and stage != "predict" and not isinstance(why, _Unread):
                 raise  # It never was as it should be: what was given is wrong, not the moment.
             return c
-        return self._check(told | {"made": record["name"]})
+        name = record["name"]
+        return self._check(told | {"made": name, "records": {**told["records"],
+                                                             name: self._sum(name)}})  # fmt: skip
+
+    def _sum(self, name: str) -> str:
+        """The digest of a prediction as it is on the disk."""
+        path = self.folder / "made" / f"{name}.json"
+        _settled(path)
+        return hashlib.sha256(path.read_bytes()).hexdigest()
 
     def follow(self, *, until: datetime | None = None, every: float = 60.0,
                sleep: Callable[[float], None] | None = None,
@@ -395,7 +523,7 @@ class Watch(Watched):
         """Why to predict again now; nothing where there is no reason to."""
         if last is None:
             return ["nothing was predicted yet"]
-        broken = [why for name in ("tonight", "tomorrow") if (why := self.served(last, name))]
+        broken = dict.fromkeys(why for name in ANSWERS if (why := self.served(last, name)))
         return [*_stale(last, marks, now, self.refresh), *_due(last, players, now), *broken]
 
     def _read(self, told: dict) -> dict:
@@ -503,18 +631,18 @@ class Watch(Watched):
                         "cutoff": stamp(cutoff), "draws": self.draws, "seed": self.seed})  # fmt: skip
         today = cutoff.astimezone(zone).date()
         tonight, tomorrow = (edition(app, s, day=d) for d in (today, today + timedelta(days=1)))
-        fixtures = place.read(cutoff).season.fixtures
-        names = {x.id: sorted({x.id, *(v for _, v in x.listed)}) for x in fixtures}
+        season = place.read(cutoff).season
+        fixtures, names = season.fixtures, {x.id: _names(x) for x in season.fixtures}
         # The games whose result it holds, of those that began lately: one that ends after its
         # day turned has left tonight by then.
         settled = sorted(x.id for x in fixtures if x.status == "settled" and x.starts is not None
                          and x.starts >= cutoff - ENDED)  # fmt: skip
         for e in (tonight, tomorrow):
-            self.store.keep(e, now=self.clock())
+            _settled(self.store.keep(e, now=self.clock()))
         for e in (tonight, tomorrow):
             if self.store.read(place.sport, place.competition, e["id"])["id"] != e["id"]:
                 raise ValueError(f"the edition {e['id']} does not read back as made")
-        there = self.clock()  # Both are there whole, and read back.
+        ready = self.clock()  # Both are there whole, and read back.
         name = _compact(now)
         record = {
             "name": name, "at": stamp(now), "zone": zone.key, "replay": self.replay,
@@ -523,14 +651,13 @@ class Watch(Watched):
                        "pin": into.name, "newest": _newest(into, cutoff),
                        "players": held and held.known(cutoff)},
             "because": because, "settled": settled,
+            "manifest": manifest(season, zone, (tonight["for"], tomorrow["for"])),
             "answers": {
                 "tonight": _day(tonight, names), "tomorrow": _day(tomorrow, names),
-                "season": {"day": tonight["for"], "edition": tonight["id"],
-                           "simulation": tonight["simulation"], "why": tonight["why"],
-                           "teams": len(tonight["season"])},
+                "season": _whole(tonight),
                 "players": {"tonight": _players(tonight), "tomorrow": _players(tomorrow)},
             },
-            "available": stamp(there), "written": stamp(self.clock()), "code": running(),
+            "ready": stamp(ready), "written": stamp(self.clock()), "code": running(),
         }  # fmt: skip
         _once(self.folder / "made" / f"{name}.json", record)
         return record
@@ -570,6 +697,16 @@ class _Moving(Exception):
 
 def _said(why: Exception) -> str:
     return f"{type(why).__name__}: {why.args[0] if isinstance(why, KeyError) else why}"
+
+
+def _settled(path: Path) -> None:
+    """Have a file and its name on the disk, so that what is written after it is there after it."""
+    for x in (path, path.parent):
+        held = os.open(x, os.O_RDONLY)
+        try:
+            os.fsync(held)
+        finally:
+            os.close(held)
 
 
 def _newest(into: Path, cutoff: datetime) -> str | None:
@@ -621,6 +758,25 @@ def _due(last: Mapping, players: Mapping | None, now: datetime) -> list[str]:
     return why
 
 
+def _names(f) -> list[str]:
+    """Every name the records know a game by."""
+    return sorted({f.id, *(v for _, v in f.listed)})
+
+
+def manifest(season, zone: ZoneInfo, days) -> dict:
+    """The games a season lists on each of some days, by the competition's clock, with every name
+    they are known by, and the teams' names: what a count of those days is held against, after
+    the records it was read from are gone."""
+    on: dict[str, list] = {day: [] for day in days}
+    for f in season.fixtures:
+        day = f.starts and f.starts.astimezone(zone).date().isoformat()
+        if day in on:
+            on[day].append({"id": f.id, "names": _names(f), "home": f.home, "away": f.away,
+                            "starts": stamp(f.starts), "status": f.status})  # fmt: skip
+    return {"days": {day: sorted(x, key=lambda g: (g["starts"], g["id"])) for day, x in on.items()},
+            "teams": {t.id: t.name for t in season.competition.teams}}  # fmt: skip
+
+
 def _digest(g: Mapping) -> str:
     return hashlib.sha256(json.dumps(g, sort_keys=True).encode()).hexdigest()[:16]
 
@@ -637,6 +793,25 @@ def _day(e: Mapping, names: Mapping) -> dict:
              for g in e["games"]}  # fmt: skip
     return {"day": e["for"], "edition": e["id"], "simulation": e["simulation"], "why": e["why"],
             "accounted": e["accounted"], "games": games}  # fmt: skip
+
+
+def _whole(e: Mapping) -> dict:
+    """The season, as the edition of its day has it."""
+    return {"day": e["for"], "edition": e["id"], "simulation": e["simulation"], "why": e["why"],
+            "teams": len(e["season"])}  # fmt: skip
+
+
+def _unread(a: Mapping, name: str, why: str) -> dict:
+    """An answer nothing proves, with nothing left in it but which games it names, and why."""
+    if name == "season":
+        return {**a, "simulation": None, "why": why}
+    if name != "players":
+        return {**a, "simulation": None, "why": why, "games": {
+            id: {**g, "kind": UNREAD, "why": why, "under_way": False, "players": None}
+            for id, g in a["games"].items()}}  # fmt: skip
+    none = {"status": UNREAD, "why": why, "due": None, "issued": None, "forecast": None}
+    return {day: {**d, "status": UNAVAILABLE, "why": why, "due": None, "model": None,
+                  "games": {id: none for id in d["games"]}} for day, d in a.items()}  # fmt: skip
 
 
 def _players(e: Mapping) -> dict:
@@ -690,7 +865,7 @@ def _why(r: Mapping, name: str) -> str | None:
 def _readings(made: list[dict], checks: list[dict]) -> list[dict]:
     """Every time the watch is known to have run, the earliest first: each tick written down,
     and each prediction kept by a tick that was stopped before it was, which read the service
-    too."""
+    too, once a later tick has said it is there."""
     said = {c["made"] for c in checks}
     lone = [{"at": r["at"], "written": r["written"], "watermarks": r["inputs"]["watermarks"],
              "players": r["inputs"]["players"], "players_why": None, "made": r["name"],
@@ -699,13 +874,15 @@ def _readings(made: list[dict], checks: list[dict]) -> list[dict]:
 
 
 def status(made: list[dict], checks: list[dict], as_of: datetime | None = None, *,
-           refresh: timedelta = REFRESH, gap: timedelta = GAP,
+           refresh: timedelta = REFRESH, gap: timedelta = GAP, lost: list[dict] = (),
            served: Callable[[Mapping, str], str | None] = lambda r, name: None) -> dict:  # fmt: skip
     """Each answer of the latest prediction, as of a time, or of the last thing written; see the
-    module. ``served`` says why an answer of a prediction cannot be served, where it cannot."""
-    written = [instant(x["written"]) for x in (*made, *checks)]
+    module. ``lost`` are the predictions that no longer read back as they were published, and
+    ``served`` says why an answer of one that does cannot be served, where it cannot."""
+    written = [*(instant(r["available"]) for r in made), *(instant(c["written"]) for c in checks)]
     at = instant(as_of) if as_of is not None else max(written, default=None)
-    made = [r for r in made if instant(r["written"]) <= at]
+    made = [r for r in made if instant(r["available"]) <= at]
+    lost = [x for x in lost if instant(x["available"]) <= at]
     checks = [c for c in checks if instant(c["written"]) <= at]
     readings = _readings(made, checks)
     if not readings:
@@ -714,7 +891,19 @@ def status(made: list[dict], checks: list[dict], as_of: datetime | None = None, 
     tried = readings[-1]
     seen = next((c for c in reversed(readings) if c["watermarks"] is not None), None)
     answers = {}
-    if not made:
+
+    def good(name: str, before: list[dict]) -> dict | None:
+        """The last of some predictions with such an answer, dated as what it is."""
+        r = next((r for r in reversed(before) if not _why(r, name) and not served(r, name)), None)
+        return r and {"status": "stale", **_dated(r, name)}
+
+    if lost and (not made or lost[-1]["name"] > made[-1]["name"]):
+        # None of what it said is known any more, and no other was published in its place.
+        for name in ANSWERS:
+            answers[name] = {"status": UNAVAILABLE, "why": f"{LOST}: {lost[-1]['why']}",
+                             "stale": [], **_dated(None, name),
+                             "available": lost[-1]["available"], "last_good": good(name, made)}  # fmt: skip
+    elif not made:
         why = tried["why"] or "nothing was predicted by then"
         answers = {name: {"status": UNAVAILABLE, "why": why} for name in ANSWERS}
     else:
@@ -731,12 +920,13 @@ def status(made: list[dict], checks: list[dict], as_of: datetime | None = None, 
                       and c["watermarks"] not in (None, last["inputs"]["watermarks"])),
                      None)  # fmt: skip
         for name in ANSWERS:
-            lost = served(last, name)
-            why = _why(last, name) or lost
+            broken = served(last, name)
+            why = _why(last, name) if last.get("proved", True) else None
+            why = why or broken or _why(last, name)
             behind = stale + late if name == "players" else stale
             answers[name] = {
                 "status": UNAVAILABLE if why else "stale" if behind else "current",
-                "why": why, "stale": behind, **_dated(last, name),
+                "why": why, "stale": behind, **_dated(last, name, broken),
                 "inputs": last["inputs"]["watermarks"], "checked": seen["at"],
                 "finished": any(c["made"] == last["name"] for c in checks),
                 "unread": None if tried is seen else {"at": tried["at"], "why": tried["why"]},
@@ -744,24 +934,30 @@ def status(made: list[dict], checks: list[dict], as_of: datetime | None = None, 
                                                       "watermarks": newer["watermarks"]},
             }  # fmt: skip
             if name in ("tonight", "tomorrow"):
-                answers[name]["games"] = None if lost else {
+                answers[name]["games"] = None if broken else {
                     id: {"kind": g["kind"], "why": g["why"], "since": _since(made, name, id)}
                     for id, g in last["answers"][name]["games"].items()}  # fmt: skip
             if why:
-                good = next((r for r in reversed(made[:-1])
-                             if not _why(r, name) and not served(r, name)), None)  # fmt: skip
-                answers[name]["last_good"] = good and {"status": "stale", **_dated(good, name)}
+                answers[name]["last_good"] = good(name, made[:-1])
     return {"as_of": stamp(at), "replay": bool(made and made[-1]["replay"]), "answers": answers,
-            "delivery": delivery(made, checks, gap=gap), "why": None}  # fmt: skip
+            "delivery": delivery(made, checks, gap=gap) | {"lost": lost}, "why": None}  # fmt: skip
 
 
-def _dated(r: Mapping, name: str) -> dict:
+def _dated(r: Mapping | None, name: str, broken: str | None = None) -> dict:
     """When an answer of a prediction was made and there, and what it is from: its edition and
-    simulation, or, of players, each day's word on them."""
+    simulation, or, of players, each day's word on them. Where it is broken, and no receipt
+    proves what the prediction says of it, that is left out."""
+    own = ("days", "given") if name == "players" else ("day", "edition", "simulation")
+    none = dict.fromkeys(("made", "calculated", "available", "uncertain", *own))
+    if r is None:
+        return none
+    none |= {"made": r["at"], "calculated": r["inputs"]["cutoff"], "available": r["available"],
+             "uncertain": r.get("uncertain")}  # fmt: skip
+    if broken and not r.get("proved", True):
+        return none
     a = r["answers"][name]
-    return {"made": r["at"], "calculated": r["inputs"]["cutoff"], "available": r["available"],
-            **({"days": a, "given": r["inputs"]["players"]} if name == "players" else
-               {k: a[k] for k in ("day", "edition", "simulation")})}  # fmt: skip
+    return none | ({"days": a, "given": r["inputs"]["players"]} if name == "players" else
+                   {k: a[k] for k in own})  # fmt: skip
 
 
 def _since(made: list[dict], name: str, id: str) -> str:
@@ -836,10 +1032,13 @@ def coverage(made: list[dict], *, replay: bool | None = None) -> dict:
     went by, as a game known first by its schedule's name and then by its listing's is. For
     each, from the latest word on it: its start and state; whether a prediction naming it was
     there before it started; whether one forecast it; what the last one before the start
-    said; and whether its players were projected before then, and why not. A game called off, or named once
+    said; and whether its players were projected before then, and why not. A forecast there only
+    once its game was under way is counted as that, and so is one that may have been there
+    before the start, where nothing proves it was. A game called off, or named once
     and since on neither day watched, is counted apart. The totals reconcile: each game named
     is called off, left, or watched, and each watched game was forecast, conditional,
-    unsupported or not there by the last prediction before its start."""
+    unsupported or not there by the last prediction before its start. ``days`` counts the games
+    of each day by themselves, each game on the day it was last named on."""
     one: dict[str, str] = {}
 
     def find(x: str) -> str:
@@ -862,9 +1061,10 @@ def coverage(made: list[dict], *, replay: bool | None = None) -> dict:
             days.setdefault(a["day"], []).append((r, {find(id) for id in a["games"]}))
             for id, g in a["games"].items():
                 named.setdefault(find(id), []).append((r, a["day"], id, g))
-    rows, total = [], Counter()
-    for key, seen in sorted(named.items(), key=lambda x: (x[1][-1][3]["starts"], x[1][-1][2])):
-        r, day, id, g = seen[-1]
+    rows = []
+    for key, seen in named.items():
+        # The last word on it, of those that are known to be as they were published.
+        r, day, id, g = next((x for x in reversed(seen) if x[3]["kind"] != UNREAD), seen[-1])
         starts = instant(g["starts"])
         left = next((x["at"] for x, ids in days[day] if instant(x["at"]) > instant(r["at"])
                      and key not in ids), None)  # fmt: skip
@@ -873,12 +1073,17 @@ def coverage(made: list[dict], *, replay: bool | None = None) -> dict:
         told = before[-1][0]["answers"]["players"] if before else {}
         told = next((d["games"][i] for d in told.values() for i in {id, *g["names"]}
                      if i in d["games"]), None)  # fmt: skip
+        after = [(x, h) for x, _, _, h in seen
+                 if instant(x["available"]) >= starts and h["kind"] == "forecast"]  # fmt: skip
         row = {
             "game": id, "names": sorted({i for _, _, i, _ in seen}), "starts": g["starts"],
             "status": g["status"], "day": day, "days": sorted({d for _, d, _, _ in seen}),
             "left": left, "there": before[0][0]["available"] if before else None,
             "forecast": next((x["available"] for x, h in before if h["kind"] == "forecast"),
                              None),
+            "perhaps": next((x["uncertain"] for x, _ in after if x.get("uncertain")
+                             and instant(x["uncertain"]) < starts), None),
+            "under_way": next((x["available"] for x, h in after if h.get("under_way")), None),
             "last": None if last is None else {"kind": last["kind"], "why": last["why"]},
             "players": next((x["available"] for x, h in before if h["players"] == PROJECTED),
                             None),
@@ -889,24 +1094,37 @@ def coverage(made: list[dict], *, replay: bool | None = None) -> dict:
                              & set(x.get("settled", ()))), None),
         }  # fmt: skip
         rows.append(row)
+    rows.sort(key=lambda g: (g["starts"], g["game"]))
+    on = sorted({g["day"] for g in rows})
+    replay = bool(made and made[-1]["replay"]) if replay is None else replay
+    return {"games": rows, "total": _counted(rows) | {"predictions": len(made)},
+            "days": {day: _counted([g for g in rows if g["day"] == day]) for day in on},
+            "delivery": "replayed" if replay else "by receipt"}  # fmt: skip
+
+
+def _counted(rows: list[dict]) -> dict:
+    """Some of the games watched, counted by what was there before each started."""
+    total = Counter()
+    for g in rows:
         if g["status"] in CALLED_OFF:
             total["called off"] += 1
-        elif left:
+        elif g["left"]:
             total["named and since on neither day"] += 1
         else:
+            last = g["last"]["kind"] if g["last"] else "not there"
             total["watched"] += 1
-            total[f"last before the start: {last['kind'] if last else 'not there'}"] += 1
-            total["there before the start"] += bool(before)
-            total["forecast before the start"] += bool(row["forecast"])
-            total["players projected before the start"] += bool(row["players"])
+            total[f"last before the start: {last}"] += 1
+            total["there before the start"] += bool(g["there"])
+            total["forecast before the start"] += bool(g["forecast"])
+            total["forecast only once under way"] += bool(g["under_way"] and not g["forecast"])
+            total["perhaps forecast before the start"] += bool(g["perhaps"] and not g["forecast"])
+            total["players projected before the start"] += bool(g["players"])
             # Its result since read, which a forecast could be checked against. None is.
             total["forecast before the start, its result read since"] += bool(
-                row["forecast"] and row["settled"]
+                g["forecast"] and g["settled"]
             )
-    total = {"games": len(rows), **dict(sorted(total.items())), "predictions": len(made)}
-    replay = bool(made and made[-1]["replay"]) if replay is None else replay
-    return {"games": rows, "total": total, "delivery": "replayed" if replay else "by receipt"}
+    return {"games": len(rows), **dict(sorted(total.items()))}
 
 
-__all__ = ["ANSWERS", "DRAWS", "ENDED", "GAP", "KEEP", "REFRESH", "SEED", "TRIES", "Watch", "Watched",
-           "coverage", "delivery", "status"]  # fmt: skip
+__all__ = ["ANSWERS", "DRAWS", "ENDED", "GAP", "KEEP", "REFRESH", "SEED", "TRIES", "UNREAD",
+           "Watch", "Watched", "coverage", "delivery", "manifest", "status"]  # fmt: skip

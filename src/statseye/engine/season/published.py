@@ -6,6 +6,7 @@
     app = Application(places, watch="work/current")    # the folder of a watch, only read
     published(app, app.select())                       # what stands now
     published(app, app.select(), at="2026-12-19T23:00:00Z")   # what stood then
+    timeline(app, app.select())                        # every prediction there is by now
     again(app, app.select(), "tonight")                # the same input, calculated again now
 
 ``published`` gives the prediction there by a time: the editions of tonight and
@@ -15,6 +16,13 @@ not. Nothing in it is calculated. Where an answer was unavailable it says
 why, and gives the last one that was not beside it, marked as that. It also
 compares the prediction with the one there a number of days before, and
 lists the results read in between.
+
+As of a time, ``published`` holds nothing that came later, not even that
+there was anything: read again after the next prediction it is the same, word
+for word. ``timeline`` is the list of every prediction there is to open. It
+is of now, and says so. It also names each prediction that no longer reads
+back as it was published, which is not shown, and each that no receipt says
+was published.
 
 ``again`` makes one day's edition again from the same saved input: the same
 records, read as of the same cutoff, with the same draws and seed. It is
@@ -27,6 +35,7 @@ The two are never mixed: what was published is only read, and what is made
 again is never kept and never shown as published.
 """
 
+import os
 import shutil
 import tempfile
 from collections.abc import Mapping
@@ -35,7 +44,7 @@ from pathlib import Path
 
 from ...core import canonical, instant, stamp
 from ..future import Unsupported
-from .current import Watched, _why
+from .current import LOST, Watched, _why
 from .edition import changes, edition
 
 DAYS = ("tonight", "tomorrow")
@@ -57,9 +66,9 @@ def _watch(app, s) -> tuple[Watched | None, str | None]:
     """The watch whose folder the application reads, where it watches this competition."""
     if app.watch is None:
         return None, "no watch's folder was given"
-    last = app.watch._last()
+    last, lost = app.watch._latest()
     if last is None:
-        return None, "the watch has predicted nothing yet"
+        return None, f"{LOST}: {lost}" if lost else "the watch has predicted nothing yet"
     if (last["sport"], last["competition"]) != (s.sport, s.competition):
         return None, (f"the watch is of {last['sport']}, {last['competition']}, and not of "
                       f"{s.competition}")  # fmt: skip
@@ -85,12 +94,11 @@ def published(app, s, at: str | None = None, back: int = 1) -> dict:
     if watch is None:
         return none | {"why": why}
     by = _by(watch, at)
-    made, now = watch.made(by), watch.status(by)
     none["as_of"] = stamp(by)
-    if not made:
-        return none | {"why": f"nothing had been predicted by {stamp(by)}",
-                       "times": _times(watch.made())}  # fmt: skip
-    r, kept = made[-1], watch._kept()
+    made, why = _by_then(watch, by)
+    if why is not None:
+        return none | {"times": _times(made), "why": why}
+    r, kept, now = made[-1], watch._kept(), watch.status(by)
     held = {name: None if watch.served(r, name) else _edition(watch, r, name) for name in DAYS}
     good = r if not _why(r, "season") and held["tonight"] else next(
         (x for x in reversed(made) if not _why(x, "season") and not watch.served(x, "season")),
@@ -98,24 +106,47 @@ def published(app, s, at: str | None = None, back: int = 1) -> dict:
     return none | {
         "prediction": {
             "name": r["name"], "made": r["at"], "cutoff": r["inputs"]["cutoff"],
-            "available": r["available"], "because": r["because"], "replay": r["replay"],
+            "ready": r["ready"], "available": r["available"], "uncertain": r["uncertain"],
+            "proved": r["proved"], "because": r["because"], "replay": r["replay"],
             "watermarks": r["inputs"]["watermarks"], "newest": r["inputs"]["newest"],
             "draws": kept["draws"], "seed": kept["seed"], "code": r["code"]},
         "answers": now["answers"], **held,
         "season": None if good is None else _season(watch, good, good is r),
-        "since": _since(watch, made, r, back), "times": _times(watch.made()), "why": None,
+        "since": _since(watch, made, r, back), "times": _times(made), "why": None,
     }  # fmt: skip
+
+
+def _by_then(watch: Watched, by: datetime) -> tuple[list[dict], str | None]:
+    """Every prediction published by a time, or why the last of them cannot be opened."""
+    made, lost = watch._all(by)
+    if lost and (not made or lost[-1]["name"] > made[-1]["name"]):
+        return made, f"{LOST}: {lost[-1]['why']}"
+    return made, None if made else f"nothing had been predicted by {stamp(by)}"
+
+
+def timeline(app, s) -> dict:
+    """Every prediction there is to open, the earliest first, as things are now and not as of any
+    earlier time."""
+    none = {"selection": s.id, "read": None, "times": [], "lost": [], "unconfirmed": []}
+    watch, why = _watch(app, s)
+    if watch is None:
+        return none | {"why": why}
+    made, lost = watch._all()
+    return none | {
+        "read": stamp(watch._at(None)),
+        "times": _times(made), "lost": lost, "unconfirmed": [
+            {"name": r["name"], "since": r["written"]} for r in watch.unconfirmed()],
+        "why": None}  # fmt: skip
+
+
+def _times(made: list[dict]) -> list[dict]:
+    """When each of some predictions was there, and why it was made."""
+    return [{"available": r["available"], "because": r["because"],
+             "season": r["answers"]["season"]["why"] is None} for r in made]  # fmt: skip
 
 
 def _edition(watch: Watched, r: Mapping, name: str) -> dict:
     return watch.store.read(r["sport"], r["competition"], r["answers"][name]["edition"])
-
-
-def _times(made: list[dict]) -> list[dict]:
-    """When each prediction was there, for one to be opened: every one there is by now, the
-    earliest first."""
-    return [{"available": r["available"], "written": r["written"], "because": r["because"],
-             "season": r["answers"]["season"]["why"] is None} for r in made]  # fmt: skip
 
 
 def _season(watch: Watched, r: Mapping, latest: bool) -> dict:
@@ -201,9 +232,9 @@ def again(app, s, which: str = "tonight", at: str | None = None) -> dict:
     if watch is None:
         return none | {"why": why}
     by = _by(watch, at)
-    made = watch.made(by)
-    if not made:
-        return none | {"why": f"nothing had been predicted by {stamp(by)}"}
+    made, why = _by_then(watch, by)
+    if why is not None:
+        return none | {"why": why}
     r, kept = made[-1], watch._kept()
     a = r["answers"][which]
     none["published"] = {"edition": a["edition"], "available": r["available"], "day": a["day"],
@@ -259,19 +290,38 @@ def _taken(pin: Path, into: Path) -> Path:
     return into
 
 
-def latest(folder: str | Path, into: Path) -> Path:
-    """The latest pin a watch keeps, copied into a folder of its own."""
-    watch = Watched(folder)
+def latest(folder: str | Path, into: str | Path) -> Path:
+    """The latest pin a watch keeps, copied to a new folder. One that is there already is refused
+    and left as it is: the copy is made beside it, in a folder of this call's own, which is the
+    only one ever taken away."""
+    watch, into = Watched(folder), Path(into)
     watch._kept()  # Refused where it is no watch's.
+    if into.resolve().is_relative_to(watch.folder.resolve()):
+        raise ValueError(f"{into} is in the watch's folder, which is only read")
+    if os.path.lexists(into):
+        raise ValueError(f"{into} is there already: the copy is made in a new folder")
+    into.parent.mkdir(parents=True, exist_ok=True)
     for r in reversed(watch.made()):
         pin = watch.folder / "pins" / r["inputs"]["pin"]
         if not (pin / "pinned.json").exists():
             continue
-        try:
-            return _taken(pin, into)
-        except (OSError, Unsupported, shutil.Error):
-            shutil.rmtree(into, ignore_errors=True)
+        with tempfile.TemporaryDirectory(dir=into.parent, prefix=f".{into.name}.") as own:
+            try:
+                taken = _taken(pin, Path(own) / "pin")
+            except (OSError, Unsupported):
+                continue  # Taken away as it was copied: the one before it, then.
+            try:
+                into.mkdir()  # Claimed, or somebody else's since.
+            except FileExistsError:
+                raise ValueError(f"{into} is there already: the copy is made in a new "
+                                 "folder") from None  # fmt: skip
+            try:
+                taken.rename(into)  # Over the empty folder just made, and no other.
+            except OSError:
+                into.rmdir()
+                raise
+            return into
     raise Unsupported(f"{folder} keeps no pin to read the season from")
 
 
-__all__ = ["DAYS", "again", "latest", "published"]
+__all__ = ["DAYS", "again", "latest", "published", "timeline"]
