@@ -1,0 +1,83 @@
+# A season gone by, from a day in it
+
+[The application](application.md) · [What you believe](beliefs.md) · [A whole season](chronicle.md) · [Module](../src/statseye/engine/season/travel.py) · [Tests](../tests/test_engine_season_travel.py)
+
+It is noon on February 1, 2026. Golden State are eighth in the West at 27–23, with three games this week. Will they play in the first round? Say what you think, and what would change your mind. Then move the clock.
+
+```bash
+python -m statseye.engine.season travel --nba 2026 --keep .archives/rounds
+```
+
+It opens in a browser on this computer, on a port of its own (8770). It asks no network for anything. `--sport basketball` or `--sport soccer` opens a season that is made up, which needs no data. `--recorded SNAPSHOT` opens [what the service recorded](recorded.md), with the times and the corrections as they came.
+
+## The clock
+
+There is one clock, and it belongs to the application and not to the page. The records refuse to be read later than it (`Timed`), so this does not rest on any view remembering to ask.
+
+| | What is held to the clock |
+|---|---|
+| Any view, page, link or question | refused if it asks for a later time. The refusal says where the clock stands and not when the season ended |
+| The last day that can be chosen | is the clock's own |
+| Games of a later round | listed once they have begun, as the archive has them |
+| Games that were only set during the season | kept back until they begin: see below |
+| Who has a name | told once a game with that person in it is over. Names come from saved play lists, so having one would say who was still to play |
+| What was planned for a season that is made up | not told. It says which results will be corrected |
+| The list of data, and what is kept by name | not shown. Neither goes by the clock |
+
+This is checked by making a copy of the records with everything later taken out, and asking both the same: every view gives the same answer, at several moments, for a made-up basketball league, a made-up soccer league and the real NBA season. For the NBA the copy is made of the archive's own files.
+
+## A round
+
+1. **A day.** Any day of the season, or one of those listed, which are evenly spaced along the schedule.
+2. **A team and a question.** Three teams are suggested by rules that look at that day's table and schedule and at nothing else: one near the middle of the table, the one with the most games that week, and one at the end of the table, where a week may change little. Where a game is known to be put off, a team it concerns comes first.
+3. **Do you remember how it went?** If you do, another day is offered. You can go on, and it is noted.
+4. **Your chance, and what would change it.** A number or a range. No forecast is shown before that, anywhere in the application, unless you say that you would rather not answer. That is noted too.
+5. **The forecast**, of the season as it was known that day, played out 4,000 times.
+6. **Something to watch**, such as winning all of the next three. It is kept as those games. Asked a week later, "the next three" would be three others. Where a second source comes to list a game, it gets another name. It is found by every name it has been listed under, so it stays the same game.
+7. **The clock goes on**: to after the team's next game, by a day, by seven days, or to a day. You hear what happened, and are asked again before the new forecast is shown.
+
+It can go back to any moment it stood at, begin again from the first day, or end. Another round is there for whoever wants one, and nothing asks for it.
+
+## What is kept
+
+Every step is a line in `rounds.jsonl` in the folder given with `--keep`, and no line is ever changed. Without a folder it is gone when the application stops. A round is what its lines come to, so it goes on where it was left.
+
+- An answer stays as it was given, with the moment it was of, wherever the clock goes after.
+- It says whether the forecast had been shown by then, and whether you had been further on in that season, in this round or another. Only an answer with neither is one that was made without knowing.
+- Beginning again is a round of its own. The one before it stays.
+- Another round on the same day is counted apart from one on a later day. A round counts once something was answered in it.
+
+## Another result
+
+Below the forecast any of the team's games can be put in the other way, as [everywhere](workspace.md). That is a season beside the one that happened. No answer can be given of it, the clock does not move in it, and "Back to what happened" leads to the same simulation as before, with the same ID.
+
+## An example
+
+Golden State from February 1 to February 8, 2026, 4,000 seasons, seed 42:
+
+| | |
+|---|---|
+| February 1: plays in the first round | 82.2% (3,288 of 4,000) |
+| Wins all of its next three | 14.35% (574) |
+| The question, if it does not | 81.0% (2,774 of 3,426) |
+| What happened | lost 94–113, won 101–97, lost 99–105 |
+| When the sweep was off | after the first of the three, known on February 4 |
+| February 8: plays in the first round | 74.2% (2,969 of 4,000) |
+
+Between 81.0% and 74.2% is how each game went, what other teams did, and what all of it says of how strong everybody is. The page says so and puts it down to no one of them.
+
+## What the archive leaves out
+
+- **When a result could be read.** It counts as known twelve hours after the game began.
+- **When a date was set.** The dates are those the games were played on in the end. A game that was moved stands on its later date from the first, and the files do not say which were. So the archive has no week with a game put off, and none is made up for it.
+- **When the last games were set.** Since 2023–24 two games of each team are only set in December, by how the cup's groups end. The files list them from October and do not say when they were set. They are kept back until they begin, and until then the page warns that the schedule is not complete, that the forecast leaves 60 places out, and that every record in it is short. From the day they have begun the forecast is the one the [application](application.md) gives, to its ID.
+- **Corrections.** The files hold what was told last.
+
+A snapshot of the recorded service (`--recorded`) has all four from the day it began, and says which day that is. A game whose result had not arrived by the clock is not known to be over. No forecast is made around such a game, and the page says of how many games that is so.
+
+## What is not claimed
+
+- That the forecast shown is what StatsEye would have said on the day. It did not exist. It is worked out now, from what is taken to have been known then.
+- That it is any good. Nothing here grades it, or you.
+- That a season one has lived through can be predicted afresh. Somebody who says that they remember nothing may still know who won. What is answered here is practice, and is kept apart from what is asked of people about [games still to come](pilot-two-people.md).
+- That the suggested teams or days are a fair sample of anything.

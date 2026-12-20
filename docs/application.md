@@ -1,6 +1,6 @@
 # Every page as one application
 
-[Seasons](seasons.md) · [Every horizon](horizons.md) · [A night](dashboard.md) · [A whole season](chronicle.md) · [Asking in words](ask.md) · [Module](../src/statseye/engine/season/application.py) · [Tests](../tests/test_engine_season_application.py) and [previews](../tests/test_engine_season_previews.py)
+[Seasons](seasons.md) · [Every horizon](horizons.md) · [A night](dashboard.md) · [A whole season](chronicle.md) · [Asking in words](ask.md) · [A season gone by, behind a clock](travel.md) · [Module](../src/statseye/engine/season/application.py) · [Tests](../tests/test_engine_season_application.py) and [previews](../tests/test_engine_season_previews.py)
 
 There were pages for a season, a night, a year, every sport and the players, each made on its own. This puts them behind one selection, so that one can start with a title chance, go back to the possession that moved it, change how that ended, and be in the season that would have followed.
 

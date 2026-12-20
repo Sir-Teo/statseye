@@ -191,6 +191,16 @@ def stage(id: str, value=None) -> tuple[str, bool]:
     return found, found == REGULAR
 
 
+def unset(id: str) -> bool:
+    """Whether who plays in a regular game was only settled once the season was on.
+
+    Since 2023–24 each team's last two games are added in December, by how the cup's groups ended.
+    They have the last thirty numbers of the season. The archive lists them from the first, and
+    does not say when they were set.
+    """
+    return id.startswith("002") and int(id[3:5]) >= 23 and int(id[5:]) > 1200
+
+
 def archive(folder, season: int | str, *, as_of=None, results: str = "team_game_logs"):
     """A season from the archive's schedule and result tables, as of a time.
 

@@ -708,9 +708,9 @@ def test_every_part_of_the_page_has_something_to_draw():
     html = (Path(server.__file__).parent / "application.html").read_text(encoding="utf-8")
     parts = re.findall(r'\["(\w+)","[^"]+"\]', html[html.index("const PARTS=") :].split(";")[0])
     inner = set(re.findall(r"(\w+):\[\[", html[html.index("const INNER=") :].split(";")[0]))
-    drawn = re.search(r"DRAW\[here\.part\]\[here\.inner\]:\{([\w,]+)\}\[here\.part\]", html)
+    drawn = re.search(r"DRAW\[here\.part\]\[here\.inner\]:\{([\w,:]+)\}\[here\.part\]", html)
     assert "tomorrow" in parts
-    assert set(parts) <= inner | set(drawn.group(1).split(","))
+    assert set(parts) <= inner | {x.split(":")[0] for x in drawn.group(1).split(",")}
 
 
 def test_the_page_moves_only_the_day_of_the_edition(app, tmp_path):

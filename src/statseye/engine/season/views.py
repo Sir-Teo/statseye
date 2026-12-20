@@ -40,6 +40,15 @@ NEXT = 12
 
 def shell(app: Application, s: Selection) -> dict:
     """What every page needs around it: the competitions, the teams and games, and the days."""
+    if app.place(s).open is None:
+        return frame(app, s)
+    world = app.world(s)
+    return frame(app, s, world.season, world.before)
+
+
+def frame(app: Application, s: Selection, season=None, before=None) -> dict:
+    """The same of a season as it was read. Without ``before``, the season as it would be played
+    out, what can be asked of it is left out, and nothing is projected."""
     place = app.place(s)
     body = {
         "places": [
@@ -63,15 +72,14 @@ def shell(app: Application, s: Selection) -> dict:
             for id, g in place.played.items()
         }  # fmt: skip
         return body
-    world = app.world(s)
-    season, rules = world.season, world.season.competition
+    rules = season.competition
     zone = ZoneInfo(rules.zone)
     body |= {"zone": rules.zone, "start": stamp(place.start), "end": stamp(place.end),
              "opening": stamp(place.opening or place.end),
              "teams": {t.id: {"name": place.names.get(t.id, t.name)} for t in rules.teams},
              "field": None if rules.bracket is None else rules.bracket.field}  # fmt: skip
-    if world.before is not None:
-        body["questions"] = list(_asked(world.before, rules.ids[0]))
+    if before is not None:
+        body["questions"] = list(_asked(before, rules.ids[0]))
     days: dict[str, int] = {}
     for f in season.fixtures:
         if None in f.sides:
@@ -809,7 +817,8 @@ def night(app: Application, s: Selection) -> dict:
     times.append(last)
 
     def make(tell):
-        projector = Projector(place.records, place.provider, draws=s.draws, seed=s.seed)
+        projector = Projector(place.records, place.provider, draws=s.draws, seed=s.seed,
+                              partial=place.partial)  # fmt: skip
         found = []
         for n, at in enumerate(times):
             tell(f"{n + 1} of {len(times)} projections")
@@ -1142,6 +1151,22 @@ def between(app: Application, s: Selection, thing: str, one: str, two: str,
     return told(app, s, thing, one, two, at=at)
 
 
+def travel(app: Application, s: Selection) -> dict:
+    """The clock of a season that is travelled, the round played on it and what was known then,
+    without a forecast. See ``travel``."""
+    from .travel import travel as told
+
+    return told(app, s)
+
+
+def reveal(app: Application, s: Selection) -> dict:
+    """What the season played out says of a round's question, once somebody has given a chance of
+    their own. See ``travel``."""
+    from .travel import reveal as told
+
+    return told(app, s)
+
+
 def follow(app: Application, s: Selection, given: str, at: str | None = None,
            what: str | None = None, days: int | None = None) -> dict:  # fmt: skip
     """What follows from one or more things that may happen, one to a line. See ``predictions``."""
@@ -1245,7 +1270,7 @@ VIEWS = {
     "editions": editions, "issued": issued, "slate": slate, "coverage": coverage,
     "research": research, "centre": centre, "published": published, "again": again,
     "timeline": timeline, "insight": insight, "predictions": predictions, "follow": follow,
-    "believe": believe, "between": between,
+    "believe": believe, "between": between, "travel": travel, "reveal": reveal,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

@@ -238,6 +238,22 @@ def _parser() -> argparse.ArgumentParser:
     app.add_argument("--select", metavar="JSON", help="with --view, the selection")
     app.add_argument("--with", dest="asked", action="append", default=[], metavar="NAME=VALUE",
                      help="with --view, what else it takes. May be given again")  # fmt: skip
+    travel = commands.add_parser(
+        "travel", help="live through a season gone by, from any day in it, in a browser here"
+    )
+    travel.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive")
+    travel.add_argument("--recorded", type=Path, metavar="SNAPSHOT",
+                        help="a snapshot of the recorded NBA service, with the times and the "
+                        "corrections as they came")  # fmt: skip
+    travel.add_argument("--sport", action="append", choices=("basketball", "soccer", "football"),
+                        help="an invented one. May be given again")  # fmt: skip
+    travel.add_argument("--data", type=Path, default=Path(".data/nba"))
+    travel.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
+    travel.add_argument("--keep", type=Path, metavar="FOLDER",
+                        help="where every step of every round is kept. Forgotten at the end without")  # fmt: skip
+    travel.add_argument("--cache", type=Path, metavar="FOLDER",
+                        help="keep the laws of games and the players of seasons there between runs")  # fmt: skip
+    travel.add_argument("--port", type=int, default=8770)
     issue = commands.add_parser("issue", help="issue editions on a schedule into a folder")
     issue.add_argument("--editions", type=Path, metavar="FOLDER", required=True,
                        help="where the editions and what became of each issue are kept")  # fmt: skip
@@ -750,6 +766,32 @@ def _app(args) -> int:
     return 0
 
 
+def _travel(args) -> int:
+    """Serve one or more seasons gone by, each behind a clock. See ``travel``."""
+    from .places import archived, invented, keep
+    from .server import serve
+    from .travel import Traveller
+
+    keep(args.cache)
+    if not (args.nba or args.recorded or args.sport):
+        raise ValueError("give --nba, --recorded or --sport")
+    if args.nba and args.recorded:
+        raise ValueError("give --nba or --recorded, and not both: they are one competition")
+    with tempfile.TemporaryDirectory() as folder:
+        places = []
+        if args.nba:
+            places.append(archived(Path(folder) / "nba.sqlite", args.nba, data=args.data,
+                                   plays=args.plays))  # fmt: skip
+        if args.recorded:
+            from . import recorded
+
+            places.append(recorded.nba(args.recorded, data=args.data))
+        if args.sport:
+            places += invented(Path(folder) / "invented", args.sport)
+        serve(Traveller(places, folder=args.keep, patience=0.8), args.port)
+    return 0
+
+
 def _issue(args) -> int:
     """Issue editions on a schedule: once now, or by the clock until stopped. With ``--at``,
     replay a time gone by, or a span, into ``replay/`` in the folder, apart from what is
@@ -986,6 +1028,8 @@ def _run(args) -> int:
         return _reliability(args)
     if args.command == "app":
         return _app(args)
+    if args.command == "travel":
+        return _travel(args)
     if args.command == "issue":
         return _issue(args)
     if args.command == "current":

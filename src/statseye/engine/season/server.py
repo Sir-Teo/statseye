@@ -70,7 +70,7 @@ def _night(app: Application, s: Selection, team, tell) -> str:
         tested="Nobody has tested whether these chances come true. They are learned from the "
                "results known at each moment, and not graded here.",
     )  # fmt: skip
-    projector = made.projector(draws=s.draws, seed=s.seed, keep=4)
+    projector = made.projector(draws=s.draws, seed=s.seed, keep=4, partial=place.partial)
     # Nothing is asked of a time after the cutoff, which the night's own last one can be.
     times = [t for t in made.times(300) if t < end] + [end]
     for n, at in enumerate(times):
@@ -93,7 +93,7 @@ def _course(app: Application, s: Selection, team, tell) -> str:
         place.records, place.provider, noons[0], noons[-1], place.title, place.note,
         place.invented, told, lambda provider: provider, place.planned,
     )  # fmt: skip
-    projector = year.projector(draws=s.draws, seed=s.seed, keep=2)
+    projector = year.projector(draws=s.draws, seed=s.seed, keep=2, partial=place.partial)
     return render(chronicle.gather(year, projector, focus=team, tell=tell), "chronicle.html")
 
 
@@ -153,6 +153,7 @@ def page(app: Application, s: Selection, name: str, team: str | None = None) -> 
     make = PAGES.get(name)
     if make is None:
         raise KeyError(f"there is no page called {name!r}. These are: {', '.join(PAGES)}")
+    app.allows(f"page/{name}", s)
     return app._job(("page", name, s.id, team), lambda tell: make(app, s, team, tell))
 
 
@@ -238,6 +239,14 @@ def keep(app: Application, body: Mapping) -> dict:
     return {"kept": name}
 
 
+def act(app: Application, body: Mapping) -> dict:
+    """One step of a round, where a season is travelled. See ``travel``."""
+    take = getattr(app, "act", None)
+    if take is None:
+        raise Unsupported("no season is being travelled here")
+    return take(body)
+
+
 def shell() -> str:
     return render({"title": "StatsEye"}, "application.html")
 
@@ -257,20 +266,21 @@ class _Handler(BaseHTTPRequestHandler):
             return
         # A page from elsewhere cannot set this without asking first, and is never allowed to.
         size = self.headers.get("Content-Length", "")
-        if self.headers.get("X-StatsEye") != "1" or self.path != "/api/keep":
+        made = {"/api/keep": keep, "/api/act": act}.get(self.path)
+        if self.headers.get("X-StatsEye") != "1" or made is None:
             return self._send(403, "application/json", json.dumps({"refused": "not from here"}))
         if not size.isdecimal() or int(size) > LARGEST:
             return self._send(413, "application/json", json.dumps({"refused": "that is too much"}))
         raw = self.rfile.read(int(size))
 
-        def made(app):
+        def work(app):
             try:
-                return 200, "application/json", json.dumps(keep(app, json.loads(raw)))
+                return 200, "application/json", json.dumps(made(app, json.loads(raw)))
             except (Unsupported, ValueError, KeyError) as why:
                 text = str(why.args[0] if isinstance(why, KeyError) and why.args else why)
                 return 422, "application/json", json.dumps({"refused": text})
 
-        self._send(*self._work(made))
+        self._send(*self._work(work))
 
     def _ours(self) -> bool:
         port = self.server.server_address[1]
@@ -332,4 +342,4 @@ def serve(app: Application, port: int = PORT, *, tell: Callable[[str], None] = p
             tell("stopped")
 
 
-__all__ = ["PAGES", "Server", "keep", "page", "respond", "serve"]
+__all__ = ["PAGES", "Server", "act", "keep", "page", "respond", "serve"]

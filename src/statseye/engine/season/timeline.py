@@ -177,6 +177,10 @@ class Records:
             for ledger, scope in asked
         )
 
+    def untold(self, cutoff) -> frozenset[str]:
+        """The games that are on record by a time and are not told of then. None are, here."""
+        return frozenset()
+
     def arrived(self, after, until) -> list[tuple[datetime, str, int]]:
         """What a reading has that an earlier one had not: when each record became available, its
         kind and its revision. Each is given as a cutoff and watermarks, the earlier one or None.
@@ -190,11 +194,12 @@ class Records:
         since = "" if after is None else stamp(_time(after[0]))
         for (_, scope), (ledger, old, new) in asked.items():
             found += ledger._db.execute(
-                "SELECT available, kind, revision FROM facts WHERE scope=? AND available<=? "
+                "SELECT available, kind, revision, event FROM facts WHERE scope=? AND available<=? "
                 "AND batch<=? AND (available>? OR batch>?)",
                 (scope, stamp(_time(until[0])), new, since, old),
             )
-        return sorted((instant(a), kind, revision) for a, kind, revision in found)
+        untold = self.untold(until[0])
+        return sorted((instant(a), k, n) for a, k, n, event in found if event not in untold)
 
     def read(self, cutoff, watermarks=None) -> Reading:
         """The season at a cutoff. With earlier watermarks, as it would have been read then."""
@@ -620,12 +625,13 @@ class Projector:
     one that does. Its ``policy`` plays on the games under way. A game
     whose start has passed unheard is played as if still to come for a
     while, and said to be late. Only ``keep`` simulations are held in
-    memory.
+    memory. With ``partial`` as None, a season that is short of games it
+    owes is projected without them, and any other as it always is.
     """
 
     def __init__(
         self, records: Records, provider, *, draws: int = 10_000, seed: int = 0,
-        store: Store | None = None, limits: Limits = Limits(), partial: bool = False,
+        store: Store | None = None, limits: Limits = Limits(), partial: bool | None = False,
         batch: int | None = None, keep: int = 2,
     ):  # fmt: skip
         if keep < 1:
@@ -822,9 +828,12 @@ class Projector:
         made = self.provider
         return made if hasattr(made, "law") else made(season)
 
+    def _partial(self, season) -> bool:
+        return bool(season.audit().short) if self.partial is None else self.partial
+
     def _simulate(self, season, provider, live, play):
         last = next((p for p in reversed(self.projections) if not p.refused), None)
-        how = dict(provider=provider, live=live, play=play, partial=self.partial)
+        how = dict(provider=provider, live=live, play=play, partial=self._partial(season))
         why = "it is the first"
         if last is not None:
             try:
@@ -973,13 +982,13 @@ class Projector:
             if held is None:
                 future = season.simulate(
                     self.draws, seed=self.seed, provider=provider, live=live, play=play,
-                    partial=self.partial, batch=self.batch,
+                    partial=self._partial(season), batch=self.batch,
                 )  # fmt: skip
             else:
                 from .outlook import SeasonFuture
                 from .simulate import BATCH
 
-                plan = Plan(season, provider, self.seed, live, play, self.partial)
+                plan = Plan(season, provider, self.seed, live, play, self._partial(season))
                 future = SeasonFuture(
                     plan, held, draws=self.draws, batch=self.batch or BATCH, workers=1
                 )
@@ -1095,7 +1104,7 @@ class Projector:
                 live[f.id] = self._law(policy, rules, actions, _prefixes(actions)[-1])[1]
         return season.simulate(
             self.draws, seed=self.seed, provider=provider, live=live,
-            play=tuple(p.record["play"]), partial=self.partial, batch=self.batch,
+            play=tuple(p.record["play"]), partial=self._partial(season), batch=self.batch,
         )  # fmt: skip
 
 

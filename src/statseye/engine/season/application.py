@@ -104,6 +104,11 @@ class Place:
     rebuilt: str = ""
     """What of it was put together afterwards, where that is so. Every page says it."""
     lacks: Mapping[str, str] = field(default_factory=dict)
+    partial: bool | None = False
+    """What a ``Projector`` takes: None projects a season without the games that nobody lists yet."""
+    unset: Callable[[str], bool] | None = None
+    """Whether a game was only added once the season was on, by its ID, where the records have it
+    from the first. ``travel`` keeps it back until it begins."""
     # Not given to a copy: one made with other records has to open those.
     _own: threading.local = field(
         init=False, default_factory=threading.local, compare=False, repr=False
@@ -426,7 +431,8 @@ class Application:
         """A cutoff projected as any projector would, with the season it was read from."""
 
         def make():
-            projector = Projector(place.records, place.provider, draws=draws, seed=seed)
+            projector = Projector(place.records, place.provider, draws=draws, seed=seed,
+                                  partial=place.partial)  # fmt: skip
             made = projector.at(cutoff)
             season = place.read(cutoff, made.record["watermarks"]).season
             future = None if made.refused else projector.future(made)
@@ -568,7 +574,8 @@ class Application:
 
         def make(tell):
             # One projector for them all, since most of a day is as it was the day before.
-            projector = Projector(place.records, place.provider, draws=draws, seed=seed, keep=2)
+            projector = Projector(place.records, place.provider, draws=draws, seed=seed, keep=2,
+                                  partial=place.partial)  # fmt: skip
             last, ready = None, lambda n: noons[n] in days and (not why or noons[n] in moved)
             for n, noon in enumerate(noons):
                 if ready(n) and (n + 1 == len(noons) or ready(n + 1)):
@@ -649,6 +656,9 @@ class Application:
             first -= 1
         return self._course(place, noons[max(first, 0) : k + 1], s.draws, s.seed, why=True)[-1:]
 
+    def allows(self, name: str, selection: Selection) -> None:
+        """Refuses a view, or a page as ``page/name``, that may not be shown. All may be here."""
+
     def answer(self, view: str, selection: Selection, **asked) -> dict:
         """One view of a selection, with the simulation it rests on, as plain data."""
         from . import views
@@ -656,6 +666,7 @@ class Application:
         make = views.VIEWS.get(view)
         if make is None:
             raise KeyError(f"there is no view called {view!r}")
+        self.allows(view, selection)
         body = {"view": view, "selection": selection.to_dict(), "selection_id": selection.id}
         place = self.place(selection)
         if place.open is not None and place.provider is not None:

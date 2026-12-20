@@ -351,6 +351,7 @@ def archived(path: Path, year: int | str, *, data, plays) -> Place:
     looked at but the season is not played on from it. ``evening`` has that.
     """
     from . import chronicle
+    from .nba import unset
 
     with Ledger(path) as ledger:
         made = chronicle.archived(ledger, year, data=data, plays=plays, scale=SCALE, home=HOME)
@@ -360,7 +361,7 @@ def archived(path: Path, year: int | str, *, data, plays) -> Place:
         open=open_, provider=learned, start=made.start, end=made.end, back=3,
         actions=cache(made.games), planned=made.planned,
         rebuilt="Put together from an archive. When each result could be read is an estimate",
-        lacks=dict.fromkeys(made.lacks, ""),
+        lacks=dict.fromkeys(made.lacks, ""), unset=unset,
         **_players(data, year, plays),
     )  # fmt: skip
 
