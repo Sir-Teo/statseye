@@ -1,12 +1,14 @@
 # Whole seasons, over and over
 
-[The same questions of every sport](yardstick.md) · [A season gone by](travel.md) · [Every horizon](horizons.md) · [Held together](together.md) · [Whether the grading can fail](benchmark.md) · [Decision record](../research/decisions.md) · [Module](../src/statseye/engine/season/replays.py) · [Tests](../tests/test_engine_season_replays.py)
+[The same questions of every sport](yardstick.md) · [A season gone by](travel.md) · [How far ahead it sees](reach.md) · [Every horizon](horizons.md) · [Held together](together.md) · [Whether the grading can fail](benchmark.md) · [Decision record](../research/decisions.md) · [Module](../src/statseye/engine/season/replays.py) · [Tests](../tests/test_engine_season_replays.py)
 
 [The yardstick](yardstick.md) asks the three kinds of question that every sport has. The engine answers many more: by how much a game is won, what comes next in one that is on, a table, a bracket, two things together, what follows from a result. This replays whole seasons and holds each kind of them to what came. Run it after every change, and it says which answers are no longer the same.
 
 ```bash
 python -m statseye.engine.season replays --nba 2026 --soccer .archives/soccer-match-event-dataset --tennis .archives/tennis_pointbypoint --into .archives/replays
 ```
+
+`--nba 2023 2024 2025 2026` replays four seasons one after another. Each season goes into a folder of its own, named by its year and its files, with what was found of it in `season.json`. The report has every season that the same code, number of seasons drawn and seed has been run for, in this run or an earlier one, so one does not write over another. The order makes no difference to any forecast, and neither does running a season alone.
 
 `--plays` takes the folders that have the NBA's play lists. `--sport basketball` and `--sport soccer` are made-up seasons and need no data. It asks no network for anything, and returns 0 only if everything held that is to hold.
 
@@ -19,6 +21,7 @@ The [moments](yardstick.md#what-is-asked) are the yardstick's: every seventh day
 | A game that is on | `play` | Who wins it, after the first, second and third quarter? | `alike`, `before`, `even` |
 | | `next` | What does the side with the ball do next there? | `alike`, `even` |
 | A game | `game` | How does it end? | `alike`, `even` |
+| | `later` | How does one end that is on the schedule for after the next moment? | `alike`, `even` |
 | | `margin` | By how much does the home side win? | `alike` |
 | | `total` | How much do both score? | `alike` |
 | A week | `week` | Does a team win more than half of its games? | `alike`, `even` |
@@ -34,6 +37,8 @@ The [moments](yardstick.md#what-is-asked) are the yardstick's: every seventh day
 | | `put` | Each of those things, with the results until the next moment put in | `before` |
 
 `alike` and `even` are [those of the yardstick](yardstick.md#the-score). `before` is the same forecast without what it was told: as it stood when the game began, or before the result. `apart` is two chances multiplied, as if neither had to do with the other. So the last three say whether the play, the result and the two things being taken from the same seasons were worth anything.
+
+A `game` is asked about once, from the moment before it. A `later` one is asked about at every moment before that, for as long as the schedule of the day has it, so one game is in it many times and no error is given. Nobody is put into a game who was not known to be in it yet. [How far ahead it sees](reach.md) counts both by the days there were to go.
 
 **Scores.** For a few ways it is the yardstick's: the squared differences, halved. An amount is scored by how far the chances were from it, in its own unit (the ranked probability score). Somebody who names one margin and misses by 7 gets 7. Who meets whom is scored for each tie. 0 is best everywhere, and kinds are not to be compared with each other.
 
@@ -55,7 +60,7 @@ Then [the audit](benchmark.md) looks over all of it: that chances add up, that n
 
 ## Run again
 
-Each moment has a file of its own, under the code and the files it was made from. A run that was stopped goes on where it was, and one of the same code and files makes nothing. Files of the same moment are the same to the byte, however many processes made them.
+Each moment has a file of its own, under the code and the files it was made from, and says both in full, with the season, the seed, how many seasons were drawn and the ID of the simulation. A run that was stopped goes on where it was, and one of the same code and files makes nothing. Files of the same moment are the same to the byte, however many processes made them.
 
 After a change the code is another, so everything is made again and set beside the last run: for each kind, how many answers moved, by how much at most, and what that did to the score. A change that was to change nothing can be seen to have changed nothing.
 
@@ -137,4 +142,4 @@ It also caught a change that was thought to change nothing. A condition on when 
 - **Anything of players.** How they do is forecast by a model that is frozen for a trial that is still on.
 - **That the copy covers everything.** It covers the records. The tennis archive's matches of the year before are read beside them, by their dates.
 - **That a game was followed as it was seen then.** A play that was corrected later counts as it was corrected, and the times of plays in the archive are estimated from the clock of the game.
-- **That 16 kinds are 16 findings.** They are asked of the same games. What hangs on how a season ended is one trial, whatever the number of teams and weeks, so no error is given for it.
+- **That 17 kinds are 17 findings.** They are asked of the same games. What hangs on how a season ended is one trial, whatever the number of teams and weeks, so no error is given for it.

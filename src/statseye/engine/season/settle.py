@@ -20,6 +20,7 @@ would give is open until then.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from datetime import timedelta
 from typing import NamedTuple
@@ -30,6 +31,8 @@ from .bracket import Bye, Entrant, Loser, Seed, Winner
 from .proof import certain
 
 YES, NO, OPEN = "yes", "no", "open"
+LINE = re.compile(r"(wins|place) ([1-9][0-9]{0,2})")
+"""A thing with a number in it: that many games won or more, or that place in the table or better."""
 
 
 # Games.
@@ -150,9 +153,12 @@ def _by_count(season, team: str, members) -> tuple[int, int]:
 
 
 def came_about(season, team: str, what: str) -> str:
-    """Whether a team has done one of the things ``questions`` lists: yes, no, or open yet."""
+    """Whether a team has done one of the things ``questions`` lists, or one with a number in it
+    (``LINE``): yes, no, or open yet."""
     rules = season.competition
     team = rules.team(team).id
+    if found := LINE.fullmatch(what):
+        return _line(season, team, found[1], int(found[2]))
     if what in rules.places and not (what == "champion" and rules.bracket is not None):
         best, worst = places(season, team)
         within = [p in rules.places[what] for p in range(best, worst + 1)]
@@ -170,6 +176,19 @@ def came_about(season, team: str, what: str) -> str:
         held = [ties[t.key][0] for t in rules.bracket.ties if t.round == what[8:]]
         found = _May(any(h.may for h in held), any(h.sure for h in held))
     return YES if found.sure else OPEN if found.may else NO
+
+
+def _line(season, team: str, what: str, n: int) -> str:
+    rules = season.competition
+    if rules.ranking is None:
+        raise Unsupported(rules.capabilities()["ranking"]["why"])
+    if what == "place":
+        best, worst = places(season, team)
+        return YES if worst <= n else NO if best > n else OPEN
+    won = season.table()[team].won
+    # Games it is owed that nobody lists yet can still be won.
+    left = sum(team in f.sides for f in season.remaining) + season.audit().short.get(team, 0)
+    return YES if won >= n else NO if won + left < n else OPEN
 
 
 def _walk(season, team: str) -> dict[str, tuple[_May, _May]]:
@@ -259,4 +278,15 @@ def _sides(season) -> dict[str, tuple[str | None, str | None]]:
     return found
 
 
-__all__ = ["NO", "OPEN", "YES", "ahead", "came_about", "listed", "places", "settled", "standing"]
+__all__ = [
+    "LINE",
+    "NO",
+    "OPEN",
+    "YES",
+    "ahead",
+    "came_about",
+    "listed",
+    "places",
+    "settled",
+    "standing",
+]

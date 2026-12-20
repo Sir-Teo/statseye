@@ -54,6 +54,7 @@ from .competition import REGULAR
 from .dashboard import _wins
 from .settle import NO, OPEN, YES, came_about, listed
 from .timeline import Projector, Records, _plays
+from .views import _odds
 from .yardstick import FORECAST, score
 
 
@@ -68,11 +69,14 @@ class Kind:
     counts: str = ""
     """What the answer is an amount of, where it is one and not one of a few ways."""
     once: bool = False
-    """Whether all of it hangs on how one season went, so that no error can be given."""
+    """Whether all of it hangs on how one season went, or the same thing is asked about at many
+    moments, so that no error can be given."""
 
 
 KINDS = {
     "game": Kind("game", "how a game ends", ("alike", "even")),
+    "later": Kind("game", "how a game ends that is on the schedule for after the next moment",
+                  ("alike", "even"), once=True),
     "margin": Kind("game", "by how much the home side wins it", ("alike",), "its scoring"),
     "total": Kind("game", "how much both sides score in it", ("alike",), "its scoring"),
     "play": Kind("action", "who wins a game that is on, after each quarter of it",
@@ -196,9 +200,19 @@ def ahead(futures: Mapping[str, object], season, asked: Sequence[Mapping]) -> di
     from .insight import _asks
 
     rules, by = season.competition, split(asked, season.competition)
-    found: dict[str, list] = {k: [] for k in ("margin", "total", "sweep", "wins", "record",
+    found: dict[str, list] = {k: [] for k in ("later", "margin", "total", "sweep", "wins", "record",
                                               "place", "both", "meets", "given")}  # fmt: skip
     games = [q["game"] for q in by["game"]]
+    for f in sorted(season.fixtures, key=lambda f: (f.starts is None, f.starts, f.id)):
+        # As far ahead as the schedule goes by then, and with nobody put in who is not known yet.
+        if not f.remaining or f.starts is None or f.starts <= season.cutoff or f.id in games:
+            continue
+        ways = ("home", "draw", "away") if rules.draws and f.stage == REGULAR else ("home", "away")
+        told = {n: _odds(x.plan, f) for n, x in futures.items()}
+        if None not in f.sides and all(told.values()):
+            found["later"].append({"id": f"later {f.id}", "kind": "game", "game": f.id, "chances": {
+                **{n: {w: odds[w] for w in ways} for n, odds in told.items()},
+                "even": dict.fromkeys(ways, 1 / len(ways))}})  # fmt: skip
     for id in games:
         laws = {n: f.plan.ends(id) for n, f in futures.items()}
         if all(x.margin is not None for x in laws.values()):
@@ -555,7 +569,7 @@ def end_of(place):
 def came(kind: str, row: Mapping, end: tuple, after: Mapping):
     """What came of one thing that was asked, or ``void`` or ``open``."""
     season, met = end
-    if kind in ("game", "week", "season", "round", "put"):
+    if kind in ("game", "later", "week", "season", "round", "put"):
         return yardstick.came({"kind": "season"} | dict(row), season)
     if kind == "meets":
         held = met.get(row["round"])
@@ -643,7 +657,8 @@ def grade(records: Sequence[Mapping], place, end: tuple | None = None) -> dict:
             kinds[kind]["held"] = _held(rows, (FORECAST, *how.beside))
     findings = benchmark.audit(case(records, place, end))
     return {
-        "sport": place.sport, "competition": place.competition, "title": place.title,
+        "sport": place.sport, "competition": place.competition,
+        "season": place.records.competition.season, "title": place.title,
         "moments": len(records), "kinds": kinds, "rest": rest(records, kinds),
         "refused": {r["issued"]["at"]: r["issued"]["refused"] for r in records
                     if r["issued"]["refused"]},
@@ -832,7 +847,8 @@ def run(
     ):  # fmt: skip
         for recipe in recipes:
             place = yardstick.opened(recipe, Path(own))
-            name = f"{place.sport}-{place.competition}-{inputs(recipe)[:12]}"
+            made_of, edition = inputs(recipe), place.records.competition.season
+            name = f"{place.sport}-{place.competition}-{edition}-{made_of[:12]}"
             (root / name).mkdir(exist_ok=True)
             when = yardstick.moments(place)
             if most is not None and most < len(when):
@@ -846,22 +862,35 @@ def run(
                 if "failed" in one:
                     failed.append({"title": place.title, **one})
                 else:
-                    write(paths[one["issued"]["at"]], one)
+                    write(paths[one["issued"]["at"]], one | {
+                        "code": code, "inputs": made_of, "edition": edition})  # fmt: skip
                     made += 1
                 tell(f"{place.title}: {n} of {len(left)} made")
             held, end = [read(p) for p in paths.values() if p.exists()], end_of(place)
             told = grade(held, place, end) | {"kept": name, "of": len(when), "asked": list(paths)}
             found.append(told | {"since": since(Path(folder), root, name, held, list(paths), end)})
+            _save(root / name / SEASON, found[-1])
     ran = version.running() | {"code": code}
     body = {"code": code, "commit": ran["commit"], "changed": ran["changed"], "draws": draws,
             "seed": seed, "finished": stamp(datetime.now(UTC)), "seasons": found,
             "failed": failed, "made": made}  # fmt: skip
     body["sound"] = sound(body)
-    path = root / "report.json"
+    # Seasons of the same code, draws and seed that another run made stay in the report.
+    asked = {s["kept"] for s in found}
+    others = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(root.glob(f"*/{SEASON}"))
+              if p.parent.name not in asked]  # fmt: skip
+    _save(root / "report.json", body | {"seasons": found + others})
+    return body
+
+
+SEASON = "season.json"
+"""What was found of one season, in the folder with its moments."""
+
+
+def _save(path: Path, body: Mapping) -> None:
     part = path.with_suffix(".part")
     part.write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8")
     part.replace(path)
-    return body
 
 
 NEARNESS = {benchmark.THIN, "calibration", "coverage", "together"}
@@ -1057,7 +1086,7 @@ CHECKED = {
 def _gap(gap: Mapping, how: Kind) -> str:
     by = f"{'nearer' if gap['by'] > 0 else 'further'} by {abs(gap['by']):.4f}"
     if how.once:
-        return f"{by}, one season"
+        return f"{by}, no error can be given"
     if gap["error"] is None:
         return f"{by}, too few moments for an error"
     return f"{by}, error {gap['error']:.4f}" + ("" if gap["clear"] else ", may be chance")

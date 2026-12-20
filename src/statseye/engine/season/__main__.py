@@ -256,6 +256,8 @@ def _parser() -> argparse.ArgumentParser:
                         help="an invented one. May be given again")  # fmt: skip
     travel.add_argument("--data", type=Path, default=Path(".data/nba"))
     travel.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
+    travel.add_argument("--cases", type=Path, metavar="FILE",
+                        help="days to try, each with a team and a question, as reach writes them")  # fmt: skip
     travel.add_argument("--keep", type=Path, metavar="FOLDER",
                         help="where every step of every round is kept. Forgotten at the end without")  # fmt: skip
     travel.add_argument("--cache", type=Path, metavar="FOLDER",
@@ -287,7 +289,8 @@ def _parser() -> argparse.ArgumentParser:
     again = commands.add_parser(
         "replays", help="replay whole seasons, and hold every kind of prediction to what came"
     )
-    again.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive")
+    again.add_argument("--nba", metavar="YEAR", nargs="+", default=[],
+                       help="one or more seasons of the local NBA archive")  # fmt: skip
     again.add_argument("--soccer", type=Path, metavar="FOLDER",
                        help="the public soccer match archive")  # fmt: skip
     again.add_argument("--tennis", type=Path, metavar="FOLDER",
@@ -305,6 +308,28 @@ def _parser() -> argparse.ArgumentParser:
     again.add_argument("--every", type=float, metavar="MINUTES",
                        help="look again this often whether the code or the files have changed, "
                             "until stopped")  # fmt: skip
+    far = commands.add_parser(
+        "reach", help="how far ahead the forecasts kept by replays saw, season by season"
+    )
+    far.add_argument("--nba", metavar="YEAR", nargs="+", default=[],
+                     help="one or more seasons of the local NBA archive")  # fmt: skip
+    far.add_argument("--soccer", type=Path, metavar="FOLDER",
+                     help="the public soccer match archive")  # fmt: skip
+    far.add_argument("--sport", choices=("basketball", "soccer"), help="an invented one")
+    far.add_argument("--data", type=Path, default=Path(".data/nba"))
+    far.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")],
+                     help="as replays was given them")  # fmt: skip
+    far.add_argument("--from", dest="kept", type=Path, metavar="FOLDER", required=True,
+                     help="the folder replays kept its moments in")  # fmt: skip
+    far.add_argument("--into", type=Path, metavar="FOLDER", required=True,
+                     help="where every forecast goes on a line of its own, each season apart, with "
+                          "the report and the cases to try")  # fmt: skip
+    far.add_argument(
+        "--code", metavar="NAME", help="forecasts of other code, by how its name begins"
+    )
+    far.add_argument("--draws", type=int, default=4_000)
+    far.add_argument("--seed", type=int, default=42)
+    far.add_argument("--partly", action="store_true", help="also where moments are missing")
     issue = commands.add_parser("issue", help="issue editions on a schedule into a folder")
     issue.add_argument("--editions", type=Path, metavar="FOLDER", required=True,
                        help="where the editions and what became of each issue are kept")  # fmt: skip
@@ -843,7 +868,8 @@ def _travel(args) -> int:
             places.append(slam(Path(folder) / "tennis.sqlite", args.tennis))
         if args.sport:
             places += invented(Path(folder) / "invented", args.sport)
-        serve(Traveller(places, folder=args.keep, patience=0.8), args.port)
+        cases = json.loads(args.cases.read_text(encoding="utf-8"))["cases"] if args.cases else ()
+        serve(Traveller(places, folder=args.keep, patience=0.8, cases=cases), args.port)
     return 0
 
 
@@ -885,12 +911,33 @@ def _yardstick(args) -> int:
     return 0
 
 
+def _years(args) -> list[tuple]:
+    """Seasons of the NBA's archive, each once."""
+    plays = [str(p) for p in args.plays]
+    return [("nba", year, str(args.data), plays) for year in dict.fromkeys(args.nba)]
+
+
+def _reach(args) -> int:
+    """Count what was kept of whole seasons by how far ahead it was. It makes no forecast."""
+    from . import reach
+
+    given = [bool(args.nba), args.soccer is not None, args.sport is not None]
+    if sum(given) != 1:
+        raise ValueError("give --nba, --soccer or --sport, and one of them")
+    asked = _years(args) if args.nba else [
+        ("soccer", str(args.soccer)) if args.soccer else ("invented", args.sport)]  # fmt: skip
+    body = reach.look(asked, args.kept, args.into, draws=args.draws, seed=args.seed, code=args.code,
+                      partly=args.partly, tell=lambda s: print(s, file=sys.stderr))  # fmt: skip
+    print(reach.words(body))
+    return 0
+
+
 def _replays(args) -> int:
     """Replay whole seasons by the code as it is, and hold what was said to what came. 1 where
     something did not hold that is to hold whatever came."""
     from . import replays
 
-    asked = [("nba", args.nba, str(args.data), [str(p) for p in args.plays])] if args.nba else []
+    asked = _years(args)
     asked += [(k, str(v)) for k, v in (("soccer", args.soccer), ("tennis", args.tennis)) if v]
     asked += [("invented", sport) for sport in args.sport]
     if not asked:
@@ -1162,6 +1209,8 @@ def _run(args) -> int:
         return _app(args)
     if args.command == "travel":
         return _travel(args)
+    if args.command == "reach":
+        return _reach(args)
     if args.command == "yardstick":
         return _yardstick(args)
     if args.command == "replays":

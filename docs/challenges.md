@@ -18,6 +18,7 @@ Tick "And a few more each week" when you choose the team.
 | Their own week | more than half of the team's games in the next seven days |
 | An even game | of the week's other games, the one whose sides are nearest in the table |
 | A lopsided game | of those left, the one whose sides are furthest apart. It asks about the side with the better record |
+| A game you picked | one of the team's on the schedule of that day, however far off. Picked when the round begins, with or without the rest |
 | A rival | the same question of the team nearest to yours in the table, of those it is still open for. Asked once, at the start, and left out where nobody is left |
 
 Where two fit a rule alike, it is the one that starts first. The rules look at the table and the schedule of that day and at nothing else (`challenge.asks`). Nobody picked a game for how it went. New ones are asked once the games of the last ones are over. Where there is no game in a week, nothing is asked of it.

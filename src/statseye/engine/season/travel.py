@@ -52,7 +52,7 @@ from . import challenge, party
 from .application import Application, Place, Selection
 from .predictions import _Asker
 from .record import record
-from .settle import NO, OPEN, YES, ahead, came_about, listed, settled, standing
+from .settle import LINE, NO, OPEN, YES, ahead, came_about, listed, settled, standing
 from .timeline import Records
 from .workspace import Scenario
 
@@ -536,6 +536,41 @@ def questions(rules) -> list[dict]:
     return found
 
 
+def question(rules, what: str) -> dict | None:
+    """One thing that can be asked of a team, with its words. Also one with a number in it, where
+    there is a table. None where it is nothing that is asked here."""
+    if found := LINE.fullmatch(str(what)):
+        if rules.ranking is None:
+            return None
+        n = int(found[2])
+        if found[1] == "wins":
+            return {"what": what, "words": f"wins {n} game{'s' * (n > 1)} or more", "note": ""}
+        end = "th" if n % 100 in (11, 12, 13) else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+        return {"what": what, "words": f"finishes {n}{end} or better", "note": ""}
+    return next((q for q in questions(rules) if q["what"] == what), None)
+
+
+def lines(season) -> dict[str, list[dict]]:
+    """Two more things to ask of each team, with a number that its own table gives: as many games
+    won as it is on the way to, and the place it is in. So the number says nothing that is not on
+    the table of that day. Only what is open."""
+    rules, found = season.competition, {}
+    if rules.ranking is None:
+        return found
+    short, at = season.audit().short, {x["team"]: x["place"] for x in table(season)}
+    for t, row in season.table().items():
+        played = row.won + row.drew + row.lost
+        if not played:
+            continue
+        whole = played + sum(t in f.sides for f in season.remaining) + short.get(t, 0)
+        n = int(row.won / played * whole + 0.5)
+        asked = [(f"wins {n}", f"As many of {whole} as they are on the way to")] if n else []
+        asked += [(f"place {at[t]}", "The place they are in that day")] if at[t] else []
+        found[t] = [question(rules, what) | {"note": note} for what, note in asked
+                    if came_about(season, t, what) == OPEN]  # fmt: skip
+    return found
+
+
 def picks(season) -> list[dict]:
     """A few teams to begin with, each by a rule that looks at nothing later than the season does.
 
@@ -643,7 +678,7 @@ class Traveller(Application):
 
     def __init__(self, places: Iterable[Place], *, folder: str | Path | None = None,
                  patience: float | None = None, wall: Callable[[], datetime] | None = None,
-                 warm: bool = True):  # fmt: skip
+                 warm: bool = True, cases: Iterable[Mapping] = ()):  # fmt: skip
         given = [p for p in places if p.open is not None and p.provider is not None]
         self.whole = {edition(p): p for p in given}
         """Every season here, by what tells it from every other. See ``edition``."""
@@ -662,7 +697,33 @@ class Traveller(Application):
         """What came of things that were asked, by the moment it was looked at. See ``record``."""
         self._known_at: dict[tuple, str] = {}
         self._of = unsaid(self.journal.steps, self.whole)
+        self.cases = [self._case(x) for x in cases]
+        """Days to begin on that somebody else put together, each with a team and a question."""
         self._set()
+
+    def _case(self, given: Mapping) -> dict:
+        """One of them, with nothing but what is needed to begin. What else the file says of it,
+        such as what came, is left where it is."""
+        key = tuple(given.get(k) for k in ("sport", "competition", "season", "mode"))
+        if (place := self.whole.get(key)) is None:
+            return {"here": False}
+        rules = place.records.competition
+        at, team = _moment(given.get("at"), ZoneInfo(rules.zone)), rules.team(given.get("team")).id
+        if not place.start <= at < place.end:
+            raise ValueError(f"{stamp(at)} is no day of that season")
+        if (q := question(rules, given.get("what"))) is None:
+            raise ValueError(f"{given.get('what')!r} is not asked of a team here")
+        name, one = lambda t: place.names.get(t) or rules.team(t).name or t, {}  # noqa: E731
+        words = q["words"]
+        if given.get("game") is not None:  # It is asked beside the question, so it is what is told.
+            one = {"game": str(given["game"])}
+            day = _moment(given.get("starts"), ZoneInfo(rules.zone)).astimezone(
+                ZoneInfo(rules.zone)
+            )
+            words = f"beats {name(rules.team(given.get('against')).id)} on {day:%B} {day.day}"
+        return {"here": True, **dict(zip(("sport", "competition", "season", "mode"), key, strict=True)),
+                "at": stamp(at), "team": team, "name": name(team), "what": q["what"], **one,
+                "words": words}  # fmt: skip
 
     # Where it stands.
 
@@ -842,13 +903,14 @@ class Traveller(Application):
         """Everybody who has played a round with others, the latest first."""
         return list(dict.fromkeys(p for r in reversed(self.rounds) for p in r.players))
 
-    def _choose(self, team=None, what=None, remembers=None, week=False, players=None) -> dict:
+    def _choose(self, team=None, what=None, remembers=None, week=False, players=None,
+                game=None) -> dict:  # fmt: skip
         r = self._on(False)
         if r.team is not None:
             raise Unsupported("the question of this round is settled. Begin another for another")
         rules = self.at(r.now).competition
         team = rules.team(str(team)).id
-        if what not in [q["what"] for q in questions(rules)]:
+        if question(rules, what) is None:
             raise ValueError(f"{what!r} is not asked of a team here")
         if (stands := came_about(self.at(r.now), team, what)) != OPEN:
             raise Unsupported("that is settled already: "
@@ -867,9 +929,17 @@ class Traveller(Application):
             raise ValueError(f"say whether you remember how it went: {', '.join(MEMORY)}")
         if not isinstance(week, bool):
             raise ValueError("say whether to predict more each week, yes or no")
-        more = {"week": True, "asks": challenge.asks(self.at(r.now), team, what, opening=True)}
+        more = challenge.asks(self.at(r.now), team, what, opening=True) if week else []
+        if game is not None:
+            f = listed(self.at(r.now), game)
+            if f is None or not f.remaining or team not in f.sides or not (
+                f.starts and f.starts > r.now):  # fmt: skip
+                raise ValueError(f"{game!r} is no game of theirs on the schedule that day")
+            one = {"rule": "game", "kind": "games", "team": team, "games": [f.id], "least": 1}
+            more = [one, *(a for a in more if a["games"] != [f.id])]
         return {"round": r.id, "team": team, "what": what, "remembers": remembers,
-                **({"players": players} if players else {}), **(more if week else {})}  # fmt: skip
+                **({"players": players} if players else {}), **({"week": True} if week else {}),
+                **({"asks": more} if week or more else {})}  # fmt: skip
 
     def _who(self, r: Round, player, answers: bool = True) -> dict:
         """Which of several people a step is of."""
@@ -980,7 +1050,8 @@ class Traveller(Application):
         is added on the last day there is, since what came of it would never be known here."""
         open_ = [a for a in r.asks if challenge.stands(a, season) == OPEN]
         more = []
-        if r.week and not last and not any(a["kind"] == "games" for a in open_):
+        if r.week and not last and not any(a["kind"] == "games" and a["rule"] != "game"
+                                           for a in open_):  # fmt: skip
             more = challenge.asks(season, r.team, r.what)
         nothing = not (open_ or more) and came_about(season, r.team, r.what) != OPEN
         return {**({"asks": more} if r.week and more else {}),
@@ -1079,7 +1150,7 @@ class Traveller(Application):
                 if instant(a["at"]) == r.opening and challenge.stands(a, then) == OPEN]  # fmt: skip
         return {"do": "begin", "round": len(self.rounds) + 1, "at": stamp(r.opening),
                 "again": r.id, **self._stands(r.place, r.opening),
-                **({"asks": asks} if r.week else {})}  # fmt: skip
+                **({"asks": asks} if r.week or asks else {})}  # fmt: skip
 
     def _leave(self) -> dict:
         return {"round": self._on(False).id}
@@ -1145,9 +1216,10 @@ def travel(app: Application, s: Selection) -> dict:
         "table": None,
         "provenance": provenance(place, season), "warnings": warnings(season),
         "played": returns(made), "open": None, "people": app.people, "most": party.MOST,
+        "lines": None, "cases": [],
     }  # fmt: skip
     if r is None:
-        return body
+        return body | {"cases": [c | {"n": n} for n, c in enumerate(app.cases, 1) if c["here"]]}
     body["round"] = {
         "id": r.id, "opening": stamp(r.opening), "now": stamp(r.now), "again": r.again,
         "team": r.team, "what": r.what, "remembers": r.remembers,
@@ -1162,7 +1234,9 @@ def travel(app: Application, s: Selection) -> dict:
         if rules.ranking is None:  # Where most are out soon, and each round settles a question.
             body["open"] = {t: held for t in rules.ids if (held := [
                 q["what"] for q in body["questions"] if came_about(season, t, q["what"]) == OPEN])}  # fmt: skip
-        return body | {"picks": picks(season), "table": table(season)}
+        return body | {"picks": picks(season), "table": table(season), "lines": lines(season)}
+    if LINE.fullmatch(r.what):
+        body["questions"].append(question(rules, r.what))
     last = max((x for x in r.stops if x < r.now), default=None)
     since = [] if last is None else [
         w for w in place.records.results(app.at(last), season) if r.team in w.fixture.sides]  # fmt: skip
@@ -1475,7 +1549,7 @@ def _split(asker: Callable, r: Round, check: Mapping) -> dict:
 
 __all__ = [
     "Ahead", "Clock", "Journal", "Round", "Timed", "Traveller", "ahead", "answered", "clocked",
-    "edition", "first", "happens", "known", "listed", "mode", "openings", "picks", "provenance",
-    "questions", "returns", "reveal", "rounds", "settled", "standing", "table", "travel", "unsaid",
+    "edition", "first", "happens", "known", "lines", "listed", "mode", "openings", "picks", "provenance",
+    "question", "questions", "returns", "reveal", "rounds", "settled", "standing", "table", "travel", "unsaid",
     "warnings",
 ]  # fmt: skip

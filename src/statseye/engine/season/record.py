@@ -155,13 +155,13 @@ def _of(made, who: str | None) -> list:
 def stood(ask: Mapping, season) -> dict:
     """How something stands, whether all that it is about is over, what it was in words, and for
     one game whether it is asked of the side at home."""
-    from .travel import questions
+    from .travel import question
 
     rules, stands = season.competition, challenge.stands(ask, season)
     name = lambda t: rules.team(t).name or t  # noqa: E731
     f = listed(season, ask["games"][0]) if len(ask["games"]) == 1 else None
     if ask["kind"] == "season":
-        words = next(q["words"] for q in questions(rules) if q["what"] == ask["what"])
+        words = question(rules, ask["what"])["words"]
     elif f is not None:
         words = f"beats {name(f.away if f.home == ask['team'] else f.home)}"
     else:

@@ -42,6 +42,7 @@ RULES = {
     "even": "of this week's other games, the one whose sides are nearest in the table",
     "apart": "of this week's other games, the one whose sides are furthest apart in the table",
     "rival": "the team nearest to them in the table, of those it is open for",
+    "game": "a game of theirs that was picked when the round began, however far off",
 }
 
 

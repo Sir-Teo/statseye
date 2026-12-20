@@ -1,6 +1,6 @@
 # A season gone by, from a day in it
 
-[The application](application.md) · [What you believe](beliefs.md) · [A whole season](chronicle.md) · [A few predictions each week](challenges.md) · [Another history](otherwise.md) · [How you have done so far](record.md) · [Several people](party.md) · [Every sport alike](yardstick.md) · [Over and over](replays.md) · [Module](../src/statseye/engine/season/travel.py) · [Tests](../tests/test_engine_season_travel.py)
+[The application](application.md) · [What you believe](beliefs.md) · [A whole season](chronicle.md) · [A few predictions each week](challenges.md) · [Another history](otherwise.md) · [How you have done so far](record.md) · [Several people](party.md) · [Every sport alike](yardstick.md) · [Over and over](replays.md) · [How far ahead it sees](reach.md) · [Module](../src/statseye/engine/season/travel.py) · [Tests](../tests/test_engine_season_travel.py)
 
 It is noon on February 1, 2026. Golden State are eighth in the West at 27–23, with three games this week. Will they play in the first round? Say what you think, and what would change your mind. Then move the clock.
 
@@ -32,6 +32,9 @@ This is checked by making a copy of the records with everything later taken out,
 
 1. **A day.** Any day of the season, or one of those listed, which are evenly spaced along the schedule.
 2. **A team and a question.** Three teams are suggested by rules that look at that day's table and schedule and at nothing else: one near the middle of the table, the one with the most games that week, and one at the end of the table, where a week may change little. Where a game is known to be put off, a team it concerns comes first.
+   Beside how far a team gets, two questions have a number in them, and that day's table gives it: whether the team wins as many games as it is on the way to, and whether it ends in its place of that day or better. So the number says nothing of what came.
+
+   One game of theirs can go with it, any that is on the schedule that day, however far off.
 3. **Do you remember how it went?** If you do, another day is offered. You can go on, and it is noted.
 4. **Your chance, and what would change it.** A number or a range. No forecast is shown before that, anywhere in the application, unless you say that you would rather not answer. That is noted too.
 5. **The forecast**, of the season as it was known that day, played out 4,000 times.
@@ -44,6 +47,14 @@ A game that is over can be [turned round](otherwise.md). The season with that go
 On the last day nothing new is asked, and where all of it is settled nobody has to answer before the forecast is shown. No chance is taken of a question that is settled: one is refused, and what is still open can be answered without it.
 
 It can go back to any moment it stood at, begin again from the first day, or end. Another round is there for whoever wants one, and nothing asks for it.
+
+## Cases to try
+
+```bash
+python -m statseye.engine.season travel --nba 2023 2024 2025 2026 --cases .archives/reach/cases.json
+```
+
+`--cases` takes a list of days, each with a team and a question. [How far ahead it sees](reach.md) writes one: forecasts that were far from what came, with as many others from as far ahead that were not. The page lists them in an order that says nothing and does not tell which is which. "Begin there" goes to the day and puts the team, the question and the game in. You answer first, as in any round, and then see the forecast of that day and what came.
 
 ## What is kept
 

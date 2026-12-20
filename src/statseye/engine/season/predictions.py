@@ -43,6 +43,7 @@ from .dashboard import SEEN
 from .horizons import UNAVAILABLE, Forecast, _apart
 from .insight import _asks, _event, _halves, _outcome, _side, _ways, consequential
 from .phrases import event as said
+from .settle import LINE
 from .workspace import _clear
 
 DAYS = {"today": (0, 0), "tomorrow": (1, 1), "3 days": (0, 2), "week": (0, 6),
@@ -113,9 +114,12 @@ class _Asker:
             sides[0] if winner == f.home else sides[1])  # fmt: skip
 
     def outcome(self, team: str, what: str) -> str:
-        """One of a team's main chances: ``champion``, ``reaches final``, or the name of some of
-        the table's places, such as ``relegated``."""
+        """One of a team's main chances: ``champion``, ``reaches final``, the name of some of the
+        table's places, such as ``relegated``, or one with a number in it (``settle.LINE``)."""
         team = self.called(team)
+        if found := LINE.fullmatch(what):
+            return (f"wins({team}) >= {found[2]}" if found[1] == "wins"
+                    else f"seed({team}) <= {found[2]}")  # fmt: skip
         if what.startswith("reaches "):
             return f"reaches({team}, {Name(what[8:])})"
         return f"champion({team})" if what == "champion" else f"finishes({team}, {Name(what)})"

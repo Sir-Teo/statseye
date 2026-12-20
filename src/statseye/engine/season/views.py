@@ -31,6 +31,7 @@ from .chronicle import _example, _met, shares
 from .dashboard import _asked, _item, _share, standing
 from .explore import describe
 from .questions import exits, routes
+from .settle import LINE
 from .timeline import Projector, _plays
 from .workspace import Scenario, _changes, _clear
 
@@ -135,14 +136,24 @@ def _ask(world: World, what: str | None) -> str:
     known = list(_asked(world.future, world.season.competition.ids[0]))
     if what is None:
         return _main(world.future)[0]
+    if LINE.fullmatch(str(what)) and world.season.competition.ranking is not None:
+        return what
     if what not in known:
         raise KeyError(f"{what!r} is not asked here. These are: {', '.join(known)}")
     return what
 
 
+def _event(future, team: str, what: str):
+    """Something a team may do, by its name. With a number in it, it is made here."""
+    if not (found := LINE.fullmatch(what)):
+        return _asked(future, team)[what]
+    kind, n, row = found[1], int(found[2]), future.team(team)
+    return row.wins >= n if kind == "wins" else row.seed <= n
+
+
 def _told(world: World, team: str, what: str) -> dict:
     """One chance with all it rests on, and what it was before anything was put in."""
-    future, event = world.future, _asked(world.future, team)[what]
+    future, event = world.future, _event(world.future, team, what)
     p, _, left = _share(future, event)
     body = {"team": team, "what": what, "chance": p, "open": left,
             "standing": standing(future, event)}  # fmt: skip
