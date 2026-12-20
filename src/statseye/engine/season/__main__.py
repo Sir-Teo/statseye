@@ -242,7 +242,8 @@ def _parser() -> argparse.ArgumentParser:
     travel = commands.add_parser(
         "travel", help="live through a season gone by, from any day in it, in a browser here"
     )
-    travel.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive")
+    travel.add_argument("--nba", metavar="YEAR", nargs="+", default=[],
+                        help="one or more seasons of the local NBA archive")  # fmt: skip
     travel.add_argument("--recorded", type=Path, metavar="SNAPSHOT",
                         help="a snapshot of the recorded NBA service, with the times and the "
                         "corrections as they came")  # fmt: skip
@@ -829,8 +830,8 @@ def _travel(args) -> int:
         raise ValueError("give --nba or --recorded, and not both: they are one competition")
     with tempfile.TemporaryDirectory() as folder:
         places = []
-        if args.nba:
-            places.append(archived(Path(folder) / "nba.sqlite", args.nba, data=args.data,
+        for year in dict.fromkeys(args.nba):
+            places.append(archived(Path(folder) / f"nba-{year}.sqlite", year, data=args.data,
                                    plays=args.plays))  # fmt: skip
         if args.recorded:
             from . import recorded

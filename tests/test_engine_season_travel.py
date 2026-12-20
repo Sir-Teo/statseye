@@ -416,9 +416,8 @@ def test_what_was_answered_stays_as_it_was_whatever_the_clock_does(four):
     back = seen(app, "reveal")
     assert [x["at"] for x in back["stops"]] == [at] and back["stops"] == before["stops"]
     assert back["checks"] == before["checks"]
-    told, after = seen(app)["checks"]
+    (told,) = seen(app)["checks"]  # The one that was made later is not told.
     assert (told["stands"], told["settled"]) == ("open", None)
-    assert (after["at"], after["stands"], after["settled"]) == (two, "open", None)
     assert [(a["at"], a["chance"], a["skipped"]) for a in app.round.answers] == given
     # An answer given now is marked: the forecast was shown, and the results were known.
     say(app, 0.9)
@@ -440,9 +439,10 @@ def test_what_was_answered_stays_as_it_was_whatever_the_clock_does(four):
     refused("a chance of your own", app.answer, "today", app.select())
     say(app, 0.6)
     assert not app.round.answers[0]["before_results"]
+    # What was said before is told as far as this round has come.
     (gone,) = seen(app)["round"]["before"]
     assert gone["id"] == old.id and [a["n"] for a in gone["answers"]] == [
-        a["n"] for a in old.answers]  # fmt: skip
+        a["n"] for a in old.answers if a["at"] == at]  # fmt: skip
 
 
 def test_a_check_stays_the_games_it_was_made_of(four):
@@ -701,7 +701,6 @@ def test_the_end_is_reached_and_there_is_nothing_after_it(four):
     say(app)
     told = app.act({"do": "advance", "to": stamp(four.end + timedelta(days=30))})["data"]
     assert app.clock.now == four.end and told["clock"]["over"]
-    app.act({"do": "skip"})
     assert seen(app, "reveal")["stops"][-1]["value"] in (0, 1)
     refused("the season is over", app.act, {"do": "advance", "by": "day"})
 
@@ -988,9 +987,13 @@ def test_a_round_goes_on_where_it_was_left(four, tmp_path):
     say(again, 0.6)
     lines = (tmp_path / "rounds.jsonl").read_text().splitlines()
     assert [json.loads(x)["n"] for x in lines] == list(range(1, 7))
-    # A season that is not there is not put in the place of another.
-    with pytest.raises(ValueError, match="which is not here"):
-        Traveller([replace(four, competition="other")], folder=tmp_path, warm=False)
+    # A season that is not there is not put in the place of another. The round waits for its own.
+    other = Traveller([replace(four, competition="other")], folder=tmp_path, warm=False)
+    assert other.round is None and seen(other)["step"] == "begin"
+    (gone,) = seen(other)["elsewhere"]
+    assert (gone["id"], gone["competition"], gone["files"]) == (1, "four", False)
+    assert (tmp_path / "rounds.jsonl").read_text().splitlines() == lines
+    assert Traveller([four], folder=tmp_path, warm=False).round == again.round
 
 
 def test_a_line_that_was_cut_off_is_passed_over_and_said(four, tmp_path):
@@ -1118,7 +1121,10 @@ def test_the_command_wants_a_season(capsys):
     assert main(["travel"]) == 2
     assert main(["travel", "--nba", "2026", "--recorded", "x"]) == 2
     told = capsys.readouterr().err
-    assert "give --nba, --recorded, --soccer, --tennis or --sport" in told and "one competition" in told
+    assert (
+        "give --nba, --recorded, --soccer, --tennis or --sport" in told
+        and "one competition" in told
+    )
 
 
 # A real season, from files already here.

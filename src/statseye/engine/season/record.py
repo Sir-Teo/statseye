@@ -8,8 +8,8 @@ person's own words: had each thing come about with the very chance they gave
 it, how many would have? ``likely`` gives the numbers that chance alone leaves
 open, worked out exactly. What came about in the end is inside it or it is not.
 
-What counts is the first answer to each thing, given with neither the forecast
-nor anything later known. And it counts once all that it is about is over,
+What counts is the first answer to each thing, given while it was open and with
+neither the forecast nor anything later known. And it counts once all that it is about is over,
 whichever way it went. A defeat can settle something weeks before a victory
 would, so to count each as soon as it is settled would count the defeats first.
 
@@ -27,9 +27,9 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from math import fsum, sqrt
 
-from ...core import canonical, instant, stamp
+from ...core import instant, stamp
 from . import challenge
-from .settle import OPEN, YES, came_about, listed
+from .settle import NO, OPEN, YES, came_about, listed
 
 FEW = 10
 """Answers a habit needs before anything is said of it."""
@@ -80,33 +80,29 @@ HABITS = {
 
 def counted(app, who: str | None = None) -> tuple[list[dict], dict]:
     """Every answer of somebody that counts, and how many are left out for each reason."""
-    from .travel import Clock, Timed, answered
+    from .travel import answered, first
 
-    left = dict.fromkeys(("aided", "ahead", "open", "again", "elsewhere", "passed", "void"), 0)
+    left = dict.fromkeys(("aided", "ahead", "open", "again", "elsewhere", "passed", "void", "late",
+                          "sealed"), 0)  # fmt: skip
     found, games, on = [], set(), app.round
     for r in _of(app.rounds, who):
-        if r.place not in app.whole:
+        if app.here(r) is None:
             left["elsewhere"] += 1
             continue
-        here = on is not None and r.place == on.place
-        if here and r.id != on.id and max(r.stops) > app.clock.now:
+        if _ahead(r, on):
             left["ahead"] += 1  # It would tell what the clock here has not come to.
             continue
-        place, until = app.whole[r.place], r.now if here and r.id == on.id else max(r.stops)
-        season = None
-        for ask, said in answered(r, until, who):
-            given = next((s for s in said if not s["passed"]), None)
+        until = _until(r, on)
+        left["sealed"] += _sealed(r, until, who)
+        for ask, said in answered(r, until, who, app.late(r)):
+            given = first(said)
             if given is None:
-                left["passed"] += bool(said)
+                left["late" if any(s["late"] for s in said) else "passed"] += bool(said)
                 continue
             if not (given["before_forecast"] and given["before_results"]):
                 left["aided"] += 1
                 continue
-            key = r.place, until, canonical({k: v for k, v in ask.items() if k not in ("id", "at")})
-            if key not in app.came:
-                season = season or Timed(place.open(), Clock(until), place.unset).read(until).season
-                app.came[key] = _came(ask, season)
-            came = app.came[key]
+            came = app.stood(r.place, ask, until)
             stands = came["stands"]
             if stands == challenge.VOID:
                 left["void"] += 1
@@ -114,21 +110,41 @@ def counted(app, who: str | None = None) -> tuple[list[dict], dict]:
             if not came["over"]:
                 left["open"] += 1
                 continue
-            if games & set(ask["games"]):
+            own = {(*r.season, id) for id in ask["games"]}
+            if games & own:
                 left["again"] += 1  # One game is one trial, however often it was asked about.
                 continue
-            games |= set(ask["games"])
+            games |= own
             found.append({
-                "round": r.id, "sport": r.place[0], "competition": r.place[1], "at": given["at"],
+                "round": r.id, "sport": r.place[0], "competition": r.place[1],
+                "season": r.place[2], "mode": r.place[3], "at": given["at"],
                 "ask": {k: ask[k] for k in ("rule", "kind", "team", "what", "games", "least")
                         if k in ask},
                 "chance": given["chance"], "low": given["low"], "high": given["high"],
                 "basis": given["basis"] or [], "why": given["why"], "came": stands == YES,
                 "home": came["home"], "words": came["words"],
                 "score": challenge.score(given, stands == YES),
-                "mark": r.marks.get((ask["id"], who)), "until": stamp(until),
+                "mark": r.marked(ask["id"], who, until), "until": stamp(until),
             })  # fmt: skip
     return found, left
+
+
+def _ahead(r, on) -> bool:
+    """Whether a round of the season that is on went past the day the clock stands at. However its
+    records came: what it tells is the same."""
+    return on is not None and r.id != on.id and r.season == on.season and max(r.stops) > on.now
+
+
+def _until(r, on):
+    """Up to when a round is looked at: where its clock stands if it is on, or as far as it went."""
+    return r.now if on is not None and r.id == on.id else max(r.stops)
+
+
+def _sealed(r, until, who: str | None) -> int:
+    """How many of somebody's answers stay closed, since somebody else gave none of that day."""
+    said = [a | {"ask": "main", "passed": a["skipped"]} for a in r.answers] + r.said
+    return sum(s["player"] == who and r.sealed(s) and not s["passed"] and instant(s["at"]) <= until
+               for s in said)  # fmt: skip
 
 
 def _of(made, who: str | None) -> list:
@@ -136,7 +152,7 @@ def _of(made, who: str | None) -> list:
     return [r for r in made if (who in r.players if who is not None else not r.players)]
 
 
-def _came(ask: Mapping, season) -> dict:
+def stood(ask: Mapping, season) -> dict:
     """How something stands, whether all that it is about is over, what it was in words, and for
     one game whether it is asked of the side at home."""
     from .travel import questions
@@ -218,7 +234,7 @@ def steps(rows: Iterable[Mapping]) -> list[dict]:
     return found
 
 
-def moves(made, places, who: str | None = None) -> dict:
+def moves(made, places, who: str | None = None, app=None) -> dict:
     """How far somebody's chances of one thing moved from one day to the next, and how much doubt
     that took away.
 
@@ -226,18 +242,28 @@ def moves(made, places, who: str | None = None) -> dict:
     average and in squares, by exactly as much as the doubt goes down. That
     holds whatever they believe. Moving further is making too much of the news,
     and less is making too little of it. It says nothing of who was right.
+
+    Nobody gives a chance of what is settled. So where something was, the last
+    step is the one to what came, as it is for everybody: to leave it out would
+    leave out the news that settles things, which is not like the rest.
     """
     from .travel import answered
 
+    on = None if app is None else app.round
     moved, gone = [], []
     for r in made:
         if r.place not in places:
             continue
-        for _, said in answered(r, max(r.stops), who):
-            by = {s["at"]: s["chance"] for s in said if not s["passed"] and s["chance"] is not None}
+        until = _until(r, on)
+        for ask, said in answered(r, until, who, *([] if app is None else [app.late(r)])):
+            by = {s["at"]: s["chance"] for s in said
+                  if not s["passed"] and not s["late"] and s["chance"] is not None}  # fmt: skip
             line = [by[k] for k in sorted(by, key=instant)]
             if len(line) < 2:
                 continue
+            if app is not None:
+                stands = app.stood(r.place, ask, until)["stands"]
+                line += [float(stands == YES)] if stands in (YES, NO) else []
             moved.append(fsum((b - a) ** 2 for a, b in zip(line, line[1:], strict=False)))
             gone.append(line[0] * (1 - line[0]) - line[-1] * (1 - line[-1]))
     n = len(moved)
@@ -274,7 +300,7 @@ def record(app, s=None, player: str | None = None) -> dict:
         "games": len({id for x in rows for id in x["ask"]["games"]}),
         "season": sum(x["ask"]["kind"] == "season" for x in rows),
         "score": None, "steps": steps(rows), "habits": habits(rows), "marks": marks,
-        "moves": moves(_of(_tellable(app), player), app.whole, player), "ranges": None, "played": returns(_of(app.rounds, player)), "player": player,
+        "moves": moves(_of(_tellable(app), player), app.whole, player, app), "ranges": None, "played": returns(_of(app.rounds, player)), "player": player,
         "worst": [x for x in sorted(points, key=lambda x: (-x["score"]["low"], x["round"], x["at"]))
                   if x["score"]["low"] > 0.25][:WORST],
     }  # fmt: skip
@@ -296,11 +322,10 @@ def _right(x: Mapping) -> bool | None:
 
 
 def _tellable(app) -> list:
-    """The rounds that tell nothing the clock here has not come to."""
+    """The rounds that are here and tell nothing the clock here has not come to."""
     on = app.round
-    return [r for r in app.rounds
-            if on is None or r.id == on.id or r.place != on.place or max(r.stops) <= app.clock.now]  # fmt: skip
+    return [r for r in app.rounds if app.here(r) is not None and not _ahead(r, on)]
 
 
 __all__ = ["ENOUGH", "FEW", "HABITS", "counted", "habits", "likely", "moves", "odd", "record",
-           "steps", "ways"]  # fmt: skip
+           "steps", "stood", "ways"]  # fmt: skip

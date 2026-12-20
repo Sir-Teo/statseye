@@ -249,7 +249,6 @@ def test_a_season_counts_when_it_is_settled_for_everybody(four):
     app.act({"do": "advance", "to": stamp(late)})
     assert seen(app)["challenge"]["rows"][0]["stands"] == "no"
     assert seen(app, "record")["answers"] == 0
-    say(app)
     app.act({"do": "advance", "to": stamp(four.end)})
     told = seen(app, "record")
     assert told["answers"] == told["season"] == 1 and told["score"]["mean"] == pytest.approx(0.09)

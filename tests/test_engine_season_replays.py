@@ -117,7 +117,9 @@ def test_what_stands_beside_each_kind_is_said_what_it_is(moments):
         for held in moments:
             rows = held["after"]["put"] if kind == "put" else held["issued"]["told"].get(kind, [])
             for row in rows:
-                told = [row["chances"]] if "chances" in row else [w for w in row["ways"].values() if w]
+                told = (
+                    [row["chances"]] if "chances" in row else [w for w in row["ways"].values() if w]
+                )
                 for chances in told:
                     assert set(chances) == {y.FORECAST, *how.beside}, kind
                     for c in chances.values():
@@ -377,7 +379,9 @@ def test_what_came_is_read_from_the_season_when_it_was_over(four, moments):
         mine = [season.fixture(g) for g in q["games"]]
         count = sum((f.result.winner == 1) == (f.home == q["team"]) for f in mine)
         assert way == count
-        (sweep,) = {w for s, w in graded["sweep"] if s["games"] == q["games"] and s["team"] == q["team"]}
+        (sweep,) = {
+            w for s, w in graded["sweep"] if s["games"] == q["games"] and s["team"] == q["team"]
+        }
         assert (sweep == YES) == (count == len(mine))
     for q, way in graded["both"]:
         f = season.fixture(q["game"])
@@ -386,7 +390,9 @@ def test_what_came_is_read_from_the_season_when_it_was_over(four, moments):
     for q, way in graded["play"]:
         assert (way == "home") == (season.fixture(q["game"]).result.winner == 1)
     for round, held in met.items():
-        there = {t for t in season.competition.ids if came_about(season, t, f"reaches {round}") == YES}
+        there = {
+            t for t in season.competition.ids if came_about(season, t, f"reaches {round}") == YES
+        }
         assert {t for x in held for t in x.split()} == there
     assert {w for _, way in graded["meets"] for w in way} == {x for v in met.values() for x in v}
 
@@ -398,7 +404,9 @@ def test_what_is_not_settled_yet_came_to_nothing(four, moments):
     end = r.end_of(replace(four, end=when[k]))
     rounds = list(end[1])
     assert [bool(end[1][x]) for x in rounds] == [True, False] and len(end[1][rounds[0]]) == 2
-    (last,) = (q for m in moments[:1] for q in m["issued"]["told"]["meets"] if q["round"] == rounds[1])
+    (last,) = (
+        q for m in moments[:1] for q in m["issued"]["told"]["meets"] if q["round"] == rounds[1]
+    )
     assert r.came("meets", last, end, {}) == OPEN
     team = end[0].competition.ids[0]
     ahead = next(f for f in four.read(when[0]).season.fixtures if f.remaining)
@@ -435,7 +443,10 @@ def test_it_is_scored_as_the_yardstick_scores_it(four, moments):
         k = told["kinds"][kind]
         if how.once:  # One season, so no error is given of what hangs on it.
             assert all(x["error"] is None and x["clear"] is None for x in k["apart"].values())
-    assert r.KINDS["given"].once and told["kinds"]["given"]["scored"] == told["kinds"]["both"]["scored"]
+    assert (
+        r.KINDS["given"].once
+        and told["kinds"]["given"]["scored"] == told["kinds"]["both"]["scored"]
+    )
     assert not any(told["checks"].values()) and told["refused"] == {}
     assert told["moments"] == len(moments) == 10 and told["plays"] == 0
 
@@ -463,7 +474,10 @@ def test_a_game_that_may_not_be_played_is_not_asked_how_a_season_goes_with_it(fo
     app = Application([four])
     f = Forecast(app, app.select({"cutoff": stamp(at), "draws": DRAWS, "seed": 42}))
     g = next(g for g in f.season.fixtures if g.remaining)
-    title, asked = f.future.team(g.home).champion, [{"game": g.id, "chances": {"forecast": {"home": 1}}}]
+    title, asked = (
+        f.future.team(g.home).champion,
+        [{"game": g.id, "chances": {"forecast": {"home": 1}}}],
+    )
     assert r._ways(f.future, g.id, g.home, title) is not None and len(r._sampled(f, asked)) == 1
     # As a game of a series is that is played only if it is needed.
     monkeypatch.setattr(type(f.future), "plays_fixture",
@@ -595,17 +609,118 @@ def test_other_code_is_compared_with_by_every_answer(tmp_path):
     first = body["issued"]["told"]["game"][0]["chances"][y.FORECAST]
     first["home"], first["away"] = first["home"] - 0.25, first["away"] + 0.25
     body["issued"]["told"]["margin"].pop()
+    # One of the ways a game may go is a part of an answer, and it counts where only that moved.
+    one = next(w for q in body["issued"]["told"]["given"] for w in q["ways"].values() if w)
+    one[y.FORECAST] = {k: p + (0.125 if k == "yes" else -0.125) for k, p in one[y.FORECAST].items()}
     r.write(path, body)
-    told["seasons"][0]["kinds"]["game"]["scores"][y.FORECAST] = 0.1234
-    (old / "report.json").write_text(json.dumps(told))
     (season,) = (body := r.run([LEAGUE], tmp_path, **ask))["seasons"]
-    game = season["since"]["kinds"]["game"]
+    since = season["since"]
+    game = since["kinds"]["game"]
     assert game["moved"] == 1 and isclose(game["most"], 0.25) and body["sound"]
-    assert season["since"]["kinds"]["margin"]["new"] == 1
+    assert since["kinds"]["margin"]["new"] == 1
+    given = since["kinds"]["given"]
+    assert given["moved"] == 1 and isclose(given["most"], 0.125)
+    # Both scores are over what both were asked, worked out from what each said.
+    assert since["scores"]["game"]["rows"] == season["kinds"]["game"]["scored"]
+    assert isclose(since["scores"]["game"]["is"], season["kinds"]["game"]["scores"][y.FORECAST])
+    assert since["scores"]["game"]["was"] != since["scores"]["game"]["is"]
+    assert since["scores"]["margin"]["rows"] == season["kinds"]["margin"]["scored"] - 1
     said = r.words(body)
-    assert "game: 1 moved, by 0.2500 at most" in said and "The score was 0.1234 and is" in said
+    assert "game: 1 moved, by 0.2500 at most" in said and "in both the score was" in said
     assert was["seasons"][0]["since"] is None
     assert r._by({}, {}) == 0 and r._by([[1.0, 0.5], [2.0, 0.5]], [[1.0, 0.5], [3.0, 0.5]]) == 0.5
+
+
+def runs(folder, one, two):
+    """Two runs of one league over different moments, the first as if by other code."""
+    ask = dict(draws=50, seed=7, workers=1)
+    first = r.run([LEAGUE], folder, most=one, **ask)
+    (root,) = folder.iterdir()
+    old = root.rename(folder / f"{'0' * 12}-50-7")
+    return first["seasons"][0], old, lambda: r.run([LEAGUE], folder, most=two, **ask)["seasons"][0]
+
+
+def test_runs_of_different_moments_are_not_said_to_be_the_same(tmp_path):
+    for name, one, two in (("more", 1, 2), ("fewer", 2, 1)):
+        (folder := tmp_path / name).mkdir()
+        was, _, again = runs(folder, one, two)
+        now = again()
+        since, word = now["since"], "new" if one < two else "gone"
+        (at,) = set(now["asked"]) ^ set(was["asked"])
+        other = "gone" if word == "new" else "new"
+        assert since["moments"] == {"both": 1, word: [at], other: [], "failed": [],
+                                    "had_failed": []}  # fmt: skip
+        told = "\n".join(r._moved(since))
+        assert "that is all of them" not in told and f"1 {word}: {at[:16]}" in told
+        more, less = (now, was) if word == "new" else (was, now)
+        for kind, x in since["kinds"].items():
+            assert x["moved"] == x["other"] == x[other] == 0
+            asked = [sum(s["kinds"][kind][w] for w in ("scored", "early", "open", "void", "refused",
+                                                       "absent")) for s in (more, less)]  # fmt: skip
+            assert x[word] == asked[0] - asked[1] and x["same"] == asked[1]
+        # The scores are of what both have, though each run has a score of its own over more or less.
+        for kind, s in since["scores"].items():
+            assert s["rows"] == less["kinds"][kind]["scored"] and s["was"] == s["is"]
+            assert isclose(s["is"], less["kinds"][kind]["scores"][y.FORECAST])
+        assert since["scores"]["game"]["rows"] < more["kinds"]["game"]["scored"]
+
+
+def test_a_moment_that_could_not_be_made_and_a_question_that_is_another_are_told(tmp_path):
+    _, old, again = runs(tmp_path, 2, 2)
+    paths = sorted(old.rglob("*.json.gz"))
+    body = r.read(paths[1])
+    body["issued"]["told"]["game"][0]["game"] = "another"
+    body["issued"]["told"]["game"][0]["chances"][y.FORECAST]["home"] = 0.0
+    body["issued"]["told"]["margin"][0]["over"] = (
+        "the first half"  # What came is there all the same.
+    )
+    r.write(paths[1], body)
+    paths[0].unlink()  # It had failed, and the report of then says that it was asked for.
+    since = again()["since"]
+    at = [f"{x.name[:13]}:{x.name[13:15]}" for x in paths]
+    assert since["moments"]["both"] == 1 and since["moments"]["new"] == []
+    assert [x[:16] for x in since["moments"]["had_failed"]] == at[:1]
+    game = since["kinds"]["game"]
+    assert (game["other"], game["moved"]) == (1, 0) and game["new"] > 0
+    # What is asked otherwise is in neither score.
+    assert since["scores"]["game"]["rows"] == game["same"]
+    assert since["kinds"]["margin"]["other"] == 1
+    assert since["scores"]["margin"]["rows"] == since["kinds"]["margin"]["same"]
+    told = "\n".join(r._moved(since))
+    assert "1 could not be made then" in told and "1 asked otherwise" in told
+    # The other way round: what there is now was not made.
+    whole = {k: v for k, v in since["moments"].items()}
+    assert whole["failed"] == []
+    root = next(p for p in tmp_path.iterdir() if p != old)
+    (name,) = [p.name for p in root.iterdir() if p.is_dir()]
+    place = places.league(tmp_path / "again.sqlite")
+    held = [r.read(p) for p in sorted((root / name).glob("*.json.gz"))]
+    when = [x["issued"]["at"] for x in held]
+    less = r.since(tmp_path, root, name, held[1:], when, r.end_of(place))
+    assert less["moments"]["failed"] == when[:1]
+    assert "could not be made now" in "\n".join(r._moved(less))
+
+
+def test_two_runs_that_lack_the_same_moment_are_not_called_the_same():
+    none = dict.fromkeys(("same", "moved", "new", "gone", "other"), 0) | {"most": 0.0}
+    told = {"commit": None, "code": "c" * 64, "kinds": {"game": none | {"same": 3}}, "scores": {},
+            "moments": {"both": 1, "new": [], "gone": [], "failed": [], "had_failed": []}}  # fmt: skip
+    assert "that is all of them" in "\n".join(r._moved(told))
+    told["moments"] |= {"failed": ["2026-01-01T00:00"], "had_failed": ["2026-01-01T00:00"]}
+    assert "that is all of them" not in "\n".join(r._moved(told))
+
+
+def test_a_run_of_an_older_version_is_taken_for_what_it_has(tmp_path):
+    """It does not say what it was asked of."""
+    _, old, again = runs(tmp_path, 1, 2)
+    told = json.loads((old / "report.json").read_text())
+    (at,) = told["seasons"][0].pop("asked")
+    told["failed"] = [{"title": told["seasons"][0]["title"], "at": "2026-01-01T00:00:00.000000Z",
+                       "failed": "x"}]  # fmt: skip
+    (old / "report.json").write_text(json.dumps(told))
+    moments = again()["since"]["moments"]
+    assert moments["both"] == 1 and len(moments["new"]) == 1 and at not in moments["new"]
+    assert moments["gone"] == moments["had_failed"] == ["2026-01-01T00:00:00.000000Z"]
 
 
 def test_what_goes_wrong_is_found_and_not_kept(tmp_path, monkeypatch):

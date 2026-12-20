@@ -148,6 +148,8 @@ def test_going_back_tells_nothing_that_is_closed(four):
     app.act({"do": "leave"})
     play(four, at, week=False, app=app)
     body = app.act({"do": "skip", "player": "Ana"})
+    assert body["data"]["round"]["before"] == []  # Not before both have answered here.
+    body = app.act({"do": "skip", "player": "Ben"})
     assert len(body["data"]["round"]["before"][0]["answers"]) == 2
     assert "0.3137" not in json.dumps(body)
 
@@ -230,7 +232,7 @@ def test_each_of_them_says_for_themselves_whether_it_went_as_they_reasoned(four)
     # The same of the question itself.
     season = app.whole[app.round.place].end
     app.act({"do": "advance", "to": stamp(season)})
-    app.act({"do": "skip", "player": "Ana"})
+    assert seen(app)["step"] == "open"  # Nothing is left to ask, so nobody is waited for.
     refused("you gave no answer", app.act,
             {"do": "mark", "ask": "main", "held": "no", "player": "Ben"})  # fmt: skip
     app.act({"do": "mark", "ask": "main", "held": "no", "player": "Ana"})

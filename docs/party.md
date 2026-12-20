@@ -13,7 +13,9 @@ Choose "Several of us play" when you pick the team, and give everybody a name. E
 3. The page says that they have answered, and no more.
 4. Once everybody has, all the answers and the forecast are shown together. The clock can go on.
 
-The application keeps it so, and not the page: until the last of you has answered, no view and no refusal has anything of what somebody said (`Round.sealed`). An answer that is given stands. It cannot be changed before the others have answered, and another one after that counts as given with knowledge. If you go back to an earlier day meanwhile, it stays closed there as well. If the round is ended before everybody has answered, it is never shown.
+The application keeps it so, and not the page: until the last of you has answered, no view and no refusal has anything of what somebody said (`Round.sealed`). An answer that is given stands. It cannot be changed before the others have answered, and another one after that counts as given with knowledge. Each day is closed on its own. If one of you has not answered a day, what the others said of it stays closed for good, however far the clock goes on and however often the rounds are opened again. To say that you would rather not is an answer. If the round is ended before everybody has answered, it is never shown.
+
+What was said in another round is told only to the same people, only as far as this round has come, and only once all of you have answered here. Anybody else is told nothing of it.
 
 The steps are in `rounds.jsonl` in the folder given with `--keep`, as they were typed and under your names. Whoever opens that file can read them. Nothing is sent anywhere.
 

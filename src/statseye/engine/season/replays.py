@@ -598,30 +598,42 @@ def _for(f, team: str) -> int:
     return f.result.winner if team == f.home else -f.result.winner
 
 
-def grade(records: Sequence[Mapping], place) -> dict:
+def asked(record: Mapping, kind: str) -> Sequence[Mapping]:
+    """What was asked of a kind at one moment, with what was said to it."""
+    return record["after"]["put"] if kind == "put" else record["issued"]["told"].get(kind, ())
+
+
+def over(kind: str, records: Iterable[Mapping], end: tuple) -> tuple[list[tuple], dict[str, int]]:
+    """Everything of a kind that is settled, as the moment, the row, the chances and what came. And
+    how many are left out, by the reason."""
+    rows, left = [], {OPEN: 0, VOID: 0, "refused": 0, "absent": 0}
+    for r in records:
+        for row in asked(r, kind):
+            way = came(kind, row, end, r["after"])
+            if way in (OPEN, VOID):
+                left[way] += 1
+                continue
+            chances = row.get("chances")
+            if kind == "given":
+                went = _for(listed(end[0], row["game"]), row["team"])
+                chances = row["ways"][{1: "won", 0: "drawn", -1: "lost"}[went]]
+                if chances is None:  # No season of the simulation had it go that way.
+                    left["absent"] += 1
+                    continue
+            if any(n not in chances for n in (FORECAST, *KINDS[kind].beside)):
+                left["refused"] += 1
+                continue
+            rows.append((r["issued"]["at"], row, chances, way))
+    return rows, left
+
+
+def grade(records: Sequence[Mapping], place, end: tuple | None = None) -> dict:
     """How every kind of prediction did over the moments of one season."""
-    end, kinds = end_of(place), {}
+    end, kinds = end or end_of(place), {}
     records = sorted(records, key=lambda r: r["issued"]["at"])
     for kind, how in KINDS.items():
-        rows, left = [], {OPEN: 0, VOID: 0, "refused": 0, "absent": 0}
-        for r in records:
-            told = r["after"]["put"] if kind == "put" else r["issued"]["told"].get(kind, ())
-            for row in told:
-                way = came(kind, row, end, r["after"])
-                if way in (OPEN, VOID):
-                    left[way] += 1
-                    continue
-                chances = row.get("chances")
-                if kind == "given":
-                    went = _for(listed(end[0], row["game"]), row["team"])
-                    chances = row["ways"][{1: "won", 0: "drawn", -1: "lost"}[went]]
-                    if chances is None:  # No season of the simulation had it go that way.
-                        left["absent"] += 1
-                        continue
-                if any(n not in chances for n in (FORECAST, *how.beside)):
-                    left["refused"] += 1
-                    continue
-                rows.append((r["issued"]["at"], chances, way))
+        rows, left = over(kind, records, end)
+        rows = [(at, chances, way) for at, _, chances, way in rows]
         early = len(rows) if how.once and left[OPEN] else 0
         kinds[kind] = yardstick.compared(
             [] if early else rows, (FORECAST, *how.beside), base=how.beside[-1], once=how.once,
@@ -837,9 +849,9 @@ def run(
                     write(paths[one["issued"]["at"]], one)
                     made += 1
                 tell(f"{place.title}: {n} of {len(left)} made")
-            held = [read(p) for p in paths.values() if p.exists()]
-            told = grade(held, place) | {"kept": name, "of": len(when)}
-            found.append(told | {"since": since(Path(folder), root, name, held, told)})
+            held, end = [read(p) for p in paths.values() if p.exists()], end_of(place)
+            told = grade(held, place, end) | {"kept": name, "of": len(when), "asked": list(paths)}
+            found.append(told | {"since": since(Path(folder), root, name, held, list(paths), end)})
     ran = version.running() | {"code": code}
     body = {"code": code, "commit": ran["commit"], "changed": ran["changed"], "draws": draws,
             "seed": seed, "finished": stamp(datetime.now(UTC)), "seasons": found,
@@ -883,16 +895,22 @@ def read(path: Path) -> dict:
 # Against what other code said.
 
 
-def since(folder: Path, root: Path, name: str, held: Sequence[Mapping], told: Mapping):
+def since(
+    folder: Path, root: Path, name: str, held: Sequence[Mapping], when: Sequence[str], end: tuple
+) -> dict | None:
     """What is no longer as the last run of other code had it, of the same season, draws and seed.
 
     None where there is no such run. A chance that moved is no fault by
-    itself: it says what a change to the code did.
+    itself: it says what a change to the code did. Every moment that either
+    of the two was asked of is looked at. One that only one of them has is
+    told as new or gone, with all that was asked at it, and one that could not
+    be made is told too. The scores are told of what both have, asked alike, so
+    that they are over the same things.
     """
     runs = []
     for path in folder.glob("*/report.json"):
         body = json.loads(path.read_text(encoding="utf-8"))
-        mine = next((s for s in body["seasons"] if s["kept"] == name), None)
+        mine = next((s for s in body["seasons"] if _files(s["kept"]) == _files(name)), None)
         if (
             path.parent != root
             and mine
@@ -902,36 +920,84 @@ def since(folder: Path, root: Path, name: str, held: Sequence[Mapping], told: Ma
     if not runs:
         return None
     _, where, body, mine = max(runs, key=lambda x: (x[0], x[1].name))
-    moved: dict[str, dict] = {}
-    for r in held:
-        was = where / name / f"{instant(r['issued']['at']):%Y-%m-%dT%H%M}.json.gz"
-        if not was.exists():
-            continue
-        was = read(was)
-        for kind in KINDS:
-            one, two = (_told(x, kind) for x in (was, r))
-            here = moved.setdefault(kind, {"same": 0, "moved": 0, "most": 0.0, "new": 0, "gone": 0})
-            here["new"] += len(two.keys() - one.keys())
-            here["gone"] += len(one.keys() - two.keys())
-            for key in one.keys() & two.keys():
-                by = _by(one[key], two[key])
+    were = {r["issued"]["at"]: r for p in sorted((where / mine["kept"]).glob("*.json.gz"))
+            for r in [read(p)]}  # fmt: skip
+    # A run says what it was asked of. One of an older version does not, so there it is what it has
+    # and what it says had failed.
+    failed = {x["at"] for x in body["failed"] if x["title"] == mine["title"]}
+    then = mine.get("asked") or sorted({*were, *failed})
+    were = {at: r for at, r in were.items() if at in set(then)}
+    now = {r["issued"]["at"]: r for r in held}
+    kinds, both = {}, {}
+    for kind in KINDS:
+        here = kinds[kind] = {"same": 0, "moved": 0, "most": 0.0, "new": 0, "gone": 0, "other": 0}
+        both[kind] = set()
+        for at in sorted({*were, *now}):
+            (one, was), (two, is_) = (
+                ({}, {}) if at not in x else (_told(x[at], kind), _of(x[at], kind))
+                for x in (were, now))  # fmt: skip
+            here["new"] += len(is_.keys() - was.keys())
+            here["gone"] += len(was.keys() - is_.keys())
+            for key in was.keys() & is_.keys():
+                if was[key] != is_[key]:
+                    here["other"] += 1
+                    continue
+                both[kind].add((at, key))
+                mine_ = [k for k in {*one, *two} if k == key or k.startswith(f"{key} |")]
+                by = max((_by(one.get(k, ()), two.get(k, ())) for k in mine_), default=0.0)
                 here["moved" if by > 0 else "same"] += 1
                 here["most"] = max(here["most"], by)
     return {
         "code": body["code"], "commit": body["commit"], "finished": body["finished"],
-        "kinds": moved, "scores": {
-            k: [mine["kinds"][k]["scores"].get(FORECAST), told["kinds"][k]["scores"].get(FORECAST)]
-            for k in KINDS if k in mine["kinds"]},
+        "moments": {
+            "both": len(were.keys() & now.keys()),
+            "new": sorted(set(when) - set(then)), "gone": sorted(set(then) - set(when)),
+            "failed": sorted(set(when) - now.keys()), "had_failed": sorted(set(then) - were.keys()),
+        },
+        "kinds": kinds, "scores": _scores(both, were, now, end),
     }  # fmt: skip
 
 
+def _files(kept: str) -> str:
+    """The part of the name a season is kept by that stands for the bytes it was made from."""
+    return kept.rpartition("-")[2]
+
+
+def _scores(both: Mapping[str, set], were: Mapping, now: Mapping, end: tuple) -> dict:
+    """The forecast's score by two runs, over what both were asked and is settled. Of what hangs on
+    the end of a season none is told before it is over."""
+    found = {}
+    for kind, keys in both.items():
+        sides = []
+        for records in (were, now):
+            rows, left = over(kind, records.values(), end)
+            if KINDS[kind].once and left[OPEN]:
+                rows = []
+            sides.append({(at, row["id"]): measure(kind)(chances[FORECAST], way)
+                          for at, row, chances, way in rows if (at, row["id"]) in keys})  # fmt: skip
+        if shared := sorted(sides[0].keys() & sides[1].keys()):
+            found[kind] = {"rows": len(shared), **{
+                w: fsum(x[k] for k in shared) / len(shared)
+                for w, x in zip(("was", "is"), sides, strict=True)}}  # fmt: skip
+    return found
+
+
+def _of(record: Mapping, kind: str) -> dict[str, str]:
+    """What exactly was asked of a kind at one moment, without anything that was said to it."""
+    return {q["id"]: canonical({k: v for k, v in q.items() if k not in SAID})
+            for q in asked(record, kind)}  # fmt: skip
+
+
+SAID = ("chances", "ways", "parts")
+"""What of a row is an answer. All else says what was asked."""
+
+
 def _told(record: Mapping, kind: str) -> dict[str, object]:
-    """What the forecast said to each thing of a kind at one moment."""
-    if kind == "put":
-        return {q["id"]: q["chances"][FORECAST] for q in record["after"]["put"]}
-    rows = record["issued"]["told"].get(kind, ())
+    """What the forecast said to each thing of a kind at one moment, way by way where it was told
+    of several."""
+    rows = asked(record, kind)
     if kind == "given":
-        return {f"{q['id']} {w}": x[FORECAST] for q in rows for w, x in q["ways"].items() if x}
+        return {f"{q['id']} |{w}": x[FORECAST] for q in rows for w, x in q["ways"].items() if x}
     return {q["id"]: q["chances"][FORECAST] for q in rows if FORECAST in q["chances"]}
 
 
@@ -999,18 +1065,28 @@ def _gap(gap: Mapping, how: Kind) -> str:
 
 def _moved(told: Mapping | None) -> list[str]:
     if told is None:
-        return ["  no run of other code to compare with"]
-    name = (told["commit"] or told["code"])[:12]
-    off = {k: x for k, x in told["kinds"].items() if x["moved"] or x["new"] or x["gone"]}
+        return ["  no run of other code over the same files to compare with"]
+    name, when = (told["commit"] or told["code"])[:12], told["moments"]
+    off = {k: x for k, x in told["kinds"].items() if any(x[w] for w in MOVED)}
     same = sum(x["same"] for x in told["kinds"].values())
+    apart = {k: v for k, v in when.items() if k != "both" and v}
     lines = [f"  since {name}: {same:,} answers are the same"
-             + ("" if off else ", and that is all of them")]  # fmt: skip
+             + ("" if off or apart else ", and that is all of them")]  # fmt: skip
+    if apart:
+        lines.append(f"    NOT THE SAME MOMENTS: {when['both']} are in both. " + ". ".join(
+            f"{len(at)} {APART[k]}: {', '.join(x[:16] for x in at[:3])}"
+            + (" and more" if len(at) > 3 else "") for k, at in apart.items()))  # fmt: skip
     for k, x in off.items():
-        was, now = told["scores"].get(k, (None, None))
-        said = "" if was is None or now is None else f". The score was {was:.4f} and is {now:.4f}"
-        lines.append(f"    {k}: {x['moved']} moved, by {x['most']:.4f} at most. {x['new']} are new "
-                     f"and {x['gone']} gone{said}")  # fmt: skip
+        s = told["scores"].get(k)
+        said = f". Over the {s['rows']} in both the score was {s['was']:.4f} and is {s['is']:.4f}" if s else ""  # fmt: skip
+        lines.append(f"    {k}: {x['moved']} moved, by {x['most']:.4f} at most. {x['new']} are new, "
+                     f"{x['gone']} gone and {x['other']} asked otherwise{said}")  # fmt: skip
     return lines
+
+
+MOVED = ("moved", "new", "gone", "other")
+APART = {"new": "new", "gone": "gone", "failed": "could not be made now",
+         "had_failed": "could not be made then"}  # fmt: skip
 
 
 __all__ = [

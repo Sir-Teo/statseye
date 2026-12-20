@@ -12,6 +12,9 @@ It stands under the days to choose from, between two rounds.
 - **Once all that it is about is over.** Two defeats settle "two of their next three" before the last game is played, and two wins do too, but for some questions a "no" is there weeks before a "yes" could be. To count each as soon as it is settled would count the disappointments first.
 - **One game once.** A game that two rounds asked about is one trial.
 
+- **What was open when it was answered.** Older rounds can have a chance given of something that was settled by that day. It is in no score, and in none of the tables.
+- **What can be told.** Answers of a round whose season is not open here are left out, since [another season](travel.md#which-season-a-round-is-of) would grade them by its own results. So are those of a day that somebody else in the round has not answered.
+
 How many answers are left out, and why, is told each time. While the clock stands at an earlier day, rounds that went past it are left out as well, since they would tell what is to come.
 
 ## When you said so much
@@ -33,7 +36,7 @@ Whoever looks at eleven things will find one that looks odd by luck. So the doub
 
 ## How far news moves you
 
-This is of what you answered more than once, such as the question of the season itself, week after week.
+This is of what you answered more than once, such as the question of the season itself, week after week. Once it is settled, the last step is from your last chance to what came.
 
 Somebody who takes each piece of news for what it is worth moves, on average and in squares, by exactly as much as the doubt goes down. This holds for whatever they believe. Moving further is what making too much of news looks like, and less is what making too little of it looks like. It is said only where the two are three standard errors apart, over ten things or more. You will have seen a forecast between two answers, so it is of you with the forecast.
 

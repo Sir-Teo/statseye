@@ -476,13 +476,12 @@ def test_the_question_itself_is_settled_and_scored_like_the_rest(four):
     app = travel(four, at, team="corran", what="champion")
     say(app, 0.9)
     app.act({"do": "advance", "to": stamp(four.end)})
-    say(app, 0.5)
+    refused("the question is settled", say, app, 0.5)
     x = rows(seen(app))["main"]
     won = settle.came_about(app.at(app.clock.now), "corran", "champion")
     assert x["stands"] == won in ("yes", "no")
-    # By the first answer. The last was given with the season over.
     assert x["score"]["low"] == pytest.approx(0.01 if won == "yes" else 0.81)
-    assert [s["chance"] for s in x["said"]] == [0.9, 0.5]
+    assert [s["chance"] for s in x["said"]] == [0.9]
 
 
 def test_whether_it_went_as_reasoned_is_said_once_it_is_settled(four, tmp_path):

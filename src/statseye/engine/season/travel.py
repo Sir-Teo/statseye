@@ -21,9 +21,16 @@ A check is fixed to the games it was made of. What is put in otherwise is
 looked at in the selection, as everywhere, and no answer can be given of it.
 
 Several people can play a round together (see ``party``). Then each of them
-answers, and nobody is told what the others said until all of them have.
+answers, and nobody is told what the others said until all of them have. That
+is kept for each moment by itself: a day on which somebody did not answer
+stays closed, whatever was answered on a later one.
 
-Every step goes into a ``Journal``, and a round is what its steps come to.
+No chance is taken of something that is settled by the clock. Where one was
+given all the same, by an earlier version of this, it is kept and not counted.
+
+Every step goes into a ``Journal``, and a round is what its steps come to. It
+says which season it is of, how the records of that came, and what was known at
+each of its moments. So it goes on with those records and with no others.
 Nothing here asks a source, or any other computer, for anything.
 """
 
@@ -39,7 +46,7 @@ from itertools import combinations
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from ...core import canonical, instant, stamp
+from ...core import canonical, digest, instant, stamp
 from ..future import Unsupported
 from . import challenge, party
 from .application import Application, Place, Selection
@@ -175,6 +182,28 @@ def clocked(place: Place, clock: Clock) -> Place:
     )  # fmt: skip
 
 
+def mode(place: Place) -> str:
+    """How a season's records came: ``recorded`` as it was told at the time, from an ``archive``,
+    or ``both``."""
+    held = {x.mode == "historical" for x in place.records.sources}
+    return "recorded" if held == {False} else "archive" if held == {True} else "both"
+
+
+def edition(place: Place) -> tuple[str, str, str, str]:
+    """What tells one season from every other: the sport, the competition, the season, and how its
+    records came."""
+    return (*place.key, str(place.records.competition.season), mode(place))
+
+
+def known(season) -> str:
+    """A name for what was known at a moment: every game that was listed, and how each one that was
+    over had ended. It hangs on nothing else, so it is the same in another version of this."""
+    return digest(canonical([
+        [f.id, f.home, f.away, f.starts and stamp(f.starts),
+         f.result and [f.result.home, f.result.away, f.result.winner]] for f in season.fixtures
+    ]))[:24]  # fmt: skip
+
+
 # The steps.
 
 
@@ -190,12 +219,15 @@ class Journal:
         self.steps: list[dict] = []
         self.cut = 0
         """Lines that could not be read."""
+        self._size = 0
+        """How long the file was when this last read it or wrote to it."""
         if self.path is not None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             if self.path.exists():
                 self._read()
 
     def _read(self) -> None:
+        self._size = self.path.stat().st_size
         for line in self.path.read_text(encoding="utf-8").split("\n"):
             if not line:
                 continue
@@ -211,11 +243,15 @@ class Journal:
     def add(self, step: Mapping) -> dict:
         made = json.loads(canonical({"n": len(self.steps) + 1, **step}))
         if self.path is not None:
+            if (self.path.stat().st_size if self.path.exists() else 0) != self._size:
+                raise Unsupported("something else has written to these rounds since they were read. "
+                                  "Open them again")  # fmt: skip
             whole = not self.path.exists() or self.path.read_bytes()[-1:] in (b"", b"\n")
             with open(self.path, "ab") as file:
                 file.write(("" if whole else "\n").encode() + (canonical(made) + "\n").encode())
                 file.flush()
                 os.fsync(file.fileno())
+            self._size = self.path.stat().st_size
         self.steps.append(made)
         return made
 
@@ -225,7 +261,9 @@ class Round:
     """What the steps of one round come to."""
 
     id: int
-    place: tuple[str, str]
+    place: tuple[str, str, str | None, str | None]
+    """Which season it is of (see ``edition``). One that was kept before rounds said so has None
+    for what cannot be told of it."""
     opening: datetime
     now: datetime
     begun: str
@@ -246,18 +284,28 @@ class Round:
     """What else is to be predicted (see ``challenge``), with the moment it was asked at."""
     said: list[dict] = field(default_factory=list)
     """Every answer to one of those."""
-    marks: dict[tuple, str] = field(default_factory=dict)
-    """Whether things went the way that was reasoned, by what was asked and who answered. ``main``
-    is the question."""
+    marks: dict[tuple, list[tuple[datetime, str]]] = field(default_factory=dict)
+    """Whether things went the way that was reasoned, by what was asked and who answered, each time
+    with the moment it was said at. ``main`` is the question."""
     players: list[str] = field(default_factory=list)
     """Who plays it, where several people do. Empty where one person does."""
     checks: list[dict] = field(default_factory=list)
     moves: list[dict] = field(default_factory=list)
     open: datetime | None = None
     """Up to when forecasts are shown: the latest moment an answer was given or declined of."""
+    closed: set[datetime] = field(default_factory=set)
+    """The moments that are done with: everybody who plays gave an answer of it or declined, or
+    nothing was left to ask."""
+    known: dict[str, str] = field(default_factory=dict)
+    """What was known at each moment, by its name. See ``known``."""
     changes: dict[str, dict] = field(default_factory=dict)
     """Results that went another way in a history beside this one, by game."""
     left: bool = False
+
+    @property
+    def season(self) -> tuple[str, str, str | None]:
+        """The season, however its records came. What is known of it is known either way."""
+        return self.place[:3]
 
     @property
     def locked(self) -> bool:
@@ -277,13 +325,19 @@ class Round:
         return [p for p in self.players if p not in done] if self.locked else []
 
     def sealed(self, answer: Mapping) -> bool:
-        """Whether an answer is not to be told yet, since somebody else has still to give theirs."""
-        return bool(self.players) and (self.open is None or instant(answer["at"]) > self.open)
+        """Whether an answer is not to be told, since somebody else gave none of that moment. That
+        they all answered at a later one does not open it."""
+        return bool(self.players) and instant(answer["at"]) not in self.closed
 
     @property
     def told(self) -> list[dict]:
-        """The answers to the question that can be told."""
-        return [a for a in self.answers if not self.sealed(a)]
+        """The answers to the question that can be told at the moment the clock stands at."""
+        return [a for a in self.answers if instant(a["at"]) <= self.now and not self.sealed(a)]
+
+    def marked(self, ask: str, player: str | None, until: datetime) -> str | None:
+        """Whether something went as somebody had reasoned, as they last said by a moment."""
+        said = [held for at, held in self.marks.get((ask, player), ()) if at <= until]
+        return said[-1] if said else None
 
     def owed(self, player: str | None = None) -> list[dict]:
         """What was asked at the moment the clock stands at, and not answered yet by somebody."""
@@ -297,25 +351,39 @@ class Round:
         return [a for a in self.asks if a["id"] in owed]
 
 
-def rounds(steps: Iterable[Mapping]) -> list[Round]:
-    """The rounds some steps come to, the earliest first."""
+def rounds(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> list[Round]:
+    """The rounds some steps come to, the earliest first.
+
+    ``of`` has the season and how its records came of those that do not say so
+    themselves. See ``unsaid``.
+    """
     made: dict[int, Round] = {}
     furthest: dict[tuple, datetime] = {}
     shown: dict[tuple, datetime] = {}
 
-    def latest(held: Mapping, place: tuple, who: str | None) -> datetime | None:
+    def latest(held: Mapping, season: tuple, who: str | None) -> datetime | None:
         """The latest of somebody's. Who plays alone gives no name, and may be any of them."""
-        return max((at for (p, name), at in held.items()
-                    if p == place and (who is None or name in (None, who))), default=None)  # fmt: skip
+        return max((at for (s, name), at in held.items()
+                    if s == season and (who is None or name in (None, who))), default=None)  # fmt: skip
+
+    def opens(r: Round) -> None:
+        """This moment is done with, and its forecast is shown."""
+        r.closed.add(r.now)
+        r.open = max(r.now, r.open or r.now)
+        for p in r.players or [None]:
+            shown[r.season, p] = max(shown.get((r.season, p), r.open), r.open)
 
     for s in steps:
         what, at = s["do"], s.get("at") and instant(s["at"])
         if what == "begin":
-            made[s["round"]] = Round(s["round"], tuple(s["place"]), at, at, s["wall"], s["wall"],
-                                     again=s.get("again"), stops=[at])  # fmt: skip
+            own = (s["season"], s["mode"]) if "season" in s else (of or {}).get(
+                s["round"], (None, None))  # fmt: skip
+            made[s["round"]] = r = Round(s["round"], (*s["place"], *own), at, at, s["wall"],
+                                         s["wall"], again=s.get("again"), stops=[at])  # fmt: skip
+            if s.get("known"):
+                r.known[stamp(at)] = s["known"]
             if s.get("again"):
                 old = made[s["again"]]
-                r = made[s["round"]]
                 r.team, r.what, r.week, r.players = old.team, old.what, old.week, old.players
                 r.remembers = dict.fromkeys(r.players, "yes") if r.players else "yes"
                 _asked(r, s)
@@ -328,13 +396,14 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
             _asked(r, s)
         elif what in ("estimate", "skip"):
             who = s.get("player")
-            known, seen = latest(furthest, r.place, who), latest(shown, r.place, who)
+            was, seen = latest(furthest, r.season, who), latest(shown, r.season, who)
             when = {"n": s["n"], "at": stamp(r.now), "wall": s["wall"], "player": who}
             # A forecast of that day that was shown in an earlier round has been seen as well.
             knew = {"before_forecast": r.locked and (seen is None or seen < r.now),
-                    "before_results": known is None or known <= r.now}  # fmt: skip
+                    "before_results": was is None or was <= r.now}  # fmt: skip
+            none = s.get("chance") is None and s.get("low") is None
             r.answers.append({
-                **when, "skipped": what == "skip", **{k: s.get(k) for k in SAID},
+                **when, "skipped": what == "skip" or none, **{k: s.get(k) for k in SAID},
                 "change": s.get("change"), **knew,
             })  # fmt: skip
             passed = (
@@ -345,10 +414,9 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
                     **when, "ask": one["ask"], "passed": bool(one.get("passed")),
                     **{k: one.get(k) for k in SAID}, **knew,
                 })  # fmt: skip
-            if not r.waiting:
-                r.open = max(r.now, r.open or r.now)
-                for p in r.players or [None]:
-                    shown[r.place, p] = max(shown.get((r.place, p), r.open), r.open)
+            done = {a["player"] for a in r.answers if instant(a["at"]) == r.now}
+            if done >= set(r.players):
+                opens(r)
         elif what == "check":
             r.checks.append({k: s[k] for k in ("n", "team", "games", "least")}
                             | {"at": stamp(r.now)})  # fmt: skip
@@ -358,9 +426,13 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
             r.now = at
             if at not in r.stops:
                 r.stops.append(at)
+            if s.get("known"):
+                r.known[stamp(at)] = s["known"]
             _asked(r, s)
+            if s.get("nothing"):  # There was nothing left to ask, so nobody is waited for.
+                opens(r)
         elif what == "mark":
-            r.marks[s["ask"], s.get("player")] = s["held"]
+            r.marks.setdefault((s["ask"], s.get("player")), []).append((r.now, s["held"]))
         elif what == "change":
             r.changes[s["game"]] = s["result"]
         elif what == "restore":
@@ -371,8 +443,48 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
         else:
             raise ValueError(f"step {s['n']} is of no kind that is known: {what!r}")
         for p in r.players or [None]:
-            furthest[r.place, p] = max(furthest.get((r.place, p), r.now), r.now)
+            furthest[r.season, p] = max(furthest.get((r.season, p), r.now), r.now)
     return list(made.values())
+
+
+def unsaid(steps: Iterable[Mapping], whole: Mapping[tuple, Place]) -> dict[int, tuple]:
+    """The season, and how its records came, of each round that was kept before rounds said so.
+
+    Days alone tell one season of a competition from the next. So it is told
+    by them where one season here has all the days of the round. How the
+    records came cannot be told so, unless only one way was there: the season
+    was over by the wall when the round was begun, so nobody was recording it,
+    or it is made up, and nobody ever does. And it has to know every game and
+    team the round names. What is left is None, and such a round is kept and not
+    gone on with. What somebody saw in it still counts as seen.
+    """
+    held: dict[int, dict] = {}
+    for s in steps:
+        if s["do"] == "begin" and "season" not in s:
+            held[s["round"]] = {"place": tuple(s["place"]), "wall": instant(s["wall"]), "days": [],
+                                "games": set(), "teams": set()}  # fmt: skip
+        if (one := held.get(s["round"])) is None:
+            continue
+        one["days"] += [instant(s["at"])] if s.get("at") else []
+        one["teams"] |= {a["team"] for a in (s, *(s.get("asks") or ())) if a.get("team")}
+        one["games"] |= {id for a in (s, *(s.get("asks") or ())) for id in a.get("games") or ()}
+        one["games"] |= {s["game"]} if s.get("game") else set()
+    found = {}
+    for n, one in held.items():
+        fit = [k for k, p in whole.items()
+               if k[:2] == one["place"] and all(p.start <= d <= p.end for d in one["days"])]  # fmt: skip
+        if len({k[2] for k in fit}) != 1:
+            found[n] = None, None
+            continue
+        how, place = None, whole[fit[0]]
+        if len(fit) == 1 and (place.invented or one["wall"] > place.end):
+            end = place.read(place.end).season
+            if one["teams"] <= set(end.competition.ids) and all(
+                listed(end, g) for g in one["games"]
+            ):
+                how = fit[0][3]
+        found[n] = fit[0][2], how
+    return found
 
 
 def _asked(r: Round, step: Mapping) -> None:
@@ -532,48 +644,98 @@ class Traveller(Application):
     def __init__(self, places: Iterable[Place], *, folder: str | Path | None = None,
                  patience: float | None = None, wall: Callable[[], datetime] | None = None,
                  warm: bool = True):  # fmt: skip
-        self.whole = {p.key: p for p in places if p.open is not None and p.provider is not None}
+        given = [p for p in places if p.open is not None and p.provider is not None]
+        self.whole = {edition(p): p for p in given}
+        """Every season here, by what tells it from every other. See ``edition``."""
         if not self.whole:
             raise ValueError("give at least one competition that has a season")
-        first = next(iter(self.whole.values()))
+        if len(self.whole) < len(given):
+            raise ValueError("one season is given twice")
+        self.on, first = next(iter(self.whole.items()))
         self.clock = Clock(first.start, first.records.competition.zone)
         super().__init__([clocked(first, self.clock)], patience=patience)
         self.kept = _Nothing()
         self.journal, self._step = Journal(folder), threading.RLock()
         self.wall = wall or (lambda: datetime.now().astimezone())
         self._warms, self._warming = warm, threading.Lock()
-        self.came: dict[tuple, tuple] = {}
+        self.came: dict[tuple, dict] = {}
         """What came of things that were asked, by the moment it was looked at. See ``record``."""
+        self._known_at: dict[tuple, str] = {}
+        self._of = unsaid(self.journal.steps, self.whole)
         self._set()
 
     # Where it stands.
 
     @property
     def rounds(self) -> list[Round]:
-        return rounds(self.journal.steps)
+        return rounds(self.journal.steps, self._of)
 
     @property
     def round(self) -> Round | None:
-        """The round that is on."""
-        made = self.rounds
+        """The round that is on: the last one of a season that is here, unless it was ended."""
+        made = [r for r in self.rounds if self.here(r) is not None]
         return made[-1] if made and not made[-1].left else None
+
+    def here(self, r: Round) -> Place | None:
+        """The season a round is of, where it is here and says of the round's days what it said
+        when they were played. None otherwise: then the round is kept, and nothing is told of it."""
+        place = self.whole.get(r.place)
+        if place is None:
+            return None
+        ends = (min(r.known), max(r.known)) if r.known else ()  # The last day has all before it.
+        return place if all(self._said(r.place, at) == r.known[at] for at in ends) else None
+
+    def _said(self, key: tuple, at: str) -> str:
+        """What was known at a moment of a season that is here, by its name."""
+        if (key, at) not in self._known_at:
+            self._known_at[key, at] = known(self._then(key, instant(at)))
+        return self._known_at[key, at]
+
+    def _then(self, key: tuple, at: datetime):
+        """A season that is here as it was known at a moment, whatever the clock says."""
+        place = self.whole[key]
+        return Timed(place.open(), Clock(at), place.unset).read(at).season
+
+    def stood(self, key: tuple, ask: Mapping, at: datetime) -> dict:
+        """How something that was asked of a season stood at a moment, and what it was in words.
+        See ``record.stood``."""
+        from .record import stood
+
+        name = key, at, canonical({k: v for k, v in ask.items() if k not in ("id", "at")})
+        if name not in self.came:
+            self.came[name] = stood(ask, self._then(key, at))
+        return self.came[name]
+
+    def late(self, r: Round) -> Callable[[Mapping, Mapping], bool]:
+        """Whether something was settled already when an answer to it was given, so that it was no
+        prediction. It can have been only where the clock had moved since it was asked, or where a
+        rival was picked who was out."""
+
+        def settled_by_then(ask: Mapping, said: Mapping) -> bool:
+            if said["passed"] or (said["at"] == ask["at"] and ask["rule"] != "rival"):
+                return False
+            return self.stood(r.place, ask, instant(said["at"]))["stands"] != OPEN
+
+        return settled_by_then
 
     def _set(self) -> None:
         """Puts the clock and the competition where the steps have them."""
         r = self.round
-        if r is not None and r.place not in self.whole:
-            raise ValueError(f"the round that is on is of {' '.join(r.place)}, which is not here")
-        key = r.place if r else next(iter(self.places))
+        key = r.place if r else self.on
         place = self.whole[key]
         now = r.now if r else place.start
-        if key in self.places and self.clock.now == now and self.places[key].end == now:
+        if key == self.on and self.clock.now == now and self.places[place.key].end == now:
             return
-        if key in self.places:
+        if key == self.on:
             self.clock.now = now
         else:
             # What still reads the other one goes on by its own clock.
-            self.clock = Clock(now, place.records.competition.zone)
-        self.places = {key: clocked(place, self.clock)}
+            self.clock, self.on = Clock(now, place.records.competition.zone), key
+            with self._lock:  # Two seasons of one competition go by one name in there.
+                self._held.clear()
+                self._jobs.clear()
+                self._days.clear()
+        self.places = {place.key: clocked(place, self.clock)}
 
     def at(self, cutoff: datetime):
         """The season as it was at a moment the clock has reached."""
@@ -646,21 +808,34 @@ class Traveller(Application):
             raise Unsupported("choose a day first" if r is None else "choose a team first")
         return r
 
-    def _begin(self, at=None, sport=None, competition=None) -> dict:
-        whole = [p for k, p in self.whole.items()
-                 if sport in (None, k[0]) and competition in (None, k[1])]  # fmt: skip
+    def _begin(self, at=None, sport=None, competition=None, season=None, mode=None) -> dict:
+        asked = sport, competition, season, mode
+        whole = [
+            k for k in self.whole if all(a in (None, b) for a, b in zip(asked, k, strict=True))
+        ]
         if not whole:
-            raise KeyError(f"no {competition or 'competition'} of {sport or 'any sport'} is here")
-        place = whole[0]
+            raise KeyError(f"no {competition or 'competition'} of {sport or 'any sport'}"
+                           f"{f' in the season {season}' if season else ''} is here")  # fmt: skip
         if at is None:
             raise ValueError("say on which day to begin")
-        zone = ZoneInfo(place.records.competition.zone)
+        same = [k for k in whole if k[:2] == whole[0][:2]]
+        zone = ZoneInfo(self.whole[same[0]].records.competition.zone)
         at = _moment(at, zone)
+        if len(same) > 1:
+            same = [k for k in same if self.whole[k].start <= at < self.whole[k].end] or same[:1]
+            if len(same) > 1:
+                raise ValueError("say of which season, and whether from an archive or as recorded")
+        place = self.whole[key := same[0]]
         if at < place.start:
             raise Unsupported(f"it begins on {place.start.astimezone(zone):%B %-d, %Y}")
         if at >= place.end:
             raise Unsupported("nothing is on record that far on")
-        return {"round": len(self.rounds) + 1, "place": list(place.key), "at": stamp(at)}
+        return {"round": len(self.rounds) + 1, "at": stamp(at), **self._stands(key, at)}
+
+    def _stands(self, key: tuple, at: datetime) -> dict:
+        """What a step says of the season it is of, and of what was known then."""
+        return {"place": list(key[:2]), "season": key[2], "mode": key[3],
+                "known": self._said(key, stamp(at))}  # fmt: skip
 
     @property
     def people(self) -> list[str]:
@@ -711,12 +886,20 @@ class Traveller(Application):
     def _estimate(self, chance=None, low=None, high=None, change=None, why=None, basis=None,
                   also=(), player=None) -> dict:  # fmt: skip
         r = self._on()
-        who = self._who(r, player)
-        given = _given(chance=chance, low=low, high=high, why=why, basis=basis)
-        change = _words(change)
-        if not change and not any(a["player"] == player for a in r.answers):
-            raise ValueError("say what would change your mind. That nothing would is an answer too")
-        return {"round": r.id, **who, **given, "change": change, **self._also(r, also, player)}
+        who, given = self._who(r, player), {}
+        said = {"chance": chance, "low": low, "high": high, "why": why, "basis": basis}
+        stands = came_about(self.at(r.now), r.team, r.what)
+        if stands == OPEN:
+            given = _given(**said)
+            if not _words(change) and not any(a["player"] == player for a in r.answers):
+                raise ValueError("say what would change your mind. That nothing would is an answer "
+                                 "too")  # fmt: skip
+        elif not {chance, low, high} <= {None}:
+            raise Unsupported("the question is settled: "
+                              + ("it has come about" if stands == YES else "it can no longer be")
+                              + ". No chance is taken of it now. Answer the others, or go on")  # fmt: skip
+        return {"round": r.id, **who, **given, "change": _words(change),
+                **self._also(r, also, player)}  # fmt: skip
 
     def _also(self, r: Round, also, player: str | None) -> dict:
         """The answers to what else was asked. All that is asked at this moment has one, or is passed."""
@@ -730,16 +913,19 @@ class Traveller(Application):
             id = one.get("ask")
             if id not in known or id in [x["ask"] for x in done]:
                 raise ValueError(f"{id!r} is not asked here, or is answered twice")
-            if challenge.stands(known[id], season) != OPEN:
-                raise Unsupported("one of these is settled already")
             if one.get("passed"):
                 done.append({"ask": id, "passed": True})
                 continue
+            if challenge.stands(known[id], season) != OPEN:
+                raise Unsupported("one of these is settled already")
             made = _given(**{k: one.get(k) for k in SAID})
             if not made["basis"] and not made["why"]:
                 raise ValueError("say what each answer rests on, if only that it is a feeling")
             done.append({"ask": id, **made})
-        if left := [a for a in r.owed(player) if a["id"] not in [x["ask"] for x in done]]:
+        # What is settled is not asked, also where it was when it was picked.
+        left = [a for a in r.owed(player) if a["id"] not in [x["ask"] for x in done]
+                and challenge.stands(a, season) == OPEN]  # fmt: skip
+        if left:
             raise ValueError(f"{len(left)} more {'is' if len(left) == 1 else 'are'} asked. "
                              "Give a chance for each, or pass")  # fmt: skip
         return {"also": done} if done else {}
@@ -784,17 +970,21 @@ class Traveller(Application):
         else:
             raise ValueError("the clock goes on by a game, a day or a week, or to a day")
         at = min(at, place.end)
+        season = self._then(r.place, at)
         return {"round": r.id, "at": stamp(at), "by": by or "to", "why": why,
-                **self._more(place, r, at)}  # fmt: skip
+                "known": self._said(r.place, stamp(at)), **self._more(r, season, last=at >= place.end)}  # fmt: skip
 
-    def _more(self, place: Place, r: Round, at: datetime) -> dict:
-        """What else to predict from a moment on, where it is asked for and the last of it is over."""
-        if not r.week:
-            return {}
-        season = Timed(place.open(), Clock(at), place.unset).read(at).season
-        if any(challenge.stands(a, season) == OPEN for a in r.asks if a["kind"] == "games"):
-            return {}
-        return {"asks": challenge.asks(season, r.team, r.what)}
+    def _more(self, r: Round, season, *, last: bool) -> dict:
+        """What else to predict from a moment on, where it is asked for and the last of it is over.
+        Where nothing at all is open any more, that is said, and then nobody is waited for. Nothing
+        is added on the last day there is, since what came of it would never be known here."""
+        open_ = [a for a in r.asks if challenge.stands(a, season) == OPEN]
+        more = []
+        if r.week and not last and not any(a["kind"] == "games" for a in open_):
+            more = challenge.asks(season, r.team, r.what)
+        nothing = not (open_ or more) and came_about(season, r.team, r.what) != OPEN
+        return {**({"asks": more} if r.week and more else {}),
+                **({"nothing": True} if nothing else {})}  # fmt: skip
 
     def _mark(self, ask=None, held=None, player=None) -> dict:
         """Whether it went the way somebody had reasoned. It can be said once it is settled."""
@@ -802,20 +992,14 @@ class Traveller(Application):
         if held not in challenge.HELD:
             raise ValueError(f"say whether it went as you reasoned: {', '.join(challenge.HELD)}")
         who, season = self._who(r, player, answers=False), self.at(r.now)
-        if ask == "main":
-            stands = came_about(season, r.team, r.what)
-            said = [a for a in r.told if a["player"] == player and not a["skipped"]
-                    and instant(a["at"]) <= r.now]  # fmt: skip
-        else:
-            held_ = next((a for a in r.asks if a["id"] == ask and instant(a["at"]) <= r.now), None)
-            if held_ is None:
-                raise ValueError(f"{ask!r} is not asked here")
-            stands = challenge.stands(held_, season)
-            said = [s for s in r.said if s["ask"] == ask and s["player"] == player
-                    and not s["passed"] and not r.sealed(s)]  # fmt: skip
-        if stands not in (YES, NO):
+        asked = next(
+            (x for x in answered(r, r.now, player, self.late(r)) if x[0]["id"] == ask), None
+        )
+        if asked is None:
+            raise ValueError(f"{ask!r} is not asked here")
+        if challenge.stands(asked[0], season) not in (YES, NO):
             raise Unsupported("that is not settled yet")
-        if not said:
+        if first(asked[1]) is None:
             raise Unsupported("you gave no answer to that")
         return {"round": r.id, **who, "ask": ask, "held": held}
 
@@ -890,11 +1074,12 @@ class Traveller(Application):
     def _reset(self) -> dict:
         """Another go from the same day. What was answered before stays with the round before."""
         r = self._on()
-        first = [{k: v for k, v in a.items() if k not in ("id", "at")} for a in r.asks
-                 if instant(a["at"]) == r.opening]  # fmt: skip
-        return {"do": "begin", "round": len(self.rounds) + 1, "place": list(r.place),
-                "at": stamp(r.opening), "again": r.id,
-                **({"asks": first} if r.week else {})}  # fmt: skip
+        then = self._then(r.place, r.opening)
+        asks = [{k: v for k, v in a.items() if k not in ("id", "at")} for a in r.asks
+                if instant(a["at"]) == r.opening and challenge.stands(a, then) == OPEN]  # fmt: skip
+        return {"do": "begin", "round": len(self.rounds) + 1, "at": stamp(r.opening),
+                "again": r.id, **self._stands(r.place, r.opening),
+                **({"asks": asks} if r.week else {})}  # fmt: skip
 
     def _leave(self) -> dict:
         return {"round": self._on(False).id}
@@ -948,8 +1133,12 @@ def travel(app: Application, s: Selection) -> dict:
     body = {
         "clock": {"now": stamp(app.clock.now), "zone": rules.zone,
                   "over": r is not None and r.now >= app.whole[r.place].end},
-        "places": [{"sport": p.sport, "competition": p.competition, "title": p.title,
-                    "start": stamp(p.start), "days": openings(p)} for p in app.whole.values()],
+        "places": [{"sport": p.sport, "competition": p.competition, "season": k[2], "mode": k[3],
+                    "title": p.title, "start": stamp(p.start), "days": openings(p)}
+                   for k, p in app.whole.items()],
+        "elsewhere": [{"id": x.id, "sport": x.place[0], "competition": x.place[1],
+                       "season": x.place[2], "files": x.place in app.whole}
+                      for x in made if not x.left and app.here(x) is None],
         "step": r.step if r else "begin", "after": len(app.journal.steps),
         "cut": app.journal.cut,
         "questions": questions(rules), "draws": rules.draws, "round": None, "facts": None, "picks": None, "checks": None,
@@ -962,11 +1151,12 @@ def travel(app: Application, s: Selection) -> dict:
     body["round"] = {
         "id": r.id, "opening": stamp(r.opening), "now": stamp(r.now), "again": r.again,
         "team": r.team, "what": r.what, "remembers": r.remembers,
-        "stops": [stamp(x) for x in r.stops], "answers": r.told, "moves": r.moves,
+        # What was later than the clock stands now is not told, though it stood there before.
+        "stops": [stamp(x) for x in r.stops if x <= r.now], "answers": r.told,
+        "moves": [m for m in r.moves if max(instant(m["from"]), instant(m["to"])) <= r.now],
         "players": r.players, "waiting": r.waiting,
-        "open": r.open and stamp(r.open), "locked": r.locked, "week": r.week,
-        "before": [{"id": x.id, "answers": x.told} for x in made
-                   if x.id != r.id and (x.place, x.team, x.what) == (r.place, r.team, r.what)],
+        "open": r.open and stamp(min(r.open, r.now)), "locked": r.locked, "week": r.week,
+        "before": _before(made, r),
     }  # fmt: skip
     if r.team is None:
         if rules.ranking is None:  # Where most are out soon, and each round settles a question.
@@ -990,54 +1180,81 @@ def travel(app: Application, s: Selection) -> dict:
     now = lambda id: f.id if (f := listed(season, id)) else id  # noqa: E731
     body["checks"] = [
         c | {"games": [now(id) for id in c["games"]],
-             "stands": standing(c, season) if instant(c["at"]) <= r.now else "open",
+             "stands": standing(c, season),
              "settled": settled(c, place.records, app.at(instant(c["at"])), season)
              if instant(c["at"]) < r.now else None}
-        for c in r.checks
+        for c in r.checks if instant(c["at"]) <= r.now
     ]  # fmt: skip
     # What is not over yet by the clock is not told, also where somebody went back.
     put = {f.id: told for id, told in r.changes.items()
            if (f := listed(season, id)) and f.status == "settled"}  # fmt: skip
-    return body | {"challenge": _challenge(place, r, season, now), "changes": put}
+    return body | {"challenge": _challenge(place, r, season, now, app.late(r)), "changes": put}
 
 
-def answered(r: Round, until: datetime, who: str | None = None) -> list[tuple[dict, list[dict]]]:
+def _before(made: Iterable[Round], r: Round) -> list[dict]:
+    """What the same people said to the same question in other rounds, as far as this one has come.
+
+    Others are not told, since they may not know yet what was known there. And
+    it is told of a day only once they have answered of it here.
+    """
+    if r.open is None:
+        return []
+    by = min(r.now, r.open)
+    return [
+        {"id": x.id, "answers": [a for a in x.answers if instant(a["at"]) <= by and not x.sealed(a)]}
+        for x in made if x.id != r.id and (x.season, x.team, x.what) == (r.season, r.team, r.what)
+        and (set(r.players) <= set(x.players) if r.players else not x.players)
+    ]  # fmt: skip
+
+
+def answered(
+    r: Round, until: datetime, who: str | None = None,
+    late: Callable[[Mapping, Mapping], bool] = lambda ask, said: False,
+) -> list[tuple[dict, list[dict]]]:  # fmt: skip
     """Each thing a round asked up to a moment, the question itself first, and every answer to it
-    that somebody gave and that can be told."""
+    that somebody gave and that can be told. ``late`` says which of them came once it was settled."""
     main = {"id": "main", "at": stamp(r.opening), "rule": "main", "kind": "season",
             "team": r.team, "what": r.what, "games": []}  # fmt: skip
     said = [a | {"ask": "main", "passed": a["skipped"]} for a in r.answers] + r.said
     said = [s for s in said if s["player"] == who and not r.sealed(s)]
-    return [(a, [s for s in said if s["ask"] == a["id"] and instant(s["at"]) <= until])
+    return [(a, [s | {"late": late(a, s)} for s in said
+                 if s["ask"] == a["id"] and instant(s["at"]) <= until])
             for a in (main, *r.asks) if instant(a["at"]) <= until]  # fmt: skip
 
 
-def _challenge(place: Place, r: Round, season, now: Callable) -> dict:
+def first(said: Iterable[Mapping]) -> Mapping | None:
+    """The answer that counts: the first that says something, of what was open then."""
+    return next((s for s in said if not s["passed"] and not s["late"]), None)
+
+
+def _challenge(place: Place, r: Round, season, now: Callable, late: Callable) -> dict:
     """What else was asked, what was answered and what came of it, by the clock. The question
     itself is the first of them. No forecast is in it, and nothing that is not to be told yet."""
     rows, firsts, people = [], [], r.players or [None]
-    told = {p: answered(r, r.now, p) for p in people}
+    told = {p: answered(r, r.now, p, late) for p in people}
     for k, (a, _) in enumerate(told[people[0]]):
         mine = {p: told[p][k][1] for p in people}
-        first = {p: next((s for s in said if not s["passed"]), None) for p, said in mine.items()}
+        given = {p: first(said) for p, said in mine.items()}
         stands = challenge.stands(a, season)
         over = stands in (YES, NO)
         when = None
         if a["kind"] == "games" and over:
             then = place.records.read(instant(a["at"])).season
             when = settled(a, place.records, then, season)
-        by = {p: {"mark": r.marks.get((a["id"], p)) if over else None,
-                  "score": challenge.score(first[p], stands == YES) if first[p] and over else None}
+        by = {p: {"mark": r.marked(a["id"], p, r.now) if over else None,
+                  "score": challenge.score(given[p], stands == YES) if given[p] and over else None}
               for p in people}  # fmt: skip
-        firsts.append({"ask": a, "stands": stands, "first": first})
+        firsts.append({"ask": a, "stands": stands, "first": given, "late": {
+            p: given[p] is None and any(s["late"] for s in mine[p]) for p in people}})  # fmt: skip
         rows.append({
             "id": a["id"], "ask": a | {"games": [now(id) for id in a["games"]]},
             "said": sorted((s for said in mine.values() for s in said), key=lambda s: s["n"]),
-            "pending": a in r.pending, "stands": stands, "settled": when,
+            "pending": a in r.pending and stands == OPEN, "stands": stands, "settled": when,
             **(by[None] if not r.players else {"by": by}),
         })  # fmt: skip
     tallies = {p: challenge.tally({"ask": x["ask"], "stands": x["stands"], "said": x["first"][p]}
-                                  for x in firsts) for p in people}  # fmt: skip
+                                  for x in firsts)
+               | {"late": sum(x["late"][p] for x in firsts)} for p in people}  # fmt: skip
     body = {"rows": rows, "bases": challenge.BASES, "rules": challenge.RULES}
     if not r.players:
         return body | {"tally": tallies[None]}
@@ -1104,12 +1321,10 @@ def table(season) -> list[dict]:
 
 def provenance(place: Place, season) -> dict:
     """Where the schedule and the results are from, and what that leaves out."""
-    modes = {x.mode == "historical" for x in place.records.sources}
-    mode = "recorded" if modes == {False} else "archive" if modes == {True} else "both"
-    says = []
-    if mode == "recorded":
+    how, says = mode(place), []
+    if how == "recorded":
         says = ["Every date, result and correction stands as it arrived, and from when it arrived"]
-    elif mode == "both":
+    elif how == "both":
         day = place.start.astimezone(ZoneInfo(place.records.competition.zone))
         says = [
             f"From {day:%B %-d, %Y} on, every date, result and correction stands as it arrived, and "
@@ -1130,7 +1345,7 @@ def provenance(place: Place, season) -> dict:
     if place.unset is not None:
         says.append("Each team's last two games are set in December, by the cup. The files do "
                     "not say when, so each is kept back until it begins")  # fmt: skip
-    return {"mode": mode, "says": [*says, *place.told], "title": place.title}
+    return {"mode": how, "says": [*says, *place.told], "title": place.title}
 
 
 def warnings(season) -> list[str]:
@@ -1179,8 +1394,7 @@ def reveal(app: Application, s: Selection) -> dict:
                 **{k: told[k] for k in ("value", "error", "with", "seasons")},
                 "assumes": list(world.future.plan.assumptions)}  # fmt: skip
 
-    open_ = [x for x in sorted({r.opening, *(instant(a["at"]) for a in r.answers)})
-             if x <= r.now and x <= r.open]  # fmt: skip
+    open_ = [x for x in sorted({r.opening, *r.closed}) if x <= min(r.now, r.open)]
     stops = [figure(stamp(x)) for x in open_]
     checks = []
     for c in r.checks:
@@ -1260,7 +1474,8 @@ def _split(asker: Callable, r: Round, check: Mapping) -> dict:
 
 
 __all__ = [
-    "Ahead", "Clock", "Journal", "Round", "Timed", "Traveller", "ahead", "clocked", "happens",
-    "listed", "openings", "picks", "provenance", "questions", "returns", "reveal", "rounds", "settled",
-    "standing", "table", "travel", "warnings",
+    "Ahead", "Clock", "Journal", "Round", "Timed", "Traveller", "ahead", "answered", "clocked",
+    "edition", "first", "happens", "known", "listed", "mode", "openings", "picks", "provenance",
+    "questions", "returns", "reveal", "rounds", "settled", "standing", "table", "travel", "unsaid",
+    "warnings",
 ]  # fmt: skip

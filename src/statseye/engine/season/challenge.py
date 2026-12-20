@@ -41,7 +41,7 @@ RULES = {
     "own": "more than half of their games this week",
     "even": "of this week's other games, the one whose sides are nearest in the table",
     "apart": "of this week's other games, the one whose sides are furthest apart in the table",
-    "rival": "the team nearest to them in the table",
+    "rival": "the team nearest to them in the table, of those it is open for",
 }
 
 
@@ -54,7 +54,7 @@ def share(row) -> float:
 def asks(season, team: str, what: str, *, opening: bool = False) -> list[dict]:
     """What to predict beside the question, by ``RULES``. Where two fit a rule alike it is the
     one that starts first, and then the one listed first. The rival's is asked once, at the
-    opening, since it is open as long as the question is."""
+    opening, and is of the nearest team for which it is still open. Nothing is asked that is settled."""
     rules, found = season.competition, []
     order = {t: n for n, t in enumerate(rules.ids)}
     shares = {t: share(row) for t, row in season.table().items()}
@@ -80,11 +80,13 @@ def asks(season, team: str, what: str, *, opening: bool = False) -> list[dict]:
     if opening:
         level = rules.ranking.level if rules.ranking is not None else None
         near = next((m for m in rules.groups(level).values() if team in m), rules.ids)
-        near = [t for t in near if t != team]
         if rules.bracket is not None and rules.ranking is None:  # A draw has no table.
             near = []
-        if near:
-            rival = min(near, key=lambda t: (round(abs(shares[t] - shares[team]), 12), order[t]))
+        near = sorted((t for t in near if t != team),
+                      key=lambda t: (round(abs(shares[t] - shares[team]), 12), order[t]))  # fmt: skip
+        # Late in a season the nearest may be out already, or through.
+        rival = next((t for t in near if came_about(season, t, what) == OPEN), None)
+        if rival is not None:
             found.append({"rule": "rival", "kind": "season", "team": rival, "what": what,
                           "games": []})  # fmt: skip
     return found
@@ -116,8 +118,8 @@ def score(said: Mapping, came: bool) -> dict:
 def tally(rows: Iterable[Mapping]) -> dict:
     """What some answers come to. Each row has an ``ask``, the first ``said`` of it, and ``stands``.
 
-    Only the first answer to each counts, and only one given with neither the forecast nor
-    anything later known. ``games`` is how many games lie behind them. Two answers that share
+    Only the first answer to each counts, and only one given while it was open and with neither the
+    forecast nor anything later known. ``games`` is how many games lie behind them. Two answers that share
     one are not two separate trials, and nor are two about one season.
     """
     rows = [r for r in rows if r["said"] and not r["said"]["passed"] and r["stands"] in (YES, NO)]

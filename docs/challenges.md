@@ -18,7 +18,7 @@ Tick "And a few more each week" when you choose the team.
 | Their own week | more than half of the team's games in the next seven days |
 | An even game | of the week's other games, the one whose sides are nearest in the table |
 | A lopsided game | of those left, the one whose sides are furthest apart. It asks about the side with the better record |
-| A rival | the same question of the team nearest to yours in the table. Asked once, at the start |
+| A rival | the same question of the team nearest to yours in the table, of those it is still open for. Asked once, at the start, and left out where nobody is left |
 
 Where two fit a rule alike, it is the one that starts first. The rules look at the table and the schedule of that day and at nothing else (`challenge.asks`). Nobody picked a game for how it went. New ones are asked once the games of the last ones are over. Where there is no game in a week, nothing is asked of it.
 
@@ -30,7 +30,9 @@ Each is kept as the games it was made of. "Two of their next three" stays those 
 - **What it rests on.** One of six: how good they are, how they have played lately, who is at home, who is out or back, the games to come, or a feeling. Or say it in words.
 - **Or pass.** All that is asked is answered or passed before any forecast is shown. One of the games would otherwise be told by the forecast of another.
 
-What is still open can be answered again after the clock has moved. The first answer is the one that counts.
+What is still open can be answered again after the clock has moved. The first answer is the one that counts. What is settled cannot: a chance of it is refused, and nobody has to answer or pass it for the others to count.
+
+Rounds from before December 20, 2026 can have chances that were given of something settled. They are kept and shown, marked, and no score, mean, comparison or record has them. An answer from before it was settled counts as ever.
 
 ## What came of it
 

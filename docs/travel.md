@@ -8,7 +8,7 @@ It is noon on February 1, 2026. Golden State are eighth in the West at 27–23, 
 python -m statseye.engine.season travel --nba 2026 --keep .archives/rounds
 ```
 
-It opens in a browser on this computer, on a port of its own (8770). It asks no network for anything.
+It opens in a browser on this computer, on a port of its own (8770). It asks no network for anything. `--nba 2023 2024 2025 2026` opens four seasons side by side. The day you choose says which of them a round is of.
 
 Two more seasons can be lived through in the same way, beside it or alone: `--soccer FOLDER` opens the Premier League of 2017–18 and `--tennis FOLDER` the women's singles of the 2014 Australian Open, from [public archives](yardstick.md#the-seasons). A draw has no table and is over in two weeks, so it goes day by day, its players are suggested by how many sets they have lost, and only those who are still in it can be chosen. `--sport basketball` or `--sport soccer` opens a season that is made up, which needs no data. `--recorded SNAPSHOT` opens [what the service recorded](recorded.md), with the times and the corrections as they came.
 
@@ -41,6 +41,8 @@ This is checked by making a copy of the records with everything later taken out,
 
 A game that is over can be [turned round](otherwise.md). The season with that goes on beside this one.
 
+On the last day nothing new is asked, and where all of it is settled nobody has to answer before the forecast is shown. No chance is taken of a question that is settled: one is refused, and what is still open can be answered without it.
+
 It can go back to any moment it stood at, begin again from the first day, or end. Another round is there for whoever wants one, and nothing asks for it.
 
 ## What is kept
@@ -49,8 +51,21 @@ Every step is a line in `rounds.jsonl` in the folder given with `--keep`, and no
 
 - An answer stays as it was given, with the moment it was of, wherever the clock goes after.
 - It says whether the forecast had been shown by then, and whether you had been further on in that season, in this round or another. Only an answer with neither is one that was made without knowing.
-- Beginning again is a round of its own. The one before it stays.
+- **Gone back, the page has nothing from later**: no answer, reason, mark, check or day's result. The steps keep all of it, and it is told again once the clock is there.
+- Beginning again is a round of its own. The one before it stays, and what was said in it is told as far as the new one has come, to the same people and after they have answered.
 - Another round on the same day is counted apart from one on a later day. A round counts once something was answered in it.
+
+## Which season a round is of
+
+The first line of a round says the competition, the season and whether it came from an archive or as it was recorded. Every line that moves the clock keeps a short digest of what was known that day. So a round goes on, is told of and is scored only where its own season is open, by files that say the same of the days it stood at. They are looked at no later than that, since what came after is still to be found out.
+
+Open another season on the same folder and the round stays as it is. The page says that it is there, of which season, and that nothing of it is told. The record counts its answers as left out. It goes on when its season is opened again.
+
+That somebody has been further on in a season counts whichever way its records came. Who won is the same in the archive and in the recording.
+
+Rounds from before December 20, 2026 do not say their season. One is taken up where exactly one season here has every day it stood at, every team and every game it names, and where it was begun after that season was over or the season is made up. Otherwise it is kept, counted as something that was seen, and not guessed at.
+
+Two windows on one folder cannot write over each other. The one that is behind is refused, and says to open the rounds again.
 
 ## Another result
 

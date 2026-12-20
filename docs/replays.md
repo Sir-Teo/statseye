@@ -59,6 +59,8 @@ Each moment has a file of its own, under the code and the files it was made from
 
 After a change the code is another, so everything is made again and set beside the last run: for each kind, how many answers moved, by how much at most, and what that did to the score. A change that was to change nothing can be seen to have changed nothing.
 
+That is said only where both were asked the same at the same moments. Every moment that either of them was asked of is looked at. One that only one of them has is named, and so is one that could not be made, and all that was asked there counts as new or gone. A question that is put otherwise than before counts as neither the same nor moved. The two scores are over the things that both answered and that are settled, with the number of them, so a longer run is not set beside a shorter one.
+
 ```bash
 python -m statseye.engine.season replays --nba 2026 --into .archives/replays --every 30
 ```
