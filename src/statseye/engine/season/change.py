@@ -221,6 +221,35 @@ def replay(future, season: Season, *, provider=None):
     return made
 
 
+def rewritten(future, season: Season, *, provider=None) -> tuple:
+    """``replay`` of a season in which something went another way than it did, with the games it
+    had to do without.
+
+    Whoever did not get through in it played on all the same in the
+    season that was. Those games have no place in this one, so they are
+    left out, and the rounds they were of are played. Where the same two
+    meet again in spite of it, what they did counts. Each game left out
+    is named and stands among the season's ``changes``.
+    """
+    from .simulate import Unplaced
+
+    left: list[str] = []
+    while True:
+        try:
+            return replay(future, season, provider=provider), tuple(left)
+        except Unplaced as why:
+            if not any(c["change"] == "rewrite" for c in season.changes):
+                raise  # It is nobody's doing here: the records do not fit the rules.
+            gone = [season.fixture(id) for id in why.games]
+            left += why.games
+            notes = [{"change": "leave out", "fixture": f.id, "stage": f.stage, "home": f.home,
+                      "away": f.away} for f in gone]  # fmt: skip
+            season = replace(
+                season, fixtures=tuple(f for f in season.fixtures if f.id not in why.games),
+                changes=(*season.changes, *notes),
+            )  # fmt: skip
+
+
 class SeasonComparison:
     """Two futures of one competition, such as a season and a scenario of it.
 
@@ -522,4 +551,5 @@ __all__ = [
     "explain_changes",
     "leverage",
     "replay",
+    "rewritten",
 ]

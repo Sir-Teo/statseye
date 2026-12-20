@@ -1,6 +1,6 @@
 # A season gone by, from a day in it
 
-[The application](application.md) · [What you believe](beliefs.md) · [A whole season](chronicle.md) · [A few predictions each week](challenges.md) · [Module](../src/statseye/engine/season/travel.py) · [Tests](../tests/test_engine_season_travel.py)
+[The application](application.md) · [What you believe](beliefs.md) · [A whole season](chronicle.md) · [A few predictions each week](challenges.md) · [Another history](otherwise.md) · [Module](../src/statseye/engine/season/travel.py) · [Tests](../tests/test_engine_season_travel.py)
 
 It is noon on February 1, 2026. Golden State are eighth in the West at 27–23, with three games this week. Will they play in the first round? Say what you think, and what would change your mind. Then move the clock.
 
@@ -36,6 +36,8 @@ This is checked by making a copy of the records with everything later taken out,
 6. **Something to watch**, such as winning all of the next three. It is kept as those games. Asked a week later, "the next three" would be three others. Where a second source comes to list a game, it gets another name. It is found by every name it has been listed under, so it stays the same game.
 7. **A few more each week**, if you like: some of that week's games and a rival, each with what it rests on, and [what came of them](challenges.md).
 8. **The clock goes on**: to after the team's next game, by a day, by seven days, or to a day. You hear what happened, and are asked again before the new forecast is shown.
+
+A game that is over can be [turned round](otherwise.md). The season with that goes on beside this one.
 
 It can go back to any moment it stood at, begin again from the first day, or end. Another round is there for whoever wants one, and nothing asks for it.
 

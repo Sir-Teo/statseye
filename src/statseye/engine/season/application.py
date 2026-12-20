@@ -42,7 +42,7 @@ from ..rules import SportRules
 from ..trajectory import prospects
 from ..units import units
 from . import explorer
-from .change import SeasonComparison, replay
+from .change import SeasonComparison, rewritten
 from .chronicle import _effects, _steps, followed, shares
 from .competition import REGULAR
 from .dashboard import _asked, _field, _share
@@ -225,6 +225,8 @@ class World:
     """Why there is nothing to show at this cutoff."""
     clash: str | None = None
     """Why what was put in cannot be, at this cutoff."""
+    apart: tuple[str, ...] = ()
+    """Games that were played and have no place in the season with what was put in."""
 
     @property
     def reading(self):
@@ -454,18 +456,19 @@ class Application:
         world = World(s, place, season, made, before, before, made.refused)
         if before is None or not (s.scenario or s.turned):
             return world
+        apart: tuple[str, ...] = ()
         try:
             after = before
             if s.turned:
                 turn = self._turn(place, s.cutoff, s.turned)
                 after = self._went(before, turn, turn.ways[s.turned.way])
             if s.scenario:
-                after = replay(after, s.scenario.apply(after.season))
+                after, apart = rewritten(after, s.scenario.apply(after.season))
         except (Unsupported, ValueError, KeyError) as why:
             text = str(why.args[0] if isinstance(why, KeyError) and why.args else why)
             return replace(world, after=None, clash=text)
         after.plan.warm()
-        return replace(world, after=after)
+        return replace(world, after=after, apart=apart)
 
     # One possession.
 
@@ -678,6 +681,7 @@ class Application:
                 "changed": world.changed,
                 "refused": world.refused,
                 "clash": world.clash,
+                "apart": list(world.apart),
             }
         body["data"] = make(self, selection, **asked)
         return json.loads(json.dumps(body, allow_nan=False))

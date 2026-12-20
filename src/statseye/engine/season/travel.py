@@ -43,6 +43,7 @@ from .application import Application, Place, Selection
 from .predictions import _Asker
 from .settle import NO, OPEN, YES, ahead, came_about, listed, settled, standing
 from .timeline import Records
+from .workspace import Scenario
 
 DAYS = 7
 """How far ahead the coming games are listed, in days."""
@@ -247,6 +248,8 @@ class Round:
     moves: list[dict] = field(default_factory=list)
     open: datetime | None = None
     """Up to when forecasts are shown: the latest moment an answer was given or declined of."""
+    changes: dict[str, dict] = field(default_factory=dict)
+    """Results that went another way in a history beside this one, by game."""
     left: bool = False
 
     @property
@@ -316,6 +319,11 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
             _asked(r, s)
         elif what == "mark":
             r.marks[s["ask"]] = s["held"]
+        elif what == "change":
+            r.changes[s["game"]] = s["result"]
+        elif what == "restore":
+            for game in s["games"]:
+                r.changes.pop(game, None)
         elif what == "leave":
             r.left = True
         else:
@@ -541,7 +549,7 @@ class Traveller(Application):
         take = {"begin": self._begin, "choose": self._choose, "estimate": self._estimate,
                 "skip": self._skip, "check": self._check, "advance": self._advance,
                 "rewind": self._rewind, "reset": self._reset, "leave": self._leave,
-                "mark": self._mark}.get(do)  # fmt: skip
+                "mark": self._mark, "change": self._change, "restore": self._restore}.get(do)  # fmt: skip
         if take is None:
             raise ValueError(f"{do!r} is no step")
         if extra := sorted(set(body) - set(inspect.signature(take).parameters)):
@@ -707,6 +715,46 @@ class Traveller(Application):
             raise Unsupported("you gave no answer to that")
         return {"round": r.id, "ask": ask, "held": held}
 
+    def _change(self, game=None, winner=None, home=None, away=None) -> dict:
+        """A game that is over is to have gone another way, in a history beside this one."""
+        r = self._on()
+        f = listed(self.at(r.now), str(game))
+        if f is None or f.status != "settled":
+            raise Unsupported("only a game that is over by now can have gone another way")
+        if (winner is None) == (home is None and away is None):
+            raise ValueError("say who won it, or the score")
+        if winner is not None:
+            team = self.at(r.now).competition.team
+            told = {"winner": None if winner == "draw" else team(str(winner)).id}
+            same = f.result.winner == {f.home: 1, f.away: -1, None: 0}.get(told["winner"])
+        else:
+            if type(home) is not int or type(away) is not int:
+                raise ValueError("a score is two whole numbers")
+            told = {"home": home, "away": away}
+            same = (home, away) == (f.result.home, f.result.away)
+        if same:
+            raise ValueError("that is how it went")
+        told["rewrite"] = True
+        Scenario(force={f.id: told}).apply(self.at(r.now))  # Refuses what cannot be.
+        return {"round": r.id, "game": self._called(r, f) or f.id, "result": told}
+
+    def _restore(self, game=None) -> dict:
+        """One of them, or all, as it was."""
+        r, season = self._on(), self.at(self.clock.now)
+        if game is None:
+            found = list(r.changes)
+        else:
+            f = listed(season, str(game))
+            found = [x for x in [f and self._called(r, f)] if x]
+        if not found:
+            raise Unsupported("that is as it was")
+        return {"round": r.id, "games": found}
+
+    def _called(self, r: Round, f) -> str | None:
+        """The name a game was changed under, which may be another one than it has now."""
+        season = self.at(r.now)
+        return next((g for g in r.changes if (x := listed(season, g)) and x.id == f.id), None)
+
     def _played(self, place: Place, r: Round, noons: Iterable[datetime]) -> tuple[datetime, str]:
         """The first noon at which it is known how a team's next game went, or that it was not
         played. It goes there a noon at a time, and looks at nothing after the one it stops at."""
@@ -800,7 +848,7 @@ def travel(app: Application, s: Selection) -> dict:
                     "start": stamp(p.start), "days": openings(p)} for p in app.whole.values()],
         "step": r.step if r else "begin", "after": len(app.journal.steps),
         "cut": app.journal.cut,
-        "questions": questions(rules), "round": None, "facts": None, "picks": None, "checks": None,
+        "questions": questions(rules), "draws": rules.draws, "round": None, "facts": None, "picks": None, "checks": None,
         "table": None,
         "provenance": provenance(place, season), "warnings": warnings(season),
         "played": returns(made),
@@ -839,7 +887,10 @@ def travel(app: Application, s: Selection) -> dict:
              if instant(c["at"]) < r.now else None}
         for c in r.checks
     ]  # fmt: skip
-    return body | {"challenge": _challenge(place, r, season, now)}
+    # What is not over yet by the clock is not told, also where somebody went back.
+    put = {f.id: told for id, told in r.changes.items()
+           if (f := listed(season, id)) and f.status == "settled"}  # fmt: skip
+    return body | {"challenge": _challenge(place, r, season, now), "changes": put}
 
 
 def _challenge(place: Place, r: Round, season, now: Callable) -> dict:

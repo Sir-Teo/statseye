@@ -367,6 +367,14 @@ class Plan:
                     f"{len(begun)} of them are of games under way whose standing was not given, so "
                     "by how much is as before they began"
                 )
+        told = [c["change"] for c in season.changes]
+        if n := told.count("rewrite"):
+            found.append(f"{n} {'result is' if n == 1 else 'results are'} not as it happened")
+        if n := told.count("leave out"):
+            found.append(
+                f"{n} later {'game was' if n == 1 else 'games were'} played by teams that would "
+                "not have met, and left out"
+            )
         if self.live:
             found.append(f"{len(self.live)} games under way end by the chances supplied")
         if self.play:
@@ -773,6 +781,14 @@ def merge(parts: list[dict]) -> dict:
     return found
 
 
+class Unplaced(ValueError):
+    """Games of a later round were played that no draw has a place for. ``games`` names them."""
+
+    def __init__(self, text: str, games: tuple[str, ...]):
+        super().__init__(text)
+        self.games = games
+
+
 def check(plan: Plan, held: dict) -> None:
     """Refuse an answer that left out a game which was played."""
     if plan.bracket is None or held["open"].all():
@@ -780,10 +796,11 @@ def check(plan: Plan, held: dict) -> None:
     for (stage, pair), games in plan.played.items():
         left = [id for _, id, *_ in games if id not in held["seen"]]
         if left:
-            raise ValueError(
+            raise Unplaced(
                 f"{', '.join(left)} of {stage}, between {' and '.join(sorted(pair))}, has no place "
-                "in the bracket these rules make"
+                "in the bracket these rules make",
+                tuple(left),
             )
 
 
-__all__ = ["BATCH", "MOST", "Plan", "check", "finish", "gather", "merge", "run"]
+__all__ = ["BATCH", "MOST", "Plan", "Unplaced", "check", "finish", "gather", "merge", "run"]

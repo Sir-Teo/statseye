@@ -181,6 +181,9 @@ def _walk(season, team: str) -> dict[str, tuple[_May, _May]]:
         for f in sorted(games, key=lambda f: (f.starts is None, f.starts, f.id)):
             by.setdefault(f.away if f.home == team else f.home, []).append(f)
         met[stage] = list(by.values())
+    # Where a result was changed, they may have met somebody they would not have. Then only a tie
+    # whose two sides are both known counts as the one that was played.
+    who = _sides(season) if any(c["change"] == "rewrite" for c in season.changes) else None
     found: dict[str, tuple[_May, _May]] = {}
     lost: dict[str, _May] = {}
 
@@ -200,14 +203,52 @@ def _walk(season, team: str) -> dict[str, tuple[_May, _May]]:
         won, out = _May(in_.may, False), _May(in_.may, False)
         if in_.sure and (isinstance(tie.a, Bye) or isinstance(tie.b, Bye)):
             won, out = _May(True, True), _May(False, False)
-        elif in_.sure and met[tie.stage]:
-            games = met[tie.stage].pop(0)
+        elif in_.sure and (games := _met(season, tie, who[tie.key]) if who is not None
+                           else met[tie.stage] and met[tie.stage].pop(0)):  # fmt: skip
             wins = sum((f.result.winner > 0) == (f.home == team) for f in games)
             if wins >= tie.needed:
                 won, out = _May(True, True), _May(False, False)
             elif len(games) - wins >= tie.needed:
                 won, out = _May(False, False), _May(True, True)
         found[tie.key], lost[tie.key] = (in_, won), out
+    return found
+
+
+def _met(season, tie, sides: tuple) -> list:
+    """The games two teams played in a tie. None while either of them is not known."""
+    return [] if None in sides else [f for f in season.after(tie.stage)
+                                     if f.status == "settled" and set(f.sides) == set(sides)]  # fmt: skip
+
+
+def _sides(season) -> dict[str, tuple[str | None, str | None]]:
+    """Who is in each tie, as far as the table is done and the ties before it were played."""
+    rules, seeds = season.competition, {}
+    if not season.remaining and not season.audit().short and rules.ranking is not None:
+        for group, order in season.standings().orders.items():
+            at = 1
+            for held in order:
+                if len(held) == 1:
+                    seeds[group, at] = held[0]
+                at += len(held)
+    found: dict[str, tuple] = {}
+    ends: dict[str, tuple] = {}
+
+    def side(s):
+        if isinstance(s, Entrant):
+            return s.team
+        if isinstance(s, Seed):
+            return seeds.get((s.group, s.place))
+        return ends[s.tie][isinstance(s, Loser)] if isinstance(s, (Winner, Loser)) else None
+
+    for tie in rules.bracket.ties:
+        a, b = found[tie.key] = side(tie.a), side(tie.b)
+        ends[tie.key] = None, None
+        if isinstance(tie.a, Bye) or isinstance(tie.b, Bye):
+            ends[tie.key] = b if isinstance(tie.a, Bye) else a, None
+        elif games := _met(season, tie, (a, b)):
+            wins = sum((f.result.winner > 0) == (f.home == a) for f in games)
+            if max(wins, len(games) - wins) >= tie.needed:
+                ends[tie.key] = (a, b) if wins >= tie.needed else (b, a)
     return found
 
 

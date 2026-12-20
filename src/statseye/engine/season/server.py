@@ -204,6 +204,10 @@ def _given(view: str, asked: Mapping[str, str]) -> dict:
             if not found[k].isdecimal() or len(found[k]) > 6:
                 raise ValueError(f"{k} is a whole number")
             found[k] = int(found[k])
+    if "learn" in found:
+        if found["learn"] not in ("0", "1"):
+            raise ValueError("learn is 1 or 0")
+        found["learn"] = found["learn"] == "1"
     return found
 
 
