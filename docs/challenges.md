@@ -1,6 +1,6 @@
 # A few predictions each week, and what came of them
 
-[A season gone by](travel.md) · [What you believe](beliefs.md) · [How you have done so far](record.md) · [Choosing the questions](../src/statseye/engine/season/challenge.py) · [Settling them](../src/statseye/engine/season/settle.py) · [Tests](../tests/test_engine_season_challenge.py)
+[A season gone by](travel.md) · [What you believe](beliefs.md) · [How you have done so far](record.md) · [Several people](party.md) · [Choosing the questions](../src/statseye/engine/season/challenge.py) · [Settling them](../src/statseye/engine/season/settle.py) · [Tests](../tests/test_engine_season_challenge.py)
 
 One question about a season takes months to settle. So a round in [a season gone by](travel.md) can also ask about the week ahead. You give a chance for each, say what it rests on, and move the clock. Then you are told what happened, how far off you were, and asked whether it went the way you had reasoned.
 

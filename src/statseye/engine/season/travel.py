@@ -20,6 +20,9 @@ is kept with the moment it was given of, however the clock is moved after.
 A check is fixed to the games it was made of. What is put in otherwise is
 looked at in the selection, as everywhere, and no answer can be given of it.
 
+Several people can play a round together (see ``party``). Then each of them
+answers, and nobody is told what the others said until all of them have.
+
 Every step goes into a ``Journal``, and a round is what its steps come to.
 Nothing here asks a source, or any other computer, for anything.
 """
@@ -38,7 +41,7 @@ from zoneinfo import ZoneInfo
 
 from ...core import canonical, instant, stamp
 from ..future import Unsupported
-from . import challenge
+from . import challenge, party
 from .application import Application, Place, Selection
 from .predictions import _Asker
 from .record import record
@@ -233,7 +236,7 @@ class Round:
     """The round this one is another go at."""
     team: str | None = None
     what: str | None = None
-    remembers: str | None = None
+    remembers: str | dict | None = None
     stops: list[datetime] = field(default_factory=list)
     """Every moment the clock stood at, in the order it came to them."""
     answers: list[dict] = field(default_factory=list)
@@ -243,8 +246,11 @@ class Round:
     """What else is to be predicted (see ``challenge``), with the moment it was asked at."""
     said: list[dict] = field(default_factory=list)
     """Every answer to one of those."""
-    marks: dict[str, str] = field(default_factory=dict)
-    """Whether things went the way that was reasoned, by what was asked. ``main`` is the question."""
+    marks: dict[tuple, str] = field(default_factory=dict)
+    """Whether things went the way that was reasoned, by what was asked and who answered. ``main``
+    is the question."""
+    players: list[str] = field(default_factory=list)
+    """Who plays it, where several people do. Empty where one person does."""
     checks: list[dict] = field(default_factory=list)
     moves: list[dict] = field(default_factory=list)
     open: datetime | None = None
@@ -265,10 +271,30 @@ class Round:
         return "choose" if self.team is None else "estimate" if self.locked else "open"
 
     @property
-    def pending(self) -> list[dict]:
-        """What was asked at the moment the clock stands at, and not answered yet."""
-        done = {s["ask"] for s in self.said}
+    def waiting(self) -> list[str]:
+        """Who of several people has still to answer at this moment."""
+        done = {a["player"] for a in self.answers if instant(a["at"]) == self.now}
+        return [p for p in self.players if p not in done] if self.locked else []
+
+    def sealed(self, answer: Mapping) -> bool:
+        """Whether an answer is not to be told yet, since somebody else has still to give theirs."""
+        return bool(self.players) and (self.open is None or instant(answer["at"]) > self.open)
+
+    @property
+    def told(self) -> list[dict]:
+        """The answers to the question that can be told."""
+        return [a for a in self.answers if not self.sealed(a)]
+
+    def owed(self, player: str | None = None) -> list[dict]:
+        """What was asked at the moment the clock stands at, and not answered yet by somebody."""
+        done = {s["ask"] for s in self.said if s["player"] == player}
         return [a for a in self.asks if instant(a["at"]) == self.now and a["id"] not in done]
+
+    @property
+    def pending(self) -> list[dict]:
+        """What was asked at the moment the clock stands at, and not answered yet by everybody."""
+        owed = {a["id"] for p in self.players or [None] for a in self.owed(p)}
+        return [a for a in self.asks if a["id"] in owed]
 
 
 def rounds(steps: Iterable[Mapping]) -> list[Round]:
@@ -276,6 +302,12 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
     made: dict[int, Round] = {}
     furthest: dict[tuple, datetime] = {}
     shown: dict[tuple, datetime] = {}
+
+    def latest(held: Mapping, place: tuple, who: str | None) -> datetime | None:
+        """The latest of somebody's. Who plays alone gives no name, and may be any of them."""
+        return max((at for (p, name), at in held.items()
+                    if p == place and (who is None or name in (None, who))), default=None)  # fmt: skip
+
     for s in steps:
         what, at = s["do"], s.get("at") and instant(s["at"])
         if what == "begin":
@@ -284,34 +316,39 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
             if s.get("again"):
                 old = made[s["again"]]
                 r = made[s["round"]]
-                r.team, r.what, r.remembers, r.week = old.team, old.what, "yes", old.week
+                r.team, r.what, r.week, r.players = old.team, old.what, old.week, old.players
+                r.remembers = dict.fromkeys(r.players, "yes") if r.players else "yes"
                 _asked(r, s)
             continue
         r = made[s["round"]]
         r.last = s["wall"]
         if what == "choose":
             r.team, r.what, r.remembers = s["team"], s["what"], s["remembers"]
-            r.week = bool(s.get("week"))
+            r.week, r.players = bool(s.get("week")), list(s.get("players") or ())
             _asked(r, s)
         elif what in ("estimate", "skip"):
-            known = furthest.get(r.place)
-            when = {"n": s["n"], "at": stamp(r.now), "wall": s["wall"]}
+            who = s.get("player")
+            known, seen = latest(furthest, r.place, who), latest(shown, r.place, who)
+            when = {"n": s["n"], "at": stamp(r.now), "wall": s["wall"], "player": who}
             # A forecast of that day that was shown in an earlier round has been seen as well.
-            seen = r.place in shown and shown[r.place] >= r.now
-            knew = {"before_forecast": r.locked and not seen,
+            knew = {"before_forecast": r.locked and (seen is None or seen < r.now),
                     "before_results": known is None or known <= r.now}  # fmt: skip
             r.answers.append({
                 **when, "skipped": what == "skip", **{k: s.get(k) for k in SAID},
                 "change": s.get("change"), **knew,
             })  # fmt: skip
-            passed = [{"ask": a["id"], "passed": True} for a in r.pending] if what == "skip" else []
+            passed = (
+                [{"ask": a["id"], "passed": True} for a in r.owed(who)] if what == "skip" else []
+            )
             for one in (*s.get("also", ()), *passed):
                 r.said.append({
                     **when, "ask": one["ask"], "passed": bool(one.get("passed")),
                     **{k: one.get(k) for k in SAID}, **knew,
                 })  # fmt: skip
-            r.open = max(r.now, r.open or r.now)
-            shown[r.place] = max(shown.get(r.place, r.open), r.open)
+            if not r.waiting:
+                r.open = max(r.now, r.open or r.now)
+                for p in r.players or [None]:
+                    shown[r.place, p] = max(shown.get((r.place, p), r.open), r.open)
         elif what == "check":
             r.checks.append({k: s[k] for k in ("n", "team", "games", "least")}
                             | {"at": stamp(r.now)})  # fmt: skip
@@ -323,7 +360,7 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
                 r.stops.append(at)
             _asked(r, s)
         elif what == "mark":
-            r.marks[s["ask"]] = s["held"]
+            r.marks[s["ask"], s.get("player")] = s["held"]
         elif what == "change":
             r.changes[s["game"]] = s["result"]
         elif what == "restore":
@@ -333,7 +370,8 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
             r.left = True
         else:
             raise ValueError(f"step {s['n']} is of no kind that is known: {what!r}")
-        furthest[r.place] = max(furthest.get(r.place, r.now), r.now)
+        for p in r.players or [None]:
+            furthest[r.place, p] = max(furthest.get((r.place, p), r.now), r.now)
     return list(made.values())
 
 
@@ -600,7 +638,12 @@ class Traveller(Application):
             raise Unsupported("nothing is on record that far on")
         return {"round": len(self.rounds) + 1, "place": list(place.key), "at": stamp(at)}
 
-    def _choose(self, team=None, what=None, remembers=None, week=False) -> dict:
+    @property
+    def people(self) -> list[str]:
+        """Everybody who has played a round with others, the latest first."""
+        return list(dict.fromkeys(p for r in reversed(self.rounds) for p in r.players))
+
+    def _choose(self, team=None, what=None, remembers=None, week=False, players=None) -> dict:
         r = self._on(False)
         if r.team is not None:
             raise Unsupported("the question of this round is settled. Begin another for another")
@@ -608,24 +651,47 @@ class Traveller(Application):
         team = rules.team(str(team)).id
         if what not in [q["what"] for q in questions(rules)]:
             raise ValueError(f"{what!r} is not asked of a team here")
-        if remembers not in MEMORY:
+        if players is not None:
+            spelled = {p.casefold(): p for p in self.people}
+            known = lambda p: spelled.get((x := party.spaced(p)).casefold(), x)  # noqa: E731
+            players = [known(p) for p in party.named(players)]
+            told = remembers if isinstance(remembers, Mapping) else {}
+            told = {known(k): v for k, v in told.items() if isinstance(k, str)}
+            if set(told) != set(players) or not all(v in MEMORY for v in told.values()):
+                raise ValueError("say of each of you whether they remember how it went: "
+                                 + ", ".join(MEMORY))  # fmt: skip
+            remembers = {p: told[p] for p in players}
+        elif remembers not in MEMORY:
             raise ValueError(f"say whether you remember how it went: {', '.join(MEMORY)}")
         if not isinstance(week, bool):
             raise ValueError("say whether to predict more each week, yes or no")
         more = {"week": True, "asks": challenge.asks(self.at(r.now), team, what, opening=True)}
         return {"round": r.id, "team": team, "what": what, "remembers": remembers,
-                **(more if week else {})}  # fmt: skip
+                **({"players": players} if players else {}), **(more if week else {})}  # fmt: skip
+
+    def _who(self, r: Round, player, answers: bool = True) -> dict:
+        """Which of several people a step is of."""
+        if not r.players:
+            if player is not None:
+                raise ValueError("one person plays this round, and no name goes with it")
+            return {}
+        if player not in r.players:
+            raise ValueError(f"say which of them it is: {', '.join(r.players)}")
+        if answers and r.locked and player not in r.waiting:
+            raise Unsupported(f"{player} has answered. It stays closed until everybody has")
+        return {"player": player}
 
     def _estimate(self, chance=None, low=None, high=None, change=None, why=None, basis=None,
-                  also=()) -> dict:  # fmt: skip
+                  also=(), player=None) -> dict:  # fmt: skip
         r = self._on()
+        who = self._who(r, player)
         given = _given(chance=chance, low=low, high=high, why=why, basis=basis)
         change = _words(change)
-        if not r.answers and not change:
+        if not change and not any(a["player"] == player for a in r.answers):
             raise ValueError("say what would change your mind. That nothing would is an answer too")
-        return {"round": r.id, **given, "change": change, **self._also(r, also)}
+        return {"round": r.id, **who, **given, "change": change, **self._also(r, also, player)}
 
-    def _also(self, r: Round, also) -> dict:
+    def _also(self, r: Round, also, player: str | None) -> dict:
         """The answers to what else was asked. All that is asked at this moment has one, or is passed."""
         if not isinstance(also, (list, tuple)) or not all(isinstance(x, Mapping) for x in also):
             raise ValueError("the other answers are a list of them")
@@ -646,16 +712,16 @@ class Traveller(Application):
             if not made["basis"] and not made["why"]:
                 raise ValueError("say what each answer rests on, if only that it is a feeling")
             done.append({"ask": id, **made})
-        if left := [a for a in r.pending if a["id"] not in [x["ask"] for x in done]]:
+        if left := [a for a in r.owed(player) if a["id"] not in [x["ask"] for x in done]]:
             raise ValueError(f"{len(left)} more {'is' if len(left) == 1 else 'are'} asked. "
                              "Give a chance for each, or pass")  # fmt: skip
         return {"also": done} if done else {}
 
-    def _skip(self) -> dict:
+    def _skip(self, player=None) -> dict:
         r = self._on()
         if not r.locked:
             raise Unsupported("the forecast is shown already")
-        return {"round": r.id}
+        return {"round": r.id, **self._who(r, player)}
 
     def _check(self, games=None, least=None) -> dict:
         r = self._on()
@@ -703,26 +769,28 @@ class Traveller(Application):
             return {}
         return {"asks": challenge.asks(season, r.team, r.what)}
 
-    def _mark(self, ask=None, held=None) -> dict:
+    def _mark(self, ask=None, held=None, player=None) -> dict:
         """Whether it went the way somebody had reasoned. It can be said once it is settled."""
         r = self._on()
         if held not in challenge.HELD:
             raise ValueError(f"say whether it went as you reasoned: {', '.join(challenge.HELD)}")
-        season = self.at(r.now)
+        who, season = self._who(r, player, answers=False), self.at(r.now)
         if ask == "main":
             stands = came_about(season, r.team, r.what)
-            said = [a for a in r.answers if not a["skipped"] and instant(a["at"]) <= r.now]
+            said = [a for a in r.told if a["player"] == player and not a["skipped"]
+                    and instant(a["at"]) <= r.now]  # fmt: skip
         else:
             held_ = next((a for a in r.asks if a["id"] == ask and instant(a["at"]) <= r.now), None)
             if held_ is None:
                 raise ValueError(f"{ask!r} is not asked here")
             stands = challenge.stands(held_, season)
-            said = [s for s in r.said if s["ask"] == ask and not s["passed"]]
+            said = [s for s in r.said if s["ask"] == ask and s["player"] == player
+                    and not s["passed"] and not r.sealed(s)]  # fmt: skip
         if stands not in (YES, NO):
             raise Unsupported("that is not settled yet")
         if not said:
             raise Unsupported("you gave no answer to that")
-        return {"round": r.id, "ask": ask, "held": held}
+        return {"round": r.id, **who, "ask": ask, "held": held}
 
     def _change(self, game=None, winner=None, home=None, away=None) -> dict:
         """A game that is over is to have gone another way, in a history beside this one."""
@@ -860,16 +928,17 @@ def travel(app: Application, s: Selection) -> dict:
         "questions": questions(rules), "draws": rules.draws, "round": None, "facts": None, "picks": None, "checks": None,
         "table": None,
         "provenance": provenance(place, season), "warnings": warnings(season),
-        "played": returns(made),
+        "played": returns(made), "people": app.people, "most": party.MOST,
     }  # fmt: skip
     if r is None:
         return body
     body["round"] = {
         "id": r.id, "opening": stamp(r.opening), "now": stamp(r.now), "again": r.again,
         "team": r.team, "what": r.what, "remembers": r.remembers,
-        "stops": [stamp(x) for x in r.stops], "answers": r.answers, "moves": r.moves,
+        "stops": [stamp(x) for x in r.stops], "answers": r.told, "moves": r.moves,
+        "players": r.players, "waiting": r.waiting,
         "open": r.open and stamp(r.open), "locked": r.locked, "week": r.week,
-        "before": [{"id": x.id, "answers": x.answers} for x in made
+        "before": [{"id": x.id, "answers": x.told} for x in made
                    if x.id != r.id and (x.place, x.team, x.what) == (r.place, r.team, r.what)],
     }  # fmt: skip
     if r.team is None:
@@ -902,37 +971,47 @@ def travel(app: Application, s: Selection) -> dict:
     return body | {"challenge": _challenge(place, r, season, now), "changes": put}
 
 
-def answered(r: Round, until: datetime) -> list[tuple[dict, list[dict]]]:
-    """Each thing a round asked up to a moment, the question itself first, and every answer to it."""
+def answered(r: Round, until: datetime, who: str | None = None) -> list[tuple[dict, list[dict]]]:
+    """Each thing a round asked up to a moment, the question itself first, and every answer to it
+    that somebody gave and that can be told."""
     main = {"id": "main", "at": stamp(r.opening), "rule": "main", "kind": "season",
             "team": r.team, "what": r.what, "games": []}  # fmt: skip
     said = [a | {"ask": "main", "passed": a["skipped"]} for a in r.answers] + r.said
+    said = [s for s in said if s["player"] == who and not r.sealed(s)]
     return [(a, [s for s in said if s["ask"] == a["id"] and instant(s["at"]) <= until])
             for a in (main, *r.asks) if instant(a["at"]) <= until]  # fmt: skip
 
 
 def _challenge(place: Place, r: Round, season, now: Callable) -> dict:
     """What else was asked, what was answered and what came of it, by the clock. The question
-    itself is the first of them. No forecast is in it."""
-    rows = []
-    for a, mine in answered(r, r.now):
-        given = [s for s in mine if not s["passed"]]
+    itself is the first of them. No forecast is in it, and nothing that is not to be told yet."""
+    rows, firsts, people = [], [], r.players or [None]
+    told = {p: answered(r, r.now, p) for p in people}
+    for k, (a, _) in enumerate(told[people[0]]):
+        mine = {p: told[p][k][1] for p in people}
+        first = {p: next((s for s in said if not s["passed"]), None) for p, said in mine.items()}
         stands = challenge.stands(a, season)
+        over = stands in (YES, NO)
         when = None
-        if a["kind"] == "games" and stands in (YES, NO):
+        if a["kind"] == "games" and over:
             then = place.records.read(instant(a["at"])).season
             when = settled(a, place.records, then, season)
-        first = given[0] if given else None
+        by = {p: {"mark": r.marks.get((a["id"], p)) if over else None,
+                  "score": challenge.score(first[p], stands == YES) if first[p] and over else None}
+              for p in people}  # fmt: skip
+        firsts.append({"ask": a, "stands": stands, "first": first})
         rows.append({
-            "id": a["id"], "ask": a | {"games": [now(id) for id in a["games"]]}, "said": mine,
-            "pending": a in r.pending, "stands": stands, "settled": when, "mark": r.marks.get(a["id"])
-            if stands in (YES, NO) else None,
-            "score": challenge.score(first, stands == YES) if first and stands in (YES, NO) else None,
+            "id": a["id"], "ask": a | {"games": [now(id) for id in a["games"]]},
+            "said": sorted((s for said in mine.values() for s in said), key=lambda s: s["n"]),
+            "pending": a in r.pending, "stands": stands, "settled": when,
+            **(by[None] if not r.players else {"by": by}),
         })  # fmt: skip
-    return {"rows": rows, "bases": challenge.BASES, "rules": challenge.RULES,
-            "tally": challenge.tally(
-                {"ask": x["ask"], "stands": x["stands"],
-                 "said": next((s for s in x["said"] if not s["passed"]), None)} for x in rows)}  # fmt: skip
+    tallies = {p: challenge.tally({"ask": x["ask"], "stands": x["stands"], "said": x["first"][p]}
+                                  for x in firsts) for p in people}  # fmt: skip
+    body = {"rows": rows, "bases": challenge.BASES, "rules": challenge.RULES}
+    if not r.players:
+        return body | {"tally": tallies[None]}
+    return body | {"tallies": tallies, "party": party.compare(firsts, r.players)}
 
 
 def openings(place: Place) -> list[str]:

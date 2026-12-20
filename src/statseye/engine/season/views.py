@@ -1168,11 +1168,11 @@ def otherwise(app: Application, s: Selection, team: str | None = None, what: str
     return told(app, s, team, what, learn)
 
 
-def record(app: Application, s: Selection) -> dict:
+def record(app: Application, s: Selection, player: str | None = None) -> dict:
     """How somebody has done over every round of a travelled season. See ``record``."""
     from .record import record as told
 
-    return told(app, s)
+    return told(app, s, player)
 
 
 def reveal(app: Application, s: Selection) -> dict:

@@ -78,13 +78,13 @@ HABITS = {
 """What is looked at, whether it is of being right or of the thing coming about, and in words."""
 
 
-def counted(app) -> tuple[list[dict], dict]:
-    """Every answer that counts, and how many are left out for each reason."""
+def counted(app, who: str | None = None) -> tuple[list[dict], dict]:
+    """Every answer of somebody that counts, and how many are left out for each reason."""
     from .travel import Clock, Timed, answered
 
     left = dict.fromkeys(("aided", "ahead", "open", "again", "elsewhere", "passed", "void"), 0)
     found, games, on = [], set(), app.round
-    for r in app.rounds:
+    for r in _of(app.rounds, who):
         if r.place not in app.whole:
             left["elsewhere"] += 1
             continue
@@ -94,7 +94,7 @@ def counted(app) -> tuple[list[dict], dict]:
             continue
         place, until = app.whole[r.place], r.now if here and r.id == on.id else max(r.stops)
         season = None
-        for ask, said in answered(r, until):
+        for ask, said in answered(r, until, who):
             given = next((s for s in said if not s["passed"]), None)
             if given is None:
                 left["passed"] += bool(said)
@@ -126,9 +126,14 @@ def counted(app) -> tuple[list[dict], dict]:
                 "basis": given["basis"] or [], "why": given["why"], "came": stands == YES,
                 "home": came["home"], "words": came["words"],
                 "score": challenge.score(given, stands == YES),
-                "mark": r.marks.get(ask["id"]), "until": stamp(until),
+                "mark": r.marks.get((ask["id"], who)), "until": stamp(until),
             })  # fmt: skip
     return found, left
+
+
+def _of(made, who: str | None) -> list:
+    """The rounds somebody played, by name with others, or without a name alone."""
+    return [r for r in made if (who in r.players if who is not None else not r.players)]
 
 
 def _came(ask: Mapping, season) -> dict:
@@ -213,7 +218,7 @@ def steps(rows: Iterable[Mapping]) -> list[dict]:
     return found
 
 
-def moves(made, places) -> dict:
+def moves(made, places, who: str | None = None) -> dict:
     """How far somebody's chances of one thing moved from one day to the next, and how much doubt
     that took away.
 
@@ -228,7 +233,7 @@ def moves(made, places) -> dict:
     for r in made:
         if r.place not in places:
             continue
-        for _, said in answered(r, max(r.stops)):
+        for _, said in answered(r, max(r.stops), who):
             by = {s["at"]: s["chance"] for s in said if not s["passed"] and s["chance"] is not None}
             line = [by[k] for k in sorted(by, key=instant)]
             if len(line) < 2:
@@ -246,15 +251,20 @@ def moves(made, places) -> dict:
     return told | {"moved": fsum(moved) / n, "doubt": fsum(gone) / n, "error": error, "off": off}
 
 
-def record(app, s=None) -> dict:
-    """Everything there is to say of somebody's answers so far, and what is left out of it."""
+def record(app, s=None, player: str | None = None) -> dict:
+    """Everything there is to say of somebody's answers so far, and what is left out of it.
+
+    Without a name it is of the rounds that were played alone.
+    """
     from .travel import Traveller, returns
 
     if not isinstance(app, Traveller):
         from ..future import Unsupported
 
         raise Unsupported("no season is being travelled here, so there are no answers")
-    rows, left = counted(app)
+    if player is not None and player not in app.people:
+        raise KeyError(f"nobody called {player} has played here")
+    rows, left = counted(app, player)
     points = [x for x in rows if x["chance"] is not None]
     spans = [x for x in rows if x["chance"] is None]
     marks = {k: {m: sum(x["mark"] == m and _right(x) is right for x in points)
@@ -264,7 +274,7 @@ def record(app, s=None) -> dict:
         "games": len({id for x in rows for id in x["ask"]["games"]}),
         "season": sum(x["ask"]["kind"] == "season" for x in rows),
         "score": None, "steps": steps(rows), "habits": habits(rows), "marks": marks,
-        "moves": moves(_tellable(app), app.whole), "ranges": None, "played": returns(app.rounds),
+        "moves": moves(_of(_tellable(app), player), app.whole, player), "ranges": None, "played": returns(_of(app.rounds, player)), "player": player,
         "worst": [x for x in sorted(points, key=lambda x: (-x["score"]["low"], x["round"], x["at"]))
                   if x["score"]["low"] > 0.25][:WORST],
     }  # fmt: skip
