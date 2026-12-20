@@ -1168,6 +1168,13 @@ def otherwise(app: Application, s: Selection, team: str | None = None, what: str
     return told(app, s, team, what, learn)
 
 
+def record(app: Application, s: Selection) -> dict:
+    """How somebody has done over every round of a travelled season. See ``record``."""
+    from .record import record as told
+
+    return told(app, s)
+
+
 def reveal(app: Application, s: Selection) -> dict:
     """What the season played out says of a round's question, once somebody has given a chance of
     their own. See ``travel``."""
@@ -1280,7 +1287,7 @@ VIEWS = {
     "research": research, "centre": centre, "published": published, "again": again,
     "timeline": timeline, "insight": insight, "predictions": predictions, "follow": follow,
     "believe": believe, "between": between, "travel": travel, "reveal": reveal,
-    "otherwise": otherwise,
+    "otherwise": otherwise, "record": record,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

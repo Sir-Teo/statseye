@@ -41,6 +41,7 @@ from ..future import Unsupported
 from . import challenge
 from .application import Application, Place, Selection
 from .predictions import _Asker
+from .record import record
 from .settle import NO, OPEN, YES, ahead, came_about, listed, settled, standing
 from .timeline import Records
 from .workspace import Scenario
@@ -53,7 +54,7 @@ SILENT = timedelta(days=3)
 """How long the result of a game is waited for."""
 TEXT = 2000
 """The longest reason that is kept, in characters."""
-FREE = ("shell", "travel")
+FREE = ("shell", "travel", "record")
 """What can be looked at before an answer is given: what happened, and no forecast."""
 NEVER = {
     "research": "what is on record is listed there for the whole season",
@@ -274,6 +275,7 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
     """The rounds some steps come to, the earliest first."""
     made: dict[int, Round] = {}
     furthest: dict[tuple, datetime] = {}
+    shown: dict[tuple, datetime] = {}
     for s in steps:
         what, at = s["do"], s.get("at") and instant(s["at"])
         if what == "begin":
@@ -294,7 +296,9 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
         elif what in ("estimate", "skip"):
             known = furthest.get(r.place)
             when = {"n": s["n"], "at": stamp(r.now), "wall": s["wall"]}
-            knew = {"before_forecast": r.locked,
+            # A forecast of that day that was shown in an earlier round has been seen as well.
+            seen = r.place in shown and shown[r.place] >= r.now
+            knew = {"before_forecast": r.locked and not seen,
                     "before_results": known is None or known <= r.now}  # fmt: skip
             r.answers.append({
                 **when, "skipped": what == "skip", **{k: s.get(k) for k in SAID},
@@ -307,6 +311,7 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
                     **{k: one.get(k) for k in SAID}, **knew,
                 })  # fmt: skip
             r.open = max(r.now, r.open or r.now)
+            shown[r.place] = max(shown.get(r.place, r.open), r.open)
         elif what == "check":
             r.checks.append({k: s[k] for k in ("n", "team", "games", "least")}
                             | {"at": stamp(r.now)})  # fmt: skip
@@ -475,6 +480,8 @@ class Traveller(Application):
         self.journal, self._step = Journal(folder), threading.RLock()
         self.wall = wall or (lambda: datetime.now().astimezone())
         self._warms, self._warming = warm, threading.Lock()
+        self.came: dict[tuple, tuple] = {}
+        """What came of things that were asked, by the moment it was looked at. See ``record``."""
         self._set()
 
     # Where it stands.
@@ -532,7 +539,9 @@ class Traveller(Application):
         if view not in FREE:
             return _bare(super().answer(view, selection, **asked))
         body = {"view": view, "selection": selection.to_dict(), "selection_id": selection.id}
-        body["data"] = {"shell": _shell, "travel": travel}[view](self, selection, **asked)
+        body["data"] = {"shell": _shell, "travel": travel, "record": record}[view](
+            self, selection, **asked
+        )
         return json.loads(json.dumps(body, allow_nan=False))
 
     # Taking a step.
@@ -893,17 +902,20 @@ def travel(app: Application, s: Selection) -> dict:
     return body | {"challenge": _challenge(place, r, season, now), "changes": put}
 
 
-def _challenge(place: Place, r: Round, season, now: Callable) -> dict:
-    """What else was asked, what was answered and what came of it, by the clock. The question
-    itself is the first of them. No forecast is in it."""
+def answered(r: Round, until: datetime) -> list[tuple[dict, list[dict]]]:
+    """Each thing a round asked up to a moment, the question itself first, and every answer to it."""
     main = {"id": "main", "at": stamp(r.opening), "rule": "main", "kind": "season",
             "team": r.team, "what": r.what, "games": []}  # fmt: skip
     said = [a | {"ask": "main", "passed": a["skipped"]} for a in r.answers] + r.said
+    return [(a, [s for s in said if s["ask"] == a["id"] and instant(s["at"]) <= until])
+            for a in (main, *r.asks) if instant(a["at"]) <= until]  # fmt: skip
+
+
+def _challenge(place: Place, r: Round, season, now: Callable) -> dict:
+    """What else was asked, what was answered and what came of it, by the clock. The question
+    itself is the first of them. No forecast is in it."""
     rows = []
-    for a in (main, *r.asks):
-        if instant(a["at"]) > r.now:
-            continue
-        mine = [s for s in said if s["ask"] == a["id"] and instant(s["at"]) <= r.now]
+    for a, mine in answered(r, r.now):
         given = [s for s in mine if not s["passed"]]
         stands = challenge.stands(a, season)
         when = None
