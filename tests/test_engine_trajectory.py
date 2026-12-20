@@ -239,6 +239,15 @@ def test_a_recorded_game_is_gone_on_from_where_it_stands():
     between = Action(event, recorded[3].sequence + 1, "substitution", period=1, clock=600,
                      side="home", available_at=recorded[3].available_at)  # fmt: skip
     assert policy.begin(BASKETBALL_RULES, [*recorded[:4], between]).possession == "away"
+    # A shot that missed leaves it with neither.
+    missed = Action(event, recorded[3].sequence + 1, "attempt", period=1, clock=600,
+                    side="away", available_at=recorded[3].available_at)  # fmt: skip
+    assert policy.begin(BASKETBALL_RULES, [*recorded[:4], missed]).possession is None
+    # Read along the way, each state is the one that beginning there gives.
+    for told in (recorded, [*recorded[:4], between], [*recorded[:4], missed]):
+        for k, (reading, state) in enumerate(policy.along(BASKETBALL_RULES, told)):
+            assert reading.action == told[k]
+            assert state == policy.begin(BASKETBALL_RULES, told[: k + 1])
     with pytest.raises(ValueError, match="another event"):
         play(BASKETBALL_RULES, policy, key("basketball"), actions=recorded)
     with pytest.raises(Illegal):

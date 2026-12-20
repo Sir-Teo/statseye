@@ -197,17 +197,23 @@ class Played:
     refused: Mapping[str, str]
 
 
-def play(place, at: datetime, *, draws: int = 4_000, seed: int = 42) -> Played:
-    """A moment's season, played out both ways."""
+def play(place, at: datetime, *, draws: int = 4_000, seed: int = 42, forecast=None) -> Played:
+    """A moment's season, played out both ways. ``forecast`` is the application's own world of it,
+    where that has been worked out already."""
     from .places import alike
     from .travel import Clock, clocked
 
     at = instant(at)
     held = clocked(place, Clock(at, place.records.competition.zone))
     futures, refused = {}, {}
-    for name, provider in (
-        (FORECAST, held.chances), ("alike", lambda s: alike(s, held.chances(s))),
-    ):  # fmt: skip
+    ways = {FORECAST: held.chances, "alike": lambda s: alike(s, held.chances(s))}
+    if forecast is not None:
+        ways.pop(FORECAST)
+        if forecast.refused:
+            refused[FORECAST] = forecast.refused
+        else:
+            futures[FORECAST] = forecast.before
+    for name, provider in ways.items():
         projector = Projector(held.records, provider, draws=draws, seed=seed, partial=held.partial)
         projection = projector.at(at)
         if projection.refused:
@@ -409,7 +415,7 @@ def opened(recipe: Sequence, folder: Path):
     path = Path(folder) / f"{digest(canonical(list(map(str, recipe))))[:12]}.sqlite"
     if what == "nba":
         year, data, plays = more
-        return places.archived(path, year, data=data, plays=plays)
+        return places.archived(path, year, data=data, plays=plays, who=False)
     if what == "soccer":
         return places.premier_league(path, *more)
     if what == "tennis":

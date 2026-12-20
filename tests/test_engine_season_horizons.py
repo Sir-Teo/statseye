@@ -9,12 +9,15 @@ import pytest
 
 pytest.importorskip("numpy")
 
+from statseye.core import Fact, instant, stamp
 from statseye.engine.future import Unsupported
 from statseye.engine.season import horizons
 from statseye.engine.season.application import Application
 from statseye.engine.season.horizons import future
 from statseye.engine.season.places import league
 from statseye.engine.season.server import respond
+from statseye.engine.season.timeline import Records
+from statseye.ledger import Ledger
 
 DRAWS = 400
 EARLY = "2026-11-03T18:00:00Z"
@@ -153,6 +156,45 @@ def test_what_may_come_next_adds_up_to_where_the_game_stands(app):
     settled = next(x.id for x in f.world.season.fixtures if x.status == "settled")
     with pytest.raises(Unsupported, match="not under way"):
         f.next(settled)
+
+
+def unsaid(told):
+    """The same without who has the ball, as most sources leave it."""
+    if isinstance(told, dict):
+        return {k: unsaid(v) for k, v in told.items() if k != "possession"}
+    return [unsaid(x) for x in told] if isinstance(told, list) else told
+
+
+def test_who_has_the_ball_is_read_from_the_plays_where_the_source_does_not_say(place, tmp_path):
+    path = tmp_path / "unsaid.sqlite"
+    (source,) = place.open().sources
+    with Ledger(path) as ledger:
+        held = source.ledger.view(source.scope, mode=source.mode).changes(place.end)
+        ledger.append([Fact.from_dict(unsaid(f.to_dict())) for f in held], provenance={})
+    less = replace(place, open=lambda: Records(place.records.competition, [
+        replace(place.open().sources[0], ledger=Ledger(path))]))  # fmt: skip
+    app, known = Application([less]), 0
+    begun = less.read(instant(NIGHT)).season.fixture(GAME).starts
+    for minutes in range(5, 100, 6):
+        at = begun + timedelta(minutes=minutes)
+        f = future(app, cutoff=stamp(at), draws=50)
+        if f.season.fixture(GAME).status != "in_progress":
+            continue
+        told = f.next(GAME)
+        # The seasons play the game on from the same chance, and its page tells it.
+        assert told["wins"] == pytest.approx(f.future.plan.live[GAME].wins(), abs=1e-12)
+        shown = app.answer("game", f.selection, id=GAME)["data"]
+        assert shown["chance"] == told["wins"] == pytest.approx(shown["curve"][-1][1], abs=1e-12)
+        side = told["stood"]["ball"]
+        said = {w["way"] for w in told["ways"]}
+        if told["stood"]["clock"] == 0:
+            assert said == {"a period starts"} or said == {"the game ends"}
+        elif side is None:
+            assert not any(x.endswith(("two", "miss")) for x in said)
+        else:  # What may come next is of the side that has it.
+            assert f"{side} two" in said and f"{side} miss" in said
+            known += 1
+    assert known >= 5
 
 
 def test_with_no_seasons_every_horizon_resting_on_them_says_so(app):

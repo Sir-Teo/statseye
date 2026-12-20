@@ -40,7 +40,7 @@ import numpy as np
 
 from ...core import stamp
 from ..future import EventKey, Unsupported
-from ..grammar import SIMULATED, Action, current, reduce
+from ..grammar import SIMULATED, Action, current
 from ..query import Event, Quantity
 from ..trajectory import _checked, prospects
 from .application import Application, Selection
@@ -388,7 +388,8 @@ class Forecast:
         return {"team": team, "way": way, "games": [f.id for f in ahead],
                 **_chance(future.estimate(_all(asked)))}  # fmt: skip
 
-    def _wins(self, team: str, games) -> Quantity:
+    @staticmethod
+    def _wins(team: str, games) -> Quantity:
         """How many of some games still to come a team wins."""
         parts = []
         for f in games:
@@ -526,7 +527,7 @@ class Forecast:
             raise Unsupported(f"no action of {game} is on record by {stamp(season.cutoff)}")
         provider = self.app._beforehand(place, season, f)
         policy = _plays(provider, season, f)
-        state, last = reduce(place.rules, actions), actions[-1]
+        state, last = policy.begin(place.rules, actions), actions[-1]
         if place.rules.terminal(state):
             raise Unsupported(f"{game} is over by its actions, and nothing comes next")
         ways = prospects(place.rules, policy, state, last)

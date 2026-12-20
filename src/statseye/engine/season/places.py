@@ -399,12 +399,13 @@ def _spread(actions, starts: datetime, lasts: timedelta) -> list:
 # The NBA, from files already here. Nothing is fetched.
 
 
-def archived(path: Path, year: int | str, *, data, plays) -> Place:
+def archived(path: Path, year: int | str, *, data, plays, who: bool = True) -> Place:
     """A past season of the NBA. Its play lists stay in their files until a game is looked at.
 
     The records hold each result and when it can have been known. What
     was known while a game was on is not in them, so a possession can be
     looked at but the season is not played on from it. ``evening`` has that.
+    Without ``who`` nothing is read of the players, which takes longest.
     """
     from . import chronicle
     from .nba import unset
@@ -418,7 +419,7 @@ def archived(path: Path, year: int | str, *, data, plays) -> Place:
         actions=cache(made.games), planned=made.planned,
         rebuilt="Put together from an archive. When each result could be read is an estimate",
         lacks=dict.fromkeys(made.lacks, ""), unset=unset,
-        **_players(data, year, plays),
+        **(_players(data, year, plays) if who else {}),
     )  # fmt: skip
 
 

@@ -3,6 +3,7 @@
 import os
 import pickle
 import types
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -68,6 +69,22 @@ def test_the_folder_keeps_no_more_than_it_is_given(tmp_path):
     assert [n for n in range(12) if kept._path("law", [n]).exists()] == [8, 9, 10, 11]
     with pytest.raises(ValueError, match="keep at least a byte"):
         Kept(tmp_path, most=0)
+
+
+def test_a_full_folder_is_not_looked_over_for_every_entry(tmp_path, monkeypatch):
+    kept, looked, glob = Kept(tmp_path, most=100_000), [], Path.glob
+
+    def counted(self, pattern):
+        looked.append(pattern)
+        return glob(self, pattern)
+
+    monkeypatch.setattr(Path, "glob", counted)
+    for n in range(1_000):
+        kept.put("law", n, bytes(220))  # A third of them fill it.
+    assert 10 < len(looked) < 60
+    monkeypatch.undo()
+    held = sum(p.stat().st_size for p in tmp_path.rglob("*.pickle"))
+    assert 90_000 < held <= 100_000 and kept.get("law", 999)[0] and not kept.get("law", 1)[0]
 
 
 def test_a_folder_that_cannot_be_written_holds_nothing_up(tmp_path):

@@ -1,6 +1,6 @@
 # The same questions of every sport
 
-[A season gone by](travel.md) · [A few predictions each week](challenges.md) · [Whether the grading can fail](benchmark.md) · [Decision record](../research/decisions.md) · [Module](../src/statseye/engine/season/yardstick.py) · [Tests](../tests/test_engine_season_yardstick.py)
+[A season gone by](travel.md) · [A few predictions each week](challenges.md) · [Every kind of prediction, over and over](replays.md) · [Whether the grading can fail](benchmark.md) · [Decision record](../research/decisions.md) · [Module](../src/statseye/engine/season/yardstick.py) · [Tests](../tests/test_engine_season_yardstick.py)
 
 A league with playoffs, a league with draws and a knockout have little in common. But each has games to come, weeks, and things that a team may do by the end. This puts the same three kinds of question to all of them, at fixed moments of a season gone by, and scores every answer the same way.
 
@@ -65,7 +65,7 @@ On December 19, 2026, 4,000 seasons at each moment, seed 42. Lower is better.
 Two things stand out:
 
 - **Who wins a game is told better by the forecast** than by taking everybody to be alike, in both leagues.
-- **How a season ends is not.** In both leagues the forecast did no better than the same table and schedule with every team alike. It was one season of each, so that may be luck. It is also what one would see from chances that are too sure over months. They take each team's strength to be known exactly and to stay as it is, which every forecast here says of itself. Whether that is the reason is a question for a study with its terms set down first. Nothing was changed for it.
+- **How a season ends is not.** In both leagues the forecast did no better than the same table and schedule with every team alike. It was one season of each, so that may be luck. It is also what one would see from chances that are too sure over months. They take each team's strength to be known exactly and to stay as it is, which every forecast here says of itself. The ranges for how many games a team will have won [held less than they said](replays.md#what-came-of-it), too. Whether that is the reason is a question for a study with its terms set down first. Nothing was changed for it.
 
 ## Somebody else's answers
 

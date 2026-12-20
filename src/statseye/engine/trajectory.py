@@ -19,7 +19,7 @@ reached. Made-up actions say so in ``groups`` and have no time of
 arrival, and a ledger refuses them.
 """
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import cached_property
 from math import ceil, fsum
@@ -70,6 +70,12 @@ class Policy:
     def begin(self, rules: SportRules, actions: Sequence[Action]) -> State:
         """Where recorded actions leave the event, with who has the ball where they show it."""
         return reduce(rules, actions)
+
+    def along(self, rules: SportRules, actions: Sequence[Action]) -> Iterator[tuple]:
+        """Each reading of some recorded actions, with the state ``begin`` gives there."""
+        from .semantics import readings
+
+        return ((r, r.state) for r in readings(rules, actions))
 
     def law(self, state: State | None = None, last: Action | None = None) -> Law:
         raise Unsupported(f"{self.name} has no exact law. Play it many times instead")
@@ -440,14 +446,23 @@ class Possessions(Policy):
 
     def begin(self, rules, actions):
         """The state, with the side a source's last actions show to have the ball."""
+        held = [side for _, side in self._holders(rules, actions)]
+        return replace(reduce(rules, actions), possession=held[-1] if held else None)
+
+    def along(self, rules, actions):
+        return ((r, replace(r.state, possession=side)) for r, side in self._holders(rules, actions))
+
+    @staticmethod
+    def _holders(rules, actions):
+        """Each reading, with the side that has the ball after it where one is shown to."""
         from .semantics import readings
 
-        state, holder = reduce(rules, actions), None
+        holder = None
         for reading in readings(rules, actions):
             if reading.action.kind == "period_start":
                 holder = None
             holder = reading.after or holder
-        return replace(state, possession=holder if holder in SIDES else None)
+            yield reading, holder if holder in SIDES else None
 
     def choices(self, state, last):
         period, regular = state.period, len(self.rules.sport.periods)

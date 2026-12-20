@@ -38,6 +38,9 @@ from ..version import code
 MOST = 512 * 2**20
 """The most bytes a cache folder keeps."""
 _HEAD = 64
+_SPARE = 16
+"""A full folder is cleared until one part in so many is free. Looking over every entry of it takes
+long, and each new one would need that if no more room were made than it takes."""
 
 
 def _proxy(held: dict) -> types.MappingProxyType:
@@ -140,8 +143,10 @@ class Kept:
                 entries.append((told.st_mtime_ns, str(found), told.st_size, found))
         self._sizes = {found: size for *_, size, found in entries if found != path}
         held = sum(self._sizes.values())
+        if held + size <= self.most:
+            return
         for *_, old, found in sorted(entries):
-            if held + size <= self.most:
+            if held + size <= self.most - self.most // _SPARE:
                 break
             if found == path:
                 continue

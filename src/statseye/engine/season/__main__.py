@@ -19,6 +19,7 @@ import argparse
 import json
 import platform
 import resource
+import subprocess
 import sys
 import tempfile
 import time
@@ -282,6 +283,27 @@ def _parser() -> argparse.ArgumentParser:
                          help="only write the questions there, for somebody else to answer")  # fmt: skip
     measure.add_argument("--answers", type=Path, action="append", default=[], metavar="FILE",
                          help="score these answers too. May be given again")  # fmt: skip
+    again = commands.add_parser(
+        "replays", help="replay whole seasons, and hold every kind of prediction to what came"
+    )
+    again.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive")
+    again.add_argument("--soccer", type=Path, metavar="FOLDER",
+                       help="the public soccer match archive")  # fmt: skip
+    again.add_argument("--tennis", type=Path, metavar="FOLDER",
+                       help="the public archive of tennis points")  # fmt: skip
+    again.add_argument("--sport", action="append", choices=("basketball", "soccer"), default=[],
+                       help="an invented one. May be given again")  # fmt: skip
+    again.add_argument("--data", type=Path, default=Path(".data/nba"))
+    again.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
+    again.add_argument("--into", type=Path, metavar="FOLDER", required=True,
+                       help="where every moment is kept. One that is there is not made again")  # fmt: skip
+    again.add_argument("--draws", type=int, default=4_000)
+    again.add_argument("--seed", type=int, default=42)
+    again.add_argument("--workers", type=int, default=4, help="processes at once (4)")
+    again.add_argument("--most", type=int, metavar="N", help="only N moments, evenly spread")
+    again.add_argument("--every", type=float, metavar="MINUTES",
+                       help="look again this often whether the code or the files have changed, "
+                            "until stopped")  # fmt: skip
     issue = commands.add_parser("issue", help="issue editions on a schedule into a folder")
     issue.add_argument("--editions", type=Path, metavar="FOLDER", required=True,
                        help="where the editions and what became of each issue are kept")  # fmt: skip
@@ -862,6 +884,44 @@ def _yardstick(args) -> int:
     return 0
 
 
+def _replays(args) -> int:
+    """Replay whole seasons by the code as it is, and hold what was said to what came. 1 where
+    something did not hold that is to hold whatever came."""
+    from . import replays
+
+    asked = [("nba", args.nba, str(args.data), [str(p) for p in args.plays])] if args.nba else []
+    asked += [(k, str(v)) for k, v in (("soccer", args.soccer), ("tennis", args.tennis)) if v]
+    asked += [("invented", sport) for sport in args.sport]
+    if not asked:
+        raise ValueError("give --nba, --soccer, --tennis or --sport")
+    if min(args.workers, args.draws, 1 if args.most is None else args.most) < 1:
+        raise ValueError("--workers, --draws and --most are at least 1")
+    body = replays.run(
+        asked, args.into, draws=args.draws, seed=args.seed, workers=args.workers, most=args.most,
+        tell=lambda s: print(s, file=sys.stderr),
+    )  # fmt: skip
+    if args.every is not None and body["sound"] and not body["made"]:
+        print(f"{body['finished']}: nothing has changed, and all of it is there")
+    else:
+        print(replays.words(body))
+    return 0 if body["sound"] else 1
+
+
+def _over_and_over(args) -> int:
+    """The same command every so often, each time in a process of its own, so that it is always the
+    code as it then is. One that finds nothing changed has nothing to make."""
+    if args.every < 0:
+        raise ValueError("--every is a number of minutes")
+    once = [sys.executable, "-m", "statseye.engine.season", *args.given, "--every", "0"]
+    try:
+        while True:
+            begun = time.monotonic()
+            subprocess.run(once, check=False)  # noqa: S603
+            time.sleep(max(1.0, args.every * 60 - (time.monotonic() - begun)))
+    except KeyboardInterrupt:
+        return 0
+
+
 def _issue(args) -> int:
     """Issue editions on a schedule: once now, or by the clock until stopped. With ``--at``,
     replay a time gone by, or a span, into ``replay/`` in the folder, apart from what is
@@ -1066,6 +1126,7 @@ def _open(folder):
 
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
+    args.given = list(sys.argv[1:] if argv is None else argv)
     try:
         return _run(args)
     except (Unsupported, ValueError, KeyError, OSError) as why:
@@ -1102,6 +1163,8 @@ def _run(args) -> int:
         return _travel(args)
     if args.command == "yardstick":
         return _yardstick(args)
+    if args.command == "replays":
+        return _over_and_over(args) if args.every else _replays(args)
     if args.command == "issue":
         return _issue(args)
     if args.command == "current":

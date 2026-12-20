@@ -919,7 +919,7 @@ function choosing(d){const draw=d.open!=null,noun=draw?"player":"team",listed=dr
   note(`These are picked by rules that look only at the ${draw?"results":"table"} and the schedule of this day.`),
   el("div",{class:"row",style:"margin-top:12px"},el("label",{},cap(noun),team),el("label",{},`Question: this ${noun}`,what)),hint,
   el("div",{class:"row",style:"margin-top:12px",role:"group","aria-label":"Who plays"},[[false,"I play alone"],[true,"Several of us play"]].map(([k,x])=>el("label",{},el("input",{type:"radio",name:"many",checked:k===S_.many,on:{change(){S_.many=k;alone.hidden=k;several.hidden=!k}}})," "+x))),alone,several,
-  el("label",{style:"display:block;margin-top:12px"},el("input",{type:"checkbox",on:{change(e){S_.week=e.target.checked}}}),draw?" And their matches of each week":" And a few more each week: some of that week's games, and the team nearest to them in the table"),
+  el("label",{style:"display:block;margin-top:12px"},el("input",{type:"checkbox",on:{change(e){S_.week=e.target.checked}}}),draw?" And their matches of each day":" And a few more each week: some of that week's games, and the team nearest to them in the table"),
   el("div",{class:"row",style:"margin-top:12px"},doing("Go on",()=>({do:"choose",team:team.value,what:what.value,week:S_.week,...playing()}),{class:"play"}),doing("Another day",{do:"leave"})),refusal()),
   section(draw?"Who has won and lost so far":"The table that day",null,el("div",{class:"row",style:"align-items:flex-start;gap:16px"},[...new Set(d.table.map(r=>r.group))].map(g=>card(tables_(d.table,g)))))]}
 const tables_=(all,group,team)=>{const list=all.filter(r=>r.group===group),draws=all.some(r=>r.drew),points=all.some(r=>r.points!=null),line=r=>`${r.place??""} ${name(r.team)}`;

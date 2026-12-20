@@ -800,9 +800,10 @@ def followed(rules, policy, actions) -> Followed:
     """A game one possession at a time, as far as its actions go.
 
     What a possession did is the chance when it ended less the chance
-    when the one before did.
+    when the one before did. Who has the ball is read from the actions
+    where the source does not say it, as it is for the seasons.
     """
-    rows = [(r, _wins(policy, r.state, r.action)) for r in readings(rules, actions)]
+    rows = [(r, _wins(policy, state, r.action)) for r, state in policy.along(rules, actions)]
     chance, start = {r.action.id: c for r, c in rows}, _wins(policy, rules.initial(), None)
     found, prior = [], start
     for unit, share in shares(rules, actions):
