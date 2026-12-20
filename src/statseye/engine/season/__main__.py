@@ -270,6 +270,51 @@ def _parser() -> argparse.ArgumentParser:
                         help="what came of forecasts like these, as trust counted it, in place "
                         "of what comes with the package")  # fmt: skip
     travel.add_argument("--port", type=int, default=8770)
+    own = commands.add_parser(
+        "predict",
+        help="say what you expect of games that are on, the next ones and whole seasons, before "
+        "the forecast is told, with seasons gone by beside them, in a browser here",
+    )
+    own.add_argument("--sport", action="append", choices=("basketball", "soccer", "tennis",
+                     "football"), help="an invented one. May be given again (all four)")  # fmt: skip
+    own.add_argument("--nba", metavar="YEAR", help="the season that is on, of the local archive")
+    own.add_argument("--recorded", type=Path, metavar="SNAPSHOT",
+                     help="a snapshot of the recorded NBA service, made by snapshot")  # fmt: skip
+    own.add_argument("--watch", type=Path, metavar="FOLDER",
+                     help="what a watch published, from its latest pin")  # fmt: skip
+    own.add_argument("--now", metavar="MOMENT",
+                     help="read the records only up to a day or a moment, to try it out")  # fmt: skip
+    own.add_argument("--past-nba", metavar="YEAR", nargs="+", default=[],
+                     help="seasons gone by of the local NBA archive, each behind its own clock")  # fmt: skip
+    own.add_argument("--past-soccer", type=Path, metavar="FOLDER",
+                     help="the public soccer match archive, as travel takes it")  # fmt: skip
+    own.add_argument("--past-tennis", type=Path, metavar="FOLDER",
+                     help="the public archive of tennis points, as travel takes it")  # fmt: skip
+    own.add_argument("--past-sport", action="append", default=[],
+                     choices=("basketball", "soccer"), help="an invented one, as gone by")  # fmt: skip
+    own.add_argument("--data", type=Path, default=Path(".data/nba"))
+    own.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
+    own.add_argument("--keep", type=Path, metavar="FOLDER",
+                     help="where everything you say is kept, with the rounds of seasons gone by. "
+                     "Forgotten at the end without")  # fmt: skip
+    own.add_argument("--cache", type=Path, metavar="FOLDER",
+                     help="keep the laws of games and the players of seasons there between runs")  # fmt: skip
+    own.add_argument("--measured", type=Path, metavar="FILE",
+                     help="what came of forecasts like these, as trust counted it, in place of "
+                     "what comes with the package")  # fmt: skip
+    own.add_argument("--call", nargs=2, action="append", default=[], metavar=("WHAT", "CHANCE"),
+                     help="say how likely something is, such as \"Corran beats Dunmere\" 60%%, and "
+                     "print the page. May be given again")  # fmt: skip
+    own.add_argument("--why", help="with one --call, the reason for it")
+    own.add_argument("--show", action="append", default=[], metavar="WHAT",
+                     help="tell the forecast of something without a chance of your own")  # fmt: skip
+    own.add_argument("--list", action="store_true", help="print the page and serve nothing")
+    own.add_argument("--json", action="store_true", help="print it as the interface gives it")
+    own.add_argument("--day", help="with one of these, the day whose games are listed")
+    own.add_argument("--team", help="with one of these, the team whose season is listed")
+    own.add_argument("--draws", type=int, default=4_000)
+    own.add_argument("--seed", type=int, default=42)
+    own.add_argument("--port", type=int, default=8780)
     measure = commands.add_parser(
         "yardstick", help="ask the same of seasons gone by in any sport, and score what was said"
     )
@@ -977,6 +1022,80 @@ def _travel(args) -> int:
     return 0
 
 
+def _gone(args, folder: Path) -> list:
+    """The seasons gone by that were asked for, as ``travel`` has them."""
+    from .places import archived, invented, premier_league, slam
+
+    places = [archived(folder / f"nba-{year}.sqlite", year, data=args.data, plays=args.plays)
+              for year in dict.fromkeys(args.past_nba)]  # fmt: skip
+    if args.past_soccer:
+        places.append(premier_league(folder / "soccer.sqlite", args.past_soccer))
+    if args.past_tennis:
+        places.append(slam(folder / "tennis.sqlite", args.past_tennis))
+    if args.past_sport:
+        places += invented(folder / "invented", args.past_sport)
+    return places
+
+
+def _predict(args) -> int:
+    """One place to predict from: what is on, what is next, whole seasons and seasons gone by."""
+    from .beliefs import chance
+    from .places import archived, invented, keep
+    from .predict import Desk, words
+    from .server import serve
+    from .travel import Traveller
+
+    keep(args.cache)
+    if sum(map(bool, (args.nba, args.sport, args.recorded, args.watch))) > 1:
+        raise ValueError("give one of --nba, --recorded, --watch and --sport")
+    once = bool(args.call or args.show or args.list or args.json)
+    if not once and (args.day or args.team):
+        raise ValueError("--day and --team go with --call, --show, --list or --json")
+    if args.why and len(args.call) != 1:
+        raise ValueError("--why goes with one --call")
+    said = []
+    for what, text in args.call:
+        low, high = chance(text)
+        if low != high:
+            raise ValueError("a chance of something to come is one number")
+        said.append({"do": "call", "text": what, "chance": low, "why": args.why})
+    said += [{"do": "show", "text": what} for what in args.show]
+    with tempfile.TemporaryDirectory() as folder:
+        files, folder = dict(data=args.data, plays=args.plays), Path(folder)
+        if args.watch or args.recorded:
+            from . import recorded
+            from .published import latest
+
+            snapshot = latest(args.watch, folder / "pin") if args.watch else args.recorded
+            places = [recorded.nba(snapshot, data=args.data)]
+        elif args.nba:
+            places = [archived(folder / "nba.sqlite", args.nba, **files)]
+        else:
+            places = invented(folder / "now", args.sport or ("basketball", "soccer", "tennis",
+                                                             "football"))  # fmt: skip
+        gone, wait = _gone(args, folder), None if once else 0.8
+        past = (
+            Traveller(gone, folder=args.keep, patience=wait, measured=args.measured)
+            if gone
+            else None
+        )
+        app = Desk(places, past=past, now=args.now, folder=args.keep, patience=wait,
+                   measured=args.measured)  # fmt: skip
+        if not once:
+            serve(app, args.port)
+            return 0
+        app.acts(said)
+        told = app.answer("predict", app.select({"draws": args.draws, "seed": args.seed}),
+                          day=args.day, team=args.team)  # fmt: skip
+        if args.json:
+            print(json.dumps(told))
+        else:
+            place = places[0]
+            rules = place.records.competition
+            print(words(told["data"], lambda t: place.names.get(t) or rules.team(t).name or t))
+    return 0
+
+
 def _yardstick(args) -> int:
     """Put the same questions to seasons gone by, and say what came of the answers."""
     from . import yardstick
@@ -1337,6 +1456,8 @@ def _run(args) -> int:
         return _app(args)
     if args.command == "travel":
         return _travel(args)
+    if args.command == "predict":
+        return _predict(args)
     if args.command == "trust":
         return _trust(args)
     if args.command == "studio":

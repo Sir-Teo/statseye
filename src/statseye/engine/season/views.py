@@ -63,6 +63,7 @@ def frame(app: Application, s: Selection, season=None, before=None) -> dict:
         "start": None, "end": None, "opening": None, "days": [], "teams": {}, "games": {},
         "field": None, "questions": [], "scenario": [], "lacks": dict(place.lacks),
         "kept": sorted(app.kept.body["scenarios"]), "watched": app.watch is not None,
+        "desk": hasattr(app, "calls"), "gone": getattr(app, "past", None) is not None,
     }  # fmt: skip
     if place.open is None:
         body["teams"] = {t: {"name": place.names.get(t, t)}
@@ -1219,6 +1220,14 @@ def follow(app: Application, s: Selection, given: str, at: str | None = None,
     return told(app, s, given, at=at, what=what, days=days)
 
 
+def predict(app: Application, s: Selection, day: str | None = None, team: str | None = None) -> dict:  # fmt: skip
+    """What can be predicted now, from a game that is on to how the season ends, what somebody said
+    of it, and what came. See ``predict``."""
+    from .predict import predict as told
+
+    return told(app, s, day, team)
+
+
 def trust(app: Application, s: Selection) -> dict:
     """Which questions forecasts like these have answered reliably in seasons gone by, how far
     ahead, and which were never looked at. See ``trust``."""
@@ -1339,7 +1348,7 @@ VIEWS = {
     "timeline": timeline, "insight": insight, "predictions": predictions, "follow": follow,
     "believe": believe, "between": between, "travel": travel, "reveal": reveal,
     "otherwise": otherwise, "record": record, "blind": blind, "foretell": foretell,
-    "trust": trust,
+    "trust": trust, "predict": predict,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

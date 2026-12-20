@@ -1,6 +1,6 @@
 # How you have done so far
 
-[A season gone by](travel.md) · [A few predictions each week](challenges.md) · [A question without a name](blind.md) · [How it is worked out](../src/statseye/engine/season/record.py) · [Tests](../tests/test_engine_season_record.py)
+[A season gone by](travel.md) · [A few predictions each week](challenges.md) · [A question without a name](blind.md) · [One place to predict from](predict.md) · [How it is worked out](../src/statseye/engine/season/record.py) · [Tests](../tests/test_engine_season_record.py)
 
 One answer shows nothing. If you say 70%, you are to be wrong three times in ten. So this looks at all your answers together, over every round in the folder given with `--keep`, and only against your own words: had each thing come about with the very chance you gave it, how many would have?
 

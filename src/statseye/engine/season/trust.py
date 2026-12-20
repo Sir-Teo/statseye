@@ -784,14 +784,18 @@ def _winner(f, season) -> tuple[str, float | None]:
     return ("winner", days) if days > 0 else ("play", None)
 
 
-def _game(x: Mapping, season):
-    """The game that ``beats`` or ``loses`` is about. None where no such game is listed."""
+def _game(x: Mapping, season, among: Sequence | None = None):
+    """The game that ``beats`` or ``loses`` is about: one by its name, the next, or the next
+    against a team, on a day where one is said. None where no such game is listed. It is looked for
+    among what is left of the table, or ``among`` some others, in their order."""
     team, what = x["of"][0], x["of"][1] if len(x["of"]) > 1 else {"name": "next"}
-    held, name = _games(team, season), what.get("name", "")
+    held, name = _games(team, season) if among is None else among, what.get("name", "")
     if name == "next":
         return next(iter(held), None)
     if (other := _id(name, season)) is not None:
-        return next((f for f in held if other in f.sides), None)
+        day = x["of"][2].get("name") if len(x["of"]) > 2 else None
+        return next((f for f in held if other in f.sides
+                     and day in (None, season.day(f).isoformat())), None)  # fmt: skip
     return listed(season, name)
 
 

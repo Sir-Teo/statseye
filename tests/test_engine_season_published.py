@@ -522,7 +522,7 @@ def _held(source, folder, here):
     stubs = """
 const URLSearchParams=function(o){this.kept={...o};this.set=(k,v)=>{this.kept[k]=String(v)};this.toString=()=>JSON.stringify(this.kept)};
 const sent=[],bar=[],history={replaceState:(a,b,x)=>bar.push(x)},address=h=>"#"+h.as,wait=()=>{};
-const SHELL={watched:true};let ENV=null,turnNo=0,here=HERE,reply=null;
+const SHELL={watched:true},BASE="";let ENV=null,turnNo=0,here=HERE,reply=null;
 const md=t=>t.slice(5,10),hm=t=>t.slice(11,16),note=t=>t;
 async function fetch(u){const [path,q]=[u.slice(0,u.indexOf("?")),u.slice(u.indexOf("?")+1)];sent.push([path,JSON.parse(q)]);
  return {status:200,ok:true,headers:{get:()=>"application/json"},json:()=>({data:reply})}}

@@ -770,6 +770,10 @@ def test_every_sport_answers_or_says_why_not(others):
                 ):
                     others.answer(view, s)
                 continue
+            if view == "predict":  # See test_engine_season_predict.
+                with pytest.raises(Unsupported, match="are kept by the command predict"):
+                    others.answer(view, s)
+                continue
             if view == "otherwise":  # See test_engine_season_otherwise.
                 with pytest.raises(Unsupported, match="no result is changed yet"):
                     others.answer(view, s)

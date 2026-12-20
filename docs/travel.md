@@ -1,6 +1,6 @@
 # A season gone by, from a day in it
 
-[The application](application.md) · [What you believe](beliefs.md) · [A whole season](chronicle.md) · [A few predictions each week](challenges.md) · [Another history](otherwise.md) · [How you have done so far](record.md) · [A question without a name](blind.md) · [Several people](party.md) · [Every sport alike](yardstick.md) · [Over and over](replays.md) · [How far ahead it sees](reach.md) · [Module](../src/statseye/engine/season/travel.py) · [Tests](../tests/test_engine_season_travel.py)
+[The application](application.md) · [What you believe](beliefs.md) · [A whole season](chronicle.md) · [A few predictions each week](challenges.md) · [Another history](otherwise.md) · [How you have done so far](record.md) · [A question without a name](blind.md) · [Several people](party.md) · [One place to predict from](predict.md) · [Every sport alike](yardstick.md) · [Over and over](replays.md) · [How far ahead it sees](reach.md) · [Module](../src/statseye/engine/season/travel.py) · [Tests](../tests/test_engine_season_travel.py)
 
 It is noon on February 1, 2026. Golden State are eighth in the West at 27–23, with three games this week. Will they play in the first round? Say what you think, and what would change your mind. Then move the clock.
 
@@ -61,7 +61,7 @@ python -m statseye.engine.season travel --nba 2023 2024 2025 2026 --cases .archi
 Every step is a line in `rounds.jsonl` in the folder given with `--keep`, and no line is ever changed. Without a folder it is gone when the application stops. A round is what its lines come to, so it goes on where it was left.
 
 - An answer stays as it was given, with the moment it was of, wherever the clock goes after.
-- It says whether the forecast had been shown by then, and whether you had been further on in that season, in this round or another. Only an answer with neither is one that was made without knowing.
+- It says whether the forecast had been shown by then, and whether you had been further on in that season, in this round or another. A round counts for that from when it is begun, since its first page has the table of that day. Only an answer with neither is one that was made without knowing.
 - **Gone back, the page has nothing from later**: no answer, reason, mark, check or day's result. The steps keep all of it, and it is told again once the clock is there.
 - Beginning again is a round of its own. The one before it stays, and what was said in it is told as far as the new one has come, to the same people and after they have answered.
 - Another round on the same day is counted apart from one on a later day. A round counts once something was answered in it.

@@ -1,6 +1,6 @@
 # Which questions it answers reliably
 
-[How far ahead it sees](reach.md) · [Every kind of prediction, over and over](replays.md) · [Asking in words](ask.md) · [Several changes at once](studio.md) · [A season gone by](travel.md) · [Decision record](../research/decisions.md) · [How it is worked out](../src/statseye/engine/season/trust.py) · [Tests](../tests/test_engine_season_trust.py)
+[How far ahead it sees](reach.md) · [Every kind of prediction, over and over](replays.md) · [Asking in words](ask.md) · [Several changes at once](studio.md) · [A season gone by](travel.md) · [One place to predict from](predict.md) · [Decision record](../research/decisions.md) · [How it is worked out](../src/statseye/engine/season/trust.py) · [Tests](../tests/test_engine_season_trust.py)
 
 The forecast answers a great many questions, and it is not equally good at them. This takes every kind of question, by how far ahead it is, and gives it one of five words. The **Reliability** part of the application shows all of them, and the same word stands beside every answer in Ask and Predictions, in a round of a season gone by, and in a blind round.
 

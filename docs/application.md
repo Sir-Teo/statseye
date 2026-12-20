@@ -1,6 +1,6 @@
 # Every page as one application
 
-[Seasons](seasons.md) · [Every horizon](horizons.md) · [A night](dashboard.md) · [A whole season](chronicle.md) · [Asking in words](ask.md) · [A season gone by, behind a clock](travel.md) · [Module](../src/statseye/engine/season/application.py) · [Tests](../tests/test_engine_season_application.py) and [previews](../tests/test_engine_season_previews.py)
+[Seasons](seasons.md) · [Every horizon](horizons.md) · [A night](dashboard.md) · [A whole season](chronicle.md) · [Asking in words](ask.md) · [A season gone by, behind a clock](travel.md) · [One place to predict from](predict.md) · [Module](../src/statseye/engine/season/application.py) · [Tests](../tests/test_engine_season_application.py) and [previews](../tests/test_engine_season_previews.py)
 
 There were pages for a season, a night, a year, every sport and the players, each made on its own. This puts them behind one selection, so that one can start with a title chance, go back to the possession that moved it, change how that ended, and be in the season that would have followed.
 
@@ -61,6 +61,8 @@ Today and Replay show what happened, and say that what was put in has no part th
 | Reliability | [which questions it has answered reliably](trust.md) in the seasons that were counted, how far ahead, and what was never measured. The same word stands beside the answers in Ask and Predictions |
 | Research | what is on record, studies, how a service has done, and what a model must pass. It only reads |
 | Published | only with a watch: [tonight, tomorrow and the season as they were published](published.md), now or at any earlier time, what moved in the day before, which player forecasts are still due, and, apart and only when asked for, the same calculated again |
+
+Opened with the command [predict](predict.md), there is one more in front: **Predict**, where you say what you expect before you are told, with seasons gone by one press away.
 
 "In full" under Explore, Simulate and Replay has the single pages there were before, made for the same selection.
 

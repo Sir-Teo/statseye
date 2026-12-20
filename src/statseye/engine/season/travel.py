@@ -219,8 +219,8 @@ class Journal:
     off in the writing is passed over, and what comes next starts a new one.
     """
 
-    def __init__(self, folder: str | Path | None = None):
-        self.path = None if folder is None else Path(folder) / "rounds.jsonl"
+    def __init__(self, folder: str | Path | None = None, name: str = "rounds.jsonl"):
+        self.path = None if folder is None else Path(folder) / name
         self.steps: list[dict] = []
         self.cut = 0
         """Lines that could not be read."""
@@ -244,6 +244,14 @@ class Journal:
             if step.get("n") != len(self.steps) + 1:
                 raise ValueError(f"{self.path}: step {len(self.steps) + 1} is missing")
             self.steps.append(step)
+
+    def fresh(self) -> list[dict]:
+        """Every step, with those that something else has written since."""
+        there = self.path is not None and self.path.exists()
+        if there and self.path.stat().st_size != self._size:
+            self.steps, self.cut = [], 0
+            self._read()
+        return self.steps
 
     def add(self, step: Mapping) -> dict:
         made = json.loads(canonical({"n": len(self.steps) + 1, **step}))
@@ -385,6 +393,12 @@ def folded(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> t
         for p in r.players or [None]:
             shown[r.season, p] = max(shown.get((r.season, p), r.open), r.open)
 
+    def glanced() -> None:
+        """A round was begun, and its day looked at, before any question was settled in it. Nobody
+        gave a name there, so it may have been anybody."""
+        if made and (r := next(reversed(made.values()))).team is None:
+            furthest[r.season, None] = max(furthest.get((r.season, None), r.now), r.now)
+
     def heard(r: Round, ask: Mapping) -> dict:
         """Whether the forecast or what came of something was told by name with one that was dealt."""
         sides, games = [ask["team"]], ask["games"]
@@ -396,6 +410,8 @@ def folded(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> t
 
     for s in steps:
         what, at = s["do"], s.get("at") and instant(s["at"])
+        if what in ("begin", "deal"):
+            glanced()
         if what == "deal":
             dealt[s["blind"]] = b = blind.begun(s)
             was, seen = latest(furthest, b.season, None), latest(shown, b.season, None)
@@ -482,6 +498,7 @@ def folded(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> t
             raise ValueError(f"step {s['n']} is of no kind that is known: {what!r}")
         for p in r.players or [None]:
             furthest[r.season, p] = max(furthest.get((r.season, p), r.now), r.now)
+    glanced()
     been: dict[tuple, datetime] = {}
     for (season, _), at in furthest.items():
         been[season] = max(been.get(season, at), at)
@@ -591,8 +608,8 @@ def question(rules, what: str) -> dict | None:
     return next((q for q in questions(rules) if q["what"] == what), None)
 
 
-def lines(season) -> dict[str, list[dict]]:
-    """Two more things to ask of each team, with a number that its own table gives: as many games
+def lines(season, only: Iterable[str] | None = None) -> dict[str, list[dict]]:
+    """Two more things to ask of each team, or of some, with a number that its own table gives: as many games
     won as it is on the way to, and the place it is in. So the number says nothing that is not on
     the table of that day. Only what is open."""
     rules, found = season.competition, {}
@@ -601,7 +618,7 @@ def lines(season) -> dict[str, list[dict]]:
     short, at = season.audit().short, {x["team"]: x["place"] for x in table(season)}
     for t, row in season.table().items():
         played = row.won + row.drew + row.lost
-        if not played:
+        if not played or only is not None and t not in only:
             continue
         whole = played + sum(t in f.sides for f in season.remaining) + short.get(t, 0)
         n = int(row.won / played * whole + 0.5)
@@ -743,6 +760,8 @@ class Traveller(Application):
         self._known_at: dict[tuple, str] = {}
         self._decided: dict[tuple, frozenset] = {}
         self._of = unsaid(self.journal.steps, self.whole)
+        self.desk = False
+        """Whether it stands beside what is on now. See ``predict``."""
         self.cases = [self._case(x) for x in cases]
         """Days to begin on that somebody else put together, each with a team and a question."""
         self._set()
@@ -1287,10 +1306,11 @@ def _shell(app: "Traveller", s: Selection) -> dict:
         return {"travels": True, "hidden": True, "title": "", "note": "", "invented": False,
                 "rebuilt": "", "places": [], "zone": "UTC", "teams": {}, "games": {}, "days": [],
                 "people": {}, "words": {}, "lacks": {}, "field": None, "questions": [],
-                "scenario": [], "watched": False}  # fmt: skip
+                "scenario": [], "watched": False, "desk": app.desk}  # fmt: skip
     season = app.at(s.cutoff)
     asked = [q["what"] for q in questions(season.competition)]
-    return frame(app, s, season) | {"questions": asked, "travels": True, "hidden": False}
+    return frame(app, s, season) | {"questions": asked, "travels": True, "hidden": False,
+                                    "desk": app.desk}  # fmt: skip
 
 
 def travel(app: Application, s: Selection) -> dict:

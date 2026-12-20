@@ -30,6 +30,7 @@ from .timeline import _plays
 from .views import VIEWS, _exhibit, _put
 
 PORT = 8765
+PAST = "past"
 LARGEST = 64 * 1024
 """Bytes of a question or scenario to keep."""
 WORKERS = 3
@@ -161,7 +162,13 @@ def page(app: Application, s: Selection, name: str, team: str | None = None) -> 
 
 
 def respond(app: Application, path: str, query: Mapping[str, str]) -> tuple[int, str, str]:
-    """The status, the kind and the text that answer a path and what was asked with it."""
+    """The status, the kind and the text that answer a path and what was asked with it.
+
+    What is under ``past`` is of the seasons gone by that stand beside what is on. See ``predict``.
+    """
+    app, path = _aside(app, path)
+    if app is None:
+        return 404, "application/json", json.dumps({"refused": "no season gone by was opened"})
     parts = [p for p in path.split("/") if p]
     if not parts:
         return 200, "text/html", shell()
@@ -187,6 +194,13 @@ def respond(app: Application, path: str, query: Mapping[str, str]) -> tuple[int,
             raise
         text = str(why.args[0] if isinstance(why, KeyError) and why.args else why)
         return 422, "application/json", json.dumps({"refused": text})
+
+
+def _aside(app: Application, path: str) -> tuple[Application | None, str]:
+    """The application that a path is of, and the rest of the path."""
+    if path != f"/{PAST}" and not path.startswith(f"/{PAST}/"):
+        return app, path
+    return getattr(app, "past", None), path[len(PAST) + 1 :] or "/"
 
 
 def _given(view: str, asked: Mapping[str, str]) -> dict:
@@ -244,7 +258,8 @@ def keep(app: Application, body: Mapping) -> dict:
 
 
 def act(app: Application, body: Mapping) -> dict:
-    """One step of a round, where a season is travelled. See ``travel``."""
+    """One step of a round, where a season is travelled, or a chance of something to come. See
+    ``travel`` and ``predict``."""
     take = getattr(app, "act", None)
     if take is None:
         raise Unsupported("no season is being travelled here")
@@ -270,14 +285,15 @@ class _Handler(BaseHTTPRequestHandler):
             return
         # A page from elsewhere cannot set this without asking first, and is never allowed to.
         size = self.headers.get("Content-Length", "")
-        made = {"/api/keep": keep, "/api/act": act}.get(self.path)
+        app, path = _aside(self.server.app, self.path)
+        made = None if app is None else {"/api/keep": keep, "/api/act": act}.get(path)
         if self.headers.get("X-StatsEye") != "1" or made is None:
             return self._send(403, "application/json", json.dumps({"refused": "not from here"}))
         if not size.isdecimal() or int(size) > LARGEST:
             return self._send(413, "application/json", json.dumps({"refused": "that is too much"}))
         raw = self.rfile.read(int(size))
 
-        def work(app):
+        def work(_):
             try:
                 return 200, "application/json", json.dumps(made(app, json.loads(raw)))
             except (Unsupported, ValueError, KeyError) as why:
