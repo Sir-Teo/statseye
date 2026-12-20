@@ -6,16 +6,19 @@ did it and when it arrived, results, and what was told wrong and put
 right. So any minute of its season can be asked about. The other sports
 come from the explorer's exhibits.
 
-``archived`` puts a past season of the NBA together from local files.
+``archived`` puts a past season of the NBA together from local files,
+``premier_league`` the one of soccer in the public match archive, and
+``slam`` a Grand Slam draw from the public archive of tennis points.
 """
 
 import threading
 from collections import OrderedDict
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, replace
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from functools import cache
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from ...core import Fact, Scope, instant, stamp
 from ...ledger import Ledger
@@ -29,9 +32,10 @@ from .application import Place
 from .chronicle import _postseason
 from .competition import REGULAR
 from .night import _written
-from .providers import Matchup, Strengths
+from .providers import Goals, Matchup, Strengths
 from .snapshot import Result
 from .story import Attacks
+from .tennis import Serves
 from .timeline import Records, Source
 
 RULES = {
@@ -44,6 +48,11 @@ LASTS = {"soccer": timedelta(minutes=110), "tennis": timedelta(hours=2)}
 """How long an invented game takes from first action to last."""
 SCALE, HOME = 13.0, 2.0
 """The repository's rating filter, with the parameters it has had all along."""
+AWAY, EDGE, GAMES = 1.2, 1.25, 10
+"""What ``counted`` takes of soccer before anything is counted: the goals an away side scores on
+average, how many times that the home side does, and how many games that weighs as much as. They
+are round numbers. They were written down before any forecast made with them was set beside a
+result, and no other ones were tried."""
 LAWS = 20_000
 """Pairings whose laws are kept."""
 NEAR = 0.0005
@@ -167,6 +176,53 @@ def learned(season) -> Attacks:
         told.rating, home=told.home,
         note="ratings learned from the results known, turned into possessions by a formula",
     )  # fmt: skip
+
+
+def counted(season) -> Goals:
+    """Rates of goals from the results known, by a formula with nothing in it that was fitted.
+
+    A team's attack is the goals it scored beside those that an average
+    side scores in as many games, home and away, with ``GAMES`` average
+    games put to both. What it concedes is the same of the goals against
+    it. Whom it played makes no difference. So it is a plain way to have
+    chances where there is no model, and it is no candidate for one.
+    """
+    played = [f for f in season.fixtures if f.result is not None and f.result.home is not None]
+    home = (sum(f.result.home for f in played) + GAMES * AWAY * EDGE) / (len(played) + GAMES)
+    away = (sum(f.result.away for f in played) + GAMES * AWAY) / (len(played) + GAMES)
+    teams = season.competition.ids
+    scored, due = (dict.fromkeys(teams, GAMES * (home + away) / 2) for _ in range(2))
+    let, owed = dict(scored), dict(due)
+    for f in played:
+        for team, goals, against, mine, theirs in (
+            (f.home, f.result.home, f.result.away, home, away),
+            (f.away, f.result.away, f.result.home, away, home),
+        ):
+            scored[team] += goals
+            due[team] += mine
+            let[team] += against
+            owed[team] += theirs
+    return Goals(
+        {t: scored[t] / due[t] for t in teams}, {t: let[t] / owed[t] for t in teams},
+        base=away, home=home / away,
+        note=f"goals counted over {len(played)} results, drawn toward an average side's by "
+             f"{GAMES} games",
+    )  # fmt: skip
+
+
+def alike(season, provider):
+    """The same chances if every team were as good as every other: only the venue is left."""
+    teams = season.competition.ids
+    note = "every team taken to be as good as every other"
+    if isinstance(provider, Attacks):
+        return _Shared.rated(dict.fromkeys(teams, 0.0), home=HOME, note=note)
+    if isinstance(provider, Serves):
+        none = dict.fromkeys(teams, 0.0)
+        return Serves(none, none, base=provider.base, rules=provider.rules, note=note)
+    if isinstance(provider, Goals):
+        one = dict.fromkeys(teams, 1.0)
+        return Goals(one, one, base=provider.base, home=provider.home, note=note)
+    raise Unsupported(f"nothing says what {provider.name} is with every team alike")
 
 
 def invented(
@@ -364,6 +420,146 @@ def archived(path: Path, year: int | str, *, data, plays) -> Place:
         lacks=dict.fromkeys(made.lacks, ""), unset=unset,
         **_players(data, year, plays),
     )  # fmt: skip
+
+
+def premier_league(path: Path, folder) -> Place:
+    """The Premier League season of 2017-18, from the public soccer match archive.
+
+    As with the NBA, each result counts as known twelve hours after its
+    match began, and the dates are those it was played on in the end.
+    """
+    from .nba import RELEASE
+    from .soccer import archive
+
+    whole = archive(folder)
+    rules = whole.competition
+    rules = replace(rules, places={"top-four": (1, 2, 3, 4), **rules.places})
+    scope = Scope(rules.sport, rules.key, rules.season)
+    said = dict(scope=scope, source="archive", basis="estimated", revision=1)
+    begins = min(f.starts for f in whole.fixtures)
+    facts = []
+    for f in whole.fixtures:
+        facts.append(Fact(event_id=f.id, kind="schedule", ready_at=begins - KNOWN,
+                          value={"participants": list(f.sides), "starts_at": stamp(f.starts),
+                                 "status": "scheduled"}, **said))  # fmt: skip
+        facts.append(Fact(event_id=f.id, kind="result", ready_at=f.starts + RELEASE,
+                          value={"score": {f.home: f.result.home, f.away: f.result.away}},
+                          **said))  # fmt: skip
+    if path.exists():
+        raise ValueError(f"{path} is there already. A season to replay goes into a new file")
+    with Ledger(path) as ledger:
+        ledger.append(facts, provenance={"writer": "statseye archived season", "season": "2018"})
+        open_ = _again(Records(rules, [Source(ledger, scope, "archive", mode="historical")]), path)
+    zone = ZoneInfo(rules.zone)
+    noon = lambda t, n: datetime.combine(  # noqa: E731
+        t.astimezone(zone).date() + timedelta(days=n), time(12), tzinfo=zone
+    ).astimezone(begins.tzinfo)
+    return Place(
+        "soccer", rules.key, "The Premier League season of 2017–18",
+        "Real matches from the public soccer match event data set of Pappalardo and others "
+        "(CC BY 4.0). Each day is projected from the goals counted by then, by a formula. Its "
+        "chances have not been tested.",
+        SOCCER_RULES, open=open_, provider=counted, start=noon(begins, 0),
+        end=noon(max(f.starts for f in whole.fixtures), 1), names=_called(rules), back=14,
+        rebuilt="Put together from an archive. When each result could be read is an estimate",
+        lacks={"players": "who played is not read from this archive here",
+               "actions": "what happened in each match is not read from this archive here"},
+    )  # fmt: skip
+
+
+def slam(path: Path, folder, *, event: str = "Women'sAustralianOpen.", year: int = 2014,
+         file: str = "pbp_matches_wta_main_archive.csv",
+         title: str = "The women's singles of the 2014 Australian Open",
+         zone: str = "Australia/Melbourne") -> Place:  # fmt: skip
+    """A Grand Slam draw gone by, from the public archive of tennis points.
+
+    Who met whom later on is known once both have got there, and not
+    before. The archive has the day of a match and not the hour, so each
+    is put at one in the afternoon there, and its result counts as known
+    twelve hours later. The clock goes by noon, so a day's matches are
+    never known in it before the next.
+    """
+    from ..translate import pointbypoint_format
+    from . import tennis
+    from .bracket import knockout
+    from .competition import Competition, Team
+    from .nba import RELEASE
+
+    source = Path(folder) / file
+    lines, rounds = tennis.played(tennis.matches(source, event=event, year=year))
+    zone_, gone = ZoneInfo(zone), lines.count(None)
+    early = [f"{x}_round" for x in ("first", "second", "third", "fourth")]
+    called = [*early[: max(0, len(rounds) - 3)], *tennis.LATE][-len(rounds) :]
+    key = {p: p.lower().replace(" ", "-").replace("'", "") for p in lines if p is not None}
+    rules = Competition(
+        sport="tennis", key="slam", season=str(year), version="archive-1", zone=zone,
+        teams=tuple(Team(key[p], p) for p in lines if p is not None),
+        bracket=knockout([p and key[p] for p in lines], rounds=called),
+        sources=(f"{file} of the public point-by-point archive",),
+        notes=("the draw was put together from who met whom",),
+    )  # fmt: skip
+    at = lambda day, hour=13: datetime.combine(day, time(hour), tzinfo=zone_)  # noqa: E731
+    began = at(min(m.day for m in rounds[1]))
+    scope = Scope("tennis", rules.key, rules.season)
+    said, facts = dict(scope=scope, source="archive", basis="estimated", revision=1), []
+    ready = dict.fromkeys(key, began - timedelta(days=3))
+    for held in rounds.values():
+        for n, m in enumerate(sorted(held, key=lambda m: (m.day, sorted(m.sides)))):
+            # The sides stand by name, since the file puts whoever served first in front.
+            sides, starts = sorted(m.sides), at(m.day)
+            id = f"{m.day:%m%d}-{n + 1}"
+            facts.append(Fact(event_id=id, kind="schedule", ready_at=max(map(ready.get, sides)),
+                              value={"participants": [key[p] for p in sides],
+                                     "starts_at": stamp(starts), "status": "scheduled",
+                                     "stage": "knockout", "counts": False, "neutral": True},
+                              **said))  # fmt: skip
+            sets = dict(zip((m.winner, m.loser), m.sets, strict=True))
+            facts.append(Fact(event_id=id, kind="result", ready_at=starts + RELEASE,
+                              value={"score": {key[p]: sets[p] for p in sides}}, **said))  # fmt: skip
+            ready[m.winner] = starts + RELEASE
+    if path.exists():
+        raise ValueError(f"{path} is there already. A season to replay goes into a new file")
+    with Ledger(path) as ledger:
+        ledger.append(facts, provenance={"writer": "statseye archived draw", "season": str(year)})
+        open_ = _again(
+            Records(rules, [Source(ledger, scope, "archive", stage=_stage, mode="historical")]),
+            path,
+        )
+    last = max(m.day for m in rounds[len(rounds)])
+    history = [replace(m, sides=tuple(key.get(p, p) for p in m.sides), winner="")
+               for m in tennis.matches(source) if m.day <= last]  # fmt: skip
+    form = pointbypoint_format(event, "WTA" if "wta" in file else "ATP", "Main")
+
+    def points(season) -> Serves:
+        # A day's matches are known at noon of the next, as their results are.
+        until = (season.cutoff - RELEASE).astimezone(zone_).date()
+        until += timedelta(days=at(until) + RELEASE <= season.cutoff)
+        return tennis.counted(history, season.competition.ids, until, rules=form)
+
+    return Place(
+        "tennis", rules.key, title,
+        "Real matches from a public archive of tennis points (ppaulojr/tennis_pointbypoint). "
+        "Each day is projected from the points won on serve and return in the 52 weeks before, by "
+        "a formula. Its chances have not been tested.",
+        TENNIS_RULES, open=open_, provider=points, start=at(began.date(), 12), end=at(
+            last + timedelta(days=1), 12), names=_called(rules), back=3,
+        rebuilt="Put together from an archive. When each result could be read is an estimate",
+        told=(
+            "The file has the day of each match and not the hour. Each is put at one in the "
+            "afternoon there",
+            "The draw was put together from who met whom. Who was on which line is not on file, so "
+            "the two halves of every part of it stand by name",
+            *([f"{'One match' if gone == 1 else f'{gone} matches'} of the first round "
+               f"{'is' if gone == 1 else 'are'} not on file. The file leaves out what ended early, "
+               "so whoever won goes on as if by a bye"] if gone else []),
+        ),
+        lacks={"players": "a draw has nobody but its players",
+               "actions": "the points of each match are not read from this archive here"},
+    )  # fmt: skip
+
+
+def _called(rules) -> dict[str, str]:
+    return {t.id: t.name or t.id for t in rules.teams}
 
 
 def evening(path: Path, day: str, *, data, plays) -> Place:

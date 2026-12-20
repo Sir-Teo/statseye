@@ -68,6 +68,8 @@ def asks(season, team: str, what: str, *, opening: bool = False) -> list[dict]:
             if f.id not in seen and set(f.sides) <= set(order):
                 seen.add(f.id)
                 left.append(f)
+    if rules.ranking is None:
+        left = []  # A draw has no table for its players to be near or far apart in.
     gap = lambda f: abs(shares[f.home] - shares[f.away])  # noqa: E731
     for rule, rank in (("even", gap), ("apart", lambda f: -gap(f))):
         held = [f for f in left if f.id not in {g for a in found for g in a["games"]}]

@@ -245,6 +245,11 @@ def _parser() -> argparse.ArgumentParser:
     travel.add_argument("--recorded", type=Path, metavar="SNAPSHOT",
                         help="a snapshot of the recorded NBA service, with the times and the "
                         "corrections as they came")  # fmt: skip
+    travel.add_argument("--soccer", type=Path, metavar="FOLDER",
+                        help="the public soccer match archive, for the Premier League of 2017-18")  # fmt: skip
+    travel.add_argument("--tennis", type=Path, metavar="FOLDER",
+                        help="the public archive of tennis points, for the women's singles of the "
+                        "2014 Australian Open")  # fmt: skip
     travel.add_argument("--sport", action="append", choices=("basketball", "soccer", "football"),
                         help="an invented one. May be given again")  # fmt: skip
     travel.add_argument("--data", type=Path, default=Path(".data/nba"))
@@ -254,6 +259,29 @@ def _parser() -> argparse.ArgumentParser:
     travel.add_argument("--cache", type=Path, metavar="FOLDER",
                         help="keep the laws of games and the players of seasons there between runs")  # fmt: skip
     travel.add_argument("--port", type=int, default=8770)
+    measure = commands.add_parser(
+        "yardstick", help="ask the same of seasons gone by in any sport, and score what was said"
+    )
+    measure.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive")
+    measure.add_argument("--soccer", type=Path, metavar="FOLDER",
+                         help="the public soccer match archive")  # fmt: skip
+    measure.add_argument("--tennis", type=Path, metavar="FOLDER",
+                         help="the public archive of tennis points")  # fmt: skip
+    measure.add_argument("--sport", action="append", choices=("basketball", "soccer"), default=[],
+                         help="an invented one. May be given again")  # fmt: skip
+    measure.add_argument("--data", type=Path, default=Path(".data/nba"))
+    measure.add_argument("--draws", type=int, default=4_000)
+    measure.add_argument("--seed", type=int, default=42)
+    measure.add_argument("--workers", type=int, default=4, help="processes at once (4)")
+    measure.add_argument("--most", type=int, metavar="N", help="only N moments, evenly spread")
+    measure.add_argument("--cache", type=Path, metavar="FOLDER",
+                         help="keep the laws of games there between runs")  # fmt: skip
+    measure.add_argument("--into", type=Path, metavar="FOLDER",
+                         help="keep all that was asked, said and found in a file of its own there")  # fmt: skip
+    measure.add_argument("--paper", type=Path, metavar="FOLDER",
+                         help="only write the questions there, for somebody else to answer")  # fmt: skip
+    measure.add_argument("--answers", type=Path, action="append", default=[], metavar="FILE",
+                         help="score these answers too. May be given again")  # fmt: skip
     issue = commands.add_parser("issue", help="issue editions on a schedule into a folder")
     issue.add_argument("--editions", type=Path, metavar="FOLDER", required=True,
                        help="where the editions and what became of each issue are kept")  # fmt: skip
@@ -768,13 +796,13 @@ def _app(args) -> int:
 
 def _travel(args) -> int:
     """Serve one or more seasons gone by, each behind a clock. See ``travel``."""
-    from .places import archived, invented, keep
+    from .places import archived, invented, keep, premier_league, slam
     from .server import serve
     from .travel import Traveller
 
     keep(args.cache)
-    if not (args.nba or args.recorded or args.sport):
-        raise ValueError("give --nba, --recorded or --sport")
+    if not (args.nba or args.recorded or args.soccer or args.tennis or args.sport):
+        raise ValueError("give --nba, --recorded, --soccer, --tennis or --sport")
     if args.nba and args.recorded:
         raise ValueError("give --nba or --recorded, and not both: they are one competition")
     with tempfile.TemporaryDirectory() as folder:
@@ -786,9 +814,51 @@ def _travel(args) -> int:
             from . import recorded
 
             places.append(recorded.nba(args.recorded, data=args.data))
+        if args.soccer:
+            places.append(premier_league(Path(folder) / "soccer.sqlite", args.soccer))
+        if args.tennis:
+            places.append(slam(Path(folder) / "tennis.sqlite", args.tennis))
         if args.sport:
             places += invented(Path(folder) / "invented", args.sport)
         serve(Traveller(places, folder=args.keep, patience=0.8), args.port)
+    return 0
+
+
+def _yardstick(args) -> int:
+    """Put the same questions to seasons gone by, and say what came of the answers."""
+    from . import yardstick
+
+    asked = [("nba", args.nba, str(args.data), [])] if args.nba else []
+    asked += [(k, str(v)) for k, v in (("soccer", args.soccer), ("tennis", args.tennis)) if v]
+    asked += [("invented", sport) for sport in args.sport]
+    if not asked:
+        raise ValueError("give --nba, --soccer, --tennis or --sport")
+    if args.paper and (args.answers or args.into):
+        raise ValueError("--paper only writes the questions, and scores nothing")
+    if args.most is not None and args.most < 1:
+        raise ValueError("--most is at least 1")
+    others = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in args.answers}
+    if len(others) < len(args.answers) or set(others) & {yardstick.FORECAST, *yardstick.BESIDE}:
+        raise ValueError("each file of answers is called by a name of its own")
+    for n, recipe in enumerate(asked):
+        with tempfile.TemporaryDirectory() as folder:
+            if args.paper:
+                place = yardstick.opened(recipe, Path(folder))
+                args.paper.mkdir(parents=True, exist_ok=True)
+                path = args.paper / f"{place.sport}-{place.competition}.json"
+                with path.open("x", encoding="utf-8") as out:
+                    json.dump(yardstick.paper(place), out, indent=1)
+                print(path)
+                continue
+            place, issued = yardstick.season(
+                recipe, Path(folder), draws=args.draws, seed=args.seed, workers=args.workers,
+                cache=args.cache, most=args.most, tell=lambda s: print(s, file=sys.stderr),
+            )  # fmt: skip
+            more = {k: yardstick.read(told, place) for k, told in others.items()}
+            graded = yardstick.grade(issued, place, {k: v for k, v in more.items() if v})
+            print(("\n" if n else "") + yardstick.words(graded))
+            if args.into:
+                print(f"\n  kept in {yardstick.saved(args.into, issued, graded)}")
     return 0
 
 
@@ -1030,6 +1100,8 @@ def _run(args) -> int:
         return _app(args)
     if args.command == "travel":
         return _travel(args)
+    if args.command == "yardstick":
+        return _yardstick(args)
     if args.command == "issue":
         return _issue(args)
     if args.command == "current":

@@ -405,6 +405,8 @@ def questions(rules) -> list[dict]:
     if rules.bracket is not None:
         names, proper = list(rules.bracket.rounds), rules.bracket.field
         first = names.index(proper)
+        if rules.ranking is None:
+            names, first = names[1:], 0  # Everybody in a draw plays in its first round.
         for r in (*names[first:], None, *names[:first]):
             if r is None:
                 found.append({"what": "champion", "words": "wins the title", "note": ""})
@@ -414,7 +416,9 @@ def questions(rules) -> list[dict]:
             found.append({"what": f"reaches {r}", "words": f"plays in the {called[0]}",
                           "note": how if first and r == proper else ""})  # fmt: skip
     for name in rules.places:
-        words = "wins the title" if name == "champion" else f"finishes {name.replace('_', ' ')}"
+        words = {"champion": "wins the title", "relegated": "is relegated",
+                 "top-four": "finishes in the top four"}.get(
+            name, f"finishes {name.replace('_', ' ')}")  # fmt: skip
         if name not in [q["what"] for q in found]:
             found.append({"what": name, "words": words, "note": ""})
     return found
@@ -425,6 +429,8 @@ def picks(season) -> list[dict]:
 
     Where two fit a rule alike it is the one that plays first, and then the one listed first.
     """
+    if season.competition.ranking is None:
+        return _drawn(season)
     share = {}
     for t, row in season.table().items():
         played = row.won + row.drew + row.lost
@@ -447,6 +453,24 @@ def picks(season) -> list[dict]:
             order = {t: n for n, t in enumerate(season.competition.ids)}
             team = min(left, key=lambda t: (rank(t), soon[t][0].starts, order[t]))
             taken.add(team)
+            found.append({"rule": key, "words": words, "team": team})
+    return found
+
+
+def _drawn(season) -> list[dict]:
+    """The same for a draw, which has no table: by how hard the way so far was."""
+    soon = {t: held for t in season.competition.ids if (held := ahead(season, t, DAYS))}
+    lost = {t: sum((f.result.away if f.home == t else f.result.home) or 0 for f in season.fixtures
+                   if t in f.sides and f.result is not None) for t in soon}  # fmt: skip
+    order = {t: n for n, t in enumerate(season.competition.ids)}
+    found = []
+    for key, words, way in (
+        ("hard", "who has lost the most sets on the way here", -1),
+        ("easy", "who has lost the fewest sets on the way here", 1),
+    ):
+        left = [t for t in soon if t not in [x["team"] for x in found]]
+        if left:
+            team = min(left, key=lambda t: (way * lost[t], soon[t][0].starts, order[t]))
             found.append({"rule": key, "words": words, "team": team})
     return found
 
@@ -651,6 +675,9 @@ class Traveller(Application):
         team = rules.team(str(team)).id
         if what not in [q["what"] for q in questions(rules)]:
             raise ValueError(f"{what!r} is not asked of a team here")
+        if (stands := came_about(self.at(r.now), team, what)) != OPEN:
+            raise Unsupported("that is settled already: "
+                              + ("it has come about" if stands == YES else "it can no longer be"))  # fmt: skip
         if players is not None:
             spelled = {p.casefold(): p for p in self.people}
             known = lambda p: spelled.get((x := party.spaced(p)).casefold(), x)  # noqa: E731
@@ -928,7 +955,7 @@ def travel(app: Application, s: Selection) -> dict:
         "questions": questions(rules), "draws": rules.draws, "round": None, "facts": None, "picks": None, "checks": None,
         "table": None,
         "provenance": provenance(place, season), "warnings": warnings(season),
-        "played": returns(made), "people": app.people, "most": party.MOST,
+        "played": returns(made), "open": None, "people": app.people, "most": party.MOST,
     }  # fmt: skip
     if r is None:
         return body
@@ -942,6 +969,9 @@ def travel(app: Application, s: Selection) -> dict:
                    if x.id != r.id and (x.place, x.team, x.what) == (r.place, r.team, r.what)],
     }  # fmt: skip
     if r.team is None:
+        if rules.ranking is None:  # Where most are out soon, and each round settles a question.
+            body["open"] = {t: held for t in rules.ids if (held := [
+                q["what"] for q in body["questions"] if came_about(season, t, q["what"]) == OPEN])}  # fmt: skip
         return body | {"picks": picks(season), "table": table(season)}
     last = max((x for x in r.stops if x < r.now), default=None)
     since = [] if last is None else [
@@ -1018,12 +1048,15 @@ def openings(place: Place) -> list[str]:
     """Days to begin on: every seventh, or closer together in a short season.
 
     They go by the schedule as it was before the season began, so they say
-    nothing of how long it went on after that.
+    nothing of how long it went on after that. The last day of a draw is set
+    beforehand, and then every day between will do.
     """
     clock = Clock(place.start)
     season = Timed(place.open(), clock, place.unset).read(clock.now).season
     zone = ZoneInfo(season.competition.zone)
     days = sorted(season.day(f) for f in season.regular if f.starts is not None)
+    if not days and season.competition.ranking is None:
+        days = [t.astimezone(zone).date() for t in (place.start, place.end)]
     if not days:
         return []
     span = (days[-1] - days[0]).days
@@ -1045,9 +1078,16 @@ def table(season) -> list[dict]:
     try:
         made = season.standings()
     except Unsupported:
-        order = sorted(rows, key=lambda t: (-rows[t].won + rows[t].lost, rules.ids.index(t)))
-        return [{"group": None, "place": None, "team": t, "won": rows[t].won, "drew": rows[t].drew,
-                 "lost": rows[t].lost, "points": None} for t in order]  # fmt: skip
+        told = {t: [row.won, row.drew, row.lost] for t, row in rows.items()}
+        if rules.ranking is None:  # A draw's matches go into no table.
+            told = {t: [0, 0, 0] for t in rows}
+            for f in season.fixtures:
+                if f.result is not None:
+                    for t, won in ((f.home, f.result.winner), (f.away, -f.result.winner)):
+                        told[t][1 - won] += 1
+        order = sorted(told, key=lambda t: (told[t][2] - told[t][0], rules.ids.index(t)))
+        return [{"group": None, "place": None, "team": t, "won": told[t][0], "drew": told[t][1],
+                 "lost": told[t][2], "points": None} for t in order]  # fmt: skip
     found = []
     for group, order in made.orders.items():
         at = 1
@@ -1090,7 +1130,7 @@ def provenance(place: Place, season) -> dict:
     if place.unset is not None:
         says.append("Each team's last two games are set in December, by the cup. The files do "
                     "not say when, so each is kept back until it begins")  # fmt: skip
-    return {"mode": mode, "says": says, "title": place.title}
+    return {"mode": mode, "says": [*says, *place.told], "title": place.title}
 
 
 def warnings(season) -> list[str]:

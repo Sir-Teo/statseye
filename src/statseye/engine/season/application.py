@@ -103,6 +103,8 @@ class Place:
     planned: tuple[str, ...] = ()
     rebuilt: str = ""
     """What of it was put together afterwards, where that is so. Every page says it."""
+    told: tuple[str, ...] = ()
+    """What else there is to say of where its records are from."""
     lacks: Mapping[str, str] = field(default_factory=dict)
     partial: bool | None = False
     """What a ``Projector`` takes: None projects a season without the games that nobody lists yet."""

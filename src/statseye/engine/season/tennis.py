@@ -6,10 +6,18 @@ decided by lot, and a season that has not been drawn has no bracket.
 
 The seeds and byes are sections 7.15, 7.16 and 7.18 of the ATP's 2026
 rulebook, chapter VII, read on 2026-12-16.
+
+``played`` puts the draw of one past event together from its matches in
+the public point-by-point archive. ``counted`` has each player's points on
+serve and return over the year before a moment, from the same archive.
 """
 
-from collections.abc import Mapping, Sequence
+import csv
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from functools import lru_cache
+from pathlib import Path
 
 from ..future import Unsupported
 from ..grammar import State
@@ -308,4 +316,159 @@ class Serves(Provider):
         }
 
 
-__all__ = ["LINES", "SIZES", "Match", "Serves", "check_draw", "game", "tour_draw"]
+# Draws gone by, from the public point-by-point archive.
+
+
+YEAR = timedelta(days=364)
+"""How far back ``counted`` goes: 52 weeks."""
+POINTS = 500
+"""How many points of an average player ``counted`` adds to what somebody served, and to what they
+returned. It is a round number, about seven matches' worth. It was written down before any
+forecast made with it was set beside a result, and no other one was tried."""
+
+
+@dataclass(frozen=True, slots=True)
+class Met:
+    """One match of the archive: who met, who won in how many sets, and the points on serve."""
+
+    day: date
+    sides: tuple[str, str]
+    """The player who served first, and the other."""
+    winner: str
+    sets: tuple[int, int] | None
+    """The winner's sets and the loser's. None where the score on file is none that can be."""
+    served: tuple[tuple[int, int], tuple[int, int]]
+    """For each of ``sides``, the points won on serve and the points served."""
+
+    @property
+    def loser(self) -> str:
+        return self.sides[self.sides[0] == self.winner]
+
+
+def on_serve(points: str) -> tuple[tuple[int, int], tuple[int, int]]:
+    """The points each player won on serve, and served, from a match as the archive writes it.
+
+    Sets end in a full stop and games in a semicolon. The players serve in turn, game by game
+    and through the sets, and a stroke says where the serve changes hands within a tiebreak. A
+    few matches of the file lack a point or have one too many, and are taken as they are.
+    """
+    won, served, turn = [0, 0], [0, 0], 0
+    for game_ in points.replace(".", ";").split(";"):
+        if not game_:
+            continue
+        for k, stretch in enumerate(game_.split("/")):
+            if strange := set(stretch) - set("SARD"):
+                raise ValueError(f"{sorted(strange)} is no way a point ends")
+            who = (turn + k) % 2
+            served[who] += len(stretch)
+            won[who] += stretch.count("S") + stretch.count("A")
+        turn += 1
+    return (won[0], served[0]), (won[1], served[1])
+
+
+def matches(path, *, event: str | None = None, year: int | None = None) -> list[Met]:
+    """The matches of one file of the archive, or of one event in it."""
+    from ..translate import tennis_score
+
+    found = []
+    with Path(path).open(encoding="utf-8", errors="replace", newline="") as held:
+        for row in csv.DictReader(held):
+            day = datetime.strptime(row["date"], "%d %b %y").date()
+            if (event is not None and row["tny_name"] != event) or (year and day.year != year):
+                continue
+            sides = row["server1"], row["server2"]
+            try:  # A score is written with the winner's games first.
+                won = [a > b for a, b, _ in tennis_score(row["score"])]
+                sets = sum(won), len(won) - sum(won)
+            except ValueError:
+                sets = None
+            winner = sides[row["winner"] == "2"]
+            found.append(Met(day, sides, winner, sets, on_serve(row["pbp"])))
+    return found
+
+
+def played(held: Sequence[Met]) -> tuple[list[str | None], dict[int, list[Met]]]:
+    """The draw that an event's matches were played in, and the matches of each round.
+
+    The archive has who met whom on which day, and neither rounds nor
+    lines. Who lost to whom gives both: the winner's last match was the
+    final, the one before it a semifinal, and so on down. It leaves out
+    matches that ended early. One missing from the first round leaves a
+    line empty, and any other gap is refused.
+
+    Which of two halves was above the other is not on file. They stand by
+    the names in them, so a line says nothing of who went through.
+    """
+    if odd := next((m for m in held if m.sets is None or m.sets[0] <= m.sets[1]), None):
+        raise ValueError(f"the score of {' and '.join(odd.sides)} cannot be")
+    out = {m.loser for m in held}
+    unbeaten = sorted({m.winner for m in held} - out)
+    if len(unbeaten) != 1:
+        raise ValueError(
+            "a draw has one winner, and nobody on file beat " + (" or ".join(unbeaten) or "anybody")
+        )
+    last = unbeaten[0]
+    won: dict[str, list[Met]] = {}
+    for m in sorted(held, key=lambda m: m.day):
+        won.setdefault(m.winner, []).append(m)
+    depth, rounds = len(won[last]), {}
+
+    def half(player: str, r: int) -> list[str | None]:
+        if r == 0:
+            return [player]
+        if not won.get(player):
+            if r > 1:
+                raise ValueError(f"how {player} got as far as round {r + 1} is not on file")
+            return [player, None]
+        m = won[player].pop()
+        rounds.setdefault(r, []).append(m)
+        halves = half(player, r - 1), half(m.loser, r - 1)
+        return [x for h in sorted(halves, key=lambda h: min(filter(None, h))) for x in h]
+
+    lines = half(last, depth)
+    if any(won.values()):
+        raise ValueError("some matches have no place in one draw")
+    for r in range(1, depth):
+        if max(m.day for m in rounds[r]) >= min(m.day for m in rounds[r + 1]):
+            raise ValueError(f"round {r + 1} began before round {r} was over")
+    return lines, dict(sorted(rounds.items()))
+
+
+def counted(
+    history: Iterable[Met], players: Iterable[str], until: date, *, rules: TennisRules
+) -> Serves:  # fmt: skip
+    """What each player adds on serve and on return, from the points of the year before a day.
+
+    It is the share of points won on serve beside that of everybody in
+    the file, with ``POINTS`` average ones put to it, and the same for
+    returning. Whom somebody played makes no difference, and nor does the
+    surface, which is not on file. So it is a plain way to have chances
+    where there is no model, and it is no candidate for one. Somebody who
+    has no match on file counts as average.
+    """
+    held = [m for m in history if until - YEAR <= m.day < until]
+    total = [sum(m.served[k][n] for m in held for k in (0, 1)) for n in (0, 1)]
+    if not total[1]:
+        raise Unsupported(f"no match of the year before {until} is on file")
+    base = total[0] / total[1]
+    mine = {p: [0, 0] for p in players}
+    theirs = {p: [0, 0] for p in mine}
+    for m in held:
+        for k, player in enumerate(m.sides):
+            if player in mine:
+                for n in (0, 1):
+                    mine[player][n] += m.served[k][n]
+                    theirs[player][n] += m.served[1 - k][n]
+    return Serves(
+        {p: (w - base * n) / (n + POINTS) for p, (w, n) in mine.items()},
+        {p: (base * n - w) / (n + POINTS) for p, (w, n) in theirs.items()},
+        base=base, rules=rules,
+        note=f"points counted over {len(held)} matches of the year before, drawn toward an "
+             f"average player's by {POINTS}",
+    )  # fmt: skip
+
+
+__all__ = [
+    "LINES", "SIZES", "Match", "Met", "Serves", "check_draw", "counted", "game", "matches",
+    "on_serve", "played", "tour_draw",
+]  # fmt: skip

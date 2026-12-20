@@ -102,6 +102,13 @@ def places(season, team: str) -> tuple[int, int]:
     if rules.ranking is None:
         raise Unsupported(rules.capabilities()["ranking"]["why"])
     team = rules.team(team).id
+    held = season.__dict__.setdefault("_settled_places", {})  # A season never changes.
+    if team not in held:
+        held[team] = _places(season, rules, team)
+    return held[team]
+
+
+def _places(season, rules, team: str) -> tuple[int, int]:
     members = next(m for m in rules.groups(rules.ranking.level).values() if team in m)
     if not season.remaining and not season.audit().short:
         at = 1

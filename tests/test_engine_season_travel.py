@@ -149,7 +149,8 @@ def until(place, cutoff, path):
     records = place.open()
     (source,) = records.sources
     with Ledger(path) as ledger:
-        ledger.append(list(source.ledger.view(source.scope).changes(cutoff)), provenance={})
+        held = source.ledger.view(source.scope, mode=source.mode)
+        ledger.append(list(held.changes(cutoff)), provenance={})
 
     def opens():
         mine = place.open()
@@ -1108,7 +1109,7 @@ def test_the_page_shows_the_clock_wherever_one_is():
     assert '["travel","Travel"]' in page
     assert "The clock stands at ${noon(P.end)}. Nothing after that is shown." in page
     assert "It is not put down to any one of them." in page
-    assert "Do you remember how that season went for them?" in page
+    assert 'Do you remember how that ${draw?"tournament":"season"} went for them?' in page
     assert "The seasons are being played out." in page
     assert "2026-02-01" not in page  # What the example was worked out with is for nobody to see.
 
@@ -1117,7 +1118,7 @@ def test_the_command_wants_a_season(capsys):
     assert main(["travel"]) == 2
     assert main(["travel", "--nba", "2026", "--recorded", "x"]) == 2
     told = capsys.readouterr().err
-    assert "give --nba, --recorded or --sport" in told and "one competition" in told
+    assert "give --nba, --recorded, --soccer, --tennis or --sport" in told and "one competition" in told
 
 
 # A real season, from files already here.

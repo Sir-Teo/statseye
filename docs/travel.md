@@ -1,6 +1,6 @@
 # A season gone by, from a day in it
 
-[The application](application.md) · [What you believe](beliefs.md) · [A whole season](chronicle.md) · [A few predictions each week](challenges.md) · [Another history](otherwise.md) · [How you have done so far](record.md) · [Several people](party.md) · [Module](../src/statseye/engine/season/travel.py) · [Tests](../tests/test_engine_season_travel.py)
+[The application](application.md) · [What you believe](beliefs.md) · [A whole season](chronicle.md) · [A few predictions each week](challenges.md) · [Another history](otherwise.md) · [How you have done so far](record.md) · [Several people](party.md) · [Every sport alike](yardstick.md) · [Module](../src/statseye/engine/season/travel.py) · [Tests](../tests/test_engine_season_travel.py)
 
 It is noon on February 1, 2026. Golden State are eighth in the West at 27–23, with three games this week. Will they play in the first round? Say what you think, and what would change your mind. Then move the clock.
 
@@ -8,7 +8,9 @@ It is noon on February 1, 2026. Golden State are eighth in the West at 27–23, 
 python -m statseye.engine.season travel --nba 2026 --keep .archives/rounds
 ```
 
-It opens in a browser on this computer, on a port of its own (8770). It asks no network for anything. `--sport basketball` or `--sport soccer` opens a season that is made up, which needs no data. `--recorded SNAPSHOT` opens [what the service recorded](recorded.md), with the times and the corrections as they came.
+It opens in a browser on this computer, on a port of its own (8770). It asks no network for anything.
+
+Two more seasons can be lived through in the same way, beside it or alone: `--soccer FOLDER` opens the Premier League of 2017–18 and `--tennis FOLDER` the women's singles of the 2014 Australian Open, from [public archives](yardstick.md#the-seasons). A draw has no table and is over in two weeks, so it goes day by day, its players are suggested by how many sets they have lost, and only those who are still in it can be chosen. `--sport basketball` or `--sport soccer` opens a season that is made up, which needs no data. `--recorded SNAPSHOT` opens [what the service recorded](recorded.md), with the times and the corrections as they came.
 
 ## The clock
 
