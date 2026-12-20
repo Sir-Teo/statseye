@@ -18,6 +18,8 @@ __KIT_CSS__
 .crumbs li+li::before{content:"› ";color:var(--ink-2)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .up::before{content:"▲ ";font-size:9px}.down::before{content:"▼ ";font-size:9px}
+.mark.none::before{background:var(--wash);color:var(--ink);border:1px solid var(--axis);box-sizing:border-box}
+.rely{margin:8px 0 0;padding:0;list-style:none}.rely li+li{margin-top:8px}.rely .mark{margin-right:6px;font-weight:600}
 .quiet,.quiet .num{color:var(--ink-2)}
 td.c,th.c{text-align:left}
 tr.opens{cursor:pointer}tr.opens:hover td{background:var(--wash)}
@@ -47,13 +49,13 @@ let D={games:{},zone:"UTC"},C={field:null},T={};
 const S={t:Infinity},T0=0,T1=1;
 __KIT_JS__
 // The address holds everything: where one is, what is selected and what is looked at.
-const PARTS=[["travel","Travel"],["blind","Blind round"],["today","Today"],["tomorrow","Tomorrow"],["ahead","Ahead"],["explore","Explore"],["simulate","Simulate"],["replay","Replay"],["predictions","Predictions"],["ask","Ask"],["insight","Insight"],["research","Research"],["published","Published"]];
+const PARTS=[["travel","Travel"],["blind","Blind round"],["today","Today"],["tomorrow","Tomorrow"],["ahead","Ahead"],["explore","Explore"],["simulate","Simulate"],["replay","Replay"],["predictions","Predictions"],["ask","Ask"],["insight","Insight"],["trust","Reliability"],["research","Research"],["published","Published"]];
 const INNER={explore:[["sports","Sports"],["team","Team"],["player","Player"],["trace","What made a chance"],["all","All sports in full"],["players","Players in full"]],
  simulate:[["season","Remaining season"],["game","Game"],["tournament","Tournament"],["scenarios","Scenarios"],["full","Season in full"]],
  replay:[["game","A game"],["night","A night"],["season","The season"],["nightfull","Night in full"],["seasonfull","Season in full"]],
  predictions:[["all","What is predicted"],["follow","What follows"],["believe","What you believe"],["between","The two of you"]],
  insight:[["moved","What moved"],["why","Why it moved"],["games","Games that matter"],["together","Results together"],["asked","Then and now"]]};
-const ASKED=["part","inner","team","what","game","n","who","q","back","day","tk","to","ago","ht","cq","pt","pa","as","bt","bg","bw","bc","ib","iw","iz","iq","pw","pg","vt","vc","vb","vs"];
+const ASKED=["part","inner","team","what","game","n","who","q","back","day","tk","to","ago","ht","cq","pt","pa","as","bt","bg","bw","bc","ib","iw","iz","iq","pw","pg","vt","vc","vb","vs","rc"];
 const KEYS=["sport","competition","date","cutoff","draws","seed"];
 let here={part:"today",inner:null,team:null,what:null,game:null,n:null,who:null,q:null,sel:{}},SHELL=null,ENV=null,turnNo=0,expect=null;
 function read(){const p=new URLSearchParams(location.hash.slice(1)),h={sel:{}};
@@ -117,6 +119,13 @@ const teamPick=v=>pick("Team",v,teams().map(t=>[t,name(t)]),t=>go({team:t}));
 const gameLink=(id,change)=>link(SHELL.games[id]?`${match(SHELL.games[id])}${SHELL.games[id].starts?", "+md(SHELL.games[id].starts):""}`:id,{part:"replay",inner:"game",game:id,n:null,...change});
 const note=t=>el("p",{class:"small",style:"margin-top:8px"},t);
 const bad=t=>el("div",{class:"flag"},el("span",{class:"mark warn","data-sign":"!"}),t);
+// How far something could be relied on in the seasons gone by that were counted. The sign is never alone.
+const RELY={reliable:["good","✓","Reliable so far"],sure:["warn","~","Useful, but too sure"],plain:["bad","×","No better than a plain guess"],untold:["none","?","Cannot be told yet"],never:["none","–","Never measured"]};
+const rely=(w,text)=>el("span",{class:"mark "+RELY[w][0],"data-sign":RELY[w][1]},text||RELY[w][2]);
+const farOf=x=>x.far?` (${x.far})`:"";
+const reliedOn=list=>el("ul",{class:"rely"},list.map(x=>el("li",{},rely(x.word),` ${cap(x.asks)}${farOf(x)}. ${x.why}`)));
+const relied=x=>x&&el("details",{},el("summary",{},"Can this be relied on? ",rely(x.word)),reliedOn(x.parts.length?x.parts:[x]),!SHELL.hidden&&el("p",{},link("Every question, and how it was counted",{part:"trust",inner:null})));
+// What is drawn of each part.
 
 // Where a chance comes from, with the simulation it was read off.
 function ofChance(x){return ()=>[el("p",{},`${name(x.team)} ${what_(x.what)}`),el("p",{class:"big"},pct(x.chance)),
@@ -206,6 +215,33 @@ function health(h){return [h.refused?bad(`Nothing is projected: ${h.refused}`):h
  rows([["Last record",h.last?full_(h.last):"none"],["New in a day",String(h.new)],["Corrections in a day",String(h.corrections)],["Seasons a tie leaves open",h.open?`up to ${pct(h.open)}`:"none"],["Sources",h.sources.map(s=>`${s.name} (${s.mode})`).join(", ")]])]}
 
 // Explore.
+// Every kind of question, and how far it could be relied on.
+async function trust(){const d=await view("trust"),C_=d.competitions,own=C_.findIndex(c=>d.here&&c.sport===d.here[0]&&c.competition===d.here[1]),at=C_[here.rc]?+here.rc:Math.max(own,0),c=C_[at],Q=d.questions;
+ const called=c=>`${cap(c.sport)}, ${plural(c.seasons,"season")}`,by={};for(const x of c.lines)(by[x.question]??=[]).push(x);
+ const ask_=k=>cap(Q[k].asks);
+ // Distances next to each other are told as one.
+ const whole=(k,list)=>{if(by[k].length>1&&list.length===by[k].length)return "at every distance";if(Q[k].by!=="games")return list.map(x=>x.far).filter(Boolean).join("; ");
+  const runs=[];for(const x of list.filter(x=>x.group)){const [low]=x.group,high=low?+x.far.match(/–(\d+)/)[1]:0,last=runs[runs.length-1];if(last&&low&&last.low===high+1)last.low=low;else runs.push({low,high})}
+  return runs.map(r=>r.high?`${r.low} to ${r.high} games left`:"once the table is over").join("; ")};
+ const figures=x=>[el("p",{},ask_(x.question)+farOf(x)+"."),el("p",{},rely(x.word)),el("p",{},x.why),rows([["Answers",x.answers.toLocaleString("en-US")],["At",plural(x.moments,"moment")],["Seasons",String(x.seasons)],["Nearer than a plain guess in",`${x.nearer} of ${x.seasons}`],
+   ...(x.said==null?[]:[["Its ranges were said to hold",pct0(x.said)],["They held",pct0(x.held/x.answers)],["What came was under / over them",`${x.below.toLocaleString("en-US")} / ${x.above.toLocaleString("en-US")}`],["Their width",num(x.width,1)]])]),
+  table(["How far off, on average",""],[["The forecast",x.score],...Object.entries(x.beside).map(([k,v])=>[cap(d.beside[k]),v]),...(x.said==null?[["The forecast, were each of its chances right",x.right]]:[])].map(([k,v])=>cells([el("td",{class:"c wrapit"},k),num(v,v<1?3:2)]))),
+  x.bins.length>0&&table(["It said","On average","Answers","Came about"],x.bins.map(b=>cells([el("td",{class:"c"},`${Math.round(100*b.from)} to ${Math.round(100*b.to)}%`),pct0(b.said),b.answers.toLocaleString("en-US"),pct0(b.came/b.answers)]))),
+  note("Lower is nearer. Answers of one season hang together, so their number says less than it seems to. The seasons are what counts.")];
+ const groups=Object.keys(RELY).filter(w=>w!=="never").map(w=>[w,Object.keys(by).map(k=>[k,by[k].filter(x=>x.word===w)]).filter(([,l])=>l.length)]).filter(([,l])=>l.length);
+ const out=[section("What it has answered reliably","How forecasts made this way did in seasons gone by, question by question, held to what came. It is of those seasons. It does not show that the next will go the same way.",
+  el("div",{class:"filters"},pick("Counted over",at,C_.map((c,i)=>[i,called(c)]),v=>go({rc:v}))),own<0&&note(`For what is selected here nothing can be said: ${d.why}. Below is another competition.`),
+  el("div",{class:"cards",style:"display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px"},groups.map(([w,l])=>card(el("h3",{},rely(w)),el("ul",{style:"margin:8px 0 0"},l.map(([k,x])=>el("li",{},ask_(k),whole(k,x)&&el("span",{class:"quiet"},`, ${whole(k,x)}`))))))),
+  note(`${c.title.join(", ")}. ${plural(c.moments,"moment")} were looked at.`))];
+ for(const [b,head,text] of [["games","By the games a team has left","The same question gets harder or easier as a season goes on."],["days","By the days to a game",null],[null,"At any distance","These were not told apart by how far ahead they are."]]){
+  const ks=Object.keys(Q).filter(k=>by[k]&&(Q[k].by===b&&by[k][0].far!=null||b===null&&by[k][0].far==null));if(!ks.length)continue;
+  const fars=[...new Set(ks.flatMap(k=>by[k].map(x=>x.far)))].map(f=>[f,ks.flatMap(k=>by[k]).find(x=>x.far===f).group]).sort((p,q)=>b==="games"?q[1][0]-p[1][0]:b?p[1][0]-q[1][0]:0);
+  out.push(section(head,text,card(table(["",...fars.map(([f])=>f?cap(f):"")],ks.map(k=>cells([el("td",{class:"c wrapit"},ask_(k)),...fars.map(([f])=>{const x=by[k].find(y=>y.far===f);return el("td",{class:"c"},x?button(rely(x.word),()=>figures(x)):"–")})]))),b==="games"&&note("Choose one to see what it rests on."))))}
+ out.push(section("Never measured","What can be asked here and nothing is known of. An answer to it may be worth little, and nobody can tell.",card(table(["","Why"],[...c.lacks.map(x=>[ask_(x.question),x.why]),...d.never.map(x=>[cap(x.asks),x.why])].map(([a,w])=>cells([el("td",{class:"c wrapit"},a),el("td",{class:"wrapit"},cap(w)+".")]))))),
+  section("How a question gets its word",null,card(table(["",""],[["reliable","Nearer than everything plain in every season, and about as sure as it should have been."],["sure",`Nearer in every season, but its ranges held at least ${Math.round(100*d.rule.slack)} points less than they were said to, or its chances were over ${Math.round(100*d.rule.slack)}% further off than they would be if each were right. The middle of it is worth something, and its sureness is not.`],["plain","No nearer than something plain in half of the seasons or more."],["untold",`Fewer than ${d.rule.seasons} seasons or ${d.rule.answers} answers, or the seasons do not agree, or it was only ever set beside its own answer without what was given. What happens once in a season takes ${d.rule.once} seasons.`]].map(([w,x])=>cells([el("td",{class:"c"},rely(w)),el("td",{class:"wrapit"},x)]))),
+   el("p",{},`Plain is what needs to know nothing of who is good: ${["alike","even","apart"].map(k=>d.beside[k]).join("; ")}. The rule was written after these seasons had been looked at once, and nothing of the forecast was changed by it. So this is what was found, and no test of it.`),
+   note(`${d.made.draws.toLocaleString("en-US")} seasons were played out at each moment, by the code ${d.made.code.join(", ")}.`))));
+ return out}
 const MARK={supported:["good","✓"],conditional:["warn","~"],unavailable:["bad","×"]};
 async function sports(){const d=await view("explore");
  const qs=d.sports[0].supports.map(q=>q.question);
@@ -415,7 +451,7 @@ async function ask(){let at=SHELL.watched&&here.as||null;const put=here.bg&&!her
  return [whose,section("Put a question together","A team, what is asked of it, and what is given. It is written out below, where it can be changed.",card(builder(d))),
   section("Ask in words",p?"The simulated seasons of that prediction answer.":"The season, its past games and its players answer, at the time that is selected.",card(box,el("div",{class:"row",style:"margin-top:8px"},el("button",{class:"play",on:{click:run}},"Ask"),eg.map(q=>el("button",{class:"num",on:{click(){go({q,bg:null})}}},q))),say_,
    el("details",{},el("summary",{},"How it can be said"),el("p",{},`After a team: ${d.said.join("; ")}. Join them with and, or and not. Give one after a bar, as in P(one | another).`),el("ul",{},d.sentences.map(x=>el("li",{},x)))))),
-  d.answers.map(a=>section(d.answers.length>1?cap(a.of):"Answer",null,card(el("p",{},a.said&&[a.said," is read as "],code(a.shown)),told(a),el("details",{},el("summary",{},"What it rests on"),rows(Object.entries(a.basis).map(([k,v])=>[cap(k.replace(/_/g," ")),code(typeof v==="object"?JSON.stringify(v):v)])))))),
+  d.answers.map(a=>section(d.answers.length>1?cap(a.of):"Answer",null,card(el("p",{},a.said&&[a.said," is read as "],code(a.shown)),told(a),relied(a.trust),el("details",{},el("summary",{},"What it rests on"),rows(Object.entries(a.basis).map(([k,v])=>[cap(k.replace(/_/g," ")),code(typeof v==="object"?JSON.stringify(v):v)])))))),
   d.answers.length>0&&!at&&el("div",{class:"row",style:"margin-top:12px"},nm,el("button",{on:{async click(){try{await keep({kind:"questions",name:nm.value,text:here.q||d.question});load()}catch(e){say.textContent=cap(e.refused)}}}},"Keep this question"),say),
   qs,!at&&taking(w,t),
   section("Kept questions","Each with its answer when it was kept. Ask it again to set today's beside it.",card(d.kept.length?table(["Name","Question","Then",""],d.kept.map(k=>cells([el("td",{},k.name),el("td",{class:"wrapit"},code(k.text)),el("td",{class:"wrapit"},k.then.map(x=>el("pre",{style:"margin:0"},x.split("\n").slice(1).join("\n").trim())),el("small",{class:"small"},`known ${full_(k.selection.cutoff)}`)),
@@ -512,7 +548,7 @@ async function foreseen(){const d=await foretold("predictions",{over:here.pw||"t
  if(d.rounds)out.push(d.rounds.why?section("Round by round",null,card(nothing(d.rounds.why))):d.rounds.rows.map(r=>section(cap(what_(`reaches ${r.round}`).replace(/^(reaches|makes) the /,"")),null,card(el("div",{class:"cards",style:"display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:8px 32px"},el("div",{},el("h3",{},"Who is in it"),table(["Team","Chance"],r.reach.map(x=>cells([el("td",{},name(x.team)),foretell(x)])))),
    el("div",{},el("h3",{},"Likeliest to meet"),r.meetings.length?table(["They meet","Chance","The first goes through"],r.meetings.map(m=>cells([el("td",{class:"c"},`${name(m.a)} and ${name(m.b)}`),foretell(m),foretell(m.a_wins,m.event)]))):el("p",{},"Nobody is known to meet yet.")))))));
  if(d.ends)out.push(section("How the season ends","Wins are of the whole table, with those so far.",card(table(["Team","Won so far","Games left","Wins",...d.ends.columns.map(c=>cap(short(c)))],d.ends.rows.map(r=>cells([el("td",{},name(r.team)),String(r.won),String(r.left),foretell(r.wins),...d.ends.columns.map(c=>foretell(r.chances[c]))]))))));
- out.push(el("details",{},el("summary",{},"What is not predicted here"),rows(d.apart.map(x=>[cap(x.what),cap(x.why)+"."]))),restsOn(d));return out}
+ out.push(el("details",{},el("summary",{},"What is not predicted here"),rows(d.apart.map(x=>[cap(x.what),cap(x.why)+"."]))),section("Can these be relied on?","What came of forecasts like these in seasons gone by.",card(reliedOn(d.trust),el("p",{},link("Every question, and how it was counted",{part:"trust",inner:null})))),restsOn(d));return out}
 // Something that happens, in words, where it is of one of the kinds this page makes itself.
 const inWords=t=>{const who=x=>name(x.replace(/^"|"$/g,"").trim()),T_='("[^"]+"|[^,()"]+)',is=(r,make)=>{const m=t.match(new RegExp(`^${r}$`));return m&&make(...m.slice(1))},of=(n,some)=>n==="left"?"the games it has left":`its next ${some||n.slice(5,-1)} games`;
  return is(`beats\\(${T_}, next\\)`,x=>`${who(x)} wins its next game`)||is(`not beats\\(${T_}, next\\)`,x=>`${who(x)} does not win its next game`)
@@ -676,7 +712,7 @@ function taking(w,t){const S="font:inherit;padding:5px 8px;border-radius:6px;bor
 // Ahead: every horizon, and a day and the week after it from the same seasons.
 async function ahead(){const d=await view("forecast"),e=d.why?null:await view("final"),k=d.why?null:await view("together");
  const st={supported:"Answered",conditional:"Answered, on an assumption",unavailable:"Not answered"};
- const h=section("What can be asked","Every horizon, from the next action to several seasons, and what each answer rests on.",card(table(["Horizon","What it predicts","Here","What it rests on"],d.horizons.map(x=>cells([cap(x.key),el("td",{class:"wrapit"},cap(x.asks)),st[x.status],el("td",{class:"wrapit"},cap(x.rests)+".")])))));
+ const h=section("What can be asked","Every horizon, from the next action to several seasons, and what each answer rests on.",el("p",{},link("How far each has been reliable so far",{part:"trust",inner:null})),card(table(["Horizon","What it predicts","Here","What it rests on"],d.horizons.map(x=>cells([cap(x.key),el("td",{class:"wrapit"},cap(x.asks)),st[x.status],el("td",{class:"wrapit"},cap(x.rests)+".")])))));
  if(d.why)return [note(cap(d.why)+"."),h];
  const seen=x=>!x.seasons?(x.result?"Over":"Not in the seasons"):x.seasons.home==null?"Never played":`${pct(x.seasons.home)} ± ${pct(x.seasons.error)}`+(x.seasons.plays<1?`, if played (${pct(x.seasons.plays)})`:"");
  const g=d.games.length?table(["Game","Home side wins","In the seasons","Home margin, middle and range"],d.games.map(x=>cells([el("td",{},gameLink(x.id)),x.chance?pct(x.chance.home):x.result?"Over":"None",seen(x),x.margin?`${x.margin.middle} (${x.margin.low} to ${x.margin.high})`:"None"]))):el("p",{},`No game starts on ${d.day}.`);
@@ -1007,7 +1043,7 @@ const each_=(R,f)=>R.players.length?R.players.map(f):[f(null)];
 function compared(d,R,V,no,who){if(!V)return [section("The forecast",null,card(bad(cap(no)+(/[.?]$/.test(no)?"":"."))))];
  const by={};for(const a of R.answers)if(a.at<=R.now&&!(by[a.at+a.player]&&a.skipped))by[a.at+a.player]=a;
  return [section("You and the forecast",null,card(table(["At noon of",...each_(R,p=>p||"You said"),"The seasons played out","Seasons with it"],V.stops.map(x=>cells([el("td",{class:"c"},md(x.at)+(x.at===R.now?" (now)":"")),...each_(R,p=>{const a=by[x.at+p];return a?R.players.length&&a.skipped?"passed":gave(a):"–"}),x.refused?el("td",{class:"wrapit"},cap(x.refused)):button(give__(x),()=>[el("p",{},`${who}: ${d.questions.find(q=>q.what===R.what).words}`),el("p",{class:"big"},pct(x.value)),rows([["Seasons with it",x.with==null?"every one was followed":x.with.toLocaleString("en-US")],["Of",x.seasons==null?"–":x.seasons.toLocaleString("en-US")],["Known",full_(x.at)],["Simulation",code(x.simulation)]]),el("ul",{},x.assumes.map(t=>el("li",{},cap(t)+".")))]),x.refused||x.with==null?"–":`${x.with.toLocaleString("en-US")} of ${x.seasons.toLocaleString("en-US")}`]))),
-  note("The forecast is worked out again now, from what was known then. It was not issued at the time. How good it is has not been tested here, and where it differs from you it is not thereby right.")))]}
+  relied(V.trust),note("The forecast is worked out again now, from what was known then. It was not issued at the time. Where it differs from you it is not thereby right.")))]}
 function watching(d,R,V,who){const out=[],seen=d.checks.filter(c=>c.at<=R.now),now=seen.filter(c=>c.at===R.now);
  const figures=c=>V&&V.checks.find(x=>x.n===c.n),engine=at=>V&&V.stops.find(x=>x.at===at&&!x.refused);
  for(const c of [...seen].reverse()){const f=figures(c)||{},part=x=>x&&!x.refused?give__(x):x&&x.refused?`not known: ${x.refused}`:"–",before=engine(c.at),after=engine(R.now),later=c.at<R.now;
@@ -1088,7 +1124,7 @@ function recorded_(o){if(o.refused)return section("How you have done so far",nul
    o.worst.length>0&&[el("h3",{style:"margin-top:16px"},"Where you were furthest off"),table(["","You said","It","What you went by"],o.worst.map(x=>cells([el("td",{class:"c wrapit"},`${x.words}, as of ${md(x.at)}`),pct(x.chance),x.came?"came about":"did not",el("td",{class:"wrapit"},x.why?`“${x.why}”`:x.basis.map(k=>BASES_[k]||k).join(", ")||"–")])))]))}
 // A question without a name. What is hidden is not sent here, so nothing on the page has it.
 const DEALT={sport:"",kind:""};
-const sure0=f=>f&&f.too_sure&&note("Over the four NBA seasons that were counted, it was too sure of where a team would end while more than ten games were left.");
+const sure0=f=>f&&f.trust&&f.trust.word!=="reliable"&&el("div",{style:"margin-top:8px"},reliedOn(f.trust.parts.length?f.trust.parts:[f.trust]));
 let GIVEN={};const UNIT={soccer:"goal",tennis:"set"};
 const share0=p=>p==null?"–":pct0(p),wdl=(x,draws)=>`${x[0]}–${draws?x[1]+"–":""}${x[2]}`;
 function clue_(k,o,who,f){const x=o.told[k],solo=o.sport==="tennis",draws=o.told.start.draws??(o.told.record&&o.told.record.sides.some(s=>s.drew)),one=solo?"player":"team";
@@ -1148,7 +1184,7 @@ async function research(){const d=await view("research");
  return [section("Data sets","All that is on record here, by competition, also what came after the time that is selected.",d.data.map(p=>card(el("h3",{},p.title),p.ledgers.length?p.ledgers.map(l=>table([`From ${l.source}`,"Records","Told again","Games","First","Last"],l.kinds.map(k=>cells([cap(k.kind),k.records.toLocaleString("en-US"),String(k.corrections),String(k.games),k.first.slice(0,10),k.last.slice(0,10)])))):el("p",{},`${plural(p.games,"game")}, with no season around them.`),
    p.planned.length>0&&el("details",{},el("summary",{},`What was made to go wrong (${p.planned.length})`),el("ul",{},p.planned.map(t=>el("li",{},named(t))))),Object.entries(p.lacks).map(([k,t])=>note(`${cap(k)}: ${t||"not here"}.`))))),
   section("Studies",`No study of real games opens its outcomes before ${d.earliest.slice(0,10)}, and then only by a decision a person has written.`,card(d.studies.rows.length?table(["Study","Games","Furthest step","Verdict"],d.studies.rows.map(s=>cells([s.name,s.made_up?"made up":"real",`${s.steps[s.steps.length-1][0]} on ${s.steps[s.steps.length-1][1].slice(0,10)}`,s.verdict||"none yet"]))):el("p",{},cap(d.studies.why||"none")+"."))),
-  section("Evaluation","Whether the machinery works is checked by one command. Whether forecasts of real games are right has not been tested.",card(el("pre",{},"python -m statseye.engine.evaluate"),q?table(["How a service has done","50th","95th","99th","Most"],Object.entries(q).filter(([,v])=>v).map(([k,v])=>cells([cap(k.replace(/_/g," ")),num(v.p50,2),num(v.p95,2),num(v.p99,2),num(v.most,2)]))):note("No folder of a service was given, so there are no figures of one."))),
+  section("Evaluation","Whether the machinery works is checked by one command. Whether forecasts of real games are right has not been tested. How they did in seasons gone by is under Reliability.",card(el("pre",{},"python -m statseye.engine.evaluate"),q?table(["How a service has done","50th","95th","99th","Most"],Object.entries(q).filter(([,v])=>v).map(([k,v])=>cells([cap(k.replace(/_/g," ")),num(v.p50,2),num(v.p95,2),num(v.p99,2),num(v.most,2)]))):note("No folder of a service was given, so there are no figures of one."))),
   section("Model admission","A person admits a model, and only when all of these hold.",card(table(["Gate","What must hold"],d.gates.map(([k,t])=>cells([cap(k),el("td",{class:"wrapit"},t)]))),d.provider&&rows([["In use here",d.provider.name.replace(/_/g," ")],["Where from",d.provider.note||"supplied"],["Identity",code(d.provider.id)],["Admitted","No. Its chances are supplied and untested."]])))]}
 
 const DRAW={explore:{sports,team,player,trace,all:()=>whole("explorer","Every sport here, asked the same questions."),players:()=>whole("people","Who played, with whom, and who was missing, as known at the time selected.")},
@@ -1165,7 +1201,7 @@ async function load(){const mine=++turnNo;here=read();here.inner=INNER[here.part
   here.sel=e.selection;paintHead();
   if(here.team&&!T[here.team])here.team=null;
   const top=INNER[here.part]?inner(here.part):null;
-  const kids=await(INNER[here.part]?DRAW[here.part][here.inner]:{travel:travelling,blind:blinding,today,tomorrow,ahead,ask,research,published}[here.part])();
+  const kids=await(INNER[here.part]?DRAW[here.part][here.inner]:{travel:travelling,blind:blinding,today,tomorrow,ahead,ask,trust,research,published}[here.part])();
   // What happened is shown as it happened. Only what comes of it can be put in otherwise.
   const apart=ENV.changed&&(here.part==="today"||here.part==="replay"&&!here.inner.endsWith("full"))&&note("This is the season as it happened. What was put in has no part in it. Simulate and Explore show what comes of it.");
   if(mine!==turnNo)return;paintHead();main.replaceChildren(...[top,apart,kids].flat(9).filter(x=>x!=null&&x!==false));over();fresh();

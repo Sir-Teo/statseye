@@ -68,7 +68,7 @@ SILENT = timedelta(days=3)
 """How long the result of a game is waited for."""
 TEXT = 2000
 """The longest reason that is kept, in characters."""
-FREE = ("shell", "travel", "record", "blind")
+FREE = ("shell", "travel", "record", "blind", "trust")
 """What can be looked at before an answer is given: what happened, and no forecast. ``foretell`` has
 that of a question that was dealt, and a rule of its own for when."""
 NEVER = {
@@ -721,7 +721,8 @@ class Traveller(Application):
     def __init__(self, places: Iterable[Place], *, folder: str | Path | None = None,
                  patience: float | None = None, wall: Callable[[], datetime] | None = None,
                  warm: bool = True, cases: Iterable[Mapping] = (),
-                 salt: Callable[[], str] | None = None):  # fmt: skip
+                 salt: Callable[[], str] | None = None,
+                 measured: str | Path | None = None):  # fmt: skip
         given = [p for p in places if p.open is not None and p.provider is not None]
         self.whole = {edition(p): p for p in given}
         """Every season here, by what tells it from every other. See ``edition``."""
@@ -731,7 +732,7 @@ class Traveller(Application):
             raise ValueError("one season is given twice")
         self.on, first = next(iter(self.whole.items()))
         self.clock = Clock(first.start, first.records.competition.zone)
-        super().__init__([clocked(first, self.clock)], patience=patience)
+        super().__init__([clocked(first, self.clock)], patience=patience, measured=measured)
         self.kept = _Nothing()
         self.journal, self._step = Journal(folder), threading.RLock()
         self.wall = wall or (lambda: datetime.now().astimezone())
@@ -897,6 +898,8 @@ class Traveller(Application):
                               "said that you would rather not")  # fmt: skip
 
     def answer(self, view: str, selection: Selection, **asked) -> dict:
+        from . import trust
+
         if view not in FREE and view != "foretell":
             return _bare(super().answer(view, selection, **asked))
         self.allows(view, selection)
@@ -904,7 +907,8 @@ class Traveller(Application):
         if self.hides or view in ("blind", "foretell"):  # What the rest is at is no part of it.
             body |= {"selection": {}, "selection_id": None}
         body["data"] = {"shell": _shell, "travel": travel, "record": record, "blind": blind.blind,
-                        "foretell": blind.foretell}[view](self, selection, **asked)  # fmt: skip
+                        "foretell": blind.foretell, "trust": trust.board}[view](
+                            self, selection, **asked)  # fmt: skip
         return json.loads(json.dumps(body, allow_nan=False))
 
     # Taking a step.
@@ -1538,6 +1542,8 @@ def warnings(season) -> list[str]:
 def reveal(app: Application, s: Selection) -> dict:
     """What the season played out says of the question, at every moment an answer was given of,
     and what a check would have done to it. With something put in, what that does as well."""
+    from . import trust
+
     if not isinstance(app, Traveller):
         raise Unsupported("no season is being travelled here")
     r = app._on()
@@ -1586,7 +1592,9 @@ def reveal(app: Application, s: Selection) -> dict:
                        turned=s.turned and s.turned.to_dict())  # fmt: skip
         other["was"] = figure(stamp(s.cutoff))
     return {"team": r.team, "what": r.what, "stops": stops, "checks": checks, "offers": offers,
-            "challenge": foretold, "other": other}  # fmt: skip
+            "challenge": foretold, "other": other,
+            "trust": trust.told_of(app, app.place(s), app.at(open_[-1]), r.what, r.team)
+            if open_ else None}  # fmt: skip
 
 
 def _foretold(asker: Callable, season, ask: Mapping, at: datetime) -> dict | None:

@@ -13,6 +13,7 @@ import pytest
 pytest.importorskip("numpy")
 
 from test_engine_season_challenge import all_of, week
+from test_engine_season_edition import relied
 from test_engine_season_predictions import STUBS, _script
 from test_engine_season_travel import (
     DRAWS,
@@ -531,29 +532,36 @@ def test_the_forecast_is_the_one_an_open_round_of_that_day_shows(four):
             assert (theirs["value"], theirs["error"]) == (told["value"], told["error"])
 
 
-def test_it_is_said_where_forecasts_like_it_were_found_too_sure(four, tmp_path):
-    """That was counted for the NBA, and only of where a team ends with over ten games left."""
-    nba = replace(four, competition="nba")
-    told = set()
-    for place, sure in ((nba, module.SURE), (nba, 4), (four, 4)):
+def test_it_is_said_what_came_of_forecasts_like_it(four, tmp_path):
+    """By what was counted of the same forecast, and by how far ahead the question is."""
+    from statseye.engine.season import trust
+
+    nba, told = replace(four, competition="nba", invented=False), set()
+    for place in (nba, four):
         app = dealer(place)
-        for kind, stop in (("game", None), *[("season", s) for s in ("forecast", None, None)]):
+        for kind, stop in (("game", None), ("season", "forecast"), ("season", None)):
             if app.hides:
                 guess(app)
             through(app, kind=kind, names=False, stop=stop)
             b = app.blind
-            left = sum(b.sides[0] in f.sides for f in place.read(b.at).season.remaining)
-            with pytest.MonkeyPatch.context() as m:
-                m.setattr(module, "SURE", sure)
-                says = seen(app, "foretell")["too_sure"]
-                assert ("it was too sure of where" in shown(app, tmp_path)[0]) is says
-                m.setattr(module, "SURE", left)  # With just so many left it was sure enough.
-                assert seen(app, "foretell")["too_sure"] is False
-                m.setattr(module, "SURE", left - 1)
-                assert seen(app, "foretell")["too_sure"] is (place is nba and kind == "season")
-            assert says is (place is nba and kind == "season" and left > sure)
-            told.add((place is nba, says))
-    assert told == {(True, True), (True, False), (False, False)}
+            season = place.read(b.at).season
+            says = seen(app, "foretell")["trust"]
+            if kind == "game":
+                f = listed(season, b.ask["games"][0])
+                assert says == trust.of_game(app, place, season, f.id)
+                days = (f.starts - b.at) / timedelta(days=1)
+                want = trust.look(app, place, "winner", days)
+            else:
+                left = sum(b.sides[0] in f.sides for f in season.remaining)
+                key = trust.sort(season.competition, b.ask["what"])
+                want = trust.look(app, place, key, left)
+            assert {k: says[k] for k in want} == want and says["parts"] == []
+            page = shown(app, tmp_path)[0]
+            # Where there is nothing to be wary of, nothing is said.
+            assert (says["why"] in page) is (says["word"] != "reliable")
+            told.add((place is nba, kind, says["word"]))
+    assert (True, "game", "reliable") in told
+    assert {w for n, _, w in told if not n} == {"never"}
 
 
 def test_where_there_is_no_forecast_nothing_else_is_said(four, monkeypatch):
@@ -937,7 +945,7 @@ def shown(app, folder):
     """What the page says of it, and the steps its buttons would take."""
     html = (Path(server.__file__).parent / "application.html").read_text(encoding="utf-8")
     i = html.index("const DEALT=")
-    body = html[i : html.index("const BASES_={", i)]
+    body = relied(html) + html[i : html.index("const BASES_={", i)]
     try:
         foretold = seen(app, "foretell")
     except Unsupported:

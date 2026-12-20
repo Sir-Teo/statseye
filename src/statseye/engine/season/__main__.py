@@ -234,6 +234,9 @@ def _parser() -> argparse.ArgumentParser:
     app.add_argument("--service", type=Path, metavar="FOLDER", help="show how a service has done")
     app.add_argument("--cache", type=Path, metavar="FOLDER",
                      help="keep the laws of games and the players of seasons there between runs")  # fmt: skip
+    app.add_argument("--measured", type=Path, metavar="FILE",
+                     help="what came of forecasts like these, as trust counted it, in place of "
+                     "what comes with the package")  # fmt: skip
     app.add_argument("--port", type=int, default=8765)
     app.add_argument("--view", help="print this view as JSON and serve nothing")
     app.add_argument("--select", metavar="JSON", help="with --view, the selection")
@@ -262,6 +265,9 @@ def _parser() -> argparse.ArgumentParser:
                         help="where every step of every round is kept. Forgotten at the end without")  # fmt: skip
     travel.add_argument("--cache", type=Path, metavar="FOLDER",
                         help="keep the laws of games and the players of seasons there between runs")  # fmt: skip
+    travel.add_argument("--measured", type=Path, metavar="FILE",
+                        help="what came of forecasts like these, as trust counted it, in place "
+                        "of what comes with the package")  # fmt: skip
     travel.add_argument("--port", type=int, default=8770)
     measure = commands.add_parser(
         "yardstick", help="ask the same of seasons gone by in any sport, and score what was said"
@@ -330,6 +336,32 @@ def _parser() -> argparse.ArgumentParser:
     far.add_argument("--draws", type=int, default=4_000)
     far.add_argument("--seed", type=int, default=42)
     far.add_argument("--partly", action="store_true", help="also where moments are missing")
+    trust = commands.add_parser(
+        "trust", help="which questions it has answered reliably, how far ahead, and which never"
+    )
+    trust.add_argument("--measured", type=Path, metavar="FILE",
+                       help="print this count, and not the one that comes with the package")  # fmt: skip
+    trust.add_argument("--nba", metavar="YEAR", nargs="+", default=[],
+                       help="count one or more seasons of the local NBA archive")  # fmt: skip
+    trust.add_argument("--soccer", type=Path, metavar="FOLDER",
+                       help="the public soccer match archive")  # fmt: skip
+    trust.add_argument("--tennis", type=Path, metavar="FOLDER",
+                       help="the public archive of tennis points")  # fmt: skip
+    trust.add_argument("--sport", action="append", choices=("basketball", "soccer"), default=[],
+                       help="an invented one. May be given again")  # fmt: skip
+    trust.add_argument("--data", type=Path, default=Path(".data/nba"))
+    trust.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")],
+                       help="as replays was given them")  # fmt: skip
+    trust.add_argument("--from", dest="kept", type=Path, metavar="FOLDER",
+                       help="with seasons, the folder replays kept its moments in")  # fmt: skip
+    trust.add_argument("--into", type=Path, metavar="FILE",
+                       help="with seasons, the file to keep the count in, for --measured")  # fmt: skip
+    trust.add_argument(
+        "--code", metavar="NAME", help="forecasts of other code, by how its name begins"
+    )
+    trust.add_argument("--draws", type=int, default=4_000)
+    trust.add_argument("--seed", type=int, default=42)
+    trust.add_argument("--workers", type=int, default=4, help="seasons counted at once (4)")
     issue = commands.add_parser("issue", help="issue editions on a schedule into a folder")
     issue.add_argument("--editions", type=Path, metavar="FOLDER", required=True,
                        help="where the editions and what became of each issue are kept")  # fmt: skip
@@ -830,7 +862,8 @@ def _app(args) -> int:
             frozen[places[0].key] = Frozen.read(args.frozen, bundle=args.bundle)
         app = Application(places, folder=args.keep, studies=args.studies, service=args.service,
                           patience=None if args.view else 0.8, editions=args.editions,
-                          frozen=frozen, watch=args.watch, opener=opener)  # fmt: skip
+                          frozen=frozen, watch=args.watch, opener=opener,
+                          measured=args.measured)  # fmt: skip
         if not args.view:
             serve(app, args.port)
             return 0
@@ -869,7 +902,8 @@ def _travel(args) -> int:
         if args.sport:
             places += invented(Path(folder) / "invented", args.sport)
         cases = json.loads(args.cases.read_text(encoding="utf-8"))["cases"] if args.cases else ()
-        serve(Traveller(places, folder=args.keep, patience=0.8, cases=cases), args.port)
+        serve(Traveller(places, folder=args.keep, patience=0.8, cases=cases,
+                        measured=args.measured), args.port)  # fmt: skip
     return 0
 
 
@@ -929,6 +963,30 @@ def _reach(args) -> int:
     body = reach.look(asked, args.kept, args.into, draws=args.draws, seed=args.seed, code=args.code,
                       partly=args.partly, tell=lambda s: print(s, file=sys.stderr))  # fmt: skip
     print(reach.words(body))
+    return 0
+
+
+def _trust(args) -> int:
+    """Say what was counted of every kind of question, or count what replays kept of some seasons.
+    It makes no forecast."""
+    from . import trust
+
+    asked = _years(args)
+    asked += [(k, str(v)) for k, v in (("soccer", args.soccer), ("tennis", args.tennis)) if v]
+    asked += [("invented", sport) for sport in args.sport]
+    if not asked:
+        if args.kept or args.into:
+            raise ValueError("--from and --into go with --nba, --soccer, --tennis or --sport")
+        print(trust.words(trust.read(args.measured or trust.MEASURED)))
+        return 0
+    if args.measured or not (args.kept and args.into):
+        raise ValueError("to count seasons, give --from and --into, and not --measured")
+    if args.workers < 1:
+        raise ValueError("--workers is at least 1")
+    body = trust.count(asked, args.kept, draws=args.draws, seed=args.seed, code=args.code,
+                       workers=args.workers, tell=lambda s: print(s, file=sys.stderr))  # fmt: skip
+    trust.write(args.into, body)
+    print(trust.words(body))
     return 0
 
 
@@ -1209,6 +1267,8 @@ def _run(args) -> int:
         return _app(args)
     if args.command == "travel":
         return _travel(args)
+    if args.command == "trust":
+        return _trust(args)
     if args.command == "reach":
         return _reach(args)
     if args.command == "yardstick":

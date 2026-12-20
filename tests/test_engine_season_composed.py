@@ -13,7 +13,7 @@ import pytest
 pytest.importorskip("numpy")
 
 from test_engine_season_current import DRAWS, _opener, _watch, night
-from test_engine_season_edition import _script
+from test_engine_season_edition import _script, relied
 from test_engine_season_simulation import UNEVEN, league, semis, toy
 from test_engine_season_watched import noon
 
@@ -659,7 +659,7 @@ def _ask_page(folder, here, watched=True, **payloads):
 
     html = (Path(published.__file__).parent / "application.html").read_text(encoding="utf-8")
     i = html.index("// One place to ask")
-    code = html[i : html.index("// What it would take:", i)]
+    code = relied(html) + html[i : html.index("// What it would take:", i)]
     blank = dict.fromkeys(("q", "as", "bt", "bg", "bw", "bc", "tk", "to", "ago", "cq", "team"))
     stubs = f"""
 const here={json.dumps({"sel": {}} | blank | here)},history={{replaceState(){{}}}},address=()=>"";

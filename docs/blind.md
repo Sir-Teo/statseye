@@ -1,6 +1,6 @@
 # A question without a name
 
-[A season gone by](travel.md) · [How you have done so far](record.md) · [How far ahead it sees](reach.md) · [How it is worked out](../src/statseye/engine/season/blind.py) · [Tests](../tests/test_engine_season_blind.py)
+[A season gone by](travel.md) · [How you have done so far](record.md) · [How far ahead it sees](reach.md) · [Which questions it answers reliably](trust.md) · [How it is worked out](../src/statseye/engine/season/blind.py) · [Tests](../tests/test_engine_season_blind.py)
 
 Somebody who knows how a season went cannot show how well they see ahead in it. So here you are not told which season it is, who it is about or what day it was. You are dealt a question and give a chance. Then you are told one more thing and can move it, and so on. At the end you are told who it was if you like, then what the forecast said, and then what came of it. After that there is another one, if you want it.
 
@@ -61,7 +61,7 @@ What you were told of a team here, knowing who it was, counts as known in [your 
 - That this measures how good you are at the sport. It is of games and seasons drawn from a few archives.
 - That the questions are separate trials. Two teams of one season, or two games of one night, share what happened to both. The limits that are shown are those of separate ones.
 - That what is told helps in the order it is told in. What the third thing is worth is what it is worth after the first two.
-- That the forecast is as sure as it should be. Over four NBA seasons it was [far too sure](reach.md) of where a team would end while many games were left, and it was not changed for that. The page says so under those. Of other sports this was not counted.
+- That the forecast is as sure as it should be. Over four NBA seasons it was [far too sure](reach.md) of where a team would end while many games were left, and it was not changed for that. Where [what was counted](trust.md) gives reason to be wary of a question, the page says so under its forecast.
 - That the forecast is right where it differs from you. Its score stands beside yours for each question, and the two are never added up and compared.
 - That the forecast was issued then. It is worked out again now from what was known on that day. When each result of an archive could be read is an estimate.
 

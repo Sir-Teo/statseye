@@ -464,6 +464,12 @@ function view(name,more){asked[name]=more||null;if(name==="issued")return issued
     return _script(source, folder)
 
 
+def relied(html: str) -> str:
+    """The page's own code for how far something could be relied on."""
+    i = html.index("const RELY=")
+    return html[i : html.index("\n// ", i)] + "\n"
+
+
 def _script(source: str, folder) -> object:
     """What a script returns, run with Node or macOS's own engine."""
     import re
@@ -476,7 +482,7 @@ def _script(source: str, folder) -> object:
         command = ["node", str(file)]
     elif shutil.which("osascript"):
         # It waits for nothing: every function is plain, arrows written async() too.
-        plain = re.sub(r"\basync(?= |\()|\bawait ", "", source)
+        plain = re.sub(r"\basync(?= |\()|\bawait\b", "", source)
         file.write_text(f"(()=>{{{plain}}})()")
         command = ["osascript", "-l", "JavaScript", str(file)]
     else:

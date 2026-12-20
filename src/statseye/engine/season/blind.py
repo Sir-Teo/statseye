@@ -66,9 +66,6 @@ NEAR = 3
 """Places from where something is decided that a team is asked about it from."""
 ENOUGH = 30
 """Rounds with two answers before anything is said of what the thing between them was worth."""
-SURE = 10
-"""Games left up to which forecasts of where a team's NBA season ends were as sure as they should have
-been, over four seasons. With more left they were too sure. See ``docs/reach.md``."""
 CLEAR = 3.0
 """Standard errors by which the one has to be nearer than the other before it is said."""
 
@@ -522,15 +519,17 @@ def foretell(app, s=None) -> dict:
         return dict(told) if b.named else {"refused": "there is none of that day"}
     # Its ID is the one the open rounds show.
     return {k: v for k, v in told.items() if b.named or k != "simulation"} | {
-        "too_sure": too_sure(app, b)}  # fmt: skip
+        "trust": relied(app, b)}  # fmt: skip
 
 
-def too_sure(app, b: Blind) -> bool:
-    """Whether forecasts like this one were found to be too sure of themselves. It is said where that
-    was counted and nowhere else, so False is no word that they were not."""
-    if b.kind == "game" or b.place[:2] != ("basketball", "nba"):
-        return False
-    return _start(app._then(b.place, b.at), b.kind, b.ask, b.sides)["left"] > SURE
+def relied(app, b: Blind) -> dict:
+    """What came of forecasts like this one in the seasons that were counted. See ``trust``."""
+    from .trust import of_game, told_of
+
+    place, season = app.whole[b.place], app._then(b.place, b.at)
+    if b.kind == "game":
+        return of_game(app, place, season, b.ask["games"][0])
+    return told_of(app, place, season, b.ask["what"], b.ask["team"])
 
 
 def forecast(app, b: Blind) -> tuple[tuple, Callable]:

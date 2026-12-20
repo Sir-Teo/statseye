@@ -467,6 +467,8 @@ def predictions(app, s, over: str = "tomorrow", *, at: str | None = None, what: 
     """Everything predicted of one window: every game, what would change the picture of the title
     most, or of ``what`` else, which results together would surprise most, what each team does
     over it, and each round or how the season ends where that is what is looked over."""
+    from .trust import window
+
     if over not in OVER:
         raise KeyError(f"nothing is looked over as {over!r}. These are: {', '.join(OVER)}")
     _numbers(top)
@@ -529,7 +531,10 @@ def predictions(app, s, over: str = "tomorrow", *, at: str | None = None, what: 
         return body
 
     key = "predictions", future.id, side.selection.id, over, what, top
-    return {"now": side.said, **app._job(key, make)}
+    known = window(app, side.app.place(side.selection), future.season, over,
+                   () if over == "season" else _within(future, over),
+                   side.selection if side.said["put_in"] else None)  # fmt: skip
+    return {"now": side.said, **app._job(key, make), "trust": known}
 
 
 # What follows.

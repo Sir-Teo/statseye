@@ -871,6 +871,7 @@ def ask(app: Application, s: Selection, question: str | None = None, at: str | N
     from .ask import World as Asked
     from .ask import ask as answer
     from .published import seasons
+    from .trust import of as relied
 
     place, saved, world = app.place(s), None, None
     if question:
@@ -933,7 +934,11 @@ def ask(app: Application, s: Selection, question: str | None = None, at: str | N
     if question:
         for title, future in sides:
             told = answer(made(future), question)
-            body["answers"].append({"of": title, "text": str(told), **told.to_dict()})
+            changed = world is not None and future is not world.before
+            body["answers"].append({
+                "of": title, "text": str(told), **told.to_dict(),
+                "trust": relied(app, saved.app.place(saved.selection) if saved else place,
+                                told.question.to_dict(), future.season, s if changed else None)})  # fmt: skip
     return body
 
 
@@ -1202,6 +1207,14 @@ def follow(app: Application, s: Selection, given: str, at: str | None = None,
     return told(app, s, given, at=at, what=what, days=days)
 
 
+def trust(app: Application, s: Selection) -> dict:
+    """Which questions forecasts like these have answered reliably in seasons gone by, how far
+    ahead, and which were never looked at. See ``trust``."""
+    from .trust import board
+
+    return board(app, s)
+
+
 def research(app: Application, s: Selection) -> dict:
     """What data there is, which studies, what was checked and what may be admitted. Read only."""
     from .. import study
@@ -1314,6 +1327,7 @@ VIEWS = {
     "timeline": timeline, "insight": insight, "predictions": predictions, "follow": follow,
     "believe": believe, "between": between, "travel": travel, "reveal": reveal,
     "otherwise": otherwise, "record": record, "blind": blind, "foretell": foretell,
+    "trust": trust,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

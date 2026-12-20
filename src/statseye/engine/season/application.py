@@ -273,7 +273,9 @@ class Application:
     ``editions``, the editions kept in that folder are what each new one
     is compared with. Nothing here writes one: ``Editions.keep`` does.
     ``frozen`` holds the frozen per-game player forecasts of a competition,
-    by its key, to be shown beside its seasons. See ``frozen``. ``watch``
+    by its key, to be shown beside its seasons. See ``frozen``. ``measured``
+    is a file of what came of forecasts like these, in place of the one that
+    comes with the package. See ``trust``. ``watch``
     is the folder of a watch, or its reader, whose predictions are shown as
     they were published; ``opener`` makes a place of one of its pins, so
     that one can be made again from the same input. See ``published``.
@@ -284,11 +286,16 @@ class Application:
         patience: float | None = None, studies: str | Path | None = None,
         service: str | Path | None = None, editions: str | Path | None = None,
         frozen: Mapping | None = None, watch: object = None,
-        opener: Callable[[Path], Place] | None = None,
+        opener: Callable[[Path], Place] | None = None, measured: str | Path | None = None,
     ):  # fmt: skip
         from .edition import Editions
 
         self.places = {p.key: p for p in places}
+        self.measured = None
+        if measured is not None:
+            from .trust import read
+
+            self.measured = read(measured)
         self.editions = None if editions is None else Editions(editions)
         self.frozen = dict(frozen or {})
         if isinstance(watch, (str, Path)):

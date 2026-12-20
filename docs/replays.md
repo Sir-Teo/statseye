@@ -1,6 +1,6 @@
 # Whole seasons, over and over
 
-[The same questions of every sport](yardstick.md) · [A season gone by](travel.md) · [How far ahead it sees](reach.md) · [Every horizon](horizons.md) · [Held together](together.md) · [Whether the grading can fail](benchmark.md) · [Decision record](../research/decisions.md) · [Module](../src/statseye/engine/season/replays.py) · [Tests](../tests/test_engine_season_replays.py)
+[The same questions of every sport](yardstick.md) · [A season gone by](travel.md) · [How far ahead it sees](reach.md) · [Which questions it answers reliably](trust.md) · [Every horizon](horizons.md) · [Held together](together.md) · [Whether the grading can fail](benchmark.md) · [Decision record](../research/decisions.md) · [Module](../src/statseye/engine/season/replays.py) · [Tests](../tests/test_engine_season_replays.py)
 
 [The yardstick](yardstick.md) asks the three kinds of question that every sport has. The engine answers many more: by how much a game is won, what comes next in one that is on, a table, a bracket, two things together, what follows from a result. This replays whole seasons and holds each kind of them to what came. Run it after every change, and it says which answers are no longer the same.
 

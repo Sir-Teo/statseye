@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from test_engine_season_current import _opener, night
-from test_engine_season_edition import _script
+from test_engine_season_edition import _script, relied
 from test_engine_season_horizons import _page
 from test_engine_season_insight import UNEVEN, fixed, semis, toy
 from test_engine_season_insight import small as league_of
@@ -812,7 +812,7 @@ def drawn(payload, folder, here, games=None, page="foreseen"):
     """What the page says of an answer, on stubs, and where each of its links goes."""
     html = (Path(module.__file__).parent / "application.html").read_text(encoding="utf-8")
     i = html.index("async function foretold(")
-    body = html[i : html.index("\n// What it would take:", i)]
+    body = relied(html) + html[i : html.index("\n// What it would take:", i)]
     stubs = (STUBS.replace("HERE", json.dumps(here)).replace("GAMES", json.dumps(games or {}))
              .replace("REPLY", json.dumps(payload)))  # fmt: skip
     end = f"const k=await {page}();return JSON.stringify({{text:text({{kids:k.flat(9)}}),nav,asked,dialogs}});"
