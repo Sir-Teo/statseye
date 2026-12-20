@@ -28,6 +28,8 @@ stays closed, whatever was answered on a later one.
 No chance is taken of something that is settled by the clock. Where one was
 given all the same, by an earlier version of this, it is kept and not counted.
 
+A question can also be dealt without saying who or when it is of. See ``blind``.
+
 Every step goes into a ``Journal``, and a round is what its steps come to. It
 says which season it is of, how the records of that came, and what was known at
 each of its moments. So it goes on with those records and with no others.
@@ -37,6 +39,7 @@ Nothing here asks a source, or any other computer, for anything.
 import inspect
 import json
 import os
+import secrets
 import threading
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
@@ -48,8 +51,9 @@ from zoneinfo import ZoneInfo
 
 from ...core import canonical, digest, instant, stamp
 from ..future import Unsupported
-from . import challenge, party
+from . import blind, challenge, party
 from .application import Application, Place, Selection
+from .blind import Blind
 from .predictions import _Asker
 from .record import record
 from .settle import LINE, NO, OPEN, YES, ahead, came_about, listed, settled, standing
@@ -64,8 +68,9 @@ SILENT = timedelta(days=3)
 """How long the result of a game is waited for."""
 TEXT = 2000
 """The longest reason that is kept, in characters."""
-FREE = ("shell", "travel", "record")
-"""What can be looked at before an answer is given: what happened, and no forecast."""
+FREE = ("shell", "travel", "record", "blind")
+"""What can be looked at before an answer is given: what happened, and no forecast. ``foretell`` has
+that of a question that was dealt, and a rule of its own for when."""
 NEVER = {
     "research": "what is on record is listed there for the whole season",
     "published": "nothing was published of it", "timeline": "nothing was published of it",
@@ -357,7 +362,14 @@ def rounds(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> l
     ``of`` has the season and how its records came of those that do not say so
     themselves. See ``unsaid``.
     """
+    return folded(steps, of)[0]
+
+
+def folded(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> tuple:
+    """The rounds some steps come to, the questions that were dealt (see ``blind``), and how far
+    anybody has been in each season. What was seen in the ones is known in the others."""
     made: dict[int, Round] = {}
+    dealt: dict[int, Blind] = {}
     furthest: dict[tuple, datetime] = {}
     shown: dict[tuple, datetime] = {}
 
@@ -373,8 +385,27 @@ def rounds(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> l
         for p in r.players or [None]:
             shown[r.season, p] = max(shown.get((r.season, p), r.open), r.open)
 
+    def heard(r: Round, ask: Mapping) -> dict:
+        """Whether the forecast or what came of something was told by name with one that was dealt."""
+        sides, games = [ask["team"]], ask["games"]
+        return {
+            "forecast": any(blind.foretold(x, r.season, sides, r.now) for x in dealt.values()),
+            "results": any(blind.bears(x, r.season, ask["kind"], sides, games, r.now)
+                           for x in dealt.values()),
+        }  # fmt: skip
+
     for s in steps:
         what, at = s["do"], s.get("at") and instant(s["at"])
+        if what == "deal":
+            dealt[s["blind"]] = b = blind.begun(s)
+            was, seen = latest(furthest, b.season, None), latest(shown, b.season, None)
+            b.seen = bool(was and was > b.at or seen and seen >= b.at)
+            b.heard = any(blind.bears(x, b.season, b.kind, b.sides, b.ask["games"], b.at)
+                          for x in dealt.values() if x is not b)  # fmt: skip
+            continue
+        if "blind" in s:
+            dealt[s["blind"]].take(s)
+            continue
         if what == "begin":
             own = (s["season"], s["mode"]) if "season" in s else (of or {}).get(
                 s["round"], (None, None))  # fmt: skip
@@ -398,21 +429,28 @@ def rounds(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> l
             who = s.get("player")
             was, seen = latest(furthest, r.season, who), latest(shown, r.season, who)
             when = {"n": s["n"], "at": stamp(r.now), "wall": s["wall"], "player": who}
+
             # A forecast of that day that was shown in an earlier round has been seen as well.
-            knew = {"before_forecast": r.locked and (seen is None or seen < r.now),
-                    "before_results": was is None or was <= r.now}  # fmt: skip
+            def knew(ask: Mapping, r=r, was=was, seen=seen) -> dict:
+                told = heard(r, ask)
+                return {"before_forecast": r.locked and (seen is None or seen < r.now)
+                        and not told["forecast"],
+                        "before_results": (was is None or was <= r.now)
+                        and not told["results"]}  # fmt: skip
+
             none = s.get("chance") is None and s.get("low") is None
             r.answers.append({
                 **when, "skipped": what == "skip" or none, **{k: s.get(k) for k in SAID},
-                "change": s.get("change"), **knew,
+                "change": s.get("change"), **knew({"kind": "season", "team": r.team, "games": []}),
             })  # fmt: skip
             passed = (
                 [{"ask": a["id"], "passed": True} for a in r.owed(who)] if what == "skip" else []
             )
             for one in (*s.get("also", ()), *passed):
+                asked = next(a for a in r.asks if a["id"] == one["ask"])
                 r.said.append({
                     **when, "ask": one["ask"], "passed": bool(one.get("passed")),
-                    **{k: one.get(k) for k in SAID}, **knew,
+                    **{k: one.get(k) for k in SAID}, **knew(asked),
                 })  # fmt: skip
             done = {a["player"] for a in r.answers if instant(a["at"]) == r.now}
             if done >= set(r.players):
@@ -444,7 +482,10 @@ def rounds(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> l
             raise ValueError(f"step {s['n']} is of no kind that is known: {what!r}")
         for p in r.players or [None]:
             furthest[r.season, p] = max(furthest.get((r.season, p), r.now), r.now)
-    return list(made.values())
+    been: dict[tuple, datetime] = {}
+    for (season, _), at in furthest.items():
+        been[season] = max(been.get(season, at), at)
+    return list(made.values()), list(dealt.values()), been
 
 
 def unsaid(steps: Iterable[Mapping], whole: Mapping[tuple, Place]) -> dict[int, tuple]:
@@ -463,7 +504,7 @@ def unsaid(steps: Iterable[Mapping], whole: Mapping[tuple, Place]) -> dict[int, 
         if s["do"] == "begin" and "season" not in s:
             held[s["round"]] = {"place": tuple(s["place"]), "wall": instant(s["wall"]), "days": [],
                                 "games": set(), "teams": set()}  # fmt: skip
-        if (one := held.get(s["round"])) is None:
+        if (one := held.get(s.get("round"))) is None:
             continue
         one["days"] += [instant(s["at"])] if s.get("at") else []
         one["teams"] |= {a["team"] for a in (s, *(s.get("asks") or ())) if a.get("team")}
@@ -673,12 +714,14 @@ class Traveller(Application):
     """The application on one competition at a time, with a clock and the rounds played by it.
 
     ``wall`` gives the time of day where somebody sits, which says whether a
-    round was played at once or on another day, and nothing else.
+    round was played at once or on another day, and nothing else. ``salt``
+    gives the numbers that questions are dealt by. See ``blind``.
     """
 
     def __init__(self, places: Iterable[Place], *, folder: str | Path | None = None,
                  patience: float | None = None, wall: Callable[[], datetime] | None = None,
-                 warm: bool = True, cases: Iterable[Mapping] = ()):  # fmt: skip
+                 warm: bool = True, cases: Iterable[Mapping] = (),
+                 salt: Callable[[], str] | None = None):  # fmt: skip
         given = [p for p in places if p.open is not None and p.provider is not None]
         self.whole = {edition(p): p for p in given}
         """Every season here, by what tells it from every other. See ``edition``."""
@@ -692,10 +735,12 @@ class Traveller(Application):
         self.kept = _Nothing()
         self.journal, self._step = Journal(folder), threading.RLock()
         self.wall = wall or (lambda: datetime.now().astimezone())
+        self.salt = salt or (lambda: secrets.token_hex(8))
         self._warms, self._warming = warm, threading.Lock()
         self.came: dict[tuple, dict] = {}
         """What came of things that were asked, by the moment it was looked at. See ``record``."""
         self._known_at: dict[tuple, str] = {}
+        self._decided: dict[tuple, frozenset] = {}
         self._of = unsaid(self.journal.steps, self.whole)
         self.cases = [self._case(x) for x in cases]
         """Days to begin on that somebody else put together, each with a team and a question."""
@@ -737,14 +782,43 @@ class Traveller(Application):
         made = [r for r in self.rounds if self.here(r) is not None]
         return made[-1] if made and not made[-1].left else None
 
-    def here(self, r: Round) -> Place | None:
+    @property
+    def blinds(self) -> list[Blind]:
+        """Every question that was dealt, the earliest first."""
+        return folded(self.journal.steps, self._of)[1]
+
+    @property
+    def blind(self) -> Blind | None:
+        """The last one that was dealt, also when it is over, unless it was left."""
+        made = self.blinds
+        last = made[-1] if made and not made[-1].left else None
+        return last if last is not None and self.here(last) is not None else None
+
+    @property
+    def hides(self) -> bool:
+        """Whether one is on. Then nothing else is shown."""
+        return (b := self.blind) is not None and not b.over
+
+    @property
+    def been(self) -> dict[tuple, datetime]:
+        """How far anybody has been in each season, in the rounds that say which one it is."""
+        return folded(self.journal.steps, self._of)[2]
+
+    def decided(self, key: tuple) -> frozenset[str]:
+        """What a season that is here says the end of. See ``blind.decided``."""
+        if key not in self._decided:
+            self._decided[key] = blind.decided(self._then(key, self.whole[key].end))
+        return self._decided[key]
+
+    def here(self, r: Round | Blind) -> Place | None:
         """The season a round is of, where it is here and says of the round's days what it said
         when they were played. None otherwise: then the round is kept, and nothing is told of it."""
         place = self.whole.get(r.place)
         if place is None:
             return None
-        ends = (min(r.known), max(r.known)) if r.known else ()  # The last day has all before it.
-        return place if all(self._said(r.place, at) == r.known[at] for at in ends) else None
+        told = {stamp(r.at): r.known} if isinstance(r, Blind) else r.known
+        ends = (min(told), max(told)) if told else ()  # The last day has all before it.
+        return place if all(self._said(r.place, at) == told[at] for at in ends) else None
 
     def _said(self, key: tuple, at: str) -> str:
         """What was known at a moment of a season that is here, by its name."""
@@ -809,7 +883,9 @@ class Traveller(Application):
         return super().select(body)
 
     def allows(self, name: str, selection: Selection) -> None:
-        if name in FREE:
+        if name not in ("shell", "blind", "foretell") and self.hides:
+            raise Unsupported(blind.HIDES)
+        if name in FREE or name == "foretell":
             return
         if name in NEVER:
             raise Unsupported(f"this is not shown in a season that is travelled: {NEVER[name]}")
@@ -821,12 +897,14 @@ class Traveller(Application):
                               "said that you would rather not")  # fmt: skip
 
     def answer(self, view: str, selection: Selection, **asked) -> dict:
-        if view not in FREE:
+        if view not in FREE and view != "foretell":
             return _bare(super().answer(view, selection, **asked))
+        self.allows(view, selection)
         body = {"view": view, "selection": selection.to_dict(), "selection_id": selection.id}
-        body["data"] = {"shell": _shell, "travel": travel, "record": record}[view](
-            self, selection, **asked
-        )
+        if self.hides or view in ("blind", "foretell"):  # What the rest is at is no part of it.
+            body |= {"selection": {}, "selection_id": None}
+        body["data"] = {"shell": _shell, "travel": travel, "record": record, "blind": blind.blind,
+                        "foretell": blind.foretell}[view](self, selection, **asked)  # fmt: skip
         return json.loads(json.dumps(body, allow_nan=False))
 
     # Taking a step.
@@ -843,7 +921,8 @@ class Traveller(Application):
         take = {"begin": self._begin, "choose": self._choose, "estimate": self._estimate,
                 "skip": self._skip, "check": self._check, "advance": self._advance,
                 "rewind": self._rewind, "reset": self._reset, "leave": self._leave,
-                "mark": self._mark, "change": self._change, "restore": self._restore}.get(do)  # fmt: skip
+                "mark": self._mark, "change": self._change, "restore": self._restore,
+                **blind.steps_of(self)}.get(do)  # fmt: skip
         if take is None:
             raise ValueError(f"{do!r} is no step")
         if extra := sorted(set(body) - set(inspect.signature(take).parameters)):
@@ -851,6 +930,8 @@ class Traveller(Application):
         with self._step:
             if after is not None and after != len(self.journal.steps):
                 raise Unsupported("something was done since in another window. Look again first")
+            if do not in blind.STEPS and self.hides:
+                raise Unsupported(blind.HIDES)
             chosen = chosen or {}
             if do in ("estimate", "advance", "check") and any(
                 chosen.get(k) for k in ("scenario", "turned")
@@ -861,7 +942,7 @@ class Traveller(Application):
             self.journal.add({"do": do, "wall": self.wall().isoformat(timespec="seconds"), **step})
             self._set()
             self._warm()
-            return self.answer("travel", self.select())
+            return self.answer("blind" if do in blind.STEPS else "travel", self.select())
 
     def _on(self, chosen: bool = True) -> Round:
         r = self.round
@@ -1157,8 +1238,18 @@ class Traveller(Application):
 
     def _warm(self) -> None:
         """Begins the forecast that is asked for next, while somebody thinks of their own."""
-        r = self.round
-        if not self._warms or r is None:
+        r, b = self.round, self.blind
+        if self._warms and self.hides and b.shut:
+            key, make = blind.forecast(self, b)
+
+            def begin():
+                try:
+                    self._job(key, make)
+                except Exception:  # noqa: S110  Whoever asks for it is told why.
+                    pass
+
+            threading.Thread(target=begin, daemon=True).start()
+        if not self._warms or r is None or self.hides:
             return
         s = self.select()
 
@@ -1188,9 +1279,14 @@ def _shell(app: "Traveller", s: Selection) -> dict:
     """What a page needs around it, from what was known, without playing the season out."""
     from .views import frame
 
+    if app.hides:
+        return {"travels": True, "hidden": True, "title": "", "note": "", "invented": False,
+                "rebuilt": "", "places": [], "zone": "UTC", "teams": {}, "games": {}, "days": [],
+                "people": {}, "words": {}, "lacks": {}, "field": None, "questions": [],
+                "scenario": [], "watched": False}  # fmt: skip
     season = app.at(s.cutoff)
     asked = [q["what"] for q in questions(season.competition)]
-    return frame(app, s, season) | {"questions": asked, "travels": True}
+    return frame(app, s, season) | {"questions": asked, "travels": True, "hidden": False}
 
 
 def travel(app: Application, s: Selection) -> dict:
@@ -1549,7 +1645,7 @@ def _split(asker: Callable, r: Round, check: Mapping) -> dict:
 
 __all__ = [
     "Ahead", "Clock", "Journal", "Round", "Timed", "Traveller", "ahead", "answered", "clocked",
-    "edition", "first", "happens", "known", "lines", "listed", "mode", "openings", "picks", "provenance",
+    "edition", "first", "folded", "happens", "known", "lines", "listed", "mode", "openings", "picks", "provenance",
     "question", "questions", "returns", "reveal", "rounds", "settled", "standing", "table", "travel", "unsaid",
     "warnings",
 ]  # fmt: skip

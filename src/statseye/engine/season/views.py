@@ -1288,6 +1288,21 @@ def _service(folder, s: Selection) -> dict | None:
     }  # fmt: skip
 
 
+def blind(app: Application, s: Selection) -> dict:
+    """A question that was dealt without saying who it is about, as far as it has been told.
+    See ``blind``."""
+    from .blind import blind as told
+
+    return told(app, s)
+
+
+def foretell(app: Application, s: Selection) -> dict:
+    """What the forecast said of it, once that is to be told. See ``blind``."""
+    from .blind import foretell as told
+
+    return told(app, s)
+
+
 VIEWS = {
     "shell": shell, "today": today, "explore": explore, "team": team, "player": player,
     "trace": trace, "game": game, "possession": possession, "simulate": simulate,
@@ -1298,7 +1313,7 @@ VIEWS = {
     "research": research, "centre": centre, "published": published, "again": again,
     "timeline": timeline, "insight": insight, "predictions": predictions, "follow": follow,
     "believe": believe, "between": between, "travel": travel, "reveal": reveal,
-    "otherwise": otherwise, "record": record,
+    "otherwise": otherwise, "record": record, "blind": blind, "foretell": foretell,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

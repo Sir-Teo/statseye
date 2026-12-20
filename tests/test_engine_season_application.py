@@ -763,7 +763,8 @@ def test_every_sport_answers_or_says_why_not(others):
                     continue
             if view == "season" and sport == "soccer":
                 continue  # Two hundred days of it. The way there is the trace's.
-            if view in ("travel", "reveal", "record"):  # See test_engine_season_travel.
+            if view in ("travel", "reveal", "record", "blind", "foretell"):
+                # See test_engine_season_travel and test_engine_season_blind.
                 with pytest.raises(
                     Unsupported, match="no season is being travelled here|no football"
                 ):

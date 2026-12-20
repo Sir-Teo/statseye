@@ -1,6 +1,6 @@
 # How you have done so far
 
-[A season gone by](travel.md) · [A few predictions each week](challenges.md) · [How it is worked out](../src/statseye/engine/season/record.py) · [Tests](../tests/test_engine_season_record.py)
+[A season gone by](travel.md) · [A few predictions each week](challenges.md) · [A question without a name](blind.md) · [How it is worked out](../src/statseye/engine/season/record.py) · [Tests](../tests/test_engine_season_record.py)
 
 One answer shows nothing. If you say 70%, you are to be wrong three times in ten. So this looks at all your answers together, over every round in the folder given with `--keep`, and only against your own words: had each thing come about with the very chance you gave it, how many would have?
 
@@ -8,7 +8,7 @@ It stands under the days to choose from, between two rounds.
 
 ## What counts
 
-- **The first answer to each thing**, given before the forecast was shown and before you had been further on. A forecast of the same day that you saw in an earlier round counts as seen.
+- **The first answer to each thing**, given before the forecast was shown and before you had been further on. A forecast of the same day that you saw in an earlier round counts as seen. So does what you were told of that team with [a question without a name](blind.md), once you knew who it was about.
 - **Once all that it is about is over.** Two defeats settle "two of their next three" before the last game is played, and two wins do too, but for some questions a "no" is there weeks before a "yes" could be. To count each as soon as it is settled would count the disappointments first.
 - **One game once.** A game that two rounds asked about is one trial.
 
