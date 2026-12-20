@@ -329,6 +329,11 @@ def test_a_game_is_not_asked_about_twice_at_one_play_nor_while_a_shot_is_in_the_
                     act(4, "attempt", "away", 0, 650.0, 2), act(5, "play", "home", 0, 640.0, 2,
                     type="Defensive Rebound", possession="home"))  # fmt: skip
     assert r.stops(rules, told) == [5]
+    # A side that missed the first of two free throws has the ball, and is asked about after both.
+    acts, told = at(act(1, "period_end", clock=0.0), act(2, "period_start", period=2, clock=length),
+                    act(3, "attempt", "home", 0, 600.0, 2, type="Free Throw - 1 of 2"),
+                    act(4, "score", "home", 1, 600.0, 2, type="Free Throw - 2 of 2"))  # fmt: skip
+    assert told[3][1].possession == "home" and r.stops(rules, told) == [4]
     # One play on file after a gap that has two quarters in it is asked about once.
     acts, told = at(act(1, "period_end", clock=0.0), act(2, "period_start", period=2, clock=length),
                     act(3, "period_end", period=2, clock=0.0),

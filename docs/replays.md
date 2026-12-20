@@ -121,9 +121,11 @@ What can be seen:
 - **How much a team will win is told far better than by taking all to be alike, and where it ends is not.** With everybody alike, the order at the end is the order now and a wide margin around it, which is not a bad guess.
 - **The ranges for a whole season are too narrow.** The NBA's had 87% of the chances for a team's wins, and held 63% of what came. The Premier League's were a little narrow. The ranges for the margin of one game held about what they said. It fits what the yardstick found, and what every forecast here says of itself: each team's strength is taken to be known exactly and to stay as it is. It is one season, so it proves nothing, and nothing was changed for it. It is worth looking into when research opens again.
 
-## A fault that this found
+## What it has found in the code
 
 The records of real games do not say whose ball it is. What [may come next](horizons.md) did not read it from the plays as the seasons do, so in every real game it said that either side was as likely to have the ball, and its chance was off by up to 1.6 points from the one that the seasons were played with. The steps on a game's page had the same fault. The check that the answers hold together said so for every game that was on. Both now read it from the plays, and there is a test with records that do not say.
+
+It also caught a change that was thought to change nothing. A condition on when a game under way is asked about was taken out as needless. The next run said that 22 of the NBA's 3,180 such questions were now of another play, such as one between two free throws, with every other answer the same. The condition is back, with a test.
 
 ## What is not claimed
 

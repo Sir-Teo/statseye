@@ -278,13 +278,15 @@ def _ways(future, game: str, team: str, event) -> tuple[dict, float] | None:
 
 def stops(rules, readings: Sequence) -> list[int]:
     """Where a game is asked about: the first time after each quarter of it that play is on and
-    somebody is known to have the ball. ``readings`` has each reading with the state then."""
+    somebody is known to have the ball, and not just after a shot that missed: after the first of
+    two free throws the same side has it and is not about to play. ``readings`` has each reading
+    with the state then."""
     whole = fsum(rules.sport.periods)
     found = []
     for k in range(1, QUARTERS + 1):
-        here = next((n for n, (_, s) in enumerate(readings)
+        here = next((n for n, (r, s) in enumerate(readings)
                      if rules.elapsed(s) >= whole * k / (QUARTERS + 1) and s.phase == "live"
-                     and s.possession in SIDES), None)  # fmt: skip
+                     and s.possession in SIDES and r.action.kind != "attempt"), None)  # fmt: skip
         if here is not None and here not in found:
             found.append(here)
     return found
