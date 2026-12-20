@@ -883,11 +883,11 @@ async function travelling(){const d=await view("travel");TAKEN=d.after;const R=d
  const q=d.questions.find(x=>x.what===R.what),who=R.team&&name(R.team);
  if(d.step==="choose")return [...choosing(d),many,source];
  out.push(section(`${who}: ${q.words}`,[`It is ${noon(R.now)}. `,d.clock.over?"The season is over.":"Nothing after that is told anywhere here."],...many));
- if(d.step==="estimate")return [...out,...came(d,R,who),...giving(d,R,who,q),...told_(d,R,who),...standing_(d,R),source];
+ if(d.step==="estimate")return [...out,...came(d,R,who),...came_of(d,R,null),...giving(d,R,who,q),...told_(d,R,who),...standing_(d,R),source];
  // The seasons take some seconds the first time. What is known already is shown meanwhile.
  let V=null,no=null;const mine=turnNo,soon=setTimeout(()=>{if(mine===turnNo)main.replaceChildren(...[...out,...came(d,R,who),section("You and the forecast",null,card(el("p",{role:"status"},`${R.answers[R.answers.length-1].skipped?"You gave no chance":`You said ${gave(R.answers[R.answers.length-1])}`}. The seasons are being played out. The first time that takes some seconds.`))),...told_(d,R,who)].flat(9).filter(x=>x!=null&&x!==false))},300);
  try{V=await view("reveal")}catch(x){if(!x||x.gone||!x.refused)throw x;no=x.refused}finally{clearTimeout(soon)}
- out.push(...came(d,R,who),...compared(d,R,V,no,who),...watching(d,R,V,who),...moving(d,R),...told_(d,R,who),...otherwise_(d,R,V,who),...standing_(d,R));
+ out.push(...came(d,R,who),...compared(d,R,V,no,who),...came_of(d,R,V),...watching(d,R,V,who),...moving(d,R),...told_(d,R,who),...otherwise_(d,R,V,who),...standing_(d,R));
  return [...out,...answers_(d,R),source]}
 function beginning(d){const many=d.places.length>1,n=d.played,out=[section("Choose a day to begin on","You will be told what was known at noon of that day, and nothing after it. You say what you think will happen, and then move the clock."),refusal()];
  if(n.rounds)out.push(note(`${plural(n.rounds,"round")} played so far${n.days>1?`, on ${n.days} days`:""}.`));
@@ -897,7 +897,7 @@ function beginning(d){const many=d.places.length>1,n=d.played,out=[section("Choo
    el("div",{class:"row",style:"margin-top:12px"},el("label",{},"Another day",own),doing("Begin there",()=>({do:"begin",at:own.value||null,...at}))),
    note("These days are evenly spaced along the schedule. Nobody looked at what happened on them."))))}
  return out}
-function choosing(d){const S_={team:here.team&&T[here.team]?here.team:d.picks[0]?d.picks[0].team:teams()[0],what:d.questions[0].what,remembers:null};
+function choosing(d){const S_={team:here.team&&T[here.team]?here.team:d.picks[0]?d.picks[0].team:teams()[0],what:d.questions[0].what,remembers:null,week:false};
  const team=el("select",{"aria-label":"Team"},teams().map(t=>el("option",{value:t,selected:t===S_.team},name(t)))),what=el("select",{"aria-label":"Question"},d.questions.map(x=>el("option",{value:x.what},x.words))),
   hint=el("p",{class:"small"},d.questions[0].note),again=el("p",{class:"small",role:"status"});
  what.addEventListener("change",()=>{hint.textContent=d.questions.find(x=>x.what===what.value).note});
@@ -908,7 +908,8 @@ function choosing(d){const S_={team:here.team&&T[here.team]?here.team:d.picks[0]
   note("These are picked by rules that look only at the table and the schedule of this day."),
   el("div",{class:"row",style:"margin-top:12px"},el("label",{},"Team",team),el("label",{},"Question: this team",what)),hint,
   el("fieldset",{style:"border:0;padding:0;margin:12px 0 0"},el("legend",{},"Do you remember how that season went for them?"),el("div",{class:"row"},asked)),again,
-  el("div",{class:"row",style:"margin-top:12px"},doing("Go on",()=>({do:"choose",team:team.value,what:what.value,remembers:S_.remembers}),{class:"play"}),doing("Another day",{do:"leave"})),refusal()),
+  el("label",{style:"display:block;margin-top:12px"},el("input",{type:"checkbox",on:{change(e){S_.week=e.target.checked}}})," And a few more each week: some of that week's games, and the team nearest to them in the table"),
+  el("div",{class:"row",style:"margin-top:12px"},doing("Go on",()=>({do:"choose",team:team.value,what:what.value,remembers:S_.remembers,week:S_.week}),{class:"play"}),doing("Another day",{do:"leave"})),refusal()),
   section("The table that day",null,el("div",{class:"row",style:"align-items:flex-start;gap:16px"},[...new Set(d.table.map(r=>r.group))].map(g=>card(tables_(d.table,g)))))]}
 const tables_=(all,group,team)=>{const list=all.filter(r=>r.group===group),draws=all.some(r=>r.drew),points=all.some(r=>r.points!=null),line=r=>`${r.place??""} ${name(r.team)}`;
  return table([group||"Table","Won",draws&&"Drawn","Lost",points&&"Points"].filter(Boolean),list.map(r=>cells([el("td",{class:"c"},r.team===team?el("b",{},line(r)):line(r)),r.won,draws?r.drew:null,r.lost,points?r.points:null].filter(x=>x!=null))))};
@@ -920,15 +921,44 @@ function told_(d,R,who){const F=d.facts,own=F.table.find(r=>r.team===R.team),out
   card(el("b",{},`${who}${own.place?`, ${own.place} in ${own.group||"the table"}`:""}, ${[own.won,draws?own.drew:null,own.lost].filter(x=>x!=null).join("–")}`),el("p",{class:"small",style:"margin:12px 0 0"},"Last games"),F.last.length?list(F.last):el("p",{},"None yet."),el("p",{class:"small",style:"margin:12px 0 0"},"Next games"),F.next.length?list(F.next):el("p",{},"None is on the schedule.")),
   card(tables_(F.table,own.group,R.team)))));
  return out}
-function giving(d,R,who,q){const first=!R.answers.length,last=[...R.answers].reverse().find(a=>!a.skipped),box=(label,rows_=2)=>el("textarea",{"aria-label":label,rows:String(rows_),style:"min-height:0;font:inherit"}),
-  num=label=>el("input",{"aria-label":label,inputmode:"decimal",size:"6",autocomplete:"off",style:INPUT}),one=num("Your chance in percent"),low=num("Low end in percent"),high=num("High end in percent"),change=box("What would change your mind"),why_=box("Why");
+// What something that was asked is, in words, and its games.
+const asked_=(a,d)=>a.kind==="season"?`${name(a.team)}: ${d.questions.find(q=>q.what===a.what).words}`:a.games.length===1?(g=>g?`${name(a.team)} beat ${name(g.home===a.team?g.away:g.home)}`:`${name(a.team)} win`)(SHELL.games[a.games[0]]):ofCheck(a,name(a.team));
+const day_=id=>{const g=SHELL.games[id];return g?`${md(g.starts)}, ${name(g.home)} at home`:""};
+const number_=label=>el("input",{"aria-label":label,inputmode:"decimal",size:"6",autocomplete:"off",style:INPUT});
+const read_=x=>{const t=x.value.trim().replace("%","").replace(",",".");return t===""||!isFinite(+t)?null:+(+t/100).toFixed(6)};
+function chance_(label){const one=number_(`${label} in percent`),low=number_(`Low end of ${label.toLowerCase()} in percent`),high=number_(`High end of ${label.toLowerCase()} in percent`);
  let range=false;const at=el("span",{class:"row",style:"gap:6px"}),draw=()=>at.replaceChildren(...(range?[low,"to",high,"%"]:[one,"%"])),turn_=el("button",{on:{click(){range=!range;turn_.textContent=range?"Give one number":"Give a range";draw()}}},"Give a range");draw();
- const read_=x=>{const t=x.value.trim().replace("%","").replace(",",".");return t===""||!isFinite(+t)?null:+(+t/100).toFixed(6)};
+ return {at:[at,turn_],empty:()=>range?!low.value.trim()&&!high.value.trim():!one.value.trim(),body:()=>range?{low:read_(low),high:read_(high)}:{chance:read_(one)}}}
+function rests_(d,label){const on=new Set(),box=el("div",{class:"row",style:"gap:4px 12px;margin-top:8px",role:"group","aria-label":label},el("span",{class:"small"},"It rests on"),Object.entries(d.challenge.bases).map(([k,t])=>el("label",{class:"small"},el("input",{type:"checkbox",on:{change(e){e.target.checked?on.add(k):on.delete(k)}}})," "+t)));
+ return {box,body:()=>[...on]}}
+function also_(d){const C_=d.challenge,rows=C_.rows.filter(x=>x.id!=="main"),made=[],one=(x,old)=>{const words=asked_(x.ask,d),c=chance_(words),b=rests_(d,`What your answer to ${words} rests on`),why_=el("input",{"aria-label":`Why, for ${words}`,style:INPUT+";width:100%",placeholder:"Why, in words (if you like)"});let pass=false;
+  const last=[...x.said].reverse().find(a=>!a.passed),skip=!old&&el("button",{on:{click(){pass=!pass;body_.hidden=pass;skip.textContent=pass?"Answer it after all":"Pass"}}},"Pass"),body_=el("div",{},el("div",{class:"row"},c.at),b.box,el("div",{style:"margin-top:8px"},why_));
+  made.push(()=>pass?{ask:x.id,passed:true}:old&&c.empty()?null:{ask:x.id,...c.body(),basis:b.body(),why:why_.value});
+  return card(el("div",{class:"row",style:"justify-content:space-between"},el("b",{},words),skip),el("p",{class:"small",style:"margin:4px 0 8px"},x.ask.games.map(day_).join("; "),x.ask.games.length?". ":"",old?`You said ${last?gave(last)+" on "+md(last.at):"nothing"}. Leave it empty to leave it so.`:`${cap(C_.rules[x.ask.rule])}.`),body_)};
+ const now=rows.filter(x=>x.pending),old=rows.filter(x=>!x.pending&&x.stands==="open");
+ return {now:now.map(x=>one(x,false)),old:old.map(x=>one(x,true)),body:()=>made.map(f=>f()).filter(Boolean)}}
+// What was predicted, and what came of it.
+function came_of(d,R,V){const C_=d.challenge;if(!R.week&&C_.rows[0].stands==="open"||!C_.rows.some(x=>x.said.length))return [];const N=C_.tally,told=V&&Object.fromEntries(V.challenge.map(x=>[x.id,x.stops])),four=x=>x.toFixed(2),row=x=>{const a=x.said.find(s=>!s.passed),stops=x.id==="main"?V&&V.stops:told&&told[x.id],f=a&&stops&&stops.find(s=>s.at===a.at&&!s.refused);
+  return {a,cells:[el("td",{class:"c wrapit"},el("div",{},asked_(x.ask,d)),x.ask.games.map(id=>el("div",{class:"small"},went_(id,x.ask.team))),a&&el("div",{class:"small"},[a.basis&&a.basis.length?`You went by ${a.basis.map(k=>C_.bases[k]).join(", ")}`:null,a.why?`“${a.why}”`:null].filter(Boolean).join(": "))),
+   a?`${gave(a)}${x.said.filter(s=>!s.passed).length>1?` on ${md(a.at)}`:""}`:x.said.length?"passed":"–",f?pct(f.value):"–",x.stands==="yes"?"It did":x.stands==="no"?"It did not":x.stands==="void"?"Called off":"Open",
+   x.score?el("span",{},x.score.low===x.score.high?four(x.score.low):`${four(x.score.low)} to ${four(x.score.high)}`,(!a.before_forecast||!a.before_results)&&" (not counted)"):"–",
+   el("td",{},x.score?el("span",{class:"row",style:"gap:4px;justify-content:flex-end"},[["yes","Yes"],["partly","Partly"],["no","No"]].map(([k,t])=>x.mark===k?el("b",{},t):doing(t,{do:"mark",ask:x.id,held:k},{"aria-label":`${t}: ${asked_(x.ask,d)} went as I reasoned`}))):"")]}};
+ const over=C_.rows.filter(x=>x.stands!=="open"),open_=C_.rows.filter(x=>x.stands==="open"&&x.id!=="main"&&!x.pending),head=["","You said",V?"The forecast then":"The forecast","What happened","Score","As you reasoned?"];
+ return [section("What you predicted, and what came of it",null,card(over.length?table(head,over.map(x=>cells(row(x).cells))):el("p",{},"Nothing is settled yet."),
+   N.score&&el("p",{style:"margin-top:12px"},`Your score over ${plural(N.counted,"answer")}: `,el("b",{},N.score.low===N.score.high?four(N.score.low):`${four(N.score.low)} to ${four(N.score.high)}`),". 0 is best, 1 is worst, and always saying 50% gets 0.25."),
+   N.counted>0&&note(`${N.games?`They rest on ${plural(N.games,"game")}${N.season?" and this one season":""}. `:""}${N.counted<30?"That is far too few to say how good you are at it. ":""}Only the first answer to each counts, given before the forecast and before you had been further on.`),
+   N.aided>0&&note(`${plural(N.aided,"answer")} ${N.aided===1?"is":"are"} left out of it, since you had seen the forecast or been further on.`),
+   over.length>0&&note(V?"The forecast's chance is the one of the day you answered. It is not scored here. A chance that was right can come out wrong.":"The forecast's chances are shown once you have answered.")),
+  open_.length>0&&card(table(["Still open","You said",""],open_.map(x=>{const r=row(x);return cells([r.cells[0],r.cells[1],r.cells[2]==="–"?"":`forecast ${r.cells[2]}`])}))))]}
+function giving(d,R,who,q){const first=!R.answers.length,last=[...R.answers].reverse().find(a=>!a.skipped),box=(label,rows_=2)=>el("textarea",{"aria-label":label,rows:String(rows_),style:"min-height:0;font:inherit"}),
+  mine=chance_("Your chance"),rests=rests_(d,"What your answer rests on"),change=box("What would change your mind"),why_=box("Why"),more=also_(d);
  return [section(first?"What do you think?":"And now?",first?`Give your own chance that ${who} ${q.words.replace(/^plays/,"play").replace(/^wins/,"win").replace(/^finishes/,"finish")}. The forecast is shown after that.`:last?`You said ${gave(last)} on ${md(last.at)}. The new forecast is shown after your answer.`:"The new forecast is shown after your answer.",card(
-  q.note&&note(q.note+"."),el("div",{class:"row"},at,turn_),
+  q.note&&note(q.note+"."),el("div",{class:"row"},mine.at),rests.box,
   el("label",{style:"display:block;margin-top:12px"},el("span",{},first?"What would change your mind?":"What changed your mind, or would now? (if you like)"),change),
-  el("label",{style:"display:block;margin-top:12px"},el("span",{},"Why? (if you like)"),why_),
-  el("div",{class:"row",style:"margin-top:12px"},doing(first?"This is my answer":"This is my answer now",()=>({do:"estimate",...(range?{low:read_(low),high:read_(high)}:{chance:read_(one)}),change:change.value,why:why_.value}),{class:"play"}),doing("Show me without an answer",{do:"skip"}),first&&doing("Another day",{do:"leave"})),refusal()))]}
+  el("label",{style:"display:block;margin-top:12px"},el("span",{},"Why? (if you like)"),why_)),
+  more.now.length>0&&[el("h3",{style:"margin:16px 0 8px"},"And this week"),...more.now],
+  more.old.length>0&&[el("h3",{style:"margin:16px 0 8px"},"Still open"),...more.old],
+  el("div",{class:"row",style:"margin-top:12px"},doing(first?"This is my answer":"This is my answer now",()=>({do:"estimate",...mine.body(),basis:rests.body(),change:change.value,why:why_.value,also:more.body()}),{class:"play"}),doing("Show me without an answer",{do:"skip"}),first&&doing("Another day",{do:"leave"})),refusal())]}
 const give__=x=>`${pct(x.value)}${x.error?` (give or take ${(200*x.error).toFixed(1)})`:""}`;
 function compared(d,R,V,no,who){if(!V)return [section("The forecast",null,card(bad(cap(no)+(/[.?]$/.test(no)?"":"."))))];
  const by={};for(const a of R.answers)if(a.at<=R.now&&!(by[a.at]&&a.skipped))by[a.at]=a;
@@ -957,7 +987,7 @@ function otherwise_(d,R,V,who){const on=here.sel.scenario&&here.sel.scenario.for
   table(["Game","What is put in",""],ids.map(id=>{const g=SHELL.games[id],now=on[id]?on[id].winner:undefined,over=g.status==="settled",r=g.result,w=r&&(r.winner>0?g.home:r.winner<0?g.away:null);return cells([el("td",{class:"c"},went_(id,R.team)),now===undefined?"–":now===null?"a draw":`${name(now)} win`,
    el("td",{},el("span",{class:"row",style:"gap:6px;justify-content:flex-end"},now!==undefined?el("button",{on:{click(){force(id,null)}}},"Take it out"):[g.away,g.home].filter(t=>!over||t!==w).map(t=>el("button",{on:{click(){force(id,t)}}},`${name(t)} win`))))])}))))]}
 function standing_(d,R){return R.before.length?[section("Your rounds before this one",null,card(R.before.map(b=>el("p",{},`Round ${b.id}: `,b.answers.length?b.answers.map(a=>`${gave(a)} on ${md(a.at)}`).join(", "):"nothing answered","."))))]:[]}
-function answers_(d,R){return [section("What you said","Every answer stands as you gave it, with the day it was of.",card(table(["Of","Chance","What would change it","Why",""],R.answers.map(a=>cells([el("td",{class:"c"},md(a.at)),gave(a),el("td",{class:"wrapit"},a.change||"–"),el("td",{class:"wrapit"},a.why||"–"),el("td",{class:"wrapit small"},[!a.before_forecast&&"after the forecast was shown",!a.before_results&&"after you had been further on"].filter(Boolean).join(", "))])))),R.remembers!=="no"&&note(R.again?"This is another go at a round you have played, so you knew what was coming.":`You said that you ${R.remembers==="yes"?"remember":"partly remember"} how it went.`))]}
+function answers_(d,R){return [section("What you said","Every answer stands as you gave it, with the day it was of.",card(table(["Of","Chance","What would change it","Why",""],R.answers.map(a=>cells([el("td",{class:"c"},md(a.at)),gave(a),el("td",{class:"wrapit"},a.change||"–"),el("td",{class:"wrapit"},[(a.basis||[]).map(k=>d.challenge.bases[k]).join(", "),a.why].filter(Boolean).join(": ")||"–"),el("td",{class:"wrapit small"},[!a.before_forecast&&"after the forecast was shown",!a.before_results&&"after you had been further on"].filter(Boolean).join(", "))])))),R.remembers!=="no"&&note(R.again?"This is another go at a round you have played, so you knew what was coming.":`You said that you ${R.remembers==="yes"?"remember":"partly remember"} how it went.`))]}
 async function research(){const d=await view("research");
  const q=d.service&&d.service.quantities;
  return [section("Data sets","All that is on record here, by competition, also what came after the time that is selected.",d.data.map(p=>card(el("h3",{},p.title),p.ledgers.length?p.ledgers.map(l=>table([`From ${l.source}`,"Records","Told again","Games","First","Last"],l.kinds.map(k=>cells([cap(k.kind),k.records.toLocaleString("en-US"),String(k.corrections),String(k.games),k.first.slice(0,10),k.last.slice(0,10)])))):el("p",{},`${plural(p.games,"game")}, with no season around them.`),

@@ -38,8 +38,10 @@ from zoneinfo import ZoneInfo
 
 from ...core import canonical, instant, stamp
 from ..future import Unsupported
+from . import challenge
 from .application import Application, Place, Selection
 from .predictions import _Asker
+from .settle import NO, OPEN, YES, ahead, came_about, listed, settled, standing
 from .timeline import Records
 
 DAYS = 7
@@ -60,6 +62,8 @@ NEVER = {
     "page/service": "no service is running for it",
 }  # fmt: skip
 MEMORY = ("no", "partly", "yes")
+SAID = ("chance", "low", "high", "basis", "why")
+"""What is kept of an answer."""
 
 
 # The clock.
@@ -231,6 +235,14 @@ class Round:
     stops: list[datetime] = field(default_factory=list)
     """Every moment the clock stood at, in the order it came to them."""
     answers: list[dict] = field(default_factory=list)
+    week: bool = False
+    """Whether a few more predictions are asked for each week."""
+    asks: list[dict] = field(default_factory=list)
+    """What else is to be predicted (see ``challenge``), with the moment it was asked at."""
+    said: list[dict] = field(default_factory=list)
+    """Every answer to one of those."""
+    marks: dict[str, str] = field(default_factory=dict)
+    """Whether things went the way that was reasoned, by what was asked. ``main`` is the question."""
     checks: list[dict] = field(default_factory=list)
     moves: list[dict] = field(default_factory=list)
     open: datetime | None = None
@@ -248,6 +260,12 @@ class Round:
             return "begin"
         return "choose" if self.team is None else "estimate" if self.locked else "open"
 
+    @property
+    def pending(self) -> list[dict]:
+        """What was asked at the moment the clock stands at, and not answered yet."""
+        done = {s["ask"] for s in self.said}
+        return [a for a in self.asks if instant(a["at"]) == self.now and a["id"] not in done]
+
 
 def rounds(steps: Iterable[Mapping]) -> list[Round]:
     """The rounds some steps come to, the earliest first."""
@@ -261,20 +279,30 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
             if s.get("again"):
                 old = made[s["again"]]
                 r = made[s["round"]]
-                r.team, r.what, r.remembers = old.team, old.what, "yes"
+                r.team, r.what, r.remembers, r.week = old.team, old.what, "yes", old.week
+                _asked(r, s)
             continue
         r = made[s["round"]]
         r.last = s["wall"]
         if what == "choose":
             r.team, r.what, r.remembers = s["team"], s["what"], s["remembers"]
+            r.week = bool(s.get("week"))
+            _asked(r, s)
         elif what in ("estimate", "skip"):
             known = furthest.get(r.place)
+            when = {"n": s["n"], "at": stamp(r.now), "wall": s["wall"]}
+            knew = {"before_forecast": r.locked,
+                    "before_results": known is None or known <= r.now}  # fmt: skip
             r.answers.append({
-                "n": s["n"], "at": stamp(r.now), "wall": s["wall"], "skipped": what == "skip",
-                **{k: s.get(k) for k in ("chance", "low", "high", "change", "why")},
-                "before_forecast": r.locked,
-                "before_results": known is None or known <= r.now,
+                **when, "skipped": what == "skip", **{k: s.get(k) for k in SAID},
+                "change": s.get("change"), **knew,
             })  # fmt: skip
+            passed = [{"ask": a["id"], "passed": True} for a in r.pending] if what == "skip" else []
+            for one in (*s.get("also", ()), *passed):
+                r.said.append({
+                    **when, "ask": one["ask"], "passed": bool(one.get("passed")),
+                    **{k: one.get(k) for k in SAID}, **knew,
+                })  # fmt: skip
             r.open = max(r.now, r.open or r.now)
         elif what == "check":
             r.checks.append({k: s[k] for k in ("n", "team", "games", "least")}
@@ -285,12 +313,20 @@ def rounds(steps: Iterable[Mapping]) -> list[Round]:
             r.now = at
             if at not in r.stops:
                 r.stops.append(at)
+            _asked(r, s)
+        elif what == "mark":
+            r.marks[s["ask"]] = s["held"]
         elif what == "leave":
             r.left = True
         else:
             raise ValueError(f"step {s['n']} is of no kind that is known: {what!r}")
         furthest[r.place] = max(furthest.get(r.place, r.now), r.now)
     return list(made.values())
+
+
+def _asked(r: Round, step: Mapping) -> None:
+    r.asks += [{"id": f"{step['n']}.{k}", "at": stamp(r.now), **a}
+               for k, a in enumerate(step.get("asks") or (), 1)]  # fmt: skip
 
 
 def returns(made: Iterable[Round]) -> dict:
@@ -333,14 +369,6 @@ def questions(rules) -> list[dict]:
     return found
 
 
-def ahead(season, team: str, days: float | None = None) -> list:
-    """A team's games to come, the next first."""
-    last = None if days is None else season.cutoff + timedelta(days=days)
-    held = [f for f in season.fixtures if team in f.sides and f.remaining and f.starts is not None
-            and f.starts > season.cutoff and (last is None or f.starts <= last)]  # fmt: skip
-    return sorted(held, key=lambda f: (f.starts, f.id))
-
-
 def picks(season) -> list[dict]:
     """A few teams to begin with, each by a rule that looks at nothing later than the season does.
 
@@ -372,49 +400,6 @@ def picks(season) -> list[dict]:
     return found
 
 
-def listed(season, id: str):
-    """A game by any name it has been listed under, or None.
-
-    A game is called what the first source that lists it calls it. So it has
-    another name once a source that comes before has it too, and is the same game.
-    """
-    if (f := season._by_id.get(id)) is not None:
-        return f
-    found = [f for f in season.fixtures if any(own == id for _, own in f.listed)]
-    return found[0] if len(found) == 1 else None
-
-
-def standing(check: Mapping, season) -> str:
-    """Whether what a check is of has come about: yes, no, or open."""
-    return _standing(check, {id: listed(season, id) for id in check["games"]})
-
-
-def _standing(check: Mapping, games: Mapping) -> str:
-    won, left = 0, 0
-    for f in games.values():
-        if f is None or f.remaining:
-            left += 1
-        elif f.result is not None:
-            won += f.result.winner == (1 if f.home == check["team"] else -1)
-    return "yes" if won >= check["least"] else "no" if won + left < check["least"] else "open"
-
-
-def settled(check: Mapping, records: Records, then, now) -> str | None:
-    """When a check was settled as it stands now, by the results as they were told."""
-    if standing(check, now) == "open":
-        return None
-    words = [(w.at, id, w.fixture) for id in check["games"] if (f := listed(now, id))
-             for w in records.results(then, now, only=f.id)]  # fmt: skip
-    games = {id: listed(then, id) for id in check["games"]}
-    since, was = None, _standing(check, games)
-    for at, id, f in sorted(words, key=lambda w: w[:2]):
-        games[id] = f
-        is_ = _standing(check, games)
-        if is_ != was:
-            since, was = at, is_
-    return since and stamp(since)
-
-
 def _noon(day, zone: ZoneInfo) -> datetime:
     return datetime.combine(day, time(12), tzinfo=zone).astimezone(UTC)
 
@@ -424,6 +409,29 @@ def _moment(text: str, zone: ZoneInfo) -> datetime:
     if not isinstance(text, str):
         raise ValueError("a moment is written out, such as 2026-02-01")
     return _noon(datetime.fromisoformat(text).date(), zone) if len(text) == 10 else instant(text)
+
+
+def _words(text) -> str | None:
+    if text is not None and (not isinstance(text, str) or len(text) > TEXT):
+        raise ValueError(f"words are kept up to {TEXT:,} characters")
+    return (text or "").strip() or None
+
+
+def _given(*, chance=None, low=None, high=None, why=None, basis=None) -> dict:
+    """An answer as it is kept: a chance or a range, what it rests on, and why in words."""
+    given = {k: v for k, v in (("chance", chance), ("low", low), ("high", high)) if v is not None}
+    if set(given) not in ({"chance"}, {"low", "high"}):
+        raise ValueError("give a chance, or the low and the high end of a range")
+    for v in given.values():
+        if type(v) not in (int, float) or not 0 <= v <= 1:
+            raise ValueError("a chance is from 0 to 100%")
+    if "low" in given and given["low"] >= given["high"]:
+        raise ValueError("the low end of a range is below its high end")
+    basis = [] if basis is None else basis
+    if not isinstance(basis, (list, tuple)) or not set(basis) <= set(challenge.BASES):
+        raise ValueError(f"an answer rests on some of: {', '.join(challenge.BASES)}")
+    return {**{k: float(v) for k, v in given.items()}, "why": _words(why),
+            "basis": [k for k in challenge.BASES if k in basis]}  # fmt: skip
 
 
 # The application with a clock.
@@ -532,7 +540,8 @@ class Traveller(Application):
         do, after, chosen = (body.pop(k, None) for k in ("do", "after", "selection"))
         take = {"begin": self._begin, "choose": self._choose, "estimate": self._estimate,
                 "skip": self._skip, "check": self._check, "advance": self._advance,
-                "rewind": self._rewind, "reset": self._reset, "leave": self._leave}.get(do)  # fmt: skip
+                "rewind": self._rewind, "reset": self._reset, "leave": self._leave,
+                "mark": self._mark}.get(do)  # fmt: skip
         if take is None:
             raise ValueError(f"{do!r} is no step")
         if extra := sorted(set(body) - set(inspect.signature(take).parameters)):
@@ -574,7 +583,7 @@ class Traveller(Application):
             raise Unsupported("nothing is on record that far on")
         return {"round": len(self.rounds) + 1, "place": list(place.key), "at": stamp(at)}
 
-    def _choose(self, team=None, what=None, remembers=None) -> dict:
+    def _choose(self, team=None, what=None, remembers=None, week=False) -> dict:
         r = self._on(False)
         if r.team is not None:
             raise Unsupported("the question of this round is settled. Begin another for another")
@@ -584,27 +593,46 @@ class Traveller(Application):
             raise ValueError(f"{what!r} is not asked of a team here")
         if remembers not in MEMORY:
             raise ValueError(f"say whether you remember how it went: {', '.join(MEMORY)}")
-        return {"round": r.id, "team": team, "what": what, "remembers": remembers}
+        if not isinstance(week, bool):
+            raise ValueError("say whether to predict more each week, yes or no")
+        more = {"week": True, "asks": challenge.asks(self.at(r.now), team, what, opening=True)}
+        return {"round": r.id, "team": team, "what": what, "remembers": remembers,
+                **(more if week else {})}  # fmt: skip
 
-    def _estimate(self, chance=None, low=None, high=None, change=None, why=None) -> dict:
+    def _estimate(self, chance=None, low=None, high=None, change=None, why=None, basis=None,
+                  also=()) -> dict:  # fmt: skip
         r = self._on()
-        given = {"chance": chance, "low": low, "high": high}
-        given = {k: v for k, v in given.items() if v is not None}
-        if set(given) not in ({"chance"}, {"low", "high"}):
-            raise ValueError("give a chance, or the low and the high end of a range")
-        for v in given.values():
-            if type(v) not in (int, float) or not 0 <= v <= 1:
-                raise ValueError("a chance is from 0 to 100%")
-        if "low" in given and given["low"] >= given["high"]:
-            raise ValueError("the low end of a range is below its high end")
-        text = {}
-        for k, v in (("change", change), ("why", why)):
-            if v is not None and (not isinstance(v, str) or len(v) > TEXT):
-                raise ValueError(f"words are kept up to {TEXT:,} characters")
-            text[k] = (v or "").strip() or None
-        if not r.answers and not text["change"]:
+        given = _given(chance=chance, low=low, high=high, why=why, basis=basis)
+        change = _words(change)
+        if not r.answers and not change:
             raise ValueError("say what would change your mind. That nothing would is an answer too")
-        return {"round": r.id, **{k: float(v) for k, v in given.items()}, **text}
+        return {"round": r.id, **given, "change": change, **self._also(r, also)}
+
+    def _also(self, r: Round, also) -> dict:
+        """The answers to what else was asked. All that is asked at this moment has one, or is passed."""
+        if not isinstance(also, (list, tuple)) or not all(isinstance(x, Mapping) for x in also):
+            raise ValueError("the other answers are a list of them")
+        known, season = {a["id"]: a for a in r.asks if instant(a["at"]) <= r.now}, self.at(r.now)
+        done = []
+        for one in also:
+            if extra := sorted(set(one) - {"ask", "passed", *SAID}):
+                raise ValueError(f"an answer takes no {', '.join(extra)}")
+            id = one.get("ask")
+            if id not in known or id in [x["ask"] for x in done]:
+                raise ValueError(f"{id!r} is not asked here, or is answered twice")
+            if challenge.stands(known[id], season) != OPEN:
+                raise Unsupported("one of these is settled already")
+            if one.get("passed"):
+                done.append({"ask": id, "passed": True})
+                continue
+            made = _given(**{k: one.get(k) for k in SAID})
+            if not made["basis"] and not made["why"]:
+                raise ValueError("say what each answer rests on, if only that it is a feeling")
+            done.append({"ask": id, **made})
+        if left := [a for a in r.pending if a["id"] not in [x["ask"] for x in done]]:
+            raise ValueError(f"{len(left)} more {'is' if len(left) == 1 else 'are'} asked. "
+                             "Give a chance for each, or pass")  # fmt: skip
+        return {"also": done} if done else {}
 
     def _skip(self) -> dict:
         r = self._on()
@@ -645,7 +673,39 @@ class Traveller(Application):
             at, why = self._played(place, r, (noon(first + n) for n in range(400)))
         else:
             raise ValueError("the clock goes on by a game, a day or a week, or to a day")
-        return {"round": r.id, "at": stamp(min(at, place.end)), "by": by or "to", "why": why}
+        at = min(at, place.end)
+        return {"round": r.id, "at": stamp(at), "by": by or "to", "why": why,
+                **self._more(place, r, at)}  # fmt: skip
+
+    def _more(self, place: Place, r: Round, at: datetime) -> dict:
+        """What else to predict from a moment on, where it is asked for and the last of it is over."""
+        if not r.week:
+            return {}
+        season = Timed(place.open(), Clock(at), place.unset).read(at).season
+        if any(challenge.stands(a, season) == OPEN for a in r.asks if a["kind"] == "games"):
+            return {}
+        return {"asks": challenge.asks(season, r.team, r.what)}
+
+    def _mark(self, ask=None, held=None) -> dict:
+        """Whether it went the way somebody had reasoned. It can be said once it is settled."""
+        r = self._on()
+        if held not in challenge.HELD:
+            raise ValueError(f"say whether it went as you reasoned: {', '.join(challenge.HELD)}")
+        season = self.at(r.now)
+        if ask == "main":
+            stands = came_about(season, r.team, r.what)
+            said = [a for a in r.answers if not a["skipped"] and instant(a["at"]) <= r.now]
+        else:
+            held_ = next((a for a in r.asks if a["id"] == ask and instant(a["at"]) <= r.now), None)
+            if held_ is None:
+                raise ValueError(f"{ask!r} is not asked here")
+            stands = challenge.stands(held_, season)
+            said = [s for s in r.said if s["ask"] == ask and not s["passed"]]
+        if stands not in (YES, NO):
+            raise Unsupported("that is not settled yet")
+        if not said:
+            raise Unsupported("you gave no answer to that")
+        return {"round": r.id, "ask": ask, "held": held}
 
     def _played(self, place: Place, r: Round, noons: Iterable[datetime]) -> tuple[datetime, str]:
         """The first noon at which it is known how a team's next game went, or that it was not
@@ -678,8 +738,11 @@ class Traveller(Application):
     def _reset(self) -> dict:
         """Another go from the same day. What was answered before stays with the round before."""
         r = self._on()
+        first = [{k: v for k, v in a.items() if k not in ("id", "at")} for a in r.asks
+                 if instant(a["at"]) == r.opening]  # fmt: skip
         return {"do": "begin", "round": len(self.rounds) + 1, "place": list(r.place),
-                "at": stamp(r.opening), "again": r.id}  # fmt: skip
+                "at": stamp(r.opening), "again": r.id,
+                **({"asks": first} if r.week else {})}  # fmt: skip
 
     def _leave(self) -> dict:
         return {"round": self._on(False).id}
@@ -748,7 +811,7 @@ def travel(app: Application, s: Selection) -> dict:
         "id": r.id, "opening": stamp(r.opening), "now": stamp(r.now), "again": r.again,
         "team": r.team, "what": r.what, "remembers": r.remembers,
         "stops": [stamp(x) for x in r.stops], "answers": r.answers, "moves": r.moves,
-        "open": r.open and stamp(r.open), "locked": r.locked,
+        "open": r.open and stamp(r.open), "locked": r.locked, "week": r.week,
         "before": [{"id": x.id, "answers": x.answers} for x in made
                    if x.id != r.id and (x.place, x.team, x.what) == (r.place, r.team, r.what)],
     }  # fmt: skip
@@ -776,7 +839,37 @@ def travel(app: Application, s: Selection) -> dict:
              if instant(c["at"]) < r.now else None}
         for c in r.checks
     ]  # fmt: skip
-    return body
+    return body | {"challenge": _challenge(place, r, season, now)}
+
+
+def _challenge(place: Place, r: Round, season, now: Callable) -> dict:
+    """What else was asked, what was answered and what came of it, by the clock. The question
+    itself is the first of them. No forecast is in it."""
+    main = {"id": "main", "at": stamp(r.opening), "rule": "main", "kind": "season",
+            "team": r.team, "what": r.what, "games": []}  # fmt: skip
+    said = [a | {"ask": "main", "passed": a["skipped"]} for a in r.answers] + r.said
+    rows = []
+    for a in (main, *r.asks):
+        if instant(a["at"]) > r.now:
+            continue
+        mine = [s for s in said if s["ask"] == a["id"] and instant(s["at"]) <= r.now]
+        given = [s for s in mine if not s["passed"]]
+        stands = challenge.stands(a, season)
+        when = None
+        if a["kind"] == "games" and stands in (YES, NO):
+            then = place.records.read(instant(a["at"])).season
+            when = settled(a, place.records, then, season)
+        first = given[0] if given else None
+        rows.append({
+            "id": a["id"], "ask": a | {"games": [now(id) for id in a["games"]]}, "said": mine,
+            "pending": a in r.pending, "stands": stands, "settled": when, "mark": r.marks.get(a["id"])
+            if stands in (YES, NO) else None,
+            "score": challenge.score(first, stands == YES) if first and stands in (YES, NO) else None,
+        })  # fmt: skip
+    return {"rows": rows, "bases": challenge.BASES, "rules": challenge.RULES,
+            "tally": challenge.tally(
+                {"ask": x["ask"], "stands": x["stands"],
+                 "said": next((s for s in x["said"] if not s["passed"]), None)} for x in rows)}  # fmt: skip
 
 
 def openings(place: Place) -> list[str]:
@@ -912,6 +1005,12 @@ def reveal(app: Application, s: Selection) -> dict:
         if instant(c["at"]) > r.now:
             continue
         checks.append({"n": c["n"], "at": c["at"], **_split(asker, r, c)})
+    foretold = []
+    for a in r.asks:
+        if instant(a["at"]) <= r.now:
+            then = [x for x in open_ if x >= instant(a["at"])]
+            told = [_foretold(asker, app.at(x), a, x) for x in then]
+            foretold.append({"id": a["id"], "stops": [x for x in told if x is not None]})
     here = app.at(r.now)
     offers = [{"games": n, "least": k, "ids": [f.id for f in ahead(here, r.team)[:n]]}
               for n, k in ((1, 1), (2, 2), (3, 3), (3, 2)) if len(ahead(here, r.team)) >= n]  # fmt: skip
@@ -921,7 +1020,29 @@ def reveal(app: Application, s: Selection) -> dict:
                        turned=s.turned and s.turned.to_dict())  # fmt: skip
         other["was"] = figure(stamp(s.cutoff))
     return {"team": r.team, "what": r.what, "stops": stops, "checks": checks, "offers": offers,
-            "other": other}  # fmt: skip
+            "challenge": foretold, "other": other}  # fmt: skip
+
+
+def _foretold(asker: Callable, season, ask: Mapping, at: datetime) -> dict | None:
+    """The forecast's chance of something that was asked, as it was at a moment. None where it was
+    settled by then. Of some games it is the chance that the ones left do what is still needed."""
+    at = stamp(at)
+    if challenge.stands(ask, season) != OPEN:
+        return None
+    if ask["kind"] == "games":
+        held = [listed(season, id) for id in ask["games"]]
+        won = sum(f.result.winner == (1 if f.home == ask["team"] else -1)
+                  for f in held if f and f.result)  # fmt: skip
+        ask = {"kind": "games", "team": ask["team"], "least": ask["least"] - won,
+               "games": [f.id for f in held if f and f.remaining]}  # fmt: skip
+    try:
+        made, _ = asker(at)
+        words = made.outcome(ask["team"], ask["what"]) if ask["kind"] == "season" else (
+            happens(made, ask))  # fmt: skip
+        told = made("chance", words)
+    except Unsupported as why:
+        return {"at": at, "refused": str(why)}
+    return {"at": at, "value": told["value"], "error": told["error"]}
 
 
 def _counted(why: str, most: int = 3) -> str:
