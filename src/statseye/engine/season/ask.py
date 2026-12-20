@@ -683,7 +683,10 @@ class World:
     def changed(self, scenario: Scenario):
         """The season played again with a scenario put in, made once."""
         if scenario.id not in self._made:
-            self._made[scenario.id] = replay(self.future, scenario.apply(self.future.season))
+            self._made[scenario.id] = replay(
+                self.future, scenario.apply(self.future.season),
+                provider=scenario.chances(self.future.plan.provider),
+            )  # fmt: skip
         return self._made[scenario.id]
 
     def vocabulary(self) -> dict[str, dict[str, str]]:

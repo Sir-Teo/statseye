@@ -92,9 +92,7 @@ class _Shared(Attacks):
     _lock = threading.Lock()
 
     def law(self, matchup: Matchup):
-        # A law kept for the pairing has nobody missing. One with somebody missing is refused.
-        self.refuse(matchup)
-        key = matchup.home, matchup.away, matchup.neutral
+        key = self.key(matchup)
         if key not in self._laws:
             policy = self.policy(matchup)
             told = policy.attacks["home"], policy.attacks["away"]
@@ -112,6 +110,7 @@ class _Shared(Attacks):
     def near(self) -> "_Near":
         """Nearly the same chances, for playing many seasons that each have ratings of their own."""
         return _Near(self.attacks, home=self.home, times=self.times, rules=self.rules,
+                     points=self.points, players=self.players,
                      note=f"{self.note}, each game's to the nearest of a few")  # fmt: skip
 
 
@@ -125,7 +124,7 @@ class _Near(_Shared):
     """
 
     def policy(self, matchup: Matchup):
-        if (key := (matchup.home, matchup.away, matchup.neutral)) not in self._held:
+        if (key := self.key(matchup)) not in self._held:
             own = super().policy(matchup)
             one, two = own.attacks["home"], own.attacks["away"]
             middle = round(sum(a.two for a in self.attacks.values()) / len(self.attacks), 2)
@@ -134,7 +133,6 @@ class _Near(_Shared):
                 replace(one, two=middle + half), replace(two, two=middle - half),
                 times=self.times, rules=self.rules, note=self.note,
             )  # fmt: skip
-        self.refuse(matchup)
         return self._held[key]
 
 

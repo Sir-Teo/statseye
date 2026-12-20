@@ -466,7 +466,8 @@ def _page(body: str, payload, folder, final=None, together=None, more=()) -> obj
         i = html.index(a)
         return html[i : html.index(b, i)]
 
-    code = (part("const PARTS=", "function force(") + part("function paintHead()", "function ofSelection()")
+    code = (part("const PARTS=", "function force(") + part("const inZone=", "const bad=")
+            + part("function paintHead()", "function ofSelection()")
             + part("async function ahead()", "// Research.") + "".join(part(*m) for m in more))  # fmt: skip
     stubs = """
 const location={hash:''},D={zone:"America/New_York"};

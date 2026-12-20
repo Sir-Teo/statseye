@@ -78,6 +78,7 @@ def frame(app: Application, s: Selection, season=None, before=None) -> dict:
     body |= {"zone": rules.zone, "start": stamp(place.start), "end": stamp(place.end),
              "opening": stamp(place.opening or place.end),
              "teams": {t.id: {"name": place.names.get(t.id, t.name)} for t in rules.teams},
+             "draws": rules.draws,
              "field": None if rules.bracket is None else rules.bracket.field}  # fmt: skip
     if before is not None:
         body["questions"] = list(_asked(before, rules.ids[0]))
@@ -90,7 +91,8 @@ def frame(app: Application, s: Selection, season=None, before=None) -> dict:
             days[day] = days.get(day, 0) + 1
         body["games"][f.id] = _game(f)
     body["days"] = sorted(days.items())
-    body["scenario"] = _says(s.scenario, season)
+    body["scenario"] = _says(s.scenario, season, place)
+    body["put"] = [[kind, id] for kind, id, _ in s.scenario.alone()]
     return body
 
 
@@ -103,17 +105,19 @@ def _game(f) -> dict:
     }  # fmt: skip
 
 
-def _says(scenario: Scenario, season) -> list[str]:
+def _says(scenario: Scenario, season, place=None) -> list[str]:
+    """What was put in, in words. ``place`` has the names its entrants and its players go by."""
+    names = {} if place is None else {**place.people.get("names", {}), **place.names}
     try:
-        return list(scenario.says(season))
+        return list(scenario.says(season, names))
     except (KeyError, Unsupported, ValueError):
-        return [f"{id}: not a game that is known of here" for id in scenario.force]
+        return [f"{id}: not known of here" for _, id, _ in scenario.alone()]
 
 
 def _put(world: World) -> list[str]:
     """Everything that was put in, in words, with the possession that went another way."""
     s, season = world.selection, world.season
-    said = _says(s.scenario, season)
+    said = _says(s.scenario, season, world.place)
     if s.turned is not None:
         f, (side, _, rest) = season.fixture(s.turned.game), s.turned.way.partition(" ")
         name = lambda t: season.competition.team(t).name or t  # noqa: E731
@@ -627,7 +631,7 @@ def possession(
         "wins": {"before": turn.stood.wins(), "after": turn.happened.wins(), "known": None},
         "items": [_item(_Names(place.names), a) for a in turn.held],
         "players": _present(app, world, f, turn), "ways": [], "why": None, "chance": None,
-        "kept": _says(s.scenario, here.season), "put": s.scenario.force.get(id),
+        "kept": _says(s.scenario, here.season, here.place), "put": s.scenario.force.get(id),
         "selection": here.selection.to_dict(),
     }  # fmt: skip
     if here.refused:
@@ -796,13 +800,21 @@ def scenarios(app: Application, s: Selection, team: str | None = None) -> dict:
         world = app.world(one)
         row = {"name": name, "note": held["note"], "selection": one.to_dict(),
                "simulation": world.after and world.after.id, "clash": world.clash,
-               "says": _says(one.scenario, world.season), "told": None,
+               "says": _says(one.scenario, world.season, place), "told": None,
                "moves": one.cutoff != s.cutoff}  # fmt: skip
         if world.after is not None:
             row["told"] = {t: _told(world, t, what) for t in world.season.competition.ids}
         rows.append(row)
     return {"team": id, "what": what, "rows": rows,
             "now": {t: _told(here, t, what) for t in here.season.competition.ids}}  # fmt: skip
+
+
+def studio(app: Application, s: Selection, team: str | None = None, path: str | None = None) -> dict:  # fmt: skip
+    """Several things different at once, taken apart, with a way through the knockout rounds on
+    top. See ``studio``."""
+    from .studio import studio as made
+
+    return made(app, s, team, path)
 
 
 # Replay.
@@ -1320,7 +1332,7 @@ VIEWS = {
     "shell": shell, "today": today, "explore": explore, "team": team, "player": player,
     "trace": trace, "game": game, "possession": possession, "simulate": simulate,
     "outcome": outcome, "stake": stake,
-    "tournament": tournament, "scenarios": scenarios, "night": night, "season": season,
+    "tournament": tournament, "scenarios": scenarios, "studio": studio, "night": night, "season": season,
     "ask": ask, "forecast": forecast, "final": final, "together": together, "takes": takes, "history": history, "edition": edition,
     "editions": editions, "issued": issued, "slate": slate, "coverage": coverage,
     "research": research, "centre": centre, "published": published, "again": again,

@@ -29,7 +29,7 @@ from ..rules import BASKETBALL_RULES, described, rules_for
 from ..trajectory import Attack, Possessions, Trajectory, play_to
 from .change import SeasonComparison
 from .competition import REGULAR
-from .providers import Law, Matchup, Provider
+from .providers import MISSING, Law, Matchup, Provider
 from .snapshot import Fixture, Result, Season
 
 
@@ -39,7 +39,9 @@ class Attacks(Provider):
     Each game's chances follow exactly from its possessions, so a season
     and the possessions of its games come from one set of numbers.
     ``home`` is what playing at home adds to a side's chance of scoring
-    two, taken from its misses. Every number is supplied.
+    two, taken from its misses. Every number is supplied. ``points`` is how
+    many points a game it is worth to score two on every try more, which
+    says what a team without somebody makes of having the ball.
     """
 
     name = "attacks"
@@ -48,9 +50,14 @@ class Attacks(Provider):
     def __init__(
         self, attacks: Mapping[str, Attack], *, home: float = 0.0,
         times: Mapping[int, float] | None = None, rules=BASKETBALL_RULES, note: str = "supplied",
+        points: float | None = None, players: Mapping[str, float] | None = None,
     ):  # fmt: skip
         self.attacks, self.home, self.times = dict(attacks), float(home), times
         self.rules, self.note, self._held, self._laws = rules, note, {}, {}
+        self.points, self.unit = points, None if points is None else "points"
+        self.players = None if players is None else {p: float(v) for p, v in players.items()}
+        if players is not None:
+            self.handles = frozenset({MISSING})
         self.assumptions = (*Possessions.assumptions, "each side stays as it is all season")
 
     @classmethod
@@ -70,16 +77,29 @@ class Attacks(Provider):
         law = Possessions(replace(like, two=like.two + step), like).law()
         points = float(law.chance @ law.margin) / step
         attacks = {t: replace(like, two=like.two + float(r) / points) for t, r in rating.items()}
-        return cls(attacks, home=float(home) / points, note=note, **more)
+        return cls(attacks, home=float(home) / points, note=note, points=points, **more)
+
+    def key(self, matchup: Matchup) -> tuple:
+        """What tells one game from another here: who plays where, and what each side loses."""
+        self.refuse(matchup)
+        who = matchup.home, matchup.away
+        return *who, matchup.neutral, *(self.lost(matchup, t) for t in who)
+
+    def _attack(self, team: str, lost: float) -> Attack:
+        if team not in self.attacks:
+            raise Unsupported(f"nothing is given for {team}")
+        if not lost:
+            return self.attacks[team]
+        try:
+            return replace(self.attacks[team], two=self.attacks[team].two - lost / self.points)
+        except ValueError:
+            raise Unsupported(f"{team} would be {'worse' if lost > 0 else 'better'} by more than "
+                              "a side can be here") from None  # fmt: skip
 
     def policy(self, matchup: Matchup) -> Possessions:
-        self.refuse(matchup)
-        key = matchup.home, matchup.away, matchup.neutral
+        key = self.key(matchup)
         if key not in self._held:
-            for team in key[:2]:
-                if team not in self.attacks:
-                    raise Unsupported(f"nothing is given for {team}")
-            one, two = self.attacks[matchup.home], self.attacks[matchup.away]
+            one, two = self._attack(key[0], key[3]), self._attack(key[1], key[4])
             if not matchup.neutral:
                 one = replace(one, two=one.two + self.home)
             self._held[key] = Possessions(
@@ -88,7 +108,7 @@ class Attacks(Provider):
         return self._held[key]
 
     def law(self, matchup: Matchup) -> Law:
-        policy, key = self.policy(matchup), (matchup.home, matchup.away, matchup.neutral)
+        policy, key = self.policy(matchup), self.key(matchup)
         if key not in self._laws:
             self._laws[key] = policy.law()
         return self._laws[key]
@@ -103,7 +123,9 @@ class Attacks(Provider):
             "rules": described(self.rules),
             "times": None if self.times is None else sorted([t, p] for t, p in self.times.items()),
             "note": self.note,
-        }
+            **({} if self.players is None else {
+                "points": self.points, "players": dict(sorted(self.players.items()))}),
+        }  # fmt: skip
 
 
 class Nobody(Provider):

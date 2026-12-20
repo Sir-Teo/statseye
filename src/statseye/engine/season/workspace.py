@@ -39,6 +39,8 @@ from .snapshot import Fixture, Result, Season
 FORMAT = 1
 CLOSE = 1e-9
 """How near two answers are to be called the same. A chance is a count over a count."""
+MOST = 60
+"""The most somebody can be said to be worth, in points or goals a game."""
 CLEAR = 3.0
 """Standard errors a change must be from nothing to be called clear."""
 
@@ -58,7 +60,10 @@ class Scenario:
     ``force`` holds, for each game, its ``winner`` (None for a draw) or
     its ``home`` and ``away`` scores, and ``rewrite`` where a settled
     result is to be another. ``out`` holds each missing player's ``team``
-    and for how many ``games``, None for all that is left.
+    and for how many ``games``, None for all that is left, and where it is
+    said what their team is ``worth`` less a game without them: more than
+    nothing for somebody who is out, less for somebody who is back. The
+    provider it is played with has to be told that: see ``chances``.
     """
 
     force: Mapping[str, Mapping] = field(default_factory=dict)
@@ -85,11 +90,22 @@ class Scenario:
             force[identifier(id)] = {**kept, "rewrite": True} if told.get("rewrite") else kept
         out = {}
         for player, told in sorted(self.out.items()):
-            if set(told) != {"team", "games"}:
+            if set(told) - {"worth"} != {"team", "games"}:
                 raise ValueError(f"{player}: give a team, and for how many games or None")
+            worth = told.get("worth")
+            if worth is not None and (
+                isinstance(worth, bool)
+                or not isinstance(worth, (int, float))
+                or not 0 < abs(worth) <= MOST
+            ):
+                raise ValueError(f"{player}: what somebody is worth a game is a number, not "
+                                 f"nothing, and no more than {MOST}")  # fmt: skip
             if told["games"] is not None and (type(told["games"]) is not int or told["games"] < 1):
                 raise ValueError(f"{player}: games is a whole number above zero, or None")
-            out[identifier(player)] = {"team": identifier(told["team"]), "games": told["games"]}
+            out[identifier(player)] = {
+                "team": identifier(told["team"]), "games": told["games"],
+                **({} if worth is None else {"worth": float(worth)}),
+            }  # fmt: skip
         put("force", force)
         put("out", out)
         put("move", {identifier(k): stamp(v) for k, v in sorted(self.move.items())})
@@ -112,10 +128,12 @@ class Scenario:
         cancel: Iterable[str] = (),
         withdrawn: Iterable[str] = (),
         counterfactual: bool = False,
+        worth: Mapping[str, float] | None = None,
     ) -> "Scenario":
         """The scenario ``Season.scenario`` would make of the same words, with every name looked up.
 
-        It is tried on the season, so what the season refuses is refused here.
+        It is tried on the season, so what the season refuses is refused
+        here. ``worth`` says what those who are out are worth a game.
         """
         season.scenario(
             force=force, unavailable=unavailable, duration_games=duration_games, move=move,
@@ -141,9 +159,19 @@ class Scenario:
             who = {p: season.competition.team(t).id for p, t in unavailable.items()}
         else:
             who = {p: next(t for t, r in season.rosters.items() if p in r) for p in unavailable}
+        worth = dict(worth or {})
+        if extra := sorted(set(worth) - set(who)):
+            raise ValueError(f"{', '.join(extra)} is worth something and not out")
         return cls(
             force=put,
-            out={p: {"team": t, "games": duration_games} for p, t in who.items()},
+            out={
+                p: {
+                    "team": t,
+                    "games": duration_games,
+                    **({"worth": worth[p]} if p in worth else {}),
+                }
+                for p, t in who.items()
+            },
             move=dict(move or {}),
             cancel=tuple(cancel),
             withdrawn=tuple(season.competition.team(t).id for t in withdrawn),
@@ -166,7 +194,7 @@ class Scenario:
                              f"{_ends(other.force[id])} in another")  # fmt: skip
         for player in sorted(self.out.keys() & other.out.keys()):
             if self.out[player] != other.out[player]:
-                found.append(f"{player} is out {_long(self.out[player])} in one and "
+                found.append(f"{player} is {_long(self.out[player])} in one and "
                              f"{_long(other.out[player])} in another")  # fmt: skip
         for id in sorted(self.move.keys() & other.move.keys()):
             if self.move[id] != other.move[id]:
@@ -218,6 +246,24 @@ class Scenario:
             )
         return season
 
+    def chances(self, provider):
+        """Who gives the chances of this: the same provider, told what those who are out are
+        worth where that was said."""
+        worth = {p: told["worth"] for p, told in self.out.items() if "worth" in told}
+        return provider.without(worth) if worth else provider
+
+    def alone(self) -> tuple[tuple[str, str, "Scenario"], ...]:
+        """Each change as a scenario of its own, with its kind and what it is of, in the order
+        ``says`` tells them in."""
+        one = lambda **put: type(self)(**put)  # noqa: E731
+        return (
+            *(("force", id, one(force={id: told})) for id, told in self.force.items()),
+            *(("move", id, one(move={id: at})) for id, at in self.move.items()),
+            *(("cancel", id, one(cancel=(id,))) for id in self.cancel),
+            *(("withdrawn", t, one(withdrawn=(t,))) for t in self.withdrawn),
+            *(("out", p, one(out={p: told})) for p, told in self.out.items()),
+        )
+
     def problems(self, season: Season) -> tuple[str, ...]:
         """Why this cannot be put into a season, such as a later one. Nothing if it can."""
         try:
@@ -226,9 +272,11 @@ class Scenario:
             return (str(why.args[0] if isinstance(why, KeyError) else why),)
         return ()
 
-    def says(self, season: Season) -> tuple[str, ...]:
-        """Each change in a sentence, with the season's own names."""
-        name = lambda t: season.competition.team(t).name or t  # noqa: E731
+    def says(self, season: Season, names: Mapping[str, str] | None = None) -> tuple[str, ...]:
+        """Each change in a sentence, with the season's own names but where ``names`` has another,
+        as it has for players."""
+        names = names or {}
+        name = lambda t: names.get(t) or season.competition.team(t).name or t  # noqa: E731
 
         def game(id):
             f = season.fixture(id)
@@ -246,7 +294,8 @@ class Scenario:
         found += [f"{game(id)} is moved to {at[:10]}" for id, at in self.move.items()]
         found += [f"{game(id)} is called off" for id in self.cancel]
         found += [f"{name(t)} is withdrawn" for t in self.withdrawn]
-        found += [f"{p} of {name(t['team'])} is out {_long(t)}" for p, t in self.out.items()]
+        found += [f"{names.get(p, p)} of {name(t['team'])} is {_long(t)}"
+                  for p, t in self.out.items()]  # fmt: skip
         return tuple(found)
 
     def to_dict(self) -> dict:
@@ -274,9 +323,10 @@ def _ends(told: Mapping) -> str:
 
 
 def _long(told: Mapping) -> str:
-    if told["games"] is None:
-        return "for all that is left"
-    return f"for {told['games']} {'game' if told['games'] == 1 else 'games'}"
+    worth, n = told.get("worth"), told["games"]
+    how = "back" if worth is not None and worth < 0 else "out"
+    long = "for all that is left" if n is None else f"for {n} {'game' if n == 1 else 'games'}"
+    return f"{how} {long}" + ("" if worth is None else f", taken to be worth {abs(worth):g} a game")
 
 
 def _result(fixture: Fixture, told: Mapping) -> Result:
@@ -473,7 +523,8 @@ class Workspace:
                 )  # fmt: skip
             if scenario:
                 before = self._made[base]
-                self._made[at] = replay(before, scenario.apply(self.season))
+                self._made[at] = replay(before, scenario.apply(self.season),
+                                        provider=scenario.chances(before.plan.provider))  # fmt: skip
         return self._made[at]
 
     def run(self, name: str, *, draws: int = 20_000, seed: int = 42, live: Mapping | None = None,
@@ -598,22 +649,10 @@ class Workspace:
         teams = {}
         for team in base.competition.ids:
             for what, ask in _asked(base, team).items():
-                now, sole, all_ = (
-                    _value(base, ask),
-                    [_value(f, ask) for f in alone],
-                    _value(both, ask),
-                )
-                if None in (now, all_, *sole):
-                    continue
-                whole, parts = all_ - now, [v - now for v in sole]
-                pulls = both._pulls(ask) - base._pulls(ask)
-                for f in alone:
-                    pulls = pulls - (f._pulls(ask) - base._pulls(ask))
-                error, left = sqrt(float((pulls**2).sum())), whole - sum(parts)
-                teams.setdefault(team, {})[what] = {
-                    "now": now, "together": whole, "alone": dict(zip(names, parts, strict=True)),
-                    "beyond": left, "error": error, "clear": _clear(left, error),
-                }  # fmt: skip
+                told = beyond(base, alone, both, ask)
+                if told is not None:
+                    told["alone"] = dict(zip(names, told["alone"], strict=True))
+                    teams.setdefault(team, {})[what] = told
         return {"names": list(names), "after": both.id, "teams": teams}
 
     def carry(self, season: Season) -> dict[str, tuple[str, ...]]:
@@ -692,6 +731,22 @@ def _set(pair: SeasonComparison, ask) -> dict:
         return {"value": None, "change": None, "error": None, "clear": False, "why": str(why)}
     _, after, delta, error, *_ = told
     return {"value": after, "change": delta, "error": error, "clear": _clear(delta, error)}
+
+
+def beyond(base, alone: Iterable, both, ask) -> dict | None:
+    """How far several changes move something, each alone and all at once, and what they do at once
+    beyond the sum, with its own error. None where one of the seasons does not say."""
+    alone = list(alone)
+    now, sole, all_ = _value(base, ask), [_value(f, ask) for f in alone], _value(both, ask)
+    if None in (now, all_, *sole):
+        return None
+    whole, parts = all_ - now, [v - now for v in sole]
+    pulls = both._pulls(ask) - base._pulls(ask)
+    for f in alone:
+        pulls = pulls - (f._pulls(ask) - base._pulls(ask))
+    error, left = sqrt(float((pulls**2).sum())), whole - sum(parts)
+    return {"now": now, "together": whole, "alone": parts, "beyond": left, "error": error,
+            "clear": _clear(left, error)}  # fmt: skip
 
 
 def _clear(change: float, error: float) -> bool:

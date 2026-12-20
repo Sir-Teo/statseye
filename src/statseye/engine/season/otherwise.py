@@ -123,7 +123,7 @@ def otherwise(app, s, team: str | None = None, what: str | None = None,
             "stage": f.stage, "sides": sorted(f.sides), "games": []})  # fmt: skip
         held["games"].append(f.id)
     return {
-        "team": id, "what": what, "says": _says(s.scenario, here.season),
+        "team": id, "what": what, "says": _says(s.scenario, here.season, here.place),
         "results": [{"game": listed(before.season, g).id, **told} for g, told in put.items()],
         "whole": stamp(whole), "stops": rows,
         "sure": {k: came_about(f.season, id, what) for k, f in (("was", before), ("now", after))},

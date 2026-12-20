@@ -1,6 +1,6 @@
 # A workspace for scenarios
 
-[Seasons](seasons.md) · [Who played, and with whom](people.md) · [Projections kept up to date](timeline.md) · [Module](../src/statseye/engine/season/workspace.py) · [Page](../src/statseye/engine/season/workspace.html) · [Tests](../tests/test_engine_season_workspace.py)
+[Several changes at once](studio.md) · [Seasons](seasons.md) · [Who played, and with whom](people.md) · [Projections kept up to date](timeline.md) · [Module](../src/statseye/engine/season/workspace.py) · [Page](../src/statseye/engine/season/workspace.html) · [Tests](../tests/test_engine_season_workspace.py)
 
 A scenario says what is to be different about a season. A workspace is a folder that keeps scenarios by name, puts them together, sets them side by side and plays every recorded run again to check it.
 

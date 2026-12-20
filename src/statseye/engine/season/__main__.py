@@ -12,6 +12,7 @@ python -m statseye.engine.season people --out people
 python -m statseye.engine.season scenarios new work
 python -m statseye.engine.season ask "chance of champion(corran)"
 python -m statseye.engine.season app
+python -m statseye.engine.season studio --sport soccer --team ada
 python -m statseye.engine.season snapshot .archives/live-nba .archives/follow-nba work/recorded
 """
 
@@ -415,10 +416,52 @@ def _parser() -> argparse.ArgumentParser:
     watch.add_argument("--as-of", dest="as_of", metavar="TIME",
                        help="with status, coverage or report, as of this time, and not now")  # fmt: skip
     watch.add_argument("--json", action="store_true", help="with report, as JSON")
+    what = commands.add_parser(
+        "studio", help="several things different in a season at once, each by itself and together"
+    )
+    what.add_argument("--sport", choices=("basketball", "soccer", "tennis", "football"),
+                      help="an invented season (basketball)")  # fmt: skip
+    what.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive instead")
+    what.add_argument("--as-of", metavar="TIME", help="as it was known then")
+    what.add_argument("--data", type=Path, default=Path(".data/nba"))
+    what.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
+    what.add_argument("--team", help="whom it is told of. The likeliest to win, if not given")
+    _change_options(what)
+    what.add_argument("--path", action="append", default=[], metavar="TEXT",
+                      help="what happens in the knockout rounds, in words or in the language of "
+                      "ask. May be given again")  # fmt: skip
+    what.add_argument("--draws", type=int, default=4_000)
+    what.add_argument("--seed", type=int, default=42)
+    what.add_argument("--json", action="store_true", help="print it as the application has it")
     bench = commands.add_parser("bench", help="time the made-up NBA-format season on this machine")
     bench.add_argument("--draws", type=int, nargs="+", default=[1_000, 10_000, 100_000])
     bench.add_argument("--workers", type=int, default=1)
     return root
+
+
+def _change_options(put) -> None:
+    """What can be different in a season, for every command that takes it."""
+    put.add_argument(
+        "--force", action="append", default=[], metavar="FIXTURE=WAY",
+        help="a game goes to a team, ends in a draw, or has a score, home side first: g1=3-1",
+    )  # fmt: skip
+    put.add_argument(
+        "--without", action="append", default=[], metavar="PLAYER=TEAM", help="a player is missing"
+    )
+    put.add_argument(
+        "--worth", action="append", default=[], metavar="PLAYER=NUMBER",
+        help="how many points, or goals, a game the team is worse by without them. Below nothing "
+        "for somebody who is back",
+    )  # fmt: skip
+    put.add_argument(
+        "--games", type=int, help="for how many games. All that are left, if not given"
+    )
+    put.add_argument("--move", action="append", default=[], metavar="FIXTURE=TIME")
+    put.add_argument("--cancel", action="append", default=[], metavar="FIXTURE")
+    put.add_argument("--withdraw", action="append", default=[], metavar="TEAM")
+    put.add_argument(
+        "--counterfactual", action="store_true", help="a settled result may be changed"
+    )
 
 
 def _scenario_parser(commands) -> None:
@@ -440,22 +483,7 @@ def _scenario_parser(commands) -> None:
     action("list", "the games to come, the scenarios kept and the runs on record")
     put = action("save", "keep a scenario under a name")
     put.add_argument("name")
-    put.add_argument(
-        "--force", action="append", default=[], metavar="FIXTURE=WAY",
-        help="a game goes to a team, ends in a draw, or has a score, home side first: g1=3-1",
-    )  # fmt: skip
-    put.add_argument(
-        "--without", action="append", default=[], metavar="PLAYER=TEAM", help="a player is missing"
-    )
-    put.add_argument(
-        "--games", type=int, help="for how many games. All that are left, if not given"
-    )
-    put.add_argument("--move", action="append", default=[], metavar="FIXTURE=TIME")
-    put.add_argument("--cancel", action="append", default=[], metavar="FIXTURE")
-    put.add_argument("--withdraw", action="append", default=[], metavar="TEAM")
-    put.add_argument(
-        "--counterfactual", action="store_true", help="a settled result may be changed"
-    )
+    _change_options(put)
     both = action("combine", "several scenarios at once, under a new name")
     both.add_argument("name")
     both.add_argument("names", nargs="+")
@@ -676,6 +704,51 @@ def _way(text: str):
     return None if text == "draw" else text
 
 
+def _changes(args) -> dict:
+    """What was typed of a season that is different, as a scenario is made of it."""
+    return dict(
+        force={k: _way(v) for k, v in _pairs(args.force).items()},
+        unavailable=_pairs(args.without), duration_games=args.games, move=_pairs(args.move),
+        cancel=args.cancel, withdrawn=args.withdraw, counterfactual=args.counterfactual,
+        worth={k: float(v) for k, v in _pairs(args.worth).items()},
+    )  # fmt: skip
+
+
+def _studio(args) -> int:
+    """Several things different at once: each by itself, all of them, and a way through the rounds."""
+    from .application import Application
+    from .places import archived, invented
+    from .studio import words
+    from .workspace import Scenario
+
+    if args.nba and args.sport:
+        raise ValueError("give one of --nba and --sport")
+    with tempfile.TemporaryDirectory() as folder:
+        place = (
+            archived(Path(folder) / "nba.sqlite", args.nba, data=args.data, plays=args.plays)
+            if args.nba else invented(folder, (args.sport or "basketball",))[0]
+        )  # fmt: skip
+        app = Application([place], folder=None, patience=None)
+        asked = {"draws": args.draws, "seed": args.seed}
+        if args.as_of:
+            asked["cutoff"] = args.as_of
+        season = app.world(app.select(asked)).season
+        put = _changes(args)
+        put = Scenario.of(season, **put) if any(put.values()) else Scenario()
+        s = app.select({**asked, "scenario": put.to_dict()})
+        told = app.answer("studio", s, team=args.team, path=json.dumps(args.path))
+        if args.json:
+            print(json.dumps(told))
+        else:
+            print(words(told["data"], lambda t: season.competition.team(t).name or t))
+            if not put and season.remaining:
+                print("\nThe next games, by the name to give them here:\n")
+                for f in season.remaining[:10]:
+                    day = season.day(f) if f.starts else "no date"
+                    print(f"- {f.id}: {f.away} at {f.home}, {day}")
+    return 0
+
+
 def _recipe(told: dict):
     """The season a workspace was started on, found again from what it was made of."""
     if told.get("command") not in ("demo", "nba"):
@@ -713,10 +786,7 @@ def _scenarios(args) -> int:
         print(f"\n{len(work.runs())} runs on record")
     elif args.action == "save":
         work.save(
-            args.name, note=args.note, replaced=args.replace,
-            force={k: _way(v) for k, v in _pairs(args.force).items()},
-            unavailable=_pairs(args.without), duration_games=args.games, move=_pairs(args.move),
-            cancel=args.cancel, withdrawn=args.withdraw, counterfactual=args.counterfactual,
+            args.name, note=args.note, replaced=args.replace, **_changes(args)
         )  # fmt: skip
         print(f"{args.name}  {work.scenario(args.name).id}")
     elif args.action == "combine":
@@ -1269,6 +1339,8 @@ def _run(args) -> int:
         return _travel(args)
     if args.command == "trust":
         return _trust(args)
+    if args.command == "studio":
+        return _studio(args)
     if args.command == "reach":
         return _reach(args)
     if args.command == "yardstick":

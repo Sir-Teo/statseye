@@ -9,6 +9,7 @@ of one team rise and fall together.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
+from copy import copy
 from dataclasses import dataclass, field
 from datetime import datetime
 from math import erf, exp, fsum, sqrt
@@ -220,6 +221,13 @@ class Provider:
     handles: frozenset[str] = frozenset()
     scores = False
     """Whether its outcomes have a margin."""
+    unit: str | None = None
+    """What somebody is worth to a team is told in, a game: points, or goals. None where this
+    provider has no place for it."""
+    alone = False
+    """Whether a side is one player, so that nobody can be missing from it."""
+    players: Mapping[str, float] | None = None
+    """What a team loses without each player. It is supplied, never worked out."""
 
     def law(self, matchup: Matchup) -> Law:
         raise NotImplementedError
@@ -240,6 +248,33 @@ class Provider:
         if matchup.missing and MISSING not in self.handles:
             who = sorted(p for held in matchup.missing.values() for p in held)
             raise Unsupported(f"{self.name} does not say what a game is without {', '.join(who)}")
+
+    def without(self, worth: Mapping[str, float]) -> "Provider":
+        """The same chances, told what a team is worse by in every game one of these players is
+        out of. Below nothing is for somebody who is back, and whom the chances were made without.
+
+        This is an assumption of whoever says it. Nothing here works out what anybody is worth.
+        """
+        if self.unit is None:
+            raise Unsupported(
+                "a side is one player here. Take them out of the draw instead" if self.alone else
+                f"{self.name} has no place for what somebody is worth to a team"
+            )  # fmt: skip
+        worth = {p: float(v) for p, v in worth.items()}
+        if not np.isfinite([*worth.values(), 0.0]).all():
+            raise ValueError("what somebody is worth is a number")
+        made = copy(self)
+        made.players = {**(self.players or {}), **worth}
+        made.handles = self.handles | {MISSING}
+        return made
+
+    def lost(self, matchup: Matchup, team: str) -> float:
+        """What a team is worse by in a game, without everybody it has to do without."""
+        out = matchup.missing.get(team, ())
+        for player in out:
+            if player not in (self.players or {}):
+                raise Unsupported(f"nothing says what {team} loses without {player}")
+        return fsum(self.players[p] for p in out)
 
 
 class Matrix(Provider):
@@ -333,6 +368,7 @@ class Strengths(Provider):
 
     name = "strengths"
     scores = True
+    unit = "points"
 
     def __init__(
         self,
@@ -519,11 +555,14 @@ class Goals(Provider):
     and ``concede`` how many times an average side's it lets in. The away
     side of an average game scores ``base`` and the home side ``home``
     times that. The two counts are independent given these. Real scores
-    are a little less so, with more low draws than this gives.
+    are a little less so, with more low draws than this gives. What a
+    team loses without a player is taken from what it scores, as so many
+    goals a game against an average side.
     """
 
     name = "goals"
     scores = True
+    unit = "goals"
 
     def __init__(
         self,
@@ -555,10 +594,20 @@ class Goals(Provider):
             if team not in self.attack:
                 raise Unsupported(f"no rates are given for {team}")
         edge = 1.0 if matchup.neutral else self.home
+        home, away = (self._attack(matchup, t) for t in (matchup.home, matchup.away))
         return (
-            self.base * edge * self.attack[matchup.home] * self.concede[matchup.away],
-            self.base * self.attack[matchup.away] * self.concede[matchup.home],
+            self.base * edge * home * self.concede[matchup.away],
+            self.base * away * self.concede[matchup.home],
         )
+
+    def _attack(self, matchup: Matchup, team: str) -> float:
+        lost = self.lost(matchup, team)
+        if not lost:
+            return self.attack[team]
+        left = self.attack[team] - lost / (self.base * (1 + self.home) / 2)
+        if left <= 0:
+            raise Unsupported(f"{team} would score nothing at all without so much")
+        return left
 
     def policy(self, matchup: Matchup):
         """The same match a minute at a time, with at most one goal in each.
@@ -599,6 +648,7 @@ class Goals(Provider):
             "base": self.base,
             "home": self.home,
             "note": self.note,
+            **({} if self.players is None else {"players": dict(sorted(self.players.items()))}),
         }
 
 

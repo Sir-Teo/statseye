@@ -215,6 +215,9 @@ class _Reader:
     def _does(self, team: str, rest: str) -> str | None:
         """What a team does, as the language says it."""
         is_ = lambda form: re.fullmatch(form, rest)  # noqa: E731
+        if m := is_(r"(?:(?:does|do|will|can) ?not|(?:do|does|wo)n['’]t|never) (.+)"):
+            said = self._does(team, m[1])
+            return said and f"not ({said})"
         rest = re.sub(r"^(?:will|to|does|do|can) ", "", rest)
         if is_(rf"wins? {TITLE}") or is_(r"(?:is|are|be|becomes?) (?:the )?champions?"):
             return f"champion({team})"

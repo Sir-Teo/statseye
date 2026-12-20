@@ -719,7 +719,7 @@ def test_every_sport_answers_or_says_why_not(others):
         "football": dict.fromkeys(
             ("today", "team", "trace", "simulate", "outcome", "stake", "tournament", "scenarios", "night",
              "season", "ask", "player", "possession", "forecast", "final", "together", "takes", "edition", "insight",
-             "predictions", "follow", "believe", "between"),
+             "predictions", "follow", "believe", "between", "studio"),
             "no football competition"),
     }  # fmt: skip
     more_ = {"soccer": "beats(brinmouth, next)", "tennis": "reaches(player-09, quarterfinals)"}

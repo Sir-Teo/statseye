@@ -472,7 +472,8 @@ class Application:
                 turn = self._turn(place, s.cutoff, s.turned)
                 after = self._went(before, turn, turn.ways[s.turned.way])
             if s.scenario:
-                after, apart = rewritten(after, s.scenario.apply(after.season))
+                provider = s.scenario.chances(after.plan.provider)
+                after, apart = rewritten(after, s.scenario.apply(after.season), provider=provider)
         except (Unsupported, ValueError, KeyError) as why:
             text = str(why.args[0] if isinstance(why, KeyError) and why.args else why)
             return replace(world, after=None, clash=text)

@@ -1,5 +1,6 @@
 """What a watch published, opened exactly as it was kept, and the same made again apart from it."""
 
+import gc
 import json
 import shutil
 from datetime import timedelta
@@ -326,6 +327,7 @@ def test_an_edition_that_no_longer_reads_back_is_not_shown(noon, tmp_path):
 
 def test_reading_writes_nothing_where_the_watch_keeps_its_own(night, opened):
     folder = night["top"] / "watch"
+    gc.collect()  # A ledger the night left open takes its side files with it when it goes.
     before = {d: _bytes(d) for d in (folder, *(x for x in folder.rglob("*") if x.is_dir()))}
     _published(opened)
     _again(opened)

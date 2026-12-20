@@ -1,6 +1,6 @@
 # A result that went another way, and the season with it
 
-[A season gone by](travel.md) · [Scenarios with names](workspace.md) · [Module](../src/statseye/engine/season/otherwise.py) · [Leaving games out](../src/statseye/engine/season/change.py) · [Tests](../tests/test_engine_season_otherwise.py)
+[A season gone by](travel.md) · [Scenarios with names](workspace.md) · [Several changes at once](studio.md) · [Module](../src/statseye/engine/season/otherwise.py) · [Leaving games out](../src/statseye/engine/season/change.py) · [Tests](../tests/test_engine_season_otherwise.py)
 
 Turn round a game that is over, and the season with that goes on beside the season that was. It stays with your round as the clock moves, and both are told at the same moments.
 

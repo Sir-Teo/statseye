@@ -262,6 +262,7 @@ class Serves(Provider):
     """
 
     name = "serves"
+    alone = True
 
     def __init__(
         self,
