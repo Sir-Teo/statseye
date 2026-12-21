@@ -362,6 +362,11 @@ class Strengths(Provider):
     nobody draws. The home side wins with exactly the chance the normal
     gives it. With an ``error``, the strengths are not known for sure,
     and each simulated season draws them once, before its first game.
+    With a ``pace``, a team's strength also moves from each of its games
+    to its next, by a normal step of that many points, and stays where
+    the table's last game left it for the knockout rounds. A team's next
+    game is played with the strength that was drawn, so its chance is
+    the same with any pace.
     ``players`` says what a team loses, in points, without each player.
     It is supplied, never worked out here.
     """
@@ -380,8 +385,14 @@ class Strengths(Provider):
         players: Mapping[str, float] | None = None,
         margins: bool = True,
         note: str = "supplied",
+        pace: float | None = None,
     ):
         self.rating = {t: float(v) for t, v in rating.items()}
+        self.pace = None if pace is None else float(pace)
+        if self.pace is not None and not (np.isfinite(self.pace) and self.pace >= 0):
+            raise ValueError("a pace is finite and not below zero")
+        if self.pace is not None and error is None:
+            raise ValueError("strengths that move are drawn for each season. Give an error too")
         self.home, self.sd = float(home), float(sd)
         self.error = None if error is None else {t: float(v) for t, v in error.items()}
         self.players = None if players is None else {p: float(v) for p, v in players.items()}
@@ -396,7 +407,10 @@ class Strengths(Provider):
             raise ValueError("an error is not below zero")
         self.handles = frozenset({MISSING}) if players is not None else frozenset()
         self.assumptions = (
-            "each team's strength stays as it is for the rest of the season",
+            "each team's strength stays as it is for the rest of the season"
+            if self.pace is None
+            else "each team's strength moves by a step of its own from each of its games to its "
+            "next, as likely up as down, and no result moves it",
             "each game's margin is independent of every other given the strengths",
         ) + (
             ("the strengths are exactly as given",)
@@ -503,6 +517,8 @@ class Strengths(Provider):
             "players": ordered(self.players),
             "margins": self.scores,
             "note": self.note,
+            # Only where there is one, so a forecast without it is named as it always was.
+            **({} if self.pace is None else {"pace": self.pace}),
         }
 
 

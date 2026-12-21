@@ -1,6 +1,6 @@
 # How far ahead it sees
 
-[Which questions it answers reliably](trust.md) · [Every kind of prediction, over and over](replays.md) · [A season gone by](travel.md) · [The same questions of every sport](yardstick.md) · [Where a season ends](seasons.md) · [Decision record](../research/decisions.md) · [Module](../src/statseye/engine/season/reach.py) · [Tests](../tests/test_engine_season_reach.py)
+[Which questions it answers reliably](trust.md) · [Every kind of prediction, over and over](replays.md) · [A season gone by](travel.md) · [The same questions of every sport](yardstick.md) · [Where a season ends](seasons.md) · [Decision record](../research/decisions.md) · [Module](../src/statseye/engine/season/reach.py) · [Tests](../tests/test_engine_season_reach.py) · [Strengths that move, in development](dynamics.md)
 
 The forecast of a season is made of many, some for tomorrow and some for half a year on. This takes what [replays](replays.md) kept of whole seasons and counts it by how far ahead it was, each season apart.
 

@@ -125,6 +125,22 @@ class Plan:
         return getattr(self.provider, "error", None) is not None
 
     @cached_property
+    def pace(self) -> float:
+        """By how many points a team's strength moves from one of its games to its next."""
+        return (getattr(self.provider, "pace", None) or 0.0) if self.drawn else 0.0
+
+    @cached_property
+    def turns(self) -> dict[str, tuple[str, ...]]:
+        """For each team the games it has left in the regular stage, in the order it plays them.
+        Those without a time go last, by their names."""
+        found: dict[str, list] = {t: [] for t in self.teams}
+        for f in self.games:
+            for t in f.sides:
+                found[t].append((f.starts is None, f.starts, f.id))
+        return {t: tuple(x[2] for x in sorted(held, key=lambda x: (x[0], x[1] or 0, x[2])))
+                for t, held in found.items()}  # fmt: skip
+
+    @cached_property
     def out(self) -> frozenset[str]:
         """Entrants a scenario withdraws. Whoever meets one goes through."""
         return frozenset(c["team"] for c in self.season.changes if c["change"] == "withdraw")
@@ -475,6 +491,34 @@ class _Run:
             axis=1,
         )
 
+    @cached_property
+    def _paths(self) -> dict[str, np.ndarray]:
+        return {}
+
+    def path(self, team: str) -> np.ndarray:
+        """How far a team's strength has moved by each of its games left, and after the last.
+
+        A step follows each game and is named by the team and that game. So what a team is at
+        one game does not depend on which other games are played, or in what order.
+        """
+        if team not in self._paths:
+            turns = self.plan.turns[team]
+            steps = np.zeros((self.count, len(turns) + 1), np.float32)
+            for j, id in enumerate(turns):
+                steps[:, j + 1] = self.normal(f"move {team} {id}", "strength")
+            self._paths[team] = self.plan.pace * np.cumsum(steps, axis=1)
+        return self._paths[team]
+
+    def moved(self, team: str, id: str) -> np.ndarray:
+        return self.path(team)[:, self.plan.turns[team].index(id)]
+
+    @cached_property
+    def ended(self) -> np.ndarray:
+        """Each team's strength once the regular stage is over, in each season."""
+        if not self.plan.pace:
+            return self.strengths
+        return self.strengths + np.stack([self.path(t)[:, -1] for t in self.plan.teams], axis=1)
+
     def game(self, k: int) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
         """How one game ends in each row: who wins, by how much, and what the home side scores.
 
@@ -490,6 +534,8 @@ class _Run:
             )
         h, a = plan.at[f.home], plan.at[f.away]
         edge = self.strengths[:, h] - self.strengths[:, a] + law
+        if plan.pace:
+            edge = edge + self.moved(f.home, f.id) - self.moved(f.away, f.id)
         put = plan.forced.get(f.id)
         if put is None:
             luck = self.normal(f.id, "outcome")
@@ -727,7 +773,7 @@ class _Run:
         if not self.plan.drawn:
             return value, None
         row = np.arange(self.rows)
-        gap = self.strengths[row, home] - self.strengths[row, away] + value
+        gap = self.ended[row, home] - self.ended[row, away] + value
         return np.full(self.rows, np.nan), gap / self.plan.provider.sd
 
     @cached_property

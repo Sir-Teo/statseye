@@ -436,6 +436,26 @@ def _parser() -> argparse.ArgumentParser:
     trust.add_argument("--draws", type=int, default=4_000)
     trust.add_argument("--seed", type=int, default=42)
     trust.add_argument("--workers", type=int, default=4, help="seasons counted at once (4)")
+    moving = commands.add_parser(
+        "dynamics", help="in development: strengths that are not sure and that move, beside the "
+        "forecast as it is, over seasons whose replays are kept"
+    )  # fmt: skip
+    moving.add_argument("--nba", metavar="YEAR", nargs="+", default=[],
+                        help="two or more seasons of the local NBA archive")  # fmt: skip
+    moving.add_argument("--data", type=Path, default=Path(".data/nba"))
+    moving.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")],
+                        help="as replays was given them")  # fmt: skip
+    moving.add_argument("--from", dest="kept", type=Path, metavar="FOLDER",
+                        help="the folder replays kept its moments in")  # fmt: skip
+    moving.add_argument("--into", type=Path, metavar="FOLDER",
+                        help="a folder to keep every range and the report in")  # fmt: skip
+    moving.add_argument("--code", metavar="NAME",
+                        help="forecasts of other code, by how its name begins")  # fmt: skip
+    moving.add_argument("--draws", type=int, default=4_000)
+    moving.add_argument("--seed", type=int, default=42)
+    moving.add_argument("--workers", type=int, default=4, help="moments played out at once (4)")
+    moving.add_argument("--most", type=int, metavar="N",
+                        help="only the first N moments of each season, to try it")  # fmt: skip
     issue = commands.add_parser("issue", help="issue editions on a schedule into a folder")
     issue.add_argument("--editions", type=Path, metavar="FOLDER", required=True,
                        help="where the editions and what became of each issue are kept")  # fmt: skip
@@ -1298,6 +1318,25 @@ def _trust(args) -> int:
     return 0
 
 
+def _dynamics(args) -> int:
+    """Count ranges of wins with strengths that move, beside the forecast as it is. Development:
+    it changes no forecast, and fetches nothing."""
+    from . import dynamics
+
+    asked = _years(args)
+    if not asked:
+        raise ValueError("give seasons with --nba: two at least, since a pace is chosen by others")
+    if not args.kept:
+        raise ValueError("give --from, the folder replays kept the seasons' moments in")
+    if args.workers < 1:
+        raise ValueError("--workers is at least 1")
+    body = dynamics.count(asked, args.kept, args.into, draws=args.draws, seed=args.seed,
+                          code=args.code, workers=args.workers, most=args.most,
+                          tell=lambda s: print(s, file=sys.stderr))  # fmt: skip
+    print(dynamics.words(body))
+    return 0
+
+
 def _replays(args) -> int:
     """Replay whole seasons by the code as it is, and hold what was said to what came. 1 where
     something did not hold that is to hold whatever came."""
@@ -1579,6 +1618,8 @@ def _run(args) -> int:
         return _predict(args)
     if args.command == "trust":
         return _trust(args)
+    if args.command == "dynamics":
+        return _dynamics(args)
     if args.command == "studio":
         return _studio(args)
     if args.command == "reach":
