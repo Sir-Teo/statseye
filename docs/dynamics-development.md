@@ -134,4 +134,4 @@ Three things are open, and none of them is decided here. Since [the freeze was n
 
 1. Whether 2026–27 is to test it. That takes a decision, then an evaluator of its own that is tried on invented seasons, and only then a plan that is published.
 2. Whether a forecast with the doubt in it is offered beside the frozen one. It cannot list the chance of a game the way the pages do now, since its strengths are drawn anew for each simulated season, so it would be more than a switch.
-3. Whether the margin with no doubt is counted, to separate the two things above. It would be a new plan.
+3. Whether the margin with no doubt is counted, to separate the two things above. It would be a new plan. [It has one](matched.md).
