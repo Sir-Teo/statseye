@@ -40,6 +40,12 @@ Local hashes can detect changes against this checkpoint. They cannot prove the h
 
 No new candidate studies while E1 accumulates. Keep frozen pilot journals intact and let bounded pilots expire. Do not extend exploratory pilots to chase positive subgroups. If research resumes, commit and push the plan, endpoints, multiplicity family, timing, evaluation code and exclusion rules before retrieving new outcomes. Record the published commit in each result. A change after inspecting results belongs to development.
 
+## December 20, 2026 · Synthetic evaluation rehearsal
+
+The only exception is engineering and testing the v3.0.2 evaluator on the invented four-team league. It may exercise a predetermined pace, weekly forecasts, incomplete schedules, result locks and paired scoring. The dates and results belong to the fixture. No real season is eligible.
+
+Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
+
 ## Operations and recovery
 
 The live collector owns the primary feeds. E1 reads the local ledger and writes a separate decision journal. Separate receipt and depth samplers still make requests for measurements the minute ledger cannot supply. See [operations](../docs/live.md) for the current limitations and [disaster recovery](../docs/recovery.md) for snapshot and restore checks.
