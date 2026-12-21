@@ -1,6 +1,6 @@
 # Predict, and again a week on
 
-[A season gone by](travel.md) · [A question without a name](blind.md) · [A few predictions each week](challenges.md) · [Why a chance moved](insight.md) · [How you have done so far](record.md) · [One place to predict from](predict.md) · [How it is worked out](../src/statseye/engine/season/weekon.py) · [Tests](../tests/test_engine_season_weekon.py)
+[A season gone by](travel.md) · [A question without a name](blind.md) · [A few predictions each week](challenges.md) · [Why a chance moved](insight.md) · [How you have done so far](record.md) · [One place to predict from](predict.md) · [How it is worked out](../src/statseye/engine/season/weekon.py) · [Tests](../tests/test_engine_season_weekon.py) · [How your judgment is changing](develop.md)
 
 A forecast is not one number said once. It is said, something happens, and it is said again. Here you do that with a season gone by: you say three things of a team on a day nobody chose, you are told what the next week brought, and you say two of them again. Only then are you told what the forecast said on both days, and what moved it.
 

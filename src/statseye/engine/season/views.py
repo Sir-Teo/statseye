@@ -1344,6 +1344,13 @@ def weekon(app: Application, s: Selection) -> dict:
     return told(app, s)
 
 
+def develop(app: Application, s: Selection, player: str | None = None) -> dict:
+    """How somebody's answers have changed as they went on. See ``develop``."""
+    from .develop import develop as told
+
+    return told(app, s, player)
+
+
 def weektold(app: Application, s: Selection) -> dict:
     """What the forecast said on both of those days, and what moved it. See ``weekon``."""
     from .weekon import told
@@ -1362,7 +1369,7 @@ VIEWS = {
     "timeline": timeline, "insight": insight, "predictions": predictions, "follow": follow,
     "believe": believe, "between": between, "travel": travel, "reveal": reveal,
     "otherwise": otherwise, "record": record, "blind": blind, "foretell": foretell,
-    "trust": trust, "predict": predict, "weekon": weekon, "weektold": weektold,
+    "trust": trust, "predict": predict, "weekon": weekon, "weektold": weektold, "develop": develop,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

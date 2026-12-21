@@ -577,7 +577,7 @@ def test_the_page_shows_each_stage_of_it(which, four, whole, cup_, tmp_path):
 def test_the_page_has_it_among_the_parts_of_a_season_gone_by():
     html = (Path(server.__file__).parent / "application.html").read_text(encoding="utf-8")
     assert '["weekon","A week on"]' in html and "weekon:weeking" in html
-    assert 'k==="travel"||k==="blind"||k==="weekon"?P.travels' in html
+    assert 'k==="travel"||k==="blind"||k==="weekon"||k==="develop"?P.travels' in html
 
 
 def test_a_question_without_a_name_comes_first(four):

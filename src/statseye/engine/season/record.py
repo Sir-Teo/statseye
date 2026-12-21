@@ -130,6 +130,7 @@ def counted(app, who: str | None = None, practice: bool = False) -> tuple[list[d
             found.append({
                 "round": r.id, "sport": r.place[0], "competition": r.place[1],
                 "season": r.place[2], "mode": r.place[3], "at": given["at"],
+                "wall": given.get("wall"),
                 "ask": {k: ask[k] for k in ("rule", "kind", "team", "what", "games", "least")
                         if k in ask},
                 "chance": given["chance"], "low": given["low"], "high": given["high"],

@@ -53,7 +53,7 @@ __KIT_JS__
 // Seasons gone by stand beside what is on under an address of their own, and are asked there.
 const BASE=/^\/past(\/|$)/.test(location.pathname)?"/past":"";
 // The address holds everything: where one is, what is selected and what is looked at.
-const PARTS=[["predict","Predict"],["travel","Travel"],["blind","Blind round"],["weekon","A week on"],["today","Today"],["tomorrow","Tomorrow"],["ahead","Ahead"],["explore","Explore"],["simulate","Simulate"],["replay","Replay"],["predictions","Predictions"],["ask","Ask"],["insight","Insight"],["trust","Reliability"],["research","Research"],["published","Published"]];
+const PARTS=[["predict","Predict"],["travel","Travel"],["blind","Blind round"],["weekon","A week on"],["develop","Your judgment"],["today","Today"],["tomorrow","Tomorrow"],["ahead","Ahead"],["explore","Explore"],["simulate","Simulate"],["replay","Replay"],["predictions","Predictions"],["ask","Ask"],["insight","Insight"],["trust","Reliability"],["research","Research"],["published","Published"]];
 const INNER={explore:[["sports","Sports"],["team","Team"],["player","Player"],["trace","What made a chance"],["all","All sports in full"],["players","Players in full"]],
  simulate:[["season","Remaining season"],["studio","Studio"],["game","Game"],["tournament","Tournament"],["scenarios","Scenarios"],["full","Season in full"]],
  replay:[["game","A game"],["night","A night"],["season","The season"],["nightfull","Night in full"],["seasonfull","Season in full"]],
@@ -175,7 +175,7 @@ function paintHead(){if(SHELL.hidden||here.part==="blind"||here.part==="weekon")
   ENV&&ENV.refused&&bad(`Nothing is projected here: ${ENV.refused}`),
   expect&&ENV&&ENV.simulation&&expect!==ENV.simulation&&bad(`This address was written for simulation ${expect.slice(0,10)}. The records or the program are not what they were.`),
   tabs_(P)].filter(Boolean));}
-function tabs_(P){return el("nav",{class:"tabs","aria-label":"Parts"},[...PARTS.filter(([k])=>k==="published"?P.watched:k==="predict"?P.desk&&!P.travels:k==="travel"||k==="blind"||k==="weekon"?P.travels:k!=="research"||!P.travels).map(([k,t])=>el("button",{"aria-selected":String(k===here.part),"aria-current":k===here.part?"page":null,on:{click(){go(k==="predict"?{part:k,inner:null,day:null,sel:ofNow}:{part:k,inner:null})}}},t)),
+function tabs_(P){return el("nav",{class:"tabs","aria-label":"Parts"},[...PARTS.filter(([k])=>k==="published"?P.watched:k==="predict"?P.desk&&!P.travels:k==="travel"||k==="blind"||k==="weekon"||k==="develop"?P.travels:k!=="research"||!P.travels).map(([k,t])=>el("button",{"aria-selected":String(k===here.part),"aria-current":k===here.part?"page":null,on:{click(){go(k==="predict"?{part:k,inner:null,day:null,sel:ofNow}:{part:k,inner:null})}}},t)),
  P.desk&&(P.travels?el("button",{on:{click(){location.href="/"}}},"What is on now"):P.gone&&el("button",{on:{click(){location.href="/past/"}}},"Seasons gone by"))].filter(Boolean));}
 const ofNow={cutoff:null,date:null,scenario:null,turned:null};
 function ofSelection(){const s=ENV.selection;return [el("p",{},"Every page shows this one simulation."),
@@ -1369,6 +1369,26 @@ async function weeking(){const d=await view("weekon");TAKEN=d.after;const o=d.on
    week,o.ended&&section("How the season ended",`For every team of ${o.title} that you were dealt.`,card(table([el("th",{class:"c"},"Team, as of"),"Ended with","You said, then later","Season","You said, then later"],o.ended.map(x=>{const a=x.came.amount,e=x.came.chance;return cells([el("td",{class:"c"},`${x.team.name}, ${md(x.at)}`),a?String(a.stands):"–",a&&a.first?`${rng(a.first)}${a.revised?`, then ${rng(a.second)}`:""}`:"–",`${asks(x.what)}: ${e.stands==="yes"?"yes":e.stands==="no"?"no":"open"}`,e.first==null?"–":`${pct0(e.first)}${e.revised?`, then ${pct0(e.second)}`:""}`])})))),
    section("Another?","As many as you like. Each is of a later day, or of another season.",weekDeal(d,true)),...weekSeasons(d),...weekSoFar(d)]}
 // Here a week on ends.
+// How somebody's judgment is changing: their own answers, in the order they were given.
+async function developing(){const d=await view("develop"),sc=v=>v==null?"–":v.toFixed(3),pp=v=>`${signed(100*v,1)} points`;
+ const intro="Your own answers in the order you gave them, from rounds behind a clock, questions that were dealt and weeks gone on. Only what you said without knowing counts, and only once what came of it has been told.";
+ if(!d.answers&&!d.ranges&&!d.again)return [section("How your judgment is changing",intro,card(el("p",{},"Nothing of your own is settled yet."),note(`After ${2*d.few} chances of one kind the later half is set beside the earlier. Whether one is better is said from ${2*d.enough} on.`)))];
+ const row=(x,head_)=>cells([el("td",{class:"c"},head_),x.answers,x.seasons,sc(x.score),sc(x.due),`${(100*x.sure).toFixed(0)} points`,pp(x.over)]);
+ const heads=[el("th",{class:"c"},""),"Answers","Seasons","Score","If each chance were right","From 50%, on average","Asked too much by"];
+ const kind=([k,x])=>{if(!x.answers)return null;const c=x.change,ways=Object.entries(x.ways).filter(([,n])=>n).map(([w,n])=>`${n} from ${d.ways[w]}`).join(", ");
+  return card(el("h3",{},cap(x.words)),el("p",{},`${plural(x.answers,"chance")}: ${ways}.`),
+   c.verdict==="early"?el("p",{},`${cap(c.says)}. It takes ${c.needs}, and there ${c.answers===1?"is":"are"} ${c.answers}.`):[el("p",{},el("b",{},c.verdict==="better"?"Better. ":c.verdict==="worse"?"Worse. ":"Open. "),`${cap(c.says)}. The later half scored ${sc(c.late.score)} and the earlier ${sc(c.early.score)}, which is ${Math.abs(c.by).toFixed(3)} ${c.by<0?"nearer":"further off"}, give or take ${c.error.toFixed(3)}.${c.enough?"":` Whether it is better is said from ${c.needs} answers on.`}`),
+    table(heads,[row(c.early,"The earlier half"),row(c.late,"The later half")])],
+   x.stretches.length>1&&el("details",{},el("summary",{},`In stretches of ${d.stretch}`),table(heads,x.stretches.map((s,i)=>row(s,`${md(s.from)}${s.whole?"":" (not full)"}`)))),
+   x.all&&table(heads,[row(x.all,"All of them")]))};
+ const R=d.ranges,A=d.again,half=(x,t)=>x&&cells([el("td",{class:"c"},t),x.answers,`${x.held} of ${x.answers}`,num(x.wide,1)]),turn=(x,t)=>x&&cells([el("td",{class:"c"},t),x.answers,x.revised,x.nearer,x.further]);
+ return [section("How your judgment is changing",intro,Object.entries(d.kinds).map(kind),
+   note("0 is best, and always saying 50% gets 0.25. A chance of a game and a chance of how a season ends are never added up. “Asked too much by” is how far your chances were above what came, on average. Answers of one season are not separate trials, so what is called clear is at best as clear as it says.")),
+  R&&section("Your ranges",`A range you are ${Math.round(100*R.level)}% sure of should hold about that often.`,card(table([el("th",{class:"c"},""),"Ranges","Held","Width, on average"],[half(R.early,"The earlier half"),half(R.late,"The later half"),half(R.all,"All of them")].filter(Boolean)))),
+  A&&section("What you said again a week on","Whether changing an answer brought it nearer to what came.",card(table([el("th",{class:"c"},""),"Said again","Changed","Nearer","Further off"],[turn(A.early,"The earlier half"),turn(A.late,"The later half"),turn(A.all,"All of them")].filter(Boolean)))),
+  d.bases.length>0&&section("By what your chances rest on","One answer can rest on several things, so these are not parts of a whole.",card(table([el("th",{class:"c"},"It rests on"),"Answers","Score"],d.bases.map(b=>cells([el("td",{class:"c"},cap(b.words)),b.answers,b.score==null?`said from ${d.few} on`:sc(b.score)]))))),
+  note("Nothing of a forecast is in here. A handful of answers shows nothing of how good somebody is, and neither does one good or bad stretch.")].filter(Boolean)}
+// Here that ends.
 function standing_(d,R){return R.before.length?[section("Your rounds before this one",null,card(R.before.map(b=>el("p",{},`Round ${b.id}: `,b.answers.length?b.answers.map(a=>`${a.player?a.player+" ":""}${gave(a)} on ${md(a.at)}`).join(", "):"nothing answered","."))))]:[]}
 function answers_(d,R){return [section("What you said",R.origin==="case"?"Every answer stands as you gave it, with the day it was of. This day and question were picked for how they came out, so the round is practice: it is told by itself, and is no part of how you have done.":"Every answer stands as you gave it, with the day it was of.",card(table([...(R.players.length?["Who"]:[]),"Of","Chance","What would change it","Why",""],R.answers.map(a=>cells([...(R.players.length?[el("td",{class:"c"},a.player)]:[]),el("td",{class:"c"},md(a.at)),gave(a),el("td",{class:"wrapit"},a.change||"–"),el("td",{class:"wrapit"},[(a.basis||[]).map(k=>d.challenge.bases[k]).join(", "),a.why].filter(Boolean).join(": ")||"–"),el("td",{class:"wrapit small"},[!a.before_forecast&&"after the forecast was shown",!a.before_results&&"after you had been further on"].filter(Boolean).join(", "))])))),R.players.length?R.players.some(p=>R.remembers[p]!=="no")&&note(R.again?"This is another go at a round you have played, so you knew what was coming.":`How it went was remembered by ${R.players.filter(p=>R.remembers[p]!=="no").map(p=>R.remembers[p]==="partly"?`${p} in part`:p).join(", ")}.`):R.remembers!=="no"&&note(R.again?"This is another go at a round you have played, so you knew what was coming.":`You said that you ${R.remembers==="yes"?"remember":"partly remember"} how it went.`))]}
 async function research(){const d=await view("research");
@@ -1393,7 +1413,7 @@ async function load(){const mine=++turnNo;here=read();here.inner=INNER[here.part
   here.sel=e.selection;paintHead();
   if(here.team&&!T[here.team])here.team=null;
   const top=INNER[here.part]?inner(here.part):null;
-  const kids=await(INNER[here.part]?DRAW[here.part][here.inner]:{predict:predicting,travel:travelling,blind:blinding,weekon:weeking,today,tomorrow,ahead,ask,trust,research,published}[here.part])();
+  const kids=await(INNER[here.part]?DRAW[here.part][here.inner]:{predict:predicting,travel:travelling,blind:blinding,weekon:weeking,develop:developing,today,tomorrow,ahead,ask,trust,research,published}[here.part])();
   // What happened is shown as it happened. Only what comes of it can be put in otherwise.
   const apart=ENV.changed&&(here.part==="today"||here.part==="replay"&&!here.inner.endsWith("full"))&&note("This is the season as it happened. What was put in has no part in it. Simulate and Explore show what comes of it.");
   if(mine!==turnNo)return;paintHead();main.replaceChildren(...[top,apart,kids].flat(9).filter(x=>x!=null&&x!==false));over();fresh();

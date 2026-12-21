@@ -51,7 +51,7 @@ from zoneinfo import ZoneInfo
 
 from ...core import canonical, digest, instant, stamp
 from ..future import Unsupported
-from . import blind, challenge, party, weekon
+from . import blind, challenge, develop, party, weekon
 from .application import Application, Place, Selection
 from .blind import Blind
 from .predictions import _Asker
@@ -68,7 +68,7 @@ SILENT = timedelta(days=3)
 """How long the result of a game is waited for."""
 TEXT = 2000
 """The longest reason that is kept, in characters."""
-FREE = ("shell", "travel", "record", "blind", "trust", "weekon")
+FREE = ("shell", "travel", "record", "blind", "trust", "weekon", "develop")
 """What can be looked at before an answer is given: what happened, and no forecast. ``foretell`` has
 that of a question that was dealt, and ``weektold`` that of a week gone on, each with a rule of
 its own for when."""
@@ -1008,7 +1008,8 @@ class Traveller(Application):
             body |= {"selection": {}, "selection_id": None}
         body["data"] = {"shell": _shell, "travel": travel, "record": record, "blind": blind.blind,
                         "foretell": blind.foretell, "trust": trust.board,
-                        "weekon": weekon.weekon, "weektold": weekon.told}[view](
+                        "weekon": weekon.weekon, "weektold": weekon.told,
+                        "develop": develop.develop}[view](
                             self, selection, **asked)  # fmt: skip
         return json.loads(json.dumps(body, allow_nan=False))
 
