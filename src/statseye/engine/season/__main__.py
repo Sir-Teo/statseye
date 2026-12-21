@@ -436,6 +436,10 @@ def _parser() -> argparse.ArgumentParser:
     trust.add_argument("--draws", type=int, default=4_000)
     trust.add_argument("--seed", type=int, default=42)
     trust.add_argument("--workers", type=int, default=4, help="seasons counted at once (4)")
+    rehearsal = commands.add_parser("rehearse", help="exercise paired scoring on invented games")
+    rehearsal.add_argument("--into", type=Path, required=True, help="a dedicated rehearsal folder")
+    rehearsal.add_argument("--at", required=True, help="simulated clock, with timezone")
+    rehearsal.add_argument("--score", action="store_true", help="score once after the result lock")
     moving = commands.add_parser(
         "dynamics", help="in development: strengths that are not sure and that move, beside the "
         "forecast as it is, over seasons whose replays are kept"
@@ -1618,6 +1622,11 @@ def _run(args) -> int:
         return _predict(args)
     if args.command == "trust":
         return _trust(args)
+    if args.command == "rehearse":
+        from . import rehearsal
+
+        print(json.dumps(rehearsal.run(args.into, args.at, score=args.score), indent=2))
+        return 0
     if args.command == "dynamics":
         return _dynamics(args)
     if args.command == "studio":
