@@ -107,7 +107,7 @@ So the moving, which is what is new in v3.0, is not what helped. And this is a s
 ## What is not claimed
 
 - **That any of it holds in a season nobody has looked at.** That is the test [the plan](dynamics.md) describes, on games of 2026–27 that start after the plan is published. It is not run.
-- **That all of it is the doubt, and none of it the other way of playing a game.** The frozen forecast plays a game by possessions. The three ways here play it by a margin around the difference of two strengths. Both start from the same ratings, but they are two things changed at once. A fourth way, the margin with no doubt, would separate them. It was not in the plan, so it was not counted after looking.
+- **That all of it is the doubt, and none of it the other way of playing a game.** *Counted since: [it was the doubt](matched.md#what-came-of-it).* The frozen forecast plays a game by possessions. The three ways here play it by a margin around the difference of two strengths. Both start from the same ratings, but they are two things changed at once. A fourth way, the margin with no doubt, would separate them. It was not in the plan, so it was not counted here after looking.
 - **That the differences are beyond chance.** Four seasons are four, and the ranges of one season are not separate trials: 30 teams end where they do together. No error is given for a difference, because none that could be given here would be honest. "In 4 of 4 seasons" is a count and not a test.
 - **That strengths do not move.** A step that is the same after every game, as likely up as down, is one way of moving. Teams change at trades, injuries and returns. This says only that this way added nothing here.
 - Anything about who wins a game, the playoffs, the title, or any other sport. Only wins at the end of the regular season were counted.
@@ -134,4 +134,4 @@ Three things are open, and none of them is decided here. Since [the freeze was n
 
 1. Whether 2026–27 is to test it. That takes a decision, then an evaluator of its own that is tried on invented seasons, and only then a plan that is published.
 2. Whether a forecast with the doubt in it is offered beside the frozen one. It cannot list the chance of a game the way the pages do now, since its strengths are drawn anew for each simulated season, so it would be more than a switch.
-3. Whether the margin with no doubt is counted, to separate the two things above. It would be a new plan. [It has one](matched.md).
+3. Whether the margin with no doubt is counted, to separate the two things above. It would be a new plan. [It has one, and it was the doubt](matched.md).
