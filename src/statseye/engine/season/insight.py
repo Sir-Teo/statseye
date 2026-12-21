@@ -109,7 +109,10 @@ def _listing(was, now):
 
 def came(was, now) -> list[dict]:
     """What came in between two seasons of one competition, the earliest first: each result, with
-    the chance it had in the earlier seasons, and each game under way since."""
+    the chance it had in the earlier seasons, and each game under way since. The chance of a game
+    of the table is the one those seasons were played with, as wherever one game is asked of."""
+    from .ask import _played
+
     found = [(kind, old, x) for kind, old, x in _came(was.season.fixtures, now.season.fixtures)]
     known = {f.id: f for f in was.season.fixtures}
     found += [("under way", known.get(f.id), f) for f in now.season.fixtures
@@ -122,7 +125,12 @@ def came(was, now) -> list[dict]:
         elif (outcome := _outcome(was, g.id)) is None:
             why = "the earlier seasons do not play it"
         elif kind == "result":
-            chance = float(was._share[outcome == x.result.winner].sum())
+            won = x.result.winner
+            way = (g.id, frozenset({g.home, g.away} if not won else {g.home if won > 0 else g.away}),
+                   bool(won))  # fmt: skip
+            chance = _played(was, way)
+            if chance is None:
+                chance = float(was._share[outcome == won].sum())
         rows.append({"game": g.id, "kind": kind, "home": g.home, "away": g.away,
                      "starts": g.starts and stamp(g.starts), "result": _score(x),
                      "was": _score(old), "chance": chance, "why": why})  # fmt: skip
@@ -249,6 +257,29 @@ def moves(was, now, asks: Mapping[tuple, Event], learn,
         rows.append(row)
     rows.sort(key=lambda r: (-abs(r["by"]), r["team"], r["what"]))
     return [r | {"game": later.get(r["game"], r["game"])} for r in results], rows, why
+
+
+def kinds(was, now, asks: Mapping) -> tuple[list[dict], dict]:
+    """What came in between two futures, and of each of some chances, or of the averages of some
+    amounts, how far it moved and what moved it, by kind of news. It is ``moves`` without how far
+    each would usually have moved, which takes the games in between to be played over many times."""
+    pair, names = SeasonComparison(was, now), renamed(was.season, now.season)
+    later, alike = {old: new for new, old in names.items()}, _alike(now, names)
+    before = _listing(was, alike)
+    results = came(before, alike)
+    try:
+        told = explain_changes(before, alike, asks)
+    except Unsupported:
+        told = {}
+    rows = {}
+    for key, target in asks.items():
+        x = pair.probability(target) if isinstance(target, Event) else pair.mean(target)
+        parts = [{"kind": k, "words": KINDS[k], "news": told[key].news[k], "by": by}
+                 for k, by in _parts(told.get(key))]  # fmt: skip
+        rows[key] = {"was": x.before, "now": x.after, "by": x.delta, "error": x.standard_error,
+                     "clear": _clear(x.delta, x.standard_error), "parts": parts,
+                     "left": x.delta - sum(p["by"] for p in parts) if parts else None}  # fmt: skip
+    return [r | {"game": later.get(r["game"], r["game"])} for r in results], rows
 
 
 def _parts(told) -> list[tuple[str, float]]:
@@ -691,5 +722,5 @@ def _then_and_now(tell, was, now, *, question, **_) -> dict:
 _MAKE = {"moved": _moved, "why": _why, "games": _games, "together": _together,
          "asked": _then_and_now}  # fmt: skip
 
-__all__ = ["ASKED", "came", "combined", "coming", "consequential", "explained", "insight", "moves",
+__all__ = ["ASKED", "came", "combined", "coming", "consequential", "explained", "insight", "kinds", "moves",
            "usual"]  # fmt: skip

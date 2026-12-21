@@ -25,7 +25,7 @@ It opens in a browser on this computer, on a port of its own (8780), and asks no
 | On now | each game that is on, with its score |
 | Next games | a day at a time, up to seven days that have games |
 | How the season ends | for any team: how far it gets, how many games it wins, and its place. The numbers in these come from that day's table |
-| Seasons gone by | the way to [a round behind a clock](travel.md) or to [a question without a name](blind.md) |
+| Seasons gone by | the way to [a round behind a clock](travel.md), to [a question without a name](blind.md) or to [a team on a day, and again a week on](weekon.md) |
 | What you said | all of it, the latest first, with what came |
 | How you have done | by what it was of |
 

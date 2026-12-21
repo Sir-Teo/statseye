@@ -342,7 +342,7 @@ class Desk(Application):
             steps_ = self.rounds.fresh()
             n = sum(instant(s["wall"]) <= wall for s in steps_)
             if n not in self._folded:
-                self._folded[n] = folded(steps_[:n])[1:]
+                self._folded[n] = folded(steps_[:n])[1:3]
             return self._folded[n]
 
     # Taking a step.

@@ -29,6 +29,7 @@ from statseye.engine.season.timeline import Records, Source
 from statseye.engine.season.travel import (
     FREE,
     NEVER,
+    OWN,
     Ahead,
     Clock,
     Journal,
@@ -325,7 +326,8 @@ def test_a_games_actions_from_elsewhere_stop_at_the_clock(four):
 def test_no_forecast_is_shown_before_an_answer_is_given(four):
     at, later = noons(four, 4, 8)
     app = Traveller([four], warm=False)
-    shown = [v for v in VIEWS if v not in (*FREE, "foretell")]  # That one has a rule of its own.
+    shown = [v for v in VIEWS if v not in (*FREE, *OWN)]  # Those have a rule of their own.
+    refused("after your own answers of both days", seen, app, "weektold")
     for view in shown:
         refused("" if view in NEVER else "choose a day, a team and a question first",
                 app.allows, view, app.select())  # fmt: skip

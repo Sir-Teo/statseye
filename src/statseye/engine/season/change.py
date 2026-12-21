@@ -448,8 +448,16 @@ def explain_change(before, after, target: Event) -> Explanation:
     return explain_changes(before, after, {None: target})[None]
 
 
+def _held(future, target) -> float:
+    """A chance, or the average of an amount, as some seasons have it."""
+    if isinstance(target, Event):
+        return future.estimate(target).probability
+    return future.mean(target).value
+
+
 def explain_changes(before, after, targets: Mapping, *, by: str = "kind") -> dict:
-    """The same for many chances at once, by name, from the same seasons played again.
+    """The same for many chances at once, by name, from the same seasons played again. An amount,
+    such as a team's wins, is told by its average in the same way.
 
     ``by="game"`` puts the news in one game at a time, and says what each
     moved. News that is of no one game, such as a roster, stays a kind.
@@ -482,7 +490,7 @@ def explain_changes(before, after, targets: Mapping, *, by: str = "kind") -> dic
     play = set(before.plan.play) | set(after.plan.play)
 
     def walk(order):
-        last = {k: before.estimate(target).probability for k, target in targets.items()}
+        last = {k: _held(before, target) for k, target in targets.items()}
         moved, held = {k: {} for k in targets}, {cause: set() for cause in CAUSES}
         for name in order:
             for cause, id in parts[name]:
@@ -520,7 +528,7 @@ def explain_changes(before, after, targets: Mapping, *, by: str = "kind") -> dic
                 workers=before._workers,
             )
             for k, target in targets.items():
-                now = played.estimate(target).probability
+                now = _held(played, target)
                 moved[k][name], last[k] = now - last[k], now
         return moved, last
 
@@ -528,7 +536,7 @@ def explain_changes(before, after, targets: Mapping, *, by: str = "kind") -> dic
     backward, _ = walk(list(parts)[::-1])
     found = {}
     for k, target in targets.items():
-        change = whole.probability(target)
+        change = whole.probability(target) if isinstance(target, Event) else whole.mean(target)
         found[k] = Explanation(
             label=target.label,
             before=change.before,

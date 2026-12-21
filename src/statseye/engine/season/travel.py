@@ -51,7 +51,7 @@ from zoneinfo import ZoneInfo
 
 from ...core import canonical, digest, instant, stamp
 from ..future import Unsupported
-from . import blind, challenge, party
+from . import blind, challenge, party, weekon
 from .application import Application, Place, Selection
 from .blind import Blind
 from .predictions import _Asker
@@ -68,9 +68,12 @@ SILENT = timedelta(days=3)
 """How long the result of a game is waited for."""
 TEXT = 2000
 """The longest reason that is kept, in characters."""
-FREE = ("shell", "travel", "record", "blind", "trust")
+FREE = ("shell", "travel", "record", "blind", "trust", "weekon")
 """What can be looked at before an answer is given: what happened, and no forecast. ``foretell`` has
-that of a question that was dealt, and a rule of its own for when."""
+that of a question that was dealt, and ``weektold`` that of a week gone on, each with a rule of
+its own for when."""
+OWN = ("foretell", "weektold")
+"""The views that tell a forecast by a rule of their own."""
 NEVER = {
     "research": "what is on record is listed there for the whole season",
     "published": "nothing was published of it", "timeline": "nothing was published of it",
@@ -399,17 +402,21 @@ def rounds(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> l
 
 
 def folded(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> tuple:
-    """The rounds some steps come to, the questions that were dealt (see ``blind``), and how far
-    anybody has been in each season. What was seen in the ones is known in the others."""
+    """The rounds some steps come to, the questions that were dealt (see ``blind``), how far
+    anybody has been in each season, and the weeks that were dealt (see ``weekon``). What was
+    seen in the ones is known in the others."""
     made: dict[int, Round] = {}
     dealt: dict[int, Blind] = {}
+    weeks: dict[int, weekon.Week] = {}
+    closed: set[tuple] = set()
     furthest: dict[tuple, datetime] = {}
     shown: dict[tuple, datetime] = {}
 
     def latest(held: Mapping, season: tuple, who: str | None) -> datetime | None:
         """The latest of somebody's. Who plays alone gives no name, and may be any of them."""
         return max((at for (s, name), at in held.items()
-                    if s == season and (who is None or name in (None, who))), default=None)  # fmt: skip
+                    if s == season and (who is None or name in (None, who)
+                                        or isinstance(name, tuple))), default=None)  # fmt: skip
 
     def opens(r: Round) -> None:
         """This moment is done with, and its forecast is shown."""
@@ -446,6 +453,31 @@ def folded(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> t
             continue
         if "blind" in s:
             dealt[s["blind"]].take(s)
+            continue
+        if "weekon" in s:
+            if what == "open":
+                glanced()
+                weeks[s["weekon"]] = w = weekon.begun(s)
+                w.ended = w.place in closed
+                far = w.at  # The table of that day is told.
+            else:
+                w = weeks[s["weekon"]]
+                # A forecast that was shown in another of these was of its own team, and no more.
+                seen = max((at for (season, name), at in shown.items() if season == w.season
+                            and (not isinstance(name, tuple) or name[1] == w.team)), default=None)  # fmt: skip
+                w.take(s, latest(furthest, w.season, None), seen,
+                       any(blind.bears(x, w.season, "season", [w.team], [w.game], w.at)
+                           for x in dealt.values()))  # fmt: skip
+                # Then the results of the week, and how the season ended once that is asked for.
+                far = {"first": w.to, "ends": w.until}.get(what, w.at)
+                if what == "second":  # With the forecasts of both days, for that team.
+                    key = w.season, ("weekon", w.team)
+                    shown[key] = max(shown.get(key, w.to), w.to)
+                elif what == "ends":
+                    closed.add(w.place)
+                    for other in weeks.values():
+                        other.ended = other.ended or other.place == w.place
+            furthest[w.season, None] = max(furthest.get((w.season, None), far), far)
             continue
         if what == "begin":
             own = (s["season"], s["mode"]) if "season" in s else (of or {}).get(
@@ -529,7 +561,7 @@ def folded(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> t
     been: dict[tuple, datetime] = {}
     for (season, _), at in furthest.items():
         been[season] = max(been.get(season, at), at)
-    return list(made.values()), list(dealt.values()), been
+    return list(made.values()), list(dealt.values()), been, list(weeks.values())
 
 
 def unsaid(steps: Iterable[Mapping], whole: Mapping[tuple, Place]) -> dict[int, tuple]:
@@ -954,7 +986,7 @@ class Traveller(Application):
     def allows(self, name: str, selection: Selection) -> None:
         if name not in ("shell", "blind", "foretell") and self.hides:
             raise Unsupported(blind.HIDES)
-        if name in FREE or name == "foretell":
+        if name in FREE or name in OWN:
             return
         if name in NEVER:
             raise Unsupported(f"this is not shown in a season that is travelled: {NEVER[name]}")
@@ -968,14 +1000,15 @@ class Traveller(Application):
     def answer(self, view: str, selection: Selection, **asked) -> dict:
         from . import trust
 
-        if view not in FREE and view != "foretell":
+        if view not in FREE and view not in OWN:
             return _bare(super().answer(view, selection, **asked))
         self.allows(view, selection)
         body = {"view": view, "selection": selection.to_dict(), "selection_id": selection.id}
         if self.hides or view in ("blind", "foretell"):  # What the rest is at is no part of it.
             body |= {"selection": {}, "selection_id": None}
         body["data"] = {"shell": _shell, "travel": travel, "record": record, "blind": blind.blind,
-                        "foretell": blind.foretell, "trust": trust.board}[view](
+                        "foretell": blind.foretell, "trust": trust.board,
+                        "weekon": weekon.weekon, "weektold": weekon.told}[view](
                             self, selection, **asked)  # fmt: skip
         return json.loads(json.dumps(body, allow_nan=False))
 
@@ -994,7 +1027,7 @@ class Traveller(Application):
                 "skip": self._skip, "check": self._check, "advance": self._advance,
                 "rewind": self._rewind, "reset": self._reset, "leave": self._leave,
                 "mark": self._mark, "change": self._change, "restore": self._restore,
-                **blind.steps_of(self)}.get(do)  # fmt: skip
+                **blind.steps_of(self), **weekon.steps_of(self)}.get(do)  # fmt: skip
         if take is None:
             raise ValueError(f"{do!r} is no step")
         if extra := sorted(set(body) - set(inspect.signature(take).parameters)):
@@ -1014,7 +1047,8 @@ class Traveller(Application):
             self.journal.add({"do": do, "wall": self.wall().isoformat(timespec="seconds"), **step})
             self._set()
             self._warm()
-            return self.answer("blind" if do in blind.STEPS else "travel", self.select())
+            return self.answer("blind" if do in blind.STEPS else "weekon" if do in weekon.STEPS
+                               else "travel", self.select())  # fmt: skip
 
     def _on(self, chosen: bool = True) -> Round:
         r = self.round
@@ -1730,7 +1764,7 @@ def _split(asker: Callable, r: Round, check: Mapping) -> dict:
 
 
 __all__ = [
-    "Ahead", "Clock", "Journal", "Round", "Timed", "Traveller", "ahead", "answered", "clocked",
+    "FREE", "OWN", "Ahead", "Clock", "Journal", "Round", "Timed", "Traveller", "ahead", "answered", "clocked",
     "edition", "first", "folded", "form_of", "happens", "known", "lines", "listed", "mode", "openings", "picks", "provenance",
     "question", "questions", "returns", "reveal", "rounds", "settled", "standing", "table", "travel", "unsaid",
     "warnings",

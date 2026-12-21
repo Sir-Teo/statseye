@@ -1,6 +1,6 @@
 # A question without a name
 
-[A season gone by](travel.md) · [How you have done so far](record.md) · [How far ahead it sees](reach.md) · [Which questions it answers reliably](trust.md) · [How it is worked out](../src/statseye/engine/season/blind.py) · [Tests](../tests/test_engine_season_blind.py)
+[A season gone by](travel.md) · [Predict, and again a week on](weekon.md) · [How you have done so far](record.md) · [How far ahead it sees](reach.md) · [Which questions it answers reliably](trust.md) · [How it is worked out](../src/statseye/engine/season/blind.py) · [Tests](../tests/test_engine_season_blind.py)
 
 Somebody who knows how a season went cannot show how well they see ahead in it. So here you are not told which season it is, who it is about or what day it was. You are dealt a question and give a chance. Then you are told one more thing and can move it, and so on. At the end you are told who it was if you like, then what the forecast said, and then what came of it. After that there is another one, if you want it.
 

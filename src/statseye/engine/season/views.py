@@ -1337,6 +1337,20 @@ def foretell(app: Application, s: Selection) -> dict:
     return told(app, s)
 
 
+def weekon(app: Application, s: Selection) -> dict:
+    """A team on a day that was dealt, what somebody said of it then and a week on. See ``weekon``."""
+    from .weekon import weekon as told
+
+    return told(app, s)
+
+
+def weektold(app: Application, s: Selection) -> dict:
+    """What the forecast said on both of those days, and what moved it. See ``weekon``."""
+    from .weekon import told
+
+    return told(app, s)
+
+
 VIEWS = {
     "shell": shell, "today": today, "explore": explore, "team": team, "player": player,
     "trace": trace, "game": game, "possession": possession, "simulate": simulate,
@@ -1348,7 +1362,7 @@ VIEWS = {
     "timeline": timeline, "insight": insight, "predictions": predictions, "follow": follow,
     "believe": believe, "between": between, "travel": travel, "reveal": reveal,
     "otherwise": otherwise, "record": record, "blind": blind, "foretell": foretell,
-    "trust": trust, "predict": predict,
+    "trust": trust, "predict": predict, "weekon": weekon, "weektold": weektold,
 }  # fmt: skip
 
 __all__ = ["VIEWS"]

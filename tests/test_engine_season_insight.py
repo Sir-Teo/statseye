@@ -22,7 +22,7 @@ from statseye.engine.future import Unsupported
 from statseye.engine.season import insight as told_by
 from statseye.engine.season import places, published, synthetic
 from statseye.engine.season.application import Application, _main
-from statseye.engine.season.ask import World, against
+from statseye.engine.season.ask import World, against, ask
 from statseye.engine.season.change import SeasonComparison, replay
 from statseye.engine.season.dashboard import _asked
 from statseye.engine.season.history import _between, called, renamed
@@ -102,8 +102,12 @@ def test_what_came_in_between_has_the_chance_it_had(two):
     for r, f in zip(found, over, strict=True):
         winner = f.home if f.result.winner > 0 else f.away
         assert r["kind"] == "result" and r["why"] is None
+        # It is the chance the game was played with in those seasons, as Ask has it of one game,
+        # and what they count out is near it.
+        (row,) = ask(World(future=was), f"chance of beats({winner}, {f.id})").rows
+        assert row["how"] == "direct" and r["chance"] == pytest.approx(row["value"], abs=1e-12)
         assert r["chance"] == pytest.approx(
-            was.probability(was.wins_fixture(f.id, winner)), abs=1e-12)  # fmt: skip
+            was.probability(was.wins_fixture(f.id, winner)), abs=6 * row["sampled"]["error"])  # fmt: skip
         assert r["result"] == {"winner": f.result.winner, "home": f.result.home,
                                "away": f.result.away}  # fmt: skip
 
