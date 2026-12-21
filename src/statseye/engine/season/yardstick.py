@@ -417,7 +417,7 @@ def opened(recipe: Sequence, folder: Path):
         year, data, plays = more
         return places.archived(path, year, data=data, plays=plays, who=False)
     if what == "soccer":
-        return places.premier_league(path, *more)
+        return places.soccer_league(path, *more)
     if what == "tennis":
         return places.slam(path, *more)
     if what == "invented":

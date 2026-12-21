@@ -254,9 +254,12 @@ def ahead(futures: Mapping[str, object], season, asked: Sequence[Mapping]) -> di
         if any(w is None for w in ways.values()):
             continue
         row = {"game": game, "team": team, "what": what}
-        mine, whole = ways[FORECAST]
-        won = {n: w["won"][0] * (w["won"][1] or 0.0) for n, (w, _) in ways.items()}
-        found["both"].append({"id": f"both {team} {what}", **row, "parts": [mine["won"][0], whole],
+        mine, whole, _, sure = ways[FORECAST]
+        # All three are of the same seasons: those in which the thing is known. A table that
+        # cannot be put in order leaves a season out of it, and a win counted of every season
+        # beside a thing counted of fewer cannot be held to each other.
+        won = {n: w[2] for n, w in ways.items()}
+        found["both"].append({"id": f"both {team} {what}", **row, "parts": [sure, whole],
                               "chances": {**{n: _yes(p) for n, p in won.items()},
                                           "apart": _yes(mine["won"][0] * whole)}})  # fmt: skip
         found["given"].append({"id": f"given {team} {what}", **row, "ways": {
@@ -272,9 +275,10 @@ def _met(future, round: str) -> dict[str, float]:
             if a < b and p > 0}  # fmt: skip
 
 
-def _ways(future, game: str, team: str, event) -> tuple[dict, float] | None:
+def _ways(future, game: str, team: str, event) -> tuple[dict, float, float, float] | None:
     """The chance that a game goes each way for a team, and of something given each: None where no
-    season has it. And the chance of it by itself. None for a game that may not be played."""
+    season has it. Then the chance of it by itself, of it together with a win, and of a win in
+    the seasons where it is known. None for a game that may not be played."""
     f = listed(future.season, game)
     plays = future.plays_fixture(game)
     if future.estimate(plays).probability < 1:
@@ -284,7 +288,9 @@ def _ways(future, game: str, team: str, event) -> tuple[dict, float] | None:
     for way, happens in (("won", won), ("lost", lost), ("drawn", ~(won | lost))):
         p = future.estimate(happens).probability
         found[way] = p, (future.given(happens).estimate(event).probability if p else None)
-    return found, future.estimate(event).probability
+    known = event | ~event
+    return (found, future.estimate(event).probability, future.estimate(won & event).probability,
+            future.estimate(won & known).probability)  # fmt: skip
 
 
 # A game that is on.

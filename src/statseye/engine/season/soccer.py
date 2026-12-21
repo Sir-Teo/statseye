@@ -11,6 +11,7 @@ league quotes them at premierleague.com/en/news/4183163, read on
 """
 
 import json
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -66,8 +67,92 @@ def premier_league(season: int | str, teams, *, places=None) -> Competition:
     )
 
 
-def archive(folder, *, as_of=None):
-    """The 2017-18 season from the public soccer match archive, as of a time.
+@dataclass(frozen=True)
+class League:
+    """One of the other leagues of the public match archive, as it is declared here."""
+
+    key: str
+    name: str
+    file: str
+    clubs: int
+    zone: str
+    ranking: Ranking
+    relegated: tuple[int, ...]
+    notes: tuple[str, ...]
+
+
+UNREAD = ("the order of the table is written down as it is generally told of the 2017/18 season. "
+          "The league's own rules were not read, so no text of them is cited")  # fmt: skip
+UNCOUNTED = "points deducted from a club are not taken into account"
+BY_GOALS = Ranking(
+    order="points", two=("margin", "scored"), many=("margin", "scored"),
+    last=("each_other", "each_other_away"),
+    lots="whatever the league does with clubs still level, which is not done here",
+)  # fmt: skip
+"""Goal difference, then goals scored, and the games between level clubs only at the end."""
+BY_EACH_OTHER = Ranking(
+    order="points", two=("each_other", "margin", "scored"), many=("each_other", "margin", "scored"),
+    lots="whatever the league does with clubs still level, which is not done here",
+)  # fmt: skip
+"""The games between level clubs first, then goal difference and goals scored."""
+EACH_OTHER = (
+    "clubs level on points are ordered by the points of the games between them, then by goal "
+    "difference in all games. The league puts goal difference in the games between them in "
+    "between, which is not counted here",
+    "the league uses the games between level clubs only once they have met twice. Here a table "
+    "of an earlier day uses them as far as they were played. A season that is played out has "
+    "all of them",
+)
+
+LEAGUES = {
+    "spain": League("la-liga", "La Liga", "matches_Spain.json", 20, "Europe/Madrid",
+                    BY_EACH_OTHER, (18, 19, 20), (UNREAD, *EACH_OTHER, UNCOUNTED)),
+    "germany": League("bundesliga", "Bundesliga", "matches_Germany.json", 18, "Europe/Berlin",
+                      BY_GOALS, (17, 18),
+                      (UNREAD, "the club in 16th place plays one of the second division for its "
+                       "place. That is not played here, and it does not count as relegated",
+                       UNCOUNTED)),
+    "italy": League("serie-a", "Serie A", "matches_Italy.json", 20, "Europe/Rome",
+                    BY_EACH_OTHER, (18, 19, 20), (UNREAD, *EACH_OTHER, UNCOUNTED)),
+    "france": League("ligue-1", "Ligue 1", "matches_France.json", 20, "Europe/Paris",
+                     BY_GOALS, (19, 20),
+                     (UNREAD, "the club in 18th place plays one of the second division for its "
+                      "place. That is not played here, and it does not count as relegated",
+                      UNCOUNTED)),
+}  # fmt: skip
+"""The leagues of the archive beside the Premier League, by the country its files are named for."""
+COUNTRIES = ("england", *LEAGUES)
+
+
+def league(country: str, season: int | str, teams, *, places=None) -> Competition:
+    """One season of a league of the archive, named for the year it ends in."""
+    if country == "england":
+        return premier_league(season, teams, places=places)
+    if country not in LEAGUES:
+        raise ValueError(f"no league of {country!r} is declared. Known: {', '.join(COUNTRIES)}")
+    held = LEAGUES[country]
+    teams = tuple(t if isinstance(t, Team) else Team(t) for t in teams)
+    if len(teams) != held.clubs:
+        raise ValueError(f"{held.name} has {held.clubs} clubs, not {len(teams)}")
+    return Competition(
+        sport="soccer",
+        key=held.key,
+        season=str(int(season)),
+        version=f"{held.key}-2018.1",
+        teams=teams,
+        games=2 * (held.clubs - 1),
+        draws=True,
+        points=(3, 1, 0),
+        ranking=held.ranking,
+        places={**(places or {}), "champion": (1,), "relegated": held.relegated},
+        zone=held.zone,
+        sources=(),
+        notes=held.notes,
+    )
+
+
+def archive(folder, *, as_of=None, country: str = "england"):
+    """The 2017-18 season of one league from the public soccer match archive, as of a time.
 
     The file was put together after the season, with each match at the
     date it was played. So each fixture's basis is ``archive``. A result
@@ -75,12 +160,15 @@ def archive(folder, *, as_of=None):
     under way.
     """
     folder = Path(folder)
-    for name in ("matches_England.json", "teams.json"):
+    if country != "england" and country not in LEAGUES:
+        raise ValueError(f"no league of {country!r} is declared. Known: {', '.join(COUNTRIES)}")
+    file = "matches_England.json" if country == "england" else LEAGUES[country].file
+    for name in (file, "teams.json"):
         if not (folder / name).is_file():
             raise FileNotFoundError(f"{folder} holds no {name}")
-    matches = json.loads((folder / "matches_England.json").read_text(encoding="utf-8"))
+    matches = json.loads((folder / file).read_text(encoding="utf-8"))
     known = json.loads((folder / "teams.json").read_text(encoding="utf-8"))
-    names = {team["wyId"]: team["name"] for team in known}
+    names = {team["wyId"]: _plain(team["name"]) for team in known}
     when = lambda m: datetime.fromisoformat(m["dateutc"]).replace(tzinfo=UTC)  # noqa: E731
     cutoff = max(map(when, matches)) + RELEASE if as_of is None else instant(as_of)
     listings, clubs = [], set()
@@ -107,14 +195,25 @@ def archive(folder, *, as_of=None):
         )
     teams = [Team(str(id), names[id]) for id in sorted(clubs)]
     return freeze(
-        premier_league(2018, teams),
+        league(country, 2018, teams),
         listings,
         cutoff,
         origin={
-            "archive": "matches_England",
+            "archive": file.removesuffix(".json"),
             "release_hours": RELEASE / timedelta(hours=1),
         },
     )
 
 
-__all__ = ["RANKING", "archive", "premier_league"]
+def _plain(name: str) -> str:
+    """A club's name as it is written. The archive's file has letters beyond ASCII as escapes
+    of their own, which reading it as JSON leaves in the text."""
+    if "\\u" not in name:
+        return name
+    try:
+        return name.encode("ascii").decode("unicode_escape")
+    except UnicodeError:
+        return name
+
+
+__all__ = ["COUNTRIES", "LEAGUES", "RANKING", "League", "archive", "league", "premier_league"]

@@ -10,7 +10,7 @@ python -m statseye.engine.season travel --nba 2026 --keep .archives/rounds
 
 It opens in a browser on this computer, on a port of its own (8770). It asks no network for anything. `--nba 2023 2024 2025 2026` opens four seasons side by side. The day you choose says which of them a round is of.
 
-Two more seasons can be lived through in the same way, beside it or alone: `--soccer FOLDER` opens the Premier League of 2017–18 and `--tennis FOLDER` the women's singles of the 2014 Australian Open, from [public archives](yardstick.md#the-seasons). A draw has no table and is over in two weeks, so it goes day by day, its players are suggested by how many sets they have lost, and only those who are still in it can be chosen. `--sport basketball` or `--sport soccer` opens a season that is made up, which needs no data. `--recorded SNAPSHOT` opens [what the service recorded](recorded.md), with the times and the corrections as they came.
+Two more seasons can be lived through in the same way, beside it or alone: `--soccer FOLDER` opens the Premier League of 2017–18, or with `--league` [any of five leagues of that year](coverage.md), and `--tennis FOLDER` the women's singles of the 2014 Australian Open, from [public archives](yardstick.md#the-seasons). A draw has no table and is over in two weeks, so it goes day by day, its players are suggested by how many sets they have lost, and only those who are still in it can be chosen. `--sport basketball` or `--sport soccer` opens a season that is made up, which needs no data. `--recorded SNAPSHOT` opens [what the service recorded](recorded.md), with the times and the corrections as they came.
 
 ## The clock
 

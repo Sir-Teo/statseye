@@ -1,6 +1,6 @@
 # One place to predict from
 
-[The application](application.md) · [A season gone by](travel.md) · [A question without a name](blind.md) · [How you have done so far](record.md) · [Which questions it answers reliably](trust.md) · [Asking in words](ask.md) · [Module](../src/statseye/engine/season/predict.py) · [Tests](../tests/test_engine_season_predict.py)
+[The application](application.md) · [Which records it takes by itself](sources.md) · [A season gone by](travel.md) · [A question without a name](blind.md) · [How you have done so far](record.md) · [Which questions it answers reliably](trust.md) · [Asking in words](ask.md) · [Module](../src/statseye/engine/season/predict.py) · [Tests](../tests/test_engine_season_predict.py)
 
 Tomorrow's games, a game that is on, how a season ends and seasons gone by are predicted from one page. You say how likely something is. Only then are you told what the forecast says of it, and once it is over, how near you were.
 
@@ -16,6 +16,7 @@ It opens in a browser on this computer, on a port of its own (8780), and asks no
 | `--recorded SNAPSHOT` | [what the service recorded](recorded.md) |
 | `--watch FOLDER` | the latest pin that [a watch published](published.md) |
 | `--sport NAME` | something made up, in basketball, soccer or tennis |
+| `--auto` | [whatever is kept here that heard the latest](sources.md), with every season gone by that is here. The page says which records it took and how old they are |
 
 ## What is on the page
 

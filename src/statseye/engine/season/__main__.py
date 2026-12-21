@@ -24,7 +24,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from ...core import instant
@@ -32,6 +32,9 @@ from ..future import Unsupported
 from .explore import explain, save
 from .providers import Strengths
 from .questions import brief
+
+LEAGUES = ("england", "spain", "germany", "italy", "france", "all")
+"""The leagues of the public soccer match archive, by the country its files are named for."""
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -251,6 +254,9 @@ def _parser() -> argparse.ArgumentParser:
     travel.add_argument("--recorded", type=Path, metavar="SNAPSHOT",
                         help="a snapshot of the recorded NBA service, with the times and the "
                         "corrections as they came")  # fmt: skip
+    travel.add_argument("--league", action="append", metavar="COUNTRY", choices=LEAGUES,
+                        help="with the soccer archive, the league of england, spain, germany, italy or "
+                        "france, or all. May be given again (england)")  # fmt: skip
     travel.add_argument("--soccer", type=Path, metavar="FOLDER",
                         help="the public soccer match archive, for the Premier League of 2017-18")  # fmt: skip
     travel.add_argument("--tennis", type=Path, metavar="FOLDER",
@@ -282,10 +288,20 @@ def _parser() -> argparse.ArgumentParser:
                      help="a snapshot of the recorded NBA service, made by snapshot")  # fmt: skip
     own.add_argument("--watch", type=Path, metavar="FOLDER",
                      help="what a watch published, from its latest pin")  # fmt: skip
+    own.add_argument("--auto", action="store_true",
+                     help="find the records kept here, take those of the NBA that heard the "
+                     "latest, and every season gone by that is here. Nothing is asked of anybody")  # fmt: skip
+    own.add_argument("--service", type=Path, metavar="FOLDER",
+                     help="with --auto, the saved ledgers of the recorded service (.archives/live-nba)")  # fmt: skip
+    own.add_argument("--follower", type=Path, metavar="FOLDER",
+                     help="with --auto, those of its follower (.archives/follow-nba)")  # fmt: skip
     own.add_argument("--now", metavar="MOMENT",
                      help="read the records only up to a day or a moment, to try it out")  # fmt: skip
     own.add_argument("--past-nba", metavar="YEAR", nargs="+", default=[],
                      help="seasons gone by of the local NBA archive, each behind its own clock")  # fmt: skip
+    own.add_argument("--league", action="append", metavar="COUNTRY", choices=LEAGUES,
+                     help="with the soccer archive, the league of england, spain, germany, italy or "
+                     "france, or all. May be given again (england)")  # fmt: skip
     own.add_argument("--past-soccer", type=Path, metavar="FOLDER",
                      help="the public soccer match archive, as travel takes it")  # fmt: skip
     own.add_argument("--past-tennis", type=Path, metavar="FOLDER",
@@ -319,6 +335,9 @@ def _parser() -> argparse.ArgumentParser:
         "yardstick", help="ask the same of seasons gone by in any sport, and score what was said"
     )
     measure.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive")
+    measure.add_argument("--league", action="append", metavar="COUNTRY", choices=LEAGUES,
+                         help="with the soccer archive, the league of england, spain, germany, italy or "
+                         "france, or all. May be given again (england)")  # fmt: skip
     measure.add_argument("--soccer", type=Path, metavar="FOLDER",
                          help="the public soccer match archive")  # fmt: skip
     measure.add_argument("--tennis", type=Path, metavar="FOLDER",
@@ -343,6 +362,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     again.add_argument("--nba", metavar="YEAR", nargs="+", default=[],
                        help="one or more seasons of the local NBA archive")  # fmt: skip
+    again.add_argument("--league", action="append", metavar="COUNTRY", choices=LEAGUES,
+                       help="with the soccer archive, the league of england, spain, germany, italy or "
+                       "france, or all. May be given again (england)")  # fmt: skip
     again.add_argument("--soccer", type=Path, metavar="FOLDER",
                        help="the public soccer match archive")  # fmt: skip
     again.add_argument("--tennis", type=Path, metavar="FOLDER",
@@ -365,6 +387,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     far.add_argument("--nba", metavar="YEAR", nargs="+", default=[],
                      help="one or more seasons of the local NBA archive")  # fmt: skip
+    far.add_argument("--league", action="append", metavar="COUNTRY", choices=LEAGUES,
+                     help="with the soccer archive, the league of england, spain, germany, italy or "
+                     "france, or all. May be given again (england)")  # fmt: skip
     far.add_argument("--soccer", type=Path, metavar="FOLDER",
                      help="the public soccer match archive")  # fmt: skip
     far.add_argument("--sport", choices=("basketball", "soccer"), help="an invented one")
@@ -389,6 +414,9 @@ def _parser() -> argparse.ArgumentParser:
                        help="print this count, and not the one that comes with the package")  # fmt: skip
     trust.add_argument("--nba", metavar="YEAR", nargs="+", default=[],
                        help="count one or more seasons of the local NBA archive")  # fmt: skip
+    trust.add_argument("--league", action="append", metavar="COUNTRY", choices=LEAGUES,
+                       help="with the soccer archive, the league of england, spain, germany, italy or "
+                       "france, or all. May be given again (england)")  # fmt: skip
     trust.add_argument("--soccer", type=Path, metavar="FOLDER",
                        help="the public soccer match archive")  # fmt: skip
     trust.add_argument("--tennis", type=Path, metavar="FOLDER",
@@ -439,6 +467,20 @@ def _parser() -> argparse.ArgumentParser:
     snap.add_argument("service", type=Path, help="the service's folder")
     snap.add_argument("follower", type=Path, help="its follower's folder")
     snap.add_argument("into", type=Path, help="a new or empty folder, in neither of theirs")
+    look = commands.add_parser(
+        "sources", help="say which records are kept here, how old each is, and which predict "
+        "--auto would take. Read only",
+    )  # fmt: skip
+    look.add_argument("--service", type=Path, metavar="FOLDER")
+    look.add_argument("--follower", type=Path, metavar="FOLDER")
+    look.add_argument("--data", type=Path, default=Path(".data/nba"))
+    look.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
+    look.add_argument("--league", action="append", metavar="COUNTRY", choices=LEAGUES,
+                      help="with the soccer archive, the league of england, spain, germany, italy or "
+                      "france, or all. May be given again (england)")  # fmt: skip
+    look.add_argument("--soccer", type=Path, metavar="FOLDER")
+    look.add_argument("--tennis", type=Path, metavar="FOLDER")
+    look.add_argument("--json", action="store_true")
     watch = commands.add_parser(
         "current", help="keep predictions current from the recorded NBA service, read only"
     )
@@ -990,9 +1032,28 @@ def _app(args) -> int:
     return 0
 
 
+def _leagues(args, folder=None) -> list[str]:
+    """The leagues of the soccer archive that were asked for: England's where none was."""
+    from .soccer import COUNTRIES
+
+    asked = args.league or ["england"]
+    return list(COUNTRIES if "all" in asked else dict.fromkeys(asked))
+
+
+def _soccer(args) -> list[tuple]:
+    """Each league that was asked for, as a few words another process can open it by. England's
+    is named as it always was, so what was kept of it is found again."""
+    if not args.soccer:
+        if args.league:
+            raise ValueError("--league goes with the soccer archive")
+        return []
+    return [("soccer", str(args.soccer), *(() if c == "england" else (c,)))
+            for c in _leagues(args)]  # fmt: skip
+
+
 def _travel(args) -> int:
     """Serve one or more seasons gone by, each behind a clock. See ``travel``."""
-    from .places import archived, invented, keep, premier_league, slam
+    from .places import archived, invented, keep, slam, soccer_leagues
     from .server import serve
     from .travel import Traveller
 
@@ -1010,8 +1071,10 @@ def _travel(args) -> int:
             from . import recorded
 
             places.append(recorded.nba(args.recorded, data=args.data))
+        if args.league and not args.soccer:
+            raise ValueError("--league goes with --soccer")
         if args.soccer:
-            places.append(premier_league(Path(folder) / "soccer.sqlite", args.soccer))
+            places += soccer_leagues(Path(folder), args.soccer, _leagues(args))
         if args.tennis:
             places.append(slam(Path(folder) / "tennis.sqlite", args.tennis))
         if args.sport:
@@ -1024,17 +1087,66 @@ def _travel(args) -> int:
 
 def _gone(args, folder: Path) -> list:
     """The seasons gone by that were asked for, as ``travel`` has them."""
-    from .places import archived, invented, premier_league, slam
+    from .places import archived, invented, slam, soccer_leagues
 
     places = [archived(folder / f"nba-{year}.sqlite", year, data=args.data, plays=args.plays)
               for year in dict.fromkeys(args.past_nba)]  # fmt: skip
+    if args.league and not args.past_soccer and not getattr(args, "auto", False):
+        raise ValueError("--league goes with --past-soccer")
     if args.past_soccer:
-        places.append(premier_league(folder / "soccer.sqlite", args.past_soccer))
+        places += soccer_leagues(folder, args.past_soccer, _leagues(args))
     if args.past_tennis:
         places.append(slam(folder / "tennis.sqlite", args.past_tennis))
     if args.past_sport:
         places += invented(folder / "invented", args.past_sport)
     return places
+
+
+def _looked(args, folder: Path, soccer=None, tennis=None) -> tuple:
+    """What is kept here of the season that is on, the one taken, and a way to the seasons gone
+    by."""
+    from . import sources
+
+    held = dict(data=args.data, plays=args.plays)
+    seen = sources.on(folder / "found", service=args.service or sources.SERVICE,
+                      follower=args.follower or sources.FOLLOWER, **held)  # fmt: skip
+    pick = sources.taken(seen)
+    apart = [str(pick.place.records.competition.season)] if pick else []
+
+    def gone() -> list:
+        return sources.gone(folder / "found", apart=apart, soccer=soccer or sources.SOCCER,
+                            tennis=tennis or sources.TENNIS, **held)  # fmt: skip
+
+    return seen, pick, gone
+
+
+def _found(args, folder: Path) -> tuple:
+    """The places predict takes where it is left to find them: what is on, the moment it is read
+    up to, the seasons gone by, and what is said of the choice."""
+    from . import sources
+
+    seen, pick, gone = _looked(args, folder, args.past_soccer, args.past_tennis)
+    if pick is None:
+        raise ValueError("no records of anything that is on can be used here.\n"
+                         + sources.words(sources.told(seen, None)(datetime.now().astimezone())))  # fmt: skip
+    past = gone()
+    # Records that end with games of which nothing was heard are read up to the last noon at
+    # which nothing was missing. An archive is, by the desk itself.
+    now = args.now or (pick.at if pick.at != pick.place.end and not pick.place.rebuilt else None)
+    places = _gone(args, folder) if args.past_nba or args.past_sport else None
+    if places is None:
+        places = [f.open() for f in past if f.usable]
+    return [pick.open()], now, places, sources.told(seen, pick, past)
+
+
+def _sources(args) -> int:
+    from . import sources
+
+    with tempfile.TemporaryDirectory() as folder:
+        seen, pick, gone = _looked(args, Path(folder), args.soccer, args.tennis)
+        body = sources.told(seen, pick, gone())(datetime.now().astimezone())
+        print(json.dumps(body, indent=1) if args.json else sources.words(body))
+    return 0 if pick else 1
 
 
 def _predict(args) -> int:
@@ -1046,8 +1158,10 @@ def _predict(args) -> int:
     from .travel import Traveller
 
     keep(args.cache)
-    if sum(map(bool, (args.nba, args.sport, args.recorded, args.watch))) > 1:
-        raise ValueError("give one of --nba, --recorded, --watch and --sport")
+    if sum(map(bool, (args.nba, args.sport, args.recorded, args.watch, args.auto))) > 1:
+        raise ValueError("give one of --nba, --recorded, --watch, --auto and --sport")
+    if (args.service or args.follower) and not args.auto:
+        raise ValueError("--service and --follower go with --auto")
     once = bool(args.call or args.show or args.list or args.json)
     if not once and (args.day or args.team):
         raise ValueError("--day and --team go with --call, --show, --list or --json")
@@ -1062,7 +1176,10 @@ def _predict(args) -> int:
     said += [{"do": "show", "text": what} for what in args.show]
     with tempfile.TemporaryDirectory() as folder:
         files, folder = dict(data=args.data, plays=args.plays), Path(folder)
-        if args.watch or args.recorded:
+        now, source, gone = args.now, None, None
+        if args.auto:
+            places, now, gone, source = _found(args, folder)
+        elif args.watch or args.recorded:
             from . import recorded
             from .published import latest
 
@@ -1073,14 +1190,14 @@ def _predict(args) -> int:
         else:
             places = invented(folder / "now", args.sport or ("basketball", "soccer", "tennis",
                                                              "football"))  # fmt: skip
-        gone, wait = _gone(args, folder), None if once else 0.8
+        gone, wait = _gone(args, folder) if gone is None else gone, None if once else 0.8
         past = (
             Traveller(gone, folder=args.keep, patience=wait, measured=args.measured)
             if gone
             else None
         )
-        app = Desk(places, past=past, now=args.now, folder=args.keep, patience=wait,
-                   measured=args.measured)  # fmt: skip
+        app = Desk(places, past=past, now=now, folder=args.keep, patience=wait,
+                   measured=args.measured, source=source)  # fmt: skip
         if not once:
             serve(app, args.port)
             return 0
@@ -1101,7 +1218,7 @@ def _yardstick(args) -> int:
     from . import yardstick
 
     asked = [("nba", args.nba, str(args.data), [])] if args.nba else []
-    asked += [(k, str(v)) for k, v in (("soccer", args.soccer), ("tennis", args.tennis)) if v]
+    asked += [*_soccer(args), *([("tennis", str(args.tennis))] if args.tennis else [])]
     asked += [("invented", sport) for sport in args.sport]
     if not asked:
         raise ValueError("give --nba, --soccer, --tennis or --sport")
@@ -1147,8 +1264,10 @@ def _reach(args) -> int:
     given = [bool(args.nba), args.soccer is not None, args.sport is not None]
     if sum(given) != 1:
         raise ValueError("give --nba, --soccer or --sport, and one of them")
+    if args.soccer and len(_leagues(args)) != 1:
+        raise ValueError("how far ahead is counted of one league at a time")
     asked = _years(args) if args.nba else [
-        ("soccer", str(args.soccer)) if args.soccer else ("invented", args.sport)]  # fmt: skip
+        _soccer(args)[0] if args.soccer else ("invented", args.sport)]  # fmt: skip
     body = reach.look(asked, args.kept, args.into, draws=args.draws, seed=args.seed, code=args.code,
                       partly=args.partly, tell=lambda s: print(s, file=sys.stderr))  # fmt: skip
     print(reach.words(body))
@@ -1161,7 +1280,7 @@ def _trust(args) -> int:
     from . import trust
 
     asked = _years(args)
-    asked += [(k, str(v)) for k, v in (("soccer", args.soccer), ("tennis", args.tennis)) if v]
+    asked += [*_soccer(args), *([("tennis", str(args.tennis))] if args.tennis else [])]
     asked += [("invented", sport) for sport in args.sport]
     if not asked:
         if args.kept or args.into:
@@ -1185,7 +1304,7 @@ def _replays(args) -> int:
     from . import replays
 
     asked = _years(args)
-    asked += [(k, str(v)) for k, v in (("soccer", args.soccer), ("tennis", args.tennis)) if v]
+    asked += [*_soccer(args), *([("tennis", str(args.tennis))] if args.tennis else [])]
     asked += [("invented", sport) for sport in args.sport]
     if not asked:
         raise ValueError("give --nba, --soccer, --tennis or --sport")
@@ -1472,6 +1591,8 @@ def _run(args) -> int:
         return _issue(args)
     if args.command == "current":
         return _current(args)
+    if args.command == "sources":
+        return _sources(args)
     if args.command == "snapshot":
         from .recorded import snapshot
 

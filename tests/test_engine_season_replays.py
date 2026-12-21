@@ -796,3 +796,58 @@ def test_the_command(tmp_path, capsys, monkeypatch):
     # Each is a process of its own, told to look once, so it is the code as it then is.
     assert len(ran) == 3 and ran[0][3:] == [*ask, "--every", "2.5", "--every", "0"]
     assert len(slept) == 2 and all(140 < s <= 150 for s in slept)
+
+
+def test_the_chance_of_both_is_of_the_same_seasons_as_each_by_itself(monkeypatch):
+    """A table that cannot be put in order leaves a season out of what is asked of it. The chance
+    of a win and of something else too is then counted of the seasons that are left, as the
+    chance of that thing is, and is never above it."""
+    from types import SimpleNamespace
+
+    from statseye.engine.season import replays as module
+
+    every = frozenset(range(8))
+
+    class Event:
+        def __init__(self, yes, known=every):
+            self.yes, self.known = frozenset(yes) & frozenset(known), frozenset(known)
+
+        def __and__(self, other):
+            return Event(self.yes & other.yes, self.known & other.known)
+
+        def __or__(self, other):
+            return Event(self.yes | other.yes, self.known & other.known)
+
+        def __invert__(self):
+            return Event(self.known - self.yes, self.known)
+
+    class Seasons:
+        def __init__(self, kept=every):
+            self.kept, self.season = kept, None
+
+        def estimate(self, e):
+            of = e.known & self.kept
+            return SimpleNamespace(probability=len(e.yes & of) / len(of))
+
+        def given(self, e):
+            return Seasons(self.kept & e.yes)
+
+        def plays_fixture(self, game):
+            return Event(every)
+
+        def wins_fixture(self, game, team):
+            return Event({0, 1, 2, 3} if team == "a" else {4, 5})
+
+    monkeypatch.setattr(module, "listed", lambda season, game: SimpleNamespace(home="a", away="b"))
+    # It holds in one season that was won, and one other that was won has no order to its table.
+    thing = Event({0}, every - {3})
+    found, whole, both, sure = module._ways(Seasons(), "game", "a", thing)
+    assert (whole, both, sure) == (1 / 7, 1 / 7, 3 / 7)
+    won, given = found["won"]
+    assert (won, given) == (4 / 8, 1 / 3) and won * given > whole  # As it was told before.
+    assert max(0.0, sure + whole - 1) <= both <= min(sure, whole)
+    # Where the season that is left out was not won, a win of every season is below both.
+    always = Event(every - {7}, every - {7})
+    found, whole, both, sure = module._ways(Seasons(), "game", "a", always)
+    assert (whole, both, sure) == (1.0, 4 / 7, 4 / 7) and found["won"][0] < both
+    assert max(0.0, sure + whole - 1) <= both <= min(sure, whole)

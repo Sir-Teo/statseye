@@ -1003,7 +1003,7 @@ def test_the_command_says_what_the_interface_gives(four, tmp_path, capsys):
 
 def test_the_command_refuses_what_does_not_go_together(tmp_path, capsys):
     for text, args in (
-        ("give one of --nba, --recorded, --watch and --sport", ["--nba", "2027", "--sport", "tennis"]),
+        ("give one of --nba, --recorded, --watch, --auto and --sport", ["--nba", "2027", "--sport", "tennis"]),
         ("--day and --team go with", ["--sport", "basketball", "--day", DAY]),
         ("--why goes with one --call", ["--sport", "basketball", "--why", "x", "--list"]),
         ("a chance of something to come is one number", ["--call", "x", "40% to 60%"]),

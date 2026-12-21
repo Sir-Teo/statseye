@@ -25,7 +25,7 @@ The seasons are what counts, and not the answers in them. Thousands of answers o
 
 ## What was found
 
-Six seasons, with 4,000 seasons drawn at each of 177 moments: the NBA from 2022–23 to 2025–26, the Premier League of 2017–18 and the women's singles of the 2014 Australian Open.
+Ten seasons, with 4,000 seasons drawn at each of 328 moments: the NBA from 2022–23 to 2025–26, the Premier League, La Liga, the Bundesliga, Serie A and Ligue 1 of 2017–18, and the women's singles of the 2014 Australian Open. Each league is counted by itself, so the word for one of them rests on its one season.
 
 **Of the NBA**, with four seasons:
 
@@ -55,7 +55,7 @@ A question is taken apart as [Ask](ask.md) read it. `chance of wins(BOS) >= 55` 
 
 With a result put in, the answer is about a season in which that result stands. What was counted is only of results that then came about. Whether this one will is not known, so both are said.
 
-A word is only given where the forecast is the very one that was counted: made the same way, with the same numbers in it. Another provider, an invented season and a competition that was never counted get none. A test with the archives at hand plays the first moment of each of the six seasons again and holds it to the simulation that was counted.
+A word is only given where the forecast is the very one that was counted: made the same way, with the same numbers in it. Another provider, an invented season and a competition that was never counted get none. A test with the archives at hand plays the first moment of each of the ten seasons again and holds it to the simulation that was counted.
 
 ## Counting again
 
@@ -66,11 +66,14 @@ python -m statseye.engine.season trust --nba 2023 2024 2025 2026 \
 python -m statseye.engine.season app --nba 2026 --measured my-count.json
 ```
 
+`--soccer FOLDER --league all` adds the five leagues of the soccer archive, and `--code NAME` counts what other code kept. The count that comes with the package was made of [ten seasons](coverage.md): the six of before as they were kept then, and four leagues replayed since.
+
 The first makes the forecasts and the second counts them. `--measured` shows another count in place of [the one that comes with the package](../src/statseye/engine/season/trust.json), also in `travel`. That file has counts and no team, game or player. Neither command asks a network for anything.
 
 ## What is not claimed
 
-- That it will go on like this. "So far" is of six seasons that are over. Four of them are of one league, with the same format and much the same teams.
+- That it will go on like this. "So far" is of ten seasons that are over. Four of them are of one league, with the same format and much the same teams, and five are of one year of soccer.
+- That five leagues of soccer make the word for any one of them surer. Each is counted by itself, as a competition of its own, and so each has one season behind it and mostly says "cannot be told yet". To count them as one would be a change to the rule, and belongs to a study of its own.
 - That the rule was set before anybody looked. It was written down after the four NBA seasons [had been counted](reach.md), and its limits are round numbers that were chosen then. This is what was found, and no test of it. A test would be of seasons that nobody has counted yet, and belongs to a study of its own.
 - That "reliable" is the same as good. It is nearer than knowing nothing of who is good. Whether it is nearer than a bookmaker, or anybody else, was not looked at.
 - That "no better than a plain guess" means worthless. The plain answer knows the table and the schedule, which is most of what there is to know late in a season.

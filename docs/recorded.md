@@ -1,6 +1,6 @@
 # The recorded service, as it stood
 
-[Issued on schedule](issue.md) · [Before each game](slate.md) · [Module](../src/statseye/engine/season/recorded.py) · [Tests](../tests/test_engine_season_recorded.py)
+[Issued on schedule](issue.md) · [Found and taken by itself](sources.md) · [Before each game](slate.md) · [Module](../src/statseye/engine/season/recorded.py) · [Tests](../tests/test_engine_season_recorded.py)
 
 The live service keeps the NBA season up to date in a folder of its own, from what its follower records. `snapshot` copies its ledgers into another folder, read-only, and pins them there. The copy reads as a place like any other, so the schedule can be issued from it, as a replay.
 

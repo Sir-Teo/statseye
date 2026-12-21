@@ -28,6 +28,7 @@ from statseye.engine.season.ask import Mistake
 from statseye.engine.season.blind import HIDES
 from statseye.engine.season.competition import REGULAR
 from statseye.engine.season.replays import read as record
+from statseye.engine.season.soccer import LEAGUES
 from statseye.engine.season.travel import Clock, clocked
 from statseye.engine.season.workspace import Scenario
 
@@ -292,12 +293,20 @@ def test_a_count_reads_back_as_it_was_written(body, tmp_path):
 # What comes with the package.
 
 
-def test_what_comes_with_the_package_is_of_the_six_seasons_and_names_no_team():
+def test_what_comes_with_the_package_is_of_the_ten_seasons_and_names_no_team():
     body = module.read()
     seasons = {(c["sport"], c["competition"]): [s["season"] for s in c["seasons"]]
                for c in body["competitions"]}  # fmt: skip
+    leagues = ("premier-league", "la-liga", "bundesliga", "serie-a", "ligue-1")
     assert seasons == {("basketball", "nba"): ["2023", "2024", "2025", "2026"],
-                       ("soccer", "premier-league"): ["2018"], ("tennis", "slam"): ["2014"]}  # fmt: skip
+                       **{("soccer", k): ["2018"] for k in leagues},
+                       ("tennis", "slam"): ["2014"]}  # fmt: skip
+    # The six that were counted before are as they were counted, to the last digit.
+    assert list(seasons) == [("basketball", "nba"), *(("soccer", k) for k in leagues),
+                             ("tennis", "slam")]  # fmt: skip
+    for c in body["competitions"]:
+        if c["sport"] == "soccer":
+            assert c["forecast"] == body["competitions"][1]["forecast"] and len(c["lines"]) == 31
     text = module.MEASURED.read_text(encoding="utf-8")
     assert '"team"' not in text and "16106127" not in text
     for c in body["competitions"]:
@@ -527,7 +536,8 @@ def test_the_whole_board_is_there_for_any_competition(body, four):
     s = app.select()
     told = app.answer("trust", s)["data"]
     assert told["here"] is None and "no season of this competition" in told["why"]
-    assert [c["competition"] for c in told["competitions"]] == ["nba", "premier-league", "slam"]
+    assert [c["competition"] for c in told["competitions"]] == [
+        "nba", "premier-league", "la-liga", "bundesliga", "serie-a", "ligue-1", "slam"]  # fmt: skip
     nba = told["competitions"][0]
     assert sum(nba["words"].values()) == len(nba["lines"]) == 54
     assert {x["question"] for x in nba["lines"]} | {x["question"] for x in nba["lacks"]} == set(
@@ -674,7 +684,7 @@ def test_the_page_says_which_questions_and_shows_what_each_word_rests_on(four, t
         for x, says in zip(sorted(c["lines"], key=lambda x: x["why"]),
                            sorted(told["shown"], key=lambda t: t), strict=False):  # fmt: skip
             assert x["why"] in " ".join(told["shown"]) and "Nearer than a plain guess in" in says
-        assert [x for x in told["nav"] if "rc" in x] == [{"rc": i} for i in range(3)]
+        assert [x for x in told["nav"] if "rc" in x] == [{"rc": i} for i in range(7)]
     nba = page(d, tmp_path)["text"]
     said = " ".join(nba.split())
     assert "Who wins a game , at every distance" in said
@@ -718,7 +728,7 @@ def test_every_word_of_the_page_is_one_that_is_given():
 @pytest.mark.skipif(
     not FULL, reason="set STATSEYE_FULL_ARCHIVE to play the seasons of the archives"
 )
-@pytest.mark.parametrize("n", range(6))
+@pytest.mark.parametrize("n", range(10))
 def test_the_forecast_here_is_still_the_one_that_was_counted(n):
     """The seasons played out from the first moment of each are the same ones, to the last digit."""
     c, held = [(c, x) for c in module.read()["competitions"] for x in c["seasons"]][n]
@@ -727,7 +737,9 @@ def test_the_forecast_here_is_still_the_one_that_was_counted(n):
         plays = [root / "realtime/plays", *([ROOT / ".archives/nba-plays-2025-26"])]
         recipe = "nba", int(held["season"]), str(DATA), [str(p) for p in plays]
     else:
-        recipe = c["sport"], {"soccer": SOCCER, "tennis": TENNIS}[c["sport"]]
+        # A league of the soccer archive is opened by its country. England's needs none.
+        country = {v.key: (k,) for k, v in LEAGUES.items()}.get(c["competition"], ())
+        recipe = c["sport"], {"soccer": SOCCER, "tennis": TENNIS}[c["sport"]], *country
     with tempfile.TemporaryDirectory() as folder:
         place = yardstick.opened(recipe, Path(folder))
         assert module.forecast(place) == c["forecast"]

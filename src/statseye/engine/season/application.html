@@ -1081,6 +1081,7 @@ async function predicting(){const d=await view("predict",{day:here.day,team:here
  const X=d.next,E=d.season,out=[];
  if(N.begun)out.push(bad(`This is as of ${noon(N.at)}. ${plural(N.begun,"game")} ${N.begun===1?"has":"have"} begun since, and nothing of ${N.begun===1?"it":"them"} is known here.`));
  if(N.unresolved)out.push(bad(`${plural(N.unresolved,"game")} should have begun by ${noon(N.at)}, and nothing was heard of ${N.unresolved===1?"it":"them"}.${N.heard?` The last that was heard of any game is of ${noon(N.heard)}.`:""}`));
+ if(d.source)out.push(...sourced(d.source));
  if(d.cut)out.push(bad(`${plural(d.cut,"line")} of what you said could not be read, and ${d.cut===1?"is":"are"} left out.`));
  out.push(section("What do you expect?","Say how likely you think something is. Then you are told what the forecast says of it, and once it is over, how near you were.",
   card(el("div",{class:"row"},typed("text","What you expect, in words",{placeholder:`${name(E.team)} win the title`,style:";flex:1 1 16em;min-width:0"}),el("span",{class:"row",style:"gap:6px"},typed("much","How likely it is, in percent",{inputmode:"decimal",size:"5"}),"%")),el("div",{style:"margin-top:8px"},typed("why","Why, in words, if you like",{placeholder:"Why, in words (if you like)",style:";width:100%"})),keeper(),
@@ -1303,6 +1304,14 @@ function blindSoFar(d){const h=d.how,L=h.left,out=[[L.knew,"where you knew who i
   h.steps.some(x=>x.answers)&&card(el("h3",{},"When you said so much, how often did it come about?"),table(["You said","Answers","On average","It came about","Chance alone leaves",""],h.steps.filter(x=>x.answers).map(x=>cells([`${pct0(x.from)} to ${pct0(x.to)}`,x.answers,pct(x.said),x.came,`${x.low} to ${x.high}`,span_(x.answers,x)]))),note("Each question once, by the last chance you gave without the names. If your chances were right, the dot is inside the bar 19 times in 20.")))]}
 const BASES_={strength:"how good they are",form:"how they have played lately",venue:"who is at home",people:"who is out or back",schedule:"the games to come",feeling:"a feeling"};
 const pct0=p=>`${Math.round(100*p)}%`;
+// Which records these are, where they were found and not given.
+function sourced(s){const t=s.taken,old=t&&t.age&&!t.age.current,n=t&&t.games.unresolved;
+ const one=f=>el("li",{},`${f.title}. `,f.why?`It cannot be used: ${f.why}.`:f.less?`${cap(f.less)}.`:f.heard?`The last it heard is of ${noon(f.heard)}.`:"");
+ return section("Which records these are",null,card(t?[el("p",{},el("b",{},t.title+". "),t.heard?`The last it heard is of ${noon(t.heard)}, ${t.age.says} ago.`:"Nothing was heard of any game by it."),
+   old&&el("p",{},"So nothing here is of this minute. It is the forecast of then, and a chance is taken only of what has not begun since."),
+   t.short&&el("p",{},`It is read up to ${noon(t.at)}: ${plural(n,"game")} that had begun by its end had no result, and nothing can be forecast from there.`)]:el("p",{},"No records of anything that is on can be used."),
+  (s.others.length>0||s.gone.length>0)&&el("details",{},el("summary",{},`What else was looked at (${s.others.length+s.gone.length})`),s.others.length>0&&[el("p",{class:"small"},"Of the season that is on, and not taken:"),el("ul",{},s.others.map(one))],s.gone.length>0&&[el("p",{class:"small"},"Seasons gone by:"),el("ul",{},s.gone.map(f=>el("li",{},`${f.title}.`,f.why?` It cannot be used: ${f.why}.`:"")))]),
+  note(s.rule+" Nothing was asked of anybody outside.")))}
 const weekLeft=x=>`${plural(x.left,"game")} left on the schedule${x.owed?`, and ${x.owed} more that ${x.owed===1?"is":"are"} not listed yet`:""}`;
 const WEEK={sport:""},four2=x=>x==null?"–":x.toFixed(2),rng=a=>a?`${num(a.low,0)} to ${num(a.high,0)}`:"nothing";
 const range0=(was,label)=>{const a=number_(`${label}, low end`),b=number_(`${label}, high end`);if(was){a.value=was.low;b.value=was.high}

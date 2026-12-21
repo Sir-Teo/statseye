@@ -422,16 +422,32 @@ def archived(path: Path, year: int | str, *, data, plays, who: bool = True) -> P
 
 
 def premier_league(path: Path, folder) -> Place:
-    """The Premier League season of 2017-18, from the public soccer match archive.
+    """The Premier League season of 2017-18, from the public soccer match archive."""
+    return soccer_league(path, folder)
+
+
+def soccer_leagues(into: Path, folder, countries: Iterable[str] | None = None) -> list[Place]:
+    """Each league of the public soccer match archive that is asked for, or all five, each in a
+    file of its own under a folder."""
+    from .soccer import COUNTRIES
+
+    Path(into).mkdir(parents=True, exist_ok=True)
+    return [soccer_league(Path(into) / f"soccer-{c}.sqlite", folder, c)
+            for c in dict.fromkeys(countries or COUNTRIES)]  # fmt: skip
+
+
+def soccer_league(path: Path, folder, country: str = "england") -> Place:
+    """The 2017-18 season of one league, from the public soccer match archive.
 
     As with the NBA, each result counts as known twelve hours after its
     match began, and the dates are those it was played on in the end.
     """
     from .nba import RELEASE
-    from .soccer import archive
+    from .soccer import LEAGUES, archive
 
-    whole = archive(folder)
+    whole = archive(folder, country=country)
     rules = whole.competition
+    name = "Premier League" if country == "england" else LEAGUES[country].name
     rules = replace(rules, places={"top-four": (1, 2, 3, 4), **rules.places})
     scope = Scope(rules.sport, rules.key, rules.season)
     said = dict(scope=scope, source="archive", basis="estimated", revision=1)
@@ -454,7 +470,7 @@ def premier_league(path: Path, folder) -> Place:
         t.astimezone(zone).date() + timedelta(days=n), time(12), tzinfo=zone
     ).astimezone(begins.tzinfo)
     return Place(
-        "soccer", rules.key, "The Premier League season of 2017–18",
+        "soccer", rules.key, f"The {name} season of 2017–18",
         "Real matches from the public soccer match event data set of Pappalardo and others "
         "(CC BY 4.0). Each day is projected from the goals counted by then, by a formula. Its "
         "chances have not been tested.",

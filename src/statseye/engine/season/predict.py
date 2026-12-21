@@ -274,13 +274,16 @@ class Desk(Application):
     invented competition stands at its opening otherwise, a real one at the end of its
     records, and an archive at the last noon by which nothing was missing. Nothing after
     it is told by any view. ``wall`` gives the time of day
-    where somebody sits. ``past`` is a ``Traveller`` on the seasons gone by.
+    where somebody sits. ``past`` is a ``Traveller`` on the seasons gone by. ``source`` says,
+    at a moment on the wall, which records were looked at and which were taken, where they were
+    found and not given: see ``sources``.
     """
 
     def __init__(self, places: Iterable[Place], *, past: Traveller | None = None,
                  now: str | datetime | None = None, folder: str | Path | None = None,
-                 wall: Callable[[], datetime] | None = None, **given):  # fmt: skip
-        places = list(places)
+                 wall: Callable[[], datetime] | None = None,
+                 source: Callable[[datetime], dict] | None = None, **given):  # fmt: skip
+        places, self.source = list(places), source
         if now is not None and sum(p.open is not None for p in places) != 1:
             raise ValueError("a moment is given with one competition")
         places = [_opened(p, now) for p in places]
@@ -590,6 +593,7 @@ def _page(app: Desk, place: Place, world, day: str | None, team: str | None) -> 
                 "begun": len(begun) if real else 0, "unresolved": len(silent),
                 "heard": heard and stamp(heard), "heard_says": heard and _says(heard, season),
                 "simulation": world.before and world.before.id, "refused": world.refused},
+        "source": app.source and app.source(wall),
         "on": {"rows": [teller.game(f) for f in sorted(on, key=lambda f: (f.starts, f.id))],
                "why": None if on else _quiet(app, place, wall, len(silent))},
         "next": {"day": day, "days": [{"day": d, "games": n} for d, n in offered.items()],
@@ -817,6 +821,10 @@ def words(body: Mapping, name: Callable = lambda t: t) -> str:
                    "them.")  # fmt: skip
     if now["heard_says"]:
         out.append(f"The last that was heard of any game is of {now['heard_says']}.")
+    if body.get("source"):
+        from .sources import words as found
+
+        out += ["", found(body["source"])]
 
     def line(r, words_) -> str:
         said = [x for x in r["said"] if x["chance"] is not None]
