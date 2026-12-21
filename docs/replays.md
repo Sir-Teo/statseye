@@ -136,7 +136,7 @@ It also caught a change that was thought to change nothing. A condition on when 
 
 ## What is not claimed
 
-- **That this shows how a forecast will do on games to come.** These seasons are over, and were put together afterwards from files. The numbers of the NBA's rating filter were settled in work that had looked at this season too. It is development evidence. No model was fitted or chosen by it, and none may be [before the E1 review](../research/decisions.md).
+- **That this shows how a forecast will do on games to come.** These seasons are over, and were put together afterwards from files. The numbers of the NBA's rating filter were settled in work that had looked at this season too. It is development evidence. No model was fitted or chosen by it. Any that is takes [a plan of its own](../research/decisions.md).
 - **That an answer is right because it has not moved.** The comparison with the last run says what changed and not which was better.
 - **Anything of what did not happen.** Of what is put in, only results that came about are scored. Another result, a game moved or called off, a team withdrawn, a player out: nothing says what would have come of it.
 - **Anything of players.** How they do is forecast by a model that is frozen for a trial that is still on.

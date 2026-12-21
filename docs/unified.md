@@ -1984,8 +1984,8 @@ scored on all matches, .647923 over 2,810 for the ATP and .637384 over
 The [decision record](../research/decisions.md) draws the conclusion:
 the recorded market price stays the benchmark, and no model has shown a
 consistent advantage after costs. Closing that gap is model work. It
-waits for the E1 review, no earlier than April 12, 2027, and nothing in
-the engine attempts it. What the engine adds to any model, present or
+has been open again since December 21, 2026, except on the NBA's 2026–27
+season, and nothing in the engine attempts it yet. What the engine adds to any model, present or
 later, is of another kind: the same numbers as the model alone, no use
 of anything received after a forecast's cutoff, and only outcomes the
 rules allow.
@@ -2622,7 +2622,7 @@ replication and adds no evidence about any model.
   recorded start or end, and nothing in it says when an event was
   first known, so its actions cannot be read at a past cutoff. No
   in-play soccer table is taught from them: that would be a new
-  learned model, which the E1 freeze holds back.
+  learned model, and takes a study with a plan of its own.
 - Pregame soccer is result-only. The team-specific goal models remain in
   [research](../research/teamplay/README.md).
 - In-play forecasts ignore team strength and lineups after the score is

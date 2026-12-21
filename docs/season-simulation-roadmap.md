@@ -12,6 +12,8 @@ Work in small, independently testable changes. Complete the available engineerin
 
 ## Operating boundaries
 
+> **Since December 21, 2026** the freeze covers E1 and the NBA's 2026–27 season only. [The decision record](../research/decisions.md#december-21-2026--the-freeze-is-narrowed-to-e1) stands where this brief says more.
+
 - Follow the [decision record](../research/decisions.md). During E1, use deterministic fixtures, supplied probability tables, existing frozen outputs and historical reconstruction for engineering checks. Preserve model parameters, policies and evaluation cohorts. Defer new candidate studies, fitting, tuning and performance comparisons.
 - Keep the live follower, collectors, receipt files, `research/race/`, E1 journals and original data untouched. Replay saved responses into temporary ledgers. Use no additional network polling. Keep simulated records in memory or a separate simulation store. Never append them to an observed ledger.
 - Treat April 12, 2027 as the earliest E1 review. Research requires a separate decision to reopen it. Follow the existing publication and preregistration requirements before retrieving new evaluation outcomes. No automatic model promotion.

@@ -1,5 +1,7 @@
 # StatsEye decision record
 
+> **The freeze was narrowed on December 21, 2026.** It now covers E1 and the NBA's 2026–27 season only. See [what is frozen and what is open](#december-21-2026--the-freeze-is-narrowed-to-e1). Where the text of December 14 and 20 says more than that, the later decision stands.
+
 December 14, 2026 · [Live protocol](race/plan.md) · [Monitoring snapshot](monitoring-20261214.json) · [Inventory](inventory.json) · [Earlier development report](development-history.md)
 
 **Keep the recorded market price as the benchmark. No model has established a consistent advantage after costs.** Freeze model and policy changes. Maintain the feeds, protect the observations and wait for the two existing E1 endpoints. Use the price-free predictions for scenarios and outages. All execution tests stay on paper.
@@ -38,13 +40,36 @@ Local hashes can detect changes against this checkpoint. They cannot prove the h
 | [Execution](capacity/README.md) and [receipts](retention/README.md) | Historical bars omit book observations. Size and delay change what could be filled. | No return claim from a midpoint, next quote or simulated match. |
 | [Opponent dependence](opponents/README.md) | Some joint-score improvements transferred across tennis seasons and soccer. | Useful for joint forecasts. No evidence of a general pricing advantage. |
 
-No new candidate studies while E1 accumulates. Keep frozen pilot journals intact and let bounded pilots expire. Do not extend exploratory pilots to chase positive subgroups. If research resumes, commit and push the plan, endpoints, multiplicity family, timing, evaluation code and exclusion rules before retrieving new outcomes. Record the published commit in each result. A change after inspecting results belongs to development.
+No new candidate studies while E1 accumulates (*replaced on December 21, see below*). Keep frozen pilot journals intact and let bounded pilots expire. Do not extend exploratory pilots to chase positive subgroups. If research resumes, commit and push the plan, endpoints, multiplicity family, timing, evaluation code and exclusion rules before retrieving new outcomes. Record the published commit in each result. A change after inspecting results belongs to development.
 
 ## December 20, 2026 · Synthetic evaluation rehearsal
 
 The only exception is engineering and testing the v3.0.2 evaluator on the invented four-team league. It may exercise a predetermined pace, weekly forecasts, incomplete schedules, result locks and paired scoring. The dates and results belong to the fixture. No real season is eligible.
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
+
+## December 21, 2026 · The freeze is narrowed to E1
+
+Decided by the owner. The freeze of December 14 stopped every new candidate study in every sport to protect one narrow comparison. It now protects that comparison and nothing else.
+
+**Frozen, until E1's first eligible review is done** (not before April 12, 2027):
+
+- E1's models, policies, endpoints, timing, cohorts and review criteria, all of `research/race/`, and its journals.
+- The outcomes of the NBA's 2026–27 season, for any other study. No fit, choice, tuning or score may use them. This includes the games that the other live pilots recorded. Collecting them goes on.
+- The other pilots' journals, which stay as they were written. They are not extended to chase a subgroup.
+
+**Open again:** studies on everything else. That is every other sport and competition, and the NBA's seasons up to 2025–26. New models may be fitted and compared there.
+
+What a study has to do has not changed:
+
+1. The plan, endpoints, multiplicity family, timing, evaluation code and exclusions are committed and pushed before new outcomes are retrieved for it. The result names that commit.
+2. Outcomes that were looked at before the plan are development, whatever they show. The four NBA seasons from 2022–23 to 2025–26 and the ten seasons of the [reliability count](../docs/trust.md) have been looked at.
+3. The recorded market price stays the benchmark where there is one.
+4. Nothing is promoted by a result. A change to a forecast that users see is a decision of its own.
+
+This starts no study. Each of these still takes its own go-ahead: pushing, fetching new archives, more live collection, and the NBA test on 2026–27 games described in [the plan for moving strengths](../docs/dynamics.md), which stays on hold.
+
+The [study register](../docs/study.md) enforces the date for the NBA's 2026–27 season. For every other real game it asks for a published plan and a person's decision that names the study.
 
 ## Operations and recovery
 

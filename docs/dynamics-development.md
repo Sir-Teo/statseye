@@ -4,7 +4,7 @@
 
 **Development, and no test.** These four seasons were looked at before [the plan](dynamics.md) was written, and the plan was written because of what they showed. No forecast that a view tells is changed by anything here.
 
-The plan and the code that counts were committed as `d120abd`, locally, before this was counted. They were not published, so this is no prospective study, and [research on it is on hold](dynamics.md). It was counted once, by that code (`63555695ba52`), with 4,000 simulated seasons and seed 42 at each of 23 moments of each season: 2,760 ranges of how many games a team wins, the same ones [the frozen forecast was counted on](trust.md).
+The plan and the code that counts were committed as `d120abd`, locally, before this was counted. They were not published, so this is no prospective study, and [its test on 2026–27 is on hold](dynamics.md). It was counted once, by that code (`63555695ba52`), with 4,000 simulated seasons and seed 42 at each of 23 moments of each season: 2,760 ranges of how many games a team wins, the same ones [the frozen forecast was counted on](trust.md).
 
 ```bash
 python -m statseye.engine.season dynamics --nba 2023 2024 2025 2026 \
@@ -130,7 +130,7 @@ This table and the one of games not listed yet were made from the ranges as they
 
 Nothing is changed. The frozen forecast is the one every page tells, and the words for how reliable it is are still of it.
 
-Three things are open, and none of them is decided here. Each is research, and waits for an explicit decision to reopen it:
+Three things are open, and none of them is decided here. Since [the freeze was narrowed](../research/decisions.md#december-21-2026--the-freeze-is-narrowed-to-e1) on December 21, 2026 the third may be planned and counted on these four seasons, as development. The first waits for the E1 review, and the second is a decision about what users see:
 
 1. Whether 2026–27 is to test it. That takes a decision, then an evaluator of its own that is tried on invented seasons, and only then a plan that is published.
 2. Whether a forecast with the doubt in it is offered beside the frozen one. It cannot list the chance of a game the way the pages do now, since its strengths are drawn anew for each simulated season, so it would be more than a switch.

@@ -87,7 +87,7 @@ Reading the 1,230 forecasts and checking every one took 0.3 to 0.9 seconds. Once
 
 ## What is not claimed
 
-- That any of these forecasts is right. None is graded here, and the [decision record](../research/decisions.md) keeps every study of real outcomes closed until a person reopens it.
+- That any of these forecasts is right. None is graded here, and the [decision record](../research/decisions.md) keeps every study of this season's outcomes closed until the E1 review.
 - That they were issued at the time. The saved forecasts of 2025–26 were rebuilt after the season, and they say so.
 - That a player's forecast and a game's chance agree. They come from different models.
 - That a team's chance in the seasons counts who plays. A player out changes a game only as the seasons' chances count an absence, as on [Ahead](horizons.md).

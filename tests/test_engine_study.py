@@ -803,15 +803,20 @@ def test_a_result_dated_before_its_game_is_no_outcome(world, tmp_path):
 # Real games stay closed.
 
 
-def real(weeks=30):
+NBA = Scope("basketball", "nba", "2027")
+
+
+def real(weeks=30, scope=NBA, year=2026):
     """The same invented games in a ledger that does not say so, as a real one would not."""
-    view, units, truth = invented(weeks=weeks, first=datetime(2026, 9, 7, 18, tzinfo=UTC))
+    view, units, truth = invented(weeks=weeks, first=datetime(year, 9, 7, 18, tzinfo=UTC))
     ledger = Ledger(":memory:")
-    ledger.append([Fact.from_dict(f.to_dict()) for f in view.changes(LATER)])
-    return ledger.view(SCOPE), units, truth
+    ledger.append([
+        replace(Fact.from_dict(f.to_dict()), scope=scope, value=f.data) for f in view.changes(LATER)
+    ])  # fmt: skip
+    return ledger.view(scope), units, truth
 
 
-def test_outcomes_of_real_games_are_closed_until_the_review_and_a_decision(tmp_path):
+def test_outcomes_of_the_season_e1_is_judged_on_are_closed_until_its_review(tmp_path):
     view, units, truth = real()
     data = Dataset.build("g", view, units, [wins_before(0)])
     assert not data.made_up and EARLIEST == datetime(2027, 4, 12, tzinfo=UTC)
@@ -836,6 +841,35 @@ def test_outcomes_of_real_games_are_closed_until_the_review_and_a_decision(tmp_p
     assert register.open("s", view, decision=yes).verdict == "holds"
 
 
+@pytest.mark.parametrize("scope, year, held", [
+    (NBA, 2026, True),
+    (Scope("basketball", "NBA", "2027"), 2026, True),
+    (Scope("basketball", "nba", "2026"), 2026, True),  # Its season is misnamed.
+    (Scope("basketball", "nba", "2027"), 2025, True),  # Or its games are misdated.
+    (Scope("basketball", "nba", "2026"), 2025, False),
+    (Scope("baseball", "mlb", "2026"), 2026, False),
+])  # fmt: skip
+def test_only_that_season_waits_and_every_other_takes_a_plan_and_a_decision(
+    tmp_path, scope, year, held
+):
+    view, units, truth = real(scope=scope, year=year)
+    data = Dataset.build("g", view, units, [wins_before(0)])
+    assert not data.made_up
+    register = Register(tmp_path, clock=Clock(EARLIEST - timedelta(minutes=10)))
+    with pytest.raises(Unsupported, match="published"):
+        register.seal(planned(data), data)
+    plan = entered(register, data, truth, published="a" * 40)
+    yes = Decision("an owner", EARLIEST - timedelta(days=1), "open", plan.id, "a test")
+    with pytest.raises(Unsupported, match="stay closed until" if held else "no decision"):
+        register.open("s", view)
+    if held:
+        with pytest.raises(Unsupported, match="stay closed until 2027-04-12"):
+            register.open("s", view, decision=yes)
+        assert not register._steps("s", "opened")
+    else:
+        assert register.open("s", view, decision=yes).verdict == "holds"
+
+
 def test_one_unmarked_batch_makes_games_real(tmp_path):
     view, units, truth = invented(weeks=20)
     data = Dataset.build("g", view, units, [wins_before(0)])
@@ -843,7 +877,7 @@ def test_one_unmarked_batch_makes_games_real(tmp_path):
     entered(register, data, truth)
     view.ledger.append([Fact(scope=SCOPE, event_id="other", source="espn", kind="result", revision=1,
                              value={"score": {}}, received_at=LATER)])  # fmt: skip
-    with pytest.raises(Unsupported, match="stay closed"):
+    with pytest.raises(Unsupported, match="no decision"):
         register.open("s", view.ledger.view(SCOPE))
     assert not Dataset.build("g", view.ledger.view(SCOPE), units, [wins_before(0)]).made_up
 

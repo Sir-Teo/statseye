@@ -13,11 +13,12 @@ every value says which records it rests on or why there is none. A
 study's outcomes are opened once, after its plan was sealed and all its
 forecasts were entered, and what was asked cannot be changed after.
 
-Studies of real games are closed. ``EARLIEST`` is the first day the E1
-review allows, and even then a person has to write a ``Decision`` that
-names the study. Nothing here fits a model, and nothing puts one to use:
-an admission is a statement about evidence and changes no provider. See
-research/decisions.md.
+A study of real games needs a published plan, and a person has to write a
+``Decision`` that names it before its outcomes are opened. Those of the
+NBA's 2026-27 season, which E1 is judged on, stay closed until
+``EARLIEST`` whatever is decided. Nothing here fits a model, and nothing
+puts one to use: an admission is a statement about evidence and changes
+no provider. See research/decisions.md.
 
     python -m statseye.engine.study demo FOLDER          # the whole way, on invented games
 """
@@ -45,7 +46,11 @@ from .manifest import Manifest
 from .season.feeds import named, read_result
 
 EARLIEST = datetime(2027, 4, 12, tzinfo=UTC)
-"""Before this no outcome of a real game is opened, whatever is decided."""
+"""The first day of the E1 review. Before it no outcome of a game E1 is judged on is opened,
+whatever is decided."""
+HELD, HELD_SEASON, HELD_FROM = "nba", "2027", datetime(2026, 7, 1, tzinfo=UTC)
+"""What stays closed until then: this competition's season of that name, and every game of the
+competition that starts from that day on, whatever its season is called."""
 PERIODS = {
     "day": lambda t: t.date().isoformat(),
     "week": lambda t: "{}-W{:02}".format(*t.isocalendar()[:2]),
@@ -876,9 +881,9 @@ class Register:
             raise ValueError("these are the records of another competition")
         _pinned(view, sealed["watermark"], sealed["evidence"], "its dataset was made from")
         if not sealed["made_up"] or not _made_up(view):
-            if now < EARLIEST:
-                raise Unsupported(f"outcomes of real games stay closed until {EARLIEST.date()}, "
-                                  "the first day of the E1 review")  # fmt: skip
+            if now < EARLIEST and _held(sealed):
+                raise Unsupported("outcomes of the NBA's 2026-27 season stay closed until "
+                                  f"{EARLIEST.date()}, the first day of the E1 review")  # fmt: skip
             why = "there is no decision" if decision is None else (
                 decision.refuses("open", sealed["id"], now))  # fmt: skip
             if why:
@@ -944,6 +949,15 @@ class Register:
 
 def _name(scope: str, event: str) -> str:
     return canonical([scope, event])
+
+
+def _held(sealed: Mapping) -> bool:
+    """Whether a study has a game that E1 is judged on, by its season's name or by when it starts."""
+    scope = parse_json(sealed["scope"])
+    return scope["competition"].casefold() == HELD and (
+        scope["season"] == HELD_SEASON
+        or any(instant(starts) >= HELD_FROM for _, _, starts, _ in sealed["units"])
+    )
 
 
 def _commit(text) -> bool:

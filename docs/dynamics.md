@@ -4,6 +4,8 @@
 
 The [v3.0.2 rehearsal](season-rehearsal.md) exercises the evaluation procedure with invented seasons only. The prospective NBA study remains on hold.
 
+> **Added on December 21, 2026.** [The freeze was narrowed](../research/decisions.md#december-21-2026--the-freeze-is-narrowed-to-e1). Development on the seasons up to 2025–26 is open again, each step with a plan of its own. The test on 2026–27 games below stays on hold until the E1 review. The note that follows is as it was written the day before.
+
 > **Added on December 20, 2026, after a review. The plan below stands as it was committed in `d120abd`, and is not carried out any further.**
 >
 > - **It is on hold.** [The decision record](../research/decisions.md) suspends new candidate studies while E1 accumulates. The count of the four past seasons went over that line: v3.0 had been asked for, and the decision record was not changed first. Any further research on it needs an explicit decision, written down by itself. E1's review is not before April 12, 2027, and does not reopen research by itself. Neither does pushing this branch.

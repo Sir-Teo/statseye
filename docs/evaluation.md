@@ -20,7 +20,7 @@ One run, about a minute, with no data and no network. `--quick` takes smaller sa
 | Data | The local archives are the bytes that were pinned |
 | Timing, resources | Seconds and memory on this machine. Reported, never passed or failed |
 
-**This tests the machinery, not the forecasts.** Every season in it is invented and its true chances are known. An engine given wrong chances for real teams would pass. Whether forecasts are right about real seasons is a research question, and the [decision record](../research/decisions.md) holds it closed until the E1 review.
+**This tests the machinery, not the forecasts.** Every season in it is invented and its true chances are known. An engine given wrong chances for real teams would pass. Whether forecasts are right about real seasons is a research question, and the [decision record](../research/decisions.md) asks for a published plan first. For the NBA's 2026–27 season it is closed until the E1 review.
 
 A check that cannot fail is worth nothing, so calibration is also run on chances made too sure on purpose. The run fails unless those are caught.
 

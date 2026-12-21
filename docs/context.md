@@ -42,7 +42,7 @@ A missing field is never zero. A player nobody reported on is not taken to be av
 - **Surface and places** come from the caller. The NBA archive has no coordinates, so none are made up.
 - **The NBA archive** gives a time for each injury report. Its box scores are taken as known twelve hours after tip-off.
 
-No forecast reads any of this. Whether it would improve one is a research question, and that is closed until the E1 review.
+No forecast reads any of this. Whether it would improve one is a research question. It is open for seasons up to 2025–26 and [closed for the NBA's 2026–27 season](../research/decisions.md) until the E1 review.
 
 ## Over many games
 

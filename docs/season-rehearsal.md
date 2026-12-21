@@ -1,6 +1,6 @@
 # Rehearse a season evaluation offline
 
-The v3.0.2 command exercises the scoring procedure on four invented basketball teams. It has no real-data input, network access or choice of candidate. The [decision record](../research/decisions.md) keeps real candidate studies on hold. Publishing this code starts no study.
+The v3.0.2 command exercises the scoring procedure on four invented basketball teams. It has no real-data input, network access or choice of candidate. The [decision record](../research/decisions.md) keeps the NBA's 2026–27 season closed to it. Publishing this code starts no study.
 
 Run from the repository root with NumPy installed. Use a new directory for each rehearsal.
 

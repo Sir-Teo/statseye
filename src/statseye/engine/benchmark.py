@@ -12,8 +12,9 @@ are the stated errors honest. What could not be judged has not passed,
 and ``verdict`` says which of the two it was.
 
 ``PROTOCOLS`` say what each level's forecasts would be held to. They are
-designs. No real outcome is read here, no model is graded or compared,
-and doing so waits for the decision after the E1 review. See
+designs. No real outcome is read here, and no model is graded or
+compared. Doing so takes a published plan and a decision of its own, and
+for the NBA's 2026-27 season also the E1 review. See
 research/decisions.md.
 
 What runs is on invented worlds whose true chances are known. Sound

@@ -10,7 +10,7 @@ python -m statseye.engine.study demo /tmp/study
 
 This goes the whole way on 600 invented games in a second, with no data and no network. `study show FOLDER` prints a register.
 
-**Studies of real games are closed.** No outcome of one is opened before April 12, 2027, the first day the E1 review allows, and then only with a person's decision that names the study. Nothing here fits a model, and nothing puts one to use.
+**A study of real games needs a published plan and a person's decision.** The decision names the study, and no outcome is opened without it. The outcomes of the NBA's 2026–27 season stay closed until April 12, 2027, the first day the E1 review allows, whatever is decided ([decision record](../research/decisions.md#december-21-2026--the-freeze-is-narrowed-to-e1)). That goes by the season's name and by when its games start. Nothing here fits a model, and nothing puts one to use.
 
 ## The order
 

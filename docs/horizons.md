@@ -113,7 +113,7 @@ The start-up cache is the folder `--cache` names. It keeps the law of every pair
 
 ## What is not claimed
 
-- No provider is admitted, and no forecast of a game to come has been graded. That waits for the E1 review, no earlier than 12 April 2027. What these horizons said of [seasons long over](replays.md) is development evidence.
-- Period, honours and several-season answers are not given. Nothing was fitted to fill them, and each says why. Players are shown only as the frozen per-game forecasts had them, [beside the seasons](players.md) and not in them. A learned model of game dynamics waits for the research to reopen.
+- No provider is admitted, and no forecast of a game to come has been graded. For the NBA's 2026–27 season that waits for the E1 review, no earlier than 12 April 2027. What these horizons said of [seasons long over](replays.md) is development evidence.
+- Period, honours and several-season answers are not given. Nothing was fitted to fill them, and each says why. Players are shown only as the frozen per-game forecasts had them, [beside the seasons](players.md) and not in them. A learned model of game dynamics is open to research again, and there is none yet.
 - `margin` is the margin only. The basketball law here has no score for each side, so totals are not given.
 - The chance after each next action rests on the provider's rates for each side. Nothing in the game itself has changed them.

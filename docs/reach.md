@@ -227,7 +227,7 @@ The figures for wins in 2025–26 are the same as those of a count made apart fr
 
 ## What is not claimed
 
-- **That this is how it will do on seasons to come.** These are over, and were put together afterwards from files. The numbers of the rating were settled in work that had looked at them. It is development evidence. Nothing was fitted, chosen or changed by it, and nothing may be [before the E1 review](../research/decisions.md).
+- **That this is how it will do on seasons to come.** These are over, and were put together afterwards from files. The numbers of the rating were settled in work that had looked at them. It is development evidence. Nothing was fitted, chosen or changed by it. Anything that is takes [a plan of its own](../research/decisions.md).
 - **That it was said at the time.** Every forecast here was worked out now, from what was known then.
 - **That the rows are trials of their own.** Thirty teams and thirty weeks of one season are one season. What hangs on its end went one way once. Four seasons that all point the same way would do so by luck one time in eight.
 - **That the distances are the only difference between the groups.** A team with 60 games left is also one whose season has barely been seen. Where the same games are set beside each other at every distance, that is said.

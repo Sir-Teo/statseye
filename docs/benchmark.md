@@ -9,7 +9,7 @@ python -m statseye.engine.benchmark --protocols
 
 The first corrupts invented forecasts on purpose and sees that the audit objects. It takes about half a minute, with no data and no network. The second prints how real forecasts of each level would be graded.
 
-**No real forecast is graded here, and no two models are compared.** The designs wait for the decision after the E1 review, which is not before 12 April 2027. A good result says the audit works. It says nothing of how well the engine predicts.
+**No real forecast is graded here, and no two models are compared.** Using a design takes a published plan and a decision of its own, and for the NBA's 2026–27 season also the E1 review, which is not before 12 April 2027. A good result says the audit works. It says nothing of how well the engine predicts.
 
 ## One form for every level
 
