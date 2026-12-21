@@ -36,7 +36,7 @@ import numpy as np
 
 from ...core import stamp
 from ..future import Unsupported
-from .ask import Name, World, ask
+from .ask import SAMPLED, Name, World, ask
 from .ask import event as settled
 from .competition import REGULAR
 from .dashboard import SEEN
@@ -75,9 +75,15 @@ BARE = re.compile(r"\w+\([^()]*\)")
 
 
 class _Asker:
-    """Asks ``ask``, once for each thing, of one simulated future."""
+    """Asks ``ask``, once for each thing, of one simulated future.
 
-    def __init__(self, future):
+    ``counted`` is for whoever weighs the seasons one against another: there every figure is a
+    count of them, also of one game, whose chance is known beforehand and told beside it as
+    ``direct``. Two figures that are set against each other are then of one kind.
+    """
+
+    def __init__(self, future, *, counted: bool = False):
+        self.counted = counted
         self.future, self.world = future, World(future=future)
         self.rules, self.held = future.competition, {}
         self.reads: dict[str, list] = {}
@@ -97,7 +103,10 @@ class _Asker:
             self.reads[of] = row.get("reads") or []
             found = {"event" if what == "chance" else "of": of, "value": row["value"],
                      "error": row["error"], "with": support["with"], "seasons": support["answered"],
-                     "word": support["word"], "why": support["why"]}  # fmt: skip
+                     "word": support["word"], "why": support["why"], "how": row.get("how")}  # fmt: skip
+            if self.counted and (count := row.get("sampled")):
+                found |= {"value": count["value"], "error": count["error"], "how": SAMPLED,
+                          "direct": row["value"]}  # fmt: skip
             if given:
                 w = row["without"]
                 found |= {"was": w["value"], "by": w["by"], "by_error": w["error"],

@@ -17,7 +17,7 @@ from test_engine_season_horizons import _page
 from test_engine_season_predictions import STUBS
 from test_engine_season_travel import four, moved, noons, post, put_off, refused, soccer, until
 
-from statseye import Fact
+from statseye import Fact, Ledger
 from statseye.core import canonical, instant, stamp
 from statseye.engine.future import Unsupported
 from statseye.engine.season import predict as module
@@ -27,6 +27,7 @@ from statseye.engine.season.application import Application
 from statseye.engine.season.places import exhibit
 from statseye.engine.season.predict import DURING, FRESH, KINDS, Calls, Desk, read
 from statseye.engine.season.server import Server, respond, shell
+from statseye.engine.season.timeline import Records
 from statseye.engine.season.travel import Clock, Traveller, clocked
 from statseye.engine.season.views import VIEWS
 
@@ -300,19 +301,97 @@ def test_a_game_that_began_since_the_records_were_made_is_no_prediction(four):
 def test_a_game_that_is_on_takes_records_of_the_last_minutes(four):
     on, at = "Corran beats Alder Bay", "2026-11-18T00:35:00Z"
     place, wall = real(four), Wall(at)
-    wall.now += FRESH
     app = desk(place, now=at, wall=wall)
+    # By what was last heard of the game itself, which is a little before the records end.
+    heard = {f.id: app.heard(app.places[place.key], f)
+             for f in place.read(instant(at)).season.fixtures if f.status == "in_progress"}  # fmt: skip
+    assert all(instant(at) - timedelta(minutes=2) < x <= instant(at) for x in heard.values())
+    wall.now = heard["1-4-game-2"] + FRESH
     assert call(app, on)["kind"] == DURING
     assert seen(app)["now"]["today"] == "2026-11-17"
-    wall.now += timedelta(seconds=1)
+    wall.now = max(heard.values()) + FRESH + timedelta(seconds=1)
     other = {"do": "call", "game": "2-3-game-2", "team": "dunmere", "chance": 0.5}
-    refused("too old to say anything of now", app.act, other)
+    refused("nothing was heard of it since 7:3", app.act, other)
     body = seen(app)
     assert all(r["closed"] for r in body["on"]["rows"]) and len(body["on"]["rows"]) == 2
     assert body["on"]["rows"][0]["live"]["home"] == 74
     # With nothing on by records that are old, it is said that they are.
     assert "not of this minute" in seen(desk(place, wall=Wall("2026-10-24T17:00:00Z")))["on"]["why"]
     assert seen(desk(place, wall=Wall("2026-10-24T16:10:00Z")))["on"]["why"] == "no game is on"
+
+
+def stopped(four, tmp_path, at, copied):
+    """The league as a source that told nothing after a moment, read at a later one: what a copy
+    made now of a service that stopped then holds."""
+    records = four.open()
+    (source,) = records.sources
+    facts = [f for f in source.ledger.view(source.scope).changes(four.end)
+             if f.available_at <= instant(at)]  # fmt: skip
+    path = tmp_path / f"stopped-{len(list(tmp_path.iterdir()))}.sqlite"
+    with Ledger(path) as ledger:
+        ledger.append(facts, provenance={})
+    rules = four.read(four.start).season.competition
+    opens = lambda: Records(rules, [replace(source, ledger=Ledger(path))])  # noqa: E731
+    return real(four, open=opens, end=instant(copied))
+
+
+def test_records_are_as_old_as_what_they_last_heard(four, tmp_path):
+    """A copy made now of a source that stopped is no news of now, whatever time it carries."""
+    noon, next_noon = "2026-10-24T16:00:00Z", "2026-10-25T16:00:00Z"
+    # Copied a day after the source stopped: two games should have begun, with no word of them.
+    old = stopped(four, tmp_path, noon, next_noon)
+    body = seen(desk(old, now=None, wall=Wall(next_noon)))
+    now = body["now"]
+    assert (now["unresolved"], now["begun"]) == (2, 0) and instant(now["heard"]) < instant(noon)
+    assert body["on"]["rows"] == [] and body["on"]["why"].startswith("2 games should have begun")
+    assert "not known here" in body["on"]["why"]
+    assert "2 games should have begun by then" in module.words(body)
+    # The same source, heard from until the copy: nothing is on, and that is known.
+    whole = stopped(four, tmp_path, next_noon, next_noon)
+    body = seen(desk(whole, now=None, wall=Wall(next_noon)))
+    assert (body["now"]["unresolved"], body["on"]["why"]) == (0, "no game is on")
+    assert body["now"]["heard"] > now["heard"]
+    # A day with no game: the source stopped, and no start has passed since. Nothing is missing.
+    quiet = stopped(four, tmp_path, noon, "2026-10-24T18:00:00Z")
+    body = seen(desk(quiet, now=None, wall=Wall("2026-10-24T18:00:00Z")))
+    assert (body["now"]["unresolved"], body["on"]["why"]) == (0, "no game is on")
+    assert len(body["next"]["rows"]) == 2
+    # Whoever opens the copy later is told of both: what had begun by it, and what has since.
+    body = seen(desk(old, now=None, wall=Wall("2026-10-27T03:00:00Z")))
+    assert (body["now"]["unresolved"], body["now"]["begun"]) == (2, 2)
+
+
+def test_a_game_under_way_is_taken_by_what_was_last_heard_of_it(four, tmp_path):
+    at, later = "2026-11-18T00:35:00Z", "2026-11-18T00:55:00Z"
+    on = {"do": "call", "text": "Corran beats Alder Bay", "chance": 0.5}
+    # The source stopped while it was on. A copy made a while later still has it under way.
+    late = desk(stopped(four, tmp_path, at, later), now=None, wall=Wall(later))
+    refused("nothing was heard of it since 7:3", late.act, on)
+    body = seen(late)
+    assert len(body["on"]["rows"]) == 2 and all(r["closed"] for r in body["on"]["rows"])
+    # Once it tells again, the same game is taken at the same time of day.
+    again = stopped(four, tmp_path, later, later)
+    game = next(f for f in again.read(instant(later)).season.fixtures if f.status == "in_progress")
+    back = desk(again, now=None, wall=Wall(later))
+    assert instant(later) - back.heard(back.places[again.key], game) < FRESH
+    assert back.act(on)["kind"] == DURING
+
+
+def test_a_game_put_off_has_not_begun_and_is_not_missing(four, tmp_path):
+    place, at, game = moved(four, tmp_path, put_off("postponed", 3))
+    after = stamp(game.starts + timedelta(hours=1))
+    app = desk(real(place), now=after, wall=Wall(after))
+    f = app.places[place.key].read(instant(after)).season.fixture(game.id)
+    assert f.status == "postponed"
+    body = seen(app)
+    assert game.id not in {r["game"] for r in rows(body) if "game" in r}
+    # It is not one that should have begun with no word of it, nor one that began since.
+    assert (body["now"]["unresolved"], body["now"]["begun"]) == (0, 0)
+    assert [r["game"] for r in body["on"]["rows"]] == [TONIGHT]
+    refused("it was put off", app.act, {"do": "call", "game": game.id, "team": "corran", "chance": 0.5})  # fmt: skip
+    early = desk(real(place), now=at, wall=Wall(after))
+    assert early.places[place.key].read(instant(at)).season.fixture(game.id).status == "upcoming"
+    assert seen(early)["now"]["begun"] == 2  # By the day it was listed for then, it has.
 
 
 def test_a_game_without_sides_or_a_day_or_that_is_off_is_not_taken(four, tmp_path):
@@ -363,6 +442,114 @@ def test_a_chance_counts_where_nothing_had_been_told_of_that_day(four):
     held = row(seen(app), TONIGHT)
     assert [x["chance"] for x in held["said"]] == [0.6, 0.9] and held["off"] is None
     assert held["said"][1]["off"] == "its forecast had been told before it"
+
+
+def test_a_forecast_the_page_tells_anew_is_one_that_was_told(four, tmp_path):
+    """Whoever asked of a team yesterday is told its forecast of today on opening the page."""
+    old = desk(four, folder=tmp_path)
+    call(old, "Corran wins the title", 0.2)
+    call(old, "Alder Bay beats Brinmouth")
+    yesterday = row(seen(old, team="corran"), "champion")["told"]["value"]
+    assert [s["do"] for s in old.calls.steps] == ["call", "call", "look"]
+    new = desk(four, now="2026-10-25", folder=tmp_path)
+    # Before the page is opened nothing of today was told, and a chance of it counts.
+    call(new, "wins(corran) >= 4", 0.5)
+    page = seen(new, team="corran")
+    assert row(page, "champion")["told"]["value"] != yesterday
+    told = [s for s in new.calls.steps if s["do"] == "told"]
+    # What was said today was told today already, and is not told anew.
+    assert [(s["at"], s["kind"], s["ask"]["what"], s["format"]) for s in told] == [
+        ("2026-10-25T16:00:00.000000Z", "season", "champion", module.FORMAT)]  # fmt: skip
+    # The page that told it says of everything else of theirs that it would not count any more.
+    said = "a forecast of that day had been told before it"
+    assert row(page, "reaches final")["off"] == said
+    call(new, "reaches(corran, final)", 0.4)
+    # Another team's is as open as before, and so is a game.
+    call(new, "Dunmere wins the title", 0.3)
+    call(new, "Dunmere beats Alder Bay")
+    assert off(new) == [None, None, None, said, None, None]
+    # It is kept once for each moment, however often the page is opened.
+    seen(new, team="corran")
+    seen(desk(four, now="2026-10-25", folder=tmp_path), team="corran")
+    assert sum(s["do"] == "told" for s in new.calls.fresh()) == 1
+    # A game's forecast is told anew as well, and spoils nothing but itself.
+    assert row(seen(desk(four, now="2026-10-24T20:00:00Z", folder=tmp_path)), TONIGHT)["told"]
+
+
+def test_what_was_kept_before_the_page_wrote_down_what_it_told_is_marked(four, tmp_path):
+    old = desk(four, folder=tmp_path)
+    call(old, "Corran wins the title", 0.2)
+    new = desk(four, now="2026-10-25", folder=tmp_path)
+    call(new, "reaches(corran, final)", 0.4)
+    call(new, "Dunmere wins the title", 0.3)
+    assert off(new) == [None, None, None]
+    # The same steps as an earlier version kept them: no mark of how they were written.
+    lines = [json.loads(x) for x in (tmp_path / "calls.jsonl").read_text().splitlines()]
+    (tmp_path / "calls.jsonl").write_text("".join(
+        canonical({k: v for k, v in s.items() if k not in ("format", "view")}) + "\n" for s in lines))  # fmt: skip
+    then = desk(four, now="2026-10-25", folder=tmp_path)
+    assert off(then) == [None, module.UNSURE, None]
+    said = next(iter(x for x in then.things(then.places[four.key])[0].values()
+                     if x.ask.get("what") == "reaches final")).first  # fmt: skip
+    assert said["unsure"] is True
+    end = desk(four, now=stamp(four.end), folder=tmp_path)
+    assert count(end, "season")["left"] == {"open": 0, "aided": 0, "void": 0, "unsure": 1}
+    assert count(end, "season")["answers"] == 2
+    assert "Not counted: the page told the forecast of that day" in module.words(
+        seen(then, team="corran")
+    )
+
+
+def test_the_page_is_written_down_at_the_moment_it_showed(four, tmp_path):
+    """It is always of now, whatever was selected, and tells what came of things until then."""
+    prior = desk(four, now="2026-10-23", folder=tmp_path)
+    call(prior, "Dunmere beats Alder Bay")
+    newer = desk(four, now="2026-10-27", folder=tmp_path)
+    answer = newer.answer("predict", newer.select({"cutoff": "2026-10-24T16:00:00Z", "draws": DRAWS}))["data"]  # fmt: skip
+    assert answer["now"]["at"] == "2026-10-27T16:00:00.000000Z" and answer["mine"][0]["over"]
+    look = newer.calls.steps[-1]
+    assert (look["do"], look["at"], look["view"]) == ("look", answer["now"]["at"], "predict")
+    earlier = desk(four, now="2026-10-25", folder=tmp_path)
+    call(earlier, "Dunmere wins the title")
+    assert off(earlier)[-1] == "later results had been looked at before it"
+    # Any other view is of the moment that was selected, and is written down at that.
+    newer.answer("today", newer.select({"cutoff": "2026-10-24T16:00:00Z", "draws": DRAWS}))
+    assert newer.calls.steps[-1]["at"] == "2026-10-24T16:00:00.000000Z"
+
+
+def test_one_game_has_one_chance_wherever_it_is_asked_of(four):
+    """Who wins a game is told by the chance it is played with, and not by counting seasons."""
+    from statseye.engine.season.views import _odds
+
+    app = desk(four)
+    call(app, "Alder Bay beats Brinmouth")
+    call(app, "Corran beats Dunmere", 0.4)  # The side away.
+    call(app, "Corran wins the title", 0.2)
+    s = app.select({"draws": DRAWS})
+    world = app.world(s)
+    odds = {id: _odds(world.before.plan, world.season.fixture(id)) for id in (TONIGHT, OTHER)}
+    body = seen(app, team="corran")
+    home, away, title = (
+        row(body, TONIGHT)["told"],
+        row(body, OTHER)["told"],
+        row(body, "champion")["told"],
+    )
+    assert (home["value"], home["error"], home["how"]) == (odds[TONIGHT]["home"], 0.0, "direct")
+    assert (away["value"], away["team"]) == (1 - odds[OTHER]["home"], "corran")
+    assert title["how"] == "sampled" and title["error"] > 0
+    # The page where anything is asked gives the same, with the count of seasons beside it.
+    asked = said(app, s, "beats(alder-bay, brinmouth)")
+    assert asked["value"] == home["value"] and asked["how"] == "direct"
+    assert abs(asked["sampled"]["value"] - asked["value"]) < 4 * asked["sampled"]["error"]
+    assert asked["support"]["word"] == "enough" and "no count" in asked["support"]["why"]
+    # With more seasons drawn it is the same figure, where a count of them would not be.
+    more = said(app, app.select({"draws": 2 * DRAWS}), "beats(alder-bay, brinmouth)")
+    assert more["value"] == asked["value"] and more["sampled"]["value"] != asked["sampled"]["value"]
+    # Given something, together with something, or with something put in, it is counted.
+    for q in ("beats(alder-bay, brinmouth) given beats(corran, dunmere)",
+              "beats(alder-bay, brinmouth) and beats(corran, dunmere)",
+              f"beats(alder-bay, brinmouth) if {OTHER} = corran"):  # fmt: skip
+        assert said(app, s, q)["how"] == "sampled", q
 
 
 def test_what_is_said_in_one_go_was_said_before_any_of_it_was_told(four):
@@ -494,7 +681,8 @@ def test_what_came_is_scored_once_and_by_kind(four, tmp_path):
         {"do": "call", "text": "Alder Bay wins the title", "chance": 0.25},  # They did.
     ]})  # fmt: skip
     call(app, "Alder Bay beats Brinmouth", 0.99)
-    assert count(app)["left"] == {"open": 3, "aided": 0, "void": 0} and count(app)["answers"] == 0
+    assert count(app)["left"] == {"open": 3, "aided": 0, "void": 0, "unsure": 0}
+    assert count(app)["answers"] == 0
     assert all(m["score"] is None for m in seen(app)["mine"])
     live = desk(four, now=None, folder=tmp_path)
     call(live, "Corran beats Alder Bay", 0.2)  # 123 to 128.
@@ -536,7 +724,7 @@ def test_a_game_that_was_called_off_or_had_begun_counts_for_nothing(four, tmp_pa
     app = desk(off_, folder=tmp_path / "off")
     assert call(app, text)["ask"]["games"] == [game.id]
     end = desk(off_, now=noons(four, 6)[0], folder=tmp_path / "off")
-    assert count(end)["left"] == {"open": 0, "aided": 0, "void": 1}
+    assert count(end)["left"] == {"open": 0, "aided": 0, "void": 1, "unsure": 0}
     assert seen(end)["mine"][0]["why"] == "it was called off" and count(end)["answers"] == 0
 
     # It was said to begin earlier than was known when the chance was given.

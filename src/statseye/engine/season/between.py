@@ -204,11 +204,11 @@ def between(app, s, thing: str, one: str | Mapping, two: str | Mapping,
     side = _side(app, s, at)
     if not thing or not thing.strip():
         raise ValueError("say what the chances are of: something that happens")
-    event, made = _event(_Asker(side.future), thing)
+    event, made = _event(_Asker(side.future, counted=True), thing)
 
     def make(tell) -> dict:
         tell("looking at what each of them holds")
-        asker = _Asker(side.future)
+        asker = _Asker(side.future, counted=True)
         found = {who: _person(app, s, asker, event, body, who, at) for who, body in bodies.items()}
         people = {who: p for who, (_, p) in found.items()}
         d = found["one"][0]

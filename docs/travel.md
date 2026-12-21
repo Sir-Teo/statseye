@@ -56,6 +56,10 @@ python -m statseye.engine.season travel --nba 2023 2024 2025 2026 --cases .archi
 
 `--cases` takes a list of days, each with a team and a question. [How far ahead it sees](reach.md) writes one: forecasts that were far from what came, with as many others from as far ahead that were not. The page lists them in an order that says nothing and does not tell which is which. "Begin there" goes to the day and puts the team, the question and the game in. You answer first, as in any round, and then see the forecast of that day and what came.
 
+**A case is practice.** Half of the cases are misses of the forecast, and of all forecasts few are. Whoever plays them is measured against days that were picked for how they came out. So a round on a case's day, with its team and its question, is kept as one, whether it was begun from the list or by hand. It stays one through another go, going back, another program and several people at one table. Its answers are told [by themselves](record.md) and are no part of how you have done. To measure yourself, begin on one of the days that are evenly spaced along the schedule, or take [a question without a name](blind.md): nobody looked at what came of those.
+
+A case says what it was picked from: the code, the inputs, the number of seasons, the seed and the simulation. The forecast you are shown says whether it is that simulation or one made again with other numbers.
+
 ## What is kept
 
 Every step is a line in `rounds.jsonl` in the folder given with `--keep`, and no line is ever changed. Without a folder it is gone when the application stops. A round is what its lines come to, so it goes on where it was left.
@@ -65,6 +69,7 @@ Every step is a line in `rounds.jsonl` in the folder given with `--keep`, and no
 - **Gone back, the page has nothing from later**: no answer, reason, mark, check or day's result. The steps keep all of it, and it is told again once the clock is there.
 - Beginning again is a round of its own. The one before it stays, and what was said in it is told as far as the new one has come, to the same people and after they have answered.
 - Another round on the same day is counted apart from one on a later day. A round counts once something was answered in it.
+- **Every day something was said on is checked** when a round is taken up again, against the files that are here: every game that was listed, how each one that was over had ended, and which were called off or put off. One day that reads otherwise and the round is kept and nothing more is told of it. It used to be the first day and the last alone, and a result that was told wrongly for a while and then put right leaves both of those as they were. Rounds kept before games called off were part of the check are checked as they were made.
 
 ## Which season a round is of
 

@@ -200,13 +200,32 @@ def edition(place: Place) -> tuple[str, str, str, str]:
     return (*place.key, str(place.records.competition.season), mode(place))
 
 
-def known(season) -> str:
-    """A name for what was known at a moment: every game that was listed, and how each one that was
-    over had ended. It hangs on nothing else, so it is the same in another version of this."""
-    return digest(canonical([
-        [f.id, f.home, f.away, f.starts and stamp(f.starts),
-         f.result and [f.result.home, f.result.away, f.result.winner]] for f in season.fixtures
-    ]))[:24]  # fmt: skip
+KNOWN = 2
+"""How what was known is named now. A name says by which rule it was made, so that one kept
+earlier is still made again as it was."""
+OFF = ("canceled", "postponed")
+"""What a game can be said to be that changes what an answer of it is worth."""
+
+
+def known(season, form: int = KNOWN) -> str:
+    """A name for what was known at a moment: every game that was listed, how each one that was
+    over had ended, and which were called off or put off. It hangs on nothing else, so it is the
+    same in another version of this.
+
+    The first names (``form`` 1) said nothing of games called off. They are made again as they
+    were, and told apart by having no number before them."""
+    rows = [[f.id, f.home, f.away, f.starts and stamp(f.starts),
+             f.result and [f.result.home, f.result.away, f.result.winner]] for f in season.fixtures]  # fmt: skip
+    if form == 1:
+        return digest(canonical(rows))[:24]
+    off = [f.status if f.status in OFF else None for f in season.fixtures]
+    return f"{form}:" + digest(canonical([[*r, x] for r, x in zip(rows, off, strict=True)]))[:24]
+
+
+def form_of(name: str) -> int:
+    """By which rule a name of what was known was made."""
+    head, colon, _ = name.partition(":")
+    return int(head) if colon and head.isdigit() else 1
 
 
 # The steps.
@@ -285,6 +304,12 @@ class Round:
     """When its last step was taken, by the same."""
     again: int | None = None
     """The round this one is another go at."""
+    case: str | None = None
+    """The case it is of, where the day, the team and the question were picked for it by somebody
+    who knew what came. Such a round is practice, and no measure of whoever plays it."""
+    sourced: bool = False
+    """Whether it was kept with the round where its day and question came from. Before that was
+    kept, nothing in a round says whether it was a case."""
     team: str | None = None
     what: str | None = None
     remembers: str | dict | None = None
@@ -432,6 +457,7 @@ def folded(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> t
             if s.get("again"):
                 old = made[s["again"]]
                 r.team, r.what, r.week, r.players = old.team, old.what, old.week, old.players
+                r.case, r.sourced = old.case, old.sourced
                 r.remembers = dict.fromkeys(r.players, "yes") if r.players else "yes"
                 _asked(r, s)
             continue
@@ -439,6 +465,7 @@ def folded(steps: Iterable[Mapping], of: Mapping[int, tuple] | None = None) -> t
         r.last = s["wall"]
         if what == "choose":
             r.team, r.what, r.remembers = s["team"], s["what"], s["remembers"]
+            r.case, r.sourced = s.get("case"), "case" in s
             r.week, r.players = bool(s.get("week")), list(s.get("players") or ())
             _asked(r, s)
         elif what in ("estimate", "skip"):
@@ -786,9 +813,28 @@ class Traveller(Application):
                 ZoneInfo(rules.zone)
             )
             words = f"beats {name(rules.team(given.get('against')).id)} on {day:%B} {day.day}"
-        return {"here": True, **dict(zip(("sport", "competition", "season", "mode"), key, strict=True)),
-                "at": stamp(at), "team": team, "name": name(team), "what": q["what"], **one,
-                "words": words}  # fmt: skip
+        told = {**dict(zip(("sport", "competition", "season", "mode"), key, strict=True)),
+                "at": stamp(at), "team": team, "what": q["what"]}  # fmt: skip
+        made = given.get("made") if isinstance(given.get("made"), Mapping) else None
+        return {"here": True, "id": digest(canonical(told))[:12], **told, "name": name(team),
+                **one, "words": words, "made": made and dict(made)}  # fmt: skip
+
+    def case_of(self, place: tuple, at: datetime, team: str, what: str) -> str | None:
+        """The case a day, a team and a question are of, where somebody picked them for how they
+        came out. Whichever game is asked beside it, and whether it was begun from the list."""
+        asked = (*place, stamp(at), team, what)
+        return next((c["id"] for c in self.cases if c["here"] and asked == tuple(
+            c[k] for k in ("sport", "competition", "season", "mode", "at", "team", "what"))), None)  # fmt: skip
+
+    def origin(self, r: Round) -> str | None:
+        """Where a round's day and question came from: ``case``, where they were picked for how
+        they came out, ``plain`` otherwise, and None where that cannot be told: it was kept before
+        rounds said so, and is none of the cases that are here now."""
+        if r.sourced:
+            return "case" if r.case else "plain"
+        if r.team is None or self.case_of(r.place, r.opening, r.team, r.what):
+            return "plain" if r.team is None else "case"
+        return None
 
     # Where it stands.
 
@@ -837,14 +883,17 @@ class Traveller(Application):
         if place is None:
             return None
         told = {stamp(r.at): r.known} if isinstance(r, Blind) else r.known
-        ends = (min(told), max(told)) if told else ()  # The last day has all before it.
-        return place if all(self._said(r.place, at) == told[at] for at in ends) else None
+        # Every day something was said on, and not the first and last alone: a result that was
+        # told otherwise for a while and then put right leaves both of those as they were.
+        return place if all(self._said(r.place, at, form_of(told[at])) == told[at]
+                            for at in sorted(told)) else None  # fmt: skip
 
-    def _said(self, key: tuple, at: str) -> str:
-        """What was known at a moment of a season that is here, by its name."""
-        if (key, at) not in self._known_at:
-            self._known_at[key, at] = known(self._then(key, instant(at)))
-        return self._known_at[key, at]
+    def _said(self, key: tuple, at: str, form: int = KNOWN) -> str:
+        """What was known at a moment of a season that is here, by its name. It is made once for
+        as long as the season is open here, which reads no more than it did when it was opened."""
+        if (key, at, form) not in self._known_at:
+            self._known_at[key, at, form] = known(self._then(key, instant(at)), form)
+        return self._known_at[key, at, form]
 
     def _then(self, key: tuple, at: datetime):
         """A season that is here as it was known at a moment, whatever the clock says."""
@@ -1042,6 +1091,7 @@ class Traveller(Application):
             one = {"rule": "game", "kind": "games", "team": team, "games": [f.id], "least": 1}
             more = [one, *(a for a in more if a["games"] != [f.id])]
         return {"round": r.id, "team": team, "what": what, "remembers": remembers,
+                "case": self.case_of(r.place, r.now, team, what),
                 **({"players": players} if players else {}), **({"week": True} if week else {}),
                 **({"asks": more} if week or more else {})}  # fmt: skip
 
@@ -1339,10 +1389,12 @@ def travel(app: Application, s: Selection) -> dict:
         "lines": None, "cases": [],
     }  # fmt: skip
     if r is None:
-        return body | {"cases": [c | {"n": n} for n, c in enumerate(app.cases, 1) if c["here"]]}
+        # How each was made is no part of what is needed to begin, and is told with the forecast.
+        return body | {"cases": [{k: v for k, v in c.items() if k != "made"} | {"n": n}
+                                 for n, c in enumerate(app.cases, 1) if c["here"]]}  # fmt: skip
     body["round"] = {
         "id": r.id, "opening": stamp(r.opening), "now": stamp(r.now), "again": r.again,
-        "team": r.team, "what": r.what, "remembers": r.remembers,
+        "team": r.team, "what": r.what, "remembers": r.remembers, "origin": app.origin(r),
         # What was later than the clock stands now is not told, though it stood there before.
         "stops": [stamp(x) for x in r.stops if x <= r.now], "answers": r.told,
         "moves": [m for m in r.moves if max(instant(m["from"]), instant(m["to"])) <= r.now],
@@ -1611,8 +1663,14 @@ def reveal(app: Application, s: Selection) -> dict:
         other = figure(stamp(s.cutoff), scenario=s.scenario.to_dict(),
                        turned=s.turned and s.turned.to_dict())  # fmt: skip
         other["was"] = figure(stamp(s.cutoff))
+    case = next((c for c in app.cases if c["here"] and c["id"] == r.case), None)
+    if case is not None:
+        # What it was picked from, and whether what is told here is that or made again otherwise.
+        made, first_ = case["made"], stops[0] if stops else {}
+        case = {"id": case["id"], "made": made, "original": None if made is None else
+                made.get("simulation") == first_.get("simulation")}  # fmt: skip
     return {"team": r.team, "what": r.what, "stops": stops, "checks": checks, "offers": offers,
-            "challenge": foretold, "other": other,
+            "challenge": foretold, "other": other, "case": case,
             "trust": trust.told_of(app, app.place(s), app.at(open_[-1]), r.what, r.team)
             if open_ else None}  # fmt: skip
 
@@ -1673,7 +1731,7 @@ def _split(asker: Callable, r: Round, check: Mapping) -> dict:
 
 __all__ = [
     "Ahead", "Clock", "Journal", "Round", "Timed", "Traveller", "ahead", "answered", "clocked",
-    "edition", "first", "folded", "happens", "known", "lines", "listed", "mode", "openings", "picks", "provenance",
+    "edition", "first", "folded", "form_of", "happens", "known", "lines", "listed", "mode", "openings", "picks", "provenance",
     "question", "questions", "returns", "reveal", "rounds", "settled", "standing", "table", "travel", "unsaid",
     "warnings",
 ]  # fmt: skip

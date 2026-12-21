@@ -15,6 +15,8 @@ It stands under the days to choose from, between two rounds.
 - **What was open when it was answered.** Older rounds can have a chance given of something that was settled by that day. It is in no score, and in none of the tables.
 - **What can be told.** Answers of a round whose season is not open here are left out, since [another season](travel.md#which-season-a-round-is-of) would grade them by its own results. So are those of a day that somebody else in the round has not answered.
 
+- **No case that was picked for how it came out.** [Cases to try](travel.md#cases-to-try) are half misses of the forecast. Answers to them are listed under "Cases you tried", with a score of their own that says nothing of how good your chances are. They are in no other table. A round that was kept before rounds said where their question came from is a case where it is one of the cases that are here. Where nothing tells, its answers count as before, and how many such there are is said.
+
 How many answers are left out, and why, is told each time. While the clock stands at an earlier day, rounds that went past it are left out as well, since they would tell what is to come.
 
 ## When you said so much

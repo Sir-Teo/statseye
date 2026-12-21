@@ -78,16 +78,28 @@ HABITS = {
 """What is looked at, whether it is of being right or of the thing coming about, and in words."""
 
 
-def counted(app, who: str | None = None) -> tuple[list[dict], dict]:
-    """Every answer of somebody that counts, and how many are left out for each reason."""
+def counted(app, who: str | None = None, practice: bool = False) -> tuple[list[dict], dict]:
+    """Every answer of somebody that counts, and how many are left out for each reason.
+
+    A round of a case, whose day and question somebody picked for how they came out, is no
+    measure of whoever plays it: half of the cases are misses of the forecast, where of all
+    forecasts few are. Its answers are left out here and counted by themselves, with
+    ``practice``. Each row says where its round came from, and None where nothing tells.
+    """
     from .travel import answered, first
 
     left = dict.fromkeys(("aided", "ahead", "open", "again", "elsewhere", "passed", "void", "late",
-                          "sealed"), 0)  # fmt: skip
+                          "sealed", "practice"), 0)  # fmt: skip
     found, games, on = [], set(), app.round
     for r in _of(app.rounds, who):
         if app.here(r) is None:
             left["elsewhere"] += 1
+            continue
+        origin = app.origin(r)
+        if (origin == "case") != practice:
+            if not practice:
+                left["practice"] += sum(first(said) is not None for _, said in answered(
+                    r, _until(r, on), who, app.late(r)) if not _ahead(r, on))  # fmt: skip
             continue
         if _ahead(r, on):
             left["ahead"] += 1  # It would tell what the clock here has not come to.
@@ -125,6 +137,7 @@ def counted(app, who: str | None = None) -> tuple[list[dict], dict]:
                 "home": came["home"], "words": came["words"],
                 "score": challenge.score(given, stands == YES),
                 "mark": r.marked(ask["id"], who, until), "until": stamp(until),
+                "origin": origin,
             })  # fmt: skip
     return found, left
 
@@ -295,8 +308,16 @@ def record(app, s=None, player: str | None = None) -> dict:
     spans = [x for x in rows if x["chance"] is None]
     marks = {k: {m: sum(x["mark"] == m and _right(x) is right for x in points)
                  for m in challenge.HELD} for k, right in (("right", True), ("wrong", False))}  # fmt: skip
+    tried = [x for x in counted(app, player, practice=True)[0] if x["chance"] is not None]
     body = {
         "answers": len(rows), "points": len(points), "left": left, "enough": ENOUGH,
+        # Cases that were picked for how they came out, by themselves and never with the rest.
+        "practice": {"answers": len(tried), "came": sum(x["came"] for x in tried),
+                     "score": fsum(x["score"]["low"] for x in tried) / len(tried) if tried else None,
+                     "rows": [{k: x[k] for k in ("round", "at", "words", "chance", "came")}
+                              | {"score": x["score"]["low"]} for x in tried]},
+        # Answers of rounds that were kept before a round said where its question came from.
+        "unsourced": sum(x["origin"] is None for x in rows),
         "games": len({id for x in rows for id in x["ask"]["games"]}),
         "season": sum(x["ask"]["kind"] == "season" for x in rows),
         "score": None, "steps": steps(rows), "habits": habits(rows), "marks": marks,
@@ -324,7 +345,8 @@ def _right(x: Mapping) -> bool | None:
 def _tellable(app) -> list:
     """The rounds that are here and tell nothing the clock here has not come to."""
     on = app.round
-    return [r for r in app.rounds if app.here(r) is not None and not _ahead(r, on)]
+    return [r for r in app.rounds if app.here(r) is not None and not _ahead(r, on)
+            and app.origin(r) != "case"]  # fmt: skip
 
 
 __all__ = ["ENOUGH", "FEW", "HABITS", "counted", "habits", "likely", "moves", "odd", "record",

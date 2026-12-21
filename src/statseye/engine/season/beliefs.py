@@ -859,7 +859,7 @@ def believe(app, s, thing: str, chance_: str | float, *, because: str | None = N
         if near != two:
             raise ValueError("say the chance to be near to as one chance, such as 45%")
     side = _side(app, s, at)
-    asker = _Asker(side.future)
+    asker = _Asker(side.future, counted=True)
     if not thing or not thing.strip():
         raise ValueError("say what the chance is of: something that happens")
     event, made = _event(asker, thing)
@@ -869,7 +869,7 @@ def believe(app, s, thing: str, chance_: str | float, *, because: str | None = N
 
     def make(tell) -> dict:
         tell("asking what the seasons have")
-        asker = _Asker(side.future)
+        asker = _Asker(side.future, counted=True)
         now, exact = asker("chance", event), side.future.exact
         for n, words in ((now["value"], "none"), (1 - now["value"], "every one")):
             if n <= 0:

@@ -83,7 +83,10 @@ def cells_of(app, s, thing, reason):
 
 
 def asked(app, s, text, **more):
-    return app.answer("ask", s, question=text, **more)["data"]["answers"][-1]["rows"][0]
+    """What Ask has of it, as a count of the seasons. One game by itself is told there by the
+    chance it is played with, and its count beside that. A view weighs seasons, so it has the count."""
+    row = app.answer("ask", s, question=text, **more)["data"]["answers"][-1]["rows"][0]
+    return row | (row.get("sampled") or {})
 
 
 def view(d, key):
@@ -470,6 +473,8 @@ def test_the_seasons_as_they_are_is_a_view_too(app):
     cells = cells_of(app, pick(app, SOCCER), f"finishes({B}, champion)", f"beats({B}, next)")
     asis = _View(cells, _as_is)
     told = ask(World(future=cells.future), f"chance of beats({B}, next)").rows[0]
+    assert told["how"] == "direct" and told["error"] == 0  # The chance the game is played with.
+    told = told["sampled"]  # And what the seasons count out, which is what a view is made of.
     got = asis.figure(cells.reason)
     assert (got["value"], got["error"]) == pytest.approx((told["value"], told["error"]))
     assert asis.effective == pytest.approx(cells.future.draws)

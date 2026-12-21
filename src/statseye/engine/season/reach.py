@@ -286,6 +286,20 @@ def steady(rows: Iterable[Mapping]) -> list[dict]:
 # A season.
 
 
+def counted(rows: Iterable[Mapping]) -> list[Mapping]:
+    """The forecasts that are held to what came: those that were scored, without what hangs on
+    the end of a season of which something is still open.
+
+    Each season is looked at by itself. One that is not over takes nothing from those that are:
+    not from what all seasons come to together, nor from the misses or the cases picked of them.
+    """
+    rows = list(rows)
+    early = {(str(r["season"]), r["aim"]) for r in rows
+             if r["status"] == OPEN and AIMS[r["aim"]].by == "games"}  # fmt: skip
+    return [r for r in rows if r["status"] == "scored"
+            and (str(r["season"]), r["aim"]) not in early]  # fmt: skip
+
+
 def season(rows: Sequence[Mapping], records: Sequence[Mapping], place, end: tuple) -> dict:
     """What the forecasts of one season come to, thing by thing and by how far ahead they were."""
     found, rules = {}, place.records.competition
@@ -394,7 +408,7 @@ def cases(rows: Sequence[Mapping], place, *, tries: int = TRIES) -> tuple[list[d
     whose = lambda r: r["target"].get("team") or r["target"]["game"]  # noqa: E731
     found = []
     for aim in AIMS:
-        mine = sorted((r for r in rows if r["aim"] == aim and r["status"] == "scored"), key=name)
+        mine = sorted((r for r in counted(rows) if r["aim"] == aim), key=name)
         taken: set[str] = set()
         for r in mine:
             if len(taken) >= 2 * tries:
@@ -410,8 +424,12 @@ def cases(rows: Sequence[Mapping], place, *, tries: int = TRIES) -> tuple[list[d
     tried = []
     for r, _ in found:
         t = r["target"]
+        # How it was made, so that whoever opens it can tell that forecast from one made again. A
+        # game's chance is the one it was played with. Anything else is a count of those seasons.
+        made = {**{k: r.get(k) for k in ("code", "inputs", "draws", "seed", "simulation")},
+                "scored": "direct" if r["aim"] == "winner" else "sampled"}  # fmt: skip
         tried.append({k: r[k] for k in ("sport", "competition", "season", "mode", "at")}
-                     | {"team": t.get("team") or t["home"], "what": asked(r)}
+                     | {"team": t.get("team") or t["home"], "what": asked(r), "made": made}
                      | ({"game": t["game"], "against": t["away"], "starts": t["starts"]}
                         if "game" in t else {}))  # fmt: skip
     return tried, [c | {"aim": r["aim"], "id": r["id"], "simulation": r["simulation"], "miss": miss,
@@ -422,8 +440,9 @@ def cases(rows: Sequence[Mapping], place, *, tries: int = TRIES) -> tuple[list[d
 def worst(rows: Iterable[Mapping], n: int = WORST) -> dict[str, list[dict]]:
     """The misses that were furthest off, one for each team or game of a season."""
     found: dict[str, list[dict]] = {}
+    held = counted(rows)
     for aim in AIMS:
-        mine = [r for r in rows if r["aim"] == aim and r["status"] == "scored" and missed(r)]
+        mine = [r for r in held if r["aim"] == aim and missed(r)]
         mine.sort(key=lambda r: (-r["said"]["score"], r["season"], r["at"], r["id"]))
         seen, told = set(), []
         for r in mine:
@@ -521,10 +540,9 @@ def look(
 
 def _all(rows: Sequence[Mapping], found: Sequence[Mapping]) -> dict:
     """All seasons together, each thing by how far ahead, with how many seasons it was nearer in."""
-    told = {}
-    early = {aim for s in found for aim, x in s["aims"].items() if x["early"]}
+    told, held = {}, counted(rows)
     for aim in AIMS:
-        mine = [r for r in rows if r["aim"] == aim and r["status"] == "scored" and aim not in early]
+        mine = [r for r in held if r["aim"] == aim]
         groups = _grouped(aim, mine)
         for g in groups:
             own = [x for s in found for x in s["aims"][aim]["groups"] if x["group"] == g["group"]]
@@ -751,5 +769,6 @@ def _miss(aim: str, r: Mapping, zone: str) -> list:
     return [r["season"], at, name, said, came, f"`{r['simulation'][:12]}`"]
 
 
-__all__ = ["AIMS", "DAYS", "LEFT", "amounts", "bins", "cases", "chances", "covered", "group", "kept",
+__all__ = ["AIMS", "DAYS", "LEFT", "amounts", "bins", "cases", "chances", "counted", "covered", "group",
+           "kept",
            "lines", "look", "missed", "misses", "right", "season", "steady", "words", "worst"]  # fmt: skip

@@ -176,7 +176,13 @@ def test_the_answers_are_those_of_the_application(four, moments):
     told = moments[k]["issued"]["told"]
     assert moments[k]["issued"]["simulations"][y.FORECAST] == f.future.id
     names = {t.id: t.name for t in f.season.competition.teams}
-    value = lambda what: ask(World(future=f.future), f"chance of {what}").rows[0]["value"]  # noqa: E731
+
+    def value(what: str) -> float:
+        # One game asked by itself is told by the chance it is played with. As a part of two
+        # things together it is the count of the same seasons, and that is kept beside it.
+        row = ask(World(future=f.future), f"chance of {what}").rows[0]
+        return (row.get("sampled") or row)["value"]
+
     week = {x["team"]: x for x in f.week(at.astimezone(f.zone).date(), (to - at).days)}
     assert len([row for row in told["wins"] if week[row["team"]]["ids"] == row["games"]]) >= 2
     for row in told["wins"]:

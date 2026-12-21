@@ -1307,6 +1307,9 @@ def test_every_figure_of_statseyes_there_is_asks(app):
     for x in figures(d):
         text = f"chance of {x['event']}" if "event" in x else f"average of {x['of']}"
         row = app.answer("ask", s, question=text)["data"]["answers"][-1]["rows"][0]
+        # Views weigh seasons, so what is set beside them is the count of the seasons. One game
+        # by itself has that beside the chance it is played with.
+        row |= row.get("sampled") or {}
         told = x.get("asked", x)
         assert (told["value"], told["error"]) == (row["value"], row["error"]), text
         n += 1

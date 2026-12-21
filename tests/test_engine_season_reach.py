@@ -440,13 +440,16 @@ def test_a_day_to_try_says_nothing_of_what_came(looked, rows):
     tried = json.loads((into / "cases.json").read_text())["cases"]
     answers = json.loads((into / "answers.json").read_text())["cases"]
     assert tried and len(tried) == len(answers) == looked.body["cases"]
-    keys = {"sport", "competition", "season", "mode", "at", "team", "what"}
+    keys = {"sport", "competition", "season", "mode", "at", "team", "what", "made"}
     for n, (c, a) in enumerate(zip(tried, answers, strict=True), 1):
         assert a["n"] == n and {k: a[k] for k in c} == c
         assert set(c) == keys | ({"game", "against", "starts"} if a["aim"] == "winner" else set())
         (x,) = [x for x in rows[c["season"]] if (x["at"], x["id"]) == (a["at"], a["id"])]
         assert a["miss"] == reach.missed(x) and a["came"] == x["came"]
         assert a["simulation"] == x["simulation"]
+        # How it was made is told with it, and that is nothing of what came.
+        assert c["made"] == {**{k: x[k] for k in ("code", "inputs", "draws", "seed", "simulation")},
+                             "scored": "direct" if a["aim"] == "winner" else "sampled"}  # fmt: skip
         assert c["team"] == x["target"].get("team", x["target"].get("home"))
     # As many that were misses as were none, at the same distances, and nobody twice.
     for s in rows:

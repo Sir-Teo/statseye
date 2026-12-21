@@ -50,6 +50,10 @@ Beside them are `report.md` and `report.json` for all of them, `cases.json` and 
 
 A miss is an amount outside its range, or something that came about although it was given 10% or less.
 
+A season that is not over is left out by itself. What hangs on its end is not looked at before all of it is there, and that takes nothing from the seasons that are over: not from what all of them come to together, nor from the misses and the cases.
+
+Each case in `cases.json` says how it was made: the code, the inputs, the seasons drawn, the seed, the simulation, and whether its forecast was the chance a game is played with or a count of seasons. What came of it is in `answers.json` alone.
+
 **To open one**, begin [a round](travel.md#cases-to-try) on its day, with the team and the question. Nothing later is told, you answer, see what the forecast was, and go on to what came. `cases.json` does this for a few of each thing and season, with as many that were no misses:
 
 ```bash

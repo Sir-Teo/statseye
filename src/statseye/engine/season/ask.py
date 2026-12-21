@@ -42,7 +42,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 from difflib import get_close_matches
-from math import ceil, floor, prod, sqrt
+from math import ceil, floor, fsum, prod, sqrt
 from zoneinfo import ZoneInfo
 
 from ...core import canonical, digest, stamp
@@ -62,6 +62,8 @@ DEEPEST = 40
 LEVELS = (0.05, 0.25, 0.5, 0.75, 0.95)
 TOP = 5
 """Games given for ``stakes`` where no number is."""
+DIRECT, SAMPLED = "direct", "sampled"
+"""How a chance was come by: the one a game is played with, or a count of simulated seasons."""
 
 WORDS = frozenset(
     "chance average spread distribution past share rate of given if for each top at by where "
@@ -1096,6 +1098,24 @@ class _Season:
         return text
 
 
+def _one_game(thing: tuple | None) -> tuple | None:
+    """The game, some of its sides and whether one of them wins it, where something is how one
+    game ends and no more: a side wins it, or does not, or neither does."""
+    if not thing:
+        return None
+    if thing[0] == "wins":
+        return thing[1], frozenset({thing[2]}), True
+    if thing[0] == "not":
+        found = _one_game(thing[1])
+        return found and (found[0], found[1], not found[2])
+    if thing[0] in ("and", "or"):
+        # Either side wins it, or neither does. That both win it is nothing that can be.
+        parts, any_of = [_one_game(x) for x in thing[1]], thing[0] == "or"
+        if all(p and p[2] is any_of for p in parts) and len({p[0] for p in parts}) == 1:
+            return parts[0][0], frozenset().union(*(p[1] for p in parts)), any_of
+    return None
+
+
 def _not(thing: tuple) -> tuple:
     return thing[1] if thing[0] == "not" else ("not", thing)
 
@@ -1104,6 +1124,28 @@ def _all_of(op: str, things: list[tuple]) -> tuple:
     """Things joined by one word, each once and in no order."""
     held = {y for x in things for y in (x[1] if x[0] == op else (x,)) if y != SURE or op == "or"}
     return next(iter(held)) if len(held) == 1 else (op, frozenset(held)) if held else SURE
+
+
+def _played(f, game: tuple | None) -> float | None:
+    """The chance that one game of the table ends some way (see ``_one_game``), as every one of
+    a future's seasons is played with it. None where no one chance says it."""
+    if game is None:
+        return None
+    id, sides, yes = game
+    plan = f.plan
+    if (id not in f._place or f.conditions or f.season.changes
+            or plan.drawn and id not in plan.live):  # fmt: skip
+        return None
+    try:
+        law = plan.ends(id)
+    except Unsupported:
+        return None
+    game = f.season.fixture(id)
+    if not sides <= set(game.sides):
+        return None
+    ways = [1 if t == game.home else -1 for t in sorted(sides)]
+    p = float(fsum(float(law.chance[law.winner == way].sum()) for way in ways))
+    return p if yes else 1 - p
 
 
 SURE = ("sure",)
@@ -1602,6 +1644,7 @@ def _season(world: World, asked: Question) -> Answer:
         says = given and str(_shown(given, base.rules))
         try:
             case = _Case(what, condition, says, parts, before, after)
+            case.game = _one_game(reader._thing(of))
             if asked.ask == "stakes":
                 rows, more = _stakes(case, base.rules, asked.top or TOP)
                 notes += more
@@ -1692,16 +1735,24 @@ def against(before: World, after: World, question: str | Mapping | Question,
                     future = future.given(condition)
                 told = future.estimate(what) if asked.ask == "chance" else future.mean(what)
                 value = told.probability if asked.ask == "chance" else told.value
-                found.append((value, told.standard_error, future, what, reader, None))
+                error, direct = told.standard_error, None
+                if asked.ask == "chance" and asked.given is None:
+                    # One game by itself has one chance, here as wherever it is asked of.
+                    direct = _played(future, _one_game(reader._thing(of)))
+                if direct is not None:
+                    value, error = direct, 0.0
+                found.append((value, error, future, what, reader, None, direct is not None))
             except (Mistake, Unsupported) as why:
                 # A game over by the later time is none still to come there. One wrong at both is.
                 if isinstance(why, Mistake) and not isinstance(why, Lacking):
                     wrong.append(why)
                 text = why.why if isinstance(why, Mistake) else str(why)
-                found.append((None, None, None, None, None, text))
+                found.append((None, None, None, None, None, text, False))
         if len(wrong) == 2:
             raise wrong[0].within(question) if isinstance(question, str) else wrong[0]
-        (was, error1, one, then, by1, why1), (now, error2, two, here, by2, why2) = found
+        (was, error1, one, then, by1, why1, sure1), (now, error2, two, here, by2, why2, sure2) = (
+            found
+        )
         read1, read2 = (x.reads if x else {} for x in (by1, by2))
         row |= {"was": was, "was_error": error1, "now": now, "now_error": error2, "by": None,
                 "error": None, "clear": None, "reads": [list(read1.values()), list(read2.values())],
@@ -1719,6 +1770,8 @@ def against(before: World, after: World, question: str | Mapping | Question,
                 x = tell(here, then)
                 row |= {"by": x.delta, "error": x.standard_error,
                         "clear": _clear(x.delta, x.standard_error)}  # fmt: skip
+                if sure1 and sure2:  # Two chances that are known, and so is how far apart.
+                    row |= {"by": now - was, "error": 0.0, "clear": _clear(now - was, 0.0)}
         rows.append(row)
     if all(r["was"] is None and r["now"] is None for r in rows):
         raise Unsupported(rows[0]["why"])
@@ -1755,6 +1808,8 @@ class _Case:
                     raise Unsupported(f"{key[1]} is not played once the changes are made")
         self.changed = after is not before
         self.whole, self.after, self.before = after, after, before
+        self.game: tuple | None = None
+        """The one game the answer is of, who wins it, and whether that is what is asked."""
         if condition is not None:
             self.after = after.given(condition)
             self.before = before.given(condition) if self.changed else self.after
@@ -1781,6 +1836,19 @@ class _Case:
                               "error": told.standard_error, "seasons": told.successes,
                               "unresolved": told.unresolved}  # fmt: skip
         return found
+
+    def direct(self) -> float | None:
+        """The chance a side wins one game of the table, as every season is played with it.
+
+        Where one winner is asked of and nothing is given, put in or learned, the seasons only
+        count out a chance that is known beforehand, and that one is told: the same wherever the
+        game is asked of, and the one a forecast of it is held to. None where no one chance says
+        it: a later round, which may not be played, or strengths drawn anew for each season.
+        """
+        if self.changed or self.condition is not None:
+            return None
+        # Also where it is said in two parts, such as that neither side wins it: it is one game.
+        return _played(self.after, self.game)
 
     def without(self) -> dict | None:
         """The same without what was given, and how far that moves it, season by season."""
@@ -1878,17 +1946,24 @@ def _told(asked: Question, case: _Case) -> dict:
         held = after.estimate(what)
         low, high = held.interval
         row = {"value": held.probability, "error": held.standard_error, "low": low, "high": high,
-               "n": held.draws, "unresolved": held.unresolved}  # fmt: skip
+               "n": held.draws, "unresolved": held.unresolved, "how": SAMPLED}  # fmt: skip
+        if (p := case.direct()) is not None:
+            row |= {"value": p, "error": 0.0, "low": p, "high": p, "how": DIRECT,
+                    "sampled": {"value": held.probability, "error": held.standard_error}}  # fmt: skip
     else:
         held = after.mean(what)
         reach = 1.959963984540054 * held.standard_error
         row = {"value": held.value, "error": held.standard_error, "low": held.value - reach,
                "high": held.value + reach, "n": held.draws, "unresolved": held.unresolved}  # fmt: skip
     row["support"] = case.support()
+    if row.get("how") == DIRECT:
+        row["support"] |= {"word": ENOUGH, "why": "it is the chance the game is played with in "
+                                                  "every season, and no count of them"}  # fmt: skip
     if case.condition is not None:
         row["without"] = case.without()
     if case.parts:
-        row["joint"] = case.joint(asked.of.op, row["value"])
+        # The parts are counted over the seasons, and so is what they are set against.
+        row["joint"] = case.joint(asked.of.op, (row.get("sampled") or row)["value"])
     if case.changed:
         pair = SeasonComparison(before, after)
         moved = pair.probability(what) if asked.ask == "chance" else pair.mean(what)

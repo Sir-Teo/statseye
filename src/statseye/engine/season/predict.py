@@ -45,6 +45,7 @@ from .phrases import event
 from .predictions import _apart, _Asker
 from .record import ENOUGH, steps, stood
 from .settle import OPEN, YES, came_about, listed
+from .timeline import UNUSABLE
 from .travel import (
     Clock,
     Journal,
@@ -76,6 +77,11 @@ KINDS = {
     SEASON: "How a season ends",
 }
 """What somebody's chances are told apart by. They are never added up."""
+FORMAT = 2
+"""What a step says of how it was written. From 2 on, every forecast the page told is a step of
+its own, and a look says which view it was and the moment that view showed."""
+UNSURE = ("the page told the forecast of that day for the same team wherever it was open, and what "
+          "was kept then does not say whether it was")  # fmt: skip
 CAN = ("who wins a game, who gets how far, who wins the title, how many games somebody wins at "
        "least, and in which place or better they finish")  # fmt: skip
 
@@ -115,6 +121,8 @@ class Thing:
     said: list[dict] = field(default_factory=list)
     told: bool = False
     """Whether its forecast was asked for, with a chance given or without."""
+    last: str | None = None
+    """The moment of the records at which its forecast was last told."""
 
     @property
     def first(self) -> dict | None:
@@ -169,6 +177,15 @@ class Seen:
                 return "a forecast of that day had been told before it"
         return None
 
+    def may(self, kind: str, ask: Mapping, at: datetime) -> bool:
+        """Whether the page would have told a forecast of that day for the same team, had it been
+        open: one of an earlier day was asked for, and the page tells such a one anew each day.
+        Before every forecast it told was kept, nothing says whether it was open."""
+        day = lambda t: t.astimezone(self.zone).date()  # noqa: E731
+        return kind == SEASON and any(
+            near is not None and near[:2] == (SEASON, ask["team"]) and near != key(kind, ask)
+            and day(then) < day(at) for near, then, _ in self.told)  # fmt: skip
+
 
 def things(taken: Iterable[Mapping], season: tuple, zone: str, elsewhere: Callable | None = None) -> tuple[dict[tuple, Thing], Seen]:  # fmt: skip
     """What was said of one season, the earliest first, each with why it does not count where it
@@ -183,12 +200,16 @@ def things(taken: Iterable[Mapping], season: tuple, zone: str, elsewhere: Callab
             if s["forecast"]:
                 seen.tells(None, at)
         else:
-            kind, ask, batch = s["kind"], s["ask"], s.get("batch", s["n"])
+            kind, ask = s["kind"], s["ask"]
+            # What the page told again by itself is of no go: nothing was said with it.
+            batch = None if s["do"] == "told" else s.get("batch", s["n"])
             one = made.setdefault(key(kind, ask), Thing(kind, ask))
             if s["do"] == "call":
+                off = seen.why(kind, ask, at, instant(s["wall"]), batch)
+                unsure = off is None and "format" not in s and seen.may(kind, ask, at)
                 one.said.append({k: s.get(k) for k in ("n", "at", "wall", "chance", "why")}
-                                | {"ask": ask, "off": seen.why(kind, ask, at, instant(s["wall"]), batch)})  # fmt: skip
-            one.told = True
+                                | {"ask": ask, "off": UNSURE if unsure else off, "unsure": unsure})  # fmt: skip
+            one.told, one.last = True, s["at"]
             seen.tells(key(kind, ask), at, batch)
         seen.looked(at)
     return made, seen
@@ -281,17 +302,32 @@ class Desk(Application):
 
     def allows(self, name: str, selection) -> None:
         """Nothing is refused. What was looked at is written down, since it says what a chance that
-        is given afterwards is worth."""
+        is given afterwards is worth: the view, and the moment it showed. That of ``predict`` is
+        always now, whatever moment was selected, and it tells what came of things until then."""
         if (season := self.seasons.get((selection.sport, selection.competition))) is None:
             return
-        told = {"do": "look", "season": list(season), "at": stamp(selection.cutoff),
-                "forecast": name not in QUIET}  # fmt: skip
+        place = self.places[selection.sport, selection.competition]
+        at = place.end if name == "predict" else selection.cutoff
+        told = {"do": "look", "season": list(season), "at": stamp(at),
+                "forecast": name not in QUIET, "view": name}  # fmt: skip
         with self._step:
             if not any(told.items() <= s.items() for s in self.calls.fresh()):
                 self._add(told)
 
     def _add(self, step: Mapping) -> dict:
-        return self.calls.add({**step, "wall": self.wall().isoformat(timespec="seconds")})
+        return self.calls.add({**step, "wall": self.wall().isoformat(timespec="seconds"),
+                               "format": FORMAT})  # fmt: skip
+
+    def tells(self, place: Place, one: Thing) -> None:
+        """The page told the forecast of something again, at a later moment than it was last told
+        at. That is kept, since it is news to whoever sees it, whether they asked or not."""
+        at = stamp(place.end)
+        told = {"do": "told", "season": list(self.seasons[place.key]), "at": at,
+                "kind": one.kind, "ask": one.ask}  # fmt: skip
+        with self._step:
+            if not any(told.items() <= s.items() for s in self.calls.fresh()):
+                self._add(told)
+        one.last = at
 
     def things(self, place: Place) -> tuple[dict[tuple, Thing], Seen]:
         """What was said of the season of one competition here, and what was seen of it."""
@@ -414,11 +450,18 @@ class Desk(Application):
             return "nobody knows yet who plays in it"
         if f.starts is None:
             return "no day is set for it"
+        if f.status == "postponed":
+            return "it was put off, and no new day is set for it"
         at, wall = place.end, self.wall()
         if f.status == "in_progress":
             if not place.invented and wall - at > FRESH:
                 return (f"it was on at {_says(at, season)}, when these records were made, and they "
                         "are too old to say anything of now")  # fmt: skip
+            # Records can be made now of a source that stopped telling of it long ago.
+            heard = self.heard(place, f)
+            if not place.invented and (heard is None or wall - heard > FRESH):
+                return ("nothing was heard of it since " + ("it began" if heard is None else
+                        _says(heard, season)) + ", and that is too old to say anything of now")  # fmt: skip
             return None
         if f.starts <= at:
             return "it has begun, and nothing of it is on record here"
@@ -426,6 +469,20 @@ class Desk(Application):
             return (f"it has begun since. These records stop at {_says(at, season)}, and do not "
                     "know it")  # fmt: skip
         return None
+
+    def heard(self, place: Place, f=None) -> datetime | None:
+        """When anything was last heard of a game by these records, or of any game at all.
+
+        Records are as old as what they last heard, whenever they were copied or read."""
+        if f is None:
+            known = [x.known_at for x in place.read(place.end).season.fixtures
+                     if x.known_at is not None and x.known_at <= place.end]  # fmt: skip
+            return max(known, default=None)
+        try:
+            last = place.read(place.end).actions(f.id)[1]
+        except UNUSABLE:
+            last = None
+        return max((x for x in (last, f.known_at) if x is not None), default=None)
 
     def _ended(self, place: Place, season) -> str | None:
         """Why nothing is said any more of how a season ends."""
@@ -490,6 +547,16 @@ def predict(app: Application, s, day: str | None = None, team: str | None = None
     now = app.select({"sport": s.sport, "competition": s.competition, "cutoff": place.end,
                       "draws": s.draws, "seed": s.seed})  # fmt: skip
     world = app.world(now)
+    body = _page(app, place, world, day, team)
+    if body.pop("news"):
+        # A forecast was told again that had not been at this moment. Whatever else is of the same
+        # team would not count from here on, and the page that tells the one says so of the other.
+        body = _page(app, place, world, day, team)
+        body.pop("news")
+    return body
+
+
+def _page(app: Desk, place: Place, world, day: str | None, team: str | None) -> dict:
     season, (held, seen) = world.season, app.things(place)
     teller = _Teller(app, world, held, seen)
     wall = app.wall()
@@ -505,8 +572,12 @@ def predict(app: Application, s, day: str | None = None, team: str | None = None
         raise Unsupported(f"no game that can still be predicted is listed for {day}")
     day = day or next(iter(days), None)
     # Also those of a postseason, which are not among what is left of the table.
-    begun = [f for f in season.fixtures
-             if f.remaining and f.starts is not None and place.end < f.starts <= wall]  # fmt: skip
+    begun = [f for f in season.fixtures if f.remaining and f.status != "postponed"
+             and f.starts is not None and place.end < f.starts <= wall]  # fmt: skip
+    # Those that had begun by the records, of which they know nothing: on, over or put off.
+    silent = [f for f in season.fixtures if f.status == "unresolved"
+              and (f.starts is None or f.starts <= place.end)]  # fmt: skip
+    heard = app.heard(place)
     today = (wall if real else place.end).astimezone(
         ZoneInfo(season.competition.zone)).date()  # fmt: skip
     on = [f for f in season.fixtures if f.status == "in_progress"]
@@ -516,10 +587,11 @@ def predict(app: Application, s, day: str | None = None, team: str | None = None
                 "invented": place.invented, "today": today.isoformat(),
                 "tomorrow": (today + timedelta(days=1)).isoformat(),
                 "old": max(0, (wall - place.end).days) if real else 0,
-                "begun": len(begun) if real else 0,
+                "begun": len(begun) if real else 0, "unresolved": len(silent),
+                "heard": heard and stamp(heard), "heard_says": heard and _says(heard, season),
                 "simulation": world.before and world.before.id, "refused": world.refused},
         "on": {"rows": [teller.game(f) for f in sorted(on, key=lambda f: (f.starts, f.id))],
-               "why": None if on else _quiet(app, place, wall)},
+               "why": None if on else _quiet(app, place, wall, len(silent))},
         "next": {"day": day, "days": [{"day": d, "games": n} for d, n in offered.items()],
                  "rows": [teller.game(f) for f in coming if season.day(f).isoformat() == day],
                  "why": None if day else none},
@@ -528,11 +600,17 @@ def predict(app: Application, s, day: str | None = None, team: str | None = None
         "mine": _mine(app, place, season, held),
         "record": tally(app),
         "cut": app.calls.cut,
+        "news": teller.news,
     }  # fmt: skip
 
 
-def _quiet(app: Desk, place: Place, wall: datetime) -> str:
-    """Why no game is on, by records that may be older than the last minutes."""
+def _quiet(app: Desk, place: Place, wall: datetime, silent: int = 0) -> str:
+    """Why no game is on, by records that may be older than the last minutes, or that heard
+    nothing of games that should have begun: then it is not known, and that is said."""
+    if silent:
+        return (f"{silent} {'game' if silent == 1 else 'games'} should have begun by these records, "
+                f"and nothing was heard of {'it' if silent == 1 else 'them'}. Whether one is on is "
+                "not known here")  # fmt: skip
     if not place.invented and wall - place.end > FRESH:
         return ("these records are not of this minute, so what is on now is not known here. A game "
                 "that is on can be predicted from a service that is running")  # fmt: skip
@@ -545,12 +623,17 @@ class _Teller:
     def __init__(self, app: Desk, world, held: Mapping[tuple, Thing], seen: Seen):
         self.app, self.world, self.held, self.seen = app, world, held, seen
         self.asker = None if world.before is None else _Asker(world.before)
+        self.news = False
+        """Whether a forecast was told here that had not been told at this moment before."""
 
     def row(self, kind: str, ask: Mapping, open_: bool = True) -> dict:
         one = self.held.get(key(kind, ask)) or Thing(kind, ask)
         # Of what is settled there is no forecast any more. Otherwise it is told for whom a chance
         # was given last, so that the two can be set side by side.
         told = one.told and open_
+        if told and one.last != stamp(self.world.place.end):
+            self.app.tells(self.world.place, one)
+            self.news = True
         return {
             "kind": kind, "ask": ask, "said": one.said,
             "told": self.forecast(one.said[-1]["ask"] if one.said else ask) if told else None,
@@ -560,7 +643,7 @@ class _Teller:
 
     def forecast(self, ask: Mapping) -> dict:
         """What the forecast says now, or why it says nothing."""
-        none = {"value": None, "error": None, "word": None, "team": ask["team"]}
+        none = {"value": None, "error": None, "word": None, "how": None, "team": ask["team"]}
         if self.asker is None:
             return none | {"why": self.world.refused}
         try:
@@ -574,7 +657,8 @@ class _Teller:
                 said = self.asker("chance", self.asker.outcome(ask["team"], ask["what"]))
         except Unsupported as why:
             return none | {"why": str(why)}
-        return {k: said[k] for k in ("value", "error", "word", "why")} | {"team": ask["team"]}
+        return {k: said[k] for k in ("value", "error", "word", "why", "how")} | {
+            "team": ask["team"]}  # fmt: skip
 
     def game(self, f) -> dict:
         from .views import _live
@@ -652,7 +736,7 @@ def tally(app: Desk) -> list[dict]:
     """How somebody has done, by what it was of. No two kinds are put together, and how seasons
     end is only listed: many things hang on one end, and they are not many trials."""
     rows: dict[str, list[dict]] = {k: [] for k in KINDS}
-    left = {k: dict.fromkeys(("open", "aided", "void"), 0) for k in KINDS}
+    left = {k: dict.fromkeys(("open", "aided", "void", "unsure"), 0) for k in KINDS}
     for place in app.places.values():
         if place.open is None:
             continue
@@ -663,6 +747,8 @@ def tally(app: Desk) -> list[dict]:
             how = came(place, season, x)
             if how["stands"] == challenge.VOID:
                 left[x.kind]["void"] += 1
+            elif x.first["unsure"]:
+                left[x.kind]["unsure"] += 1
             elif how["why"]:
                 left[x.kind]["aided"] += 1
             elif not how["over"]:
@@ -726,6 +812,11 @@ def words(body: Mapping, name: Callable = lambda t: t) -> str:
     )
     if now["begun"]:
         out.append(f"{now['begun']} games have begun since, and nothing of them is known here.")
+    if now["unresolved"]:
+        out.append(f"{now['unresolved']} games should have begun by then, and nothing was heard of "
+                   "them.")  # fmt: skip
+    if now["heard_says"]:
+        out.append(f"The last that was heard of any game is of {now['heard_says']}.")
 
     def line(r, words_) -> str:
         said = [x for x in r["said"] if x["chance"] is not None]
@@ -777,7 +868,8 @@ def words(body: Mapping, name: Callable = lambda t: t) -> str:
     num = lambda x: "" if x is None else f"{x:.3f}"  # noqa: E731
     for r in body["record"]:
         out.append(f"| {r['words']} | {r['answers']} | {num(r['score'])} | {num(r['due'])} | "
-                   f"{r['left']['open']} | {r['left']['aided'] + r['left']['void']} |")  # fmt: skip
+                   f"{r['left']['open']} | "
+                   f"{r['left']['aided'] + r['left']['void'] + r['left']['unsure']} |")  # fmt: skip
     if (p := past["record"]) is not None:
         s = p["score"] or {"mean": None, "due": None}
         out.append(f"| Seasons gone by | {p['answers']} | {num(s['mean'])} | {num(s['due'])} | | |")
