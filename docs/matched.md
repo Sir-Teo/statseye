@@ -143,4 +143,4 @@ The four main ways were worked out again by a script that uses none of `matched.
 
 ### What is decided
 
-Nothing is changed, and no page tells another forecast. By the plan, a strength with its doubt is the ground to build on in other sports, where it is still to be shown.
+Nothing is changed, and no page tells another forecast. By the plan, a strength with its doubt is the ground to build on in other sports, where it is still to be shown. [There is a plan for that](unseen.md).
