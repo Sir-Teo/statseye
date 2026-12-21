@@ -460,6 +460,7 @@ def moment(place, at: datetime, until: datetime, *, draws: int, seed: int, folde
         why["play"] = why["next"] = said
     body = {
         "sport": place.sport, "competition": place.competition, "title": place.title,
+        "scoring_format": 1,
         "at": first["at"], "until": first["until"], "season": first["season"], "draws": draws,
         "seed": seed, "simulations": first["simulations"], "refused": first["refused"],
         "used": _last(held, at), "told": told, "why": why,
@@ -469,10 +470,17 @@ def moment(place, at: datetime, until: datetime, *, draws: int, seed: int, folde
     after["put"], why_not = [], "the forecast was refused"
     if not first["refused"]:
         after["put"], why_not = _put(place, at, until, first, asked)
-    return {
+    record = {
         "issued": body, "id": digest(canonical(body)), "after": after | {"why": why_not},
         "checks": _checks(place, held, f, at, first, draws, seed, folder),
     }  # fmt: skip
+
+    return record | {"scoring_id": _scoring_id(record)}
+
+
+def _scoring_id(record: Mapping) -> str:
+    """Bind later evidence to this issue without putting outcomes into the forecast identity."""
+    return digest(canonical([record["id"], record["after"], record["checks"]]))
 
 
 def _last(place, at: datetime) -> str | None:
@@ -863,7 +871,15 @@ def run(
             left = [(at, to) for at, to in when if not paths[stamp(at)].exists()]
             if len(left) < len(when) or any((root / name).glob("*.json.gz")):
                 # What is there is counted with the rest, so it has to be of this very run.
-                taken(place, root / name, made_of, draws=draws, seed=seed, partly=True)
+                taken(
+                    place,
+                    root / name,
+                    made_of,
+                    draws=draws,
+                    seed=seed,
+                    partly=True,
+                    check_names=True,
+                )
             tell(f"{place.title}: {len(when) - len(left)} of {len(when)} moments were there")
             jobs = pool.map(_moment, [recipe] * len(left), *zip(*left, strict=True),
                             [draws] * len(left), [seed] * len(left)) if left else ()  # fmt: skip
@@ -931,14 +947,15 @@ def read(path: Path) -> dict:
 
 
 def taken(place, where: str | Path, made_of: str, *, draws: int, seed: int,
-          partly: bool = False) -> list[dict]:  # fmt: skip
+          partly: bool = False, check_names: bool = False) -> list[dict]:  # fmt: skip
     """The moments that a run kept of one season, in order, once it is sure that they are that.
 
     What is due is said by the season itself and never by the files that are there: one file for
     each of its moments. Each has to be of the code its run is named after, of the very files the
     season is made from (``inputs``), of this season, draws and seed, and to hold what was issued,
     to the letter. All that is wrong is told at once, and nothing is left out in silence.
-    ``partly`` lets moments be missing, and nothing else.
+    ``partly`` lets moments be missing. Writers also check names before resuming by path.
+    Older records lack a scoring digest. Still check row and label identities on those.
     """
     where, due = Path(where), {stamp(a): stamp(b) for a, b in yardstick.moments(place)}
     edition, own = place.records.competition.season, where.parent.name.split("-")[0]
@@ -954,6 +971,18 @@ def taken(place, where: str | Path, made_of: str, *, draws: int, seed: int,
                   "seed": (issued["seed"], seed)}  # fmt: skip
             whole = one["id"] == digest(canonical(issued))
             twice = [k for k, qs in told.items() if len({q["id"] for q in qs}) != len(qs)]
+            after = one["after"]
+            put = after["put"]
+            if len({q["id"] for q in put}) != len(put):
+                twice.append("put")
+            labels = {q["id"] for q in told.get("next", ())}
+            if set(after.get("next", {})) != labels:
+                wrong.append(f"{path.name} has mismatched next-action labels")
+            if "scoring_format" in issued or "scoring_id" in one:
+                if issued.get("scoring_format") != 1 or one.get("scoring_id") != _scoring_id(one):
+                    wrong.append(f"{path.name} has a changed or missing scoring record")
+            if check_names and path.name != f"{instant(at):%Y-%m-%dT%H%M}.json.gz":
+                wrong.append(f"{path.name} is the wrong filename for {at}")
         except (OSError, EOFError, ValueError, KeyError, TypeError, AttributeError) as why:
             wrong.append(f"{path.name} cannot be read as a moment ({type(why).__name__}: {why})")
             continue

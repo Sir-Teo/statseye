@@ -519,3 +519,47 @@ def test_the_four_seasons_that_were_counted_are_whole():
 
 def _whole(job):
     return module.intake(*job, code="cdc6ebd2038c")
+
+
+@pytest.mark.parametrize("fault", ["repeat", "next", "checks", "missing digest", "changed put"])
+def test_scoring_evidence_has_its_own_integrity_check(kept, tmp_path, fault):
+    folder = shutil.copytree(kept, tmp_path / "run")
+    path = next(p for p in folder.rglob("*.json.gz") if replays.read(p)["after"]["put"])
+    body = replays.read(path)
+    after = body["after"]
+    if fault in ("repeat", "next"):
+        # Legacy files have only the issued digest. Check their answer keys too.
+        body["issued"].pop("scoring_format")
+        body["id"] = digest(canonical(body["issued"]))
+        body.pop("scoring_id")
+        replays.write(path, body)
+        taken(folder)["trust"]()
+        if fault == "repeat":
+            after["put"].append(after["put"][0])
+        else:
+            after.setdefault("next", {})["unknown"] = "a result"
+    elif fault == "checks":
+        body["checks"]["copy"] = "changed"
+    elif fault == "missing digest":
+        body.pop("scoring_id")
+    else:
+        after["put"].pop()
+    assert body["id"] == digest(canonical(body["issued"]))
+    replays.write(path, body)
+    with pytest.raises(ValueError, match="twice|next-action labels|scoring record"):
+        taken(folder)["trust"]()
+
+
+def test_resume_checks_the_time_in_each_filename(kept, tmp_path):
+    folder = shutil.copytree(kept, tmp_path / "run")
+    a, b = sorted(folder.rglob("*.json.gz"))[:2]
+    first, second = a.read_bytes(), b.read_bytes()
+    a.write_bytes(second)
+    b.write_bytes(first)
+    with pytest.raises(ValueError, match="wrong filename"):
+        replays.run([LEAGUE], folder, draws=DRAWS, most=1, workers=1)
+
+
+def test_reach_rejects_the_same_season_twice(kept):
+    with pytest.raises(ValueError, match="given twice"):
+        reach.look([LEAGUE, LEAGUE], kept, draws=DRAWS)

@@ -143,3 +143,9 @@ It also caught a change that was thought to change nothing. A condition on when 
 - **That the copy covers everything.** It covers the records. The tennis archive's matches of the year before are read beside them, by their dates.
 - **That a game was followed as it was seen then.** A play that was corrected later counts as it was corrected, and the times of plays in the archive are estimated from the clock of the game.
 - **That 17 kinds are 17 findings.** They are asked of the same games. What hangs on how a season ended is one trial, whatever the number of teams and weeks, so no error is given for it.
+
+## Checking a saved run
+
+The forecast ID covers what was issued at the cutoff. A separate scoring ID binds the issued ID to later evidence and the audit checks. This keeps later outcomes out of the forecast ID. A current record with a missing or changed scoring ID is refused. For older records only the issued ID and structural checks are available. These include unique conditional question IDs and exact agreement between next-action questions and their label keys. Legacy checks cannot detect every change to a label value.
+
+On resume each file's name must match the cutoff inside it, including when only a sample is requested. The reach report accepts each sport, competition and season combination once.

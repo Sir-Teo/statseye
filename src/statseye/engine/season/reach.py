@@ -493,10 +493,15 @@ def look(
     not whole is refused, unless ``partly`` says that it is to be looked at all the same.
     """
     found, every, tried, key, names = [], [], [], [], {}
+    seen = set()
     for recipe in recipes:
         with tempfile.TemporaryDirectory() as own:
             place = yardstick.opened(recipe, Path(own))
             rules = place.records.competition
+            identity = (place.sport, place.competition, rules.season)
+            if identity in seen:
+                raise ValueError(f"{place.title} was given twice")
+            seen.add(identity)
             name = f"{place.sport}-{place.competition}-{rules.season}-{replays.inputs(recipe)[:12]}"
             where = kept(Path(folder), name, draws=draws, seed=seed, code=code)
             records = replays.taken(place, where, replays.inputs(recipe), draws=draws, seed=seed,
