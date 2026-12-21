@@ -2,6 +2,14 @@
 
 [Which questions it answers reliably](trust.md) · [How far ahead it sees](reach.md) · [Every kind of prediction, over and over](replays.md) · [The decision record](../research/decisions.md) · [The code](../src/statseye/engine/season/dynamics.py) · [Tests](../tests/test_engine_season_dynamics.py)
 
+> **Added on December 20, 2026, after a review. The plan below stands as it was committed in `d120abd`, and is not carried out any further.**
+>
+> - **It is on hold.** [The decision record](../research/decisions.md) suspends new candidate studies while E1 accumulates. The count of the four past seasons went over that line: v3.0 had been asked for, and the decision record was not changed first. Any further research on it needs an explicit decision, written down by itself. E1's review is not before April 12, 2027, and does not reopen research by itself. Neither does pushing this branch.
+> - **It is not a prospective study.** The plan was committed locally before the count. That shows no published time, and the seasons had been looked at.
+> - **The test it describes has no code.** What is here takes two seasons or more and lets each choose the other's pace. It has no day of publication, no pace that is locked, and no rule for games not listed yet. It now refuses every NBA season but the four that were looked at, so that 2026–27 cannot be spent by it.
+> - **One thing it says is wrong.** "A team's next game is played with the strength that was drawn, so the chance of the next game is the same at every pace" holds only for a game that is the next one of both its sides. Where one side has played since, it has moved. `Strengths.chance` now refuses with a pace, and the chance is counted from the simulated seasons.
+> - **One thing it leaves out.** On some days the schedule does not have every game yet. See [where games were not listed yet](dynamics-development.md#where-games-were-not-listed-yet). A test would have to say beforehand what it does with those.
+
 **This page is the plan. It was written and committed before anything was counted.** What was counted afterwards is in [what past seasons show](dynamics-development.md), which names the commit of this plan.
 
 No view tells this forecast. The forecast that is frozen stays the one every page, command and report uses.

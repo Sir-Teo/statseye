@@ -364,9 +364,11 @@ class Strengths(Provider):
     and each simulated season draws them once, before its first game.
     With a ``pace``, a team's strength also moves from each of its games
     to its next, by a normal step of that many points, and stays where
-    the table's last game left it for the knockout rounds. A team's next
-    game is played with the strength that was drawn, so its chance is
-    the same with any pace.
+    the table's last game left it for the knockout rounds. Only a game
+    that is the next one of both its sides is played with the strengths
+    as they were drawn. Where one side has played since, it has moved.
+    So with a pace ``chance`` is refused: what it is depends on which
+    games come before, and that is counted from the simulated seasons.
     ``players`` says what a team loses, in points, without each player.
     It is supplied, never worked out here.
     """
@@ -483,6 +485,11 @@ class Strengths(Provider):
         return self.rating[team]
 
     def chance(self, matchup: Matchup) -> float:
+        if self.pace:
+            raise Unsupported(
+                "the strengths move from game to game, so the chance of a game depends on how "
+                "many each side plays before it. Count it from the simulated seasons"
+            )
         mean = self._rated(matchup.home) - self._rated(matchup.away) + self.bonus(matchup)
         doubt = [(self.error or {}).get(t, 0.0) for t in (matchup.home, matchup.away)]
         return phi(mean / sqrt(self.sd**2 + doubt[0] ** 2 + doubt[1] ** 2))

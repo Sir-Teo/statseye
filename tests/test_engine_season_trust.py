@@ -254,6 +254,35 @@ def test_a_season_with_moments_missing_or_given_twice_is_refused(kept, tmp_path)
         module.count([LEAGUE], copy, draws=DRAWS)
 
 
+def test_seasons_replayed_at_different_times_are_counted_from_where_each_is(body, kept, tmp_path):
+    """Each run stays under the name of its own code: none is put under another's."""
+    import shutil
+
+    (root,) = kept.glob("*-*-*")
+    apart = []
+    for n, sport in enumerate(("basketball", "soccer")):
+        (where,) = root.glob(f"{sport}-*")
+        code = str(n) * 64
+        into = tmp_path / sport / f"{code[:12]}-{DRAWS}-42" / where.name
+        shutil.copytree(where, into)
+        for path in into.glob("*.json.gz"):
+            replays.write(path, replays.read(path) | {"code": code})
+        apart.append((tmp_path / sport, code[:12]))
+    folders, codes = zip(*apart, strict=True)
+    told = module.count([LEAGUE, TABLE], folders, draws=DRAWS, code=codes)
+    assert told["code"] == ["0" * 64, "1" * 64]
+    assert told | {"code": body["code"]} == body
+    with pytest.raises(ValueError, match="no run of .* name it with --code"):
+        module.count([LEAGUE, TABLE], folders, draws=DRAWS, code=codes[0])
+    # The same season in two runs that are both named: which is meant is not guessed.
+    (tmp_path / "basketball" / f"{'1' * 12}-{DRAWS}-42").symlink_to(
+        tmp_path / "basketball" / f"{'0' * 12}-{DRAWS}-42")  # fmt: skip
+    with pytest.raises(ValueError, match="several runs of"):
+        module.count([LEAGUE], folders, draws=DRAWS, code=codes)
+    with pytest.raises(ValueError, match="is of the code 000000000000, in a run of the code 1111"):
+        module.count([LEAGUE], folders, draws=DRAWS, code=codes[1])
+
+
 def test_a_range_holds_both_of_its_ends():
     said = [[2, 0.05], [3, 0.45], [4, 0.45], [5, 0.05]]
     chances = {module.FORECAST: said, **dict.fromkeys(("alike", "even"), said)}

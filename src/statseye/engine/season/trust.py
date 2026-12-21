@@ -41,7 +41,7 @@ from functools import cache
 from math import fsum, inf
 from pathlib import Path
 
-from ...core import instant, stamp
+from ...core import instant
 from . import replays, yardstick
 from .ask import read as question
 from .competition import REGULAR
@@ -315,13 +315,9 @@ def _season(job: tuple) -> dict:
     with tempfile.TemporaryDirectory() as own:
         place = yardstick.opened(recipe, Path(own))
         rules, files = place.records.competition, replays.inputs(recipe)
-        where = kept(Path(folder), f"{place.sport}-{place.competition}-{rules.season}-"
+        where = kept(folder, f"{place.sport}-{place.competition}-{rules.season}-"
                      f"{files[:12]}", draws=draws, seed=seed, code=code)  # fmt: skip
-        records = [replays.read(p) for p in sorted(where.glob("*.json.gz"))]
-        when = {stamp(at) for at, _ in yardstick.moments(place)}
-        if gone := when - {r["issued"]["at"] for r in records}:
-            raise ValueError(f"{place.title}: {len(gone)} of {len(when)} moments are missing in "
-                             f"{where}. Make them with replays first")  # fmt: skip
+        records = replays.taken(place, where, files, draws=draws, seed=seed)
         end = replays.end_of(place)
         over, first = _over(records, end), min(r["issued"]["at"] for r in records)
         issued = next(r["issued"] for r in records if r["issued"]["at"] == first)
@@ -336,15 +332,17 @@ def _season(job: tuple) -> dict:
 
 
 def count(
-    recipes: Iterable[Sequence], folder: str | Path, *, draws: int = 4_000, seed: int = 42,
-    code: str | None = None, workers: int = 1, tell: Callable[[str], None] = lambda text: None,
+    recipes: Iterable[Sequence], folder: str | Path | Sequence, *, draws: int = 4_000,
+    seed: int = 42, code: str | Sequence[str] | None = None, workers: int = 1, tell: Callable[[str], None] = lambda text: None,
 ) -> dict:  # fmt: skip
     """What every answer that ``replays`` kept of some seasons comes to, each competition apart.
 
-    A season that has moments missing is refused. ``workers`` seasons are counted at once, and what
-    comes of it is the same.
+    A season that is not kept whole, once and by one version of the code is refused (see
+    ``replays.taken``). Seasons that were replayed at different times are found in several folders,
+    by several codes. ``workers`` seasons are counted at once, and what comes of it is the same.
     """
-    jobs = [(tuple(r), str(folder), draws, seed, code) for r in recipes]
+    folder = [str(p) for p in ([folder] if isinstance(folder, str | Path) else folder)]
+    jobs = [(tuple(r), folder, draws, seed, code) for r in recipes]
     if workers > 1 and len(jobs) > 1:
         with ProcessPoolExecutor(min(workers, len(jobs))) as pool:
             seasons = list(pool.map(_season, jobs))

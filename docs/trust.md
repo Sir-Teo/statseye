@@ -66,7 +66,7 @@ python -m statseye.engine.season trust --nba 2023 2024 2025 2026 \
 python -m statseye.engine.season app --nba 2026 --measured my-count.json
 ```
 
-`--soccer FOLDER --league all` adds the five leagues of the soccer archive, and `--code NAME` counts what other code kept. The count that comes with the package was made of [ten seasons](coverage.md): the six of before as they were kept then, and four leagues replayed since.
+`--soccer FOLDER --league all` adds the five leagues of the soccer archive, and `--code NAME` counts what other code kept. `--from` takes several folders and `--code` can be given again, for seasons that were replayed at different times. A season is counted only if it is kept as one whole run: every moment once, of one version of the code, of the same files, draws and seed, and holding what was issued to the letter. The count that comes with the package was made of [ten seasons](coverage.md): the six of before as they were kept then, and four leagues replayed since.
 
 The first makes the forecasts and the second counts them. `--measured` shows another count in place of [the one that comes with the package](../src/statseye/engine/season/trust.json), also in `travel`. That file has counts and no team, game or player. Neither command asks a network for anything.
 

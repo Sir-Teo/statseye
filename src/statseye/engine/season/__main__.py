@@ -426,13 +426,13 @@ def _parser() -> argparse.ArgumentParser:
     trust.add_argument("--data", type=Path, default=Path(".data/nba"))
     trust.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")],
                        help="as replays was given them")  # fmt: skip
-    trust.add_argument("--from", dest="kept", type=Path, metavar="FOLDER",
-                       help="with seasons, the folder replays kept its moments in")  # fmt: skip
+    trust.add_argument("--from", dest="kept", type=Path, nargs="+", metavar="FOLDER",
+                       help="with seasons, the folders replays kept their moments in")  # fmt: skip
     trust.add_argument("--into", type=Path, metavar="FILE",
                        help="with seasons, the file to keep the count in, for --measured")  # fmt: skip
-    trust.add_argument(
-        "--code", metavar="NAME", help="forecasts of other code, by how its name begins"
-    )
+    trust.add_argument("--code", metavar="NAME", action="append",
+                       help="forecasts of other code, by how its name begins. May be given again, "
+                       "for seasons that were replayed at different times")  # fmt: skip
     trust.add_argument("--draws", type=int, default=4_000)
     trust.add_argument("--seed", type=int, default=42)
     trust.add_argument("--workers", type=int, default=4, help="seasons counted at once (4)")

@@ -457,21 +457,29 @@ def worst(rows: Iterable[Mapping], n: int = WORST) -> dict[str, list[dict]]:
 # All of it.
 
 
-def kept(folder: Path, name: str, *, draws: int, seed: int, code: str | None) -> Path:
-    """Where ``replays`` has a season: of this code, or of the one whose name begins so."""
-    code = code or version.code.__wrapped__()
-    roots = sorted(
-        p for p in Path(folder).glob(f"{code[:12]}*-{draws}-{seed}") if (p / name).is_dir()
-    )
+def kept(
+    folder: str | Path | Sequence, name: str, *, draws: int, seed: int,
+    code: str | Sequence[str] | None,
+) -> Path:  # fmt: skip
+    """Where ``replays`` has a season: of this code, or of the one whose name begins so.
+
+    Several folders and several codes can be given, for seasons that were replayed at different
+    times. A season that more than one of them has is refused: which of them is meant is not
+    guessed.
+    """
+    folders = [Path(p) for p in ([folder] if isinstance(folder, str | Path) else folder)]
+    codes = [code or version.code.__wrapped__()] if code is None or isinstance(code, str) else code
+    runs = [p for f in dict.fromkeys(folders) for p in sorted(f.glob(f"*-{draws}-{seed}"))
+            if (p / name).is_dir()]  # fmt: skip
+    roots = [p for p in runs if any(p.name.startswith(c[:12]) for c in codes)]
     if len(roots) == 1:
         return roots[0] / name
-    others = sorted(
-        {p.parent.name.split("-")[0] for p in Path(folder).glob(f"*-{draws}-{seed}/{name}")}
-    )
+    others = sorted({p.name.split("-")[0] for p in runs})
     raise ValueError(
-        f"{folder} has {'several runs' if roots else 'no run'} of {name} by the code {code[:12]}, "
-        f"{draws:,} seasons and seed {seed}. " + (f"By other code there is {', '.join(others)}: "
-        "name it with --code" if others else "Make it with replays first"))  # fmt: skip
+        f"{', '.join(map(str, folders))} has {'several runs' if roots else 'no run'} of {name} by "
+        f"the code {', '.join(c[:12] for c in codes)}, {draws:,} seasons and seed {seed}. "
+        + (f"By other code there is {', '.join(others)}: name it with --code" if others
+           else "Make it with replays first"))  # fmt: skip
 
 
 def look(
@@ -491,12 +499,10 @@ def look(
             rules = place.records.competition
             name = f"{place.sport}-{place.competition}-{rules.season}-{replays.inputs(recipe)[:12]}"
             where = kept(Path(folder), name, draws=draws, seed=seed, code=code)
-            records = [replays.read(p) for p in sorted(where.glob("*.json.gz"))]
+            records = replays.taken(place, where, replays.inputs(recipe), draws=draws, seed=seed,
+                                    partly=partly)  # fmt: skip
             when = [stamp(at) for at, _ in yardstick.moments(place)]
             gone = sorted(set(when) - {r["issued"]["at"] for r in records})
-            if (gone and not partly) or not records:
-                raise ValueError(f"{place.title}: {len(gone)} of {len(when)} moments are missing in "
-                                 f"{where}, the first {gone[0]}. Make them with replays first")  # fmt: skip
             end = replays.end_of(place)
             rows = list(lines(records, place, end))
             made, why = cases(rows, place)

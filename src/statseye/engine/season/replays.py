@@ -861,6 +861,9 @@ def run(
                 when = [when[k * len(when) // most] for k in range(most)]
             paths = {stamp(at): root / name / f"{at:%Y-%m-%dT%H%M}.json.gz" for at, _ in when}
             left = [(at, to) for at, to in when if not paths[stamp(at)].exists()]
+            if len(left) < len(when) or any((root / name).glob("*.json.gz")):
+                # What is there is counted with the rest, so it has to be of this very run.
+                taken(place, root / name, made_of, draws=draws, seed=seed, partly=True)
             tell(f"{place.title}: {len(when) - len(left)} of {len(when)} moments were there")
             jobs = pool.map(_moment, [recipe] * len(left), *zip(*left, strict=True),
                             [draws] * len(left), [seed] * len(left)) if left else ()  # fmt: skip
@@ -925,6 +928,64 @@ def write(path: Path, body: Mapping) -> None:
 
 def read(path: Path) -> dict:
     return json.loads(gzip.decompress(path.read_bytes()))
+
+
+def taken(place, where: str | Path, made_of: str, *, draws: int, seed: int,
+          partly: bool = False) -> list[dict]:  # fmt: skip
+    """The moments that a run kept of one season, in order, once it is sure that they are that.
+
+    What is due is said by the season itself and never by the files that are there: one file for
+    each of its moments. Each has to be of the code its run is named after, of the very files the
+    season is made from (``inputs``), of this season, draws and seed, and to hold what was issued,
+    to the letter. All that is wrong is told at once, and nothing is left out in silence.
+    ``partly`` lets moments be missing, and nothing else.
+    """
+    where, due = Path(where), {stamp(a): stamp(b) for a, b in yardstick.moments(place)}
+    edition, own = place.records.competition.season, where.parent.name.split("-")[0]
+    held, wrong, codes = {}, [], {}
+    for path in sorted(where.glob("*.json.gz")):
+        try:
+            one = read(path)
+            issued = one["issued"]
+            at, told, code = issued["at"], issued["told"], str(one["code"])
+            of = {"season": (one["edition"], edition), "files": (one["inputs"], made_of),
+                  "sport": (issued["sport"], place.sport), "draws": (issued["draws"], draws),
+                  "competition": (issued["competition"], place.competition),
+                  "seed": (issued["seed"], seed)}  # fmt: skip
+            whole = one["id"] == digest(canonical(issued))
+            twice = [k for k, qs in told.items() if len({q["id"] for q in qs}) != len(qs)]
+        except (OSError, EOFError, ValueError, KeyError, TypeError, AttributeError) as why:
+            wrong.append(f"{path.name} cannot be read as a moment ({type(why).__name__}: {why})")
+            continue
+        wrong += [f"{path.name} is of another {k}: {str(x)[:24]}, and not {str(y)[:24]}"
+                  for k, (x, y) in of.items() if x != y]  # fmt: skip
+        if not (own and code.startswith(own)):
+            wrong.append(f"{path.name} is of the code {code[:12]}, in a run of the code {own}")
+        if not whole:
+            wrong.append(f"{path.name} does not hold what was issued: its name for it is another")
+        if twice:
+            wrong.append(f"{path.name} says something twice: {', '.join(twice)}")
+        if at not in due:
+            wrong.append(f"{path.name} is of {at}, when nothing is due")
+        elif issued["until"] != due[at]:
+            wrong.append(f"{path.name} is until {issued['until']}, and not {due[at]}")
+        if at in held:
+            wrong.append(f"{path.name} is of {at}, which is there already")
+        held[at] = one
+        codes.setdefault(code, path.name)
+    if len(codes) > 1:
+        wrong.append(f"they are of {len(codes)} versions of the code: "
+                     + ", ".join(sorted(c[:12] for c in codes)))  # fmt: skip
+    if wrong:
+        more = f"; and {len(wrong) - 5} more" if len(wrong) > 5 else ""
+        raise ValueError(f"{place.title}: what is kept in {where} is not one whole run. "
+                         + "; ".join(wrong[:5]) + more)  # fmt: skip
+    gone = sorted(due.keys() - held.keys())
+    if not held or (gone and not partly):
+        raise ValueError(f"{place.title}: {len(gone)} of {len(due)} moments are missing in "
+                         f"{where}{f', the first {gone[0]}' if gone else ''}. Make them with "
+                         "replays first")  # fmt: skip
+    return [held[at] for at in sorted(held, key=instant)]
 
 
 # Against what other code said.
