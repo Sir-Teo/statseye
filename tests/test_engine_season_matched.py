@@ -87,9 +87,20 @@ def test_three_ways_are_the_simulators_own_to_the_last_draw(curve, done):
         wins = matched.totals(ways[way], games, before)
         for i, team in enumerate(plan.teams):
             theirs = replays._amount(future, future.team(team).wins)
-            assert matched.spread(wins[:, i]) == [
-                pytest.approx(x, abs=1e-12) for x in theirs
-            ], (way, team)  # fmt: skip
+            # To the last bit: where a range ends can hang on it.
+            assert matched.spread(wins[:, i]) == theirs, (way, team)
+
+
+def test_a_range_ends_where_the_simulators_does_though_the_chances_tie():
+    """Nine tenths exactly. Added up otherwise the last bit differs, and the range is a win longer
+    or shorter. It stopped the first run of the count."""
+    wins = np.repeat([31, 32, 38, 39, 40], [300, 1200, 1400, 700, 400])
+    summed = replays._spread(wins, np.full(4000, 1 / 4000))
+    told = matched.spread(wins)
+    assert told == [
+        [v, n / 4000] for v, n in ((31, 300), (32, 1200), (38, 1400), (39, 700), (40, 400))
+    ]
+    assert [p for _, p in told] == pytest.approx([p for _, p in summed]) and told != summed
 
 
 def test_possessions_read_off_the_table_are_as_worked_out(curve):

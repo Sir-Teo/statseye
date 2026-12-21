@@ -57,6 +57,8 @@ Told beside it, and not as results: what each change did in games, with an inter
 
 **When it is refused.** `frozen` has to give again what the kept replays say of every range, and `doubt` what v3.0 kept, to a billionth. `margin` is also played by the simulator itself at every moment and has to agree. If one range differs, nothing is counted.
 
+> **One correction after the plan was committed as `1a1d8a1`, and before anything was counted.** The first run was refused: `doubt` did not come out again for one range, Orlando's on February 12, 2023. The simulated seasons were the same. The chances had been added up in another order, so they differed in the last bit, and that range came to nine tenths exactly, where the last bit says whether it ends at 39 wins or 40. They are now added up as the simulator does, and `margin` has to agree with it to that bit. The run told no score. Nothing else of the plan or the rule was changed.
+
 ## Can this rule tell?
 
 It was tried on invented studies whose answer is known, before any real season: 60 studies of four seasons in each of four worlds, with 30 teams, 82 games each and 23 moments.

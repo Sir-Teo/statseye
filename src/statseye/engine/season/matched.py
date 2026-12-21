@@ -145,8 +145,10 @@ def totals(won: np.ndarray, games: Mapping, before: np.ndarray) -> np.ndarray:
 
 
 def spread(wins: np.ndarray) -> list[list[float]]:
-    """The chance of each number of wins, summed as the simulator's own are."""
-    return replays._spread(wins, np.full(len(wins), 1 / len(wins)))
+    """The chance of each number of wins, to the last bit as the simulator's own are. The end of a
+    range can hang on that bit, where the chances up to it come to nine tenths exactly."""
+    values, many = np.unique(wins, return_counts=True)
+    return [[float(v), float(n / len(wins))] for v, n in zip(values, many, strict=True)]
 
 
 # A moment of a season that was kept.
@@ -210,10 +212,7 @@ def _moment(recipe, at: str, draws: int, seeds: Sequence[int]) -> dict:
         }
     # The simulator plays the margin without the doubt by itself, and has to say the same.
     for t in sorted(left):
-        alone, here = replays._amount(future, future.team(t).wins), found[seeds[0]][MARGIN][t]
-        if [v for v, _ in alone] != [v for v, _ in here] or any(
-            abs(p - q) > 1e-9 for (_, p), (_, q) in zip(alone, here, strict=True)
-        ):
+        if replays._amount(future, future.team(t).wins) != found[seeds[0]][MARGIN][t]:
             raise ValueError(f"{place.title} at {at}: the simulator plays {t} otherwise")
     return {"spreads": found, "stands": dynamics.stands(place, when)}
 
