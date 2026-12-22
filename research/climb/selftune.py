@@ -16,10 +16,14 @@ kept. The search is the same every time for the same games.
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from math import exp, isfinite, log
+from math import exp, isfinite, log, sqrt
 from typing import NamedTuple
 
+from statseye.presets import untuned
 from statseye.skill import Contest, Forecast, Settings, Skill
+
+FEWEST, MANY = 1000, 5000
+NEAR, FAR = 0.12, 0.25
 
 
 class Played(NamedTuple):
@@ -194,4 +198,18 @@ def fit(games: Iterable[Played], start: Settings, *, give: float = 1.0, warm: fl
     return Fitted(best[2], start, first[1], best[1], len(games) - skip, tries, True, None, games)
 
 
-__all__ = ["Fitted", "Played", "fit", "replay", "surprise"]
+def begin(games: Sequence[Played], *, home: bool = True) -> Settings:
+    """A start for a sport from its own scores: how wide its margins are and how often one is level."""
+    wide = sqrt(sum(g.margin**2 for g in games) / len(games))
+    return untuned(wide, draws=sum(g.margin == 0 for g in games) / len(games), home=home, odds=False)
+
+
+def settle(games: Iterable[Played], start: Settings, *, forget: float | None = None) -> Settings:
+    """Settings for these games, as free to leave the start as their number earns (W617)."""
+    games = tuple(games)
+    if len(games) < FEWEST:
+        return start
+    return fit(games, start, give=NEAR if len(games) < MANY else FAR, forget=forget).settings
+
+
+__all__ = ["Fitted", "Played", "begin", "fit", "replay", "settle", "surprise"]
