@@ -50,6 +50,26 @@ def _espn(path):
         order by game_id""").fetchall()]
 
 
+def _cricket(which):
+    out = []
+    with zipfile.ZipFile(ROOT / f"cricket/{which}_csv2.zip") as z:
+        for name in sorted(z.namelist()):
+            if not name.endswith("_info.csv"):
+                continue
+            seen, teams = {}, []
+            for r in csv.reader(io.StringIO(z.read(name).decode("utf8"))):
+                if r[:2] == ["info", "team"]:
+                    teams.append(r[2])
+                elif r[0] == "info" and len(r) == 3:
+                    seen.setdefault(r[1], r[2])
+            won = seen.get("winner") or seen.get("eliminator")
+            if won in teams and len(teams) == 2:
+                teams.sort()  # Nobody is at home, and the order says nothing.
+                out.append(_game(name.split("_")[0], _day(seen["date"]), seen["season"], *teams, True,
+                                 1 if won == teams[0] else -1))
+    return out
+
+
 @lru_cache(2)
 def games(league):
     out = []
@@ -82,21 +102,11 @@ def games(league):
                     out.append(_game(r["game_id"], _day(r["start_date"]), r["season"], r["home_team"],
                                      r["away_team"], r["neutral_site"].upper() == "TRUE", int(p[0]) - int(p[1])))
     else:
-        with zipfile.ZipFile(ROOT / f"cricket/{league}_male_csv2.zip") as z:
-            for name in sorted(z.namelist()):
-                if not name.endswith("_info.csv"):
-                    continue
-                seen, teams = {}, []
-                for r in csv.reader(io.StringIO(z.read(name).decode("utf8"))):
-                    if r[:2] == ["info", "team"]:
-                        teams.append(r[2])
-                    elif r[0] == "info" and len(r) == 3:
-                        seen.setdefault(r[1], r[2])
-                won = seen.get("winner") or seen.get("eliminator")
-                if won in teams and len(teams) == 2:
-                    teams.sort()  # Nobody is at home, and the order says nothing.
-                    out.append(_game(name.split("_")[0], _day(seen["date"]), seen["season"], *teams, True,
-                                     1 if won == teams[0] else -1))
+        out = _cricket(f"{league}_male")
+    return _tidy(out)
+
+
+def _tidy(out):
     seen = Counter(g.contest.event for g in out)
     out = [g for g in out if seen[g.contest.event] == 1 and g.contest.home.keys() != g.contest.away.keys()]
     return _ordered(sorted(out, key=lambda g: (g.contest.at, g.contest.event)))
