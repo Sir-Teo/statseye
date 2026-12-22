@@ -95,6 +95,17 @@ def test_the_start_is_read_from_the_scores():
         begin([g._replace(margin=0.0) for g in games])
 
 
+def test_one_score_typed_wrong_does_not_make_every_margin_wide():
+    games = league(400)
+    typed = [g._replace(margin=11108.0) if i == 150 else g for i, g in enumerate(games)]
+    assert begin(typed).scale == pytest.approx(begin(games).scale, rel=0.01)
+    late = [sum(surprise(g, f) for g, f in replay(games, fit(some[:300]).settings)[0][300:]) / 100 for some in (games, typed)]
+    assert late[1] == pytest.approx(late[0], abs=0.01)
+    # A true rout is no slip, and counts as it did.
+    rout = [g._replace(margin=60.0) if i == 150 else g for i, g in enumerate(games)]
+    assert begin(rout).scale == pytest.approx((sum(g.margin**2 for g in rout) / len(rout)) ** 0.5)
+
+
 def test_the_model_given_has_learned_every_game():
     games = league()
     found = fit(games)

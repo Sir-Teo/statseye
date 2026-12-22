@@ -13,28 +13,20 @@ import json
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
-from math import sqrt
 from pathlib import Path
 from statistics import median
 
 import numpy as np
 
 from statseye import adapt
-from statseye.presets import untuned
 
-from .carries import SPORTS, games, jobs
+from .carries import SPORTS, before, games, jobs
 from .relations import resampled, told
 
 HERE = Path(__file__).parent
 FROZEN, RESULT = HERE / "frozen36.json", HERE / "results40.json"
 ONLY = [k for k in SPORTS if "with the league" not in k]
 SIZES = (100, 200, 400, 1000, 2500)
-
-
-def before(games, *, home=True):
-    """As ``statseye.adapt.begin`` was until W638."""
-    wide = sqrt(sum(g.margin**2 for g in games) / len(games))
-    return untuned(wide, draws=sum(g.margin == 0 for g in games) / len(games), home=home, odds=False)
 
 
 def middle(part):

@@ -4,8 +4,9 @@
     python -m research.climb.carries freeze
     python -m research.climb.carries score     # once
     python -m research.climb.carries verify
+    python -m research.climb.carries since     # the same windows with what W638 changed
 
-``statseye.adapt.fit`` as it ships, with only the games, beside an Elo tuned on the same games.
+``statseye.adapt.fit`` as it shipped then, with only the games, beside an Elo tuned on the same games.
 """
 
 import csv
@@ -18,12 +19,14 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from datetime import UTC, datetime
 from functools import lru_cache
-from math import log
+from math import log, sqrt
 from pathlib import Path
 
 import numpy as np
 
+from statseye import adapt
 from statseye.adapt import Played, fit, replay, surprise
+from statseye.presets import untuned
 from statseye.skill import Contest
 
 from .newcomers import ROOT, _day, _game, _tidy
@@ -49,6 +52,12 @@ ALIKE = {"Bergischer HC 06": "Bergischer HC", "FA Göppingen": "Frisch Auf Göpp
          "EVR Tower Stars": "EV Ravensburg", "ETC Crimmitschau": "Eispiraten Crimmitschau", "SERC Wild Wings": "Schwenninger Wild Wings",
          "EC KAC": "KAC Klagenfurt", "Frölunda Gothenburg": "Frölunda HC", "Storhamar Hamar": "Storhamar Ishockey"}
 HALL = {"handball": ("hbl", "HBL"), "champions": ("hcl",), "del": ("del-", "del1_h", "CHL"), "del2": ("EHBL2",)}
+
+
+def before(games, *, home=True):
+    """As ``statseye.adapt.begin`` was until W638."""
+    wide = sqrt(sum(g.margin**2 for g in games) / len(games))
+    return untuned(wide, draws=sum(g.margin == 0 for g in games) / len(games), home=home, odds=False)
 
 
 def hall(k):
@@ -189,6 +198,15 @@ def rated(part, asked, size, home=True):
     return best[0], loss(elo(part, *best[1]), part)[np.array(asked)][size:]
 
 
+def then(job):
+    """The same with what shipped when it was scored."""
+    ships, adapt.begin = adapt.begin, before
+    try:
+        return one(job)
+    finally:
+        adapt.begin = ships
+
+
 def one(job):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     _, size, at, after, k = job
@@ -218,7 +236,7 @@ def one(job):
     return job, [theirs[keep], mine], week, says
 
 
-def measure():
+def measure(one=then):
     with ProcessPoolExecutor(17) as ran:
         got = list(ran.map(one, sorted(jobs(), key=lambda j: -j[1])))
     got.sort(key=lambda r: (list(SPORTS).index(r[0][0]), r[0][1], r[0][4], r[0][2]))
@@ -235,6 +253,14 @@ def measure():
     body["said and came"] = [[float(lo), int(s.sum()), float(says[s, 0].mean()), float(says[s, 1].mean())]
                              for lo in (0.5, 0.6, 0.7, 0.8, 0.9) if (s := (says[:, 0] >= lo) & (says[:, 0] < lo + 0.1 + (lo == 0.9))).any()]
     return body
+
+
+def show(body):
+    for name, r in body.items():
+        print(name)
+        for k, v in r.items() if isinstance(r, dict) else enumerate(r):
+            print("  ", k, (round(v["delta"], 5), [round(x, 5) for x in v["interval"]])
+                  if isinstance(v, dict) and "delta" in v else v)
 
 
 if __name__ == "__main__":
@@ -258,11 +284,9 @@ if __name__ == "__main__":
         assert json.loads(FROZEN.read_text()) == dict(windows=[list(j) for j in jobs()])
         body = measure()
         RESULT.write_text(json.dumps(body, indent=1, sort_keys=True) + "\n")
-        for name, r in body.items():
-            print(name)
-            for k, v in r.items() if isinstance(r, dict) else enumerate(r):
-                print("  ", k, (round(v["delta"], 5), [round(x, 5) for x in v["interval"]])
-                      if isinstance(v, dict) and "delta" in v else v)
+        show(body)
+    elif sys.argv[1] == "since":
+        show(measure(one))
     elif sys.argv[1] == "verify":
         from .score import _numbers
 

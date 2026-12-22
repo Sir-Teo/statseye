@@ -22,6 +22,7 @@ and say which one you ask about: ``fit(past, about="FA Cup")``.
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from math import exp, isfinite, log, sqrt
+from statistics import median
 from typing import NamedTuple
 
 from ._rerun import plan
@@ -64,6 +65,10 @@ apart leagues are as sides may be, and by how much, in summed log loss, the othe
 have helped on past games before they are learned from. ``SCANT`` is the number of games of the
 competition itself under which they are not. Held on rugby union, cricket and football never used
 before, in W636."""
+
+FREAK = 20.0
+"""A margin over this many times the middle one is a slip of the pen, and says nothing of how wide
+margins are. No true one was, in any stretch of 50 histories of sport. Held in W638."""
 
 
 class Played(NamedTuple):
@@ -188,9 +193,12 @@ def _free(s: Settings) -> dict[str, tuple[Callable, Callable]]:
 
 
 def begin(games: Sequence[Played], *, home: bool = True) -> Settings:
-    """A start for a sport from its own scores: how wide its margins are and how often one is level."""
+    """A start for a sport from its own scores: how wide its margins are and how often one is level.
+    A score of 11113 for 5 among them does not make them all wide."""
     if all(g.margin == 0 for g in games):
         raise ValueError("every margin is level")
+    top = FREAK * median(abs(g.margin) for g in games if g.margin)
+    games = [g for g in games if abs(g.margin) <= top]
     wide = sqrt(sum(g.margin**2 for g in games) / len(games))
     return untuned(wide, draws=sum(g.margin == 0 for g in games) / len(games), home=home, odds=False)
 
