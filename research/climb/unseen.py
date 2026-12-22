@@ -57,7 +57,7 @@ def told(sport):
         waiting.append((g["at"] + 43200, g["event"], c, g["margin"], edge(g["close"]) * scale))
         if g["at"] >= first:
             y = int(g["margin"] > 0)
-            out.append(dict(week=(None, None, None, (sport, g["season"], int(
+            out.append(dict(event=g["event"], week=(None, None, None, (sport, g["season"], int(
                 (g["at"] / 86400 + 3) // 7))), **{k: data.logloss(x, y) for k, x in (
                     ("filter", p), ("plain", PLAIN), ("early", g["early"]),
                     ("close", g["close"]))}))
