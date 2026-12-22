@@ -44,3 +44,9 @@ Also tried: rankings alone (.0022), the rating alone (.0027), line-ups alone (.0
 The rating's own settings were fitted for each tour on results before April 2025. They were first fitted to July 2025, which reached into held-out months, and were refitted before any candidate used them.
 
 The test is therefore soccer and tennis, with intervals adjusted for two. [third.py](third.py) scores it once.
+
+## Correction, after the first count
+
+The first count is in [results3-first.json](results3-first.json). A check made after it found a leak in its tennis part. The archive gives only the week a tournament starts, and some run longer than was allowed for: the match's own result could reach the rating before the forecast in up to 28 of 3,625 WTA matches and 50 of 4,092 ATP matches. **That tennis result is withdrawn, and so is its development gain.** Soccer does not use these files.
+
+The repair: a tour match that is also in the feed counts from the feed's own time for its result. Any other tour match counts from 22 days after its tournament starts, and any lower-tour match from 15. A test refuses a rating that holds a match's own result. The rating, the tuning and the bar of .001 in both halves are then run again from the start, and tennis is scored a second time. This is a repeat forced by a fault and not a choice between results. Whatever it says is reported.

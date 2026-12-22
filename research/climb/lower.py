@@ -24,19 +24,29 @@ START = dict(base=-1.8, worth=0.3, sd=0.45, drift=0.02, noise=1.0, surface=0.25)
 OUT = data.ROOT / "climb"
 
 
-def matches(tour):
-    """Every result with the day it counts from. The archive has only the tournament's week."""
-    out = []
+def matches(tour, feed=None):
+    """Every result with the time it counts from.
+
+    The archive has only the week a tournament starts. ``feed`` has the real times of tour
+    matches, by winner and loser. Without one a tour match waits 22 days and another 15, which
+    is longer than any event lasts.
+    """
+    out, feed = [], {k: sorted(v) for k, v in (feed or {}).items()}
     for path in sorted(ROOT.glob(f"tennis/{tour}_matches_*.csv")):
         with path.open(encoding="utf8") as rows:
             for r in csv.DictReader(rows):
                 if "W/O" in (r["score"] or "") or not r["winner_id"] or not r["loser_id"]:
                     continue
                 start = _day(r["tourney_date"])
-                weeks = 15 if r["tourney_level"] in ("G", "M", "PM") or r["draw_size"] in (
-                    "96", "128") else 8
-                out.append((start + weeks * 86400, start, int(r["match_num"] or 0),
-                            r["winner_id"], r["loser_id"], r["surface"].lower() or "hard"))
+                pair = (r["winner_id"], r["loser_id"])
+                tour_level = path.stem.count("_") == 2
+                ready = start + (22 if tour_level else 15) * 86400
+                near = [x for x in feed.get(pair, ())
+                        if start - 7 * 86400 <= x[0] <= start + 22 * 86400]
+                if near:  # Should the pair have met twice, the later time is the safe one.
+                    ready = max(x[1] for x in near)
+                out.append((ready, start, int(r["match_num"] or 0), *pair,
+                            r["surface"].lower() or "hard"))
     return sorted(out)
 
 
@@ -118,7 +128,11 @@ def attach(rows, tour, ids, v=None):
     """Each side's rating by the cutoff, home less away, and how unsure they are."""
     v = v or json.loads((OUT / f"lower-{tour}.json").read_text())
     history, _ = people(tour)
-    book, waiting, i = Ratings(v, history), matches(tour), 0
+    feed = defaultdict(list)
+    for m in rows:
+        h, a = ids.get(m.home[0][0]), ids.get(m.away[0][0])
+        feed[(h, a) if m.margin > 0 else (a, h)].append((m.tip, m.ready))
+    book, waiting, i = Ratings(v, history), matches(tour, feed), 0
     for m in rows:
         while i < len(waiting) and waiting[i][0] <= m.cut:
             ready, _, _, w, x, court = waiting[i]
@@ -130,7 +144,33 @@ def attach(rows, tour, ids, v=None):
             s = book.get(who, m.cut) if who else [v["base"] + v["worth"] * log(10), 0, 0]
             sides.append((s[0] + (book.court[who, court] if who else 0.0), sqrt(s[1])))
         m.factors["rating"] = sides[0][0] - sides[1][0]
+    own = leaks(rows, ids, waiting)
+    if own:
+        raise ValueError(f"{own} matches could have their own result in the rating")
     return i
+
+
+def leaks(rows, ids, results):
+    """How many matches have a result between the same two, from an event under way at the time,
+    that counts from before the match's own cutoff."""
+    by = defaultdict(list)
+    for ready, start, _, w, x, _ in results:
+        by[w, x].append((start, ready))
+    found = 0
+    for m in rows:
+        h, a = ids.get(m.home[0][0]), ids.get(m.away[0][0])
+        if not h or not a:
+            continue
+        pair = (h, a) if m.margin > 0 else (a, h)
+        met = [x[0] for x in by.get(pair, ()) if x[0] - 7 * 86400 <= m.tip <= x[0] + 22 * 86400]
+        # An earlier meeting may count already. It is a leak if this one's own has to be it.
+        meetings = sum(ids.get(o.home[0][0]) in pair and ids.get(o.away[0][0]) in pair
+                       and o.tip < m.tip and o.ready <= m.cut and (o.margin > 0) ==
+                       (ids.get(o.home[0][0]) == pair[0]) for o in rows) if any(
+            r <= m.cut for s, r in by.get(pair, ()) if s in met) else 0
+        known = sum(r <= m.cut for s, r in by.get(pair, ()) if s in met)
+        found += known > meetings
+    return found
 
 
 if __name__ == "__main__":

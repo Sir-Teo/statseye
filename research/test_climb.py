@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("duckdb")
 pytest.importorskip("sklearn")
-from research.climb import data, totals
+from research.climb import data, lower, totals
 from research.climb.model import settings
 from statseye.presets import TUNED
 from statseye.totals import Totals, preset
@@ -41,3 +41,19 @@ def test_what_ships_is_what_was_frozen_and_scored():
         assert want == have
         assert all(kinds[k] == v for k, v in kept.items())
         assert not any(v["sd"] or v["drift"] for k, v in kinds.items() if k not in kept)
+
+
+def test_a_rating_that_holds_a_matchs_own_result_is_caught():
+    day, ids = 86400, {"a": "1", "b": "2"}
+
+    def match(tip, margin=1.0):
+        return data.Match(f"m{tip}", "atp", 2025, tip * day, tip * day + day / 2,
+                          [("a", "team", 1.0)], [("b", "team", 1.0)], True, margin, 0.0, None)
+
+    rows = [match(100), match(110)]
+    kept = [(100.5 * day, 98 * day, 1, "1", "2", "hard"),
+            (110.5 * day, 108 * day, 1, "1", "2", "hard")]
+    assert lower.leaks(rows, ids, kept) == 0
+    early = [kept[0], (109 * day, 108 * day, 1, "1", "2", "hard")]
+    assert lower.leaks(rows, ids, early) == 1
+    assert lower.leaks([match(100, -1.0)], ids, [(99 * day, 98 * day, 1, "2", "1", "hard")]) == 1
