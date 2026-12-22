@@ -58,10 +58,10 @@ def test_leaving_the_start_costs():
     assert far.after <= near.after
 
 
-def test_a_hundred_games_are_enough_to_begin():
-    few = fit(league(99))
-    assert few.settings == few.start == begin(league(99)) and few.tries == 1
-    some = fit(league(100))
+def test_twenty_games_are_enough_to_begin():
+    few = fit(league(19))
+    assert few.settings == few.start == begin(league(19)) and few.tries == 1
+    some = fit(league(20))
     assert some.settings != some.start and some.after < some.before and some.tries < 150
 
 
@@ -177,7 +177,7 @@ def test_how_bold_to_be_goes_on_being_learned_where_nothing_ends_level():
     learned, model = replay(games, shy)
     assert told(games, shy, 200) < held - 0.01
     assert model.strengths() == replay(games, replace(shy, ends=()))[1].strengths()
-    assert not fit(games[:50]).settings.ends  # Too few games to look for anything.
+    assert not fit(games[:19]).settings.ends  # Too few games to look for anything.
 
 
 def test_the_width_of_a_draw_follows_a_sport_that_changes_and_leaves_strengths_alone():
