@@ -1,0 +1,304 @@
+{
+ "1000 and more": {
+  "English League Cup, 1960 to 2012": {
+   "delta": -0.03171262112415606,
+   "interval": [
+    -0.041322574336913914,
+    -0.020770828158574128
+   ]
+  },
+  "English league, four divisions, 1888 to 2012": {
+   "delta": -0.000529504143708082,
+   "interval": [
+    -0.0012283746518321546,
+    0.00016664579422146164
+   ]
+  },
+  "European Cup, 1955 to 2012": {
+   "delta": -0.02284194238959523,
+   "interval": [
+    -0.030500451355537795,
+    -0.015091413508992586
+   ]
+  },
+  "FA Cup, 1888 to 2012": {
+   "delta": -0.02728348576675301,
+   "interval": [
+    -0.03477447911868143,
+    -0.01964182546604368
+   ]
+  },
+  "mean": {
+   "delta": -0.012732515626179067,
+   "interval": [
+    -0.015083427997314054,
+    -0.010203400374837569
+   ]
+  },
+  "men's cricket between nations, three forms": {
+   "delta": -0.00250293789512617,
+   "interval": [
+    -0.005488081775803769,
+    0.000529109365119784
+   ]
+  },
+  "women's college volleyball, three levels": {
+   "delta": -0.002979986458811157,
+   "interval": [
+    -0.005300141545051624,
+    -0.00041658163254580145
+   ]
+  },
+  "women's cricket between nations, two forms": {
+   "delta": -0.0012771316051037567,
+   "interval": [
+    -0.007598367325743199,
+    0.004568219892123965
+   ]
+  }
+ },
+ "all": {
+  "English League Cup, 1960 to 2012": {
+   "delta": -0.03691880573544224,
+   "interval": [
+    -0.049916461086268966,
+    -0.023200741980383504
+   ]
+  },
+  "English league, four divisions, 1888 to 2012": {
+   "delta": -0.000829704936217622,
+   "interval": [
+    -0.001781754724982932,
+    0.00010415212912090864
+   ]
+  },
+  "European Cup, 1955 to 2012": {
+   "delta": -0.03046460380188728,
+   "interval": [
+    -0.03870868098644693,
+    -0.022472558837366183
+   ]
+  },
+  "FA Cup, 1888 to 2012": {
+   "delta": -0.04927523378835245,
+   "interval": [
+    -0.059935898860236925,
+    -0.03801864601374365
+   ]
+  },
+  "county cricket, two forms": {
+   "delta": 0.0019862199010897896,
+   "interval": [
+    0.00032933610220373,
+    0.0038007996180006395
+   ]
+  },
+  "mean": {
+   "delta": -0.017200756691677976,
+   "interval": [
+    -0.019689840090924126,
+    -0.014512722035541437
+   ]
+  },
+  "men's cricket between nations, three forms": {
+   "delta": -0.005609167739186426,
+   "interval": [
+    -0.009647841499322402,
+    -0.0014937385809514743
+   ]
+  },
+  "women's college volleyball, three levels": {
+   "delta": -0.002947982101922024,
+   "interval": [
+    -0.004478753790118311,
+    -0.0015081643723310752
+   ]
+  },
+  "women's cricket between nations, two forms": {
+   "delta": -0.013546775331505547,
+   "interval": [
+    -0.020307363172645126,
+    -0.006806329347490982
+   ]
+  }
+ },
+ "by competition": {
+  "cch": 0.00062497481346908,
+  "champs": -0.03047354682335398,
+  "div1": -0.002833788465436681,
+  "div2": -0.0029048845930293127,
+  "div3": -0.0032378461394437633,
+  "facup": -0.04900549770302695,
+  "leaguecup": -0.03691358181065626,
+  "ntb": 0.0033594760575968905,
+  "odis": -0.006821190024608816,
+  "odis women": -0.03205064558058763,
+  "t20s": -0.006911408518603104,
+  "t20s women": -0.012443203833112966,
+  "tests": -0.0030077774113962193,
+  "tier 1": 0.0027675540932995983,
+  "tier 2": -0.0019127796924106291,
+  "tier 3": -0.002937144704014352,
+  "tier 4": -0.0012017108961237014
+ },
+ "counted": {
+  "English League Cup, 1960 to 2012": 7644,
+  "English league, four divisions, 1888 to 2012": 38629,
+  "European Cup, 1955 to 2012": 6641,
+  "FA Cup, 1888 to 2012": 9785,
+  "county cricket, two forms": 6448,
+  "men's cricket between nations, three forms": 12821,
+  "women's college volleyball, three levels": 30745,
+  "women's cricket between nations, two forms": 5408
+ },
+ "noisier": {
+  "English League Cup, 1960 to 2012": 1.1735108709918103,
+  "English league, four divisions, 1888 to 2012": 1.0,
+  "European Cup, 1955 to 2012": 1.0,
+  "FA Cup, 1888 to 2012": 1.1735108709918103,
+  "county cricket, two forms": 2.1382762204968184,
+  "men's cricket between nations, three forms": 1.1735108709918103,
+  "women's college volleyball, three levels": 1.0,
+  "women's cricket between nations, two forms": 1.0
+ },
+ "under 1000": {
+  "English League Cup, 1960 to 2012": {
+   "delta": -0.040389595476299694,
+   "interval": [
+    -0.06046598157171307,
+    -0.020445799643507605
+   ]
+  },
+  "English league, four divisions, 1888 to 2012": {
+   "delta": -0.0010298387978906489,
+   "interval": [
+    -0.0024475791119852723,
+    0.000402442573441199
+   ]
+  },
+  "European Cup, 1955 to 2012": {
+   "delta": -0.03554637807674864,
+   "interval": [
+    -0.04676135837280604,
+    -0.023995664569566588
+   ]
+  },
+  "FA Cup, 1888 to 2012": {
+   "delta": -0.0639363991360854,
+   "interval": [
+    -0.07960044129487125,
+    -0.04767750635879609
+   ]
+  },
+  "county cricket, two forms": {
+   "delta": 0.0019862199010897896,
+   "interval": [
+    0.00032933610220373,
+    0.0038007996180006395
+   ]
+  },
+  "mean": {
+   "delta": -0.020894910207349574,
+   "interval": [
+    -0.024628103605895776,
+    -0.017041113683131846
+   ]
+  },
+  "men's cricket between nations, three forms": {
+   "delta": -0.007679987635226595,
+   "interval": [
+    -0.013973700364969557,
+    -0.0014603168316132372
+   ]
+  },
+  "women's college volleyball, three levels": {
+   "delta": -0.0029266458639959354,
+   "interval": [
+    -0.004968530498762474,
+    -0.0010765132419665582
+   ]
+  },
+  "women's cricket between nations, two forms": {
+   "delta": -0.017636656573639477,
+   "interval": [
+    -0.026050215958846382,
+    -0.009428212926753941
+   ]
+  }
+ },
+ "used": {
+  "English League Cup, 1960 to 2012": 1.0,
+  "English league, four divisions, 1888 to 2012": 0.65,
+  "European Cup, 1955 to 2012": 1.0,
+  "FA Cup, 1888 to 2012": 1.0,
+  "county cricket, two forms": 0.25,
+  "men's cricket between nations, three forms": 0.9230769230769231,
+  "women's college volleyball, three levels": 0.6,
+  "women's cricket between nations, two forms": 0.8333333333333334
+ },
+ "without the choice": {
+  "English League Cup, 1960 to 2012": {
+   "delta": -0.03691880573544224,
+   "interval": [
+    -0.049916461086268966,
+    -0.023200741980383504
+   ]
+  },
+  "English league, four divisions, 1888 to 2012": {
+   "delta": -0.0010535706932607398,
+   "interval": [
+    -0.002165799110964143,
+    6.580395202723905e-05
+   ]
+  },
+  "European Cup, 1955 to 2012": {
+   "delta": -0.03046460380188728,
+   "interval": [
+    -0.03870868098644693,
+    -0.022472558837366183
+   ]
+  },
+  "FA Cup, 1888 to 2012": {
+   "delta": -0.04927523378835245,
+   "interval": [
+    -0.059935898860236925,
+    -0.03801864601374365
+   ]
+  },
+  "county cricket, two forms": {
+   "delta": 0.0004901568075101064,
+   "interval": [
+    -0.003670352514101106,
+    0.004883892724001448
+   ]
+  },
+  "mean": {
+   "delta": -0.017618810839352586,
+   "interval": [
+    -0.020157059274206027,
+    -0.014895178769749955
+   ]
+  },
+  "men's cricket between nations, three forms": {
+   "delta": -0.005805614057589599,
+   "interval": [
+    -0.009933169176872446,
+    -0.0016371872756984346
+   ]
+  },
+  "women's college volleyball, three levels": {
+   "delta": -0.0033950316723078784,
+   "interval": [
+    -0.005176551030002332,
+    -0.0015824450259961423
+   ]
+  },
+  "women's cricket between nations, two forms": {
+   "delta": -0.014527783773490616,
+   "interval": [
+    -0.02173293913391787,
+    -0.007582134605219269
+   ]
+  }
+ }
+}

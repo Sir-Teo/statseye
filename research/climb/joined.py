@@ -217,7 +217,7 @@ def one(job):
     got = told_of(both, [x and i >= cut for i, x in enumerate(same)], new, same, apart)
     pick = got if before[1] < before[0] else old[n:]
     week = [(int(g.contest.at / 86400 / 365.25), int((g.contest.at / 86400 + 3) // 7)) for g in own[n:]]
-    return job, [old[n:], pick, got], week, dict(used=before[1] < before[0], apart=apart, pool=cut, seconds=time.time() - began)
+    return job, [old[n:], pick, got], week, dict(used=before[1] < before[0], before=before, apart=apart, pool=cut, seconds=time.time() - began)
 
 
 def measure():
