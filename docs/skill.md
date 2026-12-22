@@ -75,7 +75,32 @@ Contest("g", at, "2027", {"team:NYY": 1}, {"team:BOS": 1},
         factors=record.factors("p1", "p2", at, usual=5))
 ```
 
-With tuned settings, this lowered the loss on 25,163 baseball games never read before, in each of 11 seasons. Those settings stay in research, as their data is for non-commercial use. The numbers above are plain round ones and were not tested. The same idea for goalkeepers made hockey worse, so test it before using it in another sport.
+With tuned settings, this lowered the loss on 25,163 baseball games never read before, in each of 11 seasons. The numbers above are plain round ones and were not tested. For baseball use the tested ones below. The same idea for goalkeepers made hockey worse, so test it before using it in another sport.
+
+## Baseball
+
+`statseye.baseball.Form` keeps the records of starting pitchers, bullpens and batters, with the tested settings.
+
+```python
+from statseye.baseball import Batted, Form, Threw, batting, pitching
+from statseye.presets import preset
+from statseye.skill import Contest, Skill
+
+model, form = Skill(preset("mlb")), Form()
+facts = form.factors(at, "NYA", "BOS", ("p1", "p2"), (nine_home, nine_away))
+game = Contest("g", at, "2027", {"team:NYA": 1}, {"team:BOS": 1}, factors=facts)
+model.forecast(game).home
+
+# Once the game is out
+model.learn(game, margin=3)
+form.add(at, "NYA", "BOS",
+         [Threw("p1", home=True, started=True, faced=25, good=pitching(8, 1, 0, 0)), ...],
+         [Batted("b1", came=4, good=batting(1, 1, 0, 0, free=1)), ...])
+```
+
+Leave the nines out while they are not known. The pitchers matter most. Give it a season of games before you rely on it. It was tuned on 2014 to 2024, and lowered the loss on 2026 and on 1996 to 2009, which it had never seen.
+
+The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 
 ## Past meetings and late form
 

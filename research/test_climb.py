@@ -7,8 +7,9 @@ import pytest
 
 pytest.importorskip("duckdb")
 pytest.importorskip("sklearn")
-from research.climb import blend, data, decades, lower, news, starters, totals
+from research.climb import blend, data, decades, diamond, lower, news, starters, totals
 from research.climb.model import settings
+from statseye.baseball import Form
 from statseye.presets import TUNED
 from statseye.refresh import NBA, SOCCER, refresh
 from statseye.totals import Totals, preset
@@ -35,7 +36,7 @@ def test_what_ships_is_what_was_frozen_and_scored():
     first, second, third = (json.loads((HERE / f"{n}.json").read_text())["settings"]
                             for n in ("frozen", "frozen2", "frozen3"))
     frozen = first | {"tennis": second["tennis"], "soccer-lineups": third["soccer"]}
-    assert set(frozen) == set(TUNED)
+    assert set(frozen) | {"mlb"} == set(TUNED)  # Baseball has a test of its own.
     for sport, flat in frozen.items():
         want, have = settings(flat).to_dict(), TUNED[sport].to_dict()
         kinds, kept = want.pop("kinds"), have.pop("kinds")
@@ -136,3 +137,22 @@ def test_a_starter_is_judged_only_by_games_already_out():
     one = starters.run([game(i, 1.0) for i in range(4)], v, "mlb")
     two = starters.run([*(game(i, 1.0) for i in range(3)), game(3, -99.0)], v, "mlb")
     assert [f.home for f in one] == [f.home for f in two]
+
+
+def test_the_baseball_that_ships_is_the_one_scored():
+    v = json.loads((HERE / "frozen12.json").read_text())["all"]
+    assert TUNED["mlb"] == diamond.settings(v)
+    form = Form()
+    assert [(r.half / 86400, r.prior) for r in (form.starter, form.relief, form.batter)] == [
+        pytest.approx((v[a + "half"], v[a + "prior"])) for a in ("", "relief_", "bat_")]
+
+
+def test_a_day_is_forecast_from_earlier_days_only():
+    v = json.loads((HERE / "frozen12.json").read_text())["all"]
+    def game(i, day, good):
+        return dict(event=str(i), at=day * 86400.0 + 43200, season="1", home="a", away="b",
+                    margin=1.0 if good < 1 else 9.0, starts=(1, 2), nine=[[3] * 9, [4] * 9],
+                    threw=[(1, 0, True, 25, good), (2, 1, True, 25, 0.0)], batted=[(3, 0, 4, good)])
+    one = diamond.run([game(0, 1, 0.5), game(1, 1, 0.5), game(2, 2, 0.5)], v)
+    two = diamond.run([game(0, 1, 5.0), game(1, 1, 0.5), game(2, 2, 0.5)], v)
+    assert [f.home for f in one[:2]] == [f.home for f in two[:2]] and one[2].home != two[2].home

@@ -1,9 +1,12 @@
 """Settings for sports that were tuned, and a start for the ones that were not.
 
 The numbers were frozen before the held-out games were scored: tennis in
-``research/climb/frozen2.json``, soccer with line-ups in ``frozen3.json``, and the others in
-``frozen.json``. Change them there first,
+``research/climb/frozen2.json``, soccer with line-ups in ``frozen3.json``, baseball
+in ``frozen12.json``, and the others in ``frozen.json``. Change them there first,
 with a new study.
+
+Baseball: The information used here was obtained free of charge from and is copyrighted by
+Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 """
 
 from math import erf, sqrt
@@ -88,6 +91,29 @@ TUNED: dict[str, Settings] = {
         measures={"shots": (0.10873944090030223, 0.5194185682738257),
                   "target": (0.2830150698557609, 0.6600213444334143)},
     ),
+    # The factors come from ``statseye.baseball.Form``: the starting pitchers, the bullpens and
+    # the nine batters of each side.
+    "mlb": Settings(
+        scale=4.4,
+        draws=False,
+        band=0.0,
+        noise=1.1214749801110622,
+        line=0.155,
+        cap=17.869450727994256,
+        out=0.96,
+        stray=0.8954291897626414,
+        home=0.1635310532822621,
+        home_sd=0.05,
+        home_drift=0.001,
+        long=1.0,
+        kinds={"team": Kind(0.013354092726830155, 0.005940537018192165, 0.7827118027714263, 0.0)},
+        factors={"fresh": 1.0856147088571708,
+                 "lineup": 1.4927759527711952,
+                 "record": 1.8473674059730745,
+                 "relief": 1.6119315944748227,
+                 "unknown": 0.16938870901349162},
+        measures={},
+    ),
     "tennis": Settings(
         scale=1.0,
         draws=False,
@@ -115,7 +141,7 @@ TUNED: dict[str, Settings] = {
 
 
 def preset(sport: str) -> Settings:
-    """The tuned settings of a sport: nba, nfl, soccer, soccer-lineups or tennis."""
+    """The tuned settings of a sport: mlb, nba, nfl, soccer, soccer-lineups or tennis."""
     if sport not in TUNED:
         raise KeyError(f"{sport!r} was not tuned. Tuned: {', '.join(TUNED)}. For another, "
                        "use untuned(scale=...)")

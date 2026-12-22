@@ -153,3 +153,7 @@ Run `uv run --locked pytest -q` to collect the engine and research tests togethe
 - [Simulation cost and numerical precision](research/simulation-results.txt)
 - [Forecasting architecture and historical injury override](research/design.md)
 - [Original NBA research and benchmarks](research/nba.md)
+
+## Data notice
+
+Baseball settings and results: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".

@@ -1,6 +1,6 @@
-# W591 to W602 · One strength filter for every sport
+# W591 to W603 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -217,6 +217,22 @@ Each side's starting pitcher or goalkeeper was added, with that player's own rec
 - Those who did start are used. The pitcher listed beforehand is the same in over 99.6% of cases, though that list may have been put right later. A forecast made before the pitchers are known will do worse.
 - W602 looks back in time from settings tuned on later seasons, and learned from no closing price.
 
+## Baseball from open data, with the lineup and the bullpen (W603)
+
+*The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".*
+
+Retrosheet's data may be used for anything, so baseball was fitted again on it alone, on 2014 to 2024. Three settings came from equal searches: results only, with the starting pitcher's own record, and with the records of the nine batters and the bullpen as well. They were scored once on seasons never read before from any source.
+
+| Log loss on who wins | Games | Results only | With pitcher | **With all** | All less results only |
+|---|---:|---:|---:|---:|---:|
+| **2026**, after all that was used in tuning | 2,428 | .6850 | .6812 | **.6802** | −.0047 [−.0083, −.0012] |
+| **1996 to 2009** | 33,653 | .6821 | .6785 | **.6780** | −.0041 [−.0050, −.0032] |
+
+- **It holds on both**, and in each of the 14 older seasons. It ships as `preset("mlb")` with `statseye.baseball`.
+- Most of it is the pitcher. The nine and the bullpen add −.0005 [−.0010, −.0001] on 1996 to 2009. On 2026 they add −.0010 [−.0032, +.0013], which is the right way but not settled by itself. The rule for shipping them, set beforehand, was met.
+- **Beside prices, on 1,938 games of 2025:** .6818, the opening price .6813 and the closing price .6816. That is 98% of the way to the close, and .0002 behind it [−.0023, +.0028]. **This is not proof of being level.** It is one season, these games were counted in W600 and W601, and here the nine and the bullpen added nothing.
+- The pitchers and batters are those who did start. The nine are known some hours before a game, not days.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -270,6 +286,8 @@ uv run --locked python -m research.climb.news verify    # an early price refresh
 uv run --locked python -m research.climb.tipoff verify  # NBA prices refreshed
 uv run --locked python -m research.climb.unseen verify  # hockey and baseball
 uv run --locked python -m research.climb.starters verify  # with starters, both counts
+uv run --locked python -m research.climb.diamond unpack   # once, from the Retrosheet files
+uv run --locked python -m research.climb.diamond verify   # baseball from open data
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.

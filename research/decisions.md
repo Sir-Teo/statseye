@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W602)
+## December 21, 2026 · One strength filter for every sport (W591 to W603)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -66,7 +66,9 @@ An early soccer price moved by what the filter makes of the line-ups beat both t
 
 The same method with late injury reports brought opening NBA prices much closer to the closing ones on 355 held-out games (W599), and ships as an option too. Its gain in log loss is clear only on development seasons. With no tuning the filter captured 83% in hockey and 75% in baseball (W600), the second not clear of zero.
 
-Starting pitchers lowered the loss on 25,163 baseball games never read before, in each of 11 seasons (W602), and their settings stay in research, as MLB allows only non-commercial use of its data. The general `statseye.record` ships. Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
+Starting pitchers lowered the loss on 25,163 baseball games never read before, in each of 11 seasons (W602), and their settings stay in research, as MLB allows only non-commercial use of its data. The general `statseye.record` ships.
+
+Baseball was fitted again on Retrosheet, whose data may be used for anything with its notice, and with the nine batters and the bullpen as well (W603). It lowered the loss on 2026 and on 1996 to 2009, both never read before, and ships as `preset("mlb")` with `statseye.baseball`. Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

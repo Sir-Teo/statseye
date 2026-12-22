@@ -21,8 +21,9 @@ from pathlib import Path
 
 import numpy as np
 
+from statseye.baseball import FACED, SCALE, Form, batting, pitching
 from statseye.presets import untuned
-from statseye.record import Record, pitching
+from statseye.record import Record
 from statseye.refresh import edge
 from statseye.skill import Contest, Kind, Settings, Skill
 
@@ -36,22 +37,10 @@ KEPT = Path(".data/climb/retrosheet")
 TUNED = range(2014, 2025)
 """The first season only warms up. So does all before 2025 in ``AFTER``."""
 BEFORE, AFTER = range(1995, 2010), range(2020, 2027)
-SCALE = 4.4
-FACED, SENT = 22.0 / SCALE, 38.0 / SCALE
-RELIEF = 15.0 / SCALE
-"""Batters a starter meets, a side sends up, and a bullpen meets, over the scale."""
 
 
 def number(text):
     return int(text) if text else 0
-
-
-def batting(r):
-    """Runs a batter's own work is worth, by the usual linear weights."""
-    b1 = number(r["b_h"]) - number(r["b_d"]) - number(r["b_t"]) - number(r["b_hr"])
-    free = number(r["b_w"]) - number(r["b_iw"]) + number(r["b_hbp"])
-    return (0.55 * free + 0.7 * b1 + 1.0 * number(r["b_d"]) + 1.27 * number(r["b_t"])
-            + 1.65 * number(r["b_hr"]))
 
 
 def unpack(first=1995, last=2026):
@@ -89,7 +78,10 @@ def unpack(first=1995, last=2026):
             if r["b_seq"] == "1" and r["b_lp"] in "123456789":
                 g["nine"][side].append(r["id"])
             if up := number(r["b_pa"]):
-                g["batted"].append((r["id"], side, up, batting(r)))
+                two, three, four = (number(r[k]) for k in ("b_d", "b_t", "b_hr"))
+                g["batted"].append((r["id"], side, up, batting(
+                    number(r["b_h"]) - two - three - four, two, three, four,
+                    number(r["b_w"]) - number(r["b_iw"]) + number(r["b_hbp"]))))
     KEPT.mkdir(parents=True, exist_ok=True)
     for y, held in sorted(years.items()):
         held.sort(key=lambda g: (g["at"], g["event"]))
@@ -114,36 +106,28 @@ def settings(v):
 
 
 def run(rows, v, lines=None):
-    model = Skill(settings(v))
-    starter = "f_record" in v and Record(v["half"], v["prior"])
-    relief = "f_relief" in v and Record(v["relief_half"], v["relief_prior"])
-    hitter = "f_lineup" in v and Record(v["bat_half"], v["bat_prior"])
+    model, form, starter = Skill(settings(v)), None, None
+    if "f_lineup" in v:
+        form = Form((v["half"], v["prior"]), (v["relief_half"], v["relief_prior"]),
+                    (v["bat_half"], v["bat_prior"]))
+    elif "f_record" in v:
+        starter = Record(v["half"], v["prior"])
     waiting, out = [], []
     for g in rows:
-        day = g["at"] // 86400
+        at, day = g["at"], g["at"] // 86400
         while waiting and waiting[0][0]["at"] // 86400 < day:
             r, came = waiting.pop(0)
-            at, sides = r["at"], (r["home"], r["away"])
             hit = sum(x * (1 - 2 * s) for _, s, _, x in r["batted"])
             model.learn(came, r["margin"], (lines or {}).get(r["event"]), {"batted": hit})
-            for who, side, first, met, good in r["threw"]:
-                if starter:
-                    starter.add(who, at, met, good)
-                if relief and not first:
-                    relief.add(sides[side], at, met, good)
-            if hitter:
-                for who, _, up, good in r["batted"]:
-                    hitter.add(who, at, up, good)
-        factors, at = {}, g["at"]
-        if starter:
-            factors |= starter.factors(*g["starts"], at, FACED)
-        if relief:
-            factors["relief"] = relief.factors(g["home"], g["away"], at, RELIEF)["record"]
-        if hitter:
-            told = [[hitter.ask(p, at) for p in side] for side in g["nine"]]
-            if all(told):
-                good, less = ([sum(x[i] for x in t) / len(t) for t in told] for i in (0, 1))
-                factors |= {"lineup": (good[0] - good[1]) * SENT, "fresh": less[0] - less[1]}
+            if form:
+                form.add(r["at"], r["home"], r["away"],
+                         [(who, side == 0, *rest) for who, side, *rest in r["threw"]],
+                         [(who, up, good) for who, _, up, good in r["batted"]])
+            elif starter:
+                for who, _, _, met, good in r["threw"]:
+                    starter.add(who, r["at"], met, good)
+        factors = (form.factors(at, g["home"], g["away"], g["starts"], g["nine"]) if form else
+                   starter.factors(*g["starts"], at, FACED) if starter else {})
         ask = Contest(g["event"], at, g["season"], {"team:" + g["home"]: 1.0},
                       {"team:" + g["away"]: 1.0}, factors=factors)
         out.append(model.forecast(ask))
