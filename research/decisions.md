@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W639)
+## December 21, 2026 · One strength filter for every sport (W591 to W641)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -137,6 +137,8 @@ Counting a win for more than its margin, and doubting more after a shock, were b
 What ships was then asked on eight groups from sports it had never met, handball, ice hockey, field hockey, college football and rugby between nations among them (W637). It was better than a tuned Elo by .033 on average, and worse in one, where a single score in the archive was typed wrong. A score like that no longer sets the scale of a sport (W638, tested apart). A clean history gives the very same settings.
 
 `statseye.check.doubts` tells of margins that cannot be true and of sides that may stand under two names (W639). Where a season came from another source than the past, joining all it said was better by .0069 on average, with no club joined wrongly. It only tells: what to join is for the user.
+
+`fit(past)` learns strength from whatever else a game counts, where that has clearly helped. A first version was better by .0048 on ten groups but worse in the WNBA, and was held back by its own rule (W640). Held more firmly it was better by .0026 [.0016, .0038] on seven others and worse in none (W641). Most of that is T20 cricket; the other six give .0004. No preset changes, and no app forecast.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

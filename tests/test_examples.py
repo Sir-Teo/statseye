@@ -86,3 +86,13 @@ def test_any_sport_reads_a_file_of_scores(tmp_path, monkeypatch, capsys):
     assert "90 games, 1 settings tried" in said and "Reds beat Blues" in said
     with pytest.raises(SystemExit, match="not in the file: Nobody"):
         main(str(path), "Reds", "Nobody")
+
+
+def test_any_sport_takes_other_pairs_of_columns_as_what_was_counted(monkeypatch):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from any_sport import counted
+
+    row = dict(date="2026-12-22", home="Reds", away="Blues", home_score="3", away_score="1", home_shots="9", away_shots="4",
+               home_note="x", away_note="y", home_half="", away_half="0", home_alone="5", home_league="a", away_league="b")
+    assert counted(row) == {"shots": 5.0}
+    assert counted(dict(home="Reds", away="Blues", home_score="3", away_score="1")) is None

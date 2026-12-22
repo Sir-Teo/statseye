@@ -113,7 +113,21 @@ On rugby union, cricket and football never used before, this lowered the loss by
 
 Do not put several competitions into `fit(past)` without `about`: in design that was mostly worse than leaving the others out, and in all 14 leagues, as cups that never end level taught it that leagues do not either.
 
-It was tested with team names and scores only. If your sides have other parts, or you have factors, measures or past lines, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well.
+**Give it whatever else you count.** Shots, rebounds, runs, a half-time score: put them in as home less away, and `fit(past)` finds which of them show how strong a side is.
+
+```python
+past = [Played(contest, margin=1, ready=when_it_was_out, measures={"shots": 7, "corners": -2}), ...]
+found = fit(past)
+found.settings.box      # what each is worth, or None if they did not clearly help
+model = found.model()
+model.learn(game, margin=2, measures={"shots": 4, "corners": 1})    # after each new game, the same names
+```
+
+They are learned from only when the game is over. Nothing is used unless past games would have been told clearly better, which takes a few hundred games. On seven kinds of history not used to find this, the loss was lower by .0026 [.0016, .0038] on average and no sport was wholly worse. **Most of that is T20 cricket**, .016 in India's own cup, where a file tells who won and not by how much. Australian football gained .0014 and college football .0008. In the NBA it was never switched on, and in baseball and tennis it did nothing that can be told from luck. On sixteen groups seen before, men's and women's T20 between nations gained some .02, football .005 to .006, college volleyball .006 and college basketball .003. The WNBA lost .001, so there leave `measures` out. Finding the settings takes twice as long. With `about`, other numbers are not used yet.
+
+Where the numbers did not come with a game, it is learned from its margin alone.
+
+If your sides have other parts, or you have factors or past lines, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well, and pairs of columns such as `home_shots` and `away_shots`.
 
 ## Sides are made of parts
 

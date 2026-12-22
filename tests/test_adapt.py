@@ -318,3 +318,59 @@ def test_the_competition_asked_about_must_be_there_and_nothing_else_changes():
     few = fit(games[:200], about="cup").settings  # Twenty cup games are too few to judge by.
     assert few.apart == 0 and few.about == "cup"
     assert plan(games, "cup").loss(few, 0) < plan(games).loss(few, 0)
+
+
+def boxes(games=500, seed=4, luck=16, use=True):
+    """Margins are mostly luck here, and shots tell far more of who is strong, if they are of use."""
+    rng, out = random.Random(seed), []
+    skill = {f"team:{i}": rng.gauss(0, 6) for i in range(12)}
+    for i in range(games):
+        a, b = rng.sample(sorted(skill), 2)
+        gap, at = skill[a] - skill[b], i * DAY / 4
+        margin = float(round(gap + rng.gauss(0, luck))) or 1.0
+        numbers = {"shots": (gap if use else 0) * 2 + rng.gauss(0, 6), "corners": rng.gauss(0, 3)}
+        out.append(Played(Contest(f"g{i}", at, str(i // 170), {a: 1.0}, {b: 1.0}, True), margin, at + DAY / 8, None, numbers))
+    return out
+
+
+def told(games, s, n):
+    return sum(surprise(g, f) for g, f in replay(games, s)[0][n:]) / (len(games) - n)
+
+
+def test_what_else_a_game_counts_is_learned_from_where_it_tells_more_than_the_margin():
+    games = boxes(1000)
+    with_, without = fit(games[:500]).settings, fit([g._replace(measures=None) for g in games[:500]]).settings
+    assert without.box is None and with_.box
+    worth = {k: abs(v) for k, (v, _) in with_.box.worth.items()}
+    assert worth["shots"] > 5 * worth["corners"]
+    assert told(games, with_, 500) < told(games, without, 500)
+
+
+def test_numbers_that_tell_nothing_change_nothing():
+    games = boxes(400, use=False)
+    assert fit(games).settings == fit([g._replace(measures=None) for g in games]).settings
+    empty = [g._replace(measures={"shots": 0.0, "note": float("nan")}) for g in games]
+    assert fit(empty).settings == fit(games).settings
+
+
+def test_a_game_without_its_numbers_is_learned_from_its_margin_alone():
+    s = fit(boxes()).settings
+    plain = replace(s, box=None, noise=s.box.alone)
+    for missing in (None, {}, {"shots": 3.0}, {"shots": 3.0, "corners": float("nan")}):
+        assert s.shown(7.0, missing) == plain.shown(7.0, None)
+    assert s.shown(7.0, {"shots": 3.0, "corners": 1.0}) != plain.shown(7.0, None)
+
+
+def test_the_quick_way_is_the_slow_way_with_other_numbers_too(monkeypatch):
+    games = [g._replace(measures=None) if i % 9 == 0 else g for i, g in enumerate(boxes(300))]
+    quick = fit(games)
+    assert quick.settings.box and type(quick.settings).from_dict(quick.settings.to_dict()) == quick.settings
+    slow = sum(surprise(g, f) for g, f in replay(games, quick.settings)[0])
+    assert plan(games).loss(quick.settings) == pytest.approx(slow, abs=1e-8)
+    with monkeypatch.context() as m:
+        m.setattr(adapt, "plan", lambda games, about="": None)
+        assert fit(games).settings.box.worth["shots"][0] == pytest.approx(quick.settings.box.worth["shots"][0], abs=1e-9)
+
+
+def test_settings_without_a_box_are_written_as_before():
+    assert "box" not in START.to_dict()

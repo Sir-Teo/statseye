@@ -10,6 +10,9 @@ Where sides play in more than one competition, add a column competition, put all
 name the one you ask about. The others are learned from where that has helped. Columns home_league
 and away_league may tell which league each side comes from.
 
+Whatever else was counted may come in pairs of columns, such as home_shots and away_shots. It is
+learned from once the game is over, where that would have told past games clearly better.
+
 What looks wrong in the file, such as one side under two names, is told first. Nothing is changed.
 """
 
@@ -39,6 +42,19 @@ def side(name, league=None):
     return {"team:" + name: 1.0} | ({"league:" + league: 1.0} if league else {})
 
 
+def counted(r):
+    """Every other pair of numbers, home less away."""
+    out = {}
+    for key, value in r.items():
+        name = (key or "").removeprefix("home_")
+        if name != key and name not in ("score", "league") and "away_" + name in r:
+            try:
+                out[name] = float(value) - float(r["away_" + name])
+            except (TypeError, ValueError):
+                pass  # A blank, or a word.
+    return out or None
+
+
 def read(rows):
     for i, r in enumerate(rows):
         at = datetime.fromisoformat(r["date"]).replace(tzinfo=UTC).timestamp()
@@ -46,7 +62,7 @@ def read(rows):
                        side(r["home"], r.get("home_league")), side(r["away"], r.get("away_league")),
                        r.get("neutral") in ("1", "TRUE", "True", "true"), where=r.get("competition") or "")
         # Only the day is known, so a result teaches from the next day on.
-        yield Played(game, float(r["home_score"]) - float(r["away_score"]), at + DAY)
+        yield Played(game, float(r["home_score"]) - float(r["away_score"]), at + DAY, None, counted(r))
 
 
 def main(path=None, home="Reds", away="Blues", about=""):
@@ -62,6 +78,9 @@ def main(path=None, home="Reds", away="Blues", about=""):
     found = fit(past, about=about)
     print(f"{len(past):,} games, {found.tries} settings tried")
     print(f"Log loss of who won: {found.before:.4f} at the start, {found.after:.4f} with its own settings")
+    if not about and any(g.measures for g in past):
+        print("Strength is learned from the margin and " + ", ".join(found.settings.box.worth) if found.settings.box else
+              "What else was counted did not clearly help, and is left out")
     if about:
         print("The other competitions are learned from" if found.settings.apart else
               "The other competitions did not help, and are left out")
