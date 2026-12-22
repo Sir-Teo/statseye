@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W633)
+## December 21, 2026 · One strength filter for every sport (W591 to W634)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -128,7 +128,9 @@ By minute prices for 1,229 NBA games, the market has moved before an injury repo
 
 `fit` finds the same settings two to three times sooner where only teams and scores are given, by working out once what does not hang on the settings (W632).
 
-A side never seen now starts with a share of the level of whom it first meets, found by `fit`. It was better by .0002 [.0001, .0003] on six kinds of history not used before, clear in the FA Cup and in college volleyball, and worse in none (W633). No preset changes. Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
+A side never seen now starts with a share of the level of whom it first meets, found by `fit`. It was better by .0002 [.0001, .0003] on six kinds of history not used before, clear in the FA Cup and in college volleyball, and worse in none (W633). No preset changes.
+
+Counting a win for more than its margin, and doubting more after a shock, were both worse than the filter as it is on the histories used so far (W634). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 
