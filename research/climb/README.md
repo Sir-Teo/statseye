@@ -1109,6 +1109,23 @@ It was −.0049 at 20 games, −.0046 at 30, −.0055 at 45, −.0050 at 65 and 
 
 No closing price was read. The sources are those of W645, W646 and W641.
 
+### Several steps of the search at once, for the same result
+
+Two ways to look less were not kept (W647, W648), so this one looks at the same places. Most steps of the search do not help, and one that does not changes nothing. So with the compiled loop, from 400 games and 64 sides on, `fit` counts the next four side by side as if none helped, and throws away those that came after one that did. Settings, losses and tries were the same in all 48 comparisons, on six sports with 400 to 6,000 games. Seconds, on 18 cores:
+
+| | Before | Four at once |
+|---|---:|---:|
+| College basketball, 1,000 games, scores | .37 | **.16** |
+| The same with box scores | .68 | **.30** |
+| College volleyball, 2,500 games, scores | 1.16 | **.53** |
+| The same with box scores | 2.69 | **1.41** |
+| Men's tennis, 2,500 matches, with other numbers | 1.12 | **.49** |
+| College basketball, 6,000 games, with box scores | 6.49 | **2.96** |
+
+- The work of the processor grows by about half to nine tenths, as some steps are counted for nothing. With eight at once it was a tenth faster for half as much work again.
+- Leagues under 64 sides take hundredths of a second and gain nothing, so they stay on one core. So does a process that was started to share work, such as those that count these studies.
+- Other numbers still take about twice the time of scores alone.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.

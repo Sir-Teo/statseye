@@ -24,13 +24,19 @@ and say which one you ask about: ``fit(past, about="FA Cup")``.
 """
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import nullcontext
 from dataclasses import dataclass, field, replace
+from itertools import islice
 from math import exp, isfinite, log, sqrt
+from multiprocessing import parent_process
+from os import cpu_count
 from statistics import median
 from typing import NamedTuple
 
 import numpy as np
 
+from . import _fast
 from ._rerun import plan
 from .presets import untuned
 from .skill import BEND, EDGE, Box, Contest, Forecast, Kind, Settings, Skill
@@ -87,6 +93,9 @@ HOLD, CLEAR = 300.0, 3.0
 by how much, in summed log loss, they must have helped on past games before they are used. Tested in
 W641 on sports not used to find them."""
 
+AHEAD, WORTH = 4, (400, 64)
+"""How many steps of a search are counted side by side, with the compiled loop and from so many games
+and sides on. It changes the time and not the result."""
 GROW = 1.25
 """``Live`` looks for its settings again once this many times as many results are out. Held
 on twelve groups of histories in W646."""
@@ -225,28 +234,59 @@ def begin(games: Sequence[Played], *, home: bool = True) -> Settings:
     return untuned(wide, draws=sum(g.margin == 0 for g in games) / len(games), home=home, odds=False)
 
 
-def _search(count: Callable, size: list[float], stop: float, rounds: int):
-    """The best place found by steps along one axis at a time, and what ``count`` said of it."""
-    at = [0.0] * len(size)
+def _search(count: Callable, size: list[float], stop: float, rounds: int, ahead: int = 1):
+    """The best place found by steps along one axis at a time, what ``count`` said of it, and how
+    many places were asked about.
+
+    Most steps do not help, and then nothing changes. So with ``ahead`` the next few are counted side
+    by side as if none did, and those that came after one that did are thrown away. What is found
+    is the same.
+    """
+    at, asked = [0.0] * len(size), 1
     best = first = count(at)
-    for _ in range(rounds):
-        for i in range(len(at)):
-            for way in (1, -1):
-                tried = [*at]
-                tried[i] += way * size[i]
-                try:
-                    got = count(tried)
-                except ValueError:  # Numbers that no filter can have.
-                    continue
-                if got[0] < best[0] - 1e-9:
-                    at, best = tried, got
-                    size[i] *= 1.5 * way  # Look the same way first next time.
-                    break
-            else:
-                size[i] /= 2.5
-        if max(map(abs, size)) < stop:
-            break
-    return first, best
+
+    def coming(i, way):
+        """The steps from this one on, if none of them helps."""
+        sizes = [*size]
+        while True:
+            for k in range(i, len(at)):
+                for w in (1, -1)[way < 0:]:
+                    yield (*at[:k], at[k] + w * sizes[k], *at[k + 1:])
+                sizes[k] /= 2.5
+                way = 1
+            if max(map(abs, sizes)) < stop:
+                return
+            i = 0
+
+    begun: dict[tuple, Future] = {}
+    with ThreadPoolExecutor(ahead) if ahead > 1 else nullcontext() as side:
+        for _ in range(rounds):
+            for i in range(len(at)):
+                for way in (1, -1):
+                    tried = [*at]
+                    tried[i] += way * size[i]
+                    asked += 1
+                    if side:
+                        for step in islice(coming(i, way), ahead):
+                            if step not in begun:
+                                begun[step] = side.submit(count, [*step])
+                    try:
+                        got = begun.pop(tuple(tried)).result() if side else count(tried)
+                    except ValueError:  # Numbers that no filter can have.
+                        continue
+                    if got[0] < best[0] - 1e-9:
+                        at, best = tried, got
+                        size[i] *= 1.5 * way  # Look the same way first next time.
+                        while begun:
+                            begun.popitem()[1].cancel()
+                        break
+                else:
+                    size[i] /= 2.5
+            if max(map(abs, size)) < stop:
+                break
+        while begun:
+            begun.popitem()[1].cancel()
+    return first, best, asked
 
 
 def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = True,
@@ -326,7 +366,7 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
     if len(own) < SCANT or len(own) == len(games) or not rounds:
         return only
     found = _alone(_team(games), None, home, None, warm, (), rounds, None, about)
-    skip, side, tries = int(warm * len(games)), found.settings.kinds["team"], 0
+    skip, side = int(warm * len(games)), found.settings.kinds["team"]
     leagues = any(p.startswith("league:") for g in games for p in (*g.contest.home, *g.contest.away))
 
     def losses(s, late):
@@ -335,8 +375,6 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
     first = (games[skip].contest.at, games[skip].contest.event)
 
     def count(at):
-        nonlocal tries
-        tries += 1
         far, (wide, new, meet, noisy) = at[0] if leagues else 0.0, at[-4:]
         sd = side.sd * exp(0.35 * wide)
         s = replace(found.settings, about=about, apart=exp(noisy), factors={EDGE + "*": EDGES}, kinds={
@@ -344,7 +382,7 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
             "league": Kind(side.sd * LEAGUES * exp(0.7 * far) if leagues else 0.0)})
         return losses(s, lambda c: (c.at, c.event) >= first) + sum(x * x for x in at) / 2, s
 
-    both = _search(count, [0.7] * leagues + [0.7, 0.7, 0.5, 1.0], 0.15, 8)[1][1]
+    _, (_, both), tries = _search(count, [0.7] * leagues + [0.7, 0.7, 0.5, 1.0], 0.15, 8)
     # Both are judged by the same past games, after each has had some to learn from.
     since = max(own[int(warm * len(own))].contest.at, games[skip].contest.at)
     was, now = (losses(s, lambda c: c.at > since) for s in (only.settings, both))
@@ -355,7 +393,7 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
                   alone.tries + found.tries + tries, games)
 
 
-def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, rounds: int) -> tuple[Settings, float, int] | None:
+def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, rounds: int, ahead: int = 1) -> tuple[Settings, float, int] | None:
     """The settings with what the other numbers of a game are worth, if there are any that help.
 
     How strong each side was is known before a game, as far as it is, from the games before. The
@@ -377,7 +415,7 @@ def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, roun
         return None
     gaps: list[float] = []
     before = lost(s, 0, gaps)
-    before, tries = lost(s, skip), 2
+    before = lost(s, skip)
     full = np.isfinite(table).all(1)
     full[:skip] = False
     known, margin = np.array(gaps)[full], np.array([g.margin for g in games], float)[full]
@@ -388,8 +426,6 @@ def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, roun
     ways = [{n: x for n, x in zip(NAMES, way, strict=True) if n in free} for way in WAYS]
 
     def count(at):
-        nonlocal tries
-        tries += 1
         x = s
         for name, (read, put) in free.items():
             if by := sum(v * way[name] for v, way in zip(at, ways, strict=False) if name in way):
@@ -407,10 +443,10 @@ def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, roun
         return loss + CARE * sum(v * v for v in at[:-1]) / 2 + at[-1] ** 2 / 2, loss, x
 
     try:
-        _, after, found = _search(count, [0.7] * len(ways) + [1.0], 0.1, rounds)[1]
+        _, (_, after, found), tries = _search(count, [0.7] * len(ways) + [1.0], 0.1, rounds, ahead)
     except ValueError:
         return None
-    return (found, after, tries) if before - after > CLEAR else (s, before, tries)
+    return (found, after, tries + 2) if before - after > CLEAR else (s, before, tries + 2)
 
 
 def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "") -> Fitted:
@@ -438,7 +474,7 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
             rounds = rounds if len(games) >= FEWEST else 0
         ways = [{n: give} for n in free]
         care, size, stop = 1.0, 1.0, 0.05
-    skip, tries = int(warm * len(games)), 0
+    skip = int(warm * len(games))
     # Names and scores alone are replayed the quick way. The numbers are the same.
     quick = plan(games, about) if forget is None and not steps and not start.measures and [*start.kinds] == ["team"] else None
 
@@ -454,8 +490,6 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
         return sum(surprise(g, f, steps) for g, f in told[skip:])
 
     def count(at):
-        nonlocal tries
-        tries += 1
         s = start
         for name, (read, put) in free.items():
             by = sum(x * way[name] for x, way in zip(at, ways, strict=True) if name in way)
@@ -464,21 +498,24 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
         loss = lost(s)
         return loss + care * sum(x * x for x in at) / 2, loss / (len(games) - skip), s
 
-    first, best = _search(count, [size] * len(ways), stop, rounds)
+    # As many side by side as there is a core for, where each takes long enough to be worth it. A
+    # process that was itself started to share work leaves the cores to the others.
+    many = quick and _fast.kernel and len(games) >= WORTH[0] and quick.size >= WORTH[1]
+    ahead = min(AHEAD, cpu_count() or 1) if many and not parent_process() else 1
+    first, best, tries = _search(count, [size] * len(ways), stop, rounds, ahead)
     if care == CARE and rounds:
         found = replace(best[2], ends=ENDS if best[2].band else BOLD)
         side = found.kinds["team"]
 
         def met(at):
-            nonlocal tries
-            tries += 1
             s = replace(found, kinds={"team": replace(side, new=side.sd * NEWCOMER * at[0],
                                                          meet=MEET * at[1])})
             loss = lost(s)
             return loss + sum(x * x for x in at) / 2, loss / (len(games) - skip), s
 
-        best = _search(met, [1.0, 0.5], stop, rounds)[1]
-        if not about and any(g.measures for g in games) and (more := _boxed(best[2], games, skip, lost, rounds)):
+        _, best, asked = _search(met, [1.0, 0.5], stop, rounds, ahead)
+        tries += asked
+        if not about and any(g.measures for g in games) and (more := _boxed(best[2], games, skip, lost, rounds, ahead)):
             tries += more[2]
             best = best[0], more[1] / (len(games) - skip), more[0]
     return Fitted(best[2], start, first[1], best[1], len(games) - skip, tries, games)

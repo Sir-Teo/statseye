@@ -438,3 +438,50 @@ def test_live_asks_about_one_competition_and_learns_from_the_others():
     asked = replace(games[390].contest, where="cup")
     assert live.forecast(asked) == fit(games[:380], about="cup").model().forecast(asked)
     assert live.settings.about == "cup" and live.looked == 380
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_steps_counted_side_by_side_find_the_same(seed):
+    rng = random.Random(seed)
+    middle, slope = [rng.gauss(0, 2) for _ in range(4)], [rng.uniform(0.1, 3) for _ in range(4)]
+
+    def count(at):
+        if at[0] > 1.5 or at[2] < -2:
+            raise ValueError("no such place")
+        x = [a - m for a, m in zip(at, middle, strict=True)]
+        return sum(s * v * v for s, v in zip(slope, x, strict=True)) + x[0] * x[1] / 5, tuple(at)
+
+    alone = adapt._search(count, [0.7] * 4, 0.1, 12)
+    for ahead in (2, 4, 9):
+        assert adapt._search(count, [0.7] * 4, 0.1, 12, ahead) == alone
+
+
+def test_a_place_that_cannot_be_begun_from_is_told_side_by_side_too():
+    def count(at):
+        raise ValueError("no such place")
+
+    with pytest.raises(ValueError, match="no such place"):
+        adapt._search(count, [0.7], 0.1, 12, 4)
+
+
+def test_fit_finds_the_same_side_by_side(monkeypatch):
+    from statseye import _fast
+
+    if not _fast.kernel:
+        pytest.skip("the compiled loop is not built")
+    rng, games = random.Random(8), []
+    skill = {f"team:{i}": rng.gauss(0, 6) for i in range(90)}
+    for i in range(500):
+        a, b = rng.sample(sorted(skill), 2)
+        gap = skill[a] - skill[b]
+        games.append(Played(Contest(f"g{i}", i * DAY / 4, str(i // 250), {a: 1.0}, {b: 1.0}), float(round(gap + rng.gauss(0, 10))) or 1.0,
+                            i * DAY / 4 + DAY / 8, None, {"shots": gap + rng.gauss(0, 4)}))
+    began = []
+    monkeypatch.setattr(adapt, "ThreadPoolExecutor", lambda n, real=adapt.ThreadPoolExecutor: began.append(n) or real(n))
+    beside = fit(games)
+    assert began and beside.settings.box
+    monkeypatch.setattr(adapt, "AHEAD", 1)
+    began.clear()
+    alone = fit(games)
+    assert not began
+    assert (alone.settings, alone.before, alone.after, alone.tries) == (beside.settings, beside.before, beside.after, beside.tries)

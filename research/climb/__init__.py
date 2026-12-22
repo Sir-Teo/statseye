@@ -29,7 +29,7 @@ def whole_box(on=True):
     _adapt._search = _search if on else _shorter
 
 
-def _shorter(count, size, stop, rounds, met=None):
+def _shorter(count, size, stop, rounds, ahead=1, met=None):
     if len(size) > 2 and size[-1] == 1.0:  # Beside other numbers: in two of the ways alone.
         rest = [0.0] * (len(size) - 3)
         return _search(lambda at: count([*at[:2], *rest, at[2]]), [0.5, 0.5, 1.0], 0.2, rounds)

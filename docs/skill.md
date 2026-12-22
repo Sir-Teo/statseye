@@ -92,7 +92,7 @@ Over the next 1,000 games this lowered the loss beside settings found once, in t
 python -m statseye._fast
 ```
 
-A thousand games then take about .02 seconds where a league has up to 60 sides, not .5, and .4 where it has hundreds, not .8. The settings found are the same to within rounding. Nothing is built unless you ask, and without it numpy does the work. Build again after an update that changes the loop. Only games of one side against one other, without `factors`, lines or `long`, go this way.
+A thousand games then take about .02 seconds where a league has up to 60 sides, not .5, and .4 where it has hundreds, not .8. The settings found are the same to within rounding. Nothing is built unless you ask, and without it numpy does the work. From 400 games and 64 sides on it also counts four steps of the search at once, on as many cores, which halves the time again and finds the same: .16 seconds for 1,000 college basketball games, .30 with box scores. In a process started to share work it keeps to one core. Build again after an update that changes the loop. Only games of one side against one other, without `factors`, lines or `long`, go this way.
 
 Log loss of who won on later games, with no odds. The search had not met these sports. The three steps told below the table were partly designed on them, and were tested elsewhere:
 
