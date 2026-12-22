@@ -27,3 +27,5 @@ About ten combinations were tried, and both that are taken pass the bar of .001 
 - **Primary, one for each sport:** log loss less that of the shipped settings, whole weeks resampled, intervals adjusted for two. A gain is claimed, and a preset ships, only for an interval wholly below zero. Whatever comes out is reported.
 
 [sixth.py](sixth.py) scores it once.
+
+**Result:** [results6.json](results6.json). Neither gain is claimed and neither preset ships. NBA −.0004 [−.0023, +.0015] on 7,412 games, NFL −.0010 [−.0021, +.0000] on 3,770, where the upper end is just above zero.
