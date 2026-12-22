@@ -174,6 +174,10 @@ if __name__ == "__main__":
         from .score import _numbers
 
         kept, now = json.loads(RESULT.read_text()), json.loads(json.dumps(measure()))
+        for body in (kept, now):  # A number that no game here uses is no longer tried (W617).
+            for out in body.values():
+                for r in out.values():
+                    r.pop("tries", None)
         worst = max(abs(a - b) for a, b in zip(_numbers(now), _numbers(kept), strict=True))
         print("largest difference from the W616 count", worst)
         if worst > 1e-9:

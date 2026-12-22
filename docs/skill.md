@@ -4,6 +4,7 @@
 
 ```sh
 python examples/skill_tour.py    # invented teams, no data
+python examples/any_sport.py     # a sport that finds its own settings
 ```
 
 ## A forecast
@@ -50,6 +51,34 @@ Log loss of who won on held-out games, with no odds given in either column:
 | Baseball, `untuned` | 64,895 | .6908 | **.6853** | |
 
 In baseball the usual start was worse than knowing nothing (.6901). The presets `mlb` and `nhl` were tuned without odds and are the same either way. With `nfl-passer`, use `statseye.football.Form(odds=False)` as well. Without odds the line-ups of `soccer-lineups` were not shown to help.
+
+## Let a sport find its own settings
+
+With past games of your own, nobody has to tune anything:
+
+```python
+from statseye.adapt import Played, fit
+
+past = [Played(contest, margin=3, ready=when_it_was_out), ...]   # any order
+found = fit(past)                       # home=False where nobody is at home
+found.settings                          # to keep
+model = found.model()                   # has learned from every game given
+```
+
+`fit` reads the start from the scores, forecasts each game from what was out before it, and looks for settings that would have done better. The more games, the further it may go; **under 1,000 it keeps the start**, as looking for more did not help there. `found.after` is the loss on games that chose the settings, so expect new games to gain less.
+
+On later games in histories it had not met, log loss of who won, with no odds:
+
+| | Games | Start | Settings found | Elo tuned on the same games |
+|---|---:|---:|---:|---:|
+| NBA to 2015 | 26,000 | .5956 | **.5941** | .5999 |
+| Football between nations | 23,000 | .9489 | **.9152** | see the study |
+| WNBA | 5,500 | .6198 | **.6187** | .6265 |
+| College basketball | 26,000 | .5570 | **.5300** | .5589 |
+| College football | 14,500 | .5418 | **.4915** | .5178 |
+| Cricket, men's T20 | 2,615 | .6346 | **.6243** | .6243 |
+
+Football between nations counts draws, which an Elo does not forecast; the [study](../research/climb/README.md) compares the two without them. It was tested with team names and scores only. Your own factors, measures and past lines are fitted too if you give them in `start`, but that was not tested. For your own file of scores, use `examples/any_sport.py`.
 
 ## Sides are made of parts
 

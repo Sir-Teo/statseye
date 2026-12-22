@@ -1,10 +1,10 @@
-"""A sport that finds its own settings (W616): no result is read early, and the search is steady."""
+"""A sport finds its own settings: no result is read early, and freedom grows with the games."""
 
 import random
 
 import pytest
 
-from research.climb.selftune import Played, fit, replay, surprise
+from statseye.adapt import Played, begin, fit, replay, surprise
 from statseye.presets import untuned
 from statseye.skill import Contest
 
@@ -42,24 +42,54 @@ def test_a_result_out_before_its_contest_is_refused():
 
 def test_the_search_is_steady_and_does_not_mind_the_order():
     games = league()
-    a, b = fit(games, START, rounds=2), fit(games[::-1], START, rounds=2)
+    a, b = fit(games, START, give=1.0, rounds=2), fit(games[::-1], START, give=1.0, rounds=2)
     assert a.settings == b.settings and a.after == b.after
-    assert a.after <= a.before
+    assert a.after < a.before
 
 
 def test_leaving_the_start_costs():
     games = league()
-    assert fit(games, START, rounds=0).settings == START
     near, far = fit(games, START, give=1e-3, rounds=3), fit(games, START, give=1.0, rounds=3)
     assert near.settings.noise == pytest.approx(START.noise, rel=0.02)
     assert far.after <= near.after
 
 
-def test_the_check_keeps_the_start_unless_games_held_back_do_better():
-    found = fit(league(), START, check=1 / 3, rounds=2)
-    was, now = found.check
-    assert found.kept == (now < was)
-    assert found.kept or found.settings == START
+def test_few_games_keep_the_start_and_many_may_leave_it():
+    few = fit(league(300))
+    assert few.settings == few.start == begin(league(300)) and few.tries == 1
+    many = fit(league(1000), rounds=1)
+    assert many.settings != many.start and many.after < many.before
+
+
+def test_the_start_is_read_from_the_scores():
+    games = league()
+    s = begin(games)
+    assert s.scale == pytest.approx((sum(g.margin**2 for g in games) / len(games)) ** 0.5)
+    assert not s.draws and s.home > 0
+    assert begin(games, home=False).home == 0
+    level = [g._replace(margin=0.0) if i % 4 == 0 else g for i, g in enumerate(games)]
+    told = replay(level[:1], begin(level))[0][0][1]
+    assert begin(level).draws and 0.1 < told.draw < 0.35
+    with pytest.raises(ValueError, match="level"):
+        begin([g._replace(margin=0.0) for g in games])
+
+
+def test_the_model_given_has_learned_every_game():
+    games = league()
+    found = fit(games)
+    model = found.model()
+    assert model.games == len(games)
+    after = Contest("next", games[-1].ready + DAY, games[-1].contest.season, {"team:1": 1.0}, {"team:2": 1.0})
+    assert model.forecast(after).chances == replay(games, found.settings)[1].forecast(after).chances
+
+
+def test_what_cannot_be_fitted_is_refused():
+    games = league(4)
+    for bad in (games[:1], [games[0], games[1]._replace(margin=float("nan"))]):
+        with pytest.raises(ValueError, match="two finished games"):
+            fit(bad)
+    with pytest.raises(ValueError, match="above zero"):
+        fit(games, give=0)
 
 
 def test_the_loss_counts_a_level_score_half_each_way_where_there_is_no_draw():

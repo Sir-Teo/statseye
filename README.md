@@ -78,7 +78,7 @@ Read the [engine guide](docs/engine.md) for custom feeds, replay rules, reproduc
 
 ## Forecasting research
 
-[One strength filter](docs/skill.md) for any sport beat the earlier cross-sport model on held-out NBA, NFL, soccer and tennis games, and stayed behind the closing price in all four. See the [results and their limits](research/climb/README.md).
+[One strength filter](docs/skill.md) for any sport beat the earlier cross-sport model on held-out NBA, NFL, soccer and tennis games, and stayed behind the closing price in all four. Given past scores alone, it [finds its own settings](docs/skill.md#let-a-sport-find-its-own-settings): in six histories it had not met, all six were better than its start. See the [results and their limits](research/climb/README.md).
 
 [Current decisions and two live questions](research/decisions.md) · [Study inventory](research/inventory.json) · [Recovery](docs/recovery.md) · December 14, 2026
 

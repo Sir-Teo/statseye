@@ -201,6 +201,9 @@ if __name__ == "__main__":
         from .score import _numbers
 
         kept, now = json.loads(RESULT.read_text()), json.loads(json.dumps(measure()))
+        for body in (kept, now):  # A window's league is a name, and is compared apart.
+            for sport in NEW:
+                body[sport]["each"] = [r[1:] for r in body[sport]["each"]]
         worst = max(abs(a - b) for a, b in zip(_numbers(now), _numbers(kept), strict=True))
         print("largest difference from the W617 count", worst)
         if worst > 1e-9:
