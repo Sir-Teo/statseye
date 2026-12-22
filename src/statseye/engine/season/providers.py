@@ -468,6 +468,54 @@ class Strengths(Provider):
             **more,
         )
 
+    @classmethod
+    def skilled(cls, model, sides: Mapping[str, Mapping[str, float]], *, doubt: bool = True,
+                note: str | None = None, **more) -> "Strengths":  # fmt: skip
+        """From a strength filter (``statseye.skill``) as it stands, for sides as given.
+
+        ``sides`` has the named parts of each team, such as the players it is expected to play
+        with for the rest of the season. Each team's doubt is that about its strength beside an
+        average team's, as what all teams share decides no game. Seasons draw it once.
+        """
+        if model.settings.draws:
+            raise Unsupported("strengths give no draws, and these settings have them")
+        teams = sorted(sides)
+        mean, cov = model.joint([sides[t] for t in teams])
+        beside = np.eye(len(teams)) - 1 / len(teams)
+        spread = np.sqrt(np.maximum(0.0, np.diag(beside @ cov @ beside)))
+        return cls(
+            dict(zip(teams, map(float, mean - mean.mean()), strict=True)),
+            home=model.home[0], sd=model.settings.out * model.settings.scale,
+            error=dict(zip(teams, map(float, spread), strict=True)) if doubt else None,
+            note=note or f"statseye.skill, {model.games:,} results",
+            **more,
+        )  # fmt: skip
+
+    @classmethod
+    def fitted(cls, season, settings, *, before=(), **more) -> "Strengths":
+        """From the results settled by the season's cutoff alone, by ``statseye.skill``.
+
+        Nothing is needed but scores, so it serves any competition in which a margin says who
+        won. ``before`` has earlier seasons to start from.
+        """
+        from ...skill import Contest, Skill
+
+        model = Skill(settings)
+        for held in (*before, season):
+            if held.cutoff > season.cutoff:
+                raise ValueError("a season to start from was read at a later time")
+            played = [f for f in held.fixtures if f.status == "settled" and f.starts is not None]
+            for f in sorted(played, key=lambda f: (f.starts, f.id)):
+                if f.result.margin is None:
+                    raise Unsupported(f"{f.id} has no score to learn from")
+                model.learn(
+                    Contest(f.id, f.starts.timestamp(), held.competition.season,
+                            {f"team:{f.home}": 1.0}, {f"team:{f.away}": 1.0}, bool(f.neutral)),
+                    float(f.result.margin),
+                )  # fmt: skip
+        model.move(season.cutoff.timestamp(), season.competition.season)
+        return cls.skilled(model, {t: {f"team:{t}": 1.0} for t in season.competition.ids}, **more)
+
     def bonus(self, matchup: Matchup) -> float:
         """Points to the home side that are not either team's strength."""
         self.refuse(matchup)

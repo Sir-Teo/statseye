@@ -1,0 +1,232 @@
+"""The joint strength filter: exact against the textbook, and safe to ask what-ifs of."""
+
+import json
+from math import isclose, tanh
+
+import pytest
+
+pytest.importorskip("numpy")
+import numpy as np
+from hypothesis import example, given
+from hypothesis import settings as limits
+from hypothesis import strategies as st
+
+from statseye.presets import TUNED, preset, untuned
+from statseye.skill import BATCH, DAY, Contest, Forecast, Kind, Settings, Skill
+
+KINDS = {"team": Kind(0.5, 0.02, 0.6, -0.1), "player": Kind(0.3, 0.004, 0.9)}
+
+
+def rules(**more):
+    return Settings(**({"scale": 12, "kinds": KINDS, "factors": {"rest": 0.2, "r_*": 0.5},
+                        "measures": {"shots": (0.1, 0.8)}} | more))  # fmt: skip
+
+
+def game(n, home="a", away="b", *, day=None, season="1", **more):
+    at = (n if day is None else day) * DAY
+    return Contest(f"g{n}", at, season, {f"team:{home}": 1.0}, {f"team:{away}": 1.0}, **more)
+
+
+class Plain:
+    """The same model written the slow way, over a list of parts known beforehand."""
+
+    def __init__(self, s, names):
+        self.s, self.names = s, names
+        kinds = [Kind(s.home_sd, s.home_drift) if n == "home:edge" else
+                 Kind(s.factor(n[7:])) if n.startswith("factor:") else s.kind(n)
+                 for n in names]  # fmt: skip
+        self.sd = np.array([k.sd for k in kinds])
+        self.drift = np.array([k.drift for k in kinds])
+        self.carry = np.array([k.carry for k in kinds])
+        self.m = np.array([s.home if n == "home:edge" else 0.0 for n in names])
+        self.p = np.diag(self.sd**2)
+        self.at = self.season = None
+        self.seen = set()  # A part is first known, and starts to drift, when it takes part.
+
+    def move(self, at, season):
+        if self.season is not None and season != self.season:
+            self.m = self.m * self.carry
+            self.p = self.p * np.outer(self.carry, self.carry)
+            self.p += np.diag((1 - self.carry**2) * self.sd**2)
+        elif self.at is not None:
+            there = np.array([n in self.seen or n == "home:edge" for n in self.names])
+            self.p = self.p + np.diag(there * self.drift**2) * (at - self.at) / DAY
+        self.at, self.season = at, season
+
+    def row(self, g):
+        h = np.zeros(len(self.names))
+        for side, sign in ((g.home, 1), (g.away, -1)):
+            for name, w in side.items():
+                h[self.names.index(name)] += sign * w
+        if not g.neutral:
+            h[self.names.index("home:edge")] = 1
+        for name, v in g.factors.items():
+            h[self.names.index(f"factor:{name}")] = v
+        return h
+
+    def ask(self, g):
+        self.move(g.at, g.season)
+        h = self.row(g)
+        return h @ self.m, h @ self.p @ h
+
+    def learn(self, g, margin, line, shots):
+        self.move(g.at, g.season)
+        s, h = self.s, self.row(g)
+        self.seen |= {*g.home, *g.away}
+        seen = [(s.cap * tanh(margin / s.scale / s.cap), s.noise)]
+        if line is not None:
+            seen.append((line / s.scale, s.line))
+        if shots is not None:
+            seen.append((s.measures["shots"][0] * shots, s.measures["shots"][1]))
+        for z, sd in seen:  # One at a time, where the filter takes them together.
+            k = self.p @ h / (h @ self.p @ h + sd**2)
+            self.m = self.m + k * (z - h @ self.m)
+            self.p = self.p - np.outer(k, h @ self.p)
+
+
+def test_it_is_the_textbook_filter_whatever_is_held_back():
+    s = rules(kinds={k: Kind(v.sd, v.drift, v.carry) for k, v in KINDS.items()})
+    rng = np.random.default_rng(3)
+    teams, people = list("abcdefgh"), [f"p{i}" for i in range(12)]
+    names = ["home:edge", "factor:rest", "factor:r_x", *[f"team:{t}" for t in teams],
+             *[f"player:{p}" for p in people]]  # fmt: skip
+    model, plain = Skill(s), Plain(s, names)
+    for n in range(3 * BATCH + 7):
+        h, a = rng.choice(teams, 2, replace=False)
+        p, q = rng.choice(people, 2, replace=False)
+        g = Contest(f"g{n}", n * DAY / 3, "1" if n < 70 else "2",
+                    {f"team:{h}": 1.0, f"player:{p}": 0.7}, {f"team:{a}": 1.0, f"player:{q}": 0.4},
+                    neutral=bool(rng.random() < 0.2),
+                    factors={"rest": float(rng.integers(-2, 3)), "r_x": float(rng.normal())})  # fmt: skip
+        told, (mean, var) = model.forecast(g), plain.ask(g)
+        assert told.mean == pytest.approx(mean * 12, abs=1e-9)
+        assert told.doubt == pytest.approx(var**0.5 * 12, abs=1e-9)
+        line = None if rng.random() < 0.3 else float(rng.normal(0, 6))
+        shots = None if rng.random() < 0.5 else float(rng.normal(0, 5))
+        margin = float(rng.integers(-30, 31))
+        model.learn(g, margin, line, None if shots is None else {"shots": shots})
+        plain.learn(g, margin, line, shots)
+
+
+def test_a_question_leaves_no_trace():
+    asked, quiet = Skill(rules()), Skill(rules())
+    for n in range(60):
+        g = game(n, "abc"[n % 3], "de"[n % 2])
+        for other in (game(n, "x", "y"), g.without("team:d", instead={"team:z": 1.0})
+                      if n % 2 == 0 else g):  # fmt: skip
+            asked.forecast(other)
+        asked.learn(g, n % 7 - 3)
+        quiet.learn(g, n % 7 - 3)
+    assert asked.names == quiet.names
+    assert asked.strengths() == quiet.strengths()
+    assert asked.home == quiet.home
+
+
+def test_what_moves_a_forecast_adds_up_and_a_what_if_shifts_the_weight():
+    model = Skill(rules())
+    for n in range(40):
+        star = n % 3 > 0
+        g = Contest(f"g{n}", n * DAY, "1",
+                    {"team:a": 1.0, "player:star" if star else "player:sub": 1.0},
+                    {"team:b": 1.0}, factors={"rest": 1.0})  # fmt: skip
+        model.learn(g, 15 if star else -5)
+    g = Contest("q", 41 * DAY, "1", {"team:a": 1, "player:star": 0.6, "player:sub": 0.4},
+                {"team:b": 1}, factors={"rest": 1.0})  # fmt: skip
+    told = model.forecast(g)
+    assert sum(told.parts.values()) == pytest.approx(told.mean)
+    assert sum(v for _, v in told.why(2)) == pytest.approx(told.mean)
+    assert len(told.why(2)) == 3 and told.why(2)[-1][0] == "other"
+    gone = g.without("player:star")
+    assert gone.home == {"team:a": 1, "player:sub": 1.0} and g.home["player:star"] == 0.6
+    assert model.forecast(gone).home < told.home
+    assert g.without("player:star", instead={"player:new": 2.0}).home["player:new"] == 0.6
+    with pytest.raises(ValueError, match="not in this contest"):
+        g.without("player:nobody")
+    with pytest.raises(ValueError, match="take the place"):
+        gone.without("player:sub")
+
+
+def test_whole_sides_and_their_shared_doubt():
+    model = Skill(rules())
+    for n in range(30):
+        model.learn(game(n, "ab"[n % 2], "c"), 5 - n % 9)
+    a, b = {"team:a": 1.0, "player:new": 0.5}, {"team:b": 1.0}
+    mean, cov = model.joint([a, b])
+    told = model.forecast(Contest("q", 29 * DAY, "1", a, b, neutral=True))
+    assert mean[0] - mean[1] == pytest.approx(told.mean)
+    assert cov[0, 0] + cov[1, 1] - 2 * cov[0, 1] == pytest.approx(told.doubt**2)
+    assert np.linalg.eigvalsh(cov).min() > 0
+
+
+@limits(max_examples=300, deadline=None)
+@example(mean=21.0, doubt=0.0, out=0.5, ratio=0.75, level=0.0, margins=[0.0, 0.5])
+@given(
+    mean=st.floats(-150, 150), doubt=st.floats(0, 12), out=st.floats(0.5, 1.2),
+    ratio=st.floats(0.75, 1.35), level=st.sampled_from([0.0, 0.5, 4.0]),
+    margins=st.lists(st.floats(-90, 90), min_size=2, max_size=9),
+)  # fmt: skip
+def test_every_chance_comes_from_one_margin(mean, doubt, out, ratio, level, margins):
+    close, far = 13 * out, 13 * out * ratio
+    told = Forecast("g", mean, (far**2 + doubt**2) ** 0.5, (close**2 + doubt**2) ** 0.5, doubt,
+                    level, {})  # fmt: skip
+    chances = [told.above(m) for m in sorted(margins)]
+    assert all(a >= b - 1e-12 for a, b in zip(chances, chances[1:], strict=False))
+    assert told.home + told.draw + told.away == pytest.approx(1)
+    assert sum(told.chances) == pytest.approx(1) and min(told.chances) > 0
+    assert len(told.chances) == (3 if level else 2)
+    low, high = told.range(0.8)
+    assert told.above(low) - told.above(high) == pytest.approx(0.8, abs=1e-6)
+
+
+def test_the_distance_to_what_came_is_the_known_one_for_a_normal():
+    told = Forecast("g", 3.0, 10.0, 10.0, 0.0, 0.0, {})
+    # A standard normal's own value at its middle is (√2 - 1) / √π.
+    assert told.crps(3.0) == pytest.approx(10 * (2**0.5 - 1) / np.pi**0.5, rel=1e-4)
+    assert told.crps(30.0) > told.crps(10.0) > told.crps(3.0)
+
+
+def test_settings_go_there_and_back_and_say_what_is_wrong():
+    for s in (rules(), untuned(2, draws=0.25), *TUNED.values()):
+        assert Settings.from_dict(json.loads(json.dumps(s.to_dict()))) == s
+    assert rules().factor("r_pts") == 0.5 and rules().factor("other") == 0
+    for bad in (dict(scale=0), dict(noise=0), dict(line=-1), dict(draws=True), dict(band=0.2),
+                dict(stray=3.0), dict(home=float("nan")), dict(measures={"x": (1, 0)}),
+                dict(factors={"x": -1})):  # fmt: skip
+        with pytest.raises(ValueError):
+            rules(**bad)
+    with pytest.raises(ValueError):
+        Kind(1, carry=1.5)
+    model = Skill(rules())
+    for bad in ("BOS", "coach:x"):
+        with pytest.raises(ValueError, match="kind"):
+            model.forecast(Contest("g", 0, "1", {bad: 1}, {"team:b": 1}))
+    with pytest.raises(ValueError):
+        model.learn(game(1), float("nan"))
+    with pytest.raises(ValueError):
+        Contest("g", 0, "1", {}, {"team:b": 1})
+
+
+def test_a_sport_nobody_tuned_starts_from_plain_facts():
+    even = Contest("g", 0, "1", {"team:a": 1}, {"team:b": 1}, neutral=True)
+    s = untuned(2, draws=0.25)
+    # A quarter of level games end level, before the doubt about the sides widens it.
+    assert Forecast("g", 0, 2 * s.out, 2 * s.out, 0, s.band * 2, {}).draw == pytest.approx(0.25)
+    assert Skill(untuned(5, home=False)).forecast(game(0)).home == pytest.approx(0.5)
+    assert Skill(untuned(5)).forecast(even).home == pytest.approx(0.5)
+    assert isclose(Skill(Settings(scale=13)).forecast(game(0)).home, 0.56, abs_tol=0.005)
+    with pytest.raises(KeyError, match="untuned"):
+        preset("curling")
+    with pytest.raises(ValueError):
+        untuned(5, draws=1)
+
+
+def test_it_finds_who_is_better_and_who_makes_the_difference():
+    rng = np.random.default_rng(11)
+    truth = {"a": 8, "b": 3, "c": -2, "d": -9}
+    model = Skill(untuned(12))
+    for n in range(300):
+        h, w = rng.choice(list(truth), 2, replace=False)
+        model.learn(game(n, h, w), truth[h] - truth[w] + 2 + rng.normal(0, 11))
+    found = model.strengths()
+    assert [k[5:] for k in found] == list("abcd")
+    assert found["team:a"][0] - found["team:d"][0] == pytest.approx(17, abs=5)

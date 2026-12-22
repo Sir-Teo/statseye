@@ -1,0 +1,81 @@
+# One strength filter for any sport
+
+`statseye.skill` forecasts the margin between two sides and learns from results as they come out. It needs NumPy and nothing else. It was [tested on held-out games of four sports](../research/climb/README.md): better than the earlier model in each, and still behind the closing price in each.
+
+```sh
+python examples/skill_tour.py    # invented teams, no data
+```
+
+## A forecast
+
+```python
+from statseye.presets import preset, untuned
+from statseye.skill import Contest, Skill
+
+model = Skill(untuned(scale=12))             # a sport nobody tuned: how far margins spread
+game = Contest("g1", at=0.0, season="2026", home={"team:Reds": 1}, away={"team:Blues": 1})
+
+told = model.forecast(game)
+told.home, told.draw, told.away              # who wins
+told.above(6.5)                              # by more than 6.5
+told.range(0.8)                              # the middle 80% of margins
+told.doubt                                   # points of doubt about the sides themselves
+told.why()                                   # what each part adds, which sums to told.mean
+
+model.learn(game, margin=12, line=4.5)       # after it is out; the line is optional
+```
+
+`preset("nba")`, `"nfl"`, `"soccer"` and `"tennis"` have the tuned settings. Tennis also reads `surface:` and `pool:` (country) parts and the factors `busy`, `new`, `hurt`, `rest`, `youth` and `older`, which [the study](../research/climb/data.py) shows how to work out. For anything else, `untuned(scale, draws=0.25, home=False)` takes plain facts of the sport.
+
+**You own the clock.** Learn from a result only once it was out, and ask in time order.
+
+## Sides are made of parts
+
+A side is a set of named weights, so the same model does teams, line-ups, a quarterback, or a player on clay. A contest can add numeric `factors`, such as rest.
+
+```python
+home = {"team:Reds": 1, "player:star": 36 / 48, "player:sixth": 20 / 48}
+```
+
+Each kind of part (`team`, `player`) needs a `Kind` in the settings: how far apart they are, how fast they move, and how much carries over between seasons. `statseye.squad.Squad` works out who is expected to play, and for how long, from past line-ups and who is ruled out.
+
+## What if
+
+```python
+model.forecast(game.without("player:star"))                               # teammates take the time
+model.forecast(game.without("player:star", instead={"player:sixth": 1}))  # one of them does
+```
+
+A question changes nothing in the model.
+
+## How many points
+
+```python
+from statseye.totals import Totals, preset
+
+model = Totals(**preset("soccer"))           # or "nfl", or Totals(typical=225, scale=18)
+told = model.forecast("g1", at=0.0, season="2026", home="Reds", away="Blues")
+told.mean, told.above(2.5), told.range(0.8)
+model.learn("g1", at=0.0, season="2026", home="Reds", away="Blues", total=3, line=2.6)
+```
+
+The total and the margin are forecast apart, so they are not one joint chance of a score.
+
+## A whole season
+
+```python
+from statseye.engine.season.providers import Strengths
+
+provider = Strengths.skilled(model, sides)      # sides: the parts of every team
+season.simulate(10_000, seed=1, provider=provider).championship_odds()
+
+Strengths.fitted(season, untuned(scale=12))     # or from the season's scores alone
+```
+
+Leave a player out of `sides` and the change reaches the title. Each simulated season draws the strengths once, from what is not known of them. Doubts shared by two teams are not carried over, and sports with draws are refused here. The default season forecast does not use this filter.
+
+## Against a ledger
+
+`duel-backtest --skill` scores it beside the existing models on the same questions, and leaves their numbers as they were. It starts from the untuned settings and team names alone. On the stored NBA season 2025–26 with `--scale 13 --home 2`, that scored .5970, ahead of the rating baseline (.5981) and behind the older filter (.5964). The study's models also had tuned settings, line-ups or quarterbacks, earlier seasons and past closing lines.
+
+From code, `statseye.skill_online.SkillModel` also takes `parts`, `factors` and `measures`.

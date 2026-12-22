@@ -106,10 +106,23 @@ def rows(db, args):
         raise ValueError("since must be <= until")
     rules = Rules(args.scale, args.home, args.draw_band)
     version = "strength-v1-" + digest(canonical([asdict(rules), args.mode, args.source, args.lead]))
+    models, factory = MODELS, lambda: Strength(rules)
+    if getattr(args, "skill", False):
+        from .skill import Settings
+        from .skill_online import NAME, Beside, SkillModel
+
+        home = args.home / args.scale
+        settings = Settings(
+            scale=args.scale, draws=bool(args.draw_band), band=args.draw_band, home=home,
+            **({} if home else {"home_sd": 0.0, "home_drift": 0.0}),
+        )
+        models = (*MODELS, NAME)
+        factory = lambda: Beside(Strength(rules), SkillModel(settings))  # noqa: E731
+        version += "+skill-v1-" + digest(canonical(settings.to_dict()))
     run = evaluate(
         stream(view, args.source, args.until, lead, rules),
-        lambda: Strength(rules),
-        models=MODELS,
+        factory,
+        models=models,
         version=version,
     )
 

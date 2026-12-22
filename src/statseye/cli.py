@@ -85,6 +85,9 @@ def _parser():
     pair.add_argument(
         "--draw-band", type=float, default=0.0, help="half-width for ties in noise units"
     )
+    pair.add_argument(
+        "--skill", action="store_true", help="add the joint strength filter (needs NumPy)"
+    )
     pair.add_argument("--lead", type=int, default=30, help="minutes before scheduled start")
     pair.add_argument("--mode", choices=["recorded", "historical"], default="recorded")
     pair.add_argument("--watermark", type=int)

@@ -2,7 +2,7 @@
 
 StatsEye replays sports data as it became available and forecasts NBA outcomes, player appearances, minutes and box scores. It runs locally on CPU. The core uses Python and SQLite. DuckDB reads NBA archives and NumPy fits compact models. The saved pregame model uses only the standard library for inference. The halftime models use NumPy.
 
-[One interface for every forecast](docs/unified.md) · [Cross-sport forecasting guide](docs/online.md) · [Four-sport replay and NBA prop audit](research/universal/README.md) · [Live collector and evaluation](docs/live.md) · [Player distributions, outages and matched exchange prices](research/frontier/README.md) · [Starting lineup trial](research/lineup-report.md) · [Architecture comparison and late injury tests](research/arena/README.md) · [Forecast and injury scenarios](docs/forecast.md) · [Backtest and market results](research/engine.md) · [Data and replay contract](docs/engine.md)
+[One interface for every forecast](docs/unified.md) · [Cross-sport forecasting guide](docs/online.md) · [One strength filter for any sport](docs/skill.md) · [Four-sport replay and NBA prop audit](research/universal/README.md) · [Live collector and evaluation](docs/live.md) · [Player distributions, outages and matched exchange prices](research/frontier/README.md) · [Starting lineup trial](research/lineup-report.md) · [Architecture comparison and late injury tests](research/arena/README.md) · [Forecast and injury scenarios](docs/forecast.md) · [Backtest and market results](research/engine.md) · [Data and replay contract](docs/engine.md)
 
 ## Start with the NBA
 
@@ -77,6 +77,8 @@ In this synthetic match, a fitness update published at 12:29 arrives at 12:31 UT
 Read the [engine guide](docs/engine.md) for custom feeds, replay rules, reproducibility, backup and test commands. Run `statseye --help` to list commands.
 
 ## Forecasting research
+
+[One strength filter](docs/skill.md) for any sport beat the earlier cross-sport model on held-out NBA, NFL, soccer and tennis games, and stayed behind the closing price in all four. See the [results and their limits](research/climb/README.md).
 
 [Current decisions and two live questions](research/decisions.md) · [Study inventory](research/inventory.json) · [Recovery](docs/recovery.md) · December 14, 2026
 
