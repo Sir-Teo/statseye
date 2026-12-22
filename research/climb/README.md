@@ -1,4 +1,4 @@
-# W591 to W619 · One strength filter for every sport
+# W591 to W620 · One strength filter for every sport
 
 December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [Nineteenth plan](plan19.md) · [Without odds](results21.json) · [Twentieth plan](plan20.md) · [What a past price used to say](results22.json) · [Twenty-first plan](plan21.md) · [A sport that finds its own settings](results23.json) · [Twenty-second plan](plan22.md) · [Sports it had not met](results24.json) · [Beside an Elo](yardstick.json) · [Twenty-third plan](plan23.md) · [A start that knows how sports differ](results25.json) · [Twenty-fourth plan](plan24.md) · [College football's closing prices](results26.json) · [How to use it](../../docs/skill.md)
 
@@ -573,6 +573,19 @@ On the early seasons the filter knew nothing past the closing spread, but the tw
 - **The filter adds nothing to it:** +.0004 [+.0000, +.0008], wholly on the wrong side.
 - So in seven sports nothing here beats the closing price. College football's is no softer.
 - The first count had 4,062 games, as a short name shared by two teams was settled by chance. Games are now matched by both names at once, and a pair that cannot be told apart is left out. It changed no figure by more than .0003 and no answer. The frozen numbers were left as they were.
+
+## More freedom and more shape, from scores alone (W620)
+
+Three ideas, tried on the sixteen sports already used, each left out of the directions in turn. **None earned a test, so no new history was opened and nothing ships.** Figures are the mean over sports beside W618, in ten-thousandths of log loss.
+
+| Idea | What it gave |
+|---|---|
+| Find a sport's place, then let each number go by itself | −1.7 at 400 games to −5.7 at 6,000, and worse on average at 1,000 with the same freedom. It does not mend Australian football. |
+| What a side is this season, beside what it is for good | Worse in as many sports as it is better in. |
+| A side's own home edge, of a fixed size | −1.4 to −2.1 up to 2,500 games and nothing at 15,000, at the smallest size tried. Larger ones do harm. |
+
+- **A side's own home edge is real in some sports.** At .05 of the spread it gave −19 to −22 in Australian football from 2,500 games on, −4 to −6 in the NBA and −5 to −11 in the NFL. In college sports it did harm, +16 to +51: the strong are hosts to weak visitors, which looks like an edge at home. So it is no default. Whoever knows their sport can give it: `"ground:<side>": 1` among the home side's parts, with a `ground` kind in the settings.
+- **The settings are near what names and scores allow.** Averaging the forecasts of two or three settings gave nothing either.
 
 ### Where the second climb stopped
 
