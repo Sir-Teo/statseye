@@ -26,7 +26,10 @@ from .extra import ROOT
 
 HERE = Path(__file__).parent
 FROZEN, RESULT = HERE / "frozen11.json", HERE / "results12.json"
+DECADE = HERE / "results13.json"
 SEASONS = {"mlb": ((2022, 2023, 2024), (2025,)), "nhl": ((2023, 2024, 2025), (2026, 2027))}
+OLD = {"mlb": tuple(range(2010, 2022)), "nhl": tuple(range(2011, 2023))}
+"""Seasons nothing here had read before W602. The first of each only warms up."""
 SCALE = {"nhl": 2.5, "mlb": 4.4}
 USUAL = {"nhl": 28.0, "mlb": 22.0}
 """Shots a goalkeeper faces and batters a starter meets, so a record reads as per game."""
@@ -36,15 +39,19 @@ def when(text):
     return datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp()
 
 
-def games(sport, sealed=False, key=None):
+def games(sport, sealed=False, key=None, old=False):
     """Every regular game in time order, with its starters and what each player did in it."""
     if sealed and key != data.KEY:
         raise PermissionError("later seasons are scored once")
     out = []
-    for season in SEASONS[sport][0] + (SEASONS[sport][1] if sealed else ()):
+    years = OLD[sport] if old else SEASONS[sport][0] + (SEASONS[sport][1] if sealed else ())
+    if old and key != data.KEY:
+        raise PermissionError("earlier seasons are scored once")
+    goalies, starters = ("oldgoalies", "oldstarters") if old else ("goalies", "starters")
+    for season in years:
         did = defaultdict(list)  # game: (player, how much, how good)
         if sport == "nhl":
-            body = json.loads((ROOT / f"goalies/nhl-{season}.json").read_text())
+            body = json.loads((ROOT / f"{goalies}/nhl-{season}.json").read_text())
             rows, starts, shots = body["games"], defaultdict(dict), Counter()
             for g, side, who, first, faced, saved in body["goalies"]:
                 if first:
@@ -54,9 +61,9 @@ def games(sport, sealed=False, key=None):
                     did[g].append((who, faced, saved))
             rows = [(*r, starts[r[0]]["home"], starts[r[0]]["away"], shots[r[0]]) for r in rows]
         else:
-            body = json.loads((ROOT / f"starters/mlb-{season}.json").read_text())
+            body = json.loads((ROOT / f"{starters}/mlb-{season}.json").read_text())
             rows = [(g, at, h, a, x, y, p, q, None) for g, at, h, a, x, y, p, q, _ in body]
-            for r in json.loads((ROOT / f"starters/mlb-logs-{season}.json").read_text()):
+            for r in json.loads((ROOT / f"{starters}/mlb-logs-{season}.json").read_text()):
                 who, g, _, _, met, struck, walked, hit, gone, _, _ = r
                 if met:  # What a pitcher does alone, in thirteenths of a home run.
                     did[g].append((who, met, (2 * struck - 3 * (walked + hit) - 13 * gone) / 9))
@@ -264,9 +271,42 @@ def measure():
     return body
 
 
+def decade():
+    """W602: the settings of W601 unchanged on the seasons before them, from results alone."""
+    frozen, body = json.loads(FROZEN.read_text()), {}
+    for sport in OLD:
+        rows = games(sport, key=data.KEY, old=True)
+        late = [i for i, g in enumerate(rows) if g["season"] != str(OLD[sport][0])]
+        loss = {}
+        for name in ("with", "without"):
+            told = run(rows, frozen[f"{sport}-{name}"], sport)
+            loss[name] = np.array([data.logloss(told[i].chances, int(rows[i]["margin"] > 0))
+                                   for i in late])
+        rate = np.mean([g["margin"] > 0 for g in games(sport)])  # From the tuning seasons.
+        loss["plain"] = np.array([data.logloss((1 - rate, rate), int(rows[i]["margin"] > 0))
+                                  for i in late])
+        week = [(None, None, None, (sport, rows[i]["season"], int(
+            (rows[i]["at"] / 86400 + 3) // 7))) for i in late]
+        season = np.array([rows[i]["season"] for i in late])
+        gap = loss["with"] - loss["without"]
+        body[sport] = dict(
+            games=len(late), loss={k: float(x.mean()) for k, x in loss.items()},
+            with_vs_without=dict(delta=float(gap.mean()), interval=interval(week, gap)),
+            with_vs_plain=dict(delta=float((loss["with"] - loss["plain"]).mean()),
+                               interval=interval(week, loss["with"] - loss["plain"])),
+            seasons={y: float(gap[season == y].mean()) for y in sorted(set(season))})
+    return body
+
+
 if __name__ == "__main__":
     what = sys.argv[1]
-    if what == "freeze":
+    if what == "decade":
+        if DECADE.exists():
+            raise SystemExit("these games were already scored for W602")
+        body = decade()
+        DECADE.write_text(json.dumps(body, indent=1, sort_keys=True) + "\n")
+        print(json.dumps(body, indent=1))
+    elif what == "freeze":
         if FROZEN.exists():
             raise SystemExit("already frozen")
         kept = json.loads(Path(".data/climb/starters.json").read_text())
@@ -292,8 +332,11 @@ if __name__ == "__main__":
     elif what == "verify":
         from .score import _numbers
 
-        kept, now = json.loads(RESULT.read_text()), json.loads(json.dumps(measure()))
-        worst = max(abs(a - b) for a, b in zip(_numbers(now), _numbers(kept), strict=True))
-        print("largest difference from the W601 count", worst)
-        if worst > 1e-9:
-            raise SystemExit("the W601 count is not reproduced")
+        for name, path, count in (("W601", RESULT, measure), ("W602", DECADE, decade)):
+            if not path.exists():
+                continue
+            kept, now = json.loads(path.read_text()), json.loads(json.dumps(count()))
+            worst = max(abs(a - b) for a, b in zip(_numbers(now), _numbers(kept), strict=True))
+            print(f"largest difference from the {name} count", worst)
+            if worst > 1e-9:
+                raise SystemExit(f"the {name} count is not reproduced")
