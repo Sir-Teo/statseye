@@ -297,7 +297,7 @@ The line-up model knew the eleven who start only by results and by market value.
 | With goals and assists | .97756 | −.0001 |
 | With recent playing time as well | .97721 | −.0004 |
 | With how his sides did as well | .97666 | −.00095 |
-| With cups and Europe apart | .97665 | −.00096 |
+| With cups and Europe apart | .97665 | −.00097 |
 
 - **The bar for a held-out test is .001, and this is below it.** So the eight other leagues were not scored, and nothing ships.
 - The search with and without the records was carried on by the same number of rounds, until neither moved.
