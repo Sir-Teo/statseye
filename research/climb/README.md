@@ -1,4 +1,4 @@
-# W591 to W631 · One strength filter for every sport
+# W591 to W632 · One strength filter for every sport
 
 December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [Nineteenth plan](plan19.md) · [Without odds](results21.json) · [Twentieth plan](plan20.md) · [What a past price used to say](results22.json) · [Twenty-first plan](plan21.md) · [A sport that finds its own settings](results23.json) · [Twenty-second plan](plan22.md) · [Sports it had not met](results24.json) · [Beside an Elo](yardstick.json) · [Twenty-third plan](plan23.md) · [A start that knows how sports differ](results25.json) · [Twenty-fourth plan](plan24.md) · [College football's closing prices](results26.json) · [Twenty-fifth plan](plan25.md) · [Its opening lines](results27.json) · [Twenty-sixth plan](plan26.md) · [The NFL's opening lines](results28.json) · [With results held back](delay.json) · [Last week's results by day](weekday.json) · [Twenty-seventh plan](plan27.md) · [The width of a draw](results29.json) · [W618 counted again](results25-corrected.json) · [Twenty-eighth plan](plan28.md) · [Draws learned as results come](results30.json) · [Twenty-ninth plan](plan29.md) · [Soccer without odds](results31.json) · [The soccer settings with and without](preset.json) · [Thirtieth plan](plan30.md) · [How bold to be](results32.json) · [Thirty-first plan](plan31.md) · [How strong a newcomer is](results33.json) · [Prices around a report, live](results34.json) · [The same by the minute](results35.json) · [How to use it](../../docs/skill.md)
 
@@ -783,6 +783,22 @@ Fresh news was named here as a way past the closing price. The local copy of the
 - News of 1.5 points and more leaves no more, .012 [−.006, +.030].
 - **So official injury reports in the last 90 minutes are no way past the closing price.** Word that comes before the report, and reports earlier in the day, were not tested.
 - Whoever compares a forecast with the collector's price should know that it may be 15 minutes old. That flatters the forecast.
+
+## The same settings, found sooner (W632)
+
+`fit` replays the same games up to a hundred times. Which game comes when, who is new and how many days go by are alike each time, and are now worked out once ([`_rerun`](../../src/statseye/_rerun.py)). Seconds for one `fit`, beside the way before it on the same machine:
+
+| Games | 1,000 | 6,000 | 6,000, before |
+|---|---:|---:|---:|
+| Australian football, 22 sides | .3 | 2.1 | 6.4 |
+| Women's football between nations, 210 | .6 | 4.8 | 12.5 |
+| Women's college basketball, 396 | .6 | 5.4 | 11.6 |
+| European cups, 559 | .6 | 7.5 | 14.6 |
+
+- **It found the same settings in all twelve fits timed**, and the losses agree to within 1e-10. The counts of W616 to W618 and W624 to W628 all reproduce.
+- It is used where a side is one team and nothing but the score is given. Players, factors, measures, past lines or `forget` go the way they did, at the speed they did.
+- No forecast changes, so nothing here had to be scored.
+- The further search that W630 ran beside its ideas looked better at 1,000 games, by .0006 on average. It was better in 13 of 26 kinds of history, and most of it came from women's T20. It earned no test.
 
 ### Where the second climb stopped
 

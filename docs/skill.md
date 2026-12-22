@@ -65,7 +65,7 @@ found.settings                          # to keep
 model = found.model()                   # has learned from every game given
 ```
 
-`fit` reads the start from the scores, forecasts each game from what was out before it, and looks for settings that would have done better, along the ways in which known sports differ. **A hundred games are enough to begin**, 1,000 take one to two seconds, and 6,000 seven to fourteen. `found.after` is the loss on games that chose the settings, so expect new games to gain less.
+`fit` reads the start from the scores, forecasts each game from what was out before it, and looks for settings that would have done better, along the ways in which known sports differ. **A hundred games are enough to begin**, 1,000 take about half a second, and 6,000 two to eight seconds. `found.after` is the loss on games that chose the settings, so expect new games to gain less.
 
 Log loss of who won on later games, with no odds. The search had not met these sports. The two steps told below the table were partly designed on them, and were tested elsewhere:
 

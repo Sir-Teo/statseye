@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W631)
+## December 21, 2026 · One strength filter for every sport (W591 to W632)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -124,7 +124,9 @@ A newcomer's own level to fall back to, its own doubt, and rest read from the da
 
 The filter marks a side down for a rout it was expected to win. Bending the expected gap as the margin is bent gave −.00002 over the same 32 kinds, and nothing in the lopsided ones where it should matter most. The filter stays as it is (W630).
 
-By minute prices for 1,229 NBA games, the market has moved before an injury report is printed in the last 90 minutes, and .017 points for each point of news are left two minutes after. Official reports in that time are no way past the closing price. The live collector's game prices are renewed only about every 15 minutes, so its ledger cannot time a reaction, and a comparison with its price flatters a forecast (W631). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
+By minute prices for 1,229 NBA games, the market has moved before an injury report is printed in the last 90 minutes, and .017 points for each point of news are left two minutes after. Official reports in that time are no way past the closing price. The live collector's game prices are renewed only about every 15 minutes, so its ledger cannot time a reaction, and a comparison with its price flatters a forecast (W631).
+
+`fit` finds the same settings two to three times sooner where only teams and scores are given, by working out once what does not hang on the settings (W632). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 
