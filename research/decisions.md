@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W621)
+## December 21, 2026 · One strength filter for every sport (W591 to W622)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -104,7 +104,9 @@ College football's closing prices hold too: neither the filter nor a better read
 
 More freedom after a sport is placed, a season's own strength, and a side's own home edge gave a few ten-thousandths at most on sports already used. None was tested further or ships (W620).
 
-Beside college football's opening lines, scores alone tell which way a line will go in 59% of the games where the two are three points apart. The opening moved by it is no better a forecast of who won. The formal pass on distance to the closing line rests on slips in the data and is not claimed (W621). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
+Beside college football's opening lines, scores alone tell which way a line will go in 59% of the games where the two are three points apart. The opening moved by it is no better a forecast of who won. The formal pass on distance to the closing line rests on slips in the data and is not claimed (W621).
+
+In the NFL, with nothing tuned, the line went the filter's way in 67% of such games and in each of eleven seasons, and the opening moved by it was nearer the close. It was again no better a forecast of who won. Most of it hangs on the last week's results, and the files do not say whether openings came before or after those (W622). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 
