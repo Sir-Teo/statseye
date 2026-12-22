@@ -1,0 +1,640 @@
+{
+ "counted": {
+  "NBA, from men's college basketball": 6900,
+  "WNBA, from women's college basketball": 7900,
+  "afl": 7200,
+  "atp": 7200,
+  "cfb": 7200,
+  "cricket/odis_male": 1200,
+  "cricket/t20s_female": 1200,
+  "cricket/t20s_male": 2200,
+  "div1": 7200,
+  "div2": 7200,
+  "div3": 7200,
+  "mbb": 7200,
+  "men's T20 leagues, from county T20": 3032,
+  "men's tennis challengers, from the tour": 9200,
+  "mlb": 7200,
+  "morecricket/sma_male": 0,
+  "nba": 7200,
+  "nfl": 7200,
+  "nhl": 7200,
+  "one-day cups and women's one-day, from one-day between nations": 1237,
+  "wbb": 7200,
+  "wnba": 5200,
+  "women's T20 leagues, from T20 between nations": 582,
+  "women's tennis qualifying and 125s, from the tour": 9200,
+  "wta": 7200
+ },
+ "had weights to lend, took them, windows": {
+  "NBA, from men's college basketball": [
+   15,
+   14,
+   15
+  ],
+  "WNBA, from women's college basketball": [
+   13,
+   13,
+   16
+  ],
+  "men's T20 leagues, from county T20": [
+   0,
+   0,
+   12
+  ],
+  "men's tennis challengers, from the tour": [
+   10,
+   10,
+   20
+  ],
+  "one-day cups and women's one-day, from one-day between nations": [
+   5,
+   5,
+   5
+  ],
+  "women's T20 leagues, from T20 between nations": [
+   3,
+   3,
+   3
+  ],
+  "women's tennis qualifying and 125s, from the tour": [
+   10,
+   10,
+   20
+  ]
+ },
+ "lent": {
+  "NBA, from men's college basketball": {
+   "delta": 0.0006952963851982656,
+   "interval": [
+    -0.002408037597018807,
+    0.004053024852862151
+   ]
+  },
+  "WNBA, from women's college basketball": {
+   "delta": -0.0016057696134923534,
+   "interval": [
+    -0.003839668387505607,
+    0.0005661510025924496
+   ]
+  },
+  "mean": {
+   "delta": -0.0003410919761023238,
+   "interval": [
+    -0.0022610472114908426,
+    0.0015936680450492993
+   ]
+  },
+  "men's T20 leagues, from county T20": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "men's tennis challengers, from the tour": {
+   "delta": 0.000401847479710268,
+   "interval": [
+    -0.0005548829012670616,
+    0.0014560503938540583
+   ]
+  },
+  "one-day cups and women's one-day, from one-day between nations": {
+   "delta": -0.005764848692449704,
+   "interval": [
+    -0.014833965280255205,
+    0.0037180879546498354
+   ]
+  },
+  "women's T20 leagues, from T20 between nations": {
+   "delta": 0.003387564143531754,
+   "interval": [
+    -0.005450446601730169,
+    0.012711416163621888
+   ]
+  },
+  "women's tennis qualifying and 125s, from the tour": {
+   "delta": 0.0004982664647855035,
+   "interval": [
+    -0.0002517963378674551,
+    0.0016553410619057905
+   ]
+  }
+ },
+ "lent, 100 games": {
+  "NBA, from men's college basketball": {
+   "delta": 0.0004887640628563374,
+   "interval": [
+    -0.0035789483651846713,
+    0.005319953632436971
+   ]
+  },
+  "WNBA, from women's college basketball": {
+   "delta": -0.0005752191083907828,
+   "interval": [
+    -0.003837656935491373,
+    0.0027013932070435497
+   ]
+  },
+  "mean": {
+   "delta": -0.0017656329617922054,
+   "interval": [
+    -0.0046924952404702085,
+    0.0011309500393207935
+   ]
+  },
+  "men's T20 leagues, from county T20": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "men's tennis challengers, from the tour": {
+   "delta": 0.0006292890001667319,
+   "interval": [
+    -0.0007183850663787926,
+    0.002737851919623471
+   ]
+  },
+  "one-day cups and women's one-day, from one-day between nations": {
+   "delta": -0.011621892060959307,
+   "interval": [
+    -0.02809697979164767,
+    0.004344908678568803
+   ]
+  },
+  "women's tennis qualifying and 125s, from the tour": {
+   "delta": 0.0004852603355737876,
+   "interval": [
+    -0.0003589979352485501,
+    0.0015622582241211819
+   ]
+  }
+ },
+ "lent, 1000 games": {
+  "NBA, from men's college basketball": {
+   "delta": 0.00032154416413501786,
+   "interval": [
+    -0.0020634474139828566,
+    0.0027090568717545067
+   ]
+  },
+  "WNBA, from women's college basketball": {
+   "delta": -0.00013029917024100457,
+   "interval": [
+    -0.002063709366886451,
+    0.001813428790675674
+   ]
+  },
+  "mean": {
+   "delta": -0.00018790340007235015,
+   "interval": [
+    -0.001076059194922002,
+    0.0006793178707757287
+   ]
+  },
+  "men's tennis challengers, from the tour": {
+   "delta": -0.0003759909096844852,
+   "interval": [
+    -0.0013171654005561999,
+    0.0005647672034420731
+   ]
+  },
+  "women's tennis qualifying and 125s, from the tour": {
+   "delta": -0.0005668676844989285,
+   "interval": [
+    -0.0018813255440416519,
+    0.0006016448347439115
+   ]
+  }
+ },
+ "lent, 200 games": {
+  "NBA, from men's college basketball": {
+   "delta": -4.563940854882154e-05,
+   "interval": [
+    -0.004432421570209168,
+    0.004905126160604249
+   ]
+  },
+  "WNBA, from women's college basketball": {
+   "delta": 0.0003755202894546266,
+   "interval": [
+    -0.001962231795101876,
+    0.002528158165517374
+   ]
+  },
+  "mean": {
+   "delta": 0.0012982994633203427,
+   "interval": [
+    -0.0008936540628118476,
+    0.0035771314231756945
+   ]
+  },
+  "men's T20 leagues, from county T20": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "men's tennis challengers, from the tour": {
+   "delta": 0.0011071370978047615,
+   "interval": [
+    0.000124380402973658,
+    0.002189162843975296
+   ]
+  },
+  "one-day cups and women's one-day, from one-day between nations": {
+   "delta": 0.005595254233236681,
+   "interval": [
+    -0.00615135664395857,
+    0.01696065390474031
+   ]
+  },
+  "women's T20 leagues, from T20 between nations": {
+   "delta": 0.0006620534978903686,
+   "interval": [
+    -0.00814714663284764,
+    0.010013274909701322
+   ]
+  },
+  "women's tennis qualifying and 125s, from the tour": {
+   "delta": 0.0013937705334047823,
+   "interval": [
+    -0.0003108898566839351,
+    0.0034363261808682093
+   ]
+  }
+ },
+ "lent, 400 games": {
+  "NBA, from men's college basketball": {
+   "delta": 0.002237450520412668,
+   "interval": [
+    -0.0022167058189704685,
+    0.0072226152128272
+   ]
+  },
+  "WNBA, from women's college basketball": {
+   "delta": -0.005080749468082947,
+   "interval": [
+    -0.010979236010654474,
+    0.0007582951613482094
+   ]
+  },
+  "mean": {
+   "delta": 0.0007258535156635905,
+   "interval": [
+    -0.0022896965741897478,
+    0.0038834725431777383
+   ]
+  },
+  "men's T20 leagues, from county T20": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "men's tennis challengers, from the tour": {
+   "delta": -7.608033225806755e-05,
+   "interval": [
+    -0.0013501804474687384,
+    0.0009146545285746165
+   ]
+  },
+  "one-day cups and women's one-day, from one-day between nations": {
+   "delta": -0.0021884600040447838,
+   "interval": [
+    -0.014351434414237193,
+    0.011121922120265961
+   ]
+  },
+  "women's T20 leagues, from T20 between nations": {
+   "delta": 0.009065153466063415,
+   "interval": [
+    -0.0056356229502869636,
+    0.02466204491824223
+   ]
+  },
+  "women's tennis qualifying and 125s, from the tour": {
+   "delta": 0.0011236604275548492,
+   "interval": [
+    -0.0006357810888227121,
+    0.003521317142115769
+   ]
+  }
+ },
+ "lent, 50 games": {
+  "NBA, from men's college basketball": {
+   "delta": 0.00047436258713612605,
+   "interval": [
+    -0.0038839615923129726,
+    0.005367815562049769
+   ]
+  },
+  "WNBA, from women's college basketball": {
+   "delta": -0.00261810061020166,
+   "interval": [
+    -0.005525774152353265,
+    0.00012985507230319632
+   ]
+  },
+  "mean": {
+   "delta": -0.002253165462862862,
+   "interval": [
+    -0.004739142423513383,
+    0.00019850232396072167
+   ]
+  },
+  "men's T20 leagues, from county T20": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "men's tennis challengers, from the tour": {
+   "delta": 0.0007248825425223994,
+   "interval": [
+    -0.0010706410378705895,
+    0.0021779015746352347
+   ]
+  },
+  "one-day cups and women's one-day, from one-day between nations": {
+   "delta": -0.014844296938031402,
+   "interval": [
+    -0.023652169445677246,
+    -0.0061617660741663085
+   ]
+  },
+  "women's T20 leagues, from T20 between nations": {
+   "delta": 0.0004354854666414777,
+   "interval": [
+    -0.013416343522236173,
+    0.014327438432565048
+   ]
+  },
+  "women's tennis qualifying and 125s, from the tour": {
+   "delta": 5.5508711893026554e-05,
+   "interval": [
+    -0.0006536287215561837,
+    0.0009026292707175926
+   ]
+  }
+ },
+ "loss": {
+  "NBA, from men's college basketball, 100 games": [
+   0.604264493571815,
+   0.6047532576346714
+  ],
+  "NBA, from men's college basketball, 1000 games": [
+   0.5979966137744817,
+   0.5983181579386168
+  ],
+  "NBA, from men's college basketball, 200 games": [
+   0.5956014279548664,
+   0.5955557885463175
+  ],
+  "NBA, from men's college basketball, 400 games": [
+   0.5919371933882651,
+   0.5941746439086778
+  ],
+  "NBA, from men's college basketball, 50 games": [
+   0.6119534007680526,
+   0.6124277633551888
+  ],
+  "WNBA, from women's college basketball, 100 games": [
+   0.5860099274668221,
+   0.5854347083584313
+  ],
+  "WNBA, from women's college basketball, 1000 games": [
+   0.6148638172254753,
+   0.6147335180552344
+  ],
+  "WNBA, from women's college basketball, 200 games": [
+   0.5889537374310431,
+   0.5893292577204977
+  ],
+  "WNBA, from women's college basketball, 400 games": [
+   0.6169497831844163,
+   0.6118690337163334
+  ],
+  "WNBA, from women's college basketball, 50 games": [
+   0.5906075574978343,
+   0.5879894568876326
+  ],
+  "men's T20 leagues, from county T20, 100 games": [
+   0.6811784703655674,
+   0.6811784703655674
+  ],
+  "men's T20 leagues, from county T20, 200 games": [
+   0.6836195901793336,
+   0.6836195901793336
+  ],
+  "men's T20 leagues, from county T20, 400 games": [
+   0.6789113984986842,
+   0.6789113984986842
+  ],
+  "men's T20 leagues, from county T20, 50 games": [
+   0.6968702569079591,
+   0.6968702569079591
+  ],
+  "men's tennis challengers, from the tour, 100 games": [
+   0.6832709222235082,
+   0.6839002112236748
+  ],
+  "men's tennis challengers, from the tour, 1000 games": [
+   0.6713852247345818,
+   0.6710092338248973
+  ],
+  "men's tennis challengers, from the tour, 200 games": [
+   0.6812777055568263,
+   0.6823848426546312
+  ],
+  "men's tennis challengers, from the tour, 400 games": [
+   0.677322997472801,
+   0.677246917140543
+  ],
+  "men's tennis challengers, from the tour, 50 games": [
+   0.6872364626210619,
+   0.6879613451635842
+  ],
+  "one-day cups and women's one-day, from one-day between nations, 100 games": [
+   0.5246464823955931,
+   0.5130245903346338
+  ],
+  "one-day cups and women's one-day, from one-day between nations, 200 games": [
+   0.5363303178254804,
+   0.541925572058717
+  ],
+  "one-day cups and women's one-day, from one-day between nations, 400 games": [
+   0.5142977997354132,
+   0.5121093397313683
+  ],
+  "one-day cups and women's one-day, from one-day between nations, 50 games": [
+   0.6236527812850295,
+   0.6131556034672534
+  ],
+  "women's T20 leagues, from T20 between nations, 200 games": [
+   0.697258857933738,
+   0.6979209114316283
+  ],
+  "women's T20 leagues, from T20 between nations, 400 games": [
+   0.6974557567927441,
+   0.7065209102588074
+  ],
+  "women's T20 leagues, from T20 between nations, 50 games": [
+   0.6110563854535628,
+   0.6114918709202043
+  ],
+  "women's tennis qualifying and 125s, from the tour, 100 games": [
+   0.6822950559711126,
+   0.6827803163066863
+  ],
+  "women's tennis qualifying and 125s, from the tour, 1000 games": [
+   0.6619394933394503,
+   0.6613726256549514
+  ],
+  "women's tennis qualifying and 125s, from the tour, 200 games": [
+   0.680315306757805,
+   0.6817090772912098
+  ],
+  "women's tennis qualifying and 125s, from the tour, 400 games": [
+   0.6752118350589252,
+   0.6763354954864801
+  ],
+  "women's tennis qualifying and 125s, from the tour, 50 games": [
+   0.6835802055558706,
+   0.6836357142677636
+  ]
+ },
+ "shorter search": {
+  "afl": {
+   "delta": 0.000164946707409101,
+   "interval": [
+    -0.0002803722295057137,
+    0.0006234891699132989
+   ]
+  },
+  "atp": {
+   "delta": -0.0003475914888601904,
+   "interval": [
+    -0.0007541286236440297,
+    3.340259810598267e-05
+   ]
+  },
+  "cfb": {
+   "delta": 0.0002402399199745909,
+   "interval": [
+    -0.00036792226288698753,
+    0.0008520218004073755
+   ]
+  },
+  "cricket/odis_male": {
+   "delta": -0.00012892623210175718,
+   "interval": [
+    -0.00027920772132952396,
+    3.23453204777248e-05
+   ]
+  },
+  "cricket/t20s_female": {
+   "delta": -0.00018834157730528606,
+   "interval": [
+    -0.001235594029787688,
+    0.0007715010028355866
+   ]
+  },
+  "cricket/t20s_male": {
+   "delta": 0.0015189280503869454,
+   "interval": [
+    -0.0003330508884929232,
+    0.003302842033426184
+   ]
+  },
+  "div1": {
+   "delta": -8.024417465356708e-05,
+   "interval": [
+    -0.0019035978584224533,
+    0.0015477194186631696
+   ]
+  },
+  "div2": {
+   "delta": -0.001210173677530287,
+   "interval": [
+    -0.002340045035045272,
+    0.00015686734493031737
+   ]
+  },
+  "div3": {
+   "delta": 0.00304018364327248,
+   "interval": [
+    0.0016459862482079992,
+    0.0048871832074828285
+   ]
+  },
+  "mbb": {
+   "delta": -0.0004926810880310308,
+   "interval": [
+    -0.0011077463510906324,
+    3.13880369579635e-05
+   ]
+  },
+  "mean": {
+   "delta": 0.00020468793723510393,
+   "interval": [
+    -4.090448958530788e-05,
+    0.0004484311800014959
+   ]
+  },
+  "mlb": {
+   "delta": -2.4648730993536212e-05,
+   "interval": [
+    -0.00011216199987394833,
+    6.250117246773793e-05
+   ]
+  },
+  "nba": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "nfl": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "nhl": {
+   "delta": 0.0009359748928379724,
+   "interval": [
+    0.00010133052311544455,
+    0.0018989970105357018
+   ]
+  },
+  "wbb": {
+   "delta": -0.00021008609051395227,
+   "interval": [
+    -0.002146493705926972,
+    0.0018314432644352349
+   ]
+  },
+  "wnba": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "wta": {
+   "delta": 0.000262114779105284,
+   "interval": [
+    -0.00019016564960421662,
+    0.0007563099632529893
+   ]
+  }
+ }
+}

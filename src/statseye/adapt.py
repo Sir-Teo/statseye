@@ -241,17 +241,14 @@ def _search(count: Callable, size: list[float], stop: float, rounds: int):
 
 def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = True,
         give: float | None = None, warm: float = 0.2, steps: Sequence[float] = (),
-        rounds: int = 12, forget: float | None = None, about: str = "",
-        like: Settings | None = None) -> Fitted:
+        rounds: int = 12, forget: float | None = None, about: str = "") -> Fitted:
     """Settings for these games. With no ``start``, along the ways in which sports differ, and
     where a contest may end level, with the width of a draw learned as results come. How strong
     a side is that turns up after the first season is found from those that did, and how much of
     the level of the first side it meets it shares.
 
     Where games carry ``measures``, what each is worth is found too, and ``settings.box`` holds it. They
-    are left alone, and it is None, unless past games would have been told clearly better. ``like``
-    is the settings that ``fit`` found for a bigger league of the same sport, with the same names in
-    ``measures``. What these are worth is then taken from there while your own games are few.
+    are left alone, and it is None, unless past games would have been told clearly better.
 
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
@@ -267,12 +264,8 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     if about:
         if start is not None or steps or forget is not None:
             raise ValueError("about goes with no start, steps or forget")
-        if like:
-            raise ValueError("like does not go with about")
         return _among(games, about, home, warm, rounds)
-    if like and start is not None:
-        raise ValueError("like is for a fit without a start")
-    return _alone(games, start, home, give, warm, steps, rounds, forget, like=like)
+    return _alone(games, start, home, give, warm, steps, rounds, forget)
 
 
 def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds: int) -> Fitted:
@@ -317,17 +310,12 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
                   alone.tries + found.tries + tries, games)
 
 
-def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, rounds: int,
-           like: Settings | None = None, own: bool = True) -> tuple[Settings, float, int]:
-    """The settings with what the other numbers of a game are worth, if there are any that help,
-    their loss, and how many were tried.
+def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, rounds: int) -> tuple[Settings, float, int] | None:
+    """The settings with what the other numbers of a game are worth, if there are any that help.
 
     How strong each side was is known before a game, as far as it is, from the games before. The
     weights are those by which a game's numbers tell that best: a side's strength is in them all,
     and the luck of the day is not in what was known before. One regression finds them.
-
-    Those of ``like`` are taken as they are, unless past games speak clearly against them, and give
-    way to the games' ``own`` where these are clearly better.
     """
     names = sorted({n for g in games for n in g.measures or ()})
     table = np.array([[(g.measures or {}).get(n, np.nan) for n in names] for g in games], float).reshape(len(games), -1)
@@ -339,45 +327,31 @@ def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, roun
         size = size[size <= FREAK * np.median(size)] if often else size
         usual.append(sqrt(float(size @ size) / np.isfinite(x).sum()) if often else 0.0)
     names, table = [n for n, u in zip(names, usual, strict=True) if u], table[:, [u > 0 for u in usual]]
-    usual, free = np.array([u for u in usual if u]), _free(s)
-    best, tries = (s, lost(s, skip)), 1
-
-    def moved(by):
-        """The settings, moved along the first of the ways in which sports differ."""
-        x = s
-        for name, way in zip(NAMES, WAYS[0], strict=True):
-            if by and name in free:
-                x = free[name][1](x, free[name][0](s) * exp(by * way))
-        return x
-
-    if like and like.box and set(like.box.worth) <= set(names):
-        def lent(at):
-            nonlocal tries
-            tries += 1
-            x = moved(at[0])
-            x = replace(x, noise=x.noise * like.noise / like.box.alone, box=replace(like.box, alone=s.noise))
-            loss = lost(x, skip)
-            return loss + CARE * at[0] ** 2 / 2, loss, x
-
-        _, loss, x = _search(lent, [0.7], 0.1, rounds)[1]
-        if loss - best[1] < CLEAR:
-            best = x, loss
+    usual = np.array([u for u in usual if u])
+    if not names:
+        return None
+    gaps: list[float] = []
+    before = lost(s, 0, gaps)
+    before, tries = lost(s, skip), 2
     full = np.isfinite(table).all(1)
     full[:skip] = False
-    if not own or not names or full.sum() < LEAST / 2:
-        return *best, tries
-    gaps: list[float] = []
-    lost(s, 0, gaps)
     known, margin = np.array(gaps)[full], np.array([g.margin for g in games], float)[full]
     also = BEND * np.tanh(table[full] / usual / BEND)
+    if len(known) < LEAST / 2:
+        return None
+    free = _free(s)
+    ways = [{n: x for n, x in zip(NAMES, way, strict=True) if n in free} for way in WAYS]
 
     def count(at):
         nonlocal tries
         tries += 1
-        x = moved(at[0])
+        x = s
+        for name, (read, put) in free.items():
+            if by := sum(v * way[name] for v, way in zip(at, ways, strict=False) if name in way):
+                x = put(x, read(s) * exp(by))
         seen = np.column_stack([x.cap * np.tanh(margin / x.scale / x.cap), also])
         # The margin's own worth is free. That of the others is held back, less with more games.
-        hold = np.diag([1e-6 * len(known)] + [HOLD * len(names) * exp(1.5 * at[1])] * len(names))
+        hold = np.diag([1e-6 * len(known)] + [HOLD * len(names) * exp(1.5 * at[-1])] * len(names))
         w = np.linalg.solve(seen.T @ seen + hold, seen.T @ known)
         along = float(known @ seen @ w)
         if along <= 0:
@@ -385,17 +359,16 @@ def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, roun
         w *= float(known @ seen[:, 0]) / along  # On the same footing as the margin.
         x = replace(x, box=Box(float(w[0]), {n: (float(v), float(u)) for n, v, u in zip(names, w[1:], usual, strict=True)}, s.noise))
         loss = lost(x, skip)
-        return loss + CARE * at[0] ** 2 / 2 + at[1] ** 2 / 2, loss, x
+        return loss + CARE * sum(v * v for v in at[:-1]) / 2 + at[-1] ** 2 / 2, loss, x
 
     try:
-        _, loss, x = _search(count, [0.7, 1.0], 0.1, rounds)[1]
+        _, after, found = _search(count, [0.7] * len(ways) + [1.0], 0.1, rounds)[1]
     except ValueError:
-        return *best, tries
-    return (x, loss, tries) if best[1] - loss > CLEAR else (*best, tries)
+        return None
+    return (found, after, tries) if before - after > CLEAR else (s, before, tries)
 
 
-def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "",
-           like: Settings | None = None) -> Fitted:
+def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "") -> Fitted:
     """What :func:`fit` does for contests that are all alike. With ``about`` only that
     competition's games choose the settings, though all are learned from."""
     games = tuple(sorted(games, key=lambda g: (g.contest.at, g.contest.event)))
@@ -409,7 +382,7 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
         start = begin([g for g in games if not about or g.contest.where == about], home=home)
         free = _free(start)
         ways = [{n: x for n, x in zip(NAMES, way, strict=True) if n in free} for way in WAYS]
-        care, size, stop, most = CARE, 0.7, 0.1, rounds
+        care, size, stop = CARE, 0.7, 0.1
         rounds = rounds if len(games) >= LEAST else 0
     else:
         free = _free(start)
@@ -460,10 +433,9 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
             return loss + sum(x * x for x in at) / 2, loss / (len(games) - skip), s
 
         best = _search(met, [1.0, 0.5], stop, rounds)[1]
-    if care == CARE and not about and (rounds or like) and any(g.measures for g in games):
-        found, loss, more = _boxed(best[2], games, skip, lost, most, like, rounds > 0)
-        tries += more
-        best = best[0], loss / (len(games) - skip), found
+        if not about and any(g.measures for g in games) and (more := _boxed(best[2], games, skip, lost, rounds)):
+            tries += more[2]
+            best = best[0], more[1] / (len(games) - skip), more[0]
     return Fitted(best[2], start, first[1], best[1], len(games) - skip, tries, games)
 
 

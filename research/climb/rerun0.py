@@ -79,11 +79,6 @@ class Rerun:
         # What comes out after the last question changes no answer.
         self.size = 1 + len(index)
 
-    room = 1
-
-    def losses(self, some, skip=0, gaps=None):
-        return [self.loss(s, skip) for s in some]
-
     def loss(self, s: Settings, skip: int = 0) -> float:
         """The summed loss of who won, over all games but the first ``skip``."""
         k = s.kinds["team"]

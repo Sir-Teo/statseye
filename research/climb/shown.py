@@ -349,68 +349,8 @@ def one(job):
     return job, lost, week, full.box is not None, took
 
 
-def before(s, games, skip, lost, rounds, like=None, own=True):
-    """``adapt._boxed`` as it was for W640 and W641, which looked along four ways and not one.
-
-    The settings with what the other numbers of a game are worth, if there are any that help.
-
-    How strong each side was is known before a game, as far as it is, from the games before. The
-    weights are those by which a game's numbers tell that best: a side's strength is in them all,
-    and the luck of the day is not in what was known before. One regression finds them.
-    """
-    names = sorted({n for g in games for n in g.measures or ()})
-    table = np.array([[(g.measures or {}).get(n, np.nan) for n in names] for g in games], float).reshape(len(games), -1)
-    table[~np.isfinite(table)] = np.nan
-    usual = []
-    for x in table.T:
-        size = np.abs(x[np.isfinite(x) & (x != 0)])
-        often = np.isfinite(x).mean() >= 0.5 and len(size) > 0
-        size = size[size <= adapt.FREAK * np.median(size)] if often else size
-        usual.append(adapt.sqrt(float(size @ size) / np.isfinite(x).sum()) if often else 0.0)
-    names, table = [n for n, u in zip(names, usual, strict=True) if u], table[:, [u > 0 for u in usual]]
-    usual = np.array([u for u in usual if u])
-    if not names:
-        return s, lost(s, skip), 0
-    gaps: list[float] = []
-    before = lost(s, 0, gaps)
-    before, tries = lost(s, skip), 2
-    full = np.isfinite(table).all(1)
-    full[:skip] = False
-    known, margin = np.array(gaps)[full], np.array([g.margin for g in games], float)[full]
-    also = adapt.BEND * np.tanh(table[full] / usual / adapt.BEND)
-    if len(known) < adapt.LEAST / 2:
-        return s, lost(s, skip), 0
-    free = adapt._free(s)
-    ways = [{n: x for n, x in zip(adapt.NAMES, way, strict=True) if n in free} for way in adapt.WAYS]
-
-    def count(at):
-        nonlocal tries
-        tries += 1
-        x = s
-        for name, (read, put) in free.items():
-            if by := sum(v * way[name] for v, way in zip(at, ways, strict=False) if name in way):
-                x = put(x, read(s) * adapt.exp(by))
-        seen = np.column_stack([x.cap * np.tanh(margin / x.scale / x.cap), also])
-        # The margin's own worth is free. That of the others is held back, less with more games.
-        hold = np.diag([1e-6 * len(known)] + [adapt.HOLD * len(names) * adapt.exp(1.5 * at[-1])] * len(names))
-        w = np.linalg.solve(seen.T @ seen + hold, seen.T @ known)
-        along = float(known @ seen @ w)
-        if along <= 0:
-            raise ValueError("these numbers say nothing of strength")
-        w *= float(known @ seen[:, 0]) / along  # On the same footing as the margin.
-        x = adapt.replace(x, box=adapt.Box(float(w[0]), {n: (float(v), float(u)) for n, v, u in zip(names, w[1:], usual, strict=True)}, s.noise))
-        loss = lost(x, skip)
-        return loss + adapt.CARE * sum(v * v for v in at[:-1]) / 2 + at[-1] ** 2 / 2, loss, x
-
-    try:
-        _, after, found = adapt._search(count, [0.7] * len(ways) + [1.0], 0.1, rounds)[1]
-    except ValueError:
-        return s, lost(s, skip), 0
-    return (found, after, tries) if before - after > adapt.CLEAR else (s, before, tries)
-
-
 def _held(hold, clear):
-    adapt.HOLD, adapt.CLEAR, adapt._boxed = hold, clear, before
+    adapt.HOLD, adapt.CLEAR = hold, clear
 
 
 def measure(sports, hold, clear):

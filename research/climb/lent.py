@@ -5,7 +5,7 @@
     python -m research.climb.lent score     # once
     python -m research.climb.lent verify
 
-``statseye.adapt.fit(past, like=...)`` beside the same without ``like``. The bigger league's settings
+``fitted(past, like)`` beside ``statseye.adapt.fit(past)``. Neither passed, so both live here and not in ``fit``. The bigger league's settings
 are found from what it had played by then, and nothing later. Beside it, the search for what numbers
 are worth, which now looks along one way and not four, against the one that was scored in W641.
 """
@@ -17,7 +17,9 @@ import re
 import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from functools import lru_cache
+from math import exp, sqrt
 from pathlib import Path
 from time import process_time
 
@@ -26,6 +28,7 @@ import numpy as np
 from statseye import adapt
 from statseye._rerun import plan
 from statseye.adapt import fit, replay, surprise
+from statseye.skill import BEND, Box
 
 from . import shown
 from .newcomers import ROOT, _day, _game, _tidy
@@ -51,6 +54,93 @@ PAIRS = {
 SOONER = ("nfl", "div1", "div2", "div3", "mbb", "wbb", "wnba", "nba", "nhl", "cfb", "mlb", "atp", "wta", "afl",
           "cricket/t20s_male", "cricket/t20s_female", "cricket/odis_male", "morecricket/sma_male")
 """For the shorter search, in windows that lie between those of W640 and W641."""
+
+
+def boxed(s, games, skip, lost, rounds, like=None, own=True):
+    """The settings with what the other numbers of a game are worth, if there are any that help,
+    their loss, and how many were tried.
+
+    How strong each side was is known before a game, as far as it is, from the games before. The
+    weights are those by which a game's numbers tell that best: a side's strength is in them all,
+    and the luck of the day is not in what was known before. One regression finds them.
+
+    Those of ``like`` are taken as they are, unless past games speak clearly against them, and give
+    way to the games' ``own`` where these are clearly better.
+    """
+    names = sorted({n for g in games for n in g.measures or ()})
+    table = np.array([[(g.measures or {}).get(n, np.nan) for n in names] for g in games], float).reshape(len(games), -1)
+    table[~np.isfinite(table)] = np.nan
+    usual = []
+    for x in table.T:
+        size = np.abs(x[np.isfinite(x) & (x != 0)])
+        often = np.isfinite(x).mean() >= 0.5 and len(size) > 0
+        size = size[size <= adapt.FREAK * np.median(size)] if often else size
+        usual.append(sqrt(float(size @ size) / np.isfinite(x).sum()) if often else 0.0)
+    names, table = [n for n, u in zip(names, usual, strict=True) if u], table[:, [u > 0 for u in usual]]
+    usual, free = np.array([u for u in usual if u]), adapt._free(s)
+    best, tries = (s, lost(s, skip)), 1
+
+    def moved(by):
+        """The settings, moved along the first of the ways in which sports differ."""
+        x = s
+        for name, way in zip(adapt.NAMES, adapt.WAYS[0], strict=True):
+            if by and name in free:
+                x = free[name][1](x, free[name][0](s) * exp(by * way))
+        return x
+
+    if like and like.box and set(like.box.worth) <= set(names):
+        def lent(at):
+            nonlocal tries
+            tries += 1
+            x = moved(at[0])
+            x = replace(x, noise=x.noise * like.noise / like.box.alone, box=replace(like.box, alone=s.noise))
+            loss = lost(x, skip)
+            return loss + adapt.CARE * at[0] ** 2 / 2, loss, x
+
+        _, loss, x = adapt._search(lent, [0.7], 0.1, rounds)[1]
+        if loss - best[1] < adapt.CLEAR:
+            best = x, loss
+    full = np.isfinite(table).all(1)
+    full[:skip] = False
+    if not own or not names or full.sum() < adapt.LEAST / 2:
+        return *best, tries
+    gaps: list[float] = []
+    lost(s, 0, gaps)
+    known, margin = np.array(gaps)[full], np.array([g.margin for g in games], float)[full]
+    also = BEND * np.tanh(table[full] / usual / BEND)
+
+    def count(at):
+        nonlocal tries
+        tries += 1
+        x = moved(at[0])
+        seen = np.column_stack([x.cap * np.tanh(margin / x.scale / x.cap), also])
+        # The margin's own worth is free. That of the others is held back, less with more games.
+        hold = np.diag([1e-6 * len(known)] + [adapt.HOLD * len(names) * exp(1.5 * at[1])] * len(names))
+        w = np.linalg.solve(seen.T @ seen + hold, seen.T @ known)
+        along = float(known @ seen @ w)
+        if along <= 0:
+            raise ValueError("these numbers say nothing of strength")
+        w *= float(known @ seen[:, 0]) / along  # On the same footing as the margin.
+        x = replace(x, box=Box(float(w[0]), {n: (float(v), float(u)) for n, v, u in zip(names, w[1:], usual, strict=True)}, s.noise))
+        loss = lost(x, skip)
+        return loss + adapt.CARE * at[0] ** 2 / 2 + at[1] ** 2 / 2, loss, x
+
+    try:
+        _, loss, x = adapt._search(count, [0.7, 1.0], 0.1, rounds)[1]
+    except ValueError:
+        return *best, tries
+    return (x, loss, tries) if best[1] - loss > adapt.CLEAR else (*best, tries)
+
+
+def fitted(past, like=None):
+    """``fit(past)`` with the shorter search, and with ``like`` its weights to begin with."""
+    past = sorted(past, key=lambda g: (g.contest.at, g.contest.event))
+    skip, quick = int(0.2 * len(past)), plan(past)
+    bare = fit([g._replace(measures=None) for g in past]).settings
+    long = len(past) >= adapt.LEAST
+    if not (long or like) or not any(g.measures for g in past):
+        return bare
+    return boxed(bare, past, skip, lambda s, skip=skip, gaps=None: quick.loss(s, skip, gaps), 12, like, long)[0]
 
 
 def lower(tour):
@@ -115,18 +205,16 @@ def one(job):
     part = games(k)[at:at + size + after]
     past, took, used = part[:size], (0.0, 0.0, 0.0), False
     if big:
-        lender = fit(before(big, past[-1].contest.at)).settings
-        some = fit(past).settings, fit(past, like=lender).settings
+        lender = fitted(before(big, past[-1].contest.at))
+        some = fitted(past), fitted(past, lender)
         used = bool(lender.box), bool(some[1].box) and some[1].box.worth == (lender.box or some[1].box).worth
     else:
-        now, times = adapt._boxed, [process_time()]
+        times = [process_time()]
         bare = fit([g._replace(measures=None) for g in past])
         times.append(process_time())
-        new = fit(past).settings
+        new = fitted(past)
         times.append(process_time())
-        adapt._boxed = shown.before
         some = fit(past).settings, new
-        adapt._boxed = now
         times.append(process_time())
         took = tuple(b - a for a, b in zip(times, times[1:], strict=False))
         assert bare.settings.box is None

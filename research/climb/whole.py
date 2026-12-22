@@ -45,6 +45,8 @@ def plan(games, keep, told=None):
     ask = iter([bool(keep[i]) for i in order])
     order = sorted(range(len(games)), key=lambda i: (games[i].ready, games[i].contest.event))
     learn = iter([told is None or bool(told[i]) for i in order])
+    loss = out.loss
+    out.loss = lambda s, skip=0, gaps=None: loss(s, skip)  # What ``fit`` asks today.
     out.steps = [s if s[0] == _rerun.TURN else (*s[:-1], next(ask if s[0] == _rerun.ASK else learn)) for s in out.steps]
     return out
 
