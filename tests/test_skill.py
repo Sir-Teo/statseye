@@ -1,6 +1,7 @@
 """The joint strength filter: exact against the textbook, and safe to ask what-ifs of."""
 
 import json
+from dataclasses import replace
 from math import isclose, tanh
 
 import pytest
@@ -268,3 +269,13 @@ def test_setting_aside_the_long_unseen_keeps_them_and_changes_little():
     assert light.strengths().keys() == exact.strengths().keys()
     with pytest.raises(ValueError):
         Skill(s, forget=0)
+
+
+def test_settings_without_ends_are_saved_as_they_were_before_there_were_any():
+    for s in (*TUNED.values(), *WITHOUT_ODDS.values()):
+        assert not s.ends and "ends" not in s.to_dict()
+    s = replace(TUNED["soccer"], ends=(0.2, 0.1, 0.004, 0.002))
+    assert Settings.from_dict(json.loads(json.dumps(s.to_dict()))) == s
+    for bad in ((0.2,), (0.0, 0.1, 0, 0), (0.2, 0.1, -1, 0)):
+        with pytest.raises(ValueError, match="ends are"):
+            replace(s, ends=bad)

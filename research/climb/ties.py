@@ -32,7 +32,7 @@ SPORTS = {"English lower leagues": ("eng.2", "eng.3", "eng.4"), "Bundesliga": ("
 
 def plain(games):
     """The search that has shipped since W618, without what may be done after it."""
-    return adapt.fit(games, ends=False) if "ends" in adapt.fit.__kwdefaults__ else adapt.fit(games)
+    return replace(adapt.fit(games).settings, ends=())
 
 
 def ends(games, s, warm=0.2):
@@ -108,7 +108,7 @@ def one(job):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     _, size, at, after, which = job
     part = games(which)[at:at + size + after]
-    old = plain(part[:size]).settings
+    old = plain(part[:size])
     got = [replay(part, x)[0][size:] for x in (old, ends(part[:size], old))]
     lost = [np.array([surprise(g, f) for g, f in x]) for x in got]
     week = [(int(g.contest.at / 86400 / 365.25), int((g.contest.at / 86400 + 3) // 7)) for g, _ in got[0]]
@@ -149,7 +149,7 @@ if __name__ == "__main__":
         for k, size in (("internationals", 1000), ("women's internationals", 400), ("soccer N1", 400),
                         ("australian football", 1000), ("nfl", 1000)):
             rows = level.games(k)[:size + 1000]
-            s = plain(rows[:size]).settings
+            s = plain(rows[:size])
             print(k, *(round(1e4 * float(np.mean([surprise(g, f) for g, f in replay(rows, x)[0][size:]])), 1)
                        for x in (s, level.tuned(rows[:size], s, 0.1, 0.1), ends(rows[:size], s))))
     elif sys.argv[1] == "freeze":

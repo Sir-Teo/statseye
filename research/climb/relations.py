@@ -5,6 +5,7 @@ import json
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -83,7 +84,7 @@ def one(job):
     part = games(sport)[at:at + size + after]
     learn, home = part[:size], "cricket" not in sport
     s = begin(learn, home=home)
-    ask = (s, fit(learn, s).settings, fit(learn, home=home).settings)  # The last is what ships.
+    ask = (s, fit(learn, s).settings, replace(fit(learn, home=home).settings, ends=()))  # The last shipped in W618.
     lost = [np.array([surprise(g, f) for g, f in replay(part, x)[0][size:]]) for x in ask]
     week = [(int(g.contest.at / 86400 / 365.25), int((g.contest.at / 86400 + 3) // 7)) for g in part[size:]]
     return job, lost, week

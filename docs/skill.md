@@ -71,13 +71,15 @@ Log loss of who won on later games, in sports it had not met, with no odds:
 
 | Games to learn from | 100 | 400 | 1,000 | 6,000 |
 |---|---:|---:|---:|---:|
-| Australian football | .6377 → **.6350** | .6435 → **.6414** | .6455 → **.6434** | .6488 → **.6446** |
+| Australian football | .6377 → **.6335** | .6435 → **.6396** | .6455 → **.6423** | .6488 → **.6443** |
 | Women's college basketball | .5895 → **.5895** | .5751 → **.5361** | .5598 → **.5074** | .5273 → **.4682** |
-| Women's football between nations | .8699 → **.7941** | .8593 → **.7437** | .8709 → **.7505** | .8588 → **.7131** |
+| Women's football between nations | .8699 → **.7647** | .8593 → **.7182** | .8709 → **.7338** | .8588 → **.6760** |
 | Men's one-day cricket | .6359 → **.6262** | .6430 → **.6232** | .6584 → **.6382** |  |
 | Women's T20 cricket | .6124 → **.5605** | .6080 → **.5077** | .5936 → **.4793** |  |
 
-The first number is the untuned start and the second is what `fit` found. On the same windows it was better than an Elo tuned on the same games in all five sports, though in one-day cricket not clearly so from 1,000 games on ([the study](../research/climb/README.md)). None of these histories has odds, so nothing is said here of beating a market.
+The first number is the untuned start and the second is what `fit` found. On the same windows it was better than an Elo tuned on the same games in all five sports, though in one-day cricket not clearly so from 1,000 games on ([the study](../research/climb/README.md)). None of these histories has odds, so nothing is said here of beating a market. Both sports that can end level were among those the next step was designed on.
+
+**Where a contest can end level, the width of a draw is learned as results come.** It used to be set once, and told too few draws. On English football from 1888 to 1998, Test cricket and the County Championship, none used before, learning it lowered the loss by .0055 [.0027, .0082] on average and made no sport worse. `fit(past)` does this by itself. For settings of your own, give them `ends=statseye.adapt.ENDS`; without it nothing changes. `model.level` is half the width in points as learned so far.
 
 It was tested with team names and scores only. If your sides have other parts, or you have factors, measures or past lines, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`.
 

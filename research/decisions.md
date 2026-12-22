@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W624)
+## December 21, 2026 · One strength filter for every sport (W591 to W625)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -110,7 +110,9 @@ In the NFL, with nothing tuned, the line went the filter's way in 67% of such ga
 
 Looked at afterwards, the NFL's openings held much of last week's results, beyond what the same measure finds of next week's. So they did not all come before those games. Whether they make too little of them, or some came early, is open (W623).
 
-`surprise` counted a win inside the width of a draw as level. It now asks whether nothing was between the sides. Of the published counts only W618's changed, and its decision stands. `fit` also tells too few draws. Finding their width from the draws was better by .0021 on average on four unused histories, but wholly worse in the NFL before 1974, so by the rule set beforehand it does not ship (W624). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
+`surprise` counted a win inside the width of a draw as level. It now asks whether nothing was between the sides. Of the published counts only W618's changed, and its decision stands. `fit` also tells too few draws. Finding their width from the draws was better by .0021 on average on four unused histories, but wholly worse in the NFL before 1974, so by the rule set beforehand it does not ship (W624).
+
+Learned by the filter as results come, the width of a draw follows a sport that changes. On four histories not used before, two of football and two of cricket, this was better by .0055 [.0027, .0082] on average and worse in none, and `fit` with no start now does it (W625). No preset has it, so no forecast shown to users changes. Whether the soccer preset should is a separate question. Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

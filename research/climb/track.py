@@ -77,7 +77,7 @@ def job(what):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     sport, size, at, after, which = what
     part = (ties.games if which else level.games)(which or sport)[at:at + size + after]
-    s = ties.plain(part[:size]).settings
+    s = ties.plain(part[:size])
     told = replay(part, s)[0]
     count = lambda x: float(np.mean([surprise(g, f) for g, f in x[size:]]))  # noqa: E731
     base = count(told)
@@ -110,7 +110,7 @@ def inside(games, ends):
     kept = adapt.begin
     adapt.begin = lambda *a, **k: replace(kept(*a, **k), ends=ends)
     try:
-        return ties.plain(games).settings
+        return ties.plain(games)
     finally:
         adapt.begin = kept
 
@@ -120,7 +120,7 @@ def built(what):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     sport, size, at, after, which = what
     part = (ties.games if which else level.games)(which or sport)[at:at + size + after]
-    s = ties.plain(part[:size]).settings
+    s = ties.plain(part[:size])
     count = lambda x: float(np.mean([surprise(g, f) for g, f in replay(part, x)[0][size:]]))  # noqa: E731
     base, on = count(s), ENDS["after"]
     if not s.band:

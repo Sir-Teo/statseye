@@ -130,3 +130,35 @@ def test_a_narrow_win_is_never_counted_as_level_however_wide_a_draw_is():
     assert surprise(game, told) == pytest.approx(home)
     assert surprise(game._replace(margin=-1.0), told) == pytest.approx(away)
     assert surprise(game._replace(margin=0.0), told) == pytest.approx(level)
+
+
+def goals(games, sides, wide, seed=5, first=0):
+    """Scores of a sport where a margin inside ``wide`` ends level."""
+    rng, out = random.Random(seed), []
+    skill = {f"team:{i}": rng.gauss(0, 0.6) for i in range(sides)}
+    for i in range(first, first + games):
+        a, b = rng.sample(sorted(skill), 2)
+        x = skill[a] - skill[b] + rng.gauss(0, 1.5)
+        margin = 0.0 if abs(x) < wide else float(max(1, round(abs(x))) * (1 if x > 0 else -1))
+        out.append(Played(Contest(f"g{i}", i * DAY / 4, "1", {a: 1.0}, {b: 1.0}), margin, i * DAY / 4 + DAY / 8))
+    return out
+
+
+def test_a_sport_that_can_end_level_learns_how_wide_a_draw_is():
+    games = goals(1200, 12, 0.6)
+    s = fit(games[:600]).settings
+    assert s.ends
+    came = sum(g.margin == 0 for g in games[600:]) / 600
+    told, still = ([f.chances[1] for _, f in replay(games, x)[0][600:]] for x in (s, replace(s, ends=())))
+    assert abs(sum(told) / 600 - came) < 0.03
+    assert abs(sum(told) / 600 - came) < abs(sum(still) / 600 - came)
+    assert not fit(league()).settings.ends  # Nothing to learn where nothing ends level.
+
+
+def test_the_width_of_a_draw_follows_a_sport_that_changes_and_leaves_strengths_alone():
+    s = fit(goals(600, 12, 0.6)).settings
+    games = goals(600, 12, 0.6) + goals(2500, 12, 0.15, first=600)
+    (told, model), (_, still) = replay(games, s), replay(games, replace(s, ends=()))
+    assert sum(f.chances[1] for _, f in told[-300:]) < 0.6 * sum(f.chances[1] for _, f in told[500:800])
+    assert model.level < still.level
+    assert model.strengths() == still.strengths()

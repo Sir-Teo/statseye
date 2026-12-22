@@ -45,6 +45,9 @@ sports. Worked out from ten sports in W618, tennis not among them. Three of the 
 SportsDataverse (sportsdataverse.org, CC BY 4.0), whose providers' own terms apply apart."""
 CARE, LEAST = 2.0, 100
 """How many times over such a step is paid for, and the games under which none is taken."""
+ENDS = (0.2, 0.1, 0.004, 0.002)
+"""How the width of a draw is learned as results come, see ``Settings.ends``. Held on English
+football of 1888 to 1998 and on two kinds of cricket that last for days, in W625."""
 
 
 class Played(NamedTuple):
@@ -190,7 +193,8 @@ def _search(count: Callable, size: list[float], stop: float, rounds: int):
 def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = True,
         give: float | None = None, warm: float = 0.2, steps: Sequence[float] = (),
         rounds: int = 12, forget: float | None = None) -> Fitted:
-    """Settings for these games. With no ``start``, along the ways in which sports differ.
+    """Settings for these games. With no ``start``, along the ways in which sports differ, and
+    where a contest may end level, with the width of a draw learned as results come.
 
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
@@ -234,6 +238,10 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
         return loss + care * sum(x * x for x in at) / 2, loss / len(told), s
 
     first, best = _search(count, [size] * len(ways), stop, rounds)
+    if care == CARE and rounds and best[2].band:
+        s = replace(best[2], ends=ENDS)
+        told = replay(games, s, forget=forget)[0][skip:]
+        best = 0.0, sum(surprise(g, f, steps) for g, f in told) / len(told), s
     return Fitted(best[2], start, first[1], best[1], len(games) - skip, tries, games)
 
 
