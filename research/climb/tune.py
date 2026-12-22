@@ -15,12 +15,13 @@ from .decades import ready
 from .extra import GROUPS, enrich
 from .model import prepared, run
 from .rotation import RATES, attach
+from .signs import attach as tell
 
 OUT = Path(".data/climb")
 GAMES = {}
 
 
-def setup(leagues, rotation=None, more=False):
+def setup(leagues, rotation=None, more=False, signs=False):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     for k in leagues:
         if k.endswith("-old"):
@@ -30,6 +31,8 @@ def setup(leagues, rotation=None, more=False):
                 else attach(**rotation or {}) if k == "nba" else getattr(data, k)())
         if more:
             enrich(rows, k)
+        if signs:
+            tell(rows, k)
         GAMES[k] = prepared(rows)
 
 
@@ -58,10 +61,11 @@ def score(v):
     return (came + near) / 2, came, near, each
 
 
-def climb(name, leagues, start, free, rounds=60, seed=0, step=0.35, workers=18, rotation=None, more=False):
+def climb(name, leagues, start, free, rounds=60, seed=0, step=0.35, workers=18, rotation=None, more=False,
+          signs=False):
     rng = np.random.default_rng(seed)
     began = time.time()
-    with ProcessPoolExecutor(workers, initializer=setup, initargs=(leagues, rotation, more)) as pool:
+    with ProcessPoolExecutor(workers, initializer=setup, initargs=(leagues, rotation, more, signs)) as pool:
         best, at = list(pool.map(score, [start]))[0], dict(start)
         print(name, "start", [round(x, 5) for x in best[:3]], flush=True)
         dry = 0
@@ -251,7 +255,38 @@ STUDIES |= {
                          *PAST]),
 }
 
+# W595. How well each side played, from the box score, beside the margin.
+PLAY = dict(s_play=0.7, g_play=3.0)
+NBA_FREE = [*FREE, "rates", "player_sd", "player_drift", "f_back_to_back"]
+SIGNS = {
+    "nba-play": (["nba"], SHIPPED["nba"] | PLAY, [*NBA_FREE, *PLAY]),
+    "nfl-play": (["nfl"], SHIPPED["nfl"] | PLAY, [*FREE, "qb_sd", "qb_drift", *PLAY]),
+}
+GONE = dict(f_lost_points=0.1, f_lost_minutes=0.1, f_largest_loss=0.1)
+LATE = dict(f_spent=0.05, f_chasing=0.05)
+MOVED = dict(live=1, f_priced_lately=0.5, f_priced_longer=0.5)
+LONGER = json.loads((Path(__file__).parent / "frozen2.json").read_text())["settings"]["nba"]
+STUDIES |= SIGNS | {
+    "nba-again5": (["nba"], SHIPPED["nba"], NBA_FREE),
+    "nba-gone": (["nba"], SHIPPED["nba"] | GONE, [*NBA_FREE, *GONE]),
+    "nba-late": (["nba"], SHIPPED["nba"] | GONE | LATE, [*NBA_FREE, *GONE, *LATE]),
+    "nba-moved": (["nba"], SHIPPED["nba"] | GONE | LATE | MOVED,
+                  [*NBA_FREE, *GONE, *LATE, "f_priced_lately", "f_priced_longer"]),
+}
+
+PRICES = ["f_priced_lately", "f_priced_longer"]
+SIGNS["nba-both"] = (["nba"], SHIPPED["nba"] | GONE | LATE | MOVED | PLAY,
+                     [*NBA_FREE, *GONE, *LATE, *PRICES, *PLAY])
+NEW["nfl-moved"] = (["nfl"], SHIPPED["nfl"] | LOST | STARTERS | MOVED,
+                    [*FREE, "qb_sd", "qb_drift", *LOST, *STARTERS, *PRICES])
+SIGNS["nfl-both"] = NEW["nfl-both"] = (
+    ["nfl"], SHIPPED["nfl"] | LOST | STARTERS | MOVED | PLAY,
+    [*FREE, "qb_sd", "qb_drift", *LOST, *STARTERS, *PRICES, *PLAY])
+NEW["soccer-moved"] = (SOCCERS, SHIPPED["soccer"] | ELEVEN | dict(f_worth=0.3) | MOVED,
+                       [*FREE, "band", *SHOTS, *ELEVEN, "f_worth", *PRICES])
+STUDIES |= {k: v for k, v in (NEW | SIGNS).items() if k not in STUDIES}
+
 if __name__ == "__main__":
     for name in sys.argv[1:] or STUDIES:
         leagues, start, free = STUDIES[name]
-        climb(name, leagues, start, free, rotation=ROTATION.get(name), more=name in NEW)
+        climb(name, leagues, start, free, rotation=ROTATION.get(name), more=name in NEW, signs=name in SIGNS)

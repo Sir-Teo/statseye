@@ -110,7 +110,27 @@ def nba(sealed=False, key=None):
             for who, share, at_home in lost.get(i, ()):
                 (m.home if at_home else m.away).append((f"out:{who}", "absent", -share))
             out.append(m)
-    return _record(_edges(sorted(out, key=lambda m: (m.tip, m.event))))
+    return _spent(_record(_edges(sorted(out, key=lambda m: (m.tip, m.event)))))
+
+
+def _spent(rows):
+    """Late in a season: a side with little left to play for, and one that still has."""
+    held = {}
+    for m in rows:
+        late, good = [], []
+        for side in (m.home, m.away):
+            won, n = 5.0, 10.0
+            played = 0
+            for ready, w in held.get((m.season, side[0][0]), ()):
+                if ready <= m.cut:
+                    won, n, played = won + w, n + 1, played + 1
+            how = max(0.0, min(1.0, (played - 45) / 30))
+            late.append(how * max(0.0, 0.45 - won / n) / 0.1)
+            good.append(how * max(0.0, won / n - 0.5) / 0.1)
+        m.factors["spent"], m.factors["chasing"] = late[0] - late[1], good[0] - good[1]
+        for side, w in ((m.home, m.margin > 0), (m.away, m.margin < 0)):
+            held.setdefault((m.season, side[0][0]), []).append((m.ready, float(w)))
+    return rows
 
 
 def _two(mu):

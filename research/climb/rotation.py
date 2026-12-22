@@ -23,6 +23,9 @@ CHANCE = {"Out": 0.0, "Doubtful": 0.02, "Questionable": 0.57, "Probable": 0.92, 
 """How often each played, over the development seasons, by the last report before the cutoff.
 Healthy minutes already count the nights an available player sat."""
 DAY = 86400
+KEPT = ("back_to_back", "short_rest", "record", "last", "lost_points", "lost_minutes",
+        "largest_loss", "spent", "chasing")
+"""Facts of a game that stay beside its rotations. What the settings do not name is not used."""
 
 
 def _read(folder, year):
@@ -100,7 +103,7 @@ def attach(sealed=False, key=None, stops=(), seen=None, **settings):
                 status[p] = CHANCE.get(s, 1.0)
                 book.join(p, t)
         sides = [book.expected(t, status) for t in (h, a)]
-        rest = {k: m.factors[k] for k in ("back_to_back", "short_rest", "record", "last")}
+        rest = {k: m.factors[k] for k in KEPT if k in m.factors}
         edge = [x for x in m.home if x[1] == "edge"]
         m.home, m.away = ([(t, "team", 1.0), *((f"p:{p}", "player", x / 48)
                           for p, x in side.items())]
@@ -118,7 +121,7 @@ def _finish(book, r, box, news):
     sides = []
     for t in (h, a):
         sides.append(book.usual(t, {p: x[0] for p, x in box[t].items() if x[0] > 0}))
-    rest = {k: r.factors[k] for k in ("back_to_back", "short_rest", "record", "last")}
+    rest = {k: r.factors[k] for k in KEPT if k in r.factors}
     edge = [x for x in r.home if x[1] == "edge"]
     r.then = (*([(t, "team", 1.0), *((f"p:{p}", "player", x / 48) for p, x in side.items())]
                 + (edge if t == h else []) for t, side in zip((h, a), sides, strict=True)),
