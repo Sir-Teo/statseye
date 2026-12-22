@@ -250,18 +250,18 @@ def gridiron():
     return out
 
 
-def major():
+def major(first="2005", last="2026"):
     names, did, out = ("h", "d", "t", "hr", "w", "k", "sb", "gdp"), {}, []
     with zipfile.ZipFile(ROOT / "retrosheet/batting.zip") as z, z.open(z.namelist()[0]) as f:
         for r in csv.DictReader(io.TextIOWrapper(f, "utf8")):
-            if r["gid"][3:7] >= "2005" and r["stattype"] == "value":
+            if first <= r["gid"][3:7] <= last and r["stattype"] == "value":
                 x = did.setdefault((r["gid"], r["team"]), [0.0] * len(names))
                 for i, c in enumerate(names):
                     x[i] += _num(r["b_" + c])
     with zipfile.ZipFile(ROOT / "retrosheet/gameinfo.zip") as z, z.open(z.namelist()[0]) as f:
         for g in csv.DictReader(io.TextIOWrapper(f, "utf8")):
             a, b = (did.get((g["gid"], g[k])) for k in ("hometeam", "visteam"))
-            if g["gid"][3:7] >= "2005" and g["gametype"] not in ("exhibition", "allstar") and a and b and g["hruns"] != g["vruns"]:
+            if first <= g["gid"][3:7] <= last and g["gametype"] not in ("exhibition", "allstar") and a and b and g["hruns"] != g["vruns"]:
                 d = g["date"]
                 out.append(_with(_game(g["gid"], _day(f"{d[:4]}-{d[4:6]}-{d[6:]}") + 3600 * _num(g["number"]), d[:4], g["hometeam"],
                                        g["visteam"], False, int(g["hruns"]) - int(g["vruns"])),
@@ -288,10 +288,10 @@ def tennis(tour):
     return out
 
 
-def australian():
+def australian(first="1990", last="2026"):
     out = []
     for path in sorted((ROOT / "afl").glob("matches_*.csv")):
-        if path.stem[-4:] < "1990":
+        if not first <= path.stem[-4:] <= last:
             continue
         with path.open(encoding="utf8") as f:
             for i, r in enumerate(csv.DictReader(f)):
@@ -349,8 +349,73 @@ def one(job):
     return job, lost, week, full.box is not None, took
 
 
+HELD = [300.0, 3.0]
+"""How firmly and how clearly, for ``before``. As W641 had them, if nothing else is said."""
+
+
+def before(s, games, lost, rounds):
+    """``adapt._boxed`` as it was up to W642, which knew a game by those before it alone.
+
+    The settings with what the other numbers of a game are worth, if there are any that help.
+
+    How strong each side was is known before a game, as far as it is, from the games before. The
+    weights are those by which a game's numbers tell that best: a side's strength is in them all,
+    and the luck of the day is not in what was known before. One regression finds them.
+    """
+    skip = int(0.2 * len(games))
+    names = sorted({n for g in games for n in g.measures or ()})
+    table = np.array([[(g.measures or {}).get(n, np.nan) for n in names] for g in games], float).reshape(len(games), -1)
+    table[~np.isfinite(table)] = np.nan
+    usual = []
+    for x in table.T:
+        size = np.abs(x[np.isfinite(x) & (x != 0)])
+        often = np.isfinite(x).mean() >= 0.5 and len(size) > 0
+        size = size[size <= adapt.FREAK * np.median(size)] if often else size
+        usual.append(adapt.sqrt(float(size @ size) / np.isfinite(x).sum()) if often else 0.0)
+    names, table = [n for n, u in zip(names, usual, strict=True) if u], table[:, [u > 0 for u in usual]]
+    usual = np.array([u for u in usual if u])
+    if not names:
+        return None
+    gaps: list[float] = []
+    before = lost(s, games, gaps)
+    before, tries = lost(s), 2
+    full = np.isfinite(table).all(1)
+    full[:skip] = False
+    known, margin = np.array(gaps)[full], np.array([g.margin for g in games], float)[full]
+    also = adapt.BEND * np.tanh(table[full] / usual / adapt.BEND)
+    if len(known) < adapt.LEAST / 2:
+        return None
+    free = adapt._free(s)
+    ways = [{n: x for n, x in zip(adapt.NAMES, way, strict=True) if n in free} for way in adapt.WAYS]
+
+    def count(at):
+        nonlocal tries
+        tries += 1
+        x = s
+        for name, (read, put) in free.items():
+            if by := sum(v * way[name] for v, way in zip(at, ways, strict=False) if name in way):
+                x = put(x, read(s) * adapt.exp(by))
+        seen = np.column_stack([x.cap * np.tanh(margin / x.scale / x.cap), also])
+        # The margin's own worth is free. That of the others is held back, less with more games.
+        hold = np.diag([1e-6 * len(known)] + [HELD[0] * len(names) * adapt.exp(1.5 * at[-1])] * len(names))
+        w = np.linalg.solve(seen.T @ seen + hold, seen.T @ known)
+        along = float(known @ seen @ w)
+        if along <= 0:
+            raise ValueError("these numbers say nothing of strength")
+        w *= float(known @ seen[:, 0]) / along  # On the same footing as the margin.
+        x = adapt.replace(x, box=adapt.Box(float(w[0]), {n: (float(v), float(u)) for n, v, u in zip(names, w[1:], usual, strict=True)}, s.noise))
+        loss = lost(x)
+        return loss + adapt.CARE * sum(v * v for v in at[:-1]) / 2 + at[-1] ** 2 / 2, loss, x
+
+    try:
+        _, after, found = adapt._search(count, [0.7] * len(ways) + [1.0], 0.1, rounds)[1]
+    except ValueError:
+        return None
+    return (found, after, tries) if before - after > HELD[1] else (s, before, tries)
+
+
 def _held(hold, clear):
-    adapt.HOLD, adapt.CLEAR = hold, clear
+    HELD[:], adapt._boxed = (hold, clear), before
 
 
 def measure(sports, hold, clear):

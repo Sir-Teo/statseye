@@ -1,0 +1,133 @@
+"""W643: a game is known by what came after it as well as by what came before.
+
+    python -m research.climb.behind counts
+    python -m research.climb.behind freeze
+    python -m research.climb.behind score     # once
+    python -m research.climb.behind verify
+
+``statseye.adapt.fit`` finds what a game's numbers are worth by how strong its sides were. Up to W642
+that was read from the games before it. Three are compared: no other numbers, the way of W641, and
+this one.
+"""
+
+import json
+import os
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
+from pathlib import Path
+from time import process_time
+
+import numpy as np
+
+from statseye import adapt
+from statseye.adapt import fit, replay, surprise
+
+from . import lent, shown
+from .newcomers import _tidy
+from .relations import resampled, told
+
+HERE = Path(__file__).parent
+FROZEN, RESULT = HERE / "frozen41.json", HERE / "results45.json"
+SIZES = (100, 200, 400, 1000, 2500)
+NEW = {"MLB, 1960 to 2004": ("mlb-old",), "Australian football, 1960 to 1989": ("afl-old",),
+       "men's tennis challengers": ("challengers",), "women's tennis qualifying and 125s": ("qualifying",),
+       "other one-day cricket": ("newercricket/odms_male",)}
+KNOWN = {k: (k,) for k in ("nfl", "nba", "wnba", "mbb", "wbb", "nhl", "cfb", "mlb", "afl", "atp", "wta", "div1", "div2", "div3")}
+"""Leagues used to find this, in windows that lie elsewhere than those scored before."""
+
+
+@lru_cache(8)
+def games(k):
+    if not k.endswith("-old"):
+        return lent.games(k)
+    out = shown.major("1960", "2004") if k == "mlb-old" else shown.australian("1960", "1989")
+    held = {g.contest.event: g.measures for g in out}
+    return [g._replace(measures=held[g.contest.event]) for g in _tidy(out)]
+
+
+def jobs():
+    out = [(name, size, at, after, k) for name, some in NEW.items() for k in some for size in SIZES
+           for at, after in lent.spread(len(games(k)), size)]
+    for k in KNOWN:
+        n = len(games(k))
+        for size in SIZES[2:]:
+            after = min(1000, max(300, size))
+            room = n - size - after
+            if room >= 3 * after:
+                out += [(k, size, int(room * x), after, k) for x in (0.09, 0.41, 0.59, 0.91)]
+    return out
+
+
+def one(job):
+    os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
+    _, size, at, after, k = job
+    part = games(k)[at:at + size + after]
+    past, now, took, some = part[:size], adapt._boxed, [], []
+    for what in ("none", "before", "now"):
+        adapt._boxed = shown.before if what == "before" else now
+        began = process_time()
+        some.append(fit(past if what != "none" else [g._replace(measures=None) for g in past]).settings)
+        took.append(process_time() - began)
+    adapt._boxed = now
+    lost = [np.array([surprise(g, f) for g, f in replay(part, s)[0][size:]]) for s in some]
+    week = [(int(g.contest.at / 86400 / 365.25), int((g.contest.at / 86400 + 3) // 7)) for g in part[size:]]
+    return job, lost, week, [bool(s.box) for s in some[1:]], took
+
+
+def summed(got, groups, sizes, old):
+    by = {k: resampled([r[:3] for r in got if r[0][0] == k], 2, old, sizes, seed=643) for k in groups
+          if any(r[0][0] == k and r[0][1] in sizes for r in got)}
+    return {k: told(*v) for k, v in by.items()} | {"mean": told(
+        np.mean([v[0] for v in by.values()]), np.mean([v[1] for v in by.values()], axis=0))}
+
+
+def measure():
+    with ProcessPoolExecutor(17) as ran:
+        got = list(ran.map(one, sorted(jobs(), key=lambda j: -j[1])))
+    got.sort(key=lambda r: (r[0][0], r[0][1], r[0][4], r[0][2]))
+    body = {}
+    for groups, name in ((NEW, "new"), (KNOWN, "known")):
+        sizes = SIZES if groups is NEW else SIZES[2:]
+        body[f"{name}, beside none"] = summed(got, groups, sizes, 0)
+        body[f"{name}, beside the way of W641"] = summed(got, groups, sizes, 1)
+        for s in sizes:
+            body[f"{name}, beside none, {s} games"] = summed(got, groups, (s,), 0)
+            body[f"{name}, beside the way of W641, {s} games"] = summed(got, groups, (s,), 1)
+    every = (*NEW, *KNOWN)
+    body["switched on before, now, windows"] = {k: [*(sum(r[3][i] for r in got if r[0][0] == k) for i in (0, 1)),
+                                                    sum(r[0][0] == k for r in got)] for k in every}
+    body["counted"] = {k: sum(len(r[2]) for r in got if r[0][0] == k) for k in every}
+    return body, {s: [round(float(np.mean([r[4][w] for r in got if r[0][1] == s])), 3) for w in range(3)] for s in SIZES}
+
+
+def settings():
+    return dict(hold=adapt.HOLD, clear=adapt.CLEAR, windows=[list(j) for j in jobs()])
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "counts":
+        rows = jobs()
+        for name, k in dict.fromkeys((j[0], j[4]) for j in rows):
+            g, own = games(k), [j[1] for j in rows if j[4] == k]
+            print(name, "|", k, len(g), "games", g[0].contest.season, "to", g[-1].contest.season, {s: own.count(s) for s in SIZES},
+                  next(x.measures for x in g if x.measures))
+    elif sys.argv[1] == "freeze":
+        if FROZEN.exists():
+            raise SystemExit("already frozen")
+        FROZEN.write_text(json.dumps(settings()) + "\n")
+    elif sys.argv[1] == "score":
+        if RESULT.exists():
+            raise SystemExit("already scored for W643")
+        assert json.loads(FROZEN.read_text()) == json.loads(json.dumps(settings()))
+        body, took = measure()
+        RESULT.write_text(json.dumps(body, indent=1, sort_keys=True) + "\n")
+        shown.show(body, took)
+    elif sys.argv[1] == "verify":
+        from .score import _numbers
+
+        kept, now = json.loads(RESULT.read_text()), json.loads(json.dumps(measure()[0]))
+        worst = max(abs(a - b) for a, b in zip(_numbers(now), _numbers(kept), strict=True))
+        print("largest difference from the W643 count", worst)
+        if worst > 1e-9:
+            raise SystemExit("the W643 count is not reproduced")
