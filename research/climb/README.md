@@ -1,6 +1,6 @@
-# W591 to W606 · One strength filter for every sport
+# W591 to W607 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -286,6 +286,22 @@ An archive of prices for 2011 to 2021 pairs the home side of one game with the v
 - The filter knows who did start. The opening price was made before that was known.
 
 With W596, which asked the same in tennis, soccer, the NBA and the NFL, five sports now say that these forecasts add nothing to a closing price.
+
+## Soccer players' own records (W607), not taken to held-out games
+
+The line-up model knew the eleven who start only by results and by market value. Here it was also told of what each did before, in every competition: goals and assists, how much he had played lately, how his sides did with him, and the last in cups and in Europe alone. Tuned on Germany, England and France, 2021-22 to 2025-26.
+
+| Mean of the loss on what came and on the closing chance | Loss | Less the equal search |
+|---|---:|---:|
+| Line-ups as shipped, searched again | .97761 | |
+| With goals and assists | .97756 | −.0001 |
+| With recent playing time as well | .97721 | −.0004 |
+| With how his sides did as well | .97666 | −.00095 |
+| With cups and Europe apart | .97665 | −.00096 |
+
+- **The bar for a held-out test is .001, and this is below it.** So the eight other leagues were not scored, and nothing ships.
+- The search with and without the records was carried on by the same number of rounds, until neither moved.
+- It is a near miss, not proof that the records are worth nothing. Of what was tried, recent playing time and a player's results with his sides told the most, and goals and assists almost nothing.
 
 ### Where the second climb stopped
 
