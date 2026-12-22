@@ -128,7 +128,7 @@ class Settings:
     """How unsure ``band`` and the two spreads are at first, in logs, and how much of that doubt
     comes back with each result. With none they stay as given. With these the width of a draw, and
     how bold a forecast is, are learned as results come, and follow a sport that changes. Where
-    nothing ends level only the spreads are learned, which was not shown to help (W627)."""
+    nothing ends level only the spreads are learned."""
     about: str = ""
     """The competition these are for. Results of any other tell how strong a side is, but not how
     wide a draw is or how bold to be. With none given all contests are alike."""

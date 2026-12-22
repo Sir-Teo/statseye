@@ -1,0 +1,342 @@
+{
+ "100 games": {
+  "basketball, EuroLeague and EuroCup": {
+   "delta": -0.0012750698482170623,
+   "interval": [
+    -0.0025302234768411697,
+    3.0049874382408613e-05
+   ]
+  },
+  "college football, 2021 to 2026": {
+   "delta": -2.8178115981817114e-05,
+   "interval": [
+    -0.0009335728836928336,
+    0.000773795825439812
+   ]
+  },
+  "mean": {
+   "delta": -0.0008292987332436623,
+   "interval": [
+    -0.001316813959983939,
+    -0.0004185408106692542
+   ]
+  },
+  "men's college basketball below the first level": {
+   "delta": -0.0004714526391580005,
+   "interval": [
+    -0.0009200098686167626,
+    -5.867796978794461e-05
+   ]
+  },
+  "small-college basketball, NAIA": {
+   "delta": -0.002560361467789905,
+   "interval": [
+    -0.004461934674585439,
+    -0.0011605668022621242
+   ]
+  },
+  "women's college basketball below the first level": {
+   "delta": 9.707152750095866e-05,
+   "interval": [
+    -0.00022606996292633653,
+    0.0003902419527312524
+   ]
+  },
+  "women's tennis, 1990 to 2006": {
+   "delta": -0.0007378018558161466,
+   "interval": [
+    -0.001966828593986868,
+    0.0003104253726630802
+   ]
+  }
+ },
+ "1000 games": {
+  "basketball, EuroLeague and EuroCup": {
+   "delta": -0.0013644079581467648,
+   "interval": [
+    -0.0030601925974638377,
+    0.00040382205253403227
+   ]
+  },
+  "college football, 2021 to 2026": {
+   "delta": -0.0038048414758146284,
+   "interval": [
+    -0.005602998726465536,
+    -0.0021353832943835412
+   ]
+  },
+  "mean": {
+   "delta": -0.0018457313700330103,
+   "interval": [
+    -0.0024059517715654963,
+    -0.0013089074252528735
+   ]
+  },
+  "men's college basketball below the first level": {
+   "delta": -0.00027688151447251703,
+   "interval": [
+    -0.0009115611831253247,
+    0.00025466562179480743
+   ]
+  },
+  "small-college basketball, NAIA": {
+   "delta": -0.004141743177330414,
+   "interval": [
+    -0.0053701244009441654,
+    -0.002984471488351268
+   ]
+  },
+  "women's college basketball below the first level": {
+   "delta": -0.0015384396223082158,
+   "interval": [
+    -0.0030519341560728687,
+    -0.00034341678396612746
+   ]
+  },
+  "women's tennis, 1990 to 2006": {
+   "delta": 5.192552787447888e-05,
+   "interval": [
+    -0.0010862346770966961,
+    0.0011616636326530628
+   ]
+  }
+ },
+ "200 games": {
+  "basketball, EuroLeague and EuroCup": {
+   "delta": -0.0004952179252194829,
+   "interval": [
+    -0.0014548561728887236,
+    0.0005388154171380798
+   ]
+  },
+  "college football, 2021 to 2026": {
+   "delta": -0.0007972439126181667,
+   "interval": [
+    -0.0023382700913824883,
+    0.0006864195895432813
+   ]
+  },
+  "mean": {
+   "delta": -0.0009069365588432332,
+   "interval": [
+    -0.0015085327403148371,
+    -0.00033178968308423276
+   ]
+  },
+  "men's college basketball below the first level": {
+   "delta": -0.00020272700271585647,
+   "interval": [
+    -0.0005102924200728744,
+    0.00011456514080355561
+   ]
+  },
+  "small-college basketball, NAIA": {
+   "delta": -0.0027186375463225804,
+   "interval": [
+    -0.004517206915397825,
+    -0.0011019342045428305
+   ]
+  },
+  "women's college basketball below the first level": {
+   "delta": -0.0008040319224762397,
+   "interval": [
+    -0.002348109861735593,
+    0.00044553517376795315
+   ]
+  },
+  "women's tennis, 1990 to 2006": {
+   "delta": -0.00042376104370707305,
+   "interval": [
+    -0.0023159549334607348,
+    0.0013685620496130218
+   ]
+  }
+ },
+ "2500 games": {
+  "basketball, EuroLeague and EuroCup": {
+   "delta": 0.0008821855381749375,
+   "interval": [
+    0.0001126952030087895,
+    0.0016879237453149454
+   ]
+  },
+  "college football, 2021 to 2026": {
+   "delta": -0.0023426115611298337,
+   "interval": [
+    -0.005199187050851631,
+    -0.0002683012926042149
+   ]
+  },
+  "mean": {
+   "delta": -0.0017472064526337968,
+   "interval": [
+    -0.0024374171648252818,
+    -0.0011158894630408397
+   ]
+  },
+  "men's college basketball below the first level": {
+   "delta": -0.000604353612335418,
+   "interval": [
+    -0.0017698023240098114,
+    0.0005460078649540492
+   ]
+  },
+  "small-college basketball, NAIA": {
+   "delta": -0.004604896655806609,
+   "interval": [
+    -0.006469785165656006,
+    -0.0027014716311626378
+   ]
+  },
+  "women's college basketball below the first level": {
+   "delta": -0.0037752119132096963,
+   "interval": [
+    -0.005484546103329387,
+    -0.0020480342801934286
+   ]
+  },
+  "women's tennis, 1990 to 2006": {
+   "delta": -3.835051149616134e-05,
+   "interval": [
+    -0.0013389820528956708,
+    0.0012591173892028402
+   ]
+  }
+ },
+ "400 games": {
+  "basketball, EuroLeague and EuroCup": {
+   "delta": -0.00034030295000439466,
+   "interval": [
+    -0.0011005799139975857,
+    0.00046501168115082214
+   ]
+  },
+  "college football, 2021 to 2026": {
+   "delta": 9.05337352864009e-05,
+   "interval": [
+    -0.0011181476791130504,
+    0.0011900534638601152
+   ]
+  },
+  "mean": {
+   "delta": -0.00040974196170162906,
+   "interval": [
+    -0.0009250094021750861,
+    0.0001105393670517361
+   ]
+  },
+  "men's college basketball below the first level": {
+   "delta": -0.001525302606078588,
+   "interval": [
+    -0.0021896684630169994,
+    -0.0008306490894920498
+   ]
+  },
+  "small-college basketball, NAIA": {
+   "delta": -0.0017571641288210338,
+   "interval": [
+    -0.004105835559452776,
+    0.0006391024558680021
+   ]
+  },
+  "women's college basketball below the first level": {
+   "delta": 6.147362405119665e-05,
+   "interval": [
+    -0.0009008390796149461,
+    0.001068658875940008
+   ]
+  },
+  "women's tennis, 1990 to 2006": {
+   "delta": 0.0010123105553566441,
+   "interval": [
+    -2.6822250030836318e-05,
+    0.0020657608557589427
+   ]
+  }
+ },
+ "all sizes": {
+  "basketball, EuroLeague and EuroCup": {
+   "delta": -0.0005185626286825535,
+   "interval": [
+    -0.001291811023978829,
+    0.0002904499021211112
+   ]
+  },
+  "college football, 2021 to 2026": {
+   "delta": -0.001376468266051609,
+   "interval": [
+    -0.0023249559505222595,
+    -0.0005395826247215049
+   ]
+  },
+  "mean": {
+   "delta": -0.0011477830152910662,
+   "interval": [
+    -0.0015693207219215084,
+    -0.0007759161212198512
+   ]
+  },
+  "men's college basketball below the first level": {
+   "delta": -0.000616143474952076,
+   "interval": [
+    -0.0011152389792017507,
+    -0.0001475407605803176
+   ]
+  },
+  "small-college basketball, NAIA": {
+   "delta": -0.0031565605952141086,
+   "interval": [
+    -0.005000557466004858,
+    -0.0016715481176628462
+   ]
+  },
+  "women's college basketball below the first level": {
+   "delta": -0.0011918276612883992,
+   "interval": [
+    -0.002152041875932285,
+    -0.0003582721282058025
+   ]
+  },
+  "women's tennis, 1990 to 2006": {
+   "delta": -2.7135465557651617e-05,
+   "interval": [
+    -0.0008572615670580083,
+    0.0007925724943924375
+   ]
+  }
+ },
+ "counted": {
+  "basketball, EuroLeague and EuroCup": 18800,
+  "college football, 2021 to 2026": 23000,
+  "men's college basketball below the first level": 24000,
+  "small-college basketball, NAIA": 24000,
+  "women's college basketball below the first level": 24000,
+  "women's tennis, 1990 to 2006": 24000
+ },
+ "loss": {
+  "basketball, EuroLeague and EuroCup": [
+   0.5823825507410306,
+   0.5816486817397796
+  ],
+  "college football, 2021 to 2026": [
+   0.5825698990948419,
+   0.5812182037337921
+  ],
+  "men's college basketball below the first level": [
+   0.6183492695817115,
+   0.6177331261067595
+  ],
+  "small-college basketball, NAIA": [
+   0.5745915134975255,
+   0.5714349529023114
+  ],
+  "women's college basketball below the first level": [
+   0.586983126963332,
+   0.5857912993020437
+  ],
+  "women's tennis, 1990 to 2006": [
+   0.615194330758319,
+   0.6151671952927613
+  ]
+ }
+}

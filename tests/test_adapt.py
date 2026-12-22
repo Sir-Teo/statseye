@@ -165,7 +165,19 @@ def test_a_sport_that_can_end_level_learns_how_wide_a_draw_is():
     told, still = ([f.chances[1] for _, f in replay(games, x)[0][600:]] for x in (s, replace(s, ends=())))
     assert abs(sum(told) / 600 - came) < 0.03
     assert abs(sum(told) / 600 - came) < abs(sum(still) / 600 - came)
-    assert not fit(league()).settings.ends  # Nothing to learn where nothing ends level.
+
+
+def test_how_bold_to_be_goes_on_being_learned_where_nothing_ends_level():
+    games = league(600)
+    s = fit(games[:200]).settings
+    assert s.ends == adapt.BOLD and not s.band
+    # It was far too careful, and what came since has told it so. No strength is moved by that.
+    shy = replace(s, out=3 * s.out, stray=3 * s.stray)
+    held = told(games, replace(shy, ends=()), 200)
+    learned, model = replay(games, shy)
+    assert told(games, shy, 200) < held - 0.01
+    assert model.strengths() == replay(games, replace(shy, ends=()))[1].strengths()
+    assert not fit(games[:50]).settings.ends  # Too few games to look for anything.
 
 
 def test_the_width_of_a_draw_follows_a_sport_that_changes_and_leaves_strengths_alone():

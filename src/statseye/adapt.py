@@ -60,7 +60,8 @@ ENDS = (0.2, 0.1, 0.004, 0.002)
 """How the width of a draw is learned as results come, see ``Settings.ends``. Held on English
 football of 1888 to 1998 and on two kinds of cricket that last for days, in W625."""
 BOLD = (0.2, 0.2, 0.004, 0.004)
-"""The same where nothing ends level. Only the last of each pair is used there: how bold to be."""
+"""The same where nothing ends level. Only the last of each pair is used there: how bold to be. Held on
+college basketball and football, the EuroLeague and tennis in W645."""
 NEWCOMER = 2.0
 """How far from the average a side that turns up later may well be, in units of how far apart
 sides are. Held on cups, first divisions and state cricket in W628."""
