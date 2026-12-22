@@ -31,8 +31,9 @@ from .extra import ROOT
 
 HERE = Path(__file__).parent
 KEPT = Path(".data/climb/depth")
-TUNED, HELD = range(2014, 2025), range(1980, 1995)
-"""The first season of each only warms up. Nothing here had read a season of ``HELD``."""
+TUNED, HELD, OLD = range(2014, 2025), range(1980, 1995), range(1960, 1980)
+"""The first season of each only warms up. Nothing here had read a season of ``HELD``
+before W612, or of ``OLD`` before W613."""
 
 
 def table(name):
@@ -42,7 +43,7 @@ def table(name):
 
 def unpack():
     """Each season by itself, with what the new facts need. It prints counts only."""
-    years = {*HELD, *TUNED, *range(2008, 2014), 2025, 2026}
+    years = {*OLD, *HELD, *TUNED, *range(2008, 2014), 2025, 2026}
     hands = {}
     for r in table("allplayers"):
         hands.setdefault(r["id"], (r["bat"], r["throw"]))
