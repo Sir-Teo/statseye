@@ -49,10 +49,13 @@ class Kind:
     """How much of its strength is kept from one season to the next."""
     new: float = 0.0
     """The strength of one that turns up after the field is known."""
+    meet: float = 0.0
+    """How much of the level of those it first meets a new one shares, from 0 to 1."""
 
     def __post_init__(self):
         if not (
-            all(isfinite(v) for v in (self.sd, self.drift, self.carry, self.new))
+            all(isfinite(v) for v in (self.sd, self.drift, self.carry, self.new, self.meet))
+            and 0 <= self.meet <= 1
             and self.sd >= 0
             and self.drift >= 0
             and 0 <= self.carry <= 1
@@ -142,6 +145,9 @@ class Settings:
         body["ends"] = list(self.ends)
         if not self.ends:  # Settings from before there were any keep their digest.
             del body["ends"]
+        for kind in body["kinds"].values():
+            if not kind["meet"]:
+                del kind["meet"]
         return body
 
     @classmethod
@@ -434,13 +440,29 @@ class Skill:
                 held[name] = scale * value
         return list(held), np.fromiter(held.values(), float, len(held))
 
-    def _gap(self, names, weights, add: bool):
+    def _faced(self, game: Contest) -> dict[str, float]:
+        """What new parts are given for the level of the other side's parts of their kind."""
+        out = {}
+        for side, other in ((game.home, game.away), (game.away, game.home)):
+            for name in side:
+                if name in self.index or name in self._aside or not (meet := self._prior(name)[0].meet):
+                    continue
+                kind = name.split(":", 1)[0] + ":"
+                known = [(w, self._mean[self.index[p]] if p in self.index else self._start(p)[1])
+                         for p, w in other.items()
+                         if p.startswith(kind) and (p in self.index or p in self._aside)]
+                if (total := sum(w for w, _ in known)) > 0:
+                    out[name] = meet * float(sum(w * x for w, x in known)) / total
+        return out
+
+    def _gap(self, names, weights, add: bool, faced: Mapping[str, float] = {}):  # noqa: B006
         """Mean and variance of a weighted sum of strengths, and what it shares with each."""
         there, w, mean, var = [], [], 0.0, 0.0
         for name, x in zip(names, weights, strict=True):
             i = self.index.get(name)
             if i is None:
                 kind, new, wide = self._start(name)
+                new += faced.get(name, 0.0)
                 if not add:
                     # A question leaves no trace. What it asks of is as unknown as before.
                     mean += x * new
@@ -470,12 +492,14 @@ class Skill:
         if self.at is None or game.at > self.at or game.season != self.season:
             self.move(game.at, game.season)
         names, weights = self._design(game)
-        mean, var, _ = self._gap(names, weights, add=False)
+        faced = self._faced(game)
+        mean, var, _ = self._gap(names, weights, add=False, faced=faced)
         s = self.settings
         parts = {}
         for name, x in zip(names, weights, strict=True):
             i = self.index.get(name)
-            parts[name] = float(x * (self._start(name)[1] if i is None else self._mean[i])) * s.scale
+            parts[name] = float(x * (self._start(name)[1] + faced.get(name, 0.0) if i is None
+                                     else self._mean[i])) * s.scale
         return self._told(game.event, mean, max(var, 0.0), parts, self._ends)
 
     def _told(self, event: str, mean: float, var: float, parts: Mapping, ends) -> Forecast:
@@ -590,7 +614,7 @@ class Skill:
                 info += 1 / stray**2
                 total += worth * value / stray**2
         names, weights = self._design(game)
-        mean, var, col = self._gap(names, weights, add=True)
+        mean, var, col = self._gap(names, weights, add=True, faced=self._faced(game))
         if s.ends and (s.band or margin):
             self._learn_ends(mean, max(var, 0.0), margin)
         n, k = len(self.names), self._held

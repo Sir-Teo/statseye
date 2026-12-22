@@ -200,7 +200,8 @@ def test_the_quick_replay_gives_the_same_numbers():
             s = begin(games, home=home) if draws else untuned(4.0, home=home, odds=False)
             k = s.kinds["team"]
             for x in (s, replace(s, ends=ENDS),
-                      replace(s, ends=ENDS, kinds={"team": replace(k, sd=1.2, drift=0.04, carry=0.8, new=-0.9)})):
+                      replace(s, ends=ENDS, kinds={"team": replace(k, sd=1.2, drift=0.04, carry=0.8, new=-0.9)}),
+                      replace(s, kinds={"team": replace(k, new=-0.4, meet=0.6)})):
                 told, model = replay(games, x)
                 for skip in (0, 150):
                     slow = sum(surprise(g, f) for g, f in told[skip:])

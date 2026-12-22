@@ -113,9 +113,11 @@ class Rerun:
                 if asked <= skip:
                     continue
             elif i < 0 or j < 0:
+                # Read before either is set. Two that are both new say nothing of each other.
+                level = mean.item(j) if j >= 0 else mean.item(i) if i >= 0 else 0.0
                 for new, at in ((i, hi), (j, aj)):
                     if new < 0:
-                        mean[at] = k.new if late else 0.0
+                        mean[at] = (k.new if late else 0.0) + k.meet * level
                         cov[at, at] = wide - grown
                         n += 1
                 i, j = hi, aj
@@ -131,7 +133,8 @@ class Rerun:
                         way += held[0, :m]
                     var -= float(way @ way)
             else:  # Asked of a side nobody has met.
-                start = k.new if late else 0.0
+                level = mean.item(j) if j >= 0 else mean.item(i) if i >= 0 else 0.0
+                start = (k.new if late else 0.0) + k.meet * level
                 gap, var, way = 0.0, 0.0, np.zeros(m)
                 for x, at in ((1, i), (-1, j)):
                     if at < 0:
