@@ -83,7 +83,9 @@ def replay(games: Iterable[Played], settings: Settings, *, forget: float | None 
 def surprise(game: Played, told: Forecast, steps: Sequence[float] = ()) -> float:
     """The log loss of who won, averaged with that of beating each margin in ``steps``."""
     chances = told.chances
-    came = 0 if game.margin < -told.level else len(chances) - 1 if game.margin > told.level else 1
+    # A contest is level when nothing is between the sides, however wide the settings make a draw.
+    # Read off that width, a win by one could be called level, and a wide draw would pay.
+    came = 0 if game.margin < 0 else len(chances) - 1 if game.margin > 0 else 1
     if len(chances) == 2 and game.margin == 0:
         total = -(log(chances[0]) + log(chances[1])) / 2
     else:
