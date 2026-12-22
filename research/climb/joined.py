@@ -89,7 +89,7 @@ def _nations(path):
                     seen.setdefault(r[1], r[2])
             won = seen.get("winner") or seen.get("eliminator")
             won = ALIKE.get(won, won)
-            level = ("tests" in path or "cch" in path) and seen.get("outcome") in ("draw", "tie")
+            level = any(x in path for x in ("tests", "cch", "pks")) and seen.get("outcome") in ("draw", "tie")
             if len(teams) == 2 and (level or won in teams):
                 teams.sort()
                 g = _game(f"{path} {name.split('_')[0]}", min(days), seen["season"], *teams, True,
