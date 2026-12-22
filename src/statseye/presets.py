@@ -2,7 +2,7 @@
 
 The numbers were frozen before the held-out games were scored: tennis in
 ``research/climb/frozen2.json``, soccer with line-ups in ``frozen3.json``, baseball
-in ``frozen12.json``, hockey in ``frozen13.json``, the NFL with quarterbacks' records in
+in ``frozen17.json``, hockey in ``frozen13.json``, the NFL with quarterbacks' records in
 ``frozen14.json``, and the others in ``frozen.json``. Change them there first,
 with a new study.
 
@@ -119,21 +119,21 @@ TUNED: dict[str, Settings] = {
         scale=4.4,
         draws=False,
         band=0.0,
-        noise=1.1214749801110622,
+        noise=3.923448212517687,
         line=0.155,
-        cap=17.869450727994256,
-        out=0.96,
-        stray=0.8954291897626414,
+        cap=25.510963605677944,
+        out=0.8900135141448976,
+        stray=0.890040212830427,
         home=0.09,
         home_sd=0.05,
         home_drift=0.001,
         long=1.0,
-        kinds={"team": Kind(0.013354092726830155, 0.005940537018192165, 0.7827118027714263, 0.0)},
-        factors={"fresh": 1.0856147088571708,
-                 "lineup": 1.4927759527711952,
-                 "record": 1.8473674059730745,
-                 "relief": 1.6119315944748227,
-                 "unknown": 0.16938870901349162},
+        kinds={"team": Kind(0.05890676996822488, 0.014582043403579562, 0.860012925531479, 0.0)},
+        factors={"fresh": 1.3766348254258847,
+                 "lineup": 3.122190211045749,
+                 "record": 3.6413890507486535,
+                 "relief": 2.266037615436318,
+                 "unknown": 0.4044586096429399},
         measures={},
     ),
     # The factors come from ``statseye.hockey.Form``. "shots" is shots on goal, home less away.

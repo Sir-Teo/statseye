@@ -15,7 +15,6 @@ from pathlib import Path
 
 import numpy as np
 
-from statseye.presets import preset
 from statseye.refresh import edge
 
 from . import data, diamond
@@ -104,7 +103,6 @@ def measure():
 
 
 if __name__ == "__main__":
-    assert preset("mlb") == diamond.settings(SHIPPED)
     if sys.argv[1] == "tune":
         for line in (None,):
             g = games(2012, FITTED, line)
