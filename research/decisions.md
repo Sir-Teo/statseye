@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W615)
+## December 21, 2026 · One strength filter for every sport (W591 to W616)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -92,7 +92,9 @@ A longer search with the same judge took another .00029 [.00015, .00042] off on 
 
 Without past odds the usual settings were poor in every sport, and for baseball `untuned` was worse than knowing nothing. Settings tuned for no odds lowered the loss by .006 to .027 in all eight held-out tests and ship as `odds=False` (W614). The default stays `odds=True`.
 
-Facts that past prices had read (box scores and missing minutes in the NBA, market value in soccer, points won in tennis) were asked again for use without odds. They gained .002 to .003 on development games and nothing on 55,276 held-out ones, and do not ship (W615). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
+Facts that past prices had read (box scores and missing minutes in the NBA, market value in soccer, points won in tennis) were asked again for use without odds. They gained .002 to .003 on development games and nothing on 55,276 held-out ones, and do not ship (W615).
+
+A filter that finds its own settings from a sport's past games was better on average over six sports, by .0019 [.0010, .0027], and in five of them. It was worse in the NBA by .0040, after fitting on 1.3 seasons, and the rule set beforehand allowed no such sport. It stays in research (W616). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

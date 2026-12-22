@@ -1,6 +1,6 @@
 """W616: settings that a sport finds from its own past games.
 
-``statseye.adapt.fit`` is given the first part of a sport's history and starts from numbers that
+``selftune.fit`` is given the first part of a sport's history and starts from numbers that
 sport had no part in. What it finds is counted on the later part, beside the start. No odds.
 """
 
@@ -13,12 +13,12 @@ from pathlib import Path
 
 import numpy as np
 
-from statseye.adapt import Played, fit, replay
 from statseye.presets import untuned
 from statseye.skill import Contest, Kind
 
 from . import blind, data, decades, depth, rink
 from .blend import interval
+from .selftune import Played, fit, replay, surprise
 
 HERE = Path(__file__).parent
 FROZEN, RESULT = HERE / "frozen21.json", HERE / "results23.json"
@@ -47,8 +47,6 @@ def start(sport, v):
 
 def later(games, share, settings):
     """Loss on who won over the games after the first ``share``."""
-    from statseye.adapt import surprise
-
     told, _ = replay(games, settings)
     return np.array([surprise(g, f) for g, f in told[int(share * len(games)):]])
 
@@ -96,8 +94,6 @@ def one(job):
     forget = 400 if sport == "tennis" else None
     cut = len(games) // 3
     found = fit(games[:cut], s, check=check, forget=forget)
-    from statseye.adapt import surprise
-
     lost = [np.array([surprise(g, f) for g, f in replay(games, x, forget=forget)[0][cut:]])
             for x in (s, found.settings)]
     week = [(k, int(g.contest.at / 86400 / 365.25), int((g.contest.at / 86400 + 3) // 7))

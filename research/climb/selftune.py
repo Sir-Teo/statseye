@@ -1,6 +1,6 @@
-"""Fit the filter's settings to a sport's own past games.
+"""Fit the filter's settings to a sport's own past games. Research only: see W616.
 
-    from statseye.adapt import Played, fit
+    from research.climb.selftune import Played, fit
     from statseye.presets import untuned
 
     past = [Played(contest, margin=3, ready=when_it_was_out), ...]     # any order
@@ -19,7 +19,7 @@ from dataclasses import dataclass, field, replace
 from math import exp, isfinite, log
 from typing import NamedTuple
 
-from .skill import Contest, Forecast, Settings, Skill
+from statseye.skill import Contest, Forecast, Settings, Skill
 
 
 class Played(NamedTuple):
