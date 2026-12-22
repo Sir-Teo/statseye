@@ -67,6 +67,14 @@ model = found.model()                   # has learned from every game given
 
 `fit` reads the start from the scores, forecasts each game from what was out before it, and looks for settings that would have done better, along the ways in which known sports differ. **A hundred games are enough to begin**, 1,000 take about half a second, and 6,000 two to eight seconds. `found.after` is the loss on games that chose the settings, so expect new games to gain less.
 
+**With a C compiler on the computer, `fit` can be several times faster.** Build its inner loop once:
+
+```bash
+python -m statseye._fast
+```
+
+A thousand games then take about .02 seconds where a league has up to 60 sides, not .5, and .4 where it has hundreds, not .8. The settings found are the same to within rounding. Nothing is built unless you ask, and without it numpy does the work. Build again after an update that changes the loop. Only games of one side against one other, without `factors`, lines or `long`, go this way.
+
 Log loss of who won on later games, with no odds. The search had not met these sports. The three steps told below the table were partly designed on them, and were tested elsewhere:
 
 | Games to learn from | 100 | 400 | 1,000 | 6,000 |
@@ -123,7 +131,7 @@ model = found.model()
 model.learn(game, margin=2, measures={"shots": 4, "corners": 1})    # after each new game, the same names
 ```
 
-They are learned from only when the game is over. Nothing is used unless past games would have been told clearly better, which takes a few hundred games. On seven kinds of history not used to find this, the loss was lower by .0026 [.0016, .0038] on average and no sport was wholly worse. **Most of that is T20 cricket**, .016 in India's own cup, where a file tells who won and not by how much. Australian football gained .0014 and college football .0008. In the NBA it was never switched on, and in baseball and tennis it did nothing that can be told from luck. On ten more histories, tried after it shipped, the loss was lower by .0022 [.0018, .0027] and none was wholly worse: volleyball gained .007 to .010, one-day cricket .003, and baseball and tennis .0004 at most. On sixteen groups seen before, men's and women's T20 between nations gained some .02, football .005 to .006, college volleyball .006 and college basketball .003. The WNBA lost .001, so there leave `measures` out. Finding the settings takes twice as long. With `about`, other numbers are not used yet.
+They are learned from only when the game is over. Nothing is used unless past games would have been told clearly better, which takes a few hundred games. On seven kinds of history not used to find this, the loss was lower by .0026 [.0016, .0038] on average and no sport was wholly worse. **Most of that is T20 cricket**, .016 in India's own cup, where a file tells who won and not by how much. Australian football gained .0014 and college football .0008. In the NBA it was never switched on, and in baseball and tennis it did nothing that can be told from luck. On ten more histories, tried after it shipped, the loss was lower by .0022 [.0018, .0027] and none was wholly worse: volleyball gained .007 to .010, one-day cricket .003, and baseball and tennis .0004 at most. On sixteen groups seen before, men's and women's T20 between nations gained some .02, football .005 to .006, college volleyball .006 and college basketball .003. The WNBA lost .001, so there leave `measures` out. Finding the settings takes twice as long, .05 seconds for 1,000 games of a small league with the compiled loop. With `about`, other numbers are not used yet.
 
 Where the numbers did not come with a game, it is learned from its margin alone.
 

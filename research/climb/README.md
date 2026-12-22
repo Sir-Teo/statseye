@@ -1032,6 +1032,21 @@ These were tried on development games and gained less than .0002 over an equal s
 
 One forecast and one result learned, on one core of an M5 Pro: soccer 17 µs, NFL 22 µs, tennis 84 µs, NBA with every player 88 µs. A replay of 6,150 NBA games takes 0.54 seconds.
 
+`fit` replays the past some fifty times, and twice that with a game's other numbers. Its inner loop can now be compiled (`python -m statseye._fast`, some 180 lines of C, never built unless asked for). Mean seconds of one core for a fit on the windows of W643, 17 at a time:
+
+| Games to learn from | Scores alone, numpy | compiled | With other numbers, numpy | compiled |
+|---|---:|---:|---:|---:|
+| 100 | .040 | .005 | .075 | .010 |
+| 400 | .224 | .043 | .447 | .087 |
+| 1,000 | .694 | .233 | 1.379 | .458 |
+| of these, under 64 sides | .523 | **.023** | 1.100 | **.052** |
+| of these, 64 sides or more | .820 | .387 | 1.583 | .755 |
+| 2,500 | 2.358 | 1.125 | 4.491 | 2.014 |
+
+- With other numbers it is now quicker than scores alone were before. It is still twice the work.
+- W640 to W644 were counted again with it. The largest difference in any number was 1.2e-14. So this is no new result, only less time.
+- Where there are hundreds of sides the gain is about twofold, as numpy hands that part to a matrix library that is quick already.
+
 ## Season wins, development only
 
 The filter's strengths also go into the season simulator. These are the 2,760 ranges of NBA season wins (2023–26) that the [frozen forecast](../../docs/dynamics-development.md) was counted by. How fast strengths move was chosen for each season by the other three.

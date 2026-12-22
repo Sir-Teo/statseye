@@ -144,6 +144,8 @@ Borrowing those weights from a bigger league helped where it was found and not o
 
 Reading a past game from the games after it as well as those before cuts the added time from about 100% to 22%, but missed its rule twice, by little (W643, W644). It does not ship. The way of W641 stays: on ten more histories it was better by .0022 [.0018, .0027] and worse in none, mostly in volleyball.
 
+The time was cut another way: the inner loop of `fit` may be compiled, by a command the user runs once. It gives the same numbers, 20 times sooner in a league of up to 60 sides and about twice as soon with hundreds. Without it nothing changes.
+
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 
 ## Operations and recovery

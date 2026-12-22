@@ -3,7 +3,8 @@
 ``adapt.fit`` asks one thing of a replay: the summed loss of who won. What happens when, who is
 new and how many days go by are alike whatever the settings, so they are worked out once. Only
 games of one named part a side, with a score and at most a ``Box``, can be told this way. For others
-``plan`` gives nothing, and :func:`statseye.adapt.replay` is used. Both give the same numbers.
+``plan`` gives nothing, and :func:`statseye.adapt.replay` is used. Both give the same numbers. So does
+the compiled loop of :mod:`statseye._fast`, which is used where somebody has built it.
 """
 
 from collections.abc import Sequence
@@ -11,6 +12,7 @@ from math import erf, exp, log, sqrt
 
 import numpy as np
 
+from . import _fast
 from .skill import BATCH, BEND, DAY, Settings, Skill
 
 HALF = sqrt(0.5)
@@ -37,7 +39,7 @@ class Rerun:
         asked = sorted(games, key=lambda g: (g.contest.at, g.contest.event))
         done = sorted(asked, key=lambda g: (g.ready, g.contest.event))
         self.games, self.steps, index = len(asked), [], {}
-        self.asked, self.held, place = asked, {}, {id(g): i for i, g in enumerate(asked)}
+        self.asked, self.held, self.flat, place = asked, {}, None, {id(g): i for i, g in enumerate(asked)}
         now = season = first = began = None
         days, cursor = 0.0, 0
 
@@ -95,12 +97,36 @@ class Rerun:
         full = np.isfinite(both)
         return np.where(full, both, alone).tolist(), np.where(full, s.noise**2, s.box.alone**2).tolist()
 
+    def _fast(self, s: Settings, shown, noise, skip: int, gaps: list[float] | None) -> float:
+        """:meth:`loss` as compiled."""
+        if self.flat is None:
+            rows = [(t[0], *t[2:6], t[7] or 0, t[8] or 0, *t[9:]) if t[0] != TURN else (TURN,) + (0,) * 8 for t in self.steps]
+            self.flat = (np.array(rows, np.int32), np.array([t[1] for t in self.steps], float),
+                         np.array([0.0 if t[0] == TURN else t[6] for t in self.steps], float))
+        steps, days, margins = self.flat
+        k, told = s.kinds["team"], np.empty(self.games if gaps is not None else 0)
+        told[:] = np.nan
+        own = np.array([s.home, s.home_sd, s.home_drift, k.sd, k.drift, k.carry, k.new, k.meet, s.out, s.band,
+                        *(s.ends or (0.0,) * 4)], float)
+        shown, noise = np.array(shown, float), np.array(noise, float)
+        total = _fast.kernel(len(steps), steps.ctypes.data, days.ctypes.data, margins.ctypes.data, shown.ctypes.data,
+                             noise.ctypes.data, self.size, own.ctypes.data, skip, told.ctypes.data if gaps is not None else None)
+        if total < 0:
+            raise MemoryError("no room for so many sides")
+        if total != total:
+            raise ValueError("no filter can have these settings")
+        if gaps is not None:
+            gaps += told[~np.isnan(told)].tolist()
+        return total
+
     def loss(self, s: Settings, skip: int = 0, gaps: list[float] | None = None) -> float:
         """The summed loss of who won, over all games but the first ``skip``. The gap that was
         expected in each of these is put into ``gaps``, in scales."""
         k = s.kinds["team"]
         size, wide = self.size, k.sd**2
         shown, noise = self.shown(s)
+        if _fast.kernel and (s.band or not s.ends):
+            return self._fast(s, shown, noise, skip, gaps)
         mean = np.zeros(size)
         cov = np.zeros((size, size))
         # Updates held back: the covariance is ``cov`` less ``held`` times itself turned over.

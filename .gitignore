@@ -12,3 +12,4 @@ dist/
 .data/
 *.sqlite*
 .archives/
+src/statseye/_rerun-*.so
