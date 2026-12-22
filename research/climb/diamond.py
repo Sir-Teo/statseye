@@ -173,8 +173,9 @@ STEPS = {"team": TEAM, "pitcher": TEAM | PITCHER, "all": TEAM | PITCHER | REST,
          "play": TEAM | PITCHER | REST | PLAY}
 
 
-def search(start, seed, rounds=45, workers=18):
-    rng, step, dry, free = np.random.default_rng(seed), 0.35, 0, list(start)
+def search(start, seed, rounds=45, workers=18, setup=setup, score=score, fixed=()):
+    rng, step, dry = np.random.default_rng(seed), 0.35, 0
+    free = [k for k in start if k not in fixed]
     with ProcessPoolExecutor(workers, initializer=setup) as pool:
         at, best = dict(start), next(iter(pool.map(score, [start])))
         for _ in range(rounds):
