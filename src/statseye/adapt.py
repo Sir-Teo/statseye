@@ -52,6 +52,9 @@ football of 1888 to 1998 and on two kinds of cricket that last for days, in W625
 NEWCOMER = 2.0
 """How far from the average a side that turns up later may well be, in units of how far apart
 sides are. Held on cups, first divisions and state cricket in W628."""
+MEET = 0.5
+"""The share of the other side's level that such a side may well start with. It is looked for
+together with ``NEWCOMER``. Held on old cups, leagues and college volleyball in W633."""
 
 
 class Played(NamedTuple):
@@ -199,7 +202,8 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
         rounds: int = 12, forget: float | None = None) -> Fitted:
     """Settings for these games. With no ``start``, along the ways in which sports differ, and
     where a contest may end level, with the width of a draw learned as results come. How strong
-    a side is that turns up after the first season is found from those that did.
+    a side is that turns up after the first season is found from those that did, and how much of
+    the level of the first side it meets it shares.
 
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
@@ -256,11 +260,12 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
         def met(at):
             nonlocal tries
             tries += 1
-            s = replace(found, kinds={"team": replace(side, new=side.sd * NEWCOMER * at[0])})
+            s = replace(found, kinds={"team": replace(side, new=side.sd * NEWCOMER * at[0],
+                                                         meet=MEET * at[1])})
             loss = lost(s)
-            return loss + at[0] ** 2 / 2, loss / (len(games) - skip), s
+            return loss + sum(x * x for x in at) / 2, loss / (len(games) - skip), s
 
-        best = _search(met, [1.0], stop, rounds)[1]
+        best = _search(met, [1.0, 0.5], stop, rounds)[1]
     return Fitted(best[2], start, first[1], best[1], len(games) - skip, tries, games)
 
 

@@ -1,0 +1,171 @@
+{
+ "1000 and more": {
+  "English League Cup, 1960 to 2012": {
+   "delta": -3.94122395877947e-06,
+   "interval": [
+    -3.0244751504537118e-05,
+    2.225765182968977e-05
+   ]
+  },
+  "English non-league football, nine divisions": {
+   "delta": 1.1662873213984825e-05,
+   "interval": [
+    -2.9849731560682944e-05,
+    5.090333535903779e-05
+   ]
+  },
+  "European Cup, 1955 to 2012": {
+   "delta": -0.0007994266543768062,
+   "interval": [
+    -0.0018576171372165075,
+    0.00022307349651770603
+   ]
+  },
+  "FA Cup, 1871 to 2012": {
+   "delta": -0.0003964262348481863,
+   "interval": [
+    -0.000941715684525607,
+    0.00011687046694908064
+   ]
+  },
+  "mean": {
+   "delta": -0.00034754937640178474,
+   "interval": [
+    -0.0005600820522899452,
+    -0.00014138162952154358
+   ]
+  },
+  "three first divisions to 1992": {
+   "delta": -2.9311554890172365e-06,
+   "interval": [
+    -5.0758609808500006e-05,
+    4.4039538682669065e-05
+   ]
+  },
+  "women's college volleyball, three levels": {
+   "delta": -0.0008942338629519044,
+   "interval": [
+    -0.0013518495050590593,
+    -0.000495297332897656
+   ]
+  }
+ },
+ "all": {
+  "English League Cup, 1960 to 2012": {
+   "delta": 5.541888290359966e-06,
+   "interval": [
+    -6.085377297061187e-05,
+    6.86550647630632e-05
+   ]
+  },
+  "English non-league football, nine divisions": {
+   "delta": 4.44662529687883e-06,
+   "interval": [
+    -1.676370729000001e-05,
+    2.535159060028476e-05
+   ]
+  },
+  "European Cup, 1955 to 2012": {
+   "delta": -0.00016571810307066583,
+   "interval": [
+    -0.0006598937441345845,
+    0.0003102858041362119
+   ]
+  },
+  "FA Cup, 1871 to 2012": {
+   "delta": -0.0007438610382285547,
+   "interval": [
+    -0.0011003281583445894,
+    -0.0003793161763891168
+   ]
+  },
+  "mean": {
+   "delta": -0.00022614353399033,
+   "interval": [
+    -0.0003391570177856497,
+    -0.00011654603550917437
+   ]
+  },
+  "three first divisions to 1992": {
+   "delta": -6.075201170397499e-07,
+   "interval": [
+    -3.442847592195821e-05,
+    3.0281742165056035e-05
+   ]
+  },
+  "women's college volleyball, three levels": {
+   "delta": -0.00045666305611295863,
+   "interval": [
+    -0.0007229282330212895,
+    -0.0002224831253422226
+   ]
+  }
+ },
+ "counted": {
+  "English League Cup, 1960 to 2012": 11800,
+  "English non-league football, nine divisions": 67200,
+  "European Cup, 1955 to 2012": 11800,
+  "FA Cup, 1871 to 2012": 20800,
+  "three first divisions to 1992": 60900,
+  "women's college volleyball, three levels": 62400
+ },
+ "shared": {
+  "English League Cup, 1960 to 2012": 0.05868888888888889,
+  "English non-league football, nine divisions": 0.02140726153846154,
+  "European Cup, 1955 to 2012": 0.07555555555555556,
+  "FA Cup, 1871 to 2012": 0.22744,
+  "three first divisions to 1992": 0.06945352112676055,
+  "women's college volleyball, three levels": 0.23191666666666666
+ },
+ "under 1000": {
+  "English League Cup, 1960 to 2012": {
+   "delta": 1.186396312311959e-05,
+   "interval": [
+    -9.615714771029787e-05,
+    0.00011488003784260052
+   ]
+  },
+  "English non-league football, nine divisions": {
+   "delta": -3.642066478585011e-07,
+   "interval": [
+    -1.6931092930633838e-05,
+    1.652791155102844e-05
+   ]
+  },
+  "European Cup, 1955 to 2012": {
+   "delta": 0.00025675426446676114,
+   "interval": [
+    -0.00017761510407185324,
+    0.0006879694139881276
+   ]
+  },
+  "FA Cup, 1871 to 2012": {
+   "delta": -0.0010912958416089231,
+   "interval": [
+    -0.0015486199771559516,
+    -0.000635135388320232
+   ]
+  },
+  "mean": {
+   "delta": -0.00014006965911432935,
+   "interval": [
+    -0.0002548688769777062,
+    -2.7728132181302277e-05
+   ]
+  },
+  "three first divisions to 1992": {
+   "delta": 1.7161152549377367e-06,
+   "interval": [
+    -3.230098340318651e-05,
+    3.412934258237138e-05
+   ]
+  },
+  "women's college volleyball, three levels": {
+   "delta": -1.909224927401286e-05,
+   "interval": [
+    -0.00031295038092212586,
+    0.0002688177552111296
+   ]
+  }
+ }
+}

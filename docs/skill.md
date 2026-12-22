@@ -67,21 +67,23 @@ model = found.model()                   # has learned from every game given
 
 `fit` reads the start from the scores, forecasts each game from what was out before it, and looks for settings that would have done better, along the ways in which known sports differ. **A hundred games are enough to begin**, 1,000 take about half a second, and 6,000 two to eight seconds. `found.after` is the loss on games that chose the settings, so expect new games to gain less.
 
-Log loss of who won on later games, with no odds. The search had not met these sports. The two steps told below the table were partly designed on them, and were tested elsewhere:
+Log loss of who won on later games, with no odds. The search had not met these sports. The three steps told below the table were partly designed on them, and were tested elsewhere:
 
 | Games to learn from | 100 | 400 | 1,000 | 6,000 |
 |---|---:|---:|---:|---:|
 | Australian football | .6377 → **.6335** | .6435 → **.6396** | .6455 → **.6423** | .6488 → **.6443** |
-| Women's college basketball | .5895 → **.5895** | .5751 → **.5361** | .5598 → **.5074** | .5273 → **.4655** |
-| Women's football between nations | .8699 → **.7645** | .8593 → **.7158** | .8709 → **.7295** | .8588 → **.6762** |
-| Men's one-day cricket | .6359 → **.6242** | .6430 → **.6216** | .6584 → **.6365** |  |
-| Women's T20 cricket | .6124 → **.5467** | .6080 → **.5003** | .5936 → **.4755** |  |
+| Women's college basketball | .5895 → **.5894** | .5751 → **.5353** | .5598 → **.5069** | .5273 → **.4656** |
+| Women's football between nations | .8699 → **.7633** | .8593 → **.7130** | .8709 → **.7257** | .8588 → **.6759** |
+| Men's one-day cricket | .6359 → **.6239** | .6430 → **.6213** | .6584 → **.6349** |  |
+| Women's T20 cricket | .6124 → **.5396** | .6080 → **.4949** | .5936 → **.4744** |  |
 
 The first number is the untuned start and the second is what `fit` found. On the same windows it was better than an Elo tuned on the same games in all five sports, though in one-day cricket not clearly so from 1,000 games on ([the study](../research/climb/README.md)). None of these histories has odds, so nothing is said here of beating a market.
 
 **Where a contest can end level, the width of a draw is learned as results come.** It used to be set once, and told too few draws. On English football from 1888 to 1998, Test cricket and the County Championship, none used before, learning it lowered the loss by .0055 [.0027, .0082] on average and made no sport worse. `fit(past)` does this by itself. `preset("soccer", odds=False)` does too, which was better by .0043 [.0027, .0059] on 15,320 games of three leagues before 2019 that it had not met. `preset("soccer")`, which reads past odds, does not: there the gain was not clear. For settings of your own, give them `ends=statseye.adapt.ENDS`; without it nothing changes. `model.level` is half the width in points as learned so far.
 
 **A side that turns up later need not be an average one.** `fit(past)` finds how strong such sides were when they came: promoted clubs, small colleges, new national sides. On European club cups, seven first divisions, ten national cups and Indian state cricket, none used before, this lowered the loss by .0051 [.0039, .0063] on average, and by .0160 in the national cups. For settings of your own it is `new` of a `Kind`.
+
+**A side never seen is known a little by whom it meets.** Sides mostly meet others near their own level, so `fit(past)` lets a new one start with a share of the level of its first opponent, and finds the share. On six kinds of history not used before this lowered the loss by .0002 [.0001, .0003] on average. It was clear in the FA Cup, .0007, and in college volleyball, .0005, and nothing in leagues of alike sides. For settings of your own it is `meet` of a `Kind`.
 
 It was tested with team names and scores only. If your sides have other parts, or you have factors, measures or past lines, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`.
 

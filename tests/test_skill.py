@@ -280,3 +280,27 @@ def test_settings_without_ends_are_saved_as_they_were_before_there_were_any():
     for bad in ((0.2,), (0.0, 0.1, 0, 0), (0.2, 0.1, -1, 0)):
         with pytest.raises(ValueError, match="ends are"):
             replace(s, ends=bad)
+
+
+def test_a_new_side_starts_nearer_the_level_of_whom_it_meets():
+    plain = Settings(scale=10, kinds={"team": Kind(0.5, 0.02, 0.6)}, home=0.0, home_sd=0.0, home_drift=0.0)
+    near = replace(plain, kinds={"team": replace(plain.kinds["team"], meet=0.5)})
+    old, new = Skill(plain), Skill(near)
+    for i in range(8):
+        for m in (old, new):
+            m.learn(Contest(f"g{i}", i * DAY, "1", {"team:a": 1.0}, {"team:b": 1.0}, True), 12.0)
+    for known in ("team:a", "team:b"):
+        ask = Contest("q", 9 * DAY, "1", {"team:x": 1.0}, {known: 1.0}, True)
+        level = new.strengths()[known][0]
+        told = new.forecast(ask)
+        assert isclose(told.mean, old.forecast(ask).mean + level / 2, abs_tol=1e-9)
+        assert isclose(sum(told.parts.values()), told.mean, abs_tol=1e-9)
+        assert "team:x" not in new.strengths()  # A question leaves no trace.
+    both = Contest("q", 9 * DAY, "1", {"team:x": 1.0}, {"team:y": 1.0}, True)
+    assert new.forecast(both).mean == 0
+    new.learn(Contest("g9", 9 * DAY, "1", {"team:x": 1.0}, {"team:a": 1.0}, True), 0.0)
+    assert new.strengths()["team:x"][0] > 0
+    assert Settings.from_dict(near.to_dict()) == near
+    assert "meet" not in plain.to_dict()["kinds"]["team"]  # Settings from before keep their digest.
+    with pytest.raises(ValueError):
+        Kind(0.5, meet=1.5)

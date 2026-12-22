@@ -109,7 +109,7 @@ def games(league):
 
 def bare(s):
     """What ``fit`` found without what later rounds put on top: draws learned, and newcomers."""
-    return replace(s, ends=(), kinds={**s.kinds, "team": replace(s.kinds["team"], new=0.0)})
+    return replace(s, ends=(), kinds={**s.kinds, "team": replace(s.kinds["team"], new=0.0, meet=0.0)})
 
 
 def _tidy(out):

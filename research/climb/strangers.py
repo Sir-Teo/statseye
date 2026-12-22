@@ -22,6 +22,7 @@ import numpy as np
 
 from statseye.adapt import NEWCOMER, _search, fit, replay, surprise
 
+from . import arrivals
 from .newcomers import ROOT, _day, _game, _tidy
 from .relations import resampled, told
 
@@ -130,9 +131,9 @@ def one(job):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     _, size, at, after, which = job
     part = games(which)[at:at + size + after]
-    old = fit(part[:size]).settings
-    old = replace(old, kinds={"team": replace(old.kinds["team"], meet=0.0)})
-    new = placed(part[:size], replace(old, kinds={"team": replace(old.kinds["team"], new=0.0)}))
+    plain = fit(part[:size]).settings
+    plain = replace(plain, kinds={"team": replace(plain.kinds["team"], new=0.0, meet=0.0)})
+    old, new = arrivals.placed(part[:size], plain), placed(part[:size], plain)
     lost = [np.array([surprise(g, f) for g, f in replay(part, x)[0][size:]]) for x in (old, new)]
     week = [(int(g.contest.at / 86400 / 365.25), int((g.contest.at / 86400 + 3) // 7)) for g in part[size:]]
     return job, lost, week, new.kinds["team"].meet

@@ -49,7 +49,7 @@ def placed(games, s, warm=0.2):
 
 def plain(games, home):
     s = fit(games, home=home).settings
-    return replace(s, kinds={"team": replace(s.kinds["team"], new=0.0)})
+    return replace(s, kinds={"team": replace(s.kinds["team"], new=0.0, meet=0.0)})
 
 
 @lru_cache(3)
