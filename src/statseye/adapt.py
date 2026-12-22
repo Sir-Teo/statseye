@@ -12,6 +12,10 @@ have done best are looked for. Not everywhere: only along the ways in which know
 from each other, and a step that would be long for a sport costs more. So 100 games are enough to
 begin. The same games always give the same settings.
 
+Give what else you have of each game, home less away, as ``Played.measures``, such as
+``{"shots": 7, "corners": -2}``. ``fit`` works out which of them show how strong a side is, and
+learns from them beside the margin if that would have told past games clearly better.
+
 Give a ``start`` of your own, with other parts, factors or measures, and each of its numbers is
 looked for by itself. That needs more games, and under 1,000 your start is kept.
 
@@ -25,9 +29,11 @@ from math import exp, isfinite, log, sqrt
 from statistics import median
 from typing import NamedTuple
 
+import numpy as np
+
 from ._rerun import plan
 from .presets import untuned
-from .skill import EDGE, Contest, Forecast, Kind, Settings, Skill
+from .skill import BEND, EDGE, Box, Contest, Forecast, Kind, Settings, Skill
 
 FEWEST, MANY = 1000, 5000
 NEAR, FAR = 0.12, 0.25
@@ -70,6 +76,11 @@ FREAK = 20.0
 """A margin over this many times the middle one is a slip of the pen, and says nothing of how wide
 margins are. No true one was, in any stretch of 50 histories of sport. Held in W638."""
 
+HOLD, CLEAR = 30.0, 2.0
+"""For ``Played.measures``: how firmly their worth is held to nothing at first, for each of them, and
+by how much, in summed log loss, they must have helped on past games before they are used. Held in
+W640 on sports not used to find them."""
+
 
 class Played(NamedTuple):
     contest: Contest
@@ -79,6 +90,7 @@ class Played(NamedTuple):
     line: float | None = None
     """The closing line, if there was one. It is learned from afterwards, never read before."""
     measures: Mapping[str, float] | None = None
+    """What else was counted in the game, home less away. It is learned from once the result is out."""
 
 
 def replay(games: Iterable[Played], settings: Settings, *, forget: float | None = None,
@@ -141,12 +153,12 @@ class Fitted:
 
 
 def _team(games: Sequence[Played]) -> list[Played]:
-    """The same games with each side's league left out."""
+    """The same games with each side's league left out, and what else was counted in them."""
     out = []
     for g in games:
         sides = [{p: w for p, w in side.items() if not p.startswith("league:")}
                  for side in (g.contest.home, g.contest.away)]
-        out.append(g._replace(contest=replace(g.contest, home=sides[0], away=sides[1])))
+        out.append(g._replace(contest=replace(g.contest, home=sides[0], away=sides[1]), measures=None))
     return out
 
 
@@ -235,6 +247,9 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     a side is that turns up after the first season is found from those that did, and how much of
     the level of the first side it meets it shares.
 
+    Where games carry ``measures``, what each is worth is found too, and ``settings.box`` holds it. They
+    are left alone, and it is None, unless past games would have been told clearly better.
+
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
     by the number of games. ``warm`` is the share of the first games that only teach. ``steps``
@@ -295,6 +310,64 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
                   alone.tries + found.tries + tries, games)
 
 
+def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, rounds: int) -> tuple[Settings, float, int] | None:
+    """The settings with what the other numbers of a game are worth, if there are any that help.
+
+    How strong each side was is known before a game, as far as it is, from the games before. The
+    weights are those by which a game's numbers tell that best: a side's strength is in them all,
+    and the luck of the day is not in what was known before. One regression finds them.
+    """
+    names = sorted({n for g in games for n in g.measures or ()})
+    table = np.array([[(g.measures or {}).get(n, np.nan) for n in names] for g in games], float).reshape(len(games), -1)
+    table[~np.isfinite(table)] = np.nan
+    usual = []
+    for x in table.T:
+        size = np.abs(x[np.isfinite(x) & (x != 0)])
+        often = np.isfinite(x).mean() >= 0.5 and len(size) > 0
+        size = size[size <= FREAK * np.median(size)] if often else size
+        usual.append(sqrt(float(size @ size) / np.isfinite(x).sum()) if often else 0.0)
+    names, table = [n for n, u in zip(names, usual, strict=True) if u], table[:, [u > 0 for u in usual]]
+    usual = np.array([u for u in usual if u])
+    if not names:
+        return None
+    gaps: list[float] = []
+    before = lost(s, 0, gaps)
+    before, tries = lost(s, skip), 2
+    full = np.isfinite(table).all(1)
+    full[:skip] = False
+    known, margin = np.array(gaps)[full], np.array([g.margin for g in games], float)[full]
+    also = BEND * np.tanh(table[full] / usual / BEND)
+    if len(known) < LEAST / 2:
+        return None
+    free = _free(s)
+    ways = [{n: x for n, x in zip(NAMES, way, strict=True) if n in free} for way in WAYS]
+
+    def count(at):
+        nonlocal tries
+        tries += 1
+        x = s
+        for name, (read, put) in free.items():
+            if by := sum(v * way[name] for v, way in zip(at, ways, strict=False) if name in way):
+                x = put(x, read(s) * exp(by))
+        seen = np.column_stack([x.cap * np.tanh(margin / x.scale / x.cap), also])
+        # The margin's own worth is free. That of the others is held back, less with more games.
+        hold = np.diag([1e-6 * len(known)] + [HOLD * len(names) * exp(1.5 * at[-1])] * len(names))
+        w = np.linalg.solve(seen.T @ seen + hold, seen.T @ known)
+        along = float(known @ seen @ w)
+        if along <= 0:
+            raise ValueError("these numbers say nothing of strength")
+        w *= float(known @ seen[:, 0]) / along  # On the same footing as the margin.
+        x = replace(x, box=Box(float(w[0]), {n: (float(v), float(u)) for n, v, u in zip(names, w[1:], usual, strict=True)}, s.noise))
+        loss = lost(x, skip)
+        return loss + CARE * sum(v * v for v in at[:-1]) / 2 + at[-1] ** 2 / 2, loss, x
+
+    try:
+        _, after, found = _search(count, [0.7] * len(ways) + [1.0], 0.1, rounds)[1]
+    except ValueError:
+        return None
+    return (found, after, tries) if before - after > CLEAR else (s, before, tries)
+
+
 def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "") -> Fitted:
     """What :func:`fit` does for contests that are all alike. With ``about`` only that
     competition's games choose the settings, though all are learned from."""
@@ -322,15 +395,18 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
         care, size, stop = 1.0, 1.0, 0.05
     skip, tries = int(warm * len(games)), 0
     # Names and scores alone are replayed the quick way. The numbers are the same.
-    quick = plan(games, about) if forget is None and not steps and [*start.kinds] == ["team"] else None
+    quick = plan(games, about) if forget is None and not steps and not start.measures and [*start.kinds] == ["team"] else None
 
     if about and not quick:
         raise ValueError("about is for sides of one team each, with a league or without")
 
-    def lost(s):
+    def lost(s, skip=skip, gaps=None):
         if quick and s.kinds["team"].sd:
-            return quick.loss(s, skip)
-        return sum(surprise(g, f, steps) for g, f in replay(games, s, forget=forget)[0][skip:])
+            return quick.loss(s, skip, gaps)
+        told = replay(games, s, forget=forget)[0]
+        if gaps is not None:
+            gaps += [f.mean / s.scale for _, f in told]
+        return sum(surprise(g, f, steps) for g, f in told[skip:])
 
     def count(at):
         nonlocal tries
@@ -357,6 +433,9 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
             return loss + sum(x * x for x in at) / 2, loss / (len(games) - skip), s
 
         best = _search(met, [1.0, 0.5], stop, rounds)[1]
+        if not about and any(g.measures for g in games) and (more := _boxed(best[2], games, skip, lost, rounds)):
+            tries += more[2]
+            best = best[0], more[1] / (len(games) - skip), more[0]
     return Fitted(best[2], start, first[1], best[1], len(games) - skip, tries, games)
 
 

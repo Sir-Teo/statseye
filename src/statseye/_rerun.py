@@ -2,16 +2,16 @@
 
 ``adapt.fit`` asks one thing of a replay: the summed loss of who won. What happens when, who is
 new and how many days go by are alike whatever the settings, so they are worked out once. Only
-games of one named part a side, with a score and nothing else, can be told this way. For others
+games of one named part a side, with a score and at most a ``Box``, can be told this way. For others
 ``plan`` gives nothing, and :func:`statseye.adapt.replay` is used. Both give the same numbers.
 """
 
 from collections.abc import Sequence
-from math import erf, exp, log, sqrt, tanh
+from math import erf, exp, log, sqrt
 
 import numpy as np
 
-from .skill import BATCH, DAY, Settings, Skill
+from .skill import BATCH, BEND, DAY, Settings, Skill
 
 HALF = sqrt(0.5)
 TURN, ASK, LEARN = range(3)
@@ -22,7 +22,7 @@ def plan(games: Sequence, about: str = "") -> "Rerun | None":
     With ``about`` only games of that competition count, or teach how wide a draw is."""
     for g in games:
         c = g.contest
-        if g.line is not None or g.measures or c.factors or c.long or len(c.home) != 1 or len(c.away) != 1:
+        if g.line is not None or c.factors or c.long or len(c.home) != 1 or len(c.away) != 1:
             return None
         (h, x), (a, y) = *c.home.items(), *c.away.items()
         if h == a or x != 1 or y != 1 or not (h.startswith("team:") and a.startswith("team:")):
@@ -37,6 +37,7 @@ class Rerun:
         asked = sorted(games, key=lambda g: (g.contest.at, g.contest.event))
         done = sorted(asked, key=lambda g: (g.ready, g.contest.event))
         self.games, self.steps, index = len(asked), [], {}
+        self.asked, self.held, place = asked, {}, {id(g): i for i, g in enumerate(asked)}
         now = season = first = began = None
         days, cursor = 0.0, 0
 
@@ -61,7 +62,7 @@ class Rerun:
                 for name in (h, a):
                     index.setdefault(name, 1 + len(index))
             self.steps.append((what, days, i, j, not g.contest.neutral, late, g.margin, index.get(h), index.get(a),
-                               not about or g.contest.where == about))
+                               not about or g.contest.where == about, place[id(g)]))
             days = 0.0
 
         for g in asked:
@@ -77,10 +78,29 @@ class Rerun:
         # What comes out after the last question changes no answer.
         self.size = 1 + len(index)
 
-    def loss(self, s: Settings, skip: int = 0) -> float:
-        """The summed loss of who won, over all games but the first ``skip``."""
+    def table(self, names: tuple[str, ...]) -> np.ndarray:
+        """These numbers of every game in order of time, and not a number where one is missing."""
+        if names not in self.held:
+            self.held[names] = np.array([[(g.measures or {}).get(n, np.nan) for n in names] for g in self.asked], float)
+        return self.held[names]
+
+    def shown(self, s: Settings) -> tuple[list[float], list[float]]:
+        """``Settings.shown`` of every game, with the noise squared."""
+        margin = np.array([g.margin for g in self.asked], float)
+        alone = s.cap * np.tanh(margin / s.scale / s.cap)
+        if not s.box:
+            return alone.tolist(), [s.noise**2] * len(alone)
+        worth, usual = np.array(list(s.box.worth.values())).T
+        both = s.box.margin * alone + (BEND * np.tanh(self.table(tuple(s.box.worth)) / usual / BEND)) @ worth
+        full = np.isfinite(both)
+        return np.where(full, both, alone).tolist(), np.where(full, s.noise**2, s.box.alone**2).tolist()
+
+    def loss(self, s: Settings, skip: int = 0, gaps: list[float] | None = None) -> float:
+        """The summed loss of who won, over all games but the first ``skip``. The gap that was
+        expected in each of these is put into ``gaps``, in scales."""
         k = s.kinds["team"]
-        size, noise, wide = self.size, s.noise**2, k.sd**2
+        size, wide = self.size, k.sd**2
+        shown, noise = self.shown(s)
         mean = np.zeros(size)
         cov = np.zeros((size, size))
         # Updates held back: the covariance is ``cov`` less ``held`` times itself turned over.
@@ -109,7 +129,7 @@ class Rerun:
                 mean[1:n] *= k.carry
                 grown = grown_home = 0.0
                 continue
-            what, _, i, j, home, late, margin, hi, aj, mine = step
+            what, _, i, j, home, late, margin, hi, aj, mine, game = step
             if what == ASK:
                 asked += 1
                 if asked <= skip or not mine:
@@ -154,6 +174,8 @@ class Rerun:
                     way += held[0, :m]
                 var -= float(way @ way)
             if what == ASK:
+                if gaps is not None:
+                    gaps.append(gap)
                 if s.band:
                     p = teller._three(gap, max(var, 0.0), teller._ends)
                     total -= log(p[2 if margin > 0 else 0 if margin < 0 else 1])
@@ -176,8 +198,8 @@ class Rerun:
             col[j] -= grown
             if m:
                 col -= held[:n, :m] @ way
-            seen = var + noise
-            mean[:n] += col * ((s.cap * tanh(margin / s.scale / s.cap) - gap) / seen)
+            seen = var + noise[game]
+            mean[:n] += col * ((shown[game] - gap) / seen)
             held[:n, m] = col / sqrt(seen)
             held[n:, m] = 0
             m += 1

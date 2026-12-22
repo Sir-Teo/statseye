@@ -223,7 +223,8 @@ def test_only_names_and_scores_are_replayed_the_quick_way():
     games = league(games=120)
     assert plan(games)
     g = games[5]
-    for other in (g._replace(line=1.0), g._replace(measures={"x": 1.0}), g._replace(ready=g.contest.at),
+    assert plan([g._replace(measures={"x": 1.0}) for g in games])
+    for other in (g._replace(line=1.0), g._replace(ready=g.contest.at),
                   g._replace(contest=replace(g.contest, factors={"rest": 1.0})),
                   g._replace(contest=replace(g.contest, long=True)),
                   g._replace(contest=replace(g.contest, home={**g.contest.home, "player:a": 1.0}))):

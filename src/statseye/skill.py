@@ -31,6 +31,8 @@ HOME = "home:edge"
 EDGE = "home in "
 """The factor of a competition's own home edge. Settings that hold ``home in *`` learn one for each."""
 FACTOR = "factor:"
+BEND = 2.5
+"""Numbers of a :class:`Box` are bent towards this many times their usual size, as margins are to ``cap``."""
 BATCH = 48
 """Updates held back and applied to the covariance together, which gives the same numbers."""
 
@@ -63,6 +65,28 @@ class Kind:
             and 0 <= self.carry <= 1
         ):
             raise ValueError("invalid settings for a kind of part")
+
+
+@dataclass(frozen=True, slots=True)
+class Box:
+    """What a game's other numbers, such as shots, show of its sides beside the margin.
+
+    They are weighed into one number that stands in for the margin when strength is learned.
+    ``statseye.adapt.fit`` finds the weights. Who won is still told by the margin.
+    """
+
+    margin: float
+    """What the margin itself is worth."""
+    worth: Mapping[str, tuple[float, float]]
+    """For each number, home less away: what it is worth, and its usual size."""
+    alone: float
+    """The noise of a margin that comes without all of these numbers, and is then learned alone."""
+
+    def __post_init__(self):
+        if not self.worth or not all(isfinite(x) for x in (self.margin, self.alone, *(v for w in self.worth.values() for v in w))):
+            raise ValueError("a box has weights, and they are finite")
+        if self.alone <= 0 or any(usual <= 0 for _, usual in self.worth.values()):
+            raise ValueError("a noise and a usual size are above zero")
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,10 +134,12 @@ class Settings:
     wide a draw is or how bold to be. With none given all contests are alike."""
     apart: float = 1.0
     """How many times as noisy a result of another competition is. With 0 none is learned from."""
+    box: Box | None = None
+    """What other numbers of a game are worth, where they were found to help."""
 
     def __post_init__(self):
         numbers = [getattr(self, f.name) for f in fields(self)
-                   if f.name not in ("draws", "kinds", "factors", "measures", "ends", "about")]
+                   if f.name not in ("draws", "kinds", "factors", "measures", "ends", "about", "box")]
         if not all(isfinite(v) for v in numbers):
             raise ValueError("settings are finite numbers")
         if min(self.scale, self.noise, self.cap, self.out, self.stray, self.long) <= 0:
@@ -140,6 +166,19 @@ class Settings:
             raise ValueError(f"{part!r} is of no kind these settings know. Name it 'kind:name'")
         return self.kinds[name]
 
+    def shown(self, margin: float, measures: Mapping[str, float] | None) -> tuple[float, float]:
+        """The gap in strength that a game showed, in scales, and how noisy that is."""
+        total = self.cap * tanh(margin / self.scale / self.cap)
+        if not self.box:
+            return total, self.noise
+        total *= self.box.margin
+        for name, (worth, usual) in self.box.worth.items():
+            value = (measures or {}).get(name)
+            if value is None or not isfinite(value):
+                return self.cap * tanh(margin / self.scale / self.cap), self.box.alone
+            total += worth * BEND * tanh(value / usual / BEND)
+        return total, self.noise
+
     def factor(self, name: str) -> float:
         if name in self.factors:
             return self.factors[name]
@@ -156,6 +195,10 @@ class Settings:
             del body["ends"]
         if not self.about:
             del body["about"], body["apart"]
+        if self.box:
+            body["box"]["worth"] = {k: list(v) for k, v in self.box.worth.items()}
+        else:
+            del body["box"]
         for kind in body["kinds"].values():
             if not kind["meet"]:
                 del kind["meet"]
@@ -168,6 +211,7 @@ class Settings:
             "kinds": {k: Kind(**v) for k, v in body["kinds"].items()},
             "measures": {k: tuple(v) for k, v in body.get("measures", {}).items()},
             "ends": tuple(body.get("ends", ())),
+            "box": Box(**{**box, "worth": {k: tuple(v) for k, v in box["worth"].items()}}) if (box := body.get("box")) else None,
         })
 
 
@@ -621,8 +665,9 @@ class Skill:
             return
         if self.season is None or game.season == self.season or game.at > self.at:
             self.move(game.at, game.season)
-        info = 1 / (s.noise * s.apart if other else s.noise) ** 2
-        total = s.cap * tanh(margin / s.scale / s.cap) * info
+        shown, noise = s.shown(margin, measures)
+        info = 1 / (noise * s.apart if other else noise) ** 2
+        total = shown * info
         if line is not None and s.line:
             info += 1 / s.line**2
             total += line / s.scale / s.line**2
