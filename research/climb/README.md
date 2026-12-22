@@ -1,4 +1,4 @@
-# W591 to W629 · One strength filter for every sport
+# W591 to W630 · One strength filter for every sport
 
 December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [Nineteenth plan](plan19.md) · [Without odds](results21.json) · [Twentieth plan](plan20.md) · [What a past price used to say](results22.json) · [Twenty-first plan](plan21.md) · [A sport that finds its own settings](results23.json) · [Twenty-second plan](plan22.md) · [Sports it had not met](results24.json) · [Beside an Elo](yardstick.json) · [Twenty-third plan](plan23.md) · [A start that knows how sports differ](results25.json) · [Twenty-fourth plan](plan24.md) · [College football's closing prices](results26.json) · [Twenty-fifth plan](plan25.md) · [Its opening lines](results27.json) · [Twenty-sixth plan](plan26.md) · [The NFL's opening lines](results28.json) · [With results held back](delay.json) · [Last week's results by day](weekday.json) · [Twenty-seventh plan](plan27.md) · [The width of a draw](results29.json) · [W618 counted again](results25-corrected.json) · [Twenty-eighth plan](plan28.md) · [Draws learned as results come](results30.json) · [Twenty-ninth plan](plan29.md) · [Soccer without odds](results31.json) · [The soccer settings with and without](preset.json) · [Thirtieth plan](plan30.md) · [How bold to be](results32.json) · [Thirty-first plan](plan31.md) · [How strong a newcomer is](results33.json) · [How to use it](../../docs/skill.md)
 
@@ -747,6 +747,19 @@ Three more things that `fit` takes as fixed, tried beside W628 on the 32 kinds o
 | Days off, games in ten days and playing on consecutive days, their worth learned as it goes | −1.0 | Below |
 
 **Rest shows where games are crowded:** −26 in women's college basketball, −11 in men's, −10 in the NBA and −7 in hockey. It is noise elsewhere, up to +10 in women's T20. Taken up only where the games learned from were told better by more than two in all, it harmed nothing by more than +.4 and kept −2 in the NBA and −4 in hockey, −.3 over all kinds. That is too little for a default. Whoever knows that their sport plays crowded weeks can give rest as a factor, as the NBA and NFL settings do.
+
+## A rout that was expected (W630)
+
+The filter bends a margin, so that a rout counts for less, and holds it against a gap in strength that is not bent. A side expected to win by three scales, that does, is marked down for it. Two ways out were tried on the 32 kinds of history used so far, in 894 windows of 100 to 2,500 games to learn from. Each had the same further search of four settings, and so had the filter as it is, so that the search is not credited. **Neither earned a test, so no new history was opened and nothing ships.** Beside the filter as it is, in ten-thousandths of log loss:
+
+| | All 32 | Better in | Seven lopsided kinds | Better in |
+|---|---:|---:|---:|---:|
+| The gap is bent like the margin | −.2 | 12 | +.6 | 1 |
+| Only what was not expected is bent | +2.1 | 12 | +7.4 | 1 |
+
+- The lopsided kinds are college football, both kinds of college basketball, the three of football between nations, and national cups. The flaw should have cost most there, and mending it did not help. The other settings seem to make up for the bend.
+- The further search by itself was worse by 7 to 9 at 100 and 200 games and better by 6 and 3 at 1,000 and 2,500, much as W620 found.
+- No intervals were worked out, and windows of 6,000 games were left out for time.
 
 ### Where the second climb stopped
 

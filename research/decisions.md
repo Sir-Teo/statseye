@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W629)
+## December 21, 2026 · One strength filter for every sport (W591 to W630)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -120,7 +120,9 @@ Where nothing ends level, learning the spread alone as results come gave .0003 [
 
 `fit` took a side that turns up later for an average one. Finding how strong such sides are was better by .0051 [.0039, .0063] on four kinds of history not used before and worse in none, and ships in `fit` with no start (W628). No preset changes.
 
-A newcomer's own level to fall back to, its own doubt, and rest read from the dates gave little or nothing over 32 kinds of history already used. Rest helps in basketball and hockey, where it can be given as a factor. None was tested further or ships (W629). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
+A newcomer's own level to fall back to, its own doubt, and rest read from the dates gave little or nothing over 32 kinds of history already used. Rest helps in basketball and hockey, where it can be given as a factor. None was tested further or ships (W629).
+
+The filter marks a side down for a rout it was expected to win. Bending the expected gap as the margin is bent gave −.00002 over the same 32 kinds, and nothing in the lopsided ones where it should matter most. The filter stays as it is (W630). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 
