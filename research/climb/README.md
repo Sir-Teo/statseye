@@ -898,7 +898,7 @@ Every round before learned a competition from its own games. A cup club plays th
 - **It was tested apart**, on 125 windows of seven of these groups, 81,800 forecasts, with one score of each typed wrong by 30 to 10,000 times. Such a slip cost .0855 [.0809, .0908] before and costs .0004 [.0001, .0006] now. It was better in all seven, and in all 125 windows without a slip the settings are the very same. All that the plan asked for holds, so it ships.
 - The last column is a second look at games already scored, and is no test. Its hockey row is what showed the fault.
 - A slip of 8 to 20 times is not told from a true rout. In design one such cost up to .03 with 100 games, and under .006 with 400.
-- What it says is a little too careful: of the sides given 60 to 70%, .649 on average, .671 won.
+- What it says is a little too careful: of the sides given 60 to 70%, .649 on average, .671 won. Stretching the chances by what suited the past was tried on 15 histories already used: it gave under .0001 at every size and helped in 87 of 240 windows, so nothing was built.
 - Level games are left out here, as an Elo says nothing of them. Several windows of a group share games, so counts are of forecasts and not of games.
 - None of these histories has odds. **Nothing is said of a closing price.**
 - Data, for private research. Handball and German ice hockey: data from [OpenLigaDB](https://www.openligadb.de), Open Database License 1.0. The others: [octonion](https://github.com/octonion) (Christopher D. Long, MIT), whose college results are from stats.ncaa.org and rugby from World Rugby, whose own terms apply. Nothing that ships is fitted on them.
