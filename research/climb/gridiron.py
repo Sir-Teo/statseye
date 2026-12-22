@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from statseye.record import Record
+from statseye.football import Form
 from statseye.refresh import edge
 from statseye.skill import Skill
 
@@ -23,8 +23,6 @@ from .model import _contest, settings
 
 HERE = Path(__file__).parent
 FROZEN, RESULT = HERE / "frozen14.json", HERE / "results16.json"
-PLAYS = 38 / 14
-"""Plays a quarterback has a hand in, over the scale of a margin."""
 
 
 def games(sealed=False, key=None):
@@ -39,7 +37,7 @@ def games(sealed=False, key=None):
 
 def run(rows, v):
     model = Skill(settings(v))
-    record = Record(v["half"], v["prior"]) if "f_record" in v else None
+    form = Form(v["half"], v["prior"]) if "f_record" in v else None
     waiting, out, first = sorted(rows, key=lambda r: (r[0].ready, r[0].event)), [], 0
     asked = {}
     for m, ask, _ in rows:
@@ -47,11 +45,10 @@ def run(rows, v):
             r, _, did = waiting[first]
             first += 1
             model.learn(asked[r.event], r.margin, r.line)
-            if record:
-                for who, plays, good in did:
-                    record.add(who, r.tip, plays, good)
-        if record:
-            ask.factors.update(record.factors(m.home[1][0], m.away[1][0], m.cut, PLAYS))
+            if form:
+                form.add(r.tip, did)
+        if form:
+            ask.factors.update(form.factors(m.cut, (m.home[1][0], m.away[1][0])))
         asked[m.event] = ask
         out.append(model.forecast(ask))
     return out

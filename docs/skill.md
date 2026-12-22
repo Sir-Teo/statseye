@@ -123,6 +123,27 @@ form.add(at, [Skated("s1", shots=3, goals=1, assists=0, blocks=1, penalties=2), 
 
 It was tuned on seasons up to 2018-19 and lowered the loss on 9,094 later games. If you also teach it past closing prices, no gain from the skaters has been shown.
 
+## Quarterbacks
+
+`statseye.football.Form` keeps each quarterback's expected points per play.
+
+```python
+from statseye.football import Form
+from statseye.presets import preset
+from statseye.skill import Contest, Skill
+
+model, form = Skill(preset("nfl-passer")), Form()
+game = Contest("g", at, "2026", {"team:KC": 1, "qb:q1": 1}, {"team:LV": 1, "qb:q2": 1},
+               factors=form.factors(at, ("q1", "q2")))
+model.forecast(game).home
+
+# Once the game is out
+model.learn(game, margin=7, line=6.5)
+form.add(at, [("q1", 41, 9.2), ("q2", 36, -4.0)])   # plays, and expected points added
+```
+
+It lowered the loss on 3,770 games against the same search without it, and stayed behind the closing price.
+
 ## Past meetings and late form
 
 A rating treats every past game alike. `Recall` adds how two sides have done against each other and what each has done lately, measured against the forecasts that were made. It helps in tennis, a sport of one against one. It found nothing of use in the NBA, NFL or soccer.

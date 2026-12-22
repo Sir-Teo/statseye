@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W604)
+## December 21, 2026 · One strength filter for every sport (W591 to W605)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -70,7 +70,9 @@ Starting pitchers lowered the loss on 25,163 baseball games never read before, i
 
 Baseball was fitted again on Retrosheet, whose data may be used for anything with its notice, and with the nine batters and the bullpen as well (W603). It lowered the loss on 2026 and on 1996 to 2009, both never read before, and ships as `preset("mlb")` with `statseye.baseball`.
 
-Hockey was tuned on eight older seasons with shots and the skaters who dress, and lowered the loss on 9,094 later games (W604). It ships as `preset("nhl")` with `statseye.hockey`. Where past closing prices are learned from too, no gain is shown. A home prior is not to be searched: the baseball one was, was too high, and is now a plain value. Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
+Hockey was tuned on eight older seasons with shots and the skaters who dress, and lowered the loss on 9,094 later games (W604). It ships as `preset("nhl")` with `statseye.hockey`. Where past closing prices are learned from too, no gain is shown. A home prior is not to be searched: the baseball one was, was too high, and is now a plain value.
+
+The quarterback's own record lowered the NFL loss on 3,770 games, reused, against an equal search (W605). It ships as the option `preset("nfl-passer")` with `statseye.football`. `nfl` is unchanged. Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

@@ -2,7 +2,8 @@
 
 The numbers were frozen before the held-out games were scored: tennis in
 ``research/climb/frozen2.json``, soccer with line-ups in ``frozen3.json``, baseball
-in ``frozen12.json``, hockey in ``frozen13.json``, and the others in ``frozen.json``. Change them there first,
+in ``frozen12.json``, hockey in ``frozen13.json``, the NFL with quarterbacks' records in
+``frozen14.json``, and the others in ``frozen.json``. Change them there first,
 with a new study.
 
 Baseball: The information used here was obtained free of charge from and is copyrighted by
@@ -50,6 +51,26 @@ TUNED: dict[str, Settings] = {
         kinds={"team": Kind(0.12692223258253832, 0.02775196167745803, 0.7219286056922767, 0.0),
                "qb": Kind(0.292839120612627, 0.016172328968989316, 0.9892706977087149, -0.08705855117684128)},
         factors={},
+        measures={},
+    ),
+    # As "nfl", with the factors of ``statseye.football.Form``: the quarterbacks' own records.
+    "nfl-passer": Settings(
+        scale=14,
+        draws=True,
+        band=0.005,
+        noise=0.49601616435260526,
+        line=0.26022830248349016,
+        cap=1.087589676511782,
+        out=0.8262502156539511,
+        stray=0.9135415194082125,
+        home=0.14,
+        home_sd=0.1,
+        home_drift=0.004304599601329391,
+        long=1.0,
+        kinds={"team": Kind(0.15418771813645632, 0.02775196167745803, 0.7773009336718458, 0.0),
+               "qb": Kind(0.18146722791542438, 0.003245649199813561, 0.8847789867147894, -0.013645998463292286)},
+        factors={"record": 1.9964138416138608,
+                 "unknown": 1.2337339442360036},
         measures={},
     ),
     "soccer": Settings(
@@ -162,7 +183,7 @@ TUNED: dict[str, Settings] = {
 
 
 def preset(sport: str) -> Settings:
-    """The tuned settings of a sport: mlb, nba, nfl, nhl, soccer, soccer-lineups or tennis."""
+    """The tuned settings of a sport: mlb, nba, nfl, nfl-passer, nhl, soccer, soccer-lineups or tennis."""
     if sport not in TUNED:
         raise KeyError(f"{sport!r} was not tuned. Tuned: {', '.join(TUNED)}. For another, "
                        "use untuned(scale=...)")

@@ -1,6 +1,6 @@
-# W591 to W604 · One strength filter for every sport
+# W591 to W605 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -250,6 +250,24 @@ Three settings came from equal searches on 2011-12 to 2018-19: results only, wit
 - Looked at afterwards, and not planned: on those games the forecast with skaters was nearer to the closing price than with results only, squared distance −.0023 [−.0040, −.0012]. Against shots it was −.0010 [−.0025, +.0001].
 - The skaters are the 18 who dressed, which is known shortly before the start.
 
+## The quarterback's own record (W605)
+
+The NFL settings knew a quarterback only by margins and past closing lines. This adds what he did himself, in expected points per play. An equal search was not told.
+
+| Regular seasons 2001 to 2014 and 2026, 3,770 games | Log loss | Captured |
+|---|---:|---:|
+| Shipped `nfl` | .6296 | 91.3% |
+| The same, searched again | .6296 | 91.4% |
+| **With the quarterback's record** | **.6280** | **93.6%** |
+| Closing price | .6234 | 100% |
+
+- Less the equal search: **−.0016 [−.0030, −.0003]**. Less the shipped settings: −.0016 [−.0031, −.0003]. It ships as `preset("nfl-passer")` with `statseye.football`, beside `nfl`, which is unchanged.
+- It is nearer to the closing price as well, squared distance −.0026 [−.0033, −.0019].
+- **Behind the closing price** by .0046 [.0007, .0086].
+- **These games are not unseen.** Three rounds before scored other settings on them. On the 224 games of 2026 alone it was worse by .0030, which so few games cannot settle.
+- W595 found that box scores of a whole team add nothing, as past prices hold them. One player's own record does add, though past prices are read here too.
+- Who else played was not used. Reserves come on once a game is decided, so that would tell the result.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -306,6 +324,7 @@ uv run --locked python -m research.climb.starters verify  # with starters, both 
 uv run --locked python -m research.climb.diamond unpack   # once, from the Retrosheet files
 uv run --locked python -m research.climb.diamond verify   # baseball from open data
 uv run --locked python -m research.climb.rink verify      # hockey with skaters
+uv run --locked python -m research.climb.gridiron verify  # quarterbacks' records
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.

@@ -1,5 +1,6 @@
 """The study's guards, and that what ships is what was frozen."""
 
+import dataclasses
 import json
 from pathlib import Path
 
@@ -7,9 +8,21 @@ import pytest
 
 pytest.importorskip("duckdb")
 pytest.importorskip("sklearn")
-from research.climb import blend, data, decades, diamond, lower, news, rink, starters, totals
+from research.climb import (
+    blend,
+    data,
+    decades,
+    diamond,
+    gridiron,
+    lower,
+    news,
+    rink,
+    starters,
+    totals,
+)
 from research.climb.model import settings
 from statseye.baseball import Form
+from statseye.football import Form as Passers
 from statseye.hockey import Form as Skaters
 from statseye.presets import TUNED
 from statseye.refresh import NBA, SOCCER, refresh
@@ -37,7 +50,7 @@ def test_what_ships_is_what_was_frozen_and_scored():
     first, second, third = (json.loads((HERE / f"{n}.json").read_text())["settings"]
                             for n in ("frozen", "frozen2", "frozen3"))
     frozen = first | {"tennis": second["tennis"], "soccer-lineups": third["soccer"]}
-    assert set(frozen) | {"mlb", "nhl"} == set(TUNED)  # These have tests of their own.
+    assert set(frozen) | {"mlb", "nhl", "nfl-passer"} == set(TUNED)  # These have tests of their own.
     for sport, flat in frozen.items():
         want, have = settings(flat).to_dict(), TUNED[sport].to_dict()
         kinds, kept = want.pop("kinds"), have.pop("kinds")
@@ -166,3 +179,13 @@ def test_the_hockey_that_ships_is_the_one_scored():
     assert (form.skater.half / 86400, form.skater.prior) == pytest.approx(
         (v["skate_half"], v["skate_prior"]))
     assert form.worth == (v["w_goal"], v["w_assist"], v["w_block"], v["w_foul"])
+
+
+def test_the_quarterbacks_that_ship_are_the_ones_scored():
+    v = json.loads((HERE / "frozen14.json").read_text())["passer"]
+    want, has = gridiron.settings(v), TUNED["nfl-passer"]
+    # The study also names kinds that no NFL game has.
+    assert has.kinds == {k: want.kinds[k] for k in ("team", "qb")}
+    assert dataclasses.replace(want, kinds=has.kinds) == has
+    form = Passers()
+    assert (form.passer.half / 86400, form.passer.prior) == pytest.approx((v["half"], v["prior"]))
