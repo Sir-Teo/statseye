@@ -14,7 +14,7 @@
     form.add(at, [("q1", 41, 9.2), ("q2", 36, -4.0)])   # plays, and expected points added
 
 The settings were fitted on 2015 to 2025 and scored once on 2001 to 2014 and 2026, in
-``research/climb/frozen14.json``. Do not add who else played: reserves come on once a game is
+``research/climb/frozen14.json``, and in ``frozen19.json`` for use without odds. Do not add who else played: reserves come on once a game is
 decided, so that would tell the result.
 """
 
@@ -30,9 +30,12 @@ class Form:
     """The record of every quarterback, per play: passes, sacks and runs. Add a game once it is
     out, in time order."""
 
-    def __init__(self, half: float = 234.28375750613375,
-                 prior: float = 773.6832045702688):
-        self.passer = Record(half, prior)
+    def __init__(self, half: float | None = None, prior: float | None = None, *,
+                 odds: bool = True):
+        """Say ``odds=False`` beside ``preset("nfl-passer", odds=False)``."""
+        usual = (234.28375750613375, 773.6832045702688) if odds else (
+            180.75722694367283, 810.7599433088958)
+        self.passer = Record(usual[0] if half is None else half, usual[1] if prior is None else prior)
 
     def add(self, at: float, played: Iterable[tuple[Hashable, float, float]]) -> None:
         """Each quarterback who played: who, how many plays, and the expected points they added."""

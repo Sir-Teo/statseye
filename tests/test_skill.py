@@ -11,7 +11,7 @@ from hypothesis import example, given
 from hypothesis import settings as limits
 from hypothesis import strategies as st
 
-from statseye.presets import TUNED, preset, untuned
+from statseye.presets import TUNED, WITHOUT_ODDS, preset, untuned
 from statseye.skill import BATCH, DAY, Contest, Forecast, Kind, Settings, Skill
 
 KINDS = {"team": Kind(0.5, 0.02, 0.6, -0.1), "player": Kind(0.3, 0.004, 0.9)}
@@ -186,7 +186,8 @@ def test_the_distance_to_what_came_is_the_known_one_for_a_normal():
 
 
 def test_settings_go_there_and_back_and_say_what_is_wrong():
-    for s in (rules(), untuned(2, draws=0.25), *TUNED.values()):
+    for s in (rules(), untuned(2, draws=0.25), untuned(2, draws=0.25, odds=False),
+              *TUNED.values(), *WITHOUT_ODDS.values()):
         assert Settings.from_dict(json.loads(json.dumps(s.to_dict()))) == s
     assert rules().factor("r_pts") == 0.5 and rules().factor("other") == 0
     for bad in (dict(scale=0), dict(noise=0), dict(line=-1), dict(draws=True), dict(band=0.2),
@@ -218,6 +219,20 @@ def test_a_sport_nobody_tuned_starts_from_plain_facts():
         preset("curling")
     with pytest.raises(ValueError):
         untuned(5, draws=1)
+
+
+def test_there_is_a_start_for_whoever_has_no_odds():
+    for sport in TUNED:
+        assert preset(sport) == TUNED[sport]
+        assert (preset(sport, odds=False) != TUNED[sport]) == (sport not in ("mlb", "nhl"))
+    s = untuned(2, draws=0.25, odds=False)
+    assert Forecast("g", 0, 2 * s.out, 2 * s.out, 0, s.band * 2, {}).draw == pytest.approx(0.25)
+    assert untuned(5) == Settings(scale=5) != untuned(5, odds=False)
+    assert Skill(untuned(5, home=False, odds=False)).forecast(game(0)).home == pytest.approx(0.5)
+    assert untuned(5, home=False, odds=False).home_drift == 0 == untuned(5, home=False).home_drift
+    assert untuned(5, odds=False, noise=0.7).noise == 0.7
+    with pytest.raises(KeyError, match="untuned"):
+        preset("curling", odds=False)
 
 
 def test_it_finds_who_is_better_and_who_makes_the_difference():

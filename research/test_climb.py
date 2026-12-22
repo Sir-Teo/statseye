@@ -10,6 +10,7 @@ pytest.importorskip("duckdb")
 pytest.importorskip("sklearn")
 from research.climb import (
     blend,
+    blind,
     books,
     data,
     decades,
@@ -27,7 +28,7 @@ from research.climb.model import settings
 from statseye.baseball import Form
 from statseye.football import Form as Passers
 from statseye.hockey import Form as Skaters
-from statseye.presets import TUNED
+from statseye.presets import TUNED, WITHOUT_ODDS, untuned
 from statseye.refresh import NBA, SOCCER, refresh
 from statseye.totals import Totals, preset
 
@@ -231,3 +232,17 @@ def test_a_wider_interval_holds_the_usual_one():
     gap = [((7 * i) % 11 - 5) / 100 for i in range(200)]
     (a, b), (c, d) = faceoff.interval(week, gap), faceoff.interval(week, gap, level=0.975)
     assert c < a < b < d
+
+
+def test_what_ships_without_odds_is_what_was_scored():
+    frozen = json.loads((HERE / "frozen19.json").read_text())
+    for sport, has in WITHOUT_ODDS.items():
+        want, have = settings(frozen[sport]).to_dict(), has.to_dict()
+        want["kinds"] = {k: x for k, x in want["kinds"].items() if x["sd"]}
+        assert want == have
+    assert untuned(4.4, odds=False) == blind.start(4.4, frozen["untuned"])
+    from statseye.football import Form as Passers
+
+    v, form = frozen["nfl-passer"], Passers(odds=False)
+    assert (form.passer.half / 86400, form.passer.prior) == pytest.approx((v["half"], v["prior"]))
+    assert blind.without([data.Match("g", "nba", 1, 0, 1, [], [], False, 1.0, 2.0, None)])[0].line is None

@@ -1,6 +1,6 @@
-# W591 to W613 · One strength filter for every sport
+# W591 to W614 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [Nineteenth plan](plan19.md) · [Without odds](results21.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -413,6 +413,27 @@ The facts of W608 (arms and bats, rest, bullpen work, runs allowed, fielding) we
 - Looked at as well, on games scored in W612: 1981 to 1994 −.00020 [−.00033, −.00008], and 2026 −.00055 [−.00102, −.00009].
 - Looked at afterwards, not planned: a cold start is better than before in 1980 (.6823, was .6841), 1987 (.6860, was .6870) and 1992 (.6830, was .6847). Where past closing prices are told, nothing changes: .6746 on 2012 to 2021, to .6730 for the closing price.
 
+## Without odds (W614)
+
+The NBA, NFL, soccer and tennis settings were chosen with past closing prices to learn from, and the numbers `untuned` starts with came from them. Nobody had counted what they are worth to someone who has no odds. They were poor. New ones were tuned with no price ever told to the filter; closing prices only judged them. Eight questions were set beforehand and scored once.
+
+| Log loss of who won, no odds told | Games | Usual settings | New | Closing price | New less usual, 99.375% interval |
+|---|---:|---:|---:|---:|---:|
+| NBA | 4,954 | .6239 | **.6161** | .6036 | −.0077 [−.0112, −.0039] |
+| NFL | 3,770 | .6376 | **.6314** | .6234 | −.0062 [−.0109, −.0014] |
+| NFL, passer's record | 3,770 | .6363 | **.6303** | .6234 | −.0059 [−.0107, −.0010] |
+| Soccer, eight leagues | 12,457 | .9790 | **.9647** | .9504 | −.0143 [−.0182, −.0103] |
+| Soccer, line-ups | 12,457 | .9817 | **.9652** | .9504 | −.0165 [−.0215, −.0115] |
+| Tennis, WTA | 3,800 | .6433 | **.6159** | .5793 | −.0274 [−.0438, −.0132] |
+| `untuned`, ice hockey | 19,735 | .6868 | **.6758** | | −.0110 [−.0136, −.0085] |
+| `untuned`, baseball | 64,895 | .6908 | **.6853** | | −.0055 [−.0064, −.0046] |
+
+- **All eight hold, and ship** as `preset(name, odds=False)` and `untuned(scale, odds=False)`. The default is unchanged.
+- **For a sport nobody tuned, the old start was worse than knowing nothing in baseball** (.6901), and hardly better in hockey (.6899). Neither sport had a part in the new one.
+- This is not a step towards the closing price for anyone who has past odds. Theirs are still the better forecasts: .6095 in the NBA with odds, .6161 without.
+- Without odds the elevens add nothing to soccer: .9652 with them, .9647 without. On the tuning leagues they had seemed to.
+- None of these games is unseen. All were scored before with other settings, and none chose anything here.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -476,6 +497,7 @@ uv run --locked python -m research.climb.serve tune       # opening tennis price
 uv run --locked python -m research.climb.faceoff verify   # hockey against the market
 uv run --locked python -m research.climb.teach verify     # the closing price as a teacher
 uv run --locked python -m research.climb.finer verify     # finer baseball facts
+uv run --locked python -m research.climb.blind verify     # without odds
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.

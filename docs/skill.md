@@ -29,6 +29,28 @@ model.learn(game, margin=12, line=4.5)       # after it is out; the line is opti
 
 **You own the clock.** Learn from a result only once it was out, and ask in time order.
 
+## If you have no odds
+
+Say so. The usual settings lean on past closing lines given to `learn`, and do badly without them.
+
+```python
+Skill(untuned(scale=12, odds=False))    # a sport nobody tuned
+Skill(preset("nba", odds=False))        # a tuned one
+```
+
+Log loss of who won on held-out games, with no odds given in either column:
+
+| | Games | Usual settings | `odds=False` | Closing price |
+|---|---:|---:|---:|---:|
+| NBA | 4,954 | .6239 | **.6161** | .6036 |
+| NFL | 3,770 | .6376 | **.6314** | .6234 |
+| Soccer | 12,457 | .9790 | **.9647** | .9504 |
+| Tennis, WTA | 3,800 | .6433 | **.6159** | .5793 |
+| Ice hockey, `untuned` | 19,735 | .6868 | **.6758** | |
+| Baseball, `untuned` | 64,895 | .6908 | **.6853** | |
+
+In baseball the usual start was worse than knowing nothing (.6901). The presets `mlb` and `nhl` were tuned without odds and are the same either way. With `nfl-passer`, use `statseye.football.Form(odds=False)` as well. Without odds the line-ups of `soccer-lineups` were not shown to help.
+
 ## Sides are made of parts
 
 A side is a set of named weights, so the same model does teams, line-ups, a quarterback, or a player on clay. A contest can add numeric `factors`, such as rest.
@@ -190,7 +212,7 @@ from statseye.engine.season.providers import Strengths
 provider = Strengths.skilled(model, sides)      # sides: the parts of every team
 season.simulate(10_000, seed=1, provider=provider).championship_odds()
 
-Strengths.fitted(season, untuned(scale=12))     # or from the season's scores alone
+Strengths.fitted(season, untuned(scale=12, odds=False))    # or from the season's scores alone
 ```
 
 Leave a player out of `sides` and the change reaches the title. Each simulated season draws the strengths once, from what is not known of them. Doubts shared by two teams are not carried over, and sports with draws are refused here. The default season forecast does not use this filter.
