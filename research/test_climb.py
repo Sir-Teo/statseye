@@ -10,7 +10,7 @@ pytest.importorskip("sklearn")
 from research.climb import blend, data, decades, lower, news, totals
 from research.climb.model import settings
 from statseye.presets import TUNED
-from statseye.refresh import SOCCER, refresh
+from statseye.refresh import NBA, SOCCER, refresh
 from statseye.totals import Totals, preset
 
 HERE = Path(__file__).parent / "climb"
@@ -118,6 +118,8 @@ def test_the_refresh_that_ships_is_the_one_scored():
     v = json.loads((HERE / "frozen9.json").read_text())
     assert (SOCCER.news, SOCCER.gap) == (v["news"], v["gap"])
     assert SOCCER.lean == pytest.approx(v["k"])
+    late = json.loads((HERE / "frozen10.json").read_text())
+    assert (NBA.news, NBA.gap, NBA.lean) == (late["news"], late["gap"], 0)
     price, model, before, after = ((0.3, 0.27, 0.43), (0.25, 0.27, 0.48), (0.26, 0.28, 0.46),
                                    (0.35, 0.28, 0.37))
     step = (v["news"] * (news.middle(after) - news.middle(before))

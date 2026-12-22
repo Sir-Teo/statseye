@@ -38,6 +38,10 @@ SOCCER = Shares(news=0.4829883681825609, gap=0.19887634824021513, lean=0.06)
 """Fitted on Germany, England and France 2022-26 for line-ups, with the presets ``soccer`` as
 the model and ``soccer-lineups`` before and after them. Scored once on eight other leagues."""
 
+NBA = Shares(news=0.17937598452462683, gap=0.5325227459693334)
+"""Fitted on 2024-26 for injury reports with the preset ``nba``. ``before`` has the reports of 20
+hours before the start, and ``after`` and the model those of 10 minutes before."""
+
 
 def _cuts(chances: Sequence[float]) -> list[float]:
     p = [float(v) for v in chances]

@@ -57,7 +57,7 @@ after  = (0.35, 0.28, 0.37)      # the same, with the elevens
 refresh(early, rating, before, after, shares=SOCCER)
 ```
 
-On 15,021 held-out soccer matches this beat both the early price and the model, and stayed behind the closing price. `Shares` for another sport have to be fitted: only soccer's have been tested.
+On 15,021 held-out soccer matches this beat both the early price and the model, and stayed behind the closing price. `NBA` does the same for injury reports: `before` with the reports of 20 hours before the start, `after` with those of 10 minutes before. On 355 held-out games it came much closer to the closing price than the opening price did. `Shares` for another sport have to be fitted.
 
 ## Past meetings and late form
 

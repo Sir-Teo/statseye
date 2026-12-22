@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W598)
+## December 21, 2026 · One strength filter for every sport (W591 to W600)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -63,6 +63,8 @@ NBA and NFL additions about missing players and box scores (W595) were not clear
 News nearer the start is worth more than any of it (W597). The shipped NBA settings, read with the injury report of 15 minutes before the start, gained .0079 on 824 development games and came closer to the closing line on 355 held-out ones, where the gain in accuracy is not settled. Moving the cutoff of a forecast shown to users is a decision of its own.
 
 An early soccer price moved by what the filter makes of the line-ups beat both the early price and the filter on 15,021 held-out matches (W598). It ships as the option `statseye.refresh`. It remains behind the closing price.
+
+The same method with late injury reports brought opening NBA prices much closer to the closing ones on 355 held-out games (W599), and ships as an option too. Its gain in log loss is clear only on development seasons. With no tuning the filter captured 83% in hockey and 75% in baseball (W600), the second not clear of zero.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

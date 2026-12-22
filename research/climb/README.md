@@ -1,6 +1,6 @@
-# W591 to W598 · One strength filter for every sport
+# W591 to W600 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -172,6 +172,33 @@ No forecast above reads a price of its own game. In use an early price is public
 - It tells 14% of how a price moves from early to close. When the early price was taken is not on file, beyond that it was in the days before.
 - Every price here is made bolder by the same small correction, so that is not where the gain comes from.
 
+## An opening NBA price brought up to date (W599)
+
+The same method, with injury reports up to 10 minutes before the start in place of line-ups. The shares were fitted on 2024–26 and scored once on the 355 games of 2026–27 on file.
+
+| Forecast | Log loss | Squared distance from the closing price |
+|---|---:|---:|
+| Opening price | .6045 | .0185 |
+| Filter at 10 minutes, no price of the game | .5996 | .0173 |
+| **Opening price, refreshed** | **.5995** | **.0102** |
+| Closing price | .6005 | 0 |
+
+- **It is much closer to the closing price than either**, −.0083 [−.0118, −.0054] and −.0071 [−.0118, −.0037]. Both had to hold. It ships as `statseye.refresh.NBA`.
+- It told 45% of how the price moved from open to close, and 47% and 53% on development seasons.
+- **The gain in log loss is not settled on so few games:** −.0050 [−.0111, +.0015] from the opening price. On the development seasons it was −.0059 and −.0087, clear of zero in both.
+- It is level with the closing price here, −.0010 [−.0097, +.0081]. On 2,448 development games it was behind by .0038. This is not a win over the close.
+
+## Two sports nobody tuned for (W600)
+
+`untuned(scale)` was given only the usual spread of a margin, 2.5 goals and 4.4 runs.
+
+| | Games | Knowing nothing | Filter, untuned | Opening price | Closing price | Captured | Filter less knowing nothing |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| NHL | 1,679 | .6934 | **.6750** | .6739 | .6712 | 83% | −.0184 [−.0278, −.0086] |
+| MLB | 1,973 | .6918 | .6841 | .6814 | .6815 | 75% | −.0077 [−.0163, +.0005] |
+
+Hockey is clear. **Baseball is not**, by a little. The files name no starting pitchers or goalkeepers, which would be the first thing to add.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -203,7 +230,7 @@ It is nearer than the frozen forecast in all four seasons, and level with the se
 
 ## Sources of the new data
 
-[nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0), [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets) (CC0), and Jeff Sackmann's tennis archive through [a copy on Hugging Face](https://huggingface.co/datasets/Aneeshers/tennis-sackmann-archive) (CC BY-NC-SA 4.0, research only). For W594: [football-data.co.uk](https://www.football-data.co.uk), and tennis odds for [men](https://huggingface.co/datasets/groundhog2107/atp_tennis) (marked MIT) and [women](https://huggingface.co/datasets/Nevoreuven/tennis-betting-odds-model) (no licence given). None of the files are in the repository.
+[nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0), [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets) (CC0), and Jeff Sackmann's tennis archive through [a copy on Hugging Face](https://huggingface.co/datasets/Aneeshers/tennis-sackmann-archive) (CC BY-NC-SA 4.0, research only). For W594: [football-data.co.uk](https://www.football-data.co.uk), and tennis odds for [men](https://huggingface.co/datasets/groundhog2107/atp_tennis) (marked MIT) and [women](https://huggingface.co/datasets/Nevoreuven/tennis-betting-odds-model) (no licence given). For W599 and W600: NBA, NHL and MLB odds from [minmaxxxer](https://huggingface.co/minmaxxxer) (CC BY 4.0). None of the files are in the repository.
 
 ## Run it
 
@@ -222,6 +249,8 @@ uv run --locked python -m research.climb.sixth verify   # who is missing
 uv run --locked python -m research.climb.blend verify   # what the price does not know
 uv run --locked python -m research.climb.late verify    # the last injury report
 uv run --locked python -m research.climb.news verify    # an early price refreshed
+uv run --locked python -m research.climb.tipoff verify  # NBA prices refreshed
+uv run --locked python -m research.climb.unseen verify  # hockey and baseball
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.
