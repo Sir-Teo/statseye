@@ -84,9 +84,9 @@ def _with(g, numbers):
     return g._replace(measures=numbers)
 
 
-def volleyball(level):
+def volleyball(level, folder="volleyball"):
     rows, seen, out = defaultdict(dict), Counter(), []
-    for path in sorted((ROOT / "volleyball").glob(f"*_{level}_*.csv")):
+    for path in sorted((ROOT / folder).glob(f"*_{level}_*.csv")):
         with path.open(encoding="utf-8-sig") as f:
             for r in csv.DictReader(f):
                 came = re.fullmatch(r"[WL] (\d)-(\d)", r["Result"].strip())
@@ -269,11 +269,11 @@ def major(first="2005", last="2026"):
     return out
 
 
-def tennis(tour):
+def tennis(tour, folders=("older", "tennis")):
     """Nobody is at home. The files give a tournament's first day, and its rounds are put a day apart."""
     names = ("ace", "df", "svpt", "1stIn", "1stWon", "2ndWon", "bpSaved", "bpFaced")
     day, out = {"R128": 0, "R64": 1, "R32": 2, "RR": 2, "R16": 3, "QF": 4, "SF": 5, "BR": 6, "F": 6}, []
-    for path in sorted([*(ROOT / "older").glob(f"{tour}_matches_2*.csv"), *(ROOT / "tennis").glob(f"{tour}_matches_2*.csv")]):
+    for path in sorted(p for f in folders for p in (ROOT / f).glob(f"{tour}_matches_[12]*.csv")):
         with path.open(encoding="utf8") as f:
             for r in csv.DictReader(f):
                 sets = re.findall(r"(\d+)-(\d+)", r["score"])

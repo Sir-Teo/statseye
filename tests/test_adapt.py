@@ -337,6 +337,15 @@ def told(games, s, n):
     return sum(surprise(g, f) for g, f in replay(games, s)[0][n:]) / (len(games) - n)
 
 
+def test_the_slow_way_finds_the_same_worth_as_the_quick_one(monkeypatch):
+    games = [g._replace(measures=None) if i % 7 == 0 else g for i, g in enumerate(boxes(200))]
+    quick = fit(games)
+    monkeypatch.setattr(adapt, "plan", lambda *_: None)
+    slow = fit(games)
+    assert quick.settings.box and slow.settings.box
+    assert slow.settings.box.worth["shots"] == pytest.approx(quick.settings.box.worth["shots"], rel=1e-6)
+
+
 def test_what_else_a_game_counts_is_learned_from_where_it_tells_more_than_the_margin():
     games = boxes(1000)
     with_, without = fit(games[:500]).settings, fit([g._replace(measures=None) for g in games[:500]]).settings

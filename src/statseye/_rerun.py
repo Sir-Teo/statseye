@@ -84,23 +84,25 @@ class Rerun:
             self.held[names] = np.array([[(g.measures or {}).get(n, np.nan) for n in names] for g in self.asked], float)
         return self.held[names]
 
-    def shown(self, s: Settings) -> tuple[list[float], list[float]]:
-        """``Settings.shown`` of every game, with the noise squared."""
+    def shown(self, s: Settings, both: np.ndarray | None = None) -> tuple[list[float], list[float]]:
+        """``Settings.shown`` of every game, with the noise squared. ``both`` is given if it is known."""
         margin = np.array([g.margin for g in self.asked], float)
         alone = s.cap * np.tanh(margin / s.scale / s.cap)
         if not s.box:
             return alone.tolist(), [s.noise**2] * len(alone)
-        worth, usual = np.array(list(s.box.worth.values())).T
-        both = s.box.margin * alone + (BEND * np.tanh(self.table(tuple(s.box.worth)) / usual / BEND)) @ worth
+        if both is None:
+            worth, usual = np.array(list(s.box.worth.values())).T
+            both = s.box.margin * alone + (BEND * np.tanh(self.table(tuple(s.box.worth)) / usual / BEND)) @ worth
         full = np.isfinite(both)
         return np.where(full, both, alone).tolist(), np.where(full, s.noise**2, s.box.alone**2).tolist()
 
-    def loss(self, s: Settings, skip: int = 0, gaps: list[float] | None = None) -> float:
+    def loss(self, s: Settings, skip: int = 0, gaps: list[float] | None = None,
+             seen: np.ndarray | None = None) -> float:
         """The summed loss of who won, over all games but the first ``skip``. The gap that was
-        expected in each of these is put into ``gaps``, in scales."""
+        expected in each of these is put into ``gaps``, in scales. ``seen`` may say what each game showed."""
         k = s.kinds["team"]
         size, wide = self.size, k.sd**2
-        shown, noise = self.shown(s)
+        shown, noise = self.shown(s, seen)
         mean = np.zeros(size)
         cov = np.zeros((size, size))
         # Updates held back: the covariance is ``cov`` less ``held`` times itself turned over.
