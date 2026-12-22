@@ -41,7 +41,8 @@ WAYS = (
      -0.0665927596259, 0.0202200208034, 0.00227575524856),
 )
 """How sports differ: four directions in the logs of ``NAMES``, each as long as is usual between
-sports. Worked out from ten sports in W618, tennis not among them."""
+sports. Worked out from ten sports in W618, tennis not among them. Three of the ten are from
+SportsDataverse (sportsdataverse.org, CC BY 4.0), whose providers' own terms apply apart."""
 CARE, LEAST = 2.0, 100
 """How many times over such a step is paid for, and the games under which none is taken."""
 

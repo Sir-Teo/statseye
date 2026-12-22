@@ -52,15 +52,25 @@ def lines(last):
     rows = duckdb.sql(f"""select distinct game_id, season::int, market_type, abbr, book, lines, odds,
         opening_lines, opening_odds, home_team_id, away_team_id from {LINES}
         where season <= {int(last)} and market_type in ('spread', 'money_line') and odds is not null
+          and game_id is not null and abbr is not null and home_team_id is not null
+          and away_team_id is not null
         order by all""").fetchall()
-    # Which short name is whose: the side that is in all the games it is named in.
-    seen = defaultdict(Counter)
-    for _, abbr, a, b in {(r[0], r[3], r[9], r[10]) for r in rows}:
+    # A game names two sides in short, and not which is at home. A side's short name is in all its
+    # games, so of the two ways round the likelier is the one both have been seen in more often.
+    seen, short = defaultdict(Counter), defaultdict(set)
+    for g, abbr, a, b in sorted({(r[0], r[3], r[9], r[10]) for r in rows}):
         seen[abbr].update((a, b))
-    whose = {k: c.most_common(1)[0][0] for k, c in seen.items() if c.most_common(1)[0][1] > 0}
+        short[g, a, b].add(abbr)
+    whose = {}
+    for (g, a, b), two in short.items():
+        if len(two) == 2:
+            x, y = sorted(two)
+            gap = seen[x][a] + seen[y][b] - seen[x][b] - seen[y][a]
+            if gap:
+                whose[g] = {x: "home", y: "away"} if gap > 0 else {x: "away", y: "home"}
     books = defaultdict(lambda: defaultdict(dict))
-    for g, _, kind, abbr, book, line, odds, first, early, a, b in rows:
-        side = {a: "home", b: "away"}.get(whose.get(abbr))
+    for g, _, kind, abbr, book, line, odds, first, early, *_ in rows:
+        side = whose.get(g, {}).get(abbr)
         if side:
             books[g][kind, book][side] = (line, odds, first, early)
     out = {}
