@@ -59,6 +59,8 @@ CARE, LEAST = 2.0, 100
 ENDS = (0.2, 0.1, 0.004, 0.002)
 """How the width of a draw is learned as results come, see ``Settings.ends``. Held on English
 football of 1888 to 1998 and on two kinds of cricket that last for days, in W625."""
+BOLD = (0.2, 0.2, 0.004, 0.004)
+"""The same where nothing ends level. Only the last of each pair is used there: how bold to be."""
 NEWCOMER = 2.0
 """How far from the average a side that turns up later may well be, in units of how far apart
 sides are. Held on cups, first divisions and state cricket in W628."""
@@ -421,7 +423,7 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
 
     first, best = _search(count, [size] * len(ways), stop, rounds)
     if care == CARE and rounds:
-        found = replace(best[2], ends=ENDS if best[2].band else ())
+        found = replace(best[2], ends=ENDS if best[2].band else BOLD)
         side = found.kinds["team"]
 
         def met(at):

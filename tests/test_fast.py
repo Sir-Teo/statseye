@@ -44,7 +44,7 @@ def test_the_compiled_loop_tells_what_the_filter_tells(built, monkeypatch, sides
     past = games(sides, level=level)
     s = begin(past)
     team = s.kinds["team"]
-    s = replace(s, ends=ENDS if s.band else (), kinds={"team": replace(team, new=-team.sd / 3, meet=0.2)},
+    s = replace(s, ends=ENDS, kinds={"team": replace(team, new=-team.sd / 3, meet=0.2)},
                 box=Box(0.6, {"shots": (0.3, 5.0), "fouls": (-0.1, 2.0)}, s.noise * 1.1))
     for one in (s, replace(s, box=None), replace(s, ends=())):
         told, seen = {}, {}

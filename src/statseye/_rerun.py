@@ -125,7 +125,7 @@ class Rerun:
         k = s.kinds["team"]
         size, wide = self.size, k.sd**2
         shown, noise = self.shown(s)
-        if _fast.kernel and (s.band or not s.ends):
+        if _fast.kernel:
             return self._fast(s, shown, noise, skip, gaps)
         mean = np.zeros(size)
         cov = np.zeros((size, size))

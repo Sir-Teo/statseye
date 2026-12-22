@@ -21,9 +21,23 @@ static void three(const double *s, double gap, double var, double band, double w
     for (int i = 0; i < 3; i++) p[i] /= total;
 }
 
-/* As Skill._learn_ends where a contest may end level. */
+/* The chances of a loss and a win where nothing ends level. */
+static void two(const double *s, double gap, double var, double wide, double *p) {
+    double out = s[S_OUT] * exp(wide), up = phi(gap / sqrt(out * out + var)), down = fmax(1e-9, 1 - up);
+    up = fmax(1e-9, up), p[0] = down / (up + down), p[1] = up / (up + down);
+}
+
+/* As Skill._learn_ends. */
 static void learn_ends(const double *s, double gap, double var, double margin, double *x, double *u) {
     const double step = 1e-3;
+    if (!(s[S_BAND] > 0)) { /* One number to learn, and no draw. */
+        double now[2], up[2], told = 0;
+        two(s, gap, var, x[1], now), two(s, gap, var, x[1] + step, up);
+        for (int i = 0; i < 2; i++) up[i] = (log(up[i]) - log(now[i])) / step, told += now[i] * up[i] * up[i];
+        double c = 1 / (1 / u[2] + told);
+        x[1] = inside(x[1] + c * up[margin > 0]), u[2] = c + s[S_ENDS + 3] * s[S_ENDS + 3];
+        return;
+    }
     double now[3], up[2][3], told[3] = {0, 0, 0}, a = u[0], b = u[1], c = u[2];
     three(s, gap, var, x[0], x[1], now);
     three(s, gap, var, x[0] + step, x[1], up[0]);
@@ -89,7 +103,7 @@ double statseye_loss(int count, const int *steps, const double *days, const doub
     double wide = s[S_SD] * s[S_SD], drift = s[S_DRIFT] * s[S_DRIFT], home_drift = s[S_HOME_DRIFT] * s[S_HOME_DRIFT];
     double carry = s[S_CARRY], grown = 0, grown_home = 0, total = 0;
     double ends[2] = {0, 0}, unsure[3] = {s[S_ENDS] * s[S_ENDS], 0, s[S_ENDS + 1] * s[S_ENDS + 1]};
-    int n = 1, m = 0, asked = 0, learns = s[S_ENDS] > 0;
+    int n = 1, m = 0, asked = 0, learns = s[S_ENDS + 1] > 0;
     if (!cov || !held || !mean || !col || !last) {
         total = -1;
         goto done;
@@ -142,13 +156,12 @@ double statseye_loss(int count, const int *steps, const double *days, const doub
                 total -= log(p[margin > 0 ? 2 : margin < 0 ? 0 : 1]);
                 continue;
             }
-            double up = phi(gap / sqrt(s[S_OUT] * s[S_OUT] + sure)), down = fmax(1e-9, 1 - up);
-            up = fmax(1e-9, up);
-            if (margin != 0) total -= log((margin > 0 ? up : down) / (up + down));
-            else total -= (log(up / (up + down)) + log(down / (up + down))) / 2;
+            double p[2];
+            two(s, gap, sure, ends[1], p);
+            total -= margin != 0 ? log(p[margin > 0]) : (log(p[0]) + log(p[1])) / 2;
             continue;
         }
-        if (learns && x[MINE]) learn_ends(s, gap, sure, margin, ends, unsure);
+        if (learns && x[MINE] && (s[S_BAND] > 0 || margin != 0)) learn_ends(s, gap, sure, margin, ends, unsure);
         const double *restrict p = &COV(i, 0), *restrict q = &COV(j, 0);
         for (int a = 0; a < n; a++) col[a] = p[a] - q[a];
         if (home) {
