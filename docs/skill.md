@@ -39,6 +39,22 @@ home = {"team:Reds": 1, "player:star": 36 / 48, "player:sixth": 20 / 48}
 
 Each kind of part (`team`, `player`) needs a `Kind` in the settings: how far apart they are, how fast they move, and how much carries over between seasons. `statseye.squad.Squad` works out who is expected to play, and for how long, from past line-ups and who is ruled out.
 
+## Past meetings and late form
+
+A rating treats every past game alike. `Recall` adds how two sides have done against each other and what each has done lately, measured against the forecasts that were made. It helps in tennis, a sport of one against one. It found nothing of use in the NBA, NFL or soccer.
+
+```python
+from statseye.recall import DAY, Recall
+
+past = Recall()
+past.add("ana", "bea", chance=0.40, came=1, at=0, ready=DAY, price=0.45)
+past.factors("ana", "bea", at=7 * DAY, cut=7 * DAY)["met"]   # 0.3
+```
+
+Give the result as factors of a contest, and name each in `Settings.factors` with the spread its worth may have.
+
+For a history of many years, `Skill(settings, forget=400)` sets aside parts that nobody has met for 400 days. They keep their strength and may return. It is about twice as fast on 18 years of tennis, and changed the loss by .00003.
+
 ## What if
 
 ```python

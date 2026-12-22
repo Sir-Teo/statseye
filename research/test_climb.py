@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("duckdb")
 pytest.importorskip("sklearn")
-from research.climb import data, lower, totals
+from research.climb import data, decades, lower, totals
 from research.climb.model import settings
 from statseye.presets import TUNED
 from statseye.totals import Totals, preset
@@ -57,3 +57,17 @@ def test_a_rating_that_holds_a_matchs_own_result_is_caught():
     early = [kept[0], (109 * day, 108 * day, 1, "1", "2", "hard")]
     assert lower.leaks(rows, ids, early) == 1
     assert lower.leaks([match(100, -1.0)], ids, [(99 * day, 98 * day, 1, "2", "1", "hard")]) == 1
+
+
+def test_later_seasons_and_unseen_leagues_are_sealed():
+    for open_it in (lambda: decades.load("atp", sealed=True), lambda: data.soccer("N1")):
+        with pytest.raises(PermissionError, match="sealed"):
+            open_it()
+
+
+def test_the_margin_is_taken_out_of_two_odds():
+    p = decades.fair(1.25, 4.0)
+    assert p + decades.fair(4.0, 1.25) == pytest.approx(1)
+    assert decades.fair(1.25, 4.0, 1.0) < p < 1 / 1.25  # The outsider pays more of it.
+    assert decades.fair(1.9, 1.9) == pytest.approx(0.5)
+    assert decades.games("6-4 3-6 7-6") == (16, 16)

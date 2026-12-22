@@ -49,3 +49,9 @@ def test_an_expected_win_adds_little_and_bad_input_is_refused():
     for bad in (dict(chance=1.2, came=1, at=0, ready=1), dict(chance=0.5, came=1, at=2, ready=1)):
         with pytest.raises(ValueError):
             r.add("a", "b", **bad)
+
+
+def test_the_example_in_the_guide():
+    past = Recall()
+    past.add("ana", "bea", chance=0.40, came=1, at=0, ready=DAY, price=0.45)
+    assert past.factors("ana", "bea", at=7 * DAY, cut=7 * DAY)["met"] == pytest.approx(0.3)

@@ -1,8 +1,8 @@
-# W591 to W593 · One strength filter for every sport
+# W591 to W594 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [How to use it](../../docs/skill.md)
 
-**One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them.**
+**One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
 ## Sealed games, scored once
 
@@ -66,7 +66,7 @@ The first sealed games were spent, so new ideas were tuned on development games 
 
 The second climb ended on a plateau, so the third added data: soccer line-ups and market values, tennis rankings and results from every tour, and NFL injuries with snap counts. The plan was committed on a local branch before any score. It was not pushed.
 
-No untouched games were left. These are **reused** held-out games: earlier models had been scored on them, and nothing using the new data had.
+No untouched games were on hand. (W594 below found some.) These are **reused** held-out games: earlier models had been scored on them, and nothing using the new data had.
 
 | | Games | Shipped before | With new data | Closing price | Captured | Difference, interval adjusted for two |
 |---|---:|---:|---:|---:|---:|---:|
@@ -78,6 +78,40 @@ No untouched games were left. These are **reused** held-out games: earlier model
 - **NFL was not tested.** Absences weighed by snaps, with starter, coach and week off, gained .00098 on development games, under the bar of .001 that was set beforehand.
 
 **The first tennis count was wrong and is withdrawn.** It said −.0043 [−.0101, −.0001]. The archive dates a match only by its tournament's week, and in up to 78 of 7,717 matches the rating could already hold the match's own result. The repair uses real match times, waits longer where there are none, and refuses to run if a match's own result is in its rating. The flawed count is kept in [results3-first.json](results3-first.json). Soccer came out identical both times.
+
+## Games nothing here had seen (W594)
+
+Two public sources had games that no forecast here had touched. The plan and the settings were committed on a local branch before each count. They were not pushed.
+
+### Six soccer leagues, with nothing tuned
+
+The shipped settings, fitted to Germany, England and France, were run as they are on the Netherlands, Portugal, Belgium, Turkey, Greece and Scotland, 2020–21 to 2025–26.
+
+| | Games | Earlier model | Shipped | With line-ups | Closing price | Captured |
+|---|---:|---:|---:|---:|---:|---:|
+| All six | 10,463 | .9624 | .9561 | **.9553** | .9486 | 89% → 94% → 95% |
+
+- With line-ups less the earlier model: −.0071 [−.0090, −.0052].
+- **Line-ups add little:** −.0008 [−.0016, −.00001] over the shipped settings, which only just clears zero. Scotland got worse (+.0020), and no league is clear of zero by itself.
+- Captured by league: Netherlands and Portugal 97%, Scotland 95%, Belgium and Turkey 93%, Greece 91%.
+
+### Tour tennis, 2017 to March 2025
+
+Tuned on 2011–16 and scored once on the sealed years after. The price is one bookmaker's last, with the margin taken out the way that was sharpest on the tuning years.
+
+| | Matches | Earlier model | Shipped | Equal search, nothing added | New | Price | Captured, shipped → new |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Both tours | 37,865 | .6114 | .6019 | .6003 | **.5968** | .5882 | 87% → 92% |
+| ATP | 19,673 | .6113 | .6000 | | **.5953** | .5870 | 88% → 92% |
+| WTA | 18,192 | .6116 | .6039 | | **.5984** | .5894 | 86% → 91% |
+
+- New less shipped: **−.0051 [−.0062, −.0040]**, and better in each of the nine years.
+- New less the equal search: −.0035 [−.0044, −.0027]. So most of it is information and not tuning.
+- **This settles what W593 left open.** Results from every level of tennis do help.
+- The price is still ahead by .0086 [.0072, .0101].
+- On the tuning years the every-level rating was worth .0009, points won .0006 and past meetings .0002. Parts were not taken out on the sealed years.
+
+**The tennis settings do not ship as a preset.** They were fitted with files licensed for non-commercial use. They are in [frozen5.json](frozen5.json). What ships is the general code: `statseye.recall`, and `Skill(forget=…)`, which scored 49,000 matches in 3.4 seconds and not 6.8 for a loss of .00003. The memory found nothing of use in the NBA, NFL or soccer.
 
 ### Where the second climb stopped
 
@@ -110,7 +144,7 @@ It is nearer than the frozen forecast in all four seasons, and level with the se
 
 ## Sources of the new data
 
-[nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0), [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets) (CC0), and Jeff Sackmann's tennis archive through [a copy on Hugging Face](https://huggingface.co/datasets/Aneeshers/tennis-sackmann-archive) (CC BY-NC-SA 4.0, research only). None of the files are in the repository.
+[nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0), [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets) (CC0), and Jeff Sackmann's tennis archive through [a copy on Hugging Face](https://huggingface.co/datasets/Aneeshers/tennis-sackmann-archive) (CC BY-NC-SA 4.0, research only). For W594: [football-data.co.uk](https://www.football-data.co.uk), and tennis odds for [men](https://huggingface.co/datasets/groundhog2107/atp_tennis) (marked MIT) and [women](https://huggingface.co/datasets/Nevoreuven/tennis-betting-odds-model) (no licence given). None of the files are in the repository.
 
 ## Run it
 
@@ -123,6 +157,8 @@ uv run --locked python -m research.climb.season         # season wins
 uv run --locked python -m research.climb.residual atp   # what is left, on development games
 uv run --locked python -m research.climb.fresh verify   # the second count again
 uv run --locked python -m research.climb.third verify   # the third, with the files in extra.sha256
+uv run --locked python -m research.climb.fourth verify  # six unseen soccer leagues
+uv run --locked python -m research.climb.fifth verify   # tennis since 2007
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.
