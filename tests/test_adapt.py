@@ -6,7 +6,9 @@ from math import log
 
 import pytest
 
-from statseye.adapt import Played, begin, fit, replay, surprise
+from statseye import adapt
+from statseye._rerun import plan
+from statseye.adapt import ENDS, Played, begin, fit, replay, surprise
 from statseye.presets import untuned
 from statseye.skill import Contest
 
@@ -179,3 +181,48 @@ def test_a_sport_whose_newcomers_are_weak_learns_that_they_are():
     assert side.new < -side.sd / 2
     still = fit(league(games=600)).settings.kinds["team"]  # Nobody joins, and nothing is made up.
     assert still.new == 0
+
+
+def test_the_quick_replay_gives_the_same_numbers():
+    rng = random.Random(11)
+    for draws in (False, True):
+        for home in (False, True):
+            games = []
+            for i in range(700):
+                a, b = rng.sample(range(8 + i // 40), 2)
+                at = (i // 5) * DAY + (i // 230) * 90 * DAY
+                margin = float(rng.choice((-7, -3, -1, 0, 1, 2, 5)))
+                # Some results come late, after other games were asked of, and some seasons overlap.
+                ready = at + rng.choice((0.1, 0.4, 2.5, 9)) * DAY
+                season = str((i + rng.choice((0, 0, 0, 6))) // 230)
+                contest = Contest(f"g{i}", at, season, {f"team:{a}": 1.0}, {f"team:{b}": 1.0}, not home or i % 9 == 0)
+                games.append(Played(contest, margin, ready))
+            s = begin(games, home=home) if draws else untuned(4.0, home=home, odds=False)
+            k = s.kinds["team"]
+            for x in (s, replace(s, ends=ENDS),
+                      replace(s, ends=ENDS, kinds={"team": replace(k, sd=1.2, drift=0.04, carry=0.8, new=-0.9)})):
+                told, model = replay(games, x)
+                for skip in (0, 150):
+                    slow = sum(surprise(g, f) for g, f in told[skip:])
+                    assert plan(games).loss(x, skip) == pytest.approx(slow, abs=1e-8)
+
+
+def test_only_names_and_scores_are_replayed_the_quick_way():
+    games = league(games=120)
+    assert plan(games)
+    g = games[5]
+    for other in (g._replace(line=1.0), g._replace(measures={"x": 1.0}), g._replace(ready=g.contest.at),
+                  g._replace(contest=replace(g.contest, factors={"rest": 1.0})),
+                  g._replace(contest=replace(g.contest, long=True)),
+                  g._replace(contest=replace(g.contest, home={**g.contest.home, "player:a": 1.0}))):
+        assert plan([*games[:5], other, *games[6:]]) is None
+
+
+def test_fit_finds_the_same_settings_the_slow_way(monkeypatch):
+    for games in (league(games=300), [g._replace(margin=float(round(g.margin / 6))) for g in league(games=300)]):
+        quick = fit(games)
+        with monkeypatch.context() as m:
+            m.setattr(adapt, "plan", lambda games: None)
+            slow = fit(games)
+        assert quick.settings == slow.settings and quick.tries == slow.tries
+        assert quick.after == pytest.approx(slow.after, abs=1e-10)

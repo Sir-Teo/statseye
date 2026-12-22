@@ -21,6 +21,7 @@ from dataclasses import dataclass, field, replace
 from math import exp, isfinite, log, sqrt
 from typing import NamedTuple
 
+from ._rerun import plan
 from .presets import untuned
 from .skill import Contest, Forecast, Settings, Skill
 
@@ -228,6 +229,13 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
         ways = [{n: give} for n in free]
         care, size, stop = 1.0, 1.0, 0.05
     skip, tries = int(warm * len(games)), 0
+    # Names and scores alone are replayed the quick way. The numbers are the same.
+    quick = plan(games) if forget is None and not steps and [*start.kinds] == ["team"] else None
+
+    def lost(s):
+        if quick and s.kinds["team"].sd:
+            return quick.loss(s, skip)
+        return sum(surprise(g, f, steps) for g, f in replay(games, s, forget=forget)[0][skip:])
 
     def count(at):
         nonlocal tries
@@ -237,9 +245,8 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
             by = sum(x * way[name] for x, way in zip(at, ways, strict=True) if name in way)
             if by:
                 s = put(s, read(start) * exp(by))
-        told = replay(games, s, forget=forget)[0][skip:]
-        loss = sum(surprise(g, f, steps) for g, f in told)
-        return loss + care * sum(x * x for x in at) / 2, loss / len(told), s
+        loss = lost(s)
+        return loss + care * sum(x * x for x in at) / 2, loss / (len(games) - skip), s
 
     first, best = _search(count, [size] * len(ways), stop, rounds)
     if care == CARE and rounds:
@@ -250,9 +257,8 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
             nonlocal tries
             tries += 1
             s = replace(found, kinds={"team": replace(side, new=side.sd * NEWCOMER * at[0])})
-            told = replay(games, s, forget=forget)[0][skip:]
-            loss = sum(surprise(g, f, steps) for g, f in told)
-            return loss + at[0] ** 2 / 2, loss / len(told), s
+            loss = lost(s)
+            return loss + at[0] ** 2 / 2, loss / (len(games) - skip), s
 
         best = _search(met, [1.0], stop, rounds)[1]
     return Fitted(best[2], start, first[1], best[1], len(games) - skip, tries, games)

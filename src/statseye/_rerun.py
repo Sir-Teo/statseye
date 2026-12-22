@@ -1,0 +1,185 @@
+"""The same past games replayed many times over, each time with other settings.
+
+``adapt.fit`` asks one thing of a replay: the summed loss of who won. What happens when, who is
+new and how many days go by are alike whatever the settings, so they are worked out once. Only
+games of one named part a side, with a score and nothing else, can be told this way. For others
+``plan`` gives nothing, and :func:`statseye.adapt.replay` is used. Both give the same numbers.
+"""
+
+from collections.abc import Sequence
+from math import erf, exp, log, sqrt, tanh
+
+import numpy as np
+
+from .skill import BATCH, DAY, Settings, Skill
+
+HALF = sqrt(0.5)
+TURN, ASK, LEARN = range(3)
+
+
+def plan(games: Sequence) -> "Rerun | None":
+    """What does not hang on the settings, or None where a game has more than two names and a score."""
+    for g in games:
+        c = g.contest
+        if g.line is not None or g.measures or c.factors or c.long or len(c.home) != 1 or len(c.away) != 1:
+            return None
+        (h, x), (a, y) = *c.home.items(), *c.away.items()
+        if h == a or x != 1 or y != 1 or not (h.startswith("team:") and a.startswith("team:")):
+            return None
+        if not g.ready > c.at:
+            return None
+    return Rerun(games)
+
+
+class Rerun:
+    def __init__(self, games: Sequence):
+        asked = sorted(games, key=lambda g: (g.contest.at, g.contest.event))
+        done = sorted(asked, key=lambda g: (g.ready, g.contest.event))
+        self.games, self.steps, index = len(asked), [], {}
+        now = season = first = began = None
+        days, cursor = 0.0, 0
+
+        def move(to, year):
+            nonlocal now, season, first, began, days
+            if season is None:
+                first, began = year, to
+            elif year != season:
+                self.steps.append((TURN, days))
+                days, now = 0.0, to
+            season = year
+            if now is not None and to > now:
+                days += (to - now) / DAY
+            now = to if now is None else max(now, to)
+
+        def step(what, g):
+            nonlocal days
+            h, a = (next(iter(side)) for side in (g.contest.home, g.contest.away))
+            late = season != first or now - began > 90 * DAY
+            i, j = index.get(h, -1), index.get(a, -1)
+            if what == LEARN:
+                for name in (h, a):
+                    index.setdefault(name, 1 + len(index))
+            self.steps.append((what, days, i, j, not g.contest.neutral, late, g.margin, index.get(h), index.get(a)))
+            days = 0.0
+
+        for g in asked:
+            while cursor < len(done) and done[cursor].ready <= g.contest.at:
+                r = done[cursor]
+                cursor += 1
+                if season is None or r.contest.season == season or r.contest.at > now:
+                    move(r.contest.at, r.contest.season)
+                step(LEARN, r)
+            if now is None or g.contest.at > now or g.contest.season != season:
+                move(g.contest.at, g.contest.season)
+            step(ASK, g)
+        # What comes out after the last question changes no answer.
+        self.size = 1 + len(index)
+
+    def loss(self, s: Settings, skip: int = 0) -> float:
+        """The summed loss of who won, over all games but the first ``skip``."""
+        k = s.kinds["team"]
+        size, noise, wide = self.size, s.noise**2, k.sd**2
+        mean = np.zeros(size)
+        cov = np.zeros((size, size))
+        # Updates held back: the covariance is ``cov`` less ``held`` times itself turned over.
+        held = np.zeros((size, BATCH))
+        mean[0], cov[0, 0] = s.home, s.home_sd**2
+        drift, home_drift = k.drift**2, s.home_drift**2
+        n, m, asked, total = 1, 0, 0, 0.0
+        # What days have added to each side's own variance, and to the home edge's, not yet put in.
+        grown = grown_home = 0.0
+        teller = Skill(s)  # It only tells chances, and learns how wide a draw is.
+        for step in self.steps:
+            days = step[1]
+            if days:
+                grown += drift * days
+                grown_home += home_drift * days
+            if step[0] == TURN:
+                live = cov[:n, :n]
+                live -= held[:n, :m] @ held[:n, :m].T
+                m = 0
+                live[1:, 1:] *= k.carry**2
+                live[0, 1:] *= k.carry
+                live[1:, 0] *= k.carry
+                at = np.arange(1, n)
+                live[at, at] += k.carry**2 * grown + (1 - k.carry**2) * wide
+                live[0, 0] += grown_home
+                mean[1:n] *= k.carry
+                grown = grown_home = 0.0
+                continue
+            what, _, i, j, home, late, margin, hi, aj = step
+            if what == ASK:
+                asked += 1
+                if asked <= skip:
+                    continue
+            elif i < 0 or j < 0:
+                for new, at in ((i, hi), (j, aj)):
+                    if new < 0:
+                        mean[at] = k.new if late else 0.0
+                        cov[at, at] = wide - grown
+                        n += 1
+                i, j = hi, aj
+            if i >= 0 and j >= 0:
+                gap = mean.item(i) - mean.item(j)
+                var = cov.item(i, i) + cov.item(j, j) - 2 * cov.item(i, j) + 2 * grown
+                if home:
+                    gap += mean.item(0)
+                    var += cov.item(0, 0) + grown_home + 2 * (cov.item(i, 0) - cov.item(j, 0))
+                if m:
+                    way = held[i, :m] - held[j, :m]
+                    if home:
+                        way += held[0, :m]
+                    var -= float(way @ way)
+            else:  # Asked of a side nobody has met.
+                start = k.new if late else 0.0
+                gap, var, way = 0.0, 0.0, np.zeros(m)
+                for x, at in ((1, i), (-1, j)):
+                    if at < 0:
+                        gap += x * start
+                        var += wide
+                    else:
+                        gap += x * mean.item(at)
+                        var += cov.item(at, at) + grown
+                        way += x * held[at, :m]
+                        if home:
+                            var += 2 * x * cov.item(at, 0)
+                if home:
+                    gap += mean.item(0)
+                    var += cov.item(0, 0) + grown_home
+                    way += held[0, :m]
+                var -= float(way @ way)
+            if what == ASK:
+                if s.band:
+                    p = teller._three(gap, max(var, 0.0), teller._ends)
+                    total -= log(p[2 if margin > 0 else 0 if margin < 0 else 1])
+                    continue
+                out = s.out * exp(teller._ends[1])
+                up = 0.5 * (1 + erf(gap / sqrt(out**2 + max(var, 0.0)) * HALF))
+                up, down = max(1e-9, up), max(1e-9, 1 - up)
+                if margin:
+                    total -= log((up if margin > 0 else down) / (up + down))
+                else:
+                    total -= (log(up / (up + down)) + log(down / (up + down))) / 2
+                continue
+            if s.ends and (s.band or margin):
+                teller._learn_ends(gap, max(var, 0.0), margin)
+            col = cov[i, :n] - cov[j, :n]
+            if home:
+                col += cov[0, :n]
+                col[0] += grown_home
+            col[i] += grown
+            col[j] -= grown
+            if m:
+                col -= held[:n, :m] @ way
+            seen = var + noise
+            mean[:n] += col * ((s.cap * tanh(margin / s.scale / s.cap) - gap) / seen)
+            held[:n, m] = col / sqrt(seen)
+            held[n:, m] = 0
+            m += 1
+            if m == BATCH:
+                cov[:n, :n] -= held[:n] @ held[:n].T
+                m = 0
+        return total
+
+
+__all__ = ["Rerun", "plan"]

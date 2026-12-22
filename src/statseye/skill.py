@@ -491,18 +491,29 @@ class Skill:
         """Half the width of the margins that end level, in points, as learned so far."""
         return self.settings.band * exp(self._ends[0]) * self.settings.scale
 
+    def _three(self, mean: float, var: float, ends) -> tuple[float, float, float]:
+        """The chances of a contest that may end level, as :meth:`_told` gives them, and quicker."""
+        s = self.settings
+        level, mean = s.band * exp(ends[0]) * s.scale, mean * s.scale
+        close = sqrt((s.out * exp(ends[1])) ** 2 + var) * s.scale
+        home, away = _phi((mean - level) / close), 1 - _phi((mean + level) / close)
+        raw = max(1e-9, away), max(1e-9, max(0.0, 1 - home - away)), max(1e-9, home)
+        total = sum(raw)
+        return raw[0] / total, raw[1] / total, raw[2] / total
+
     def _learn_ends(self, mean: float, var: float, margin: float) -> None:
         """Move the band and the spreads by how the contest ended, as a strength is moved."""
         x, (a, b, c), step = self._ends, self._unsure, 1e-3
-        now = self._told("", mean, var, {}, x).chances
-        if len(now) == 2:  # One number to learn, and no draw.
+        if not self.settings.band:  # One number to learn, and no draw.
+            now = self._told("", mean, var, {}, x).chances
             up = self._told("", mean, var, {}, (x[0], x[1] + step)).chances
             slope = [(log(p) - log(q)) / step for p, q in zip(up, now, strict=True)]
             c = 1 / (1 / c + sum(q * v * v for q, v in zip(now, slope, strict=True)))
             self._ends = x[0], min(1.0, max(-1.0, x[1] + c * slope[margin > 0]))
             self._unsure = a, b, c + self.settings.ends[3] ** 2
             return
-        slopes = [[(log(p) - log(q)) / step for p, q in zip(self._told("", mean, var, {}, y).chances, now, strict=True)]
+        now = self._three(mean, var, x)
+        slopes = [[(log(p) - log(q)) / step for p, q in zip(self._three(mean, var, y), now, strict=True)]
                   for y in ((x[0] + step, x[1]), (x[0], x[1] + step))]
         came = 1 + (margin > 0) - (margin < 0)
         told = [sum(q * u * v for q, u, v in zip(now, slopes[i], slopes[j], strict=True))
