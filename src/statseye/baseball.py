@@ -13,7 +13,7 @@
     form.add(at, "NYA", "BOS", threw, batted)
 
 The settings were fitted on who won in 2014-24 and on the closing prices of 2025, and scored once
-on 1981-94, in ``research/climb/frozen17.json``. The prices are from minmaxxxer's
+on 1961-79, in ``research/climb/frozen18.json``. The prices are from minmaxxxer's
 ``mlb-closing-odds-2025`` (CC BY 4.0).
 
 The information used here was obtained free of charge from and is copyrighted by Retrosheet.
@@ -56,9 +56,9 @@ class Form:
     """The records of starters, batters and bullpens. Days are the unit of time here: ask of a
     game before adding any that ended later."""
 
-    def __init__(self, starter: tuple[float, float] = (321.17873205324736, 803.1278131937705),
-                 relief: tuple[float, float] = (187.4930824999205, 437.2685013791073),
-                 batter: tuple[float, float] = (292.55568037647777, 539.2979593566849)):
+    def __init__(self, starter: tuple[float, float] = (339.91328486661934, 663.3248315551149),
+                 relief: tuple[float, float] = (158.0520504245305, 677.9891642724136),
+                 batter: tuple[float, float] = (281.16949402138465, 822.3201401084328)):
         self.starter, self.relief, self.batter = Record(*starter), Record(*relief), Record(*batter)
 
     def add(self, at: float, home: str, away: str, threw: Iterable[Threw],

@@ -98,7 +98,7 @@ form.add(at, "NYA", "BOS",
          [Batted("b1", came=4, good=batting(1, 1, 0, 0, free=1)), ...])
 ```
 
-Leave the nines out while they are not known. The pitchers matter most. Give it a season of games before you rely on it. It was tuned on who won in 2014 to 2024 and on the closing prices of 2025, which come from [minmaxxxer](https://huggingface.co/datasets/minmaxxxer/mlb-closing-odds-2025) (CC BY 4.0). On 28,369 games of 1981 to 1994, never read before, it lowered the loss from .6835 with the settings before it to .6831. Knowing nothing has .6901.
+Leave the nines out while they are not known. The pitchers matter most. Give it a season of games before you rely on it. It was tuned on who won in 2014 to 2024 and on the closing prices of 2025, which come from [minmaxxxer](https://huggingface.co/datasets/minmaxxxer/mlb-closing-odds-2025) (CC BY 4.0). On 34,431 games of 1961 to 1979, never read before, its loss was .6755, and .6902 for knowing nothing.
 
 The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 

@@ -157,7 +157,7 @@ def test_a_starter_is_judged_only_by_games_already_out():
 
 
 def test_the_baseball_that_ships_is_the_one_scored():
-    v = json.loads((HERE / "frozen17.json").read_text())["mlb prices"]
+    v = json.loads((HERE / "frozen18.json").read_text())["again"]
     assert TUNED["mlb"] == diamond.settings(v)
     form = Form()
     assert [(r.half / 86400, r.prior) for r in (form.starter, form.relief, form.batter)] == [
