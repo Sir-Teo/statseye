@@ -75,20 +75,13 @@ def jobs():
             for at, after in windows(len(games(sport)), size)]
 
 
-def found(learn, s, held):
-    """The frozen way: four directions, and twice the usual cost of leaving the start."""
-    way = np.array(held["ways"])
-    return kin.near(learn, s, kin.numbers(kin.untuned(1.0, odds=False)), way.T @ way,
-                    weight=held["weight"], most=4)[0]
-
-
 def one(job):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     sport, size, at, after = job
     part = games(sport)[at:at + size + after]
     learn, home = part[:size], "cricket" not in sport
     s = begin(learn, home=home)
-    ask = (s, fit(learn, s).settings, found(learn, s, json.loads(FROZEN.read_text())))
+    ask = (s, fit(learn, s).settings, fit(learn, home=home).settings)  # The last is what ships.
     lost = [np.array([surprise(g, f) for g, f in replay(part, x)[0][size:]]) for x in ask]
     week = [(int(g.contest.at / 86400 / 365.25), int((g.contest.at / 86400 + 3) // 7)) for g in part[size:]]
     return job, lost, week

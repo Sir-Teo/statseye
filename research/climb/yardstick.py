@@ -1,4 +1,5 @@
-"""W617, looked at after the count: the same windows beside a tuned Elo and beside FiveThirtyEight's."""
+"""W617 and W618, looked at after the count: the same windows beside a tuned Elo and beside
+FiveThirtyEight's."""
 
 import csv
 import json
@@ -9,6 +10,9 @@ from pathlib import Path
 
 import numpy as np
 
+from statseye.adapt import fit
+
+from . import relations
 from .blend import interval
 from .newcomers import ROOT, begin, games, jobs
 from .selftune import replay, settle, surprise
@@ -68,23 +72,38 @@ def tuned(learn, home):
 def one(job):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     sport, league, size, at, after = job
-    part = games(league)[at:at + size + after]
+    home = sport != "cricket"
+    return beside(games(league)[at:at + size + after], size, league, home,
+                  lambda learn: settle(learn, begin(learn, home=home)), job)
+
+
+def beside(part, size, league, home, find, job=None):
     learn, late = part[:size], part[size:]
-    told = replay(part, settle(learn, begin(learn, home=sport != "cricket")))[0][size:]
+    told = replay(part, find(learn))[0][size:]
     keep = np.array([g.margin != 0 for g in late])  # A draw is no question an Elo answers.
     ours = np.array([surprise(g, f) if not f.level else
                      -log((f.chances[-1] if g.margin > 0 else f.chances[0]) / (f.chances[0] + f.chances[-1]))
-                     for g, f in told])[keep]
-    v = tuned(learn, sport != "cricket")
+                     for g, f in told if g.margin])
+    v = tuned(learn, home)
     theirs = loss(elo(part, *v), part)[size:][keep]
     week = [(league, int(g.contest.at / 86400 / 365.25), int((g.contest.at / 86400 + 3) // 7))
             for g, k in zip(late, keep, strict=True) if k]
-    return job, ours, theirs, week, [g.contest.event for g, k in zip(late, keep, strict=True) if k]
+    return job or (league, size), ours, theirs, week, [g.contest.event for g, k in zip(late, keep, strict=True) if k]
+
+
+def kin(job):
+    """The same for the windows of W618, where what ships is asked with no start."""
+    os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
+    sport, size, at, after = job
+    home = "cricket" not in sport
+    return beside(relations.games(sport)[at:at + size + after], size, sport, home,
+                  lambda learn: fit(learn, home=home).settings)
 
 
 if __name__ == "__main__":
     with ProcessPoolExecutor(18) as pool:
         got = list(pool.map(one, jobs()))
+        more = list(pool.map(kin, relations.jobs()))
     body = {}
     for sport in dict.fromkeys(r[0][0] for r in got):
         some = [r for r in got if r[0][0] == sport]
@@ -102,7 +121,14 @@ if __name__ == "__main__":
     body["nba beside FiveThirtyEight's Elo"] = dict(
         games=len(a), found=float(a.mean()), elo=float(b.mean()), delta=float((a - b).mean()),
         interval=interval(w, a - b))
+    for sport in relations.SPORTS:
+        for name, sizes in (("under 1000", (100, 200, 400)), ("1000 and more", (1000, 2500, 6000))):
+            some = [r for r in more if r[0][0] == sport and r[0][1] in sizes]
+            a, b = (np.concatenate([r[i] for r in some]) for i in (1, 2))
+            w = [(None, None, None, x) for r in some for x in r[3]]
+            body[f"{sport}, {name}"] = dict(games=len(a), found=float(a.mean()), elo=float(b.mean()),
+                                            delta=float((a - b).mean()), interval=interval(w, a - b))
     RESULT.write_text(json.dumps(body, indent=1, sort_keys=True) + "\n")
     for k, r in body.items():
-        print(f"{k:33}", r["games"], round(r["found"], 5), round(r["elo"], 5), round(r["delta"], 5),
+        print(f"{k:40}", r["games"], round(r["found"], 5), round(r["elo"], 5), round(r["delta"], 5),
               [round(x, 5) for x in r["interval"]])

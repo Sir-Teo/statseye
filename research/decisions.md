@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W617)
+## December 21, 2026 · One strength filter for every sport (W591 to W618)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -96,7 +96,9 @@ Facts that past prices had read (box scores and missing minutes in the NBA, mark
 
 A filter that finds its own settings from a sport's past games was better on average over six sports, by .0019 [.0010, .0027], and in five of them. It was worse in the NBA by .0040, after fitting on 1.3 seasons, and the rule set beforehand allowed no such sport. It did not ship in that form (W616).
 
-With its freedom tied to the number of games, and none under 1,000, it was scored on six histories not used before, five of them new to the project. All six were better, by .0011 in the WNBA to .0502 in college football, and it ships as `statseye.adapt.fit` (W617). It is a new entry point: no preset, default or forecast shown to users changes. Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
+With its freedom tied to the number of games, and none under 1,000, it was scored on six histories not used before, five of them new to the project. All six were better, by .0011 in the WNBA to .0502 in college football, and it ships as `statseye.adapt.fit` (W617). It is a new entry point: no preset, default or forecast shown to users changes.
+
+With no start given, `fit` now moves only along four directions in which known sports differ, and begins at 100 games. On five histories not used before it was better than W617 by .0339 on average and in every sport over all sizes. Australian football is worse by .0014 from 1,000 games on, which is recorded and accepted (W618). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

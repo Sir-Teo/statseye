@@ -1,6 +1,6 @@
-# W591 to W617 · One strength filter for every sport
+# W591 to W618 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [Nineteenth plan](plan19.md) · [Without odds](results21.json) · [Twentieth plan](plan20.md) · [What a past price used to say](results22.json) · [Twenty-first plan](plan21.md) · [A sport that finds its own settings](results23.json) · [Twenty-second plan](plan22.md) · [Sports it had not met](results24.json) · [Beside an Elo](yardstick.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [Nineteenth plan](plan19.md) · [Without odds](results21.json) · [Twentieth plan](plan20.md) · [What a past price used to say](results22.json) · [Twenty-first plan](plan21.md) · [A sport that finds its own settings](results23.json) · [Twenty-second plan](plan22.md) · [Sports it had not met](results24.json) · [Beside an Elo](yardstick.json) · [Twenty-third plan](plan23.md) · [A start that knows how sports differ](results25.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -484,7 +484,7 @@ The W616 histories became design data: 171 windows of 150 to 6,000 games. Short 
 | Cricket, men's T20 | 2,615 | .6346 | .6243 | −.0104 [−.0133, −.0072] |
 | Mean of the six | | | | −.0206 [−.0218, −.0194] |
 
-- **All three conditions hold, and it ships as `statseye.adapt.fit`.** Every sport is wholly better, the NBA included.
+- **All three conditions hold, and it shipped as `statseye.adapt.fit`.** W618 below replaces it where no start is given. Every sport is wholly better, the NBA included.
 - Football has three outcomes, so its numbers are larger. Counted games repeat where windows of different sizes overlap, and whole weeks are resampled over all of them.
 - The largest gains are where sides are further apart than in the professional leagues the start came from. That start knows little about such sports, so the gain says as much about it as about the search.
 
@@ -504,6 +504,53 @@ In cricket only the winner was given, and the two are alike; its gain over the s
 One fit takes about 3 seconds for 1,000 games and 15 for 6,000, on one core.
 
 Data: [FiveThirtyEight](https://github.com/fivethirtyeight/data) (CC BY 4.0), [international results](https://github.com/martj42/international_results) (CC0), [sportsdataverse](https://github.com/sportsdataverse) (CC BY 4.0), [Cricsheet](https://cricsheet.org) (ODC-By 1.0).
+
+## A start that knows how sports differ (W618)
+
+W617 learned nothing from fewer than 1,000 games. But a new sport need not look everywhere. Eleven sports were fitted freely, and four directions hold nearly all of how their numbers vary together. A new sport now moves along those only. The design was chosen with each sport left out in turn, and scored once on five histories not used before, in 95 windows. The directions that ship leave tennis out, as its archives are for research only.
+
+Change in log loss of who won beside W617, 95% intervals:
+
+| | Games counted | 100 to 400 games to learn from | 1,000 to 6,000 | All sizes alike |
+|---|---:|---:|---:|---:|
+| Australian football | 38,000 | −.0077 [−.0098, −.0056] | +.0014 [+.0006, +.0022] | −.0032 [−.0043, −.0020] |
+| Women's college basketball | 96,000 | −.0218 [−.0240, −.0195] | −.0030 [−.0045, −.0018] | −.0124 [−.0137, −.0110] |
+| Women's football between nations | 40,000 | −.0923 [−.0979, −.0868] | −.0264 [−.0315, −.0214] | −.0594 [−.0634, −.0553] |
+| Men's one-day cricket | 7,536 | −.0170 [−.0243, −.0091] | −.0210 [−.0311, −.0110] | −.0180 [−.0253, −.0101] |
+| Women's T20 cricket | 7,040 | −.0756 [−.0875, −.0635] | −.0793 [−.0982, −.0600] | −.0765 [−.0889, −.0639] |
+| Mean of the five | 188,576 | −.0429 [−.0460, −.0398] | −.0257 [−.0299, −.0211] | **−.0339 [−.0371, −.0308]** |
+
+- **All three conditions hold, and it replaces W617** in `fit(past)`. A start of your own is still searched as before.
+- **Australian football is worse than W617 from 1,000 games on**, wholly above zero, though better than the plain start. The plan asked this of all sizes together, where it is better. A sport in the middle has the most to lose from being told how others differ.
+- The gains are large where sides are far apart, and that is where the plain start was poor.
+
+The loss itself, from the plain start to what is found, by the games there were to learn from:
+
+| | 100 | 400 | 1,000 | 6,000 |
+|---|---:|---:|---:|---:|
+| Australian football | .6535 → **.6349** | .6435 → **.6414** | .6455 → **.6434** | .6488 → **.6446** |
+| Women's college basketball | .5895 → **.5895** | .5751 → **.5361** | .5598 → **.5074** | .5273 → **.4682** |
+| Women's football between nations | .8699 → **.7941** | .8593 → **.7437** | .8709 → **.7505** | .8588 → **.7131** |
+| Men's one-day cricket | .6359 → **.6262** | .6430 → **.6232** | .6584 → **.6382** |  |
+| Women's T20 cricket | .6124 → **.5605** | .6080 → **.5077** | .5936 → **.4793** |  |
+
+One hundred games did nothing for women's college basketball: about 470 teams have hardly met.
+
+**Beside an Elo, looked at afterwards,** tuned on the same learning games, without draws:
+
+| | StatsEye, under 1,000 | Elo | StatsEye, 1,000 and more | Elo |
+|---|---:|---:|---:|---:|
+| Australian football | .5894 | .6063 | .5942 | .5992 |
+| Women's college basketball | .5610 | .7375 | .4900 | .5280 |
+| Women's football between nations | .4343 | .5209 | .4006 | .4526 |
+| Men's one-day cricket | .6222 | .6538 | .6382 | .6425 |
+| Women's T20 cricket | .5351 | .5952 | .4793 | .5544 |
+
+An Elo with three numbers to find is badly off on 100 games, so the first pair flatters StatsEye. All but one-day cricket from 1,000 games on are wholly better.
+
+A fit now takes .1 seconds for 100 games, .9 for 1,000 and 4.4 for 6,000 on one core, a third of what it took.
+
+Data: [AFL-Data-Analysis](https://github.com/akareen/AFL-Data-Analysis) (MIT, scores from AFL Tables), [women's international results](https://github.com/martj42/womens-international-results) (Unlicense), sportsdataverse and Cricsheet as above.
 
 ### Where the second climb stopped
 
@@ -572,6 +619,7 @@ uv run --locked python -m research.climb.blind verify     # without odds
 uv run --locked python -m research.climb.unheard verify   # facts a past price held
 uv run --locked python -m research.climb.adapt verify     # settings found by itself
 uv run --locked python -m research.climb.newcomers verify # in sports it had not met
+uv run --locked python -m research.climb.relations verify # from how sports differ
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.

@@ -65,20 +65,21 @@ found.settings                          # to keep
 model = found.model()                   # has learned from every game given
 ```
 
-`fit` reads the start from the scores, forecasts each game from what was out before it, and looks for settings that would have done better. The more games, the further it may go; **under 1,000 it keeps the start**, as looking for more did not help there. `found.after` is the loss on games that chose the settings, so expect new games to gain less.
+`fit` reads the start from the scores, forecasts each game from what was out before it, and looks for settings that would have done better, along the ways in which known sports differ. **A hundred games are enough to begin**, and 1,000 take about a second. `found.after` is the loss on games that chose the settings, so expect new games to gain less.
 
-On later games in histories it had not met, log loss of who won, with no odds:
+Log loss of who won on later games, in sports it had not met, with no odds:
 
-| | Games | Start | Settings found | Elo tuned on the same games |
+| Games to learn from | 100 | 400 | 1,000 | 6,000 |
 |---|---:|---:|---:|---:|
-| NBA to 2015 | 26,000 | .5956 | **.5941** | .5999 |
-| Football between nations | 23,000 | .9489 | **.9152** | see the study |
-| WNBA | 5,500 | .6198 | **.6187** | .6265 |
-| College basketball | 26,000 | .5570 | **.5300** | .5589 |
-| College football | 14,500 | .5418 | **.4915** | .5178 |
-| Cricket, men's T20 | 2,615 | .6346 | **.6243** | .6243 |
+| Australian football | .6535 → **.6349** | .6435 → **.6414** | .6455 → **.6434** | .6488 → **.6446** |
+| Women's college basketball | .5895 → **.5895** | .5751 → **.5361** | .5598 → **.5074** | .5273 → **.4682** |
+| Women's football between nations | .8699 → **.7941** | .8593 → **.7437** | .8709 → **.7505** | .8588 → **.7131** |
+| Men's one-day cricket | .6359 → **.6262** | .6430 → **.6232** | .6584 → **.6382** |  |
+| Women's T20 cricket | .6124 → **.5605** | .6080 → **.5077** | .5936 → **.4793** |  |
 
-Football between nations counts draws, which an Elo does not forecast; the [study](../research/climb/README.md) compares the two without them. It was tested with team names and scores only. Your own factors, measures and past lines are fitted too if you give them in `start`, but that was not tested. For your own file of scores, use `examples/any_sport.py`.
+The first number is the untuned start and the second is what `fit` found. On the same windows it was better than an Elo tuned on the same games in all five sports, though in one-day cricket not clearly so from 1,000 games on ([the study](../research/climb/README.md)). None of these histories has odds, so nothing is said here of beating a market.
+
+It was tested with team names and scores only. If your sides have other parts, or you have factors, measures or past lines, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`.
 
 ## Sides are made of parts
 

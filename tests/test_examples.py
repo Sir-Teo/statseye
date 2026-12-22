@@ -78,11 +78,11 @@ def test_any_sport_reads_a_file_of_scores(tmp_path, monkeypatch, capsys):
     from any_sport import invented, main
 
     path = tmp_path / "games.csv"
-    rows = [r for _, r in zip(range(300), invented(), strict=False)]
+    rows = [r for _, r in zip(range(90), invented(), strict=False)]
     path.write_text("date,home,away,home_score,away_score\n" + "".join(
         ",".join(str(v) for v in r.values()) + "\n" for r in rows), encoding="utf8")
     main(str(path), "Reds", "Blues")
     said = capsys.readouterr().out
-    assert "300 games, 1 settings tried" in said and "Reds beat Blues" in said
+    assert "90 games, 1 settings tried" in said and "Reds beat Blues" in said
     with pytest.raises(SystemExit, match="not in the file: Nobody"):
         main(str(path), "Reds", "Nobody")

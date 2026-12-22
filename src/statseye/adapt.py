@@ -8,9 +8,12 @@
 
 The start comes from the scores: how wide the margins are, and how often one is level. Each game
 is then forecast from what was out before it, as it would have been, and the settings that would
-have done best are looked for. Leaving the start costs something, and the more games there are the
-less it costs. Under 1,000 games the start is kept, as on so few the search found nothing worth
-having. The same games always give the same settings.
+have done best are looked for. Not everywhere: only along the ways in which known sports differ
+from each other, and a step that would be long for a sport costs more. So 100 games are enough to
+begin. The same games always give the same settings.
+
+Give a ``start`` of your own, with other parts, factors or measures, and each of its numbers is
+looked for by itself. That needs more games, and under 1,000 your start is kept.
 """
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -23,7 +26,24 @@ from .skill import Contest, Forecast, Settings, Skill
 
 FEWEST, MANY = 1000, 5000
 NEAR, FAR = 0.12, 0.25
-"""How far a number may leave the start with fewer than ``MANY`` games, and with more."""
+"""Your own start is kept under ``FEWEST`` games. A number of it may leave it by about ``NEAR``, in
+logs, under ``MANY`` games, and by ``FAR`` with more."""
+
+NAMES = ("noise", "cap", "home_drift", "out", "team sd", "team drift", "team carry")
+WAYS = (
+    (-0.46379053932, 0.211898189272, -0.201701945762, -0.104101833505,
+     0.185299005851, -0.757413045514, 2.02339727876),
+    (0.682810116662, -0.179278061695, 0.0248162916586, -0.0239976646913,
+     -0.0734065674359, -0.03675537195, 0.1694872439),
+    (0.0284079468392, 0.0326735881998, -0.0773358078091, -0.056821724072,
+     -0.00434265510429, -0.453072049321, -0.176742432422),
+    (0.0924396493772, 0.399996650752, 0.11783539186, -0.0473711095901,
+     -0.0665927596259, 0.0202200208034, 0.00227575524856),
+)
+"""How sports differ: four directions in the logs of ``NAMES``, each as long as is usual between
+sports. Worked out from ten sports in W618, tennis not among them."""
+CARE, LEAST = 2.0, 100
+"""How many times over such a step is paid for, and the games under which none is taken."""
 
 
 class Played(NamedTuple):
@@ -140,57 +160,77 @@ def begin(games: Sequence[Played], *, home: bool = True) -> Settings:
     return untuned(wide, draws=sum(g.margin == 0 for g in games) / len(games), home=home, odds=False)
 
 
+def _search(count: Callable, size: list[float], stop: float, rounds: int):
+    """The best place found by steps along one axis at a time, and what ``count`` said of it."""
+    at = [0.0] * len(size)
+    best = first = count(at)
+    for _ in range(rounds):
+        for i in range(len(at)):
+            for way in (1, -1):
+                tried = [*at]
+                tried[i] += way * size[i]
+                try:
+                    got = count(tried)
+                except ValueError:  # Numbers that no filter can have.
+                    continue
+                if got[0] < best[0] - 1e-9:
+                    at, best = tried, got
+                    size[i] *= 1.5 * way  # Look the same way first next time.
+                    break
+            else:
+                size[i] /= 2.5
+        if max(map(abs, size)) < stop:
+            break
+    return first, best
+
+
 def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = True,
         give: float | None = None, warm: float = 0.2, steps: Sequence[float] = (),
         rounds: int = 12, forget: float | None = None) -> Fitted:
-    """Settings for these games, looked for from ``start``, which :func:`begin` gives if left out.
+    """Settings for these games. With no ``start``, along the ways in which sports differ.
 
-    ``give`` is how far a number may stray before it needs good reason, as the usual size of its
-    change in logs. Left out, it goes by the number of games. ``warm`` is the share of the first
-    games that only teach. ``steps`` are margins to judge by beside who won, which did not help.
+    With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
+    stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
+    by the number of games. ``warm`` is the share of the first games that only teach. ``steps``
+    are margins to judge by beside who won, which did not help.
     """
     games = tuple(sorted(games, key=lambda g: (g.contest.at, g.contest.event)))
     if len(games) < 2 or not all(isfinite(g.margin) for g in games):
         raise ValueError("give two finished games at least")
+    if start is None and give is not None:
+        raise ValueError("give is for a start of your own")
+    if not (give is None or give > 0) or not 0 <= warm < 1 or rounds < 0:
+        raise ValueError("give is above zero, warm a share below one, and rounds not below zero")
     if start is None:
         start = begin(games, home=home)
-    if give is None:
-        give = NEAR if len(games) < MANY else FAR
-        rounds = rounds if len(games) >= FEWEST else 0
-    if not give > 0 or not 0 <= warm < 1 or rounds < 0:
-        raise ValueError("give is above zero, warm a share below one, and rounds not below zero")
-    free = _free(start)
-    if all(g.line is None for g in games):
-        free.pop("line", None)
+        free = _free(start)
+        ways = [{n: x for n, x in zip(NAMES, way, strict=True) if n in free} for way in WAYS]
+        care, size, stop = CARE, 0.7, 0.1
+        rounds = rounds if len(games) >= LEAST else 0
+    else:
+        free = _free(start)
+        if all(g.line is None for g in games):
+            free.pop("line", None)
+        if give is None:
+            give = NEAR if len(games) < MANY else FAR
+            rounds = rounds if len(games) >= FEWEST else 0
+        ways = [{n: give} for n in free]
+        care, size, stop = 1.0, 1.0, 0.05
     skip, tries = int(warm * len(games)), 0
 
-    def count(moved):
+    def count(at):
         nonlocal tries
         tries += 1
         s = start
-        for name, by in moved.items():
-            read, put = free[name]
-            s = put(s, read(start) * exp(by))
+        for name, (read, put) in free.items():
+            by = sum(x * way[name] for x, way in zip(at, ways, strict=True) if name in way)
+            if by:
+                s = put(s, read(start) * exp(by))
         told = replay(games, s, forget=forget)[0][skip:]
         loss = sum(surprise(g, f, steps) for g, f in told)
-        return loss + sum(by * by for by in moved.values()) / (2 * give * give), loss / len(told), s
+        return loss + care * sum(x * x for x in at) / 2, loss / len(told), s
 
-    at = dict.fromkeys(free, 0.0)
-    best = first = count(at)
-    size = dict.fromkeys(free, give)
-    for _ in range(rounds):
-        for name in free:
-            for way in (1, -1):
-                tried = at | {name: at[name] + way * size[name]}
-                got = count(tried)
-                if got[0] < best[0] - 1e-9:
-                    at, best = tried, got
-                    size[name] *= 1.5 * way  # Look the same way first next time.
-                    break
-            else:
-                size[name] /= 2.5
-        if max(map(abs, size.values())) < 0.05 * give:
-            break
+    first, best = _search(count, [size] * len(ways), stop, rounds)
     return Fitted(best[2], start, first[1], best[1], len(games) - skip, tries, games)
 
 

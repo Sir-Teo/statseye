@@ -54,11 +54,28 @@ def test_leaving_the_start_costs():
     assert far.after <= near.after
 
 
-def test_few_games_keep_the_start_and_many_may_leave_it():
-    few = fit(league(300))
-    assert few.settings == few.start == begin(league(300)) and few.tries == 1
-    many = fit(league(1000), rounds=1)
-    assert many.settings != many.start and many.after < many.before
+def test_a_hundred_games_are_enough_to_begin():
+    few = fit(league(99))
+    assert few.settings == few.start == begin(league(99)) and few.tries == 1
+    some = fit(league(100))
+    assert some.settings != some.start and some.after < some.before and some.tries < 150
+
+
+def test_a_start_of_your_own_is_kept_under_a_thousand_games():
+    assert fit(league(300), START).settings == START
+    assert fit(league(1000), START, rounds=1).settings != START
+
+
+def test_an_unequal_sport_and_a_close_one_end_apart():
+    close = [g._replace(margin=float(random.Random(i).choice((-7, -3, 3, 7))))
+             for i, g in enumerate(league(600))]
+    apart = [g._replace(margin=10.0 if min(g.contest.home) < min(g.contest.away) else -10.0)
+             for g in league(600)]
+    # Where the stronger side always wins, less is luck, and the chances found are surer.
+    a, b = fit(close), fit(apart)
+    assert b.settings.out < a.settings.out
+    assert b.after < 0.5 * b.before
+    assert a.after == pytest.approx(0.69, abs=0.03)
 
 
 def test_the_start_is_read_from_the_scores():
@@ -89,7 +106,9 @@ def test_what_cannot_be_fitted_is_refused():
         with pytest.raises(ValueError, match="two finished games"):
             fit(bad)
     with pytest.raises(ValueError, match="above zero"):
-        fit(games, give=0)
+        fit(games, START, give=0)
+    with pytest.raises(ValueError, match="start of your own"):
+        fit(games, give=0.5)
 
 
 def test_the_loss_counts_a_level_score_half_each_way_where_there_is_no_draw():

@@ -246,3 +246,15 @@ def test_what_ships_without_odds_is_what_was_scored():
     v, form = frozen["nfl-passer"], Passers(odds=False)
     assert (form.passer.half / 86400, form.passer.prior) == pytest.approx((v["half"], v["prior"]))
     assert blind.without([data.Match("g", "nba", 1, 0, 1, [], [], False, 1.0, 2.0, None)])[0].line is None
+
+
+def test_what_a_new_sport_starts_from_is_what_was_frozen():
+    import numpy as np
+
+    from statseye import adapt
+
+    held = json.loads((Path(__file__).parent / "climb/frozen23.json").read_text())
+    ours, theirs = np.array(adapt.WAYS), np.array(held["ways"])
+    assert tuple(held["names"]) == adapt.NAMES and held["weight"] == adapt.CARE
+    # A direction and its opposite are the same one.
+    assert np.allclose(ours.T @ ours, theirs.T @ theirs, atol=1e-9)
