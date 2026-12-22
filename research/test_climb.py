@@ -17,6 +17,7 @@ from research.climb import (
     gridiron,
     lower,
     news,
+    pool,
     rink,
     starters,
     totals,
@@ -213,3 +214,12 @@ def test_old_prices_are_paired_again_and_checked(monkeypatch):
     first, last = found["CIN"]
     assert 0.5 < last < first < 0.6
     assert books.match(played, late=False) == {}
+
+
+def test_handicap_and_goals_prices_give_back_the_chances_behind_them():
+    grid = pool.scores(1.7, 1.1)
+    over = grid[pool.SUM > 2].sum() / grid.sum()
+    want = [grid[pool.GAP < 0].sum(), grid[pool.GAP == 0].sum(), grid[pool.GAP > 0].sum()]
+    for line in (-0.5, -0.75, -1.0, 0.0):
+        found = pool.implied(over, line, pool.covered(grid, line))
+        assert found == pytest.approx([w / sum(want) for w in want], abs=2e-3)

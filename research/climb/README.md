@@ -1,4 +1,4 @@
-# W591 to W608 · One strength filter for every sport
+# W591 to W609 · One strength filter for every sport
 
 December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [How to use it](../../docs/skill.md)
 
@@ -318,6 +318,21 @@ The shipped baseball settings were searched again on 2015 to 2024, alone and wit
 - The records of the pitcher, the nine and the bullpen already hold nearly all that these box scores can tell of who wins.
 - MLB 1981 to 1994, about 28,000 games, were prepared and counted but not scored. They remain unread for a better idea.
 
+## Many prices in place of one (W609), not taken to held-out games
+
+The closing price here is the average bookmaker's for a win, a draw and a loss. The files also have Pinnacle's price, and the average handicap and goals markets, which a Poisson pair turns into the same three chances. They were pooled in log chances on Germany, England and France, 7,139 matches of 2019-20 to 2025-26, each season with weights from the others. The average price had weights of its own, so this is not about prices being too shy.
+
+| Log loss | Early | Closing |
+|---|---:|---:|
+| **Average price** | **.97663** | **.97399** |
+| With Pinnacle | .97679 | .97419 |
+| With handicap and goals | .97683 | .97417 |
+| With all | .97709 | .97438 |
+
+- **Every pool is worse than the average price alone**, all of them by .0005 or less. With all, at the close: +.0004 [+.0002, +.0006].
+- The sources are so alike that their weights cannot be told apart. The average price already holds what the others know.
+- The eight other leagues were not scored for this, and nothing ships.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -376,6 +391,7 @@ uv run --locked python -m research.climb.diamond verify   # baseball from open d
 uv run --locked python -m research.climb.rink verify      # hockey with skaters
 uv run --locked python -m research.climb.gridiron verify  # quarterbacks' records
 uv run --locked python -m research.climb.market verify    # baseball against the market
+uv run --locked python -m research.climb.pool tune        # many prices, tuning leagues
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.
