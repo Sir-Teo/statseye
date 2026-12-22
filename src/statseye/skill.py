@@ -99,7 +99,7 @@ class Settings:
     """How unsure ``band`` and the two spreads are at first, in logs, and how much of that doubt
     comes back with each result. With none they stay as given. With these the width of a draw, and
     how bold a forecast is, are learned as results come, and follow a sport that changes. Where
-    nothing ends level only the spreads are learned."""
+    nothing ends level only the spreads are learned, which was not shown to help (W627)."""
 
     def __post_init__(self):
         numbers = [getattr(self, f.name) for f in fields(self)
