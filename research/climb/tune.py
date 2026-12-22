@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from . import data
+from .extra import GROUPS, enrich
 from .model import prepared, run
 from .rotation import RATES, attach
 
@@ -18,11 +19,14 @@ OUT = Path(".data/climb")
 GAMES = {}
 
 
-def setup(leagues, rotation=None):
+def setup(leagues, rotation=None, more=False):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     for k in leagues:
-        GAMES[k] = prepared(data.soccer(k) if k in ("D1", "E0", "F1") else data.tennis(k) if k == "atp"
-                    else attach(**rotation or {}) if k == "nba" else getattr(data, k)())
+        rows = (data.soccer(k) if k in ("D1", "E0", "F1") else data.tennis(k) if k == "atp"
+                else attach(**rotation or {}) if k == "nba" else getattr(data, k)())
+        if more:
+            enrich(rows, k)
+        GAMES[k] = prepared(rows)
 
 
 def score(v):
@@ -50,10 +54,10 @@ def score(v):
     return (came + near) / 2, came, near, each
 
 
-def climb(name, leagues, start, free, rounds=60, seed=0, step=0.35, workers=18, rotation=None):
+def climb(name, leagues, start, free, rounds=60, seed=0, step=0.35, workers=18, rotation=None, more=False):
     rng = np.random.default_rng(seed)
     began = time.time()
-    with ProcessPoolExecutor(workers, initializer=setup, initargs=(leagues, rotation)) as pool:
+    with ProcessPoolExecutor(workers, initializer=setup, initargs=(leagues, rotation, more)) as pool:
         best, at = list(pool.map(score, [start]))[0], dict(start)
         print(name, "start", [round(x, 5) for x in best[:3]], flush=True)
         dry = 0
@@ -179,7 +183,41 @@ STUDIES |= {
 }
 
 
+# W593. New information, from the settings that shipped, each beside the same search without it.
+SHIPPED = FROZEN | {"tennis": json.loads(
+    (Path(__file__).parent / "frozen2.json").read_text())["settings"]["tennis"]}
+HURT = {f"f_out_{g}": 0.03 for g in GROUPS}
+LOST = {f"f_lost_{g}": 0.08 for g in GROUPS}
+RANK = dict(f_points=0.15, f_peak=0.1, f_unranked=0.3)
+ELEVEN = dict(player_sd=0.5, player_drift=0.005, player_carry=0.9)
+KNOWS = [*TENNIS, "f_busy", "f_new", "f_hurt", "pool_sd"]
+NEW = {
+    "nfl-injuries": (["nfl"], SHIPPED["nfl"] | HURT, [*FREE, "qb_sd", "qb_drift", *HURT]),
+    "nfl-snaps": (["nfl"], SHIPPED["nfl"] | LOST, [*FREE, "qb_sd", "qb_drift", *LOST]),
+    "nfl-lost": (["nfl"], SHIPPED["nfl"] | LOST | STARTERS,
+                 [*FREE, "qb_sd", "qb_drift", *LOST, *STARTERS]),
+    "nfl-players": (["nfl"], SHIPPED["nfl"] | LOST | STARTERS | dict(
+        player_sd=1.0, player_drift=0.003, player_carry=0.95),
+        [*FREE, "qb_sd", "qb_drift", *LOST, *STARTERS, "player_sd", "player_drift"]),
+    "soccer-worth": (SOCCERS, SHIPPED["soccer"] | dict(f_worth=0.3),
+                     [*FREE, "band", *SHOTS, "f_worth"]),
+    "soccer-both": (SOCCERS, SHIPPED["soccer"] | ELEVEN | dict(f_worth=0.3),
+                    [*FREE, "band", *SHOTS, *ELEVEN, "f_worth"]),
+    "atp-rank": (["atp"], SHIPPED["tennis"] | RANK, [*KNOWS, *RANK]),
+    "soccer-rested": (SOCCERS, SHIPPED["soccer"] | ELEVEN | dict(f_worth=0.3, f_fresh=0.05),
+                      [*FREE, "band", *SHOTS, *ELEVEN, "f_worth", "f_fresh"]),
+    "atp-rating": (["atp"], SHIPPED["tennis"] | dict(f_rating=0.5), [*KNOWS, "f_rating"]),
+    "atp-all": (["atp"], SHIPPED["tennis"] | RANK | dict(f_rating=0.5),
+                [*KNOWS, *RANK, "f_rating"]),
+    "soccer-eleven": (SOCCERS, SHIPPED["soccer"] | ELEVEN, [*FREE, "band", *SHOTS, *ELEVEN]),
+}
+STUDIES |= NEW | {
+    "nfl-again3": (["nfl"], SHIPPED["nfl"], [*FREE, "qb_sd", "qb_drift"]),
+    "atp-again3": (["atp"], SHIPPED["tennis"], KNOWS),
+    "soccer-again3": (SOCCERS, SHIPPED["soccer"], [*FREE, "band", *SHOTS]),
+}
+
 if __name__ == "__main__":
     for name in sys.argv[1:] or STUDIES:
         leagues, start, free = STUDIES[name]
-        climb(name, leagues, start, free, rotation=ROTATION.get(name))
+        climb(name, leagues, start, free, rotation=ROTATION.get(name), more=name in NEW)

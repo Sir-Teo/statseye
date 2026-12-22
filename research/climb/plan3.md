@@ -28,3 +28,19 @@ No untouched past games are left. The held-out games of W591 and W592 have been 
 - For each sport, mean log loss less the shipped filter, with whole weeks resampled and intervals adjusted for the sports that are tested. A gain is claimed only for an interval wholly below zero, and is described as from a reused hold-out.
 
 Only upcoming games can be a clean test. That needs a live feed of these inputs and is a decision of its own.
+
+## Chosen on development games, before the freeze
+
+Three more files were fetched on the way, under the owner's wider approval of December 21 and the same licences: tennis results of 2021–23, NFL snap counts with the player list, and soccer market values, which count from the day after their date.
+
+| Sport | Candidate | Gain over an equal search | First half | Second half | Decision |
+|---|---|---:|---:|---:|---|
+| Tennis | Ranking points, best points of two years, unranked, and a rating from results on every tour (`atp-all`) | .0030 | .0042 | .0018 | Taken |
+| Soccer | The eleven starters as parts, and their market value (`soccer-both`) | .0013 | .0013 | .0014 | Taken |
+| NFL | Players ruled out weighed by snaps, with starter, coach and week off (`nfl-lost`) | .00098 | .0004 | .0016 | Not taken. It misses .001 |
+
+Also tried: rankings alone (.0022), the rating alone (.0027), line-ups alone (.0008), market value alone (.0009), days since a match in any competition (nothing more), counts of players ruled out (.0004), and NFL players as parts (nothing). France gains least in soccer, .0001.
+
+The rating's own settings were fitted for each tour on results before April 2025. They were first fitted to July 2025, which reached into held-out months, and were refitted before any candidate used them.
+
+The test is therefore soccer and tennis, with intervals adjusted for two. [third.py](third.py) scores it once.
