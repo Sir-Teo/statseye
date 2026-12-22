@@ -8,7 +8,7 @@ import pytest
 
 from statseye import adapt
 from statseye._rerun import plan
-from statseye.adapt import ENDS, Played, begin, fit, replay, surprise
+from statseye.adapt import ENDS, Live, Played, begin, fit, replay, surprise
 from statseye.presets import untuned
 from statseye.skill import Contest
 
@@ -395,3 +395,36 @@ def test_the_quick_way_is_the_slow_way_with_other_numbers_too(monkeypatch):
 
 def test_settings_without_a_box_are_written_as_before():
     assert "box" not in START.to_dict()
+
+
+def test_live_finds_its_settings_again_as_results_come():
+    games = league(500)
+    live = Live(games[:200])
+    first = live.settings
+    assert first == fit(games[:200]).settings
+    for g in games[200:249]:
+        live.learn(g)
+    assert live.forecast(games[260].contest) == replay(games[:249], first)[1].forecast(games[260].contest)
+    assert live.settings is first
+    live.learn(games[249])
+    assert live.settings is first and live.looked == 200  # Nothing is looked for until it is asked.
+    told = live.forecast(games[260].contest)
+    assert live.looked == 250 and live.settings == fit(games[:250]).settings
+    assert told == replay(games[:250], live.settings)[1].forecast(games[260].contest)
+
+
+def test_live_tells_of_a_draw_once_there_was_one():
+    games = league(150)
+    live = Live(games[:120])
+    assert len(live.forecast(games[121].contest).chances) == 2
+    for g in games[120:]:
+        live.learn(g._replace(margin=0.0))
+    assert len(live.forecast(replace(games[-1].contest, at=games[-1].ready + DAY)).chances) == 3
+
+
+def test_live_learns_nothing_from_a_result_out_too_soon():
+    games = league(60)
+    live = Live(games[:50])
+    with pytest.raises(ValueError):
+        live.learn(games[55]._replace(ready=games[55].contest.at))
+    assert len(live.games) == 50

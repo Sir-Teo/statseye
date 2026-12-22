@@ -84,6 +84,9 @@ HOLD, CLEAR = 300.0, 3.0
 by how much, in summed log loss, they must have helped on past games before they are used. Tested in
 W641 on sports not used to find them."""
 
+GROW = 1.25
+"""``Live`` looks for its settings again once this many times as many results are out."""
+
 
 class Played(NamedTuple):
     contest: Contest
@@ -269,6 +272,41 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
             raise ValueError("about goes with no start, steps or forget")
         return _among(games, about, home, warm, rounds)
     return _alone(games, start, home, give, warm, steps, rounds, forget)
+
+
+class Live:
+    """A forecaster that goes on learning a sport, not only its sides.
+
+    ``fit`` finds the settings once, from what is known then. This finds them again each time a
+    quarter more results are out, so that the work done stays in step with the games there are.
+
+        live = Live(past)
+        live.forecast(contest)
+        live.learn(Played(contest, margin, ready))   # results in the order they came out
+
+    A sport is forecast with a chance of a draw once a game has ended level. ``home`` and ``about``
+    are as in ``fit``.
+    """
+
+    def __init__(self, games: Iterable[Played], *, home: bool = True, about: str = ""):
+        self.games, self.home, self.about = list(games), home, about
+        self._look()
+
+    def _look(self) -> None:
+        found = fit(self.games, home=self.home, about=self.about)
+        self.settings, self.model, self.looked = found.settings, found.model(), len(self.games)
+
+    def learn(self, game: Played) -> None:
+        """A result that is out. The settings are looked for when the next forecast is asked."""
+        if not game.ready > game.contest.at:
+            raise ValueError("a result is out after its contest was asked of")
+        self.model.learn(game.contest, game.margin, game.line, game.measures or {})
+        self.games.append(game)
+
+    def forecast(self, contest: Contest) -> Forecast:
+        if len(self.games) >= GROW * self.looked:
+            self._look()
+        return self.model.forecast(contest)
 
 
 def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds: int) -> Fitted:

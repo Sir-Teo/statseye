@@ -14,5 +14,5 @@ def asked() -> str:
     return ""
 
 
-if asked() not in ("", "bolder"):
+if asked() not in ("", "bolder", "live"):
     _adapt.BOLD = ()  # Studies before W645 were counted with ``fit`` as it was.
