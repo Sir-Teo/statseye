@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from statseye.hockey import Form
 from statseye.presets import untuned
 from statseye.record import Record
 from statseye.refresh import edge
@@ -69,7 +70,8 @@ def settings(v):
 
 def run(rows, v, lines=None):
     model = Skill(settings(v))
-    skater = Record(v["skate_half"], v["skate_prior"]) if "f_skaters" in v else None
+    form = Form(v["skate_half"], v["skate_prior"], tuple(
+        v[k] for k in ("w_goal", "w_assist", "w_block", "w_foul"))) if "f_skaters" in v else None
     keeper = Record(v["keep_half"], v["keep_prior"]) if "f_record" in v else None
     waiting, last, out, first = [], {}, [], 0
     for g in rows:
@@ -79,20 +81,17 @@ def run(rows, v, lines=None):
             first += 1
             model.learn(came, r["goals"] if "s_shots" in v else r["margin"],
                         (lines or {}).get(r["event"]), {"shots": r["shots"]})
-            if skater:
-                for who, _, _, goal, helped, shot, block, foul, _ in r["did"]:
-                    skater.add(who, r["at"], 1.0, shot + v["w_goal"] * goal + v["w_assist"] * helped
-                               + v["w_block"] * block - v["w_foul"] * foul)
+            if form:
+                form.add(r["at"], [(who, shot, goal, helped, block, foul) for
+                                   who, _, _, goal, helped, shot, block, foul, _ in r["did"]])
             if keeper:
                 for who, faced, stopped in r["saved"]:
                     keeper.add(who, r["at"], faced, stopped)
-        tired = [float(g["at"] - last.get(t, -1e12) < 30 * 3600) for t in (g["home"], g["away"])]
+        tired = [g["at"] - last.get(t, -1e12) < 30 * 3600 for t in (g["home"], g["away"])]
         last[g["home"]] = last[g["away"]] = g["at"]
         factors = {"tired": tired[0] - tired[1]}
-        if skater:
-            told = [[skater.ask(p, cut) for p in side] for side in g["dressed"]]
-            good, less = ([sum(x[i] for x in t) / len(t) for t in told] for i in (0, 1))
-            factors |= {"skaters": good[0] - good[1], "fresh": less[0] - less[1]}
+        if form:
+            factors = form.factors(cut, g["dressed"], tired)
         if keeper:
             factors |= keeper.factors(*g["starts"], cut, 28 / SCALE)
         ask = Contest(g["event"], cut, g["season"], {"team:" + g["home"]: 1.0},
@@ -151,7 +150,7 @@ def told(rows, late, more=None, lines=None):
         f"{a}_vs_{b}": dict(delta=float((loss[a] - loss[b]).mean()),
                             interval=interval(week, loss[a] - loss[b])) for a, b in pairs},
         seasons={y: float((loss["skaters"] - loss["team"])[season == y].mean())
-                 for y in sorted(set(season))})
+                 for y in map(str, sorted(set(season)))})
 
 
 def measure():

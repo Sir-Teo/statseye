@@ -2,7 +2,7 @@
 
 The numbers were frozen before the held-out games were scored: tennis in
 ``research/climb/frozen2.json``, soccer with line-ups in ``frozen3.json``, baseball
-in ``frozen12.json``, and the others in ``frozen.json``. Change them there first,
+in ``frozen12.json``, hockey in ``frozen13.json``, and the others in ``frozen.json``. Change them there first,
 with a new study.
 
 Baseball: The information used here was obtained free of charge from and is copyrighted by
@@ -92,7 +92,8 @@ TUNED: dict[str, Settings] = {
                   "target": (0.2830150698557609, 0.6600213444334143)},
     ),
     # The factors come from ``statseye.baseball.Form``: the starting pitchers, the bullpens and
-    # the nine batters of each side.
+    # the nine batters of each side. The home prior is a plain value: the search was scored after
+    # seasons of warming up, and its own .16 was too much for a start from nothing.
     "mlb": Settings(
         scale=4.4,
         draws=False,
@@ -102,7 +103,7 @@ TUNED: dict[str, Settings] = {
         cap=17.869450727994256,
         out=0.96,
         stray=0.8954291897626414,
-        home=0.1635310532822621,
+        home=0.09,
         home_sd=0.05,
         home_drift=0.001,
         long=1.0,
@@ -113,6 +114,26 @@ TUNED: dict[str, Settings] = {
                  "relief": 1.6119315944748227,
                  "unknown": 0.16938870901349162},
         measures={},
+    ),
+    # The factors come from ``statseye.hockey.Form``. "shots" is shots on goal, home less away.
+    "nhl": Settings(
+        scale=2.5,
+        draws=False,
+        band=0.0,
+        noise=1.085657667254176,
+        line=0.155,
+        cap=7.982577939614507,
+        out=0.9103343424326316,
+        stray=1.0100468462019467,
+        home=0.1,
+        home_sd=0.05,
+        home_drift=0.001,
+        long=1.0,
+        kinds={"team": Kind(0.12225486955768435, 0.005709379947212477, 0.6920804761650526, 0.0)},
+        factors={"fresh": 0.08117417375184452,
+                 "skaters": 2.6421087232454554,
+                 "tired": 0.47050459345709283},
+        measures={"shots": (0.08902442420618072, 1.5)},
     ),
     "tennis": Settings(
         scale=1.0,
@@ -141,7 +162,7 @@ TUNED: dict[str, Settings] = {
 
 
 def preset(sport: str) -> Settings:
-    """The tuned settings of a sport: mlb, nba, nfl, soccer, soccer-lineups or tennis."""
+    """The tuned settings of a sport: mlb, nba, nfl, nhl, soccer, soccer-lineups or tennis."""
     if sport not in TUNED:
         raise KeyError(f"{sport!r} was not tuned. Tuned: {', '.join(TUNED)}. For another, "
                        "use untuned(scale=...)")

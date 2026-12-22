@@ -102,6 +102,27 @@ Leave the nines out while they are not known. The pitchers matter most. Give it 
 
 The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 
+## Hockey
+
+`statseye.hockey.Form` keeps the record of every skater.
+
+```python
+from statseye.hockey import Form, Skated
+from statseye.presets import preset
+from statseye.skill import Contest, Skill
+
+model, form = Skill(preset("nhl")), Form()
+facts = form.factors(at, (dressed_home, dressed_away), tired=(False, True))
+game = Contest("g", at, "2026-27", {"team:BOS": 1}, {"team:NYR": 1}, factors=facts)
+model.forecast(game).home
+
+# Once the game is out. A shootout is a margin of 0
+model.learn(game, margin=2, measures={"shots": 7})
+form.add(at, [Skated("s1", shots=3, goals=1, assists=0, blocks=1, penalties=2), ...])
+```
+
+It was tuned on seasons up to 2018-19 and lowered the loss on 9,094 later games. If you also teach it past closing prices, no gain from the skaters has been shown.
+
 ## Past meetings and late form
 
 A rating treats every past game alike. `Recall` adds how two sides have done against each other and what each has done lately, measured against the forecasts that were made. It helps in tennis, a sport of one against one. It found nothing of use in the NBA, NFL or soccer.

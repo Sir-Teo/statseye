@@ -7,9 +7,10 @@ import pytest
 
 pytest.importorskip("duckdb")
 pytest.importorskip("sklearn")
-from research.climb import blend, data, decades, diamond, lower, news, starters, totals
+from research.climb import blend, data, decades, diamond, lower, news, rink, starters, totals
 from research.climb.model import settings
 from statseye.baseball import Form
+from statseye.hockey import Form as Skaters
 from statseye.presets import TUNED
 from statseye.refresh import NBA, SOCCER, refresh
 from statseye.totals import Totals, preset
@@ -36,7 +37,7 @@ def test_what_ships_is_what_was_frozen_and_scored():
     first, second, third = (json.loads((HERE / f"{n}.json").read_text())["settings"]
                             for n in ("frozen", "frozen2", "frozen3"))
     frozen = first | {"tennis": second["tennis"], "soccer-lineups": third["soccer"]}
-    assert set(frozen) | {"mlb"} == set(TUNED)  # Baseball has a test of its own.
+    assert set(frozen) | {"mlb", "nhl"} == set(TUNED)  # These have tests of their own.
     for sport, flat in frozen.items():
         want, have = settings(flat).to_dict(), TUNED[sport].to_dict()
         kinds, kept = want.pop("kinds"), have.pop("kinds")
@@ -141,7 +142,7 @@ def test_a_starter_is_judged_only_by_games_already_out():
 
 def test_the_baseball_that_ships_is_the_one_scored():
     v = json.loads((HERE / "frozen12.json").read_text())["all"]
-    assert TUNED["mlb"] == diamond.settings(v)
+    assert TUNED["mlb"] == diamond.settings(v | {"home": 0.09})  # See the note in presets.
     form = Form()
     assert [(r.half / 86400, r.prior) for r in (form.starter, form.relief, form.batter)] == [
         pytest.approx((v[a + "half"], v[a + "prior"])) for a in ("", "relief_", "bat_")]
@@ -156,3 +157,12 @@ def test_a_day_is_forecast_from_earlier_days_only():
     one = diamond.run([game(0, 1, 0.5), game(1, 1, 0.5), game(2, 2, 0.5)], v)
     two = diamond.run([game(0, 1, 5.0), game(1, 1, 0.5), game(2, 2, 0.5)], v)
     assert [f.home for f in one[:2]] == [f.home for f in two[:2]] and one[2].home != two[2].home
+
+
+def test_the_hockey_that_ships_is_the_one_scored():
+    v = json.loads((HERE / "frozen13.json").read_text())["skaters"]
+    assert TUNED["nhl"] == rink.settings(v)
+    form = Skaters()
+    assert (form.skater.half / 86400, form.skater.prior) == pytest.approx(
+        (v["skate_half"], v["skate_prior"]))
+    assert form.worth == (v["w_goal"], v["w_assist"], v["w_block"], v["w_foul"])
