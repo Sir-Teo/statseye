@@ -1,5 +1,8 @@
 """Games of every sport put to the shipped filter, ``statseye.skill``."""
 
+from dataclasses import replace
+
+from statseye.recall import Recall
 from statseye.skill import Contest, Kind, Settings, Skill
 
 
@@ -43,15 +46,26 @@ def forecasts(rows, v):
     """Forecast every game in time order, learning only from results already out."""
     if rows and not isinstance(rows[0], tuple):
         rows = prepared(rows)
-    model = Skill(settings(v))
+    model = Skill(settings(v), v.get("forget"))
     waiting = sorted(rows, key=lambda r: (r[0].ready, r[0].event))
     out, cursor = [], 0
+    book, live = Recall() if v.get("live") else None, {}
     for m, ask, _ in rows:
         while waiting[cursor][0].ready <= m.cut:
             r, _, came = waiting[cursor]
+            came = live.pop(r.event, came)
             model.learn(came, r.margin, None if r.line != r.line else r.line, r.measures)
             cursor += 1
+        if book:  # Surprises are measured against this model's own forecasts.
+            sides = m.home[0][0], m.away[0][0]
+            ask = replace(ask, factors={**ask.factors, **book.factors(*sides, m.tip, m.cut)})
+            live[m.event] = ask
         out.append(model.forecast(ask))
+        if book:
+            p = out[-1].chances
+            book.add(*sides, min(1.0, p[-1] + (p[1] / 2 if len(p) == 3 else 0)),
+                     0.5 + 0.5 * ((m.margin > 0) - (m.margin < 0)), m.tip, m.ready,
+                     m.close and m.close[-1] + (m.close[1] / 2 if len(m.close) == 3 else 0))
     return out
 
 

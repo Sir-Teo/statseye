@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from . import data
+from .decades import ready
 from .extra import GROUPS, enrich
 from .model import prepared, run
 from .rotation import RATES, attach
@@ -22,6 +23,9 @@ GAMES = {}
 def setup(leagues, rotation=None, more=False):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     for k in leagues:
+        if k.endswith("-old"):
+            GAMES[k] = prepared(ready(k[:3]))
+            continue
         rows = (data.soccer(k) if k in ("D1", "E0", "F1") else data.tennis(k) if k == "atp"
                 else attach(**rotation or {}) if k == "nba" else getattr(data, k)())
         if more:
@@ -72,6 +76,8 @@ def climb(name, leagues, start, free, rounds=60, seed=0, step=0.35, workers=18, 
                         v[k] = float(v[k] + rng.normal(0, step * 0.3))
                     else:
                         v[k] = float(v[k] * np.exp(rng.normal(0, step)))
+                if "out" in free and v["classes"] == 2:
+                    v["stray"] = v["out"]  # Only the margin's own spread, which is not scored.
                 tries.append(v)
             got = list(pool.map(score, tries))
             i = min(range(len(got)), key=lambda j: got[j][0])
@@ -215,6 +221,34 @@ STUDIES |= NEW | {
     "nfl-again3": (["nfl"], SHIPPED["nfl"], [*FREE, "qb_sd", "qb_drift"]),
     "atp-again3": (["atp"], SHIPPED["tennis"], KNOWS),
     "soccer-again3": (SOCCERS, SHIPPED["soccer"], [*FREE, "band", *SHOTS]),
+}
+
+# W594. Tour tennis of 2011 to 2016, both tours together.
+OLD = ["atp-old", "wta-old"]
+LIGHT = dict(forget=400)  # Players unseen for longer are set aside, for speed.
+GAMES_WON = dict(s_games=1.2, g_games=0.5)
+SERVE = dict(s_points=1.0, g_points=0.6)
+PAST = dict(f_met=0.3, f_lately=0.2, f_longer=0.1, f_played=0.05, f_layoff=0.03, f_tired=0.03)
+BODY = dict(f_tall=0.05, f_left=0.05)
+PRICED = dict(f_priced_met=0.3, f_priced_lately=0.3, f_priced_longer=0.3, f_court=0.05)
+MORE_OF = lambda n: json.loads((OUT / f"{n}.json").read_text())["settings"]  # noqa: E731
+if (OUT / "old-all.json").exists():  # Both searches go on from where the first ones stopped.
+    STUDIES |= {
+        "old-again2": (OLD, MORE_OF("old-again"), [*KNOWS, "out"]),
+        "old-priced": (OLD, MORE_OF("old-all") | PRICED | dict(live=1),
+                       [*KNOWS, "out", "f_points", "f_unranked", "f_rating", *GAMES_WON, *SERVE,
+                        *BODY, *PAST, *PRICED]),
+    }
+STUDIES |= {
+    "old-again": (OLD, SHIPPED["tennis"] | LIGHT, KNOWS),
+    "old-rating": (OLD, SHIPPED["tennis"] | LIGHT | RANK | dict(f_rating=0.65),
+                   [*KNOWS, "f_points", "f_unranked", "f_rating"]),
+    "old-games": (OLD, SHIPPED["tennis"] | LIGHT | GAMES_WON, [*KNOWS, *GAMES_WON]),
+    "old-recall": (OLD, SHIPPED["tennis"] | LIGHT | RANK | dict(f_rating=0.65) | PAST,
+                   [*KNOWS, "f_points", "f_unranked", "f_rating", *PAST]),
+    "old-all": (OLD, SHIPPED["tennis"] | LIGHT | RANK | dict(f_rating=0.65) | GAMES_WON | SERVE | BODY
+                | PAST, [*KNOWS, "f_points", "f_unranked", "f_rating", *GAMES_WON, *SERVE, *BODY,
+                         *PAST]),
 }
 
 if __name__ == "__main__":

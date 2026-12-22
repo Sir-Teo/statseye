@@ -328,6 +328,8 @@ HALF = datetime(2025, 7, 1).timestamp()
 
 def scored(m, league, sealed=False):
     """Whether a game counts. The others only warm the filter up, or belong to the other set."""
+    if league in ("atp-old", "wta-old"):  # Tuned on 2011 to 2016. See decades.py.
+        return 1293840000 <= m.tip < 1483228800
     if league in ("atp", "wta"):
         return m.tip >= HALF
     if league == "nfl":

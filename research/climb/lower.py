@@ -19,12 +19,12 @@ from statseye.skill import _phi
 from . import data
 from .extra import ROOT, _day, people
 
-SPRING = _day(20250401)
+SPRING, FROM = _day(20250401), _day(20230101)
 START = dict(base=-1.8, worth=0.3, sd=0.45, drift=0.02, noise=1.0, surface=0.25)
 OUT = data.ROOT / "climb"
 
 
-def matches(tour, feed=None):
+def matches(tour, feed=None, dirs=("tennis",)):
     """Every result with the time it counts from.
 
     The archive has only the week a tournament starts. ``feed`` has the real times of tour
@@ -32,7 +32,7 @@ def matches(tour, feed=None):
     is longer than any event lasts.
     """
     out, feed = [], {k: sorted(v) for k, v in (feed or {}).items()}
-    for path in sorted(ROOT.glob(f"tennis/{tour}_matches_*.csv")):
+    for path in sorted(p for d in dirs for p in ROOT.glob(f"{d}/{tour}_matches_*.csv")):
         with path.open(encoding="utf8") as rows:
             for r in csv.DictReader(rows):
                 if "W/O" in (r["score"] or "") or not r["winner_id"] or not r["loser_id"]:
@@ -95,10 +95,9 @@ class Ratings:
         return p
 
 
-def fit(tour, rounds=120, seed=0):
-    rows = [r for r in matches(tour) if r[0] < SPRING]
-    history, _ = people(tour)
-    count = _day(20230101)
+def fit(tour, rounds=120, seed=0, rows=None, history=None, count=FROM, name="lower"):
+    rows = rows or [r for r in matches(tour) if r[0] < SPRING]
+    history = history or people(tour)[0]
 
     def loss(v):
         book, total, n = Ratings(v, history), 0.0, 0
@@ -121,18 +120,18 @@ def fit(tour, rounds=120, seed=0):
         else:
             step = max(0.05, step * 0.97)
     print(tour, "end", round(best, 5), {k: round(x, 4) for k, x in at.items()}, flush=True)
-    (OUT / f"lower-{tour}.json").write_text(json.dumps(at))
+    (OUT / f"{name}-{tour}.json").write_text(json.dumps(at))
 
 
-def attach(rows, tour, ids, v=None):
+def attach(rows, tour, ids, v=None, history=None, dirs=("tennis",)):
     """Each side's rating by the cutoff, home less away, and how unsure they are."""
     v = v or json.loads((OUT / f"lower-{tour}.json").read_text())
-    history, _ = people(tour)
+    history = history or people(tour)[0]
     feed = defaultdict(list)
     for m in rows:
         h, a = ids.get(m.home[0][0]), ids.get(m.away[0][0])
         feed[(h, a) if m.margin > 0 else (a, h)].append((m.tip, m.ready))
-    book, waiting, i = Ratings(v, history), matches(tour, feed), 0
+    book, waiting, i = Ratings(v, history), matches(tour, feed, dirs), 0
     for m in rows:
         while i < len(waiting) and waiting[i][0] <= m.cut:
             ready, _, _, w, x, court = waiting[i]

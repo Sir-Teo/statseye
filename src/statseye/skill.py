@@ -277,10 +277,21 @@ class Forecast:
 
 
 class Skill:
-    """Strengths of everything seen so far, with what is not known about them."""
+    """Strengths of everything seen so far, with what is not known about them.
 
-    def __init__(self, settings: Settings):
+    With ``forget``, a part nobody has met for that many days is set aside. It keeps its own
+    strength and doubt and may return, but no longer what it shares with others. This keeps
+    a history of many years as fast as its active players. Without it nothing is let go.
+    """
+
+    def __init__(self, settings: Settings, forget: float | None = None):
+        if forget is not None and not forget > 0:
+            raise ValueError("forget after more than zero days")
         self.settings = settings
+        self.forget = forget
+        self._aside: dict[str, tuple[float, float, float, int]] = {}  # mean, variance, at, turn
+        self._turn = 0
+        self._swept = None
         self.names: list[str] = []
         self.index: dict[str, int] = {}
         self._live: dict[str, bool] = {}
@@ -292,6 +303,7 @@ class Skill:
         self._kind = np.zeros((size, 3))  # sd, drift, carry
         self._gain = np.zeros((BATCH, size))
         self._col = np.zeros((BATCH, size))
+        self._seen = np.zeros(size)
         self._held = 0
         self._add(HOME, Kind(settings.home_sd, settings.home_drift), settings.home)
 
@@ -304,7 +316,40 @@ class Skill:
             self._cov[:n, :n] -= self._gain[:k, :n].T @ self._col[:k, :n]
             self._held = 0
 
-    def _add(self, name: str, kind: Kind, mean: float) -> int:
+    def _sweep(self) -> None:
+        """Set aside the parts that nobody has met for long."""
+        n = len(self.names)
+        old = self._seen[:n] < self.at - self.forget * DAY
+        for i, name in enumerate(self.names):
+            if name == HOME or name.startswith(FACTOR):
+                old[i] = False
+            elif old[i]:
+                self._aside[name] = float(self._mean[i]), float(self._cov[i, i]), self.at, self._turn
+        self._swept = self.at
+        if not old.any():
+            return
+        keep = np.flatnonzero(~old)
+        k = len(keep)
+        self.names = [self.names[i] for i in keep]
+        self.index = {name: i for i, name in enumerate(self.names)}
+        for held in (self._mean, self._kind, self._seen):
+            held[:k] = held[keep]
+            held[k:] = 0
+        self._cov[:k, :k] = self._cov[np.ix_(keep, keep)]
+        self._cov[k:n, :n] = self._cov[:n, k:n] = 0
+
+    def _start(self, name: str) -> tuple[Kind, float, float]:
+        """What is known of a part that is not at hand: its kind, mean and variance."""
+        kind, new = self._prior(name)
+        if name not in self._aside:
+            return kind, new, kind.sd**2
+        mean, var, at, turn = self._aside[name]
+        for _ in range(self._turn - turn):
+            mean *= kind.carry
+            var = kind.carry**2 * var + (1 - kind.carry**2) * kind.sd**2
+        return kind, mean, var + kind.drift**2 * max(0.0, self.at - at) / DAY
+
+    def _add(self, name: str, kind: Kind, mean: float, var: float | None = None) -> int:
         i = len(self.names)
         if i == len(self._mean):
             self._flush()
@@ -313,11 +358,12 @@ class Skill:
             self._mean = wide(self._mean, (size,))
             self._cov = wide(self._cov, (size, size))
             self._kind = wide(self._kind, (size, 3))
+            self._seen = wide(self._seen, (size,))
             self._gain = wide(self._gain, (BATCH, size))
             self._col = wide(self._col, (BATCH, size))
         # Updates held back were made before this one was there, and say nothing of it.
         self._mean[i] = mean
-        self._cov[i, i] = kind.sd**2
+        self._cov[i, i] = kind.sd**2 if var is None else var
         self._kind[i] = kind.sd, kind.drift, kind.carry
         self.names.append(name)
         self.index[name] = i
@@ -345,6 +391,7 @@ class Skill:
             self._cov[:n, :n] *= np.outer(carry, carry)
             self._cov[i, i] += (1 - carry**2) * sd**2
             self.at = at
+            self._turn += 1
         self.season = season
         if self.at is not None and at > self.at:
             self._cov[i, i] += self._kind[:n, 1] ** 2 * (at - self.at) / DAY
@@ -379,13 +426,14 @@ class Skill:
         for name, x in zip(names, weights, strict=True):
             i = self.index.get(name)
             if i is None:
-                kind, new = self._prior(name)
+                kind, new, wide = self._start(name)
                 if not add:
                     # A question leaves no trace. What it asks of is as unknown as before.
                     mean += x * new
-                    var += x * x * kind.sd**2
+                    var += x * x * wide
                     continue
-                i = self._add(name, kind, new)
+                self._aside.pop(name, None)
+                i = self._add(name, kind, new, wide)
             there.append(i)
             w.append(x)
         n, k = len(self.names), self._held
@@ -413,7 +461,7 @@ class Skill:
         parts = {}
         for name, x in zip(names, weights, strict=True):
             i = self.index.get(name)
-            parts[name] = float(x * (self._prior(name)[1] if i is None else self._mean[i])) * s.scale
+            parts[name] = float(x * (self._start(name)[1] if i is None else self._mean[i])) * s.scale
         var = max(var, 0.0)
         return Forecast(
             game.event, mean * s.scale, sqrt(s.stray**2 + var) * s.scale,
@@ -428,6 +476,10 @@ class Skill:
                    sqrt(max(0.0, self._cov[i, i])) * self.settings.scale)
             for name, i in self.index.items() if name.startswith(kind + ":")
         }
+        for name in self._aside:
+            if name.startswith(kind + ":"):
+                _, mean, var = self._start(name)
+                found[name] = mean * self.settings.scale, sqrt(var) * self.settings.scale
         return dict(sorted(found.items(), key=lambda kv: (-kv[1][0], kv[0])))
 
     @property
@@ -448,10 +500,10 @@ class Skill:
         mean = a @ self._mean[ix]
         cov = a @ self._cov[np.ix_(ix, ix)] @ a.T
         for name in set(names) - set(known):
-            kind, new = self._prior(name)
+            _, new, wide = self._start(name)
             b = np.array([side.get(name, 0.0) for side in sides])
             mean += b * new
-            cov += np.outer(b, b) * kind.sd**2
+            cov += np.outer(b, b) * wide
         return mean * self.settings.scale, (cov + cov.T) / 2 * self.settings.scale**2
 
     # Learning ------------------------------------------------------------------
@@ -487,5 +539,11 @@ class Skill:
         self._col[k, :n], self._col[k, n:] = col, 0
         self._held += 1
         self.games += 1
+        if self.forget:
+            self._seen[[self.index[name] for name in names]] = self.at
         if self._held == BATCH:
             self._flush()
+            if self.forget:
+                self._swept = self.at if self._swept is None else self._swept
+                if self.at - self._swept > self.forget * DAY / 8:
+                    self._sweep()

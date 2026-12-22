@@ -230,3 +230,26 @@ def test_it_finds_who_is_better_and_who_makes_the_difference():
     found = model.strengths()
     assert [k[5:] for k in found] == list("abcd")
     assert found["team:a"][0] - found["team:d"][0] == pytest.approx(17, abs=5)
+
+
+def test_setting_aside_the_long_unseen_keeps_them_and_changes_little():
+    rng, day = np.random.default_rng(4), 86400.0
+    s = Settings(scale=10, kinds={"team": Kind(0.4, 0.01, 0.8)})
+    exact, light = Skill(s), Skill(s, forget=60)
+    strength = rng.normal(0, 4, 40)
+    gaps = []
+    for i in range(1500):
+        # Ten new sides come and ten old ones go every 375 games. The first ones return at the end.
+        base = 0 if i > 1400 else 10 * (i // 375)
+        a, b = base % 40 + rng.choice(10, 2, replace=False)
+        c = Contest(str(i), i * day, str(i // 700), {f"team:{a}": 1}, {f"team:{b}": 1})
+        one, two = exact.forecast(c), light.forecast(c)
+        gaps.append(abs(one.mean - two.mean))
+        margin = strength[a] - strength[b] + rng.normal(0, 10)
+        exact.learn(c, margin)
+        light.learn(c, margin)
+    assert max(gaps) < 1.0 and np.mean(gaps) < 0.1
+    assert len(light.names) < len(exact.names)
+    assert light.strengths().keys() == exact.strengths().keys()
+    with pytest.raises(ValueError):
+        Skill(s, forget=0)
