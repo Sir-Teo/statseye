@@ -63,6 +63,9 @@ SportsDataverse (sportsdataverse.org, CC BY 4.0), whose providers' own terms app
 CARE, LEAST = 2.0, 20
 """How many times over such a step is paid for, and the games under which none is taken.
 Twenty held on twelve groups of histories in W647."""
+PEOPLE = (0.5, 0.5)
+"""What it may be worth that a side's people have been seen more often before, and how unsure that is, in
+units of how far apart sides are. It is not looked for: the filter learns it from each result."""
 SEEN = 50
 """The games that must tell of a game's other numbers before these are used."""
 ENDS = (0.2, 0.1, 0.004, 0.002)
@@ -476,7 +479,7 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
         care, size, stop = 1.0, 1.0, 0.05
     skip = int(warm * len(games))
     # Names and scores alone are replayed the quick way. The numbers are the same.
-    quick = plan(games, about) if forget is None and not steps and not start.measures and [*start.kinds] == ["team"] else None
+    quick = plan(games, about) if forget is None and not steps and not start.measures and not start.people and [*start.kinds] == ["team"] else None
 
     if about and not quick:
         raise ValueError("about is for sides of one team each, with a league or without")
@@ -518,6 +521,10 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
         if not about and any(g.measures for g in games) and (more := _boxed(best[2], games, skip, lost, rounds, ahead)):
             tries += more[2]
             best = best[0], more[1] / (len(games) - skip), more[0]
+        if any(all(g.contest.people) for g in games):
+            s = replace(best[2], people=(side.sd * PEOPLE[0], side.sd * PEOPLE[1]))
+            after = best[1] if about else sum(surprise(g, f) for g, f in replay(games, s)[0][skip:]) / (len(games) - skip)
+            best = best[0], after, s
     return Fitted(best[2], start, first[1], best[1], len(games) - skip, tries, games)
 
 

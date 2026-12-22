@@ -37,5 +37,5 @@ def _shorter(count, size, stop, rounds, ahead=1, met=None):
 
 
 WAYS, _search = _adapt.WAYS, _adapt._search
-if asked() not in ("", "beside"):
+if asked() not in ("", "beside", "seen"):
     longer()
