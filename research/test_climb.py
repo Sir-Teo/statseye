@@ -31,9 +31,9 @@ def test_totals_that_ship_are_the_ones_the_study_scored():
 
 def test_what_ships_is_what_was_frozen_and_scored():
     # NBA and NFL additions of the second round did not repeat on fresh games. Tennis did.
-    first, second = (json.loads((HERE / f"{n}.json").read_text())["settings"]
-                     for n in ("frozen", "frozen2"))
-    frozen = first | {"tennis": second["tennis"]}
+    first, second, third = (json.loads((HERE / f"{n}.json").read_text())["settings"]
+                            for n in ("frozen", "frozen2", "frozen3"))
+    frozen = first | {"tennis": second["tennis"], "soccer-lineups": third["soccer"]}
     assert set(frozen) == set(TUNED)
     for sport, flat in frozen.items():
         want, have = settings(flat).to_dict(), TUNED[sport].to_dict()

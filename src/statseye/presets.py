@@ -1,7 +1,8 @@
 """Settings for sports that were tuned, and a start for the ones that were not.
 
 The numbers were frozen before the held-out games were scored: tennis in
-``research/climb/frozen2.json`` and the others in ``frozen.json``. Change them there first,
+``research/climb/frozen2.json``, soccer with line-ups in ``frozen3.json``, and the others in
+``frozen.json``. Change them there first,
 with a new study.
 """
 
@@ -66,6 +67,27 @@ TUNED: dict[str, Settings] = {
         measures={"shots": (0.12325733944274966, 0.5677978558275584),
                   "target": (0.2728048105635339, 0.7930820103869717)},
     ),
+    # Each side also has its eleven starters, as "player:" parts of 1/11, and the factor
+    # "worth" is the log of their mean market value, home less away.
+    "soccer-lineups": Settings(
+        scale=1.65,
+        draws=True,
+        band=0.3253935299203586,
+        noise=0.4770349321302501,
+        line=0.10997418920097861,
+        cap=2.0316011574033808,
+        out=0.8994888436700227,
+        stray=1.0067440108469012,
+        home=0.18,
+        home_sd=0.1,
+        home_drift=0.0024162756841072846,
+        long=1.0,
+        kinds={"team": Kind(0.2773007696876216, 0.025834302436951076, 0.893857664707242, -0.6052759726676681),
+               "player": Kind(0.4103107023762643, 0.00412062240057062, 1.0, 0.0)},
+        factors={"worth": 0.3248494176828139},
+        measures={"shots": (0.10873944090030223, 0.5194185682738257),
+                  "target": (0.2830150698557609, 0.6600213444334143)},
+    ),
     "tennis": Settings(
         scale=1.0,
         draws=False,
@@ -93,7 +115,7 @@ TUNED: dict[str, Settings] = {
 
 
 def preset(sport: str) -> Settings:
-    """The tuned settings of a sport: nba, nfl, soccer or tennis."""
+    """The tuned settings of a sport: nba, nfl, soccer, soccer-lineups or tennis."""
     if sport not in TUNED:
         raise KeyError(f"{sport!r} was not tuned. Tuned: {', '.join(TUNED)}. For another, "
                        "use untuned(scale=...)")

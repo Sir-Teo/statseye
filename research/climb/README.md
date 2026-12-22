@@ -1,6 +1,6 @@
-# W591 and W592 · One strength filter for every sport
+# W591 to W593 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them.**
 
@@ -62,9 +62,26 @@ The first sealed games were spent, so new ideas were tuned on development games 
 
 **Totals.** The same filter over the sum of two scores captures 62% (soccer) and 67% (NFL) of what the closing total knows, in squared error on the fresh games. No claim was planned for this. It ships as `statseye.totals`.
 
-### Where the climb stopped
+## New information (W593)
 
-These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. Rankings and lower-tour results, NFL injuries and soccer line-ups are not in the local data.
+The second climb ended on a plateau, so the third added data: soccer line-ups and market values, tennis rankings and results from every tour, and NFL injuries with snap counts. The plan was committed on a local branch before any score. It was not pushed.
+
+No untouched games were left. These are **reused** held-out games: earlier models had been scored on them, and nothing using the new data had.
+
+| | Games | Shipped before | With new data | Closing price | Captured | Difference, interval adjusted for two |
+|---|---:|---:|---:|---:|---:|---:|
+| Soccer | 5,626 | .9783 | **.9764** | .9706 | 93% → 95% | −.0019 [−.0033, −.0003] |
+| Tennis | 5,606 | .6019 | .5980 | .5730 | 76% → 79% | −.0039 [−.0097, +.0003] |
+
+- **Soccer is a gain, and ships** as `preset("soccer-lineups")`. The eleven starters are parts of a side, and their market value is a factor. It is not even: Spain gains most, and Italy in 2022–26 gains nothing (+.0005).
+- **Tennis is not claimed and does not ship.** The interval includes zero, and the ATP part did not improve (+.0005). Its files are also licensed for non-commercial use.
+- **NFL was not tested.** Absences weighed by snaps, with starter, coach and week off, gained .00098 on development games, under the bar of .001 that was set beforehand.
+
+**The first tennis count was wrong and is withdrawn.** It said −.0043 [−.0101, −.0001]. The archive dates a match only by its tournament's week, and in up to 78 of 7,717 matches the rating could already hold the match's own result. The repair uses real match times, waits longer where there are none, and refuses to run if a match's own result is in its rating. The flawed count is kept in [results3-first.json](results3-first.json). Soccer came out identical both times.
+
+### Where the second climb stopped
+
+These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
 
 ### Speed
 
@@ -84,12 +101,16 @@ It is nearer than the frozen forecast in all four seasons, and level with the se
 
 ## What to hold against it
 
-- The plan was not committed or pushed before scoring, which the [decision record](../decisions.md) asks for. Nothing outside this checkout proves the order.
+- The first two plans were not committed or pushed before scoring, which the [decision record](../decisions.md) asks for. Nothing outside this checkout proves the order.
 - Earlier studies had scored *other* models on some sealed games: the NBA seasons 2020, 2021 and 2027, Italy, Spain and WTA. NFL 1999–2011 and 2026 were not found in any.
 - The archives are read afterwards. Release times are reconstructed. The NFL starting quarterback was public before each game, but the archive records it later.
 - NBA and NFL closing chances are inferred from the spread. The close also sees 30 minutes more of news.
 - Past games' closing lines are part of what the filter learns from. The price of the game being forecast is never read.
 - None of this says anything about returns. A forecast behind the closing price has no edge over it.
+
+## Sources of the new data
+
+[nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0), [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets) (CC0), and Jeff Sackmann's tennis archive through [a copy on Hugging Face](https://huggingface.co/datasets/Aneeshers/tennis-sackmann-archive) (CC BY-NC-SA 4.0, research only). None of the files are in the repository.
 
 ## Run it
 
@@ -101,6 +122,7 @@ uv run --locked python -m research.climb.score verify   # the sealed count again
 uv run --locked python -m research.climb.season         # season wins
 uv run --locked python -m research.climb.residual atp   # what is left, on development games
 uv run --locked python -m research.climb.fresh verify   # the second count again
+uv run --locked python -m research.climb.third verify   # the third, with the files in extra.sha256
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.

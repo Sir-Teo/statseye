@@ -25,7 +25,7 @@ told.why()                                   # what each part adds, which sums t
 model.learn(game, margin=12, line=4.5)       # after it is out; the line is optional
 ```
 
-`preset("nba")`, `"nfl"`, `"soccer"` and `"tennis"` have the tuned settings. Tennis also reads `surface:` and `pool:` (country) parts and the factors `busy`, `new`, `hurt`, `rest`, `youth` and `older`, which [the study](../research/climb/data.py) shows how to work out. For anything else, `untuned(scale, draws=0.25, home=False)` takes plain facts of the sport.
+`preset("nba")`, `"nfl"`, `"soccer"` and `"tennis"` have the tuned settings. Tennis also reads `surface:` and `pool:` (country) parts and the factors `busy`, `new`, `hurt`, `rest`, `youth` and `older`, which [the study](../research/climb/data.py) shows how to work out. `preset("soccer-lineups")` is for when the elevens are out: give each starter as `"player:<id>": 1 / 11`, and `worth` as the log of the starters' mean market value, home less away. For anything else, `untuned(scale, draws=0.25, home=False)` takes plain facts of the sport.
 
 **You own the clock.** Learn from a result only once it was out, and ask in time order.
 
