@@ -19,18 +19,21 @@ if asked() not in ("", "bolder", "live"):
 
 
 def longer(on=True):
-    """``fit`` with the searches it had until W647, or with those that were tried in it."""
-    _adapt.LEAST, _adapt.ALSO, _adapt.STEP, _adapt.ENOUGH, _adapt.SEEN = (100, 4, 0.7, 0.1, 50) if on else (20, 2, 0.5, 0.2, 50)
-    _adapt.WAYS, _adapt._search = (WAYS, _search) if on else (WAYS[:3], _shorter)
+    """``fit`` as it was until W647, or with all that was tried in it. Only the twenty games were kept."""
+    _adapt.LEAST = 100 if on else 20
+    _adapt.WAYS, _adapt._search = (WAYS, _search) if on else (WAYS[:3], lambda *a: _shorter(*a, met=0.2))
 
 
 def whole_box(on=True):
-    """``fit`` with the search beside a game's other numbers that it had until W648, or as it is."""
-    _adapt.ALSO, _adapt.STEP, _adapt.ENOUGH = (4, 0.7, 0.1) if on else (2, 0.5, 0.2)
+    """``fit`` as it is, or with less looking beside a game's other numbers, which W648 did not keep."""
+    _adapt._search = _search if on else _shorter
 
 
-def _shorter(count, size, stop, rounds):
-    return _search(count, size, 0.2 if len(size) == 2 else stop, rounds)
+def _shorter(count, size, stop, rounds, met=None):
+    if len(size) > 2 and size[-1] == 1.0:  # Beside other numbers: in two of the ways alone.
+        rest = [0.0] * (len(size) - 3)
+        return _search(lambda at: count([*at[:2], *rest, at[2]]), [0.5, 0.5, 1.0], 0.2, rounds)
+    return _search(count, size, met if met and len(size) == 2 else stop, rounds)
 
 
 WAYS, _search = _adapt.WAYS, _adapt._search

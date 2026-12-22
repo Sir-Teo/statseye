@@ -57,9 +57,8 @@ SportsDataverse (sportsdataverse.org, CC BY 4.0), whose providers' own terms app
 CARE, LEAST = 2.0, 20
 """How many times over such a step is paid for, and the games under which none is taken.
 Twenty held on twelve groups of histories in W647."""
-ALSO, STEP, ENOUGH, SEEN = 2, 0.5, 0.2, 50
-"""For a game's other numbers: in how many of the ways the settings may move again beside them, by what
-step at first, when a step is small enough to stop, and the games that must tell of those numbers."""
+SEEN = 50
+"""The games that must tell of a game's other numbers before these are used."""
 ENDS = (0.2, 0.1, 0.004, 0.002)
 """How the width of a draw is learned as results come, see ``Settings.ends``. Held on English
 football of 1888 to 1998 and on two kinds of cricket that last for days, in W625."""
@@ -386,7 +385,7 @@ def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, roun
     if len(known) < SEEN:
         return None
     free = _free(s)
-    ways = [{n: x for n, x in zip(NAMES, way, strict=True) if n in free} for way in WAYS[:ALSO]]
+    ways = [{n: x for n, x in zip(NAMES, way, strict=True) if n in free} for way in WAYS]
 
     def count(at):
         nonlocal tries
@@ -408,7 +407,7 @@ def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, roun
         return loss + CARE * sum(v * v for v in at[:-1]) / 2 + at[-1] ** 2 / 2, loss, x
 
     try:
-        _, after, found = _search(count, [STEP] * len(ways) + [1.0], ENOUGH, rounds)[1]
+        _, after, found = _search(count, [0.7] * len(ways) + [1.0], 0.1, rounds)[1]
     except ValueError:
         return None
     return (found, after, tries) if before - after > CLEAR else (s, before, tries)

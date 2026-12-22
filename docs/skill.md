@@ -82,9 +82,9 @@ Over the next 1,000 games this lowered the loss beside settings found once, in t
 |---|---:|---:|---:|---:|
 | Change in log loss | **−.0262** | **−.0109** | **−.0022** | **−.0004** |
 
-All the looking again took one to three and a half seconds in total with the compiled loop below, over those 1,000 games. Most forecasts take no longer than before, and the one that sets it off waits for it. Once a game has ended level, forecasts tell of a draw too, so read `chances` by its length or use `told.draw`.
+`fit` then looked for nothing under 100 games, which is part of the first number. It now does from 20 on. All the looking again took one to three and a half seconds in total with the compiled loop below, over those 1,000 games. Most forecasts take no longer than before, and the one that sets it off waits for it. Once a game has ended level, forecasts tell of a draw too, so read `chances` by its length or use `told.draw`.
 
-`fit` reads the start from the scores, forecasts each game from what was out before it, and looks for settings that would have done better, along the ways in which known sports differ. **A hundred games are enough to begin**, 1,000 take about half a second, and 6,000 two to eight seconds. `found.after` is the loss on games that chose the settings, so expect new games to gain less.
+`fit` reads the start from the scores, forecasts each game from what was out before it, and looks for settings that would have done better, along the ways in which known sports differ. **Twenty games are enough to begin**, 1,000 take about half a second, and 6,000 two to eight seconds. `found.after` is the loss on games that chose the settings, so expect new games to gain less.
 
 **With a C compiler on the computer, `fit` can be several times faster.** Build its inner loop once:
 

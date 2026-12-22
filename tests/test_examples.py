@@ -83,7 +83,7 @@ def test_any_sport_reads_a_file_of_scores(tmp_path, monkeypatch, capsys):
         ",".join(str(v) for v in r.values()) + "\n" for r in rows), encoding="utf8")
     main(str(path), "Reds", "Blues")
     said = capsys.readouterr().out
-    assert "90 games, 1 settings tried" in said and "Reds beat Blues" in said
+    assert "90 games, " in said and "90 games, 1 settings tried" not in said and "Reds beat Blues" in said
     with pytest.raises(SystemExit, match="not in the file: Nobody"):
         main(str(path), "Reds", "Nobody")
 

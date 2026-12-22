@@ -72,8 +72,7 @@ def measure():
 
 
 def settings():
-    whole_box(False)
-    return dict(least=adapt.LEAST, also=adapt.ALSO, step=adapt.STEP, enough=adapt.ENOUGH, seen=adapt.SEEN, windows=[list(j) for j in jobs()])
+    return dict(least=adapt.LEAST, also=2, step=0.5, enough=0.2, seen=adapt.SEEN, windows=[list(j) for j in jobs()])
 
 
 if __name__ == "__main__":
