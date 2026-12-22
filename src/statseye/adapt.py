@@ -9,8 +9,8 @@
 The start comes from the scores: how wide the margins are, and how often one is level. Each game
 is then forecast from what was out before it, as it would have been, and the settings that would
 have done best are looked for. Not everywhere: only along the ways in which known sports differ
-from each other, and a step that would be long for a sport costs more. So 100 games are enough to
-begin. The same games always give the same settings.
+from each other, and a step that would be long for a sport costs more. So 20 games are enough to
+begin. The same games always give the same settings. ``Live`` looks again as results come.
 
 Give what else you have of each game, home less away, as ``Played.measures``, such as
 ``{"shots": 7, "corners": -2}``. ``fit`` works out which of them show how strong a side is, and
