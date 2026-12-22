@@ -96,9 +96,10 @@ class Settings:
     measures: Mapping[str, tuple[float, float]] = field(default_factory=dict)
     """For each other measurement of a gap: what one unit is worth, and how far it strays."""
     ends: tuple[float, ...] = ()
-    """Where a contest may end level: how unsure ``band`` and the two spreads are at first, in
-    logs, and how much of that doubt comes back with each result. With none they stay as given.
-    With these the width of a draw is learned as results come, and follows a sport that changes."""
+    """How unsure ``band`` and the two spreads are at first, in logs, and how much of that doubt
+    comes back with each result. With none they stay as given. With these the width of a draw, and
+    how bold a forecast is, are learned as results come, and follow a sport that changes. Where
+    nothing ends level only the spreads are learned."""
 
     def __post_init__(self):
         numbers = [getattr(self, f.name) for f in fields(self)
@@ -494,6 +495,13 @@ class Skill:
         """Move the band and the spreads by how the contest ended, as a strength is moved."""
         x, (a, b, c), step = self._ends, self._unsure, 1e-3
         now = self._told("", mean, var, {}, x).chances
+        if len(now) == 2:  # One number to learn, and no draw.
+            up = self._told("", mean, var, {}, (x[0], x[1] + step)).chances
+            slope = [(log(p) - log(q)) / step for p, q in zip(up, now, strict=True)]
+            c = 1 / (1 / c + sum(q * v * v for q, v in zip(now, slope, strict=True)))
+            self._ends = x[0], min(1.0, max(-1.0, x[1] + c * slope[margin > 0]))
+            self._unsure = a, b, c + self.settings.ends[3] ** 2
+            return
         slopes = [[(log(p) - log(q)) / step for p, q in zip(self._told("", mean, var, {}, y).chances, now, strict=True)]
                   for y in ((x[0] + step, x[1]), (x[0], x[1] + step))]
         came = 1 + (margin > 0) - (margin < 0)
@@ -572,7 +580,7 @@ class Skill:
                 total += worth * value / stray**2
         names, weights = self._design(game)
         mean, var, col = self._gap(names, weights, add=True)
-        if s.ends and s.band:
+        if s.ends and (s.band or margin):
             self._learn_ends(mean, max(var, 0.0), margin)
         n, k = len(self.names), self._held
         gain = col / (var + 1 / info)
