@@ -57,6 +57,8 @@ The lineup adapter validates both teams together. The live service quarantines m
 
 The scoreboard's current `close` fields are samples as displayed. For these quotes `published_at` is the HTTP response date, **not a sportsbook timestamp**. The collector separately records local receipt and processing time, rejects future or overly old JSON responses and expires prices at the earlier of tip and 150 seconds from the response date. Incomplete or removed offers on a returned event withdraw the slot. No market quote is guaranteed executable. This feed has no live player prop prices.
 
+**A displayed game price can be about 15 minutes old.** From December 13 to 20, 2026, no moneyline changed twice within 14 minutes, though it was polled every minute and each response carried a fresh date. The expiry above does not catch this. Do not time a market's reaction with these prices, and expect a comparison with them to flatter a forecast. See [W631](../research/climb/README.md#is-an-injury-report-already-in-the-price-w631).
+
 When ESPN lists an unused reserve with a dash for minutes and a false did-not-play flag, the adapter requires an explicit coach's decision, a nonstarter flag and zero values for every remaining statistic, including shot attempts. Ambiguous rows still reject the final and trigger a retry. The next successful observation supplies the receipt time. Earlier forecasts remain unchanged.
 
 ### Player thresholds

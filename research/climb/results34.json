@@ -1,0 +1,95 @@
+{
+ "30 minutes after it was received": {
+  "games": 34,
+  "interval": [
+   0.308257919127649,
+   0.7588723573245175
+  ],
+  "reports": 50,
+  "slope": 0.5534447127570071
+ },
+ "5 minutes after it was received": {
+  "games": 34,
+  "interval": [
+   0.02428555426053405,
+   0.3254040565156592
+  ],
+  "reports": 50,
+  "slope": 0.13018779163736388
+ },
+ "5 to 30 minutes after": {
+  "games": 35,
+  "interval": [
+   0.12395805209676798,
+   0.5863413058514367
+  ],
+  "reports": 51,
+  "slope": 0.38486236915125177
+ },
+ "60 to 15 minutes before it was printed": {
+  "games": 35,
+  "interval": [
+   0.011694831127908015,
+   0.6640476419993505
+  ],
+  "reports": 51,
+  "slope": 0.2992366197930818
+ },
+ "counted": {
+  "games": 35,
+  "largest": 2.4380180670473424,
+  "reports": 51,
+  "typical": 0.6918237558888904,
+  "wait": 95.33343005180359
+ },
+ "from 16 minutes after it was received to the start": {
+  "games": 35,
+  "interval": [
+   -0.16599488443386934,
+   0.3345078900652148
+  ],
+  "reports": 50,
+  "slope": 0.08770819401703885
+ },
+ "from printed to received": {
+  "games": 33,
+  "interval": [
+   0.0,
+   0.0714943278205401
+  ],
+  "reports": 49,
+  "slope": 0.022198784669200226
+ },
+ "from received to the start": {
+  "games": 34,
+  "interval": [
+   0.22373372660291116,
+   0.9888891180727462
+  ],
+  "reports": 50,
+  "slope": 0.6487512338338719
+ },
+ "the 15 minutes before": {
+  "games": 33,
+  "interval": [
+   0.10471931588451677,
+   0.4616748346467389
+  ],
+  "reports": 49,
+  "slope": 0.2788456061571177
+ },
+ "the feed": {
+  "changes": 319,
+  "least_minutes_between_changes": 14.006626852353413,
+  "minutes_between_polls": 1.0023356358210245
+ },
+ "to the start, for each point the filter and the price are apart": {
+  "games": 34,
+  "interval": [
+   0.06206112708239416,
+   0.6498343157993232
+  ],
+  "reports": 50,
+  "slope": 0.31835379826017185
+ }
+}

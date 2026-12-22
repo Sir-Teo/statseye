@@ -114,6 +114,9 @@ def attach(sealed=False, key=None, stops=(), seen=None, late=1800, **settings):
                           for t, side in zip((h, a), sides, strict=True))
         m.home += edge
         m.factors = rest | _factors(book, *sides)
+    for stop in stops:  # Asked for after the last game on file.
+        until(stop)
+        seen(stop, book, news)
     return rows
 
 
