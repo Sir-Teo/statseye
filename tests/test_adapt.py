@@ -329,6 +329,7 @@ def test_the_competition_asked_about_must_be_there_and_nothing_else_changes():
         fit(games, fit(games).settings, about="cup")
     few = fit(games[:200], about="cup").settings  # Twenty cup games are too few to judge by.
     assert few.apart == 0 and few.about == "cup"
+    few = replace(few, sides=())
     assert plan(games, "cup").loss(few, 0) < plan(games).loss(few, 0)
 
 
@@ -386,8 +387,11 @@ def test_the_quick_way_is_the_slow_way_with_other_numbers_too(monkeypatch):
     games = [g._replace(measures=None) if i % 9 == 0 else g for i, g in enumerate(boxes(300))]
     quick = fit(games)
     assert quick.settings.box and type(quick.settings).from_dict(quick.settings.to_dict()) == quick.settings
-    slow = sum(surprise(g, f) for g, f in replay(games, quick.settings)[0])
-    assert plan(games).loss(quick.settings) == pytest.approx(slow, abs=1e-8)
+    plain = replace(quick.settings, sides=())
+    slow = sum(surprise(g, f) for g, f in replay(games, plain)[0])
+    assert plan(games).loss(plain) == pytest.approx(slow, abs=1e-8)
+    with pytest.raises(ValueError, match="counts neither"):
+        plan(games).loss(quick.settings)
     with monkeypatch.context() as m:
         m.setattr(adapt, "plan", lambda games, about="": None)
         assert fit(games).settings.box.worth["shots"][0] == pytest.approx(quick.settings.box.worth["shots"][0], abs=1e-9)
@@ -485,3 +489,52 @@ def test_fit_finds_the_same_side_by_side(monkeypatch):
     alone = fit(games)
     assert not began
     assert (alone.settings, alone.before, alone.after, alone.tries) == (beside.settings, beside.before, beside.after, beside.tries)
+
+
+def often(games=900, seed=4):
+    """A sport where the good are seen more, and a side's people are most of what it is."""
+    rng, out = random.Random(seed), []
+    skill = {f"team:{i}": rng.gauss(0, 6) for i in range(60)}
+    good = {f"p{i}": rng.gauss(0, 6) for i in range(200)}
+    for i in range(games):
+        a, b = (max(rng.sample(sorted(skill), 3), key=skill.get) for _ in range(2))
+        if a == b:
+            continue
+        people = tuple(tuple(sorted(rng.sample(sorted(good), 12), key=good.get)[-3:]) for _ in range(2))
+        gap = skill[a] - skill[b] + sum(good[p] for p in people[0]) - sum(good[p] for p in people[1])
+        out.append(Played(Contest(f"g{i}", i * DAY / 4, str(i // 300), {a: 1.0}, {b: 1.0}, True, people=people),
+                          float(round(gap + rng.gauss(0, 8))) or 1.0, i * DAY / 4 + DAY / 8))
+    return out
+
+
+def test_those_seen_more_often_are_taken_for_better_where_that_is_so():
+    games = often()
+    s = fit(games[:300]).settings
+    sd = s.kinds["team"].sd
+    assert s.sides == s.people == (sd * adapt.SIDES[0], sd * adapt.SIDES[1])
+    assert type(s).from_dict(s.to_dict()) == s
+    none, sides, both = (told(games, x, 300) for x in (replace(s, sides=(), people=()), replace(s, people=()), s))
+    assert both < sides < none
+    # Settings that count are a start like any other.
+    assert fit(games, s).settings == s
+    # Without names nobody is counted, and settings from before there was a count keep their digest.
+    bare = [g._replace(contest=replace(g.contest, people=((), ()))) for g in games]
+    assert not fit(bare[:300]).settings.people and told(bare, s, 300) == sides
+    assert not {"sides", "people"} & begin(games).to_dict().keys()
+
+
+def test_who_was_seen_is_counted_when_a_result_is_out_and_never_when_asked():
+    games = often(60)
+    s = replace(fit(games).settings, about="cup", apart=0.0)
+    model = replay(games[:0], s)[1]
+    g = games[0]
+    asked, met = replace(g.contest, where="cup"), "factor:people seen before"
+    first = model.forecast(asked)
+    assert met not in first.parts and not model.met[met]  # Nobody was seen, so there is nothing between them.
+    model.learn(replace(asked, people=(g.contest.people[0], ())), g.margin)
+    assert not model.met[met]
+    model.learn(replace(asked, where="league"), g.margin)  # Not learned from, but its people were there.
+    assert model.met[met] == dict.fromkeys({*g.contest.people[0], *g.contest.people[1]}, 1)
+    assert model.met["factor:side seen before"] == dict.fromkeys((*g.contest.home, *g.contest.away), 1)
+    with pytest.raises(ValueError, match="two lists of names"):
+        replace(asked, people=("Smith", "Jones"))

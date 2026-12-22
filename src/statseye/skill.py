@@ -31,7 +31,7 @@ HOME = "home:edge"
 EDGE = "home in "
 """The factor of a competition's own home edge. Settings that hold ``home in *`` learn one for each."""
 FACTOR = "factor:"
-PEOPLE = FACTOR + "people seen before"
+PEOPLE, SIDES = FACTOR + "people seen before", FACTOR + "side seen before"
 BEND = 2.5
 """Numbers of a :class:`Box` are bent towards this many times their usual size, as margins are to ``cap``."""
 BATCH = 48
@@ -139,12 +139,14 @@ class Settings:
     """What it is worth, in scales, that a side's people have been seen more often than the other's,
     see ``Contest.people``: the worth to begin with, and how unsure that is. It is learned from there.
     With none, who takes part is not looked at."""
+    sides: tuple[float, ...] = ()
+    """The same of how often each side itself, its ``team:`` part, was seen."""
     box: Box | None = None
     """What other numbers of a game are worth, where they were found to help."""
 
     def __post_init__(self):
         numbers = [getattr(self, f.name) for f in fields(self)
-                   if f.name not in ("draws", "kinds", "factors", "measures", "ends", "about", "people", "box")]
+                   if f.name not in ("draws", "kinds", "factors", "measures", "ends", "about", "people", "sides", "box")]
         if not all(isfinite(v) for v in numbers):
             raise ValueError("settings are finite numbers")
         if min(self.scale, self.noise, self.cap, self.out, self.stray, self.long) <= 0:
@@ -164,8 +166,9 @@ class Settings:
         if self.ends and not (len(self.ends) == 4 and all(isfinite(v) and v >= 0 for v in self.ends)
                               and min(self.ends[:2]) > 0):
             raise ValueError("ends are two doubts above zero, and what comes back of each with a game")
-        if self.people and not (len(self.people) == 2 and all(map(isfinite, self.people)) and self.people[1] >= 0):
-            raise ValueError("people are a worth and how unsure it is")
+        for seen in (self.people, self.sides):
+            if seen and not (len(seen) == 2 and all(map(isfinite, seen)) and seen[1] > 0):
+                raise ValueError("people and sides are a worth and how unsure it is, above zero")
 
     def kind(self, part: str) -> Kind:
         name = part.split(":", 1)[0]
@@ -200,9 +203,10 @@ class Settings:
         body["ends"] = list(self.ends)
         if not self.ends:  # Settings from before there were any keep their digest.
             del body["ends"]
-        body["people"] = list(self.people)
-        if not self.people:
-            del body["people"]
+        for name in ("people", "sides"):
+            body[name] = list(body[name])
+            if not body[name]:
+                del body[name]
         if not self.about:
             del body["about"], body["apart"]
         if self.box:
@@ -222,6 +226,7 @@ class Settings:
             "measures": {k: tuple(v) for k, v in body.get("measures", {}).items()},
             "ends": tuple(body.get("ends", ())),
             "people": tuple(body.get("people", ())),
+            "sides": tuple(body.get("sides", ())),
             "box": Box(**{**box, "worth": {k: tuple(v) for k, v in box["worth"].items()}}) if (box := body.get("box")) else None,
         })
 
@@ -398,7 +403,7 @@ class Skill:
         self._held = 0
         self._add(HOME, Kind(settings.home_sd, settings.home_drift), settings.home)
         self._ends = (0.0, 0.0)  # Logs by which the band and the spreads have moved.
-        self.met: dict[str, int] = {}  # In how many games each person was seen.
+        self.met: dict[str, dict[str, int]] = {PEOPLE: {}, SIDES: {}}  # In how many games each was seen.
         self._unsure = (settings.ends[0] ** 2, 0.0, settings.ends[1] ** 2) if settings.ends else None
 
     # The state -----------------------------------------------------------------
@@ -464,8 +469,8 @@ class Skill:
         return i
 
     def _prior(self, name: str) -> tuple[Kind, float]:
-        if name == PEOPLE:
-            worth, unsure = self.settings.people or (0.0, 0.0)
+        if name in (PEOPLE, SIDES):
+            worth, unsure = (self.settings.people if name == PEOPLE else self.settings.sides) or (0.0, 0.0)
             return Kind(unsure), worth
         if name.startswith(FACTOR):
             return Kind(self.settings.factor(name[len(FACTOR):])), 0.0
@@ -517,9 +522,10 @@ class Skill:
             name = FACTOR + name
             if self._matters(name):
                 held[name] = scale * value
-        if self.settings.people and all(game.people):
-            home, away = (sum(log1p(self.met.get(p, 0)) for p in side) / len(side) for side in game.people)
-            held[PEOPLE] = scale * (home - away)
+        for what, (one, two) in self._who(game).items():
+            met = self.met[what]
+            if gap := sum(log1p(met.get(p, 0)) for p in one) / len(one) - sum(log1p(met.get(p, 0)) for p in two) / len(two):
+                held[what] = scale * gap
         return list(held), np.fromiter(held.values(), float, len(held))
 
     def _faced(self, game: Contest) -> dict[str, float]:
@@ -673,11 +679,20 @@ class Skill:
 
     # Learning ------------------------------------------------------------------
 
-    def _meet(self, game: Contest) -> None:
-        """Its people were seen once more. That counts in any competition."""
+    def _who(self, game: Contest) -> dict[str, tuple[Collection[str], Collection[str]]]:
+        """Whom to count, of the home and of the away side, where the settings count them and both have some."""
+        found = {}
         if self.settings.people:
-            for person in {*game.people[0], *game.people[1]}:
-                self.met[person] = self.met.get(person, 0) + 1
+            found[PEOPLE] = game.people
+        if self.settings.sides:
+            found[SIDES] = tuple([p for p in side if p.startswith("team:")] for side in (game.home, game.away))
+        return {k: v for k, v in found.items() if all(v)}
+
+    def _meet(self, game: Contest, which: Collection[str] = (PEOPLE, SIDES)) -> None:
+        """All who took part were seen once more."""
+        for what, (one, two) in self._who(game).items():
+            for name in {*one, *two} if what in which else ():
+                self.met[what][name] = self.met[what].get(name, 0) + 1
 
     def learn(self, game: Contest, margin: float, line: float | None = None,
               measures: Mapping[str, float] | None = None) -> None:
@@ -691,7 +706,7 @@ class Skill:
             raise ValueError("a margin and a line are finite")
         other = bool(s.about) and game.where != s.about
         if other and not s.apart:
-            self._meet(game)
+            self._meet(game, {PEOPLE})  # Its people were seen all the same.
             return
         if self.season is None or game.season == self.season or game.at > self.at:
             self.move(game.at, game.season)

@@ -14,8 +14,10 @@ def asked() -> str:
     return ""
 
 
-if asked() not in ("", "bolder", "live"):
+if asked() not in ("", "bolder", "live", "often"):
     _adapt.BOLD = ()  # Studies before W645 were counted with ``fit`` as it was.
+if asked() not in ("", "often"):
+    _adapt.SIDES = ()  # So were those before W650.
 
 
 def longer(on=True):
@@ -37,5 +39,5 @@ def _shorter(count, size, stop, rounds, ahead=1, met=None):
 
 
 WAYS, _search = _adapt.WAYS, _adapt._search
-if asked() not in ("", "beside", "seen"):
+if asked() not in ("", "beside", "seen", "often"):
     longer()
