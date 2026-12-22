@@ -1,6 +1,6 @@
-# W591 to W614 · One strength filter for every sport
+# W591 to W615 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [Nineteenth plan](plan19.md) · [Without odds](results21.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [Nineteenth plan](plan19.md) · [Without odds](results21.json) · [Twentieth plan](plan20.md) · [What a past price used to say](results22.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -434,6 +434,22 @@ The NBA, NFL, soccer and tennis settings were chosen with past closing prices to
 - Without odds the elevens add nothing to soccer: .9652 with them, .9647 without. On the tuning leagues they had seemed to.
 - None of these games is unseen. All were scored before with other settings, and none chose anything here.
 
+## What a past price used to say (W615)
+
+Box scores, who is missing and what the elevens are worth gave little beside past closing lines, which had read them. With no odds that reason is gone, so they were asked again. On development games one or two facts in each sport carried nearly all of a gain of .002 to .003, over the .001 bar and in both halves. They were scored once, each beside the W614 settings and beside an equal search with nothing added.
+
+| Log loss of who won, no odds told | Games | W614, as shipped | Searched again | With the new facts | Less W614, 99.2% interval |
+|---|---:|---:|---:|---:|---:|
+| NBA: box score, minutes missing | 4,954 | .6161 | .6162 | .6163 | +.0002 [−.0020, +.0025] |
+| Soccer: worth of the elevens | 12,457 | .9647 | .9646 | .9647 | −.0000 [−.0023, +.0023] |
+| Tennis, both tours: points won | 37,865 | .6189 | .6317 | .6190 | +.0001 [−.0014, +.0016] |
+
+- **None holds, and nothing ships.** The development gains did not carry over at all. The NFL gained .0007 there and was not asked.
+- Soccer is uneven: Turkey −.0057, Scotland +.0099, where market values are known for fewer elevens. That was seen afterwards.
+- Points won helped the men (−.0030) and hurt the women (+.0034) in 2017 to 2025. On the 3,800 WTA matches from July 2025 the same settings were better by .0045 [.0009, .0082]. That was looked at only, and the larger count disagrees.
+- **Searching longer did harm in tennis:** .6317 against .6189, from settings that looked .0007 better on 4,040 development matches. The shipped ones stay.
+- **The W614 tennis settings hold on ten times the matches.** Looked at afterwards on the same 37,865: .6189 with `odds=False` and .6360 with the usual settings, −.0171 [−.0201, −.0143] at 95%.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -498,6 +514,7 @@ uv run --locked python -m research.climb.faceoff verify   # hockey against the m
 uv run --locked python -m research.climb.teach verify     # the closing price as a teacher
 uv run --locked python -m research.climb.finer verify     # finer baseball facts
 uv run --locked python -m research.climb.blind verify     # without odds
+uv run --locked python -m research.climb.unheard verify   # facts a past price held
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.
