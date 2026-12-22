@@ -51,8 +51,12 @@ def squad(**settings):
     return Squad(240.0, 40.0, MEAN, **settings)
 
 
-def attach(sealed=False, key=None, stops=(), seen=None, **settings):
-    """Give each game its rotations. ``seen`` is told the squads as they stood at each stop."""
+def attach(sealed=False, key=None, stops=(), seen=None, late=1800, **settings):
+    """Give each game its rotations. ``seen`` is told the squads as they stood at each stop.
+
+    ``late`` is how many seconds before the start its last report may come. Results of other
+    games are still learned only up to the usual cutoff.
+    """
     unlock(sealed, key)
     rows = nba(sealed, key)
     book = squad(**settings)
@@ -99,7 +103,7 @@ def attach(sealed=False, key=None, stops=(), seen=None, **settings):
         h, a = m.home[0][0], m.away[0][0]
         status = {}
         for at, p, t, s in news[m.event]:
-            if at <= m.cut and t in (h, a):
+            if at <= m.tip - late and t in (h, a):
                 status[p] = CHANCE.get(s, 1.0)
                 book.join(p, t)
         sides = [book.expected(t, status) for t in (h, a)]
