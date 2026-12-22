@@ -14,6 +14,7 @@ from research.climb import (
     data,
     decades,
     diamond,
+    faceoff,
     gridiron,
     lower,
     news,
@@ -223,3 +224,10 @@ def test_handicap_and_goals_prices_give_back_the_chances_behind_them():
     for line in (-0.5, -0.75, -1.0, 0.0):
         found = pool.implied(over, line, pool.covered(grid, line))
         assert found == pytest.approx([w / sum(want) for w in want], abs=2e-3)
+
+
+def test_a_wider_interval_holds_the_usual_one():
+    week = [(None, None, None, ("nhl", 2020, i // 5)) for i in range(200)]
+    gap = [((7 * i) % 11 - 5) / 100 for i in range(200)]
+    (a, b), (c, d) = faceoff.interval(week, gap), faceoff.interval(week, gap, level=0.975)
+    assert c < a < b < d

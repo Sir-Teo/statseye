@@ -1,6 +1,6 @@
-# W591 to W610 · One strength filter for every sport
+# W591 to W611 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -349,6 +349,28 @@ Starting from an early price and moving it helped in soccer and the NBA. Here it
 - The filter's settings were tuned on these same matches, which can only flatter it.
 - The held-out matches were not scored for this, and nothing ships.
 
+## Hockey against eleven seasons of prices (W611)
+
+An archive of opening and closing prices was matched to 12,667 games by day, sides and score. Weights were fitted on the seasons ending 2012 to 2019. Two questions were set and committed beforehand, each to hold only if its 97.5% interval was below zero.
+
+| 5,153 games, seasons ending 2020 to 2022, 2026 and 2027 | Log loss |
+|---|---:|
+| Opening price, with a weight of its own | .6667 |
+| The shipped filter, taught past closing prices | .6650 |
+| Opening price moved by the shipped filter | .6646 |
+| The filter tuned with prices | .6634 |
+| **Closing price, with a weight of its own** | **.6627** |
+| Closing price moved by the filter tuned with prices | .6628 |
+
+1. **Does the shipped filter bring an opening price up to date? Not shown, narrowly.** −.0022 [−.0046, +.0002]. It was better in four of five seasons, and worse in 2025-26 by .0021.
+2. **Does hockey know anything the closing price does not? No.** +.0001 [−.0012, +.0015].
+
+- **The tuning seasons had promised more.** There the shipped filter had a weight of .60 beside the closing price, three standard errors from nothing. On later games it is .07, standard error .26. Its settings had been tuned on those results.
+- The share of the opening price's move that is told fell as well, to 13%.
+- Looked at beside the two questions, so a lead and not a finding: the filter tuned with closing prices moves the opening price by −.0034 [−.0058, −.0009]. Those settings rest on prices of unclear origin and do not ship.
+- The results of these games were read in W604, and the 1,896 recent ones more than once. Nothing ships.
+- The same archive has opening NFL lines, about 2,800. They were not used: held-out games would number near 1,000, too few for an effect of this size.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -409,6 +431,7 @@ uv run --locked python -m research.climb.gridiron verify  # quarterbacks' record
 uv run --locked python -m research.climb.market verify    # baseball against the market
 uv run --locked python -m research.climb.pool tune        # many prices, tuning leagues
 uv run --locked python -m research.climb.serve tune       # opening tennis prices, tuning matches
+uv run --locked python -m research.climb.faceoff verify   # hockey against the market
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.

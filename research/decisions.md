@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W610)
+## December 21, 2026 · One strength filter for every sport (W591 to W611)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -82,7 +82,9 @@ In baseball, matchups of arm and bat, rest, bullpen work, runs allowed and field
 
 Pooling Pinnacle's price and the handicap and goals markets with the average soccer price made it slightly worse on the tuning leagues, early and at the close (W609). The average price stays the benchmark.
 
-Moving an opening tennis price towards the filter made it worse in both halves of the tuning matches (W610). It is not offered for tennis. Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
+Moving an opening tennis price towards the filter made it worse in both halves of the tuning matches (W610). It is not offered for tennis.
+
+Against 5,153 later hockey games with prices, the shipped filter moved the opening price by −.0022 [−.0046, +.0002], which narrowly misses, and knew nothing beside the closing price (W611). Nothing ships. Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 
