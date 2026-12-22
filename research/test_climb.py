@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("duckdb")
 pytest.importorskip("sklearn")
-from research.climb import data, decades, lower, totals
+from research.climb import blend, data, decades, lower, totals
 from research.climb.model import settings
 from statseye.presets import TUNED
 from statseye.totals import Totals, preset
@@ -71,3 +71,17 @@ def test_the_margin_is_taken_out_of_two_odds():
     assert decades.fair(1.25, 4.0, 1.0) < p < 1 / 1.25  # The outsider pays more of it.
     assert decades.fair(1.9, 1.9) == pytest.approx(0.5)
     assert decades.games("6-4 3-6 7-6") == (16, 16)
+
+
+def test_a_blend_runs_from_the_price_to_the_filter():
+    two, three = ((0.3, 0.7), (0.45, 0.55)), ((0.2, 0.25, 0.55), (0.4, 0.3, 0.3))
+    assert blend.moved(*two, 0) == pytest.approx(two[0])
+    assert blend.moved(*two, 1) == pytest.approx(two[1])
+    assert blend.moved(*three, 0) == pytest.approx(three[0])
+    some = blend.moved(*three, 0.3)
+    assert sum(some) == pytest.approx(1) and three[1][2] < some[2] < three[0][2]
+
+
+def test_the_control_uses_the_price_alone():
+    assert blend.both((0.3, 0.7), (0.9, 0.1), 0.1, 0) == blend.stretched((0.3, 0.7), 0.1)
+    assert blend.stretched((0.3, 0.7), 0.1)[1] > 0.7 > blend.stretched((0.3, 0.7), -0.1)[1]

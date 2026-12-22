@@ -165,7 +165,10 @@ if __name__ == "__main__":
             print(k, {a: round(b, 5) if isinstance(b, float) else b if isinstance(b, int) else (
                 round(b["delta"], 5), [round(x, 5) for x in b["interval"]]) for a, b in r.items()})
     elif sys.argv[1] == "verify":
-        same = json.loads(json.dumps(measure(data.KEY))) == json.loads(RESULT.read_text())
-        print("the W596 count is reproduced" if same else "the W596 count differs")
-        if not same:
-            raise SystemExit(1)
+        from .score import _numbers
+
+        kept, now = json.loads(RESULT.read_text()), json.loads(json.dumps(measure(data.KEY)))
+        worst = max(abs(a - b) for a, b in zip(_numbers(now), _numbers(kept), strict=True))
+        print("largest difference from the W596 count", worst)
+        if worst > 1e-9:
+            raise SystemExit("the W596 count is not reproduced")

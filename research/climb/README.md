@@ -1,6 +1,6 @@
-# W591 to W594 · One strength filter for every sport
+# W591 to W596 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -113,6 +113,34 @@ Tuned on 2011–16 and scored once on the sealed years after. The price is one b
 
 **The tennis settings do not ship as a preset.** They were fitted with files licensed for non-commercial use. They are in [frozen5.json](frozen5.json). What ships is the general code: `statseye.recall`, and `Skill(forget=…)`, which scored 49,000 matches in 3.4 seconds and not 6.8 for a loss of .00003. The memory found nothing of use in the NBA, NFL or soccer.
 
+## Who is missing, and the box score (W595)
+
+A look at what the NBA and NFL filters miss led to two additions: how much a side loses with the players ruled out, and what the box score says beyond the margin. Both passed the bar on development games, narrowly. On the reused held-out games neither gain is clear, so **neither ships**.
+
+| | Games | Shipped | New | Closing price | Difference, interval adjusted for two |
+|---|---:|---:|---:|---:|---:|
+| NBA | 7,412 | .6132 | .6127 | .6066 | −.0004 [−.0023, +.0015] |
+| NFL | 3,770 | .6296 | .6286 | .6234 | −.0010 [−.0021, +.0000] |
+
+- NBA 2021–22, the one season never scored before, went from .6110 to .6071: −.0039 [−.0091, +.0012] on 1,229 games. That is too few to tell.
+- Box scores add almost nothing. The filter reads past closing lines, and the market had already read the box scores.
+- In 12% of NBA development games a player's status changed in the last 30 minutes. Those hold about 30% of what is left between filter and price.
+
+## Does the filter know anything the price does not? (W596)
+
+**No.** The closing price was moved a small share towards the filter, and compared with the same price corrected only for its own lean. All shares were fixed on development games.
+
+| | Games | Price | Corrected price | Blend | Blend less corrected price |
+|---|---:|---:|---:|---:|---:|
+| Tennis (primary) | 37,865 | .58816 | .58819 | .58821 | +.00002 [−.00019, +.00023] |
+| Soccer, eight leagues | 15,023 | .95375 | .95237 | .95248 | +.00011 [.00000, .00022] |
+| NBA | 7,412 | .60661 | .60650 | .60655 | +.00005 [−.00027, +.00035] |
+| NFL | 4,266 | .62391 | .62179 | .62158 | −.00020 [−.00053, +.00012] |
+
+- On development games the same blend had seemed to beat the price in tennis, −.0004 [−.0007, −.0002]. It did not repeat.
+- So the way past the closing price is not more modelling of these inputs. It would take information the market does not have.
+- **The benchmark had been a little easy in soccer and the NFL.** The price there was too shy, by .0014 and .0021. Against the corrected price the share captured is 1 point lower in soccer (six new leagues 93%, not 95%) and 2 to 3 lower in the NFL (shipped 89%, not 91%). Tennis and the NBA do not change. The tables above are as first counted.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -159,6 +187,8 @@ uv run --locked python -m research.climb.fresh verify   # the second count again
 uv run --locked python -m research.climb.third verify   # the third, with the files in extra.sha256
 uv run --locked python -m research.climb.fourth verify  # six unseen soccer leagues
 uv run --locked python -m research.climb.fifth verify   # tennis since 2007
+uv run --locked python -m research.climb.sixth verify   # who is missing
+uv run --locked python -m research.climb.blend verify   # what the price does not know
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.
