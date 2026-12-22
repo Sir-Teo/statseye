@@ -22,7 +22,7 @@ in time order. Nothing here is specific to a sport.
 
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field, fields, replace
-from math import erf, exp, isfinite, sqrt, tanh
+from math import erf, exp, isfinite, log, sqrt, tanh
 
 import numpy as np
 
@@ -95,10 +95,14 @@ class Settings:
     """The prior spread of each factor's worth. A name ending in ``*`` is a prefix."""
     measures: Mapping[str, tuple[float, float]] = field(default_factory=dict)
     """For each other measurement of a gap: what one unit is worth, and how far it strays."""
+    ends: tuple[float, ...] = ()
+    """Where a contest may end level: how unsure ``band`` and the two spreads are at first, in
+    logs, and how much of that doubt comes back with each result. With none they stay as given.
+    With these the width of a draw is learned as results come, and follows a sport that changes."""
 
     def __post_init__(self):
         numbers = [getattr(self, f.name) for f in fields(self)
-                   if f.name not in ("draws", "kinds", "factors", "measures")]
+                   if f.name not in ("draws", "kinds", "factors", "measures", "ends")]
         if not all(isfinite(v) for v in numbers):
             raise ValueError("settings are finite numbers")
         if min(self.scale, self.noise, self.cap, self.out, self.stray, self.long) <= 0:
@@ -113,6 +117,9 @@ class Settings:
             raise ValueError("a factor's spread is not below zero")
         if any(noise <= 0 for _, noise in self.measures.values()):
             raise ValueError("a measurement strays by more than zero")
+        if self.ends and not (len(self.ends) == 4 and all(isfinite(v) and v >= 0 for v in self.ends)
+                              and min(self.ends[:2]) > 0):
+            raise ValueError("ends are two doubts above zero, and what comes back of each with a game")
 
     def kind(self, part: str) -> Kind:
         name = part.split(":", 1)[0]
@@ -131,6 +138,9 @@ class Settings:
     def to_dict(self) -> dict:
         body = asdict(self)
         body["measures"] = {k: list(v) for k, v in self.measures.items()}
+        body["ends"] = list(self.ends)
+        if not self.ends:  # Settings from before there were any keep their digest.
+            del body["ends"]
         return body
 
     @classmethod
@@ -139,6 +149,7 @@ class Settings:
             **body,
             "kinds": {k: Kind(**v) for k, v in body["kinds"].items()},
             "measures": {k: tuple(v) for k, v in body.get("measures", {}).items()},
+            "ends": tuple(body.get("ends", ())),
         })
 
 
@@ -306,6 +317,8 @@ class Skill:
         self._seen = np.zeros(size)
         self._held = 0
         self._add(HOME, Kind(settings.home_sd, settings.home_drift), settings.home)
+        self._ends = (0.0, 0.0)  # Logs by which the band and the spreads have moved.
+        self._unsure = (settings.ends[0] ** 2, 0.0, settings.ends[1] ** 2) if settings.ends else None
 
     # The state -----------------------------------------------------------------
 
@@ -462,11 +475,38 @@ class Skill:
         for name, x in zip(names, weights, strict=True):
             i = self.index.get(name)
             parts[name] = float(x * (self._start(name)[1] if i is None else self._mean[i])) * s.scale
-        var = max(var, 0.0)
+        return self._told(game.event, mean, max(var, 0.0), parts, self._ends)
+
+    def _told(self, event: str, mean: float, var: float, parts: Mapping, ends) -> Forecast:
+        s = self.settings
+        band, out = exp(ends[0]), exp(ends[1])
         return Forecast(
-            game.event, mean * s.scale, sqrt(s.stray**2 + var) * s.scale,
-            sqrt(s.out**2 + var) * s.scale, sqrt(var) * s.scale, s.band * s.scale, parts,
+            event, mean * s.scale, sqrt((s.stray * out) ** 2 + var) * s.scale,
+            sqrt((s.out * out) ** 2 + var) * s.scale, sqrt(var) * s.scale, s.band * band * s.scale, parts,
         )
+
+    @property
+    def level(self) -> float:
+        """Half the width of the margins that end level, in points, as learned so far."""
+        return self.settings.band * exp(self._ends[0]) * self.settings.scale
+
+    def _learn_ends(self, mean: float, var: float, margin: float) -> None:
+        """Move the band and the spreads by how the contest ended, as a strength is moved."""
+        x, (a, b, c), step = self._ends, self._unsure, 1e-3
+        now = self._told("", mean, var, {}, x).chances
+        slopes = [[(log(p) - log(q)) / step for p, q in zip(self._told("", mean, var, {}, y).chances, now, strict=True)]
+                  for y in ((x[0] + step, x[1]), (x[0], x[1] + step))]
+        came = 1 + (margin > 0) - (margin < 0)
+        told = [sum(q * u * v for q, u, v in zip(now, slopes[i], slopes[j], strict=True))
+                for i, j in ((0, 0), (0, 1), (1, 1))]
+        det = a * c - b * b
+        a, b, c = c / det + told[0], -b / det + told[1], a / det + told[2]
+        det = a * c - b * b
+        a, b, c = c / det, -b / det, a / det
+        up = slopes[0][came], slopes[1][came]
+        self._ends = tuple(min(1.0, max(-1.0, v + d)) for v, d in zip(
+            x, (a * up[0] + b * up[1], b * up[0] + c * up[1]), strict=True))
+        self._unsure = a + self.settings.ends[2] ** 2, b, c + self.settings.ends[3] ** 2
 
     def strengths(self, kind: str = "team") -> dict[str, tuple[float, float]]:
         """Each part of a kind with its strength and what is not known of it, in points."""
@@ -532,6 +572,8 @@ class Skill:
                 total += worth * value / stray**2
         names, weights = self._design(game)
         mean, var, col = self._gap(names, weights, add=True)
+        if s.ends and s.band:
+            self._learn_ends(mean, max(var, 0.0), margin)
         n, k = len(self.names), self._held
         gain = col / (var + 1 / info)
         self._mean[:n] += gain * (total / info - mean)
