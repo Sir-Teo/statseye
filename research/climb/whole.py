@@ -10,7 +10,6 @@ before a game may be learned from; none after it is.
 
 import csv
 import gzip
-import inspect
 import json
 import os
 import sys
@@ -37,32 +36,15 @@ LANDS = {"England": ("GB1", "FAC", "CGB"), "Spain": ("ES1", "CDR"), "Italy": ("I
          "Turkey": ("TR1",), "Belgium": ("BE1",)}
 
 
-def masked():
-    """The quick replay, told which games count."""
-    text = inspect.getsource(_rerun).replace("from .skill", "from statseye.skill")
-    for old, new in (
-        ("if asked <= skip:", "if asked <= skip or not self.keep[asked - 1]:"),
-        ("        teller = Skill(s)", "        learned = 0\n        teller = Skill(s)"),
-        ("            if s.ends and (s.band or margin):",
-         "            learned += 1\n            if s.ends and self.told[learned - 1] and (s.band or margin):"),
-    ):
-        assert text.count(old) == 1, old
-        text = text.replace(old, new)
-    space = {"__name__": "masked"}
-    exec(compile(text, "masked", "exec"), space)  # noqa: S102
-    return space["plan"]
-
-
-_plan = masked()
-
-
 def plan(games, keep, told=None):
-    """``keep`` are the games that count, ``told`` those that teach how wide a draw is: all, if left out."""
-    out = _plan(games)
+    """The quick replay. ``keep`` are the games that count, ``told`` those that teach how wide a draw is:
+    all, if left out."""
+    out = _rerun.plan(games)
     order = sorted(range(len(games)), key=lambda i: (games[i].contest.at, games[i].contest.event))
-    out.keep = [bool(keep[i]) for i in order]
+    ask = iter([bool(keep[i]) for i in order])
     order = sorted(range(len(games)), key=lambda i: (games[i].ready, games[i].contest.event))
-    out.told = [told is None or bool(told[i]) for i in order]
+    learn = iter([told is None or bool(told[i]) for i in order])
+    out.steps = [s if s[0] == _rerun.TURN else (*s[:-1], next(ask if s[0] == _rerun.ASK else learn)) for s in out.steps]
     return out
 
 
@@ -96,7 +78,7 @@ def pooled(land, target):
 def found(games, keep):
     kept = adapt.plan, adapt.begin
     some = [g for g, k in zip(games, keep, strict=True) if k]
-    adapt.plan, adapt.begin = lambda g: plan(games, keep, keep), lambda g, home: kept[1](some, home=home)
+    adapt.plan, adapt.begin = lambda g, about="": plan(games, keep, keep), lambda g, home: kept[1](some, home=home)
     try:
         return adapt.fit(games).settings
     finally:

@@ -4,6 +4,7 @@
     python -m research.climb.further freeze
     python -m research.climb.further score     # once
     python -m research.climb.further verify
+    python -m research.climb.further shipped   # that ``fit(past, about=...)`` gives the same forecasts
 """
 
 import json
@@ -206,6 +207,34 @@ def one(job):
     return job, [old, new if more["won"] > NEED else old, new], week, more
 
 
+def shipped(job):
+    """What was scored beside what ``statseye.adapt.fit`` now does. Where no other competition was on in a window
+    it leaves the competition's own games as they are, and W636 still looked for a home edge."""
+    from dataclasses import replace
+
+    from statseye.adapt import fit, replay, surprise
+
+    _, (old, pick, _), week, more = one(job)
+    sport, size, start, after, k = job
+    games, of, member = pool(sport)
+    at = [i for i, g in enumerate(games) if k in of[g.contest.event]][start:start + size + after]
+    out = []
+    for g in games[at[0]:at[-1] + 1]:
+        c, names = g.contest, of[g.contest.event]
+        c = replace(c, where=k if k in names else names[0])
+        if member:
+            c = replace(c, **{x: {**side, "league:" + member.get((next(iter(side)), c.season), "none"): 1.0}
+                              for x, side in (("home", c.home), ("away", c.away))})
+        out.append(g._replace(contest=c))
+    cut = at[size] - at[0]
+    while out[cut - 1].contest.at == out[cut].contest.at:
+        cut -= 1
+    found = fit(out[:cut], about=k)
+    now = np.array([surprise(g, f) for g, f in replay(out, found.settings)[0]])[-len(pick):]
+    others = any(k not in of[g.contest.event] for g in games[at[0]:at[-1] + 1][:cut])
+    return job, [old, now], week, float(np.abs(now - pick).max()), others
+
+
 def measure():
     with ProcessPoolExecutor(17) as ran:
         got = list(ran.map(one, sorted(jobs(), key=lambda j: (-j[1], j[0]))))
@@ -250,6 +279,16 @@ if __name__ == "__main__":
                 print("  ", k, (round(v["delta"], 5), [round(x, 5) for x in v["interval"]])
                       if isinstance(v, dict) and "delta" in v else v)
         print("longest", max(took, key=lambda t: t[1]))
+    elif sys.argv[1] == "shipped":
+        with ProcessPoolExecutor(17) as ran:
+            got = list(ran.map(shipped, jobs()))
+        print("windows", len(got), "alike to 1e-9", sum(r[3] < 1e-9 for r in got))
+        print("others", [(*r[0], round(r[3], 5), "others were on" if r[4] else "no other was on") for r in got if r[3] >= 1e-9])
+        by = [resampled([r[:3] for r in got if r[0][0] == k], 1, 0, SIZES, seed=636) for k in SPORTS]
+        for k, v in zip(SPORTS, by, strict=True):
+            print("  ", k, round(v[0], 5))
+        mean = told(np.mean([v[0] for v in by]), np.mean([v[1] for v in by], axis=0))
+        print("mean as shipped", round(mean["delta"], 5), [round(x, 5) for x in mean["interval"]])
     elif sys.argv[1] == "verify":
         from .score import _numbers
 

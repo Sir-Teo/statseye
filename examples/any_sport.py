@@ -2,9 +2,13 @@
 
     python examples/any_sport.py                                    # an invented league
     python examples/any_sport.py games.csv "Home side" "Away side"  # yours
+    python examples/any_sport.py games.csv "Home side" "Away side" "FA Cup"
 
 The file has the columns date (2026-12-22), home, away, home_score and away_score, and may have
 season and neutral (1 where nobody is at home). Without a season, the year of the date is used.
+Where sides play in more than one competition, add a column competition, put all the games in, and
+name the one you ask about. The others are learned from where that has helped. Columns home_league
+and away_league may tell which league each side comes from.
 """
 
 import csv
@@ -28,30 +32,39 @@ def invented():
                    home_score=80 + max(0, gap), away_score=80 + max(0, -gap))
 
 
+def side(name, league=None):
+    return {"team:" + name: 1.0} | ({"league:" + league: 1.0} if league else {})
+
+
 def read(rows):
     for i, r in enumerate(rows):
         at = datetime.fromisoformat(r["date"]).replace(tzinfo=UTC).timestamp()
         game = Contest(f"{r['date']}-{i}", at, r.get("season") or r["date"][:4],
-                       {"team:" + r["home"]: 1.0}, {"team:" + r["away"]: 1.0},
-                       r.get("neutral") in ("1", "TRUE", "True", "true"))
+                       side(r["home"], r.get("home_league")), side(r["away"], r.get("away_league")),
+                       r.get("neutral") in ("1", "TRUE", "True", "true"), where=r.get("competition") or "")
         # Only the day is known, so a result teaches from the next day on.
         yield Played(game, float(r["home_score"]) - float(r["away_score"]), at + DAY)
 
 
-def main(path=None, home="Reds", away="Blues"):
+def main(path=None, home="Reds", away="Blues", about=""):
     if path:
         with open(path, encoding="utf8", newline="") as f:
             past = list(read(csv.DictReader(f)))
     else:
         past = list(read(invented()))
-    found = fit(past)
+    found = fit(past, about=about)
     print(f"{len(past):,} games, {found.tries} settings tried")
     print(f"Log loss of who won: {found.before:.4f} at the start, {found.after:.4f} with its own settings")
+    if about:
+        print("The other competitions are learned from" if found.settings.apart else
+              "The other competitions did not help, and are left out")
     model, last = found.model(), max(past, key=lambda g: g.contest.at).contest
-    sides = [{"team:" + home: 1.0}, {"team:" + away: 1.0}]
+    # Each side as it was last seen, with its league if the file tells it.
+    seen = {next(p for p in s if p.startswith("team:")): s for g in past for s in (g.contest.home, g.contest.away)}
+    sides = [seen.get("team:" + x, side(x)) for x in (home, away)]
     if missing := [s for s in (home, away) if "team:" + s not in model.strengths("team")]:
         raise SystemExit(f"not in the file: {', '.join(missing)}")
-    told = model.forecast(Contest("next", last.at + DAY, last.season, *sides))
+    told = model.forecast(Contest("next", last.at + DAY, last.season, *sides, where=about))
     low, high = told.range(0.8)
     level = f", level {told.draw:.0%}" if told.level else ""
     print(f"{home} beat {away}: {told.home:.0%}{level}, by {told.mean:+.1f} (80%: {low:+.0f} to {high:+.0f})")

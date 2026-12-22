@@ -28,6 +28,8 @@ import numpy as np
 
 DAY = 86400.0
 HOME = "home:edge"
+EDGE = "home in "
+"""The factor of a competition's own home edge. Settings that hold ``home in *`` learn one for each."""
 FACTOR = "factor:"
 BATCH = 48
 """Updates held back and applied to the covariance together, which gives the same numbers."""
@@ -103,10 +105,15 @@ class Settings:
     comes back with each result. With none they stay as given. With these the width of a draw, and
     how bold a forecast is, are learned as results come, and follow a sport that changes. Where
     nothing ends level only the spreads are learned, which was not shown to help (W627)."""
+    about: str = ""
+    """The competition these are for. Results of any other tell how strong a side is, but not how
+    wide a draw is or how bold to be. With none given all contests are alike."""
+    apart: float = 1.0
+    """How many times as noisy a result of another competition is. With 0 none is learned from."""
 
     def __post_init__(self):
         numbers = [getattr(self, f.name) for f in fields(self)
-                   if f.name not in ("draws", "kinds", "factors", "measures", "ends")]
+                   if f.name not in ("draws", "kinds", "factors", "measures", "ends", "about")]
         if not all(isfinite(v) for v in numbers):
             raise ValueError("settings are finite numbers")
         if min(self.scale, self.noise, self.cap, self.out, self.stray, self.long) <= 0:
@@ -117,6 +124,8 @@ class Settings:
             raise ValueError("a spread is not below zero")
         if bool(self.band) != self.draws:
             raise ValueError("give a band above zero where a contest may end level, and only there")
+        if self.apart and self.apart < 1:
+            raise ValueError("another competition's result is as noisy at least, or 0 for never learned from")
         if any(v < 0 for v in self.factors.values()):
             raise ValueError("a factor's spread is not below zero")
         if any(noise <= 0 for _, noise in self.measures.values()):
@@ -145,6 +154,8 @@ class Settings:
         body["ends"] = list(self.ends)
         if not self.ends:  # Settings from before there were any keep their digest.
             del body["ends"]
+        if not self.about:
+            del body["about"], body["apart"]
         for kind in body["kinds"].values():
             if not kind["meet"]:
                 del kind["meet"]
@@ -174,6 +185,8 @@ class Contest:
     factors: Mapping[str, float] = field(default_factory=dict)
     """Home less away, or a fact of the contest that favours the home side."""
     long: bool = False
+    where: str = ""
+    """The competition, where sides play in more than one."""
 
     def __post_init__(self):
         if not self.home or not self.away:
@@ -434,6 +447,8 @@ class Skill:
                     held[name] = held.get(name, 0.0) + sign * weight
         if not game.neutral:
             held[HOME] = scale
+            if game.where and self._matters(FACTOR + EDGE + game.where):
+                held[FACTOR + EDGE + game.where] = scale
         for name, value in game.factors.items():
             name = FACTOR + name
             if self._matters(name):
@@ -601,9 +616,12 @@ class Skill:
         s = self.settings
         if not isfinite(margin) or (line is not None and not isfinite(line)):
             raise ValueError("a margin and a line are finite")
+        other = bool(s.about) and game.where != s.about
+        if other and not s.apart:
+            return
         if self.season is None or game.season == self.season or game.at > self.at:
             self.move(game.at, game.season)
-        info = 1 / s.noise**2
+        info = 1 / (s.noise * s.apart if other else s.noise) ** 2
         total = s.cap * tanh(margin / s.scale / s.cap) * info
         if line is not None and s.line:
             info += 1 / s.line**2
@@ -615,7 +633,7 @@ class Skill:
                 total += worth * value / stray**2
         names, weights = self._design(game)
         mean, var, col = self._gap(names, weights, add=True, faced=self._faced(game))
-        if s.ends and (s.band or margin):
+        if s.ends and not other and (s.band or margin):
             self._learn_ends(mean, max(var, 0.0), margin)
         n, k = len(self.names), self._held
         gain = col / (var + 1 / info)

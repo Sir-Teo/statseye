@@ -17,8 +17,9 @@ HALF = sqrt(0.5)
 TURN, ASK, LEARN = range(3)
 
 
-def plan(games: Sequence) -> "Rerun | None":
-    """What does not hang on the settings, or None where a game has more than two names and a score."""
+def plan(games: Sequence, about: str = "") -> "Rerun | None":
+    """What does not hang on the settings, or None where a game has more than two names and a score.
+    With ``about`` only games of that competition count, or teach how wide a draw is."""
     for g in games:
         c = g.contest
         if g.line is not None or g.measures or c.factors or c.long or len(c.home) != 1 or len(c.away) != 1:
@@ -28,11 +29,11 @@ def plan(games: Sequence) -> "Rerun | None":
             return None
         if not g.ready > c.at:
             return None
-    return Rerun(games)
+    return Rerun(games, about)
 
 
 class Rerun:
-    def __init__(self, games: Sequence):
+    def __init__(self, games: Sequence, about: str = ""):
         asked = sorted(games, key=lambda g: (g.contest.at, g.contest.event))
         done = sorted(asked, key=lambda g: (g.ready, g.contest.event))
         self.games, self.steps, index = len(asked), [], {}
@@ -59,7 +60,8 @@ class Rerun:
             if what == LEARN:
                 for name in (h, a):
                     index.setdefault(name, 1 + len(index))
-            self.steps.append((what, days, i, j, not g.contest.neutral, late, g.margin, index.get(h), index.get(a)))
+            self.steps.append((what, days, i, j, not g.contest.neutral, late, g.margin, index.get(h), index.get(a),
+                               not about or g.contest.where == about))
             days = 0.0
 
         for g in asked:
@@ -107,10 +109,10 @@ class Rerun:
                 mean[1:n] *= k.carry
                 grown = grown_home = 0.0
                 continue
-            what, _, i, j, home, late, margin, hi, aj = step
+            what, _, i, j, home, late, margin, hi, aj, mine = step
             if what == ASK:
                 asked += 1
-                if asked <= skip:
+                if asked <= skip or not mine:
                     continue
             elif i < 0 or j < 0:
                 # Read before either is set. Two that are both new say nothing of each other.
@@ -164,7 +166,7 @@ class Rerun:
                 else:
                     total -= (log(up / (up + down)) + log(down / (up + down))) / 2
                 continue
-            if s.ends and (s.band or margin):
+            if s.ends and mine and (s.band or margin):
                 teller._learn_ends(gap, max(var, 0.0), margin)
             col = cov[i, :n] - cov[j, :n]
             if home:

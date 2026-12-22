@@ -266,3 +266,5 @@ def test_what_a_new_sport_starts_from_is_what_was_frozen():
     assert tuple(draws["ends"]) == adapt.ENDS
     assert json.loads((Path(__file__).parent / "climb/frozen31.json").read_text())["pull"] == adapt.NEWCOMER
     assert json.loads((Path(__file__).parent / "climb/frozen32.json").read_text())["meet"] == adapt.MEET
+    assert json.loads((Path(__file__).parent / "climb/frozen34.json").read_text())["need"] == adapt.NEED
+    assert json.loads((Path(__file__).parent / "climb/frozen33.json").read_text())["edge"] == adapt.EDGES

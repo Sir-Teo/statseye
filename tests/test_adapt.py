@@ -223,7 +223,86 @@ def test_fit_finds_the_same_settings_the_slow_way(monkeypatch):
     for games in (league(games=300), [g._replace(margin=float(round(g.margin / 6))) for g in league(games=300)]):
         quick = fit(games)
         with monkeypatch.context() as m:
-            m.setattr(adapt, "plan", lambda games: None)
+            m.setattr(adapt, "plan", lambda games, about="": None)
             slow = fit(games)
         assert quick.settings == slow.settings and quick.tries == slow.tries
         assert quick.after == pytest.approx(slow.after, abs=1e-10)
+
+
+def two_competitions(seed, linked=True):
+    """A league, and a cup of the same sides. Unlinked, a side is another in the cup."""
+    rng, out = random.Random(seed), []
+    true = {k: {f"team:{i}": rng.gauss(0, 9) for i in range(24)} for k in ("league", "cup")}
+    for i in range(1500):
+        where = "cup" if i % 10 == 0 else "league"
+        home, away = rng.sample(sorted(true["cup"]), 2)
+        of = true["league" if linked else where]
+        margin = round(of[home] - of[away] + 3 + rng.gauss(0, 10)) or 1
+        c = Contest(f"{i:05}", i * 0.3 * DAY, str(i // 700), {home: 1.0}, {away: 1.0}, where=where)
+        out.append(Played(c, margin, c.at + 0.2 * DAY))
+    return out, true["league"]
+
+
+def test_a_cup_is_learned_from_the_league_where_that_helps_and_only_there():
+    # Of the first twelve such worlds it takes the league in eleven, and in none where it says nothing.
+    past, true = two_competitions(0)
+    own = [g for g in past if g.contest.where == "cup"]
+    found = fit(past, about="cup")
+    assert found.settings.about == "cup" and found.settings.apart >= 1
+    assert found.after < found.before
+    # Only the cup is forecast, though all is learned from.
+    assert {g.contest.where for g, _ in replay(past, found.settings)[0]} == {"cup"}
+    assert found.model().games == len(past)
+    ask = replace(past[-1].contest, event="next", at=past[-1].contest.at + DAY, where="cup", neutral=True)
+    joined, alone = (sum(
+        (m.forecast(replace(ask, home={a: 1.0}, away={b: 1.0})).mean - true[a] + true[b]) ** 2
+        for a in true for b in true if a < b) for m in (found.model(), fit(own).model()))
+    assert joined < 0.5 * alone
+    # The order of the games given says nothing.
+    assert fit(reversed(past), about="cup").settings == found.settings
+
+    # Where the league says nothing of the cup, the cup is learned from alone.
+    past, _ = two_competitions(4, linked=False)
+    own = [g for g in past if g.contest.where == "cup"]
+    found, alone = fit(past, about="cup"), fit(own)
+    assert found.settings.apart == 0
+    assert found.model().games == len(own)
+    game = replace(past[-1].contest, event="next", at=past[-1].contest.at + DAY, where="cup")
+    assert found.model().forecast(game).chances == pytest.approx(alone.model().forecast(game).chances, abs=1e-9)
+
+
+def test_leagues_apart_are_told_from_the_few_games_between_them():
+    rng, games = random.Random(8), []
+    true = {f"team:{x}{i}": rng.gauss(12 if x == "a" else 0, 5) for x in "ab" for i in range(10)}
+
+    def sides(*names):
+        return [{n: 1.0, "league:" + n[5]: 1.0} for n in names]
+
+    for i in range(1500):
+        cup = i % 8 == 0
+        x = rng.choice("ab")
+        home, away = (rng.choice([t for t in true if t[5] == y]) for y in (("a", "b") if cup else (x, x)))
+        if home == away:
+            continue
+        if cup and rng.random() < 0.5:
+            home, away = away, home
+        margin = round(true[home] - true[away] + rng.gauss(0, 9)) or 1
+        c = Contest(f"{i:05}", i * 0.3 * DAY, str(i // 700), *sides(home, away), True, where="cup" if cup else x)
+        games.append(Played(c, margin, c.at + 0.2 * DAY))
+    found = fit(games, about="cup")
+    assert found.settings.kinds["league"].sd > 0
+    strong = found.model().strengths("league")
+    assert strong["league:a"][0] > strong["league:b"][0] + 5
+
+
+def test_the_competition_asked_about_must_be_there_and_nothing_else_changes():
+    games = two_competitions(5)[0][:400]
+    plain = [g._replace(contest=replace(g.contest, where="")) for g in games]
+    assert fit(games).settings == fit(plain).settings  # A name by itself says nothing.
+    with pytest.raises(ValueError):
+        fit(games, about="shield")
+    with pytest.raises(ValueError):
+        fit(games, fit(games).settings, about="cup")
+    few = fit(games[:200], about="cup").settings  # Twenty cup games are too few to judge by.
+    assert few.apart == 0 and few.about == "cup"
+    assert plan(games, "cup").loss(few, 0) < plan(games).loss(few, 0)

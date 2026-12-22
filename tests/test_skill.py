@@ -304,3 +304,27 @@ def test_a_new_side_starts_nearer_the_level_of_whom_it_meets():
     assert "meet" not in plain.to_dict()["kinds"]["team"]  # Settings from before keep their digest.
     with pytest.raises(ValueError):
         Kind(0.5, meet=1.5)
+
+
+def test_another_competition_tells_of_sides_but_not_of_how_its_contests_end():
+    base = Settings(scale=2, draws=True, band=0.3, ends=(0.2, 0.1, 0.004, 0.002),
+                    factors={"home in *": 0.2})
+    game = Contest("g", 0.0, "1", {"team:a": 1.0}, {"team:b": 1.0}, where="cup")
+    models = {x: Skill(replace(base, about=about, apart=apart)) for x, about, apart in (
+        ("alike", "", 1.0), ("same", "cup", 3.0), ("other", "league", 1.0), ("noisy", "league", 3.0), ("never", "league", 0.0))}
+    for i in range(6):
+        for m in models.values():
+            m.learn(replace(game, event=str(i), at=i * DAY), 3.0)
+    ask = replace(game, event="q", at=9 * DAY, where="league")
+    told = {x: m.forecast(ask) for x, m in models.items()}
+    assert told["same"].mean == told["alike"].mean  # It is the competition asked about itself.
+    assert told["alike"].mean > told["noisy"].mean > told["never"].mean == base.home * base.scale
+    assert models["other"].level == models["never"].level == base.band * base.scale != models["alike"].level
+    assert models["never"].games == 0
+    # The home edge of the cup is its own, and says less of the league's.
+    assert models["other"].forecast(replace(ask, where="cup")).mean > told["other"].mean
+    s = replace(base, about="league", apart=3.0)
+    assert Settings.from_dict(s.to_dict()) == s
+    assert not {"about", "apart"} & base.to_dict().keys()  # Settings from before keep their digest.
+    with pytest.raises(ValueError):
+        replace(base, apart=0.5)

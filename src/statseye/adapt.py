@@ -14,6 +14,9 @@ begin. The same games always give the same settings.
 
 Give a ``start`` of your own, with other parts, factors or measures, and each of its numbers is
 looked for by itself. That needs more games, and under 1,000 your start is kept.
+
+Where sides play in more than one competition, name it in ``Contest.where``, give all the games,
+and say which one you ask about: ``fit(past, about="FA Cup")``.
 """
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -23,7 +26,7 @@ from typing import NamedTuple
 
 from ._rerun import plan
 from .presets import untuned
-from .skill import Contest, Forecast, Settings, Skill
+from .skill import EDGE, Contest, Forecast, Kind, Settings, Skill
 
 FEWEST, MANY = 1000, 5000
 NEAR, FAR = 0.12, 0.25
@@ -55,6 +58,12 @@ sides are. Held on cups, first divisions and state cricket in W628."""
 MEET = 0.5
 """The share of the other side's level that such a side may well start with. It is looked for
 together with ``NEWCOMER``. Held on old cups, leagues and college volleyball in W633."""
+EDGES, LEAGUES, NEED, SCANT = 0.2, 2.0, 1.0, 95
+"""For ``about``: how far the home edges of competitions are from each other, how many times as far
+apart leagues are as sides may be, and by how much, in summed log loss, the other competitions must
+have helped on past games before they are learned from. ``SCANT`` is the number of games of the
+competition itself under which they are not. Held on rugby union, cricket and football never used
+before, in W636."""
 
 
 class Played(NamedTuple):
@@ -69,7 +78,8 @@ class Played(NamedTuple):
 
 def replay(games: Iterable[Played], settings: Settings, *, forget: float | None = None,
            ) -> tuple[list[tuple[Played, Forecast]], Skill]:
-    """Every game forecast in time order from the results out before it, and the filter after all."""
+    """Every game forecast in time order from the results out before it, and the filter after all.
+    Settings that are about one competition forecast only its games, and learn from the others."""
     asked = sorted(games, key=lambda g: (g.contest.at, g.contest.event))
     done = sorted(asked, key=lambda g: (g.ready, g.contest.event))
     if any(not g.ready > g.contest.at for g in asked):
@@ -84,6 +94,8 @@ def replay(games: Iterable[Played], settings: Settings, *, forget: float | None 
             first += 1
 
     for g in asked:
+        if settings.about and g.contest.where != settings.about:
+            continue
         learn(g.contest.at)
         told.append((g, model.forecast(g.contest)))
     learn(float("inf"))
@@ -121,6 +133,16 @@ class Fitted:
     def model(self, forget: float | None = None) -> Skill:
         """A filter with these settings that has learned from every game given."""
         return replay(self._played, self.settings, forget=forget)[1]
+
+
+def _team(games: Sequence[Played]) -> list[Played]:
+    """The same games with each side's league left out."""
+    out = []
+    for g in games:
+        sides = [{p: w for p, w in side.items() if not p.startswith("league:")}
+                 for side in (g.contest.home, g.contest.away)]
+        out.append(g._replace(contest=replace(g.contest, home=sides[0], away=sides[1])))
+    return out
 
 
 def _free(s: Settings) -> dict[str, tuple[Callable, Callable]]:
@@ -199,7 +221,7 @@ def _search(count: Callable, size: list[float], stop: float, rounds: int):
 
 def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = True,
         give: float | None = None, warm: float = 0.2, steps: Sequence[float] = (),
-        rounds: int = 12, forget: float | None = None) -> Fitted:
+        rounds: int = 12, forget: float | None = None, about: str = "") -> Fitted:
     """Settings for these games. With no ``start``, along the ways in which sports differ, and
     where a contest may end level, with the width of a draw learned as results come. How strong
     a side is that turns up after the first season is found from those that did, and how much of
@@ -209,7 +231,65 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
     by the number of games. ``warm`` is the share of the first games that only teach. ``steps``
     are margins to judge by beside who won, which did not help.
+
+    ``about`` names the competition asked about, as in ``Contest.where``, where ``games`` holds
+    others of the same sides too. They are learned from if on past games that would have been
+    clearly better, and otherwise left out, and ``settings.apart`` is 0. Where sides come from
+    several leagues, give each a part such as ``league:Serie A``, known before the season. Then
+    how far leagues are apart is learned as well.
     """
+    if about:
+        if start is not None or steps or forget is not None:
+            raise ValueError("about goes with no start, steps or forget")
+        return _among(games, about, home, warm, rounds)
+    return _alone(games, start, home, give, warm, steps, rounds, forget)
+
+
+def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds: int) -> Fitted:
+    """Settings for one competition, from all its sides' games where these help."""
+    games = tuple(sorted(games, key=lambda g: (g.contest.at, g.contest.event)))
+    own = [g for g in games if g.contest.where == about]
+    if not own:
+        raise ValueError(f"no game is of {about!r}")
+    alone = _alone(_team(own), None, home, None, warm, (), rounds, None)
+    team = alone.settings.kinds["team"]
+    only = replace(alone, _played=games, settings=replace(
+        alone.settings, about=about, apart=0.0, kinds={"team": team, "league": Kind(0.0)}))
+    if len(own) < SCANT or len(own) == len(games) or not rounds:
+        return only
+    found = _alone(_team(games), None, home, None, warm, (), rounds, None, about)
+    skip, side, tries = int(warm * len(games)), found.settings.kinds["team"], 0
+    leagues = any(p.startswith("league:") for g in games for p in (*g.contest.home, *g.contest.away))
+
+    def losses(s, late):
+        return sum(surprise(g, f) for g, f in replay(games, s)[0] if late(g.contest))
+
+    first = (games[skip].contest.at, games[skip].contest.event)
+
+    def count(at):
+        nonlocal tries
+        tries += 1
+        far, (wide, new, meet, noisy) = at[0] if leagues else 0.0, at[-4:]
+        sd = side.sd * exp(0.35 * wide)
+        s = replace(found.settings, about=about, apart=exp(noisy), factors={EDGE + "*": EDGES}, kinds={
+            "team": replace(side, sd=sd, new=sd * NEWCOMER * new, meet=MEET * meet),
+            "league": Kind(side.sd * LEAGUES * exp(0.7 * far) if leagues else 0.0)})
+        return losses(s, lambda c: (c.at, c.event) >= first) + sum(x * x for x in at) / 2, s
+
+    both = _search(count, [0.7] * leagues + [0.7, 0.7, 0.5, 1.0], 0.15, 8)[1][1]
+    # Both are judged by the same past games, after each has had some to learn from.
+    since = max(own[int(warm * len(own))].contest.at, games[skip].contest.at)
+    was, now = (losses(s, lambda c: c.at > since) for s in (only.settings, both))
+    judged = sum(g.contest.at > since for g in own)
+    if not was - now > NEED:
+        return replace(only, tries=alone.tries + found.tries + tries)
+    return Fitted(both, only.settings, was / judged, now / judged, judged,
+                  alone.tries + found.tries + tries, games)
+
+
+def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "") -> Fitted:
+    """What :func:`fit` does for contests that are all alike. With ``about`` only that
+    competition's games choose the settings, though all are learned from."""
     games = tuple(sorted(games, key=lambda g: (g.contest.at, g.contest.event)))
     if len(games) < 2 or not all(isfinite(g.margin) for g in games):
         raise ValueError("give two finished games at least")
@@ -218,7 +298,7 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     if not (give is None or give > 0) or not 0 <= warm < 1 or rounds < 0:
         raise ValueError("give is above zero, warm a share below one, and rounds not below zero")
     if start is None:
-        start = begin(games, home=home)
+        start = begin([g for g in games if not about or g.contest.where == about], home=home)
         free = _free(start)
         ways = [{n: x for n, x in zip(NAMES, way, strict=True) if n in free} for way in WAYS]
         care, size, stop = CARE, 0.7, 0.1
@@ -234,7 +314,10 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
         care, size, stop = 1.0, 1.0, 0.05
     skip, tries = int(warm * len(games)), 0
     # Names and scores alone are replayed the quick way. The numbers are the same.
-    quick = plan(games) if forget is None and not steps and [*start.kinds] == ["team"] else None
+    quick = plan(games, about) if forget is None and not steps and [*start.kinds] == ["team"] else None
+
+    if about and not quick:
+        raise ValueError("about is for sides of one team each, with a league or without")
 
     def lost(s):
         if quick and s.kinds["team"].sd:

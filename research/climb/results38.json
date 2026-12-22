@@ -1,0 +1,261 @@
+{
+ "1000 and more": {
+  "Austrian football, two leagues": {
+   "delta": 0.0016343577080526576,
+   "interval": [
+    -9.217379933888354e-05,
+    0.003354195594976525
+   ]
+  },
+  "South American football cups": {
+   "delta": -0.00777498838168387,
+   "interval": [
+    -0.018855838867547905,
+    0.002915001146814424
+   ]
+  },
+  "South American football, two leagues": {
+   "delta": 9.207292016409177e-05,
+   "interval": [
+    -0.0009948721713802743,
+    0.0011347874167521262
+   ]
+  },
+  "mean": {
+   "delta": -0.00325871740025063,
+   "interval": [
+    -0.00591352206969845,
+    -0.0007899709413344
+   ]
+  },
+  "rugby union, European cups": {
+   "delta": -0.011250938754364606,
+   "interval": [
+    -0.017593518157494593,
+    -0.00534401238463357
+   ]
+  },
+  "rugby union, four leagues": {
+   "delta": 0.0010059095065785772,
+   "interval": [
+    -0.0008143083995568023,
+    0.002889018634359539
+   ]
+  }
+ },
+ "all": {
+  "Austrian football cup": {
+   "delta": -0.04501104046056018,
+   "interval": [
+    -0.056006081838422865,
+    -0.03318532443729886
+   ]
+  },
+  "Austrian football, two leagues": {
+   "delta": 0.0005673106816251058,
+   "interval": [
+    -0.00023205497279689202,
+    0.0013515689499356512
+   ]
+  },
+  "English one-day cricket cup": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "New Zealand cricket, two forms": {
+   "delta": -0.0007201257328941226,
+   "interval": [
+    -0.008208112674030146,
+    0.006657694933735693
+   ]
+  },
+  "South American football cups": {
+   "delta": -0.022116208464770196,
+   "interval": [
+    -0.029297078795620525,
+    -0.014816553026737319
+   ]
+  },
+  "South American football, two leagues": {
+   "delta": 0.0005680829690440228,
+   "interval": [
+    -0.0009487078945092168,
+    0.002218665069899002
+   ]
+  },
+  "mean": {
+   "delta": -0.010374601284209979,
+   "interval": [
+    -0.012587450966136319,
+    -0.008147607450202404
+   ]
+  },
+  "rugby union, European cups": {
+   "delta": -0.01622550619776394,
+   "interval": [
+    -0.024541323958673398,
+    -0.008205948719730778
+   ]
+  },
+  "rugby union, four leagues": {
+   "delta": -5.932306836052087e-05,
+   "interval": [
+    -0.001858869277343036,
+    0.001843647570456837
+   ]
+  }
+ },
+ "counted": {
+  "Austrian football cup": 1622,
+  "Austrian football, two leagues": 10215,
+  "English one-day cricket cup": 1206,
+  "New Zealand cricket, two forms": 568,
+  "South American football cups": 7828,
+  "South American football, two leagues": 10231,
+  "rugby union, European cups": 4616,
+  "rugby union, four leagues": 16058
+ },
+ "under 1000": {
+  "Austrian football cup": {
+   "delta": -0.04501104046056018,
+   "interval": [
+    -0.056006081838422865,
+    -0.03318532443729886
+   ]
+  },
+  "Austrian football, two leagues": {
+   "delta": 0.0002116283394825885,
+   "interval": [
+    -0.0006325559699004781,
+    0.0009922951874553512
+   ]
+  },
+  "English one-day cricket cup": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "New Zealand cricket, two forms": {
+   "delta": -0.0007201257328941226,
+   "interval": [
+    -0.008208112674030146,
+    0.006657694933735693
+   ]
+  },
+  "South American football cups": {
+   "delta": -0.026896615159132303,
+   "interval": [
+    -0.03469158254115084,
+    -0.0195471229645928
+   ]
+  },
+  "South American football, two leagues": {
+   "delta": 0.0007267529853373331,
+   "interval": [
+    -0.001231853379628239,
+    0.0028670088969888737
+   ]
+  },
+  "mean": {
+   "delta": -0.01124843699583383,
+   "interval": [
+    -0.013613109807080775,
+    -0.008809249888665369
+   ]
+  },
+  "rugby union, European cups": {
+   "delta": -0.01788369534556372,
+   "interval": [
+    -0.028059598513959325,
+    -0.007664687526811913
+   ]
+  },
+  "rugby union, four leagues": {
+   "delta": -0.0004144005933402203,
+   "interval": [
+    -0.00248827914149948,
+    0.0016926939429507614
+   ]
+  }
+ },
+ "used": {
+  "Austrian football cup": 0.75,
+  "Austrian football, two leagues": 0.14285714285714285,
+  "English one-day cricket cup": 0.0,
+  "New Zealand cricket, two forms": 0.3333333333333333,
+  "South American football cups": 0.8333333333333334,
+  "South American football, two leagues": 0.3333333333333333,
+  "rugby union, European cups": 1.0,
+  "rugby union, four leagues": 0.4117647058823529
+ },
+ "without the choice": {
+  "Austrian football cup": {
+   "delta": -0.06300015625624851,
+   "interval": [
+    -0.0783046965119767,
+    -0.04614877895457342
+   ]
+  },
+  "Austrian football, two leagues": {
+   "delta": 0.002128424266423792,
+   "interval": [
+    -0.0006373046814019908,
+    0.004826738718613464
+   ]
+  },
+  "English one-day cricket cup": {
+   "delta": 0.00369523472526462,
+   "interval": [
+    -0.005840164877194191,
+    0.013441024898118744
+   ]
+  },
+  "New Zealand cricket, two forms": {
+   "delta": 0.004145970522193694,
+   "interval": [
+    -0.011619186550915027,
+    0.01950653396793123
+   ]
+  },
+  "South American football cups": {
+   "delta": -0.025394613188656222,
+   "interval": [
+    -0.03287016006974374,
+    -0.017687191439330747
+   ]
+  },
+  "South American football, two leagues": {
+   "delta": 0.00011579984152353177,
+   "interval": [
+    -0.0022081976704987163,
+    0.0024557203729460614
+   ]
+  },
+  "mean": {
+   "delta": -0.011955685697193697,
+   "interval": [
+    -0.015471325097493598,
+    -0.008468483362149374
+   ]
+  },
+  "rugby union, European cups": {
+   "delta": -0.01622550619776394,
+   "interval": [
+    -0.024541323958673398,
+    -0.008205948719730778
+   ]
+  },
+  "rugby union, four leagues": {
+   "delta": -0.0011106392902865336,
+   "interval": [
+    -0.003810243309158548,
+    0.001638010073443175
+   ]
+  }
+ }
+}

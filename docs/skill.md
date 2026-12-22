@@ -85,7 +85,19 @@ The first number is the untuned start and the second is what `fit` found. On the
 
 **A side never seen is known a little by whom it meets.** Sides mostly meet others near their own level, so `fit(past)` lets a new one start with a share of the level of its first opponent, and finds the share. On six kinds of history not used before this lowered the loss by .0002 [.0001, .0003] on average. It was clear in the FA Cup, .0007, and in college volleyball, .0005, and nothing in leagues of alike sides. For settings of your own it is `meet` of a `Kind`.
 
-It was tested with team names and scores only. If your sides have other parts, or you have factors, measures or past lines, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`.
+**A cup is best learned from everything its sides play.** Name each game's competition, give `fit` all of them, and say which one you ask about:
+
+```python
+past = [Played(Contest("g1", at, "2026", {"team:Leinster": 1}, {"team:Toulouse": 1}, where="Champions Cup"), 7, out), ...]
+found = fit(past, about="Champions Cup")
+found.settings.apart    # 0 if the other competitions did not help and are left out
+```
+
+On rugby union, cricket and football never used before, this lowered the loss by .0104 [.0081, .0125] on average, the most of anything here. It was .045 in the Austrian cup, .022 in the South American cups and .016 in rugby's European cups. In leagues it changed nothing that can be told from luck. It works out by itself how much another competition's result is worth, and gives each its own home edge and width of a draw. It takes the others in only if past games of yours would have been clearly better for it. If sides come from several leagues, add a part such as `"league:Top 14": 1` to each, which tells how far leagues are apart. A side outside them needs one too, such as `"league:none": 1`. Eleven thousand games take about 15 seconds.
+
+Do not put several competitions into `fit(past)` without `about`: in design that was mostly worse than leaving the others out, and in all 14 leagues, as cups that never end level taught it that leagues do not either.
+
+It was tested with team names and scores only. If your sides have other parts, or you have factors, measures or past lines, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well.
 
 ## Sides are made of parts
 
