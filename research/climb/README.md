@@ -1,6 +1,6 @@
-# W591 to W623 · One strength filter for every sport
+# W591 to W624 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [Nineteenth plan](plan19.md) · [Without odds](results21.json) · [Twentieth plan](plan20.md) · [What a past price used to say](results22.json) · [Twenty-first plan](plan21.md) · [A sport that finds its own settings](results23.json) · [Twenty-second plan](plan22.md) · [Sports it had not met](results24.json) · [Beside an Elo](yardstick.json) · [Twenty-third plan](plan23.md) · [A start that knows how sports differ](results25.json) · [Twenty-fourth plan](plan24.md) · [College football's closing prices](results26.json) · [Twenty-fifth plan](plan25.md) · [Its opening lines](results27.json) · [Twenty-sixth plan](plan26.md) · [The NFL's opening lines](results28.json) · [With results held back](delay.json) · [Last week's results by day](weekday.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [Nineteenth plan](plan19.md) · [Without odds](results21.json) · [Twentieth plan](plan20.md) · [What a past price used to say](results22.json) · [Twenty-first plan](plan21.md) · [A sport that finds its own settings](results23.json) · [Twenty-second plan](plan22.md) · [Sports it had not met](results24.json) · [Beside an Elo](yardstick.json) · [Twenty-third plan](plan23.md) · [A start that knows how sports differ](results25.json) · [Twenty-fourth plan](plan24.md) · [College football's closing prices](results26.json) · [Twenty-fifth plan](plan25.md) · [Its opening lines](results27.json) · [Twenty-sixth plan](plan26.md) · [The NFL's opening lines](results28.json) · [With results held back](delay.json) · [Last week's results by day](weekday.json) · [Twenty-seventh plan](plan27.md) · [The width of a draw](results29.json) · [W618 counted again](results25-corrected.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -513,22 +513,24 @@ Change in log loss of who won beside W617, 95% intervals:
 
 | | Games counted | 100 to 400 games to learn from | 1,000 to 6,000 | All sizes alike |
 |---|---:|---:|---:|---:|
-| Australian football | 38,000 | −.0077 [−.0098, −.0056] | +.0014 [+.0006, +.0022] | −.0032 [−.0043, −.0020] |
+| Australian football | 38,000 | −.0025 [−.0040, −.0009] | +.0014 [+.0006, +.0022] | −.0005 [−.0014, +.0004] |
 | Women's college basketball | 96,000 | −.0218 [−.0240, −.0195] | −.0030 [−.0045, −.0018] | −.0124 [−.0137, −.0110] |
 | Women's football between nations | 40,000 | −.0923 [−.0979, −.0868] | −.0264 [−.0315, −.0214] | −.0594 [−.0634, −.0553] |
 | Men's one-day cricket | 7,536 | −.0170 [−.0243, −.0091] | −.0210 [−.0311, −.0110] | −.0180 [−.0253, −.0101] |
 | Women's T20 cricket | 7,040 | −.0756 [−.0875, −.0635] | −.0793 [−.0982, −.0600] | −.0765 [−.0889, −.0639] |
-| Mean of the five | 188,576 | −.0429 [−.0460, −.0398] | −.0257 [−.0299, −.0211] | **−.0339 [−.0371, −.0308]** |
+| Mean of the five | 188,576 | −.0418 [−.0450, −.0387] | −.0257 [−.0299, −.0211] | **−.0334 [−.0366, −.0303]** |
+
+**Corrected in W624.** Australian football was first given as −.0077 and −.0032, and the mean as −.0429 and −.0339. The count had taken wins inside the width of a draw as level. The three conditions hold either way.
 
 - **All three conditions hold, and it replaces W617** in `fit(past)`. A start of your own is still searched as before.
-- **Australian football is worse than W617 from 1,000 games on**, wholly above zero, though better than the plain start. The plan asked this of all sizes together, where it is better. A sport in the middle has the most to lose from being told how others differ.
+- **Australian football is worse than W617 from 1,000 games on**, wholly above zero, though better than the plain start. The plan asked this of all sizes together, where the two are level. A sport in the middle has the most to lose from being told how others differ.
 - The gains are large where sides are far apart, and that is where the plain start was poor.
 
 The loss itself, from the plain start to what is found, by the games there were to learn from:
 
 | | 100 | 400 | 1,000 | 6,000 |
 |---|---:|---:|---:|---:|
-| Australian football | .6535 → **.6349** | .6435 → **.6414** | .6455 → **.6434** | .6488 → **.6446** |
+| Australian football | .6377 → **.6350** | .6435 → **.6414** | .6455 → **.6434** | .6488 → **.6446** |
 | Women's college basketball | .5895 → **.5895** | .5751 → **.5361** | .5598 → **.5074** | .5273 → **.4682** |
 | Women's football between nations | .8699 → **.7941** | .8593 → **.7437** | .8709 → **.7505** | .8588 → **.7131** |
 | Men's one-day cricket | .6359 → **.6262** | .6430 → **.6232** | .6584 → **.6382** |  |
@@ -552,7 +554,7 @@ A fit now takes .1 seconds for 100 games, .9 for 1,000 and 4.4 for 6,000 on one 
 
 Data: [AFL-Data-Analysis](https://github.com/akareen/AFL-Data-Analysis) (MIT, scores from AFL Tables), [women's international results](https://github.com/martj42/womens-international-results) (Unlicense), SportsDataverse and Cricsheet as above.
 
-**What the four directions lean on.** Three of the ten sports behind them (WNBA, college basketball and college football) come from SportsDataverse. SportsDataverse's CC BY 4.0 covers its own work on the data; the terms of ESPN and other providers apply apart from it, see its [data-use notice](https://github.com/sportsdataverse/sportsdataverse-data/blob/main/DATA-USE.md). Looked at afterwards, directions worked out without those three were still better than W617 in all five test sports, by .0325 [.0295, .0356] on average, and .0014 worse than the ones that ship. So there is a way without them, at a small price.
+**What the four directions lean on.** Three of the ten sports behind them (WNBA, college basketball and college football) come from SportsDataverse. SportsDataverse's CC BY 4.0 covers its own work on the data; the terms of ESPN and other providers apply apart from it, see its [data-use notice](https://github.com/sportsdataverse/sportsdataverse-data/blob/main/DATA-USE.md). Looked at afterwards, directions worked out without those three were still better than W617 in all five test sports, by .0325 [.0295, .0356] on average, and .0014 worse than the ones that ship. (Counted before the correction above, which touches Australian football from 100 games only.) So there is a way without them, at a small price.
 
 ## College football against its closing prices (W619)
 
@@ -644,6 +646,23 @@ A look at the games of W622 after they were scored, and no test. Each line was s
 
 Run it with `uv run --locked python -m research.climb.weekday`.
 
+## How wide a draw is (W624)
+
+`fit` tells too few draws. It sets their width as if all sides were equal, and narrows it further as it searches. The change finds the width, and the spread that tells who wins, from the ends that came, after the search and at little cost. It was scored once on four histories not used before, in 131 windows.
+
+| | Games counted | Draws told, before → after, and came | Change in log loss, 95% interval |
+|---|---:|---:|---:|
+| English second to fourth leagues, 1998 to 2016 | 53,400 | 25.5% → 26.9%, 27.3% | −.0005 [−.0010, +.0001] |
+| Bundesliga, 1963 to 2010 | 20,800 | 23.6% → 26.1%, 25.6% | −.0023 [−.0039, −.0008] |
+| Men's nations, 1872 to 1989 | 20,800 | 17.2% → 19.6%, 21.6% | −.0067 [−.0083, −.0051] |
+| NFL, 1920 to 1973 | 10,300 | 5.7% → 6.2%, 5.1% | **+.0011 [+.0003, +.0020]** |
+| Mean of the four | 105,300 | | −.0021 [−.0027, −.0015] |
+
+- **It does not ship.** The plan asked that no sport be wholly worse, and the NFL was.
+- **A flaw in the count was found on the way, and is put right in the product.** `surprise` took a win inside the width of a draw as level, so a width past one goal paid. In design it made a change look worth .05. W616, W617 and W619 come out as they were, and W618 is corrected above.
+- Data: [footballcsv](https://github.com/footballcsv) (CC0), [international results](https://github.com/martj42/international_results) (CC0) and [FiveThirtyEight's NFL scores](https://github.com/fivethirtyeight/nfl-elo-game) (MIT).
+- What two sides usually score between them was tried first, to widen or narrow the chances. Most of what it gave came from narrowing them all alike, which led here.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -715,6 +734,7 @@ uv run --locked python -m research.climb.relations verify # from how sports diff
 uv run --locked python -m research.climb.college verify   # against college football's closing prices
 uv run --locked python -m research.climb.opening verify   # and beside its opening lines
 uv run --locked python -m research.climb.carry verify     # and beside the NFL's
+uv run --locked python -m research.climb.ties verify      # the width of a draw
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.

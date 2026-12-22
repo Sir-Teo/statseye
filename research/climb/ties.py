@@ -122,7 +122,7 @@ def measure():
     got.sort(key=lambda r: (list(SPORTS).index(r[0][0]), r[0][1], r[0][4], r[0][2]))
     body = {}
     for name, sizes in (("all", SIZES), ("under 1000", SIZES[:3]), ("1000 and more", SIZES[3:])):
-        by = {k: resampled([r for r in got if r[0][0] == k], 1, 0, sizes, seed=624) for k in SPORTS}
+        by = {k: resampled([r[:3] for r in got if r[0][0] == k], 1, 0, sizes, seed=624) for k in SPORTS}
         body[name] = {k: told(*v) for k, v in by.items()} | {"mean": told(
             np.mean([v[0] for v in by.values()]), np.mean([v[1] for v in by.values()], axis=0))}
     body["loss"] = {k: {str(z): [float(np.concatenate([r[1][i] for r in got if r[0][:2] == (k, z)]).mean())

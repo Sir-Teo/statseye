@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W623)
+## December 21, 2026 · One strength filter for every sport (W591 to W624)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -98,7 +98,7 @@ A filter that finds its own settings from a sport's past games was better on ave
 
 With its freedom tied to the number of games, and none under 1,000, it was scored on six histories not used before, five of them new to the project. All six were better, by .0011 in the WNBA to .0502 in college football, and it ships as `statseye.adapt.fit` (W617). It is a new entry point: no preset, default or forecast shown to users changes.
 
-With no start given, `fit` now moves only along four directions in which known sports differ, and begins at 100 games. On five histories not used before it was better than W617 by .0339 on average and in every sport over all sizes. Australian football is worse by .0014 from 1,000 games on, which is recorded and accepted (W618). Three of the ten sports behind the directions come from SportsDataverse, whose licence leaves the providers' own terms apart. Directions without them lose .0014 on average and still beat W617 everywhere.
+With no start given, `fit` now moves only along four directions in which known sports differ, and begins at 100 games. On five histories not used before it was better than W617 by .0334 on average, clearly in four sports and level in Australian football. (First given as .0339 and every sport: W624 found a flaw in the count.) Australian football is worse by .0014 from 1,000 games on, which is recorded and accepted (W618). Three of the ten sports behind the directions come from SportsDataverse, whose licence leaves the providers' own terms apart. Directions without them lose .0014 on average and still beat W617 everywhere.
 
 College football's closing prices hold too: neither the filter nor a better reading of the closing spread beat the money line over 2015 to 2019 (W619). Its lines are for private research and no setting leans on them.
 
@@ -108,7 +108,9 @@ Beside college football's opening lines, scores alone tell which way a line will
 
 In the NFL, with nothing tuned, the line went the filter's way in 67% of such games and in each of eleven seasons, and the opening moved by it was nearer the close. It was again no better a forecast of who won. Most of it hangs on the last week's results, and the files do not say whether openings came before or after those (W622).
 
-Looked at afterwards, the NFL's openings held much of last week's results, beyond what the same measure finds of next week's. So they did not all come before those games. Whether they make too little of them, or some came early, is open (W623). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
+Looked at afterwards, the NFL's openings held much of last week's results, beyond what the same measure finds of next week's. So they did not all come before those games. Whether they make too little of them, or some came early, is open (W623).
+
+`surprise` counted a win inside the width of a draw as level. It now asks whether nothing was between the sides. Of the published counts only W618's changed, and its decision stands. `fit` also tells too few draws. Finding their width from the draws was better by .0021 on average on four unused histories, but wholly worse in the NFL before 1974, so by the rule set beforehand it does not ship (W624). Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

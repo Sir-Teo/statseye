@@ -71,7 +71,7 @@ Log loss of who won on later games, in sports it had not met, with no odds:
 
 | Games to learn from | 100 | 400 | 1,000 | 6,000 |
 |---|---:|---:|---:|---:|
-| Australian football | .6535 → **.6349** | .6435 → **.6414** | .6455 → **.6434** | .6488 → **.6446** |
+| Australian football | .6377 → **.6350** | .6435 → **.6414** | .6455 → **.6434** | .6488 → **.6446** |
 | Women's college basketball | .5895 → **.5895** | .5751 → **.5361** | .5598 → **.5074** | .5273 → **.4682** |
 | Women's football between nations | .8699 → **.7941** | .8593 → **.7437** | .8709 → **.7505** | .8588 → **.7131** |
 | Men's one-day cricket | .6359 → **.6262** | .6430 → **.6232** | .6584 → **.6382** |  |

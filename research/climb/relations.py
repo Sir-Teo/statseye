@@ -18,6 +18,8 @@ from .newcomers import ROOT, _cricket, _day, _espn, _game, _tidy
 
 HERE = Path(__file__).parent
 FROZEN, RESULT = HERE / "frozen23.json", HERE / "results25.json"
+CORRECTED = HERE / "results25-corrected.json"
+"""The same windows after W624 put right how a level game is told. ``RESULT`` is the count as first made."""
 SIZES, MOST = (100, 200, 400, 1000, 2500, 6000), 2000
 SPORTS = {"australian football": "afl", "women's college basketball": "collegewomen",
           "women's internationals": "womensinternationals", "one-day cricket": "odis_male",
@@ -157,7 +159,7 @@ if __name__ == "__main__":
     elif sys.argv[1] == "verify":
         from .score import _numbers
 
-        kept, now = json.loads(RESULT.read_text()), json.loads(json.dumps(measure()))
+        kept, now = json.loads(CORRECTED.read_text()), json.loads(json.dumps(measure()))
         worst = max(abs(a - b) for a, b in zip(_numbers(now), _numbers(kept), strict=True))
         print("largest difference from the W618 count", worst)
         if worst > 1e-9:

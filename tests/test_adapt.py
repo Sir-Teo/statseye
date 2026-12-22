@@ -1,6 +1,8 @@
 """A sport finds its own settings: no result is read early, and freedom grows with the games."""
 
 import random
+from dataclasses import replace
+from math import log
 
 import pytest
 
@@ -117,3 +119,14 @@ def test_the_loss_counts_a_level_score_half_each_way_where_there_is_no_draw():
     level = surprise(game._replace(margin=0.0), told)
     assert level == pytest.approx((surprise(game._replace(margin=1.0), told)
                                    + surprise(game._replace(margin=-1.0), told)) / 2)
+
+
+def test_a_narrow_win_is_never_counted_as_level_however_wide_a_draw_is():
+    wide = replace(untuned(2.5, draws=0.25, odds=False), band=0.9)  # Past two goals.
+    game = Played(Contest("g", 0.0, "1", {"team:a": 1.0}, {"team:b": 1.0}), 1.0, DAY)
+    told = replay([game], wide)[0][0][1]
+    assert told.level > 1
+    away, level, home = (-log(c) for c in told.chances)
+    assert surprise(game, told) == pytest.approx(home)
+    assert surprise(game._replace(margin=-1.0), told) == pytest.approx(away)
+    assert surprise(game._replace(margin=0.0), told) == pytest.approx(level)
