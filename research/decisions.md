@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W607)
+## December 21, 2026 · One strength filter for every sport (W591 to W608)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -76,7 +76,9 @@ The quarterback's own record lowered the NFL loss on 3,770 games, reused, agains
 
 On 12,072 baseball games with prices the filter was level with the opening price, behind the closing one by .0017, and had no weight beside it (W606). The 98% told for one season in W603 flattered it: over five seasons it is 88%. Nothing from W606 ships.
 
-Soccer players' own records gained .00095 on the tuning leagues, below the .001 asked for (W607). They were not taken to held-out games and do not ship. Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
+Soccer players' own records gained .00095 on the tuning leagues, below the .001 asked for (W607). They were not taken to held-out games and do not ship.
+
+In baseball, matchups of arm and bat, rest, bullpen work, runs allowed and fielding added .0001 at most on 2015 to 2024 (W608), and do not ship. MLB 1981 to 1994 is still unread. Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

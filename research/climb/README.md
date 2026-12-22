@@ -1,6 +1,6 @@
-# W591 to W607 · One strength filter for every sport
+# W591 to W608 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -302,6 +302,21 @@ The line-up model knew the eleven who start only by results and by market value.
 - **The bar for a held-out test is .001, and this is below it.** So the eight other leagues were not scored, and nothing ships.
 - The search with and without the records was carried on by the same number of rounds, until neither moved.
 - It is a near miss, not proof that the records are worth nothing. Of what was tried, recent playing time and a player's results with his sides told the most, and goals and assists almost nothing.
+
+## More of what is known before a baseball game (W608), not taken to held-out games
+
+The shipped baseball settings were searched again on 2015 to 2024, alone and with more facts from Retrosheet. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
+
+| 22,729 games | Loss on who wins |
+|---|---:|
+| As shipped, searched again | .67431 |
+| With who bats from the better side against this pitcher | .67418 |
+| With how long the pitcher lasts, his rest, and the bullpen's work of three days, as well | .67425 |
+| With runs scored on him and the side's fielding as well | .67424 |
+
+- **Together they are worth .0001 at most**, a tenth of what is asked for. No held-out game was scored and nothing ships.
+- The records of the pitcher, the nine and the bullpen already hold nearly all that these box scores can tell of who wins.
+- MLB 1981 to 1994, about 28,000 games, were prepared and counted but not scored. They remain unread for a better idea.
 
 ### Where the second climb stopped
 
