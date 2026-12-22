@@ -39,6 +39,10 @@ home = {"team:Reds": 1, "player:star": 36 / 48, "player:sixth": 20 / 48}
 
 Each kind of part (`team`, `player`) needs a `Kind` in the settings: how far apart they are, how fast they move, and how much carries over between seasons. `statseye.squad.Squad` works out who is expected to play, and for how long, from past line-ups and who is ruled out.
 
+## Forecast again when news comes
+
+A forecast is cheap, so ask again when a line-up or an injury report comes out. Late news was worth more in the NBA than any tuning: on 824 development games the same settings had a log loss of .5580 with reports up to 10 minutes before the start, and .5659 with reports up to 30. Pass each player's chance to take part to `Squad.expected`, and the new shares as the parts of the side. See [the study](../research/climb/README.md) for what is settled and what is not.
+
 ## Past meetings and late form
 
 A rating treats every past game alike. `Recall` adds how two sides have done against each other and what each has done lately, measured against the forecasts that were made. It helps in tennis, a sport of one against one. It found nothing of use in the NBA, NFL or soccer.

@@ -85,3 +85,29 @@ def test_a_blend_runs_from_the_price_to_the_filter():
 def test_the_control_uses_the_price_alone():
     assert blend.both((0.3, 0.7), (0.9, 0.1), 0.1, 0) == blend.stretched((0.3, 0.7), 0.1)
     assert blend.stretched((0.3, 0.7), 0.1)[1] > 0.7 > blend.stretched((0.3, 0.7), -0.1)[1]
+
+
+def test_a_late_report_is_read_only_when_asked_for(monkeypatch):
+    from research.climb import rotation
+
+    tip, seen = 40 * 86400.0, []
+
+    def match():
+        return data.Match("002", "nba", 2026, tip, tip + 43200, [("1", "team", 1.0)],
+                          [("2", "team", 1.0)], False, 3.0, 2.0, (0.4, 0.6))
+
+    class Book:
+        def join(self, *_): pass
+        def expected(self, side, status):
+            seen.append(dict(status))
+            return {}
+        def factors(self, *_): return {}
+
+    news = [("002", tip - 3600, "9", "1", "Questionable"), ("002", tip - 900, "9", "1", "Out")]
+    monkeypatch.setattr(rotation, "nba", lambda *_: [match()])
+    monkeypatch.setattr(rotation, "squad", lambda **_: Book())
+    monkeypatch.setattr(rotation, "_read", lambda _, y: ([], news if y == 2026 else []))
+    monkeypatch.setattr(rotation, "_finish", lambda *_: None)
+    rotation.attach()
+    rotation.attach(late=600)
+    assert [s["9"] for s in seen] == [0.57, 0.57, 0.0, 0.0]

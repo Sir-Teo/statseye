@@ -1,6 +1,6 @@
-# W591 to W596 · One strength filter for every sport
+# W591 to W597 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -124,7 +124,7 @@ A look at what the NBA and NFL filters miss led to two additions: how much a sid
 
 - NBA 2021–22, the one season never scored before, went from .6110 to .6071: −.0039 [−.0091, +.0012] on 1,229 games. That is too few to tell.
 - Box scores add almost nothing. The filter reads past closing lines, and the market had already read the box scores.
-- In 12% of NBA development games a player's status changed in the last 30 minutes. Those hold about 30% of what is left between filter and price.
+- In 12% of NBA development games a player's status changed in the last 30 minutes. Those hold about 30% of what is left between filter and price. Nearly all are from after December 2025, when reports began to come every 15 minutes: 453 of the 1,230 games of 2025–26. W597 below reads them.
 
 ## Does the filter know anything the price does not? (W596)
 
@@ -138,8 +138,22 @@ A look at what the NBA and NFL filters miss led to two additions: how much a sid
 | NFL | 4,266 | .62391 | .62179 | .62158 | −.00020 [−.00053, +.00012] |
 
 - On development games the same blend had seemed to beat the price in tennis, −.0004 [−.0007, −.0002]. It did not repeat.
-- So the way past the closing price is not more modelling of these inputs. It would take information the market does not have.
+- So the way past the closing price is not more modelling of these inputs at this cutoff. It would take information the market does not have.
 - **The benchmark had been a little easy in soccer and the NFL.** The price there was too shy, by .0014 and .0021. Against the corrected price the share captured is 1 point lower in soccer (six new leagues 93%, not 95%) and 2 to 3 lower in the NFL (shipped 89%, not 91%). Tennis and the NBA do not change. The tables above are as first counted.
+
+## The last injury report (W597)
+
+Every NBA forecast above stops 30 minutes before the start, and is compared with a price from the start itself. The shipped settings, untouched, were run again with injury reports up to 10 minutes before.
+
+| | Games | At 30 minutes | At 10 minutes | Closing price | Difference | Typical distance from the closing line |
+|---|---:|---:|---:|---:|---:|---:|
+| Development, from December 20, 2025 | 824 | .5659 | **.5580** | .5535 | −.0079 [−.0112, −.0043] | 2.50 → 1.98 points |
+| Held out, 2026–27 so far | 355 | .6010 | .5996 | .6017 | −.0014 [−.0032, +.0004] | 1.76 → 1.69 points |
+
+- **Held out, the late forecast is closer to the closing line.** The squared distance falls by .25 [.10, .41].
+- **The gain in accuracy is not settled there.** Only 66 of 355 forecasts moved by more than .3 points, and the interval includes zero. The development gain is large, but it is from development games.
+- At 355 games neither forecast can be told from the price: −.0021 [−.0121, +.0109] for the late one. That is not a win over it.
+- The time of a report is the one printed on it. When it could first be read is not on file.
 
 ### Where the second climb stopped
 
@@ -189,6 +203,7 @@ uv run --locked python -m research.climb.fourth verify  # six unseen soccer leag
 uv run --locked python -m research.climb.fifth verify   # tennis since 2007
 uv run --locked python -m research.climb.sixth verify   # who is missing
 uv run --locked python -m research.climb.blend verify   # what the price does not know
+uv run --locked python -m research.climb.late verify    # the last injury report
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.
