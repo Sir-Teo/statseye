@@ -50,7 +50,10 @@ def prices(rows, told=None):
         real[day, home, away] = g
     for r in json.loads((ROOT / "bookodds-nhl/nhl_archive_10Y.json").read_text()):
         h, a = (TEAMS.get(str(r[k]).replace(" ", "_")) for k in ("home_team", "away_team"))
-        g = real.get((int(r["date"] or 0), h, a))
+        day = int(r["date"] or 0)
+        if r["season"] == 2020 and day < 20200701:  # The first months of 2021 carry the year before.
+            day += 10000
+        g = real.get((day, h, a))
         if g is None:
             continue
         told["same day"] = told.get("same day", 0) + 1

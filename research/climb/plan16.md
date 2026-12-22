@@ -26,3 +26,5 @@ Each holds only if its 97.5% interval, over whole weeks, is below zero. That all
 - The archive does not say when its opening price was taken, or whose it is. One price is not what everyone could get.
 - It is for research only. Nothing fitted on it ships as a setting. A pass on the first question would be told in the guide as a use of `statseye.refresh`, with the user's own prices to fit the shares on.
 - Beating a closing price in log loss would not be a claim of profit. The bookmaker's share is taken out here.
+
+**Put right before scoring:** the archive dates January to March 2021 a year early. The year is corrected there, and each game must still have the same day, sides and score. This was found from counts of matches, without a score of any forecast.
