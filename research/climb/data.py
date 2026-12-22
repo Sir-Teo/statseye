@@ -215,6 +215,8 @@ def soccer(league, sealed=False, key=None):
                 m = Match(f"{season}-{h}-{a}", league, 2000 + int(season[-2:]), at, at + 43200,
                           [(h, "team", 1.0)], [(a, "team", 1.0)], False,
                           float(r["FTHG"]) - float(r["FTAG"]), line, close)
+                if league in MORE:  # Some clubs host the same guest twice in a season.
+                    m.event += f"-{r['Date']}"
                 if all(r.get("Avg" + k) for k in "ADH"):
                     raw = [1 / float(r["Avg" + k]) for k in "ADH"]
                     m.measures["open"] = norm.inv_cdf((raw[2] + raw[1] / 2) / sum(raw))
