@@ -83,6 +83,18 @@ It was then asked, with nothing changed for them, on handball, German ice hockey
 
 **One score typed wrong does not spoil a sport.** A margin over 20 times the usual one is not counted when `fit(past)` works out how wide margins are. Before, such a slip cost .086 on average, and now .0004. Still look your scores over: a wrong winner, or a margin that could be true, is believed.
 
+**Look for sides under two names, above all if you join sources.** A club that one file calls Millonarios and another Millonarios FC starts from nothing the second time.
+
+```python
+from statseye.check import doubts, rename
+
+for d in doubts(past):
+    print(d.what, d.about, d.why)       # name ('team:Millonarios', 'team:Millonarios FC') alike, 160 and 10 games, ...
+past = rename(past, {"team:Millonarios FC": "team:Millonarios"})
+```
+
+It lists names that read alike and never met or played on one day, and margins that cannot be true. Nothing is changed until you say so. Where a football season came from another source than the past, joining every pair it gave lowered the loss by .0069 [.0038, .0099] on average over seven countries: 261 of 327 clubs were joined rightly and none wrongly. Among a thousand colleges with names much alike, 88% of its pairs were right, so read the list. It cannot know that UConn is Connecticut, and with a dozen names or fewer it may miss a pair, as it cannot tell which words are common. Put the coming games in too if you have them, as only names and days are read for this. Games told twice, hosts and guests swapped and dates some weeks out cost next to nothing, and are not looked for.
+
 **Where a contest can end level, the width of a draw is learned as results come.** It used to be set once, and told too few draws. On English football from 1888 to 1998, Test cricket and the County Championship, none used before, learning it lowered the loss by .0055 [.0027, .0082] on average and made no sport worse. `fit(past)` does this by itself. `preset("soccer", odds=False)` does too, which was better by .0043 [.0027, .0059] on 15,320 games of three leagues before 2019 that it had not met. `preset("soccer")`, which reads past odds, does not: there the gain was not clear. For settings of your own, give them `ends=statseye.adapt.ENDS`; without it nothing changes. `model.level` is half the width in points as learned so far.
 
 **A side that turns up later need not be an average one.** `fit(past)` finds how strong such sides were when they came: promoted clubs, small colleges, new national sides. On European club cups, seven first divisions, ten national cups and Indian state cricket, none used before, this lowered the loss by .0051 [.0039, .0063] on average, and by .0160 in the national cups. For settings of your own it is `new` of a `Kind`.

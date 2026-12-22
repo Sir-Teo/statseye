@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W638)
+## December 21, 2026 · One strength filter for every sport (W591 to W639)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -135,6 +135,8 @@ Counting a win for more than its margin, and doubting more after a shock, were b
 `fit(past, about="FA Cup")` learns one competition from all its sides' games. A first version was better by .0172 on eight groups, but worse in county cricket, and was held back by its own rule (W635). Asked to take other competitions in only where past games show more than a hint of help, it was better by .0104 [.0082, .0126] on rugby union, cricket and football never used, by .016 to .045 in cups, and worse in none (W636). No preset changes, and no app forecast. Goalkeepers raised it on 12,674 hockey games, though the search had liked them, and do not ship.
 
 What ships was then asked on eight groups from sports it had never met, handball, ice hockey, field hockey, college football and rugby between nations among them (W637). It was better than a tuned Elo by .033 on average, and worse in one, where a single score in the archive was typed wrong. A score like that no longer sets the scale of a sport (W638, tested apart). A clean history gives the very same settings.
+
+`statseye.check.doubts` tells of margins that cannot be true and of sides that may stand under two names (W639). Where a season came from another source than the past, joining all it said was better by .0069 on average, with no club joined wrongly. It only tells: what to join is for the user.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

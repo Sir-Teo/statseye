@@ -9,6 +9,8 @@ season and neutral (1 where nobody is at home). Without a season, the year of th
 Where sides play in more than one competition, add a column competition, put all the games in, and
 name the one you ask about. The others are learned from where that has helped. Columns home_league
 and away_league may tell which league each side comes from.
+
+What looks wrong in the file, such as one side under two names, is told first. Nothing is changed.
 """
 
 import csv
@@ -17,6 +19,7 @@ import sys
 from datetime import UTC, date, datetime, timedelta
 
 from statseye.adapt import Played, fit
+from statseye.check import doubts
 from statseye.skill import Contest
 
 DAY = 86400
@@ -52,6 +55,10 @@ def main(path=None, home="Reds", away="Blues", about=""):
             past = list(read(csv.DictReader(f)))
     else:
         past = list(read(invented()))
+    for d in (wrong := doubts(past))[:20]:
+        print("Look at", " and ".join(x.removeprefix("team:") for x in d.about) + ":", d.why)
+    if len(wrong) > 20:
+        print(f"and {len(wrong) - 20} more, see statseye.check.doubts")
     found = fit(past, about=about)
     print(f"{len(past):,} games, {found.tries} settings tried")
     print(f"Log loss of who won: {found.before:.4f} at the start, {found.after:.4f} with its own settings")

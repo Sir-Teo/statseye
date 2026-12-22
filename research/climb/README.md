@@ -1,6 +1,6 @@
-# W591 to W638 · One strength filter for every sport
+# W591 to W639 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [Nineteenth plan](plan19.md) · [Without odds](results21.json) · [Twentieth plan](plan20.md) · [What a past price used to say](results22.json) · [Twenty-first plan](plan21.md) · [A sport that finds its own settings](results23.json) · [Twenty-second plan](plan22.md) · [Sports it had not met](results24.json) · [Beside an Elo](yardstick.json) · [Twenty-third plan](plan23.md) · [A start that knows how sports differ](results25.json) · [Twenty-fourth plan](plan24.md) · [College football's closing prices](results26.json) · [Twenty-fifth plan](plan25.md) · [Its opening lines](results27.json) · [Twenty-sixth plan](plan26.md) · [The NFL's opening lines](results28.json) · [With results held back](delay.json) · [Last week's results by day](weekday.json) · [Twenty-seventh plan](plan27.md) · [The width of a draw](results29.json) · [W618 counted again](results25-corrected.json) · [Twenty-eighth plan](plan28.md) · [Draws learned as results come](results30.json) · [Twenty-ninth plan](plan29.md) · [Soccer without odds](results31.json) · [The soccer settings with and without](preset.json) · [Thirtieth plan](plan30.md) · [How bold to be](results32.json) · [Thirty-first plan](plan31.md) · [How strong a newcomer is](results33.json) · [Prices around a report, live](results34.json) · [The same by the minute](results35.json) · [Thirty-second plan](plan32.md) · [Known by whom it meets](results36.json) · [Thirty-third plan](plan33.md) · [All of a side's games](results37.json) · [Thirty-fourth plan](plan34.md) · [The same on new sports](results38.json) · [Thirty-fifth plan](plan35.md) · [Sports it had never met](results39.json) · [Thirty-sixth plan](plan36.md) · [One score typed wrong](results40.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [Sixteenth plan](plan16.md) · [Hockey against the market](results18.json) · [Seventeenth plan](plan17.md) · [Taught by the closing price](results19.json) · [Eighteenth plan](plan18.md) · [Finer baseball facts](results20.json) · [Nineteenth plan](plan19.md) · [Without odds](results21.json) · [Twentieth plan](plan20.md) · [What a past price used to say](results22.json) · [Twenty-first plan](plan21.md) · [A sport that finds its own settings](results23.json) · [Twenty-second plan](plan22.md) · [Sports it had not met](results24.json) · [Beside an Elo](yardstick.json) · [Twenty-third plan](plan23.md) · [A start that knows how sports differ](results25.json) · [Twenty-fourth plan](plan24.md) · [College football's closing prices](results26.json) · [Twenty-fifth plan](plan25.md) · [Its opening lines](results27.json) · [Twenty-sixth plan](plan26.md) · [The NFL's opening lines](results28.json) · [With results held back](delay.json) · [Last week's results by day](weekday.json) · [Twenty-seventh plan](plan27.md) · [The width of a draw](results29.json) · [W618 counted again](results25-corrected.json) · [Twenty-eighth plan](plan28.md) · [Draws learned as results come](results30.json) · [Twenty-ninth plan](plan29.md) · [Soccer without odds](results31.json) · [The soccer settings with and without](preset.json) · [Thirtieth plan](plan30.md) · [How bold to be](results32.json) · [Thirty-first plan](plan31.md) · [How strong a newcomer is](results33.json) · [Prices around a report, live](results34.json) · [The same by the minute](results35.json) · [Thirty-second plan](plan32.md) · [Known by whom it meets](results36.json) · [Thirty-third plan](plan33.md) · [All of a side's games](results37.json) · [Thirty-fourth plan](plan34.md) · [The same on new sports](results38.json) · [Thirty-fifth plan](plan35.md) · [Sports it had never met](results39.json) · [Thirty-sixth plan](plan36.md) · [One score typed wrong](results40.json) · [Thirty-seventh plan](plan37.md) · [One side under two names](results41.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -903,6 +903,43 @@ Every round before learned a competition from its own games. A cup club plays th
 - None of these histories has odds. **Nothing is said of a closing price.**
 - Data, for private research. Handball and German ice hockey: data from [OpenLigaDB](https://www.openligadb.de), Open Database License 1.0. The others: [octonion](https://github.com/octonion) (Christopher D. Long, MIT), whose college results are from stats.ncaa.org and rugby from World Rugby, whose own terms apply. Nothing that ships is fitted on them.
 
+### One side under two names (W639)
+
+Eight faults were put on purpose into eleven histories already used. The change in log loss, on average, with 100, 400 and 1,000 games to learn from:
+
+| | 100 | 400 | 1,000 |
+|---|---:|---:|---:|
+| 5% of games told twice, on one day | +.0003 | −.0004 | +.0001 |
+| 5% told twice, a day apart | −.0011 | −.0007 | +.0003 |
+| Every game told twice | +.0024 | +.0028 | +.0002 |
+| 5% with host and guest swapped | +.0002 | +.0003 | +.0004 |
+| 5% dated 30 days early | +.0001 | −.0005 | −.0002 |
+| **5% with the wrong winner** | +.0044 | +.0094 | +.0069 |
+| **One side in ten renamed after the past** | +.0015 | +.0034 | +.0044 |
+| **One side in ten by either name** | +.0015 | +.0035 | +.0022 |
+
+A wrong winner cannot be seen. Two names can, so `statseye.check.doubts` lists pairs that read alike, never met and never played on one day. **Scored once:**
+
+- **The names.** In men's and women's college football, whose archives number each school, 60 of 68 pairs said were right (88%, where the plan asked for 80%). It found 60 of the 169 there are. Many of the rest are initials or new names, such as UConn for Connecticut, that no spelling tells.
+- **The forecasts.** 2,000 league games from one source, then a season from another that spells clubs its own way, with every pair said joined and nobody looking:
+
+| | Games | Joined, less the files as they came | True names, less the same |
+|---|---:|---:|---:|
+| England | 7,425 | −.0018 [−.0046, +.0012] | −.0019 |
+| Germany | 3,060 | −.0109 [−.0160, −.0057] | −.0139 |
+| Spain | 1,900 | −.0071 [−.0115, −.0023] | −.0116 |
+| Italy | 1,520 | −.0053 [−.0112, −.0000] | −.0121 |
+| France | 1,446 | −.0078 [−.0127, −.0028] | −.0088 |
+| Holland | 612 | −.0006 [−.0081, +.0063] | −.0140 |
+| Portugal | 612 | −.0149 [−.0322, +.0024] | −.0396 |
+| **Mean of the seven** | 16,575 | **−.0069 [−.0099, −.0038]** | −.0146 [−.0184, −.0108] |
+
+- Of 327 clubs spelled otherwise it joined 261 rightly and none wrongly. The rest, joined by hand, are worth about as much again.
+- Both conditions hold, so it ships. It changes nothing by itself, and `fit` does not call it.
+- **It found clubs missed here by hand.** In W636 some 30 South American clubs were left under two names, Colo-Colo and CSD Colo-Colo among them, and in W637 three handball clubs. Those counts stand as they were scored.
+- This is for whoever joins sources. A file that spells each side one way gains nothing.
+- Data, for private research: James P. Curley's [engsoccerdata](https://github.com/jalapic/engsoccerdata) (GPL, non-commercial use), [openfootball](https://github.com/openfootball/football.json) (CC0), and [octonion](https://github.com/octonion) as above.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -985,6 +1022,7 @@ uv run --locked python -m research.climb.further verify   # the same on sports n
 uv run --locked python -m research.climb.further shipped  # and that the product does what was scored
 uv run --locked python -m research.climb.carries verify   # sports it had never met, beside an Elo
 uv run --locked python -m research.climb.slips verify     # one score typed wrong
+uv run --locked python -m research.climb.sides verify     # one side under two names
 uv run --locked python -m research.climb.minute verify    # prices around a report, from the live ledger
 uv run --locked python -m research.climb.tick verify      # the same with minute prices
 ```
