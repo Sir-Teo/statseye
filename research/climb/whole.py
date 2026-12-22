@@ -21,10 +21,11 @@ from pathlib import Path
 
 import numpy as np
 
-from statseye import _rerun, adapt
+from statseye import adapt
 from statseye.adapt import MEET, NEWCOMER, _search, surprise
 from statseye.skill import Kind, Skill
 
+from . import rerun0 as _rerun
 from .newcomers import ROOT, _day, _game, _tidy
 
 KEPT = Path(".data/climb/whole.json")

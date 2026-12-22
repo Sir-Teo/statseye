@@ -17,17 +17,17 @@ from pathlib import Path
 
 import numpy as np
 
-from statseye import _rerun
 from statseye.adapt import _search, fit
 
 from . import arrivals, entrants, level, strangers
+from . import rerun0 as _rerun
 
 KEPT = Path(".data/climb/shock.json")
 
 
 def _changed():
     """The quick replay with the two put in, from its own source, so that all else stays alike."""
-    text = inspect.getsource(_rerun).replace("from .skill", "from statseye.skill")
+    text = inspect.getsource(_rerun)
     for old, new in (
         ("def loss(self, s: Settings, skip: int = 0) -> float:", "def loss(self, s, skip=0, win=0.0, shock=0.0):"),
         ("            seen = var + noise\n", "            seen = var + noise\n            off = s.cap * tanh(margin / s.scale / s.cap)"
