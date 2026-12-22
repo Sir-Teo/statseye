@@ -257,6 +257,7 @@ WITHOUT_ODDS: dict[str, Settings] = {
         factors={},
         measures={"shots": (0.14358755200639295, 1.0280964966968156),
                   "target": (0.30373242217529917, 1.7722712111472922)},
+        ends=(0.2, 0.1, 0.004, 0.002),  # Draws learned as results come: held in W626.
     ),
     "soccer-lineups": Settings(
         scale=1.65,

@@ -50,7 +50,7 @@ Log loss of who won on held-out games, with no odds given in either column:
 | Ice hockey, `untuned` | 19,735 | .6868 | **.6758** | |
 | Baseball, `untuned` | 64,895 | .6908 | **.6853** | |
 
-In baseball the usual start was worse than knowing nothing (.6901). The presets `mlb` and `nhl` were tuned without odds and are the same either way. With `nfl-passer`, use `statseye.football.Form(odds=False)` as well. Without odds the line-ups of `soccer-lineups` were not shown to help.
+The soccer figure is from before it learned draws as results come, which is told below. In baseball the usual start was worse than knowing nothing (.6901). The presets `mlb` and `nhl` were tuned without odds and are the same either way. With `nfl-passer`, use `statseye.football.Form(odds=False)` as well. Without odds the line-ups of `soccer-lineups` were not shown to help.
 
 ## Let a sport find its own settings
 
@@ -79,7 +79,7 @@ Log loss of who won on later games, in sports it had not met, with no odds:
 
 The first number is the untuned start and the second is what `fit` found. On the same windows it was better than an Elo tuned on the same games in all five sports, though in one-day cricket not clearly so from 1,000 games on ([the study](../research/climb/README.md)). None of these histories has odds, so nothing is said here of beating a market. Both sports that can end level were among those the next step was designed on.
 
-**Where a contest can end level, the width of a draw is learned as results come.** It used to be set once, and told too few draws. On English football from 1888 to 1998, Test cricket and the County Championship, none used before, learning it lowered the loss by .0055 [.0027, .0082] on average and made no sport worse. `fit(past)` does this by itself. For settings of your own, give them `ends=statseye.adapt.ENDS`; without it nothing changes. `model.level` is half the width in points as learned so far.
+**Where a contest can end level, the width of a draw is learned as results come.** It used to be set once, and told too few draws. On English football from 1888 to 1998, Test cricket and the County Championship, none used before, learning it lowered the loss by .0055 [.0027, .0082] on average and made no sport worse. `fit(past)` does this by itself. `preset("soccer", odds=False)` does too, which was better by .0043 [.0027, .0059] on 15,320 games of three leagues before 2019 that it had not met. `preset("soccer")`, which reads past odds, does not: there the gain was not clear. For settings of your own, give them `ends=statseye.adapt.ENDS`; without it nothing changes. `model.level` is half the width in points as learned so far.
 
 It was tested with team names and scores only. If your sides have other parts, or you have factors, measures or past lines, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`.
 

@@ -40,7 +40,7 @@ def look(job):
     got = rows(league)
     games = [g if odds else g._replace(line=None) for g, _ in got]
     close = {g.contest.event: c for g, c in got}
-    s = preset("soccer", odds=odds)
+    s = replace(preset("soccer", odds=odds), ends=())
     told = [replay(games, x)[0][200:] for x in (s, replace(s, ends=ENDS))]
     lost = [[surprise(g, f) for g, f in x] for x in told]
     at = [close[g.contest.event][1 + (g.margin > 0) - (g.margin < 0)] for g, _ in told[0]]

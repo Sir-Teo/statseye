@@ -239,6 +239,10 @@ def test_what_ships_without_odds_is_what_was_scored():
     for sport, has in WITHOUT_ODDS.items():
         want, have = settings(frozen[sport]).to_dict(), has.to_dict()
         want["kinds"] = {k: x for k, x in want["kinds"].items() if x["sd"]}
+        if sport == "soccer":  # Learning draws came later, and nothing else changed with it.
+            later = json.loads((HERE / "frozen29.json").read_text())
+            assert later["settings"] == want
+            want["ends"] = later["ends"]
         assert want == have
     assert untuned(4.4, odds=False) == blind.start(4.4, frozen["untuned"])
     from statseye.football import Form as Passers

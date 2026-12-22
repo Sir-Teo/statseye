@@ -272,8 +272,9 @@ def test_setting_aside_the_long_unseen_keeps_them_and_changes_little():
 
 
 def test_settings_without_ends_are_saved_as_they_were_before_there_were_any():
-    for s in (*TUNED.values(), *WITHOUT_ODDS.values()):
+    for s in TUNED.values():
         assert not s.ends and "ends" not in s.to_dict()
+    assert [k for k, s in WITHOUT_ODDS.items() if s.ends] == ["soccer"]
     s = replace(TUNED["soccer"], ends=(0.2, 0.1, 0.004, 0.002))
     assert Settings.from_dict(json.loads(json.dumps(s.to_dict()))) == s
     for bad in ((0.2,), (0.0, 0.1, 0, 0), (0.2, 0.1, -1, 0)):
