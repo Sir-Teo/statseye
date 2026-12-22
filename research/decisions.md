@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W597)
+## December 21, 2026 · One strength filter for every sport (W591 to W598)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -61,6 +61,8 @@ Public archives had more (W594). The shipped soccer settings held on 10,463 game
 NBA and NFL additions about missing players and box scores (W595) were not clear on held-out games and do not ship. Mixing the filter into the closing price (W596) gave nothing on 37,865 sealed tennis matches, nor in the other sports: the price already holds what the filter knows. The first decision above stands with stronger evidence. More search on public results, line-ups, injuries and box scores is not worth its cost.
 
 News nearer the start is worth more than any of it (W597). The shipped NBA settings, read with the injury report of 15 minutes before the start, gained .0079 on 824 development games and came closer to the closing line on 355 held-out ones, where the gain in accuracy is not settled. Moving the cutoff of a forecast shown to users is a decision of its own.
+
+An early soccer price moved by what the filter makes of the line-ups beat both the early price and the filter on 15,021 held-out matches (W598). It ships as the option `statseye.refresh`. It remains behind the closing price.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

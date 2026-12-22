@@ -1,6 +1,6 @@
-# W591 to W597 · One strength filter for every sport
+# W591 to W598 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -155,6 +155,23 @@ Every NBA forecast above stops 30 minutes before the start, and is compared with
 - At 355 games neither forecast can be told from the price: −.0021 [−.0121, +.0109] for the late one. That is not a win over it.
 - The time of a report is the one printed on it. When it could first be read is not on file.
 
+## An early price brought up to date (W598)
+
+No forecast above reads a price of its own game. In use an early price is public for days, and the elevens come out about an hour before the start. Here the early price is moved by a share of what the filter makes of the elevens, and by a share of the gap between filter and price. The shares were fitted on Germany, England and France, and scored once on eight other leagues, 15,021 matches from 2020 to 2026.
+
+| Forecast | Log loss | Captured |
+|---|---:|---:|
+| Filter with line-ups, no price of the match | .9602 | 93.6% |
+| Early price | .9566 | 96.5% |
+| **Early price, refreshed** | **.9558** | **97.2%** |
+| Closing price | .9524 | 100% |
+
+- Less the early price: **−.0008 [−.0012, −.0005]**. Less the filter: **−.0044 [−.0056, −.0032]**. Both had to hold, and it ships as `statseye.refresh`.
+- Better than the early price in seven of the eight leagues. Scotland is level (+.0001).
+- **Still behind the closing price**, by .0035 [.0023, .0047].
+- It tells 14% of how a price moves from early to close. When the early price was taken is not on file, beyond that it was in the days before.
+- Every price here is made bolder by the same small correction, so that is not where the gain comes from.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -204,6 +221,7 @@ uv run --locked python -m research.climb.fifth verify   # tennis since 2007
 uv run --locked python -m research.climb.sixth verify   # who is missing
 uv run --locked python -m research.climb.blend verify   # what the price does not know
 uv run --locked python -m research.climb.late verify    # the last injury report
+uv run --locked python -m research.climb.news verify    # an early price refreshed
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.

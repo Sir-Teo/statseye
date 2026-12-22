@@ -7,9 +7,10 @@ import pytest
 
 pytest.importorskip("duckdb")
 pytest.importorskip("sklearn")
-from research.climb import blend, data, decades, lower, totals
+from research.climb import blend, data, decades, lower, news, totals
 from research.climb.model import settings
 from statseye.presets import TUNED
+from statseye.refresh import SOCCER, refresh
 from statseye.totals import Totals, preset
 
 HERE = Path(__file__).parent / "climb"
@@ -111,3 +112,15 @@ def test_a_late_report_is_read_only_when_asked_for(monkeypatch):
     rotation.attach()
     rotation.attach(late=600)
     assert [s["9"] for s in seen] == [0.57, 0.57, 0.0, 0.0]
+
+
+def test_the_refresh_that_ships_is_the_one_scored():
+    v = json.loads((HERE / "frozen9.json").read_text())
+    assert (SOCCER.news, SOCCER.gap) == (v["news"], v["gap"])
+    assert SOCCER.lean == pytest.approx(v["k"])
+    price, model, before, after = ((0.3, 0.27, 0.43), (0.25, 0.27, 0.48), (0.26, 0.28, 0.46),
+                                   (0.35, 0.28, 0.37))
+    step = (v["news"] * (news.middle(after) - news.middle(before))
+            + v["gap"] * (news.middle(model) - news.middle(price)))
+    want = news.shifted(news.stretched(price, v["k"]), step)
+    assert refresh(price, model, before, after, shares=SOCCER) == pytest.approx(want, abs=1e-12)

@@ -43,6 +43,22 @@ Each kind of part (`team`, `player`) needs a `Kind` in the settings: how far apa
 
 A forecast is cheap, so ask again when a line-up or an injury report comes out. Late news was worth more in the NBA than any tuning: on 824 development games the same settings had a log loss of .5580 with reports up to 10 minutes before the start, and .5659 with reports up to 30. Pass each player's chance to take part to `Squad.expected`, and the new shares as the parts of the side. See [the study](../research/climb/README.md) for what is settled and what is not.
 
+## Start from an early price
+
+If the contest already has a price, start from it. `refresh` moves an early price by what news since then is worth. The model is asked twice, without the news and with it.
+
+```python
+from statseye.refresh import SOCCER, refresh
+
+early  = (0.30, 0.27, 0.43)      # away, draw, home
+rating = (0.28, 0.27, 0.45)      # preset("soccer")
+before = (0.28, 0.27, 0.45)      # preset("soccer-lineups"), nobody named
+after  = (0.35, 0.28, 0.37)      # the same, with the elevens
+refresh(early, rating, before, after, shares=SOCCER)
+```
+
+On 15,021 held-out soccer matches this beat both the early price and the model, and stayed behind the closing price. `Shares` for another sport have to be fitted: only soccer's have been tested.
+
 ## Past meetings and late form
 
 A rating treats every past game alike. `Recall` adds how two sides have done against each other and what each has done lately, measured against the forecasts that were made. It helps in tennis, a sport of one against one. It found nothing of use in the NBA, NFL or soccer.
