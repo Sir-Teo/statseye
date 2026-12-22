@@ -52,7 +52,7 @@ def gain(held, w):
                      for c, q, y, _ in held])
 
 
-def interval(held, d, draws=4000, seed=596):
+def interval(held, d, draws=4000, seed=596, level=0.95):
     weeks = {}
     for (*_, week), x in zip(held, d, strict=True):
         s = weeks.setdefault(week[:2], {}).setdefault(week[2], [0, 0.0])
@@ -62,7 +62,8 @@ def interval(held, d, draws=4000, seed=596):
     for of in weeks.values():
         x = np.array(list(of.values()))
         total += rng.multinomial(len(x), np.full(len(x), 1 / len(x)), size=draws) @ x
-    return [float(v) for v in np.quantile(total[:, 1] / total[:, 0], [0.025, 0.975])]
+    return [float(v) for v in np.quantile(
+        total[:, 1] / total[:, 0], [(1 - level) / 2, (1 + level) / 2] if level != 0.95 else [0.025, 0.975])]
 
 
 def best(held):
