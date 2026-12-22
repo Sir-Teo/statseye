@@ -76,10 +76,10 @@ FREAK = 20.0
 """A margin over this many times the middle one is a slip of the pen, and says nothing of how wide
 margins are. No true one was, in any stretch of 50 histories of sport. Held in W638."""
 
-HOLD, CLEAR = 30.0, 2.0
+HOLD, CLEAR = 300.0, 3.0
 """For ``Played.measures``: how firmly their worth is held to nothing at first, for each of them, and
-by how much, in summed log loss, they must have helped on past games before they are used. Held in
-W640 on sports not used to find them."""
+by how much, in summed log loss, they must have helped on past games before they are used. Tested in
+W641 on sports not used to find them."""
 
 
 class Played(NamedTuple):

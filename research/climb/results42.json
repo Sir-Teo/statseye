@@ -1,0 +1,530 @@
+{
+ "100 games": {
+  "NHL": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "T20 cricket leagues": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "WNBA": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "college volleyball, levels two and three": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, Holland, Portugal and Scotland": {
+   "delta": -0.004061942107598124,
+   "interval": [
+    -0.006835219009802891,
+    -0.0013053184917406766
+   ]
+  },
+  "handball, German league, with half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0009480534360524392,
+   "interval": [
+    -0.0014792075652889677,
+    -0.00039921526480927956
+   ]
+  },
+  "men's college basketball": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "women's T20 cricket": {
+   "delta": -0.005418592252926268,
+   "interval": [
+    -0.010025322461245689,
+    -0.000779216575398362
+   ]
+  },
+  "women's college basketball": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "1000 games": {
+  "NHL": {
+   "delta": -0.0004410779507452684,
+   "interval": [
+    -0.0020357994838389104,
+    0.0011809750881021787
+   ]
+  },
+  "WNBA": {
+   "delta": 0.0006664424634990546,
+   "interval": [
+    -0.0009408658064184569,
+    0.0022429591994757073
+   ]
+  },
+  "college volleyball, levels two and three": {
+   "delta": -0.01477956122617435,
+   "interval": [
+    -0.02057900236865665,
+    -0.00950116547674852
+   ]
+  },
+  "football, Holland, Portugal and Scotland": {
+   "delta": -0.00846605840640491,
+   "interval": [
+    -0.015054265775013518,
+    -0.0021646680147578813
+   ]
+  },
+  "handball, German league, with half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.007901909637023304,
+   "interval": [
+    -0.010045312209552758,
+    -0.0058352651538110065
+   ]
+  },
+  "men's college basketball": {
+   "delta": -0.006979951420275791,
+   "interval": [
+    -0.010425187759049914,
+    -0.003148605417838054
+   ]
+  },
+  "one-day cricket": {
+   "delta": -0.009173330499342559,
+   "interval": [
+    -0.018238783296450192,
+    -0.0002040206542728193
+   ]
+  },
+  "women's T20 cricket": {
+   "delta": -0.021354923464254157,
+   "interval": [
+    -0.034116723592375935,
+    -0.008295206818062919
+   ]
+  },
+  "women's college basketball": {
+   "delta": -0.01058872622951175,
+   "interval": [
+    -0.014840898277478785,
+    -0.006047263279441324
+   ]
+  }
+ },
+ "200 games": {
+  "NHL": {
+   "delta": -0.0006323765834433078,
+   "interval": [
+    -0.0036268845343266467,
+    0.0019698107364894755
+   ]
+  },
+  "T20 cricket leagues": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "WNBA": {
+   "delta": 0.007483767777826588,
+   "interval": [
+    0.0025890415641197525,
+    0.01243857216918038
+   ]
+  },
+  "college volleyball, levels two and three": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, Holland, Portugal and Scotland": {
+   "delta": -0.009926071184720775,
+   "interval": [
+    -0.015187003723215776,
+    -0.005130862068802534
+   ]
+  },
+  "handball, German league, with half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0031597381813017493,
+   "interval": [
+    -0.00446072514698408,
+    -0.001870349459848569
+   ]
+  },
+  "men's college basketball": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket": {
+   "delta": -0.004883462000818826,
+   "interval": [
+    -0.010651274917671195,
+    0.0007694862690420127
+   ]
+  },
+  "women's T20 cricket": {
+   "delta": -0.02342516836899361,
+   "interval": [
+    -0.03227562621601998,
+    -0.014983423457697893
+   ]
+  },
+  "women's college basketball": {
+   "delta": -0.00021407145286756154,
+   "interval": [
+    -0.0011743723513925534,
+    0.0008166199873462553
+   ]
+  }
+ },
+ "2500 games": {
+  "NHL": {
+   "delta": -0.0013946721768579495,
+   "interval": [
+    -0.0035052017499532994,
+    0.0007750359867799124
+   ]
+  },
+  "WNBA": {
+   "delta": 0.0017532769580308866,
+   "interval": [
+    -0.0012892670166055724,
+    0.0049298329355463525
+   ]
+  },
+  "college volleyball, levels two and three": {
+   "delta": -0.01668758355519549,
+   "interval": [
+    -0.018889694612693048,
+    -0.014284649041123884
+   ]
+  },
+  "mean": {
+   "delta": -0.005986824821524948,
+   "interval": [
+    -0.007144096741699341,
+    -0.004806755671195591
+   ]
+  },
+  "men's college basketball": {
+   "delta": -0.009217671045587876,
+   "interval": [
+    -0.012148339386802006,
+    -0.006320864869301224
+   ]
+  },
+  "women's college basketball": {
+   "delta": -0.004387474288014313,
+   "interval": [
+    -0.007254190218734177,
+    -0.001620207607887623
+   ]
+  }
+ },
+ "400 games": {
+  "NHL": {
+   "delta": -0.0019706280317677823,
+   "interval": [
+    -0.006077245931354772,
+    0.002023968878848819
+   ]
+  },
+  "T20 cricket leagues": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "WNBA": {
+   "delta": 0.00786406243819085,
+   "interval": [
+    0.002331068684561214,
+    0.013073593941216672
+   ]
+  },
+  "college volleyball, levels two and three": {
+   "delta": -0.005379184073666301,
+   "interval": [
+    -0.009166884659933629,
+    -0.0020533559715553676
+   ]
+  },
+  "football, Holland, Portugal and Scotland": {
+   "delta": -0.007057333680216985,
+   "interval": [
+    -0.011656055409254063,
+    -0.002483544672732832
+   ]
+  },
+  "handball, German league, with half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.006347035690982007,
+   "interval": [
+    -0.00791367871813171,
+    -0.004831739036648497
+   ]
+  },
+  "men's college basketball": {
+   "delta": -0.004896095445405765,
+   "interval": [
+    -0.007173930605485205,
+    -0.0033024090170278714
+   ]
+  },
+  "one-day cricket": {
+   "delta": -0.0031392510786128086,
+   "interval": [
+    -0.009885307092461047,
+    0.003816940655682292
+   ]
+  },
+  "women's T20 cricket": {
+   "delta": -0.047889133453621786,
+   "interval": [
+    -0.057581226418595574,
+    -0.03764419499569063
+   ]
+  },
+  "women's college basketball": {
+   "delta": -0.0010027935847194927,
+   "interval": [
+    -0.003219492575517218,
+    0.0009834787975415487
+   ]
+  }
+ },
+ "all": {
+  "NHL": {
+   "delta": -0.0008877509485628616,
+   "interval": [
+    -0.002600326926878813,
+    0.0006060886267340957
+   ]
+  },
+  "T20 cricket leagues": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "WNBA": {
+   "delta": 0.0035535099275094753,
+   "interval": [
+    0.0016138277285438576,
+    0.005494434431874012
+   ]
+  },
+  "college volleyball, levels two and three": {
+   "delta": -0.0073692657710072275,
+   "interval": [
+    -0.008993209365154903,
+    -0.005980204594630042
+   ]
+  },
+  "football, Holland, Portugal and Scotland": {
+   "delta": -0.007377851344735199,
+   "interval": [
+    -0.010829782235700613,
+    -0.0039308448496628
+   ]
+  },
+  "handball, German league, with half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.004835968010971482,
+   "interval": [
+    -0.005748481095265079,
+    -0.0039054782724272184
+   ]
+  },
+  "men's college basketball": {
+   "delta": -0.004218743582253886,
+   "interval": [
+    -0.0059007198943565094,
+    -0.002533436526515365
+   ]
+  },
+  "one-day cricket": {
+   "delta": -0.004299010894693549,
+   "interval": [
+    -0.0086542338997407,
+    0.00022173824683637789
+   ]
+  },
+  "women's T20 cricket": {
+   "delta": -0.024521954384948953,
+   "interval": [
+    -0.030781573932603876,
+    -0.018085749791482312
+   ]
+  },
+  "women's college basketball": {
+   "delta": -0.003238613111022624,
+   "interval": [
+    -0.004654329297480227,
+    -0.0017849800929641627
+   ]
+  }
+ },
+ "counted": {
+  "NHL": 12000,
+  "T20 cricket leagues": 3800,
+  "WNBA": 10000,
+  "college volleyball, levels two and three": 24000,
+  "football, Holland, Portugal and Scotland": 13200,
+  "handball, German league, with half-time": 5000,
+  "men's college basketball": 12000,
+  "one-day cricket": 7200,
+  "women's T20 cricket": 5600,
+  "women's college basketball": 12000
+ },
+ "loss": {
+  "NHL": [
+   0.6722039124015435,
+   0.6713161614529808
+  ],
+  "T20 cricket leagues": [
+   0.6944040718855726,
+   0.6944040718855726
+  ],
+  "WNBA": [
+   0.6059282632538081,
+   0.6096817990668152
+  ],
+  "college volleyball, levels two and three": [
+   0.5246916055535211,
+   0.5173223397825139
+  ],
+  "football, Holland, Portugal and Scotland": [
+   0.9569611053086111,
+   0.9498677271663111
+  ],
+  "handball, German league, with half-time": [
+   0.7238582840179053,
+   0.7238582840179053
+  ],
+  "men's college basketball": [
+   0.5991601104789066,
+   0.5949413668966528
+  ],
+  "one-day cricket": [
+   0.644194580901099,
+   0.6412418899061921
+  ],
+  "women's T20 cricket": [
+   0.5778653073246462,
+   0.5540566232987569
+  ],
+  "women's college basketball": [
+   0.5446619438084336,
+   0.541423330697411
+  ]
+ },
+ "used": {
+  "NHL": [
+   9,
+   20
+  ],
+  "T20 cricket leagues": [
+   0,
+   12
+  ],
+  "WNBA": [
+   6,
+   18
+  ],
+  "college volleyball, levels two and three": [
+   19,
+   40
+  ],
+  "football, Holland, Portugal and Scotland": [
+   26,
+   36
+  ],
+  "handball, German league, with half-time": [
+   0,
+   13
+  ],
+  "men's college basketball": [
+   9,
+   20
+  ],
+  "one-day cricket": [
+   9,
+   20
+  ],
+  "women's T20 cricket": [
+   10,
+   15
+  ],
+  "women's college basketball": [
+   10,
+   20
+  ]
+ }
+}

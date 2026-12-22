@@ -1,10 +1,13 @@
-"""W640: what else a game shows of its sides, beside the margin.
+"""W640 and W641: what else a game shows of its sides, beside the margin.
 
     python -m research.climb.shown design    # the sports it was found on
     python -m research.climb.shown counts
     python -m research.climb.shown freeze
     python -m research.climb.shown score     # once
     python -m research.climb.shown verify
+
+W640 helped on average and harmed the WNBA, so it did not ship. W641 holds the numbers back more
+firmly, on sports not used for either. Say ``W641`` after the word for that round.
 
 ``statseye.adapt.fit`` with a game's other numbers in ``Played.measures``, beside the same without.
 Every number a file has is given, and nobody says which of them matter.
@@ -36,7 +39,6 @@ from .relations import resampled, told
 from .strangers import _named
 
 HERE = Path(__file__).parent
-FROZEN, RESULT = HERE / "frozen38.json", HERE / "results42.json"
 SIZES, MOST = (100, 200, 400, 1000, 2500), 1000
 DESIGN = {
     "football, Belgium, Turkey and Greece": ("B1", "T1", "G1"), "county T20 cricket": ("cricket/ntb_male",),
@@ -52,6 +54,14 @@ SPORTS = {
     "NHL": ("nhl",), "football, Holland, Portugal and Scotland": ("N1", "P1", "SC0"),
     "handball, German league, with half-time": ("hbl",),
 }
+AGAIN = {
+    "NBA": ("nba",), "college football": ("cfb",), "MLB": ("mlb",), "men's tennis": ("atp",), "women's tennis": ("wta",),
+    "Australian football": ("afl",),
+    "T20 cricket within India": ("morecricket/sma_male",),
+}
+ROUNDS = {"W640": (SPORTS, HERE / "frozen38.json", HERE / "results42.json", 30.0, 2.0),
+          "W641": (AGAIN, HERE / "frozen39.json", HERE / "results43.json", 300.0, 3.0)}
+"""The sports, the files, and how firmly and how clearly (``adapt.HOLD`` and ``adapt.CLEAR``)."""
 VOLLEY = ("Kills", "Errors", "Total Attacks", "Assists", "Aces", "SErr", "Digs", "RErr", "Block Solos", "Block Assists", "BErr")
 HOOPS = ("assists", "blocks", "defensive_rebounds", "field_goals_made", "field_goals_attempted", "fouls", "free_throws_made",
          "free_throws_attempted", "offensive_rebounds", "steals", "three_point_field_goals_made",
@@ -219,16 +229,90 @@ def baseball():
     return out
 
 
+def gridiron():
+    """College football. The box is ESPN's, and the scores are from a list of games."""
+    plain = ("firstDowns", "totalYards", "netPassingYards", "rushingYards", "rushingAttempts", "turnovers", "fumblesLost", "interceptions")
+    ask = ", ".join(f'"{c}"' for c in plain)
+    did = defaultdict(dict)
+    for r in duckdb.sql(f"""select game_id, home_away, "possessionTime", "totalPenaltiesYards", "completionAttempts", {ask}
+                            from read_parquet('{ROOT}/teambox/cfb-*.parquet', union_by_name=true)""").fetchall():
+        clock, flags, passes = ((x or "").replace("-", "/").replace(":", "/").split("/") for x in r[2:5])
+        did[str(r[0])][r[1]] = [*map(_num, r[5:]), _num(clock[0]), _num(flags[-1]), _num(passes[0]), _num(passes[-1])]
+    names, out = (*plain, "minutes", "penalty yards", "completions", "attempts"), []
+    with (ROOT / "collegefootball/cfb_games_info.csv").open(encoding="latin-1") as f:
+        for g in csv.DictReader(f):
+            both = did.get(g["game_id"], {})
+            if not g["home_points"].isdigit() or not g["away_points"].isdigit() or g["home_points"] == g["away_points"]:
+                continue
+            numbers = {c: a - b for c, a, b in zip(names, both["home"], both["away"], strict=True)} if len(both) == 2 else None
+            out.append(_with(_game(g["game_id"], _day(g["start_date"][:10]), g["season"], g["home_id"], g["away_id"],
+                                   g["neutral_site"] == "TRUE", int(g["home_points"]) - int(g["away_points"])), numbers))
+    return out
+
+
+def major():
+    names, did, out = ("h", "d", "t", "hr", "w", "k", "sb", "gdp"), {}, []
+    with zipfile.ZipFile(ROOT / "retrosheet/batting.zip") as z, z.open(z.namelist()[0]) as f:
+        for r in csv.DictReader(io.TextIOWrapper(f, "utf8")):
+            if r["gid"][3:7] >= "2005" and r["stattype"] == "value":
+                x = did.setdefault((r["gid"], r["team"]), [0.0] * len(names))
+                for i, c in enumerate(names):
+                    x[i] += _num(r["b_" + c])
+    with zipfile.ZipFile(ROOT / "retrosheet/gameinfo.zip") as z, z.open(z.namelist()[0]) as f:
+        for g in csv.DictReader(io.TextIOWrapper(f, "utf8")):
+            a, b = (did.get((g["gid"], g[k])) for k in ("hometeam", "visteam"))
+            if g["gid"][3:7] >= "2005" and g["gametype"] not in ("exhibition", "allstar") and a and b and g["hruns"] != g["vruns"]:
+                d = g["date"]
+                out.append(_with(_game(g["gid"], _day(f"{d[:4]}-{d[4:6]}-{d[6:]}") + 3600 * _num(g["number"]), d[:4], g["hometeam"],
+                                       g["visteam"], False, int(g["hruns"]) - int(g["vruns"])),
+                                 {c: x - y for c, x, y in zip(names, a, b, strict=True)}))
+    return out
+
+
+def tennis(tour):
+    """Nobody is at home. The files give a tournament's first day, and its rounds are put a day apart."""
+    names = ("ace", "df", "svpt", "1stIn", "1stWon", "2ndWon", "bpSaved", "bpFaced")
+    day, out = {"R128": 0, "R64": 1, "R32": 2, "RR": 2, "R16": 3, "QF": 4, "SF": 5, "BR": 6, "F": 6}, []
+    for path in sorted([*(ROOT / "older").glob(f"{tour}_matches_2*.csv"), *(ROOT / "tennis").glob(f"{tour}_matches_2*.csv")]):
+        with path.open(encoding="utf8") as f:
+            for r in csv.DictReader(f):
+                sets = re.findall(r"(\d+)-(\d+)", r["score"])
+                if r["round"] not in day or not sets or re.search("[A-Za-z]", r["score"]):
+                    continue  # Given up, or not begun.
+                d, sign = r["tourney_date"], 1 if r["winner_id"] < r["loser_id"] else -1
+                sides = sorted((r["winner_id"], r["loser_id"]))
+                games_ = max(1, sum(int(a) - int(b) for a, b in sets))
+                numbers = {c: sign * (_num(r["w_" + c]) - _num(r["l_" + c])) for c in names} if r["w_svpt"] and r["l_svpt"] else None
+                out.append(_with(_game(f"{r['tourney_id']} {r['match_num']}", _day(f"{d[:4]}-{d[4:6]}-{d[6:]}") + 86400 * day[r["round"]],
+                                       d[:4], *sides, True, sign * games_), numbers))
+    return out
+
+
+def australian():
+    out = []
+    for path in sorted((ROOT / "afl").glob("matches_*.csv")):
+        if path.stem[-4:] < "1990":
+            continue
+        with path.open(encoding="utf8") as f:
+            for i, r in enumerate(csv.DictReader(f)):
+                a, b = ([(_num(r[f"team_{t}_{q}_goals"]), _num(r[f"team_{t}_{q}_behinds"])) for q in ("q1", "q2", "q3", "final")] for t in (1, 2))
+                gaps = [6 * (x - u) + y - v for (x, y), (u, v) in zip(a, b, strict=True)]
+                out.append(_with(_game(f"{path.stem} {i}", _day(r["date"][:10]), r["year"], r["team_1_team_name"], r["team_2_team_name"], False, gaps[-1]),
+                                 dict(first=gaps[0], half=gaps[1], third=gaps[2], goals=a[-1][0] - b[-1][0], behinds=a[-1][1] - b[-1][1])))
+    return out
+
+
 @lru_cache(3)
 def games(k):
-    own = {"nhl": hockey, "hbl": handball, "nfl": grid, "baseball": baseball}
+    own = {"cfb": gridiron, "mlb": major, "afl": australian, "atp": lambda: tennis("atp"), "wta": lambda: tennis("wta"),
+           "nhl": hockey, "hbl": handball, "nfl": grid, "baseball": baseball}
     if k in own:
         out = own[k]()
     elif "/" in k:
         out = cricket(k)
     elif k.startswith("div"):
         out = volleyball(k)
-    elif k in ("mbb", "wbb", "wnba"):
+    elif k in ("mbb", "wbb", "wnba", "nba"):
         out = hoops(k)
     else:
         out = football(k)
@@ -265,8 +349,12 @@ def one(job):
     return job, lost, week, full.box is not None, took
 
 
-def measure(sports=SPORTS):
-    with ProcessPoolExecutor(17) as ran:
+def _held(hold, clear):
+    adapt.HOLD, adapt.CLEAR = hold, clear
+
+
+def measure(sports, hold, clear):
+    with ProcessPoolExecutor(17, initializer=_held, initargs=(hold, clear)) as ran:
         got = list(ran.map(one, sorted(jobs(sports), key=lambda j: -j[1])))
     got.sort(key=lambda r: ([*sports].index(r[0][0]), r[0][1], r[0][4], r[0][2]))
     body = {}
@@ -281,8 +369,8 @@ def measure(sports=SPORTS):
     return body, {s: [float(np.mean([r[4][w] for r in got if r[0][1] == s])) for w in (0, 1)] for s in SIZES}
 
 
-def settings():
-    return dict(hold=adapt.HOLD, clear=adapt.CLEAR, windows=[list(j) for j in jobs()])
+def settings(sports, hold, clear):
+    return dict(hold=hold, clear=clear, windows=[list(j) for j in jobs(sports)])
 
 
 def show(body, took):
@@ -294,32 +382,34 @@ def show(body, took):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "design":
-        show(*measure(DESIGN))
-    elif sys.argv[1] == "counts":
-        for sport, some in SPORTS.items():
+    word, name = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "W640"
+    SPORT, FROZEN, RESULT, *how = ROUNDS[name]
+    if word == "design":
+        show(*measure({**DESIGN, **SPORTS} if name == "W641" else DESIGN, *how))
+    elif word == "counts":
+        for sport, some in SPORT.items():
             print(sport)
             for k in some:
                 g = games(k)
                 print("  ", k, len(g), "with numbers", round(np.mean([bool(x.measures) for x in g]), 3), "sides",
-                      len({t for x in g for t in (*x.contest.home, *x.contest.away)}), dict(Counter(j[1] for j in jobs() if j[4] == k)),
-                      sorted(next(x.measures for x in g if x.measures)))
-    elif sys.argv[1] == "freeze":
+                      len({t for x in g for t in (*x.contest.home, *x.contest.away)}),
+                      dict(Counter(j[1] for j in jobs({sport: (k,)}))), next(x for x in g if x.measures))
+    elif word == "freeze":
         if FROZEN.exists():
             raise SystemExit("already frozen")
-        FROZEN.write_text(json.dumps(settings()) + "\n")
-    elif sys.argv[1] == "score":
+        FROZEN.write_text(json.dumps(settings(SPORT, *how)) + "\n")
+    elif word == "score":
         if RESULT.exists():
-            raise SystemExit("already scored for W640")
-        assert json.loads(FROZEN.read_text()) == settings()
-        body, took = measure()
+            raise SystemExit(f"already scored for {name}")
+        assert json.loads(FROZEN.read_text()) == settings(SPORT, *how)
+        body, took = measure(SPORT, *how)
         RESULT.write_text(json.dumps(body, indent=1, sort_keys=True) + "\n")
         show(body, took)
-    elif sys.argv[1] == "verify":
+    elif word == "verify":
         from .score import _numbers
 
-        kept, now = json.loads(RESULT.read_text()), json.loads(json.dumps(measure()[0]))
+        kept, now = json.loads(RESULT.read_text()), json.loads(json.dumps(measure(SPORT, *how)[0]))
         worst = max(abs(a - b) for a, b in zip(_numbers(now), _numbers(kept), strict=True))
-        print("largest difference from the W640 count", worst)
+        print(f"largest difference from the {name} count", worst)
         if worst > 1e-9:
-            raise SystemExit("the W640 count is not reproduced")
+            raise SystemExit(f"the {name} count is not reproduced")
