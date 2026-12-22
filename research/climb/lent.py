@@ -37,7 +37,6 @@ from .relations import resampled, told
 HERE = Path(__file__).parent
 FROZEN, RESULT = HERE / "frozen40.json", HERE / "results44.json"
 SIZES, MOST = (50, 100, 200, 400, 1000), 1000
-HOLD, CLEAR = shown.HELD  # As ``fit`` had them then.
 LENT, LEAST = 2500, 300
 """The bigger league's games that are learned from, the latest before, and how many it must have."""
 PAIRS = {
@@ -99,7 +98,7 @@ def boxed(s, games, skip, lost, rounds, like=None, own=True):
             return loss + adapt.CARE * at[0] ** 2 / 2, loss, x
 
         _, loss, x = adapt._search(lent, [0.7], 0.1, rounds)[1]
-        if loss - best[1] < CLEAR:
+        if loss - best[1] < adapt.CLEAR:
             best = x, loss
     full = np.isfinite(table).all(1)
     full[:skip] = False
@@ -116,7 +115,7 @@ def boxed(s, games, skip, lost, rounds, like=None, own=True):
         x = moved(at[0])
         seen = np.column_stack([x.cap * np.tanh(margin / x.scale / x.cap), also])
         # The margin's own worth is free. That of the others is held back, less with more games.
-        hold = np.diag([1e-6 * len(known)] + [HOLD * len(names) * exp(1.5 * at[1])] * len(names))
+        hold = np.diag([1e-6 * len(known)] + [adapt.HOLD * len(names) * exp(1.5 * at[1])] * len(names))
         w = np.linalg.solve(seen.T @ seen + hold, seen.T @ known)
         along = float(known @ seen @ w)
         if along <= 0:
@@ -130,7 +129,7 @@ def boxed(s, games, skip, lost, rounds, like=None, own=True):
         _, loss, x = adapt._search(count, [0.7, 1.0], 0.1, rounds)[1]
     except ValueError:
         return *best, tries
-    return (x, loss, tries) if best[1] - loss > CLEAR else (*best, tries)
+    return (x, loss, tries) if best[1] - loss > adapt.CLEAR else (*best, tries)
 
 
 def fitted(past, like=None):
@@ -202,7 +201,6 @@ def jobs():
 
 def one(job):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
-    adapt._boxed = shown.before
     _, size, at, after, k, big = job
     part = games(k)[at:at + size + after]
     past, took, used = part[:size], (0.0, 0.0, 0.0), False
@@ -250,7 +248,7 @@ def measure():
 
 
 def settings():
-    return dict(windows=[list(j) for j in jobs()], hold=HOLD, clear=CLEAR, lent=LENT, least=LEAST)
+    return dict(windows=[list(j) for j in jobs()], hold=adapt.HOLD, clear=adapt.CLEAR, lent=LENT, least=LEAST)
 
 
 if __name__ == "__main__":

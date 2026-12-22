@@ -7,21 +7,25 @@
 
 ``statseye.adapt.fit`` finds what a game's numbers are worth by how strong its sides were. Up to W642
 that was read from the games before it. Three are compared: no other numbers, the way of W641, and
-this one.
+this one. It missed, and ``fit`` is as it was. ``both`` is all there is of it.
 """
 
 import json
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from functools import lru_cache
+from math import exp, sqrt
 from pathlib import Path
 from time import process_time
 
 import numpy as np
 
 from statseye import adapt
+from statseye._rerun import Rerun, plan
 from statseye.adapt import fit, replay, surprise
+from statseye.skill import BEND, Box
 
 from . import lent, shown
 from .newcomers import _tidy
@@ -40,15 +44,23 @@ KNOWN = {k: (k,) for k in ("nfl", "nba", "wnba", "mbb", "wbb", "nhl", "cfb", "ml
 HOLD, CLEAR = 30.0, 2.0
 
 
-def both(s, games, lost, rounds):
-    """``adapt._boxed`` as it was for W643, which judged the weights by the games that set them.
+class Fair(Rerun):
+    """The past once more, where what each game showed may be given, or not a number for its margin alone."""
 
-    The settings with what the other numbers of a game are worth, if there are any that help.
+    given = None
 
-    How strong each side was is known from the games before, and as well from those after it, all of
-    them past by now. The weights are those by which a game's own numbers tell that best: a side's
-    strength is in them all, and the luck of the day is in neither. One regression finds them.
-    """
+    def shown(self, s):
+        if self.given is None:
+            return super().shown(s)
+        full, alone = np.isfinite(self.given), s.cap * np.tanh(np.array([g.margin for g in self.asked]) / s.scale / s.cap)
+        return np.where(full, self.given, alone).tolist(), np.where(full, s.noise**2, s.box.alone**2).tolist()
+
+
+def both(s, games, skip, _, rounds, parts=0):
+    """In place of ``adapt._boxed``, and with fewer steps to it. How strong each side was is known from
+    the games before, and as well from those after, all of them past by now. One regression finds the
+    weights by which a game's own numbers tell that best. With ``parts`` each part of the past is judged
+    by weights found on the others, as W644 has it."""
     names = sorted({n for g in games for n in g.measures or ()})
     table = np.array([[(g.measures or {}).get(n, np.nan) for n in names] for g in games], float).reshape(len(games), -1)
     table[~np.isfinite(table)] = np.nan
@@ -57,22 +69,31 @@ def both(s, games, lost, rounds):
         size = np.abs(x[np.isfinite(x) & (x != 0)])
         often = np.isfinite(x).mean() >= 0.5 and len(size) > 0
         size = size[size <= adapt.FREAK * np.median(size)] if often else size
-        usual.append(adapt.sqrt(float(size @ size) / np.isfinite(x).sum()) if often else 0.0)
+        usual.append(sqrt(float(size @ size) / np.isfinite(x).sum()) if often else 0.0)
     names, table = [n for n, u in zip(names, usual, strict=True) if u], table[:, [u > 0 for u in usual]]
     usual, full = np.array([u for u in usual if u]), np.isfinite(table).all(1)
     if not names or full.sum() < adapt.LEAST / 2:
         return None
-    before, ahead, after = lost(s), [], []
-    lost(s, games, ahead)
-    turned = adapt._behind(games)
-    lost(adapt.replace(s, kinds={k: adapt.replace(v, new=0.0, meet=0.0) for k, v in s.kinds.items()}), turned, after)
+    quick, ahead, after = Fair(games), [], []
+    before = quick.loss(s, skip)
+    quick.loss(s, 0, ahead)
+    turned = [g._replace(contest=replace(g.contest, at=-g.ready), ready=-g.contest.at) for g in games]
+    plan(turned).loss(replace(s, kinds={k: replace(v, new=0.0, meet=0.0) for k, v in s.kinds.items()}), 0, after)
     known = np.array(ahead)
     known[sorted(range(len(games)), key=lambda i: (turned[i].contest.at, turned[i].contest.event))] += after
     known, margin = known[full] / 2, np.array([g.margin for g in games], float)[full]
-    also = adapt.BEND * np.tanh(table[full] / usual / adapt.BEND)
-    # The margin's own worth is free. That of the others is held back, less with more games.
-    hold = np.diag([1e-6 * len(known)] + [HOLD * len(names)] * len(names))
-    free, tries = adapt._free(s), 3
+    also = BEND * np.tanh(table[full] / usual / BEND)
+    free, tries, rows = adapt._free(s), 3, np.flatnonzero(full)
+    part = rows * parts // len(games)
+
+    def weigh(seen, known):
+        """The margin's own worth is free. That of the others is held back, less with more games."""
+        hold = np.diag([1e-6 * len(known)] + [HOLD * len(names)] * len(names))
+        w = np.linalg.solve(seen.T @ seen + hold, seen.T @ known)
+        along = float(known @ seen @ w)
+        if along <= 0:
+            raise ValueError("these numbers say nothing of strength")
+        return w * (float(known @ seen[:, 0]) / along)  # On the same footing as the margin.
 
     def count(at):
         nonlocal tries
@@ -80,15 +101,15 @@ def both(s, games, lost, rounds):
         x = s
         for name, way in zip(adapt.NAMES, adapt.WAYS[0], strict=True):  # The first of the ways in which sports differ.
             if at[0] and name in free:
-                x = free[name][1](x, free[name][0](s) * adapt.exp(at[0] * way))
+                x = free[name][1](x, free[name][0](s) * exp(at[0] * way))
         seen = np.column_stack([x.cap * np.tanh(margin / x.scale / x.cap), also])
-        w = np.linalg.solve(seen.T @ seen + hold, seen.T @ known)
-        along = float(known @ seen @ w)
-        if along <= 0:
-            raise ValueError("these numbers say nothing of strength")
-        w *= float(known @ seen[:, 0]) / along  # On the same footing as the margin.
-        x = adapt.replace(x, box=adapt.Box(float(w[0]), {n: (float(v), float(u)) for n, v, u in zip(names, w[1:], usual, strict=True)}, s.noise))
-        loss = lost(x)
+        w = weigh(seen, known)
+        x = replace(x, box=Box(float(w[0]), {n: (float(v), float(u)) for n, v, u in zip(names, w[1:], usual, strict=True)}, s.noise))
+        if parts:
+            quick.given = np.full(len(games), np.nan)
+            for p in range(parts):
+                quick.given[rows[part == p]] = seen[part == p] @ weigh(seen[part != p], known[part != p])
+        loss = quick.loss(x, skip)
         return loss + adapt.CARE * at[0] ** 2 / 2, loss, x
 
     try:
@@ -124,12 +145,13 @@ def one(job):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     _, size, at, after, k = job
     part = games(k)[at:at + size + after]
-    past, took, some = part[:size], [], []
+    past, now, took, some = part[:size], adapt._boxed, [], []
     for what in ("none", "before", "now"):
-        adapt._boxed = shown.before if what == "before" else both
+        adapt._boxed = both if what == "now" else now
         began = process_time()
         some.append(fit(past if what != "none" else [g._replace(measures=None) for g in past]).settings)
         took.append(process_time() - began)
+    adapt._boxed = now
     lost = [np.array([surprise(g, f) for g, f in replay(part, s)[0][size:]]) for s in some]
     week = [(int(g.contest.at / 86400 / 365.25), int((g.contest.at / 86400 + 3) // 7)) for g in part[size:]]
     return job, lost, week, [bool(s.box) for s in some[1:]], took
