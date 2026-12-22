@@ -48,16 +48,18 @@ WAYS = (
      -0.0734065674359, -0.03675537195, 0.1694872439),
     (0.0284079468392, 0.0326735881998, -0.0773358078091, -0.056821724072,
      -0.00434265510429, -0.453072049321, -0.176742432422),
+    (0.0924396493772, 0.399996650752, 0.11783539186, -0.0473711095901,
+     -0.0665927596259, 0.0202200208034, 0.00227575524856),
 )
-"""How sports differ: three directions in the logs of ``NAMES``, each as long as is usual between
+"""How sports differ: four directions in the logs of ``NAMES``, each as long as is usual between
 sports. Worked out from ten sports in W618, tennis not among them. Three of the ten are from
 SportsDataverse (sportsdataverse.org, CC BY 4.0), whose providers' own terms apply apart."""
 CARE, LEAST = 2.0, 20
-"""How many times over such a step is paid for, and the games under which none is taken."""
+"""How many times over such a step is paid for, and the games under which none is taken.
+Twenty held on twelve groups of histories in W647."""
 ALSO, STEP, ENOUGH, SEEN = 2, 0.5, 0.2, 50
-"""For what is looked for after that: in how many of the ways it may move again beside a game's other
-numbers, by what step at first, when a step is small enough to stop, and the games that must tell of
-those numbers."""
+"""For a game's other numbers: in how many of the ways the settings may move again beside them, by what
+step at first, when a step is small enough to stop, and the games that must tell of those numbers."""
 ENDS = (0.2, 0.1, 0.004, 0.002)
 """How the width of a draw is learned as results come, see ``Settings.ends``. Held on English
 football of 1888 to 1998 and on two kinds of cricket that last for days, in W625."""
@@ -476,7 +478,7 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
             loss = lost(s)
             return loss + sum(x * x for x in at) / 2, loss / (len(games) - skip), s
 
-        best = _search(met, [1.0, 0.5], ENOUGH, rounds)[1]
+        best = _search(met, [1.0, 0.5], stop, rounds)[1]
         if not about and any(g.measures for g in games) and (more := _boxed(best[2], games, skip, lost, rounds)):
             tries += more[2]
             best = best[0], more[1] / (len(games) - skip), more[0]

@@ -257,10 +257,8 @@ def test_what_a_new_sport_starts_from_is_what_was_frozen():
 
     from statseye import adapt
 
-    from .climb import FOURTH
-
     held = json.loads((Path(__file__).parent / "climb/frozen23.json").read_text())
-    ours, theirs = np.array([*adapt.WAYS, FOURTH]), np.array(held["ways"])  # The last is left out since W647.
+    ours, theirs = np.array(adapt.WAYS), np.array(held["ways"])
     assert tuple(held["names"]) == adapt.NAMES and held["weight"] == adapt.CARE
     # A direction and its opposite are the same one.
     assert np.allclose(ours.T @ ours, theirs.T @ theirs, atol=1e-9)

@@ -89,6 +89,7 @@ def measure():
 
 
 def settings():
+    longer(False)
     return dict(ways=[list(w) for w in adapt.WAYS], least=adapt.LEAST, also=adapt.ALSO, step=adapt.STEP, enough=adapt.ENOUGH, seen=adapt.SEEN,
                 windows=[list(j) for j in jobs()])
 

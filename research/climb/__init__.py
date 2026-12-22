@@ -16,16 +16,23 @@ def asked() -> str:
 
 if asked() not in ("", "bolder", "live"):
     _adapt.BOLD = ()  # Studies before W645 were counted with ``fit`` as it was.
-FOURTH = (0.0924396493772, 0.399996650752, 0.11783539186, -0.0473711095901,
-          -0.0665927596259, 0.0202200208034, 0.00227575524856)
 
 
 def longer(on=True):
-    """``fit`` with the searches it had until W647, or as it is."""
-    _adapt.WAYS = (*NOW[0][:3], FOURTH) if on else NOW[0]
-    _adapt.LEAST, _adapt.ALSO, _adapt.STEP, _adapt.ENOUGH, _adapt.SEEN = (100, 4, 0.7, 0.1, 50) if on else NOW[1:]
+    """``fit`` with the searches it had until W647, or with those that were tried in it."""
+    _adapt.LEAST, _adapt.ALSO, _adapt.STEP, _adapt.ENOUGH, _adapt.SEEN = (100, 4, 0.7, 0.1, 50) if on else (20, 2, 0.5, 0.2, 50)
+    _adapt.WAYS, _adapt._search = (WAYS, _search) if on else (WAYS[:3], _shorter)
 
 
-NOW = _adapt.WAYS, _adapt.LEAST, _adapt.ALSO, _adapt.STEP, _adapt.ENOUGH, _adapt.SEEN
-if asked() not in ("", "leaner"):
+def whole_box(on=True):
+    """``fit`` with the search beside a game's other numbers that it had until W648, or as it is."""
+    _adapt.ALSO, _adapt.STEP, _adapt.ENOUGH = (4, 0.7, 0.1) if on else (2, 0.5, 0.2)
+
+
+def _shorter(count, size, stop, rounds):
+    return _search(count, size, 0.2 if len(size) == 2 else stop, rounds)
+
+
+WAYS, _search = _adapt.WAYS, _adapt._search
+if asked() not in ("", "beside"):
     longer()
