@@ -1,6 +1,6 @@
-# W591 to W605 · One strength filter for every sport
+# W591 to W606 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -230,7 +230,7 @@ Retrosheet's data may be used for anything, so baseball was fitted again on it a
 
 - **It holds on both**, and in each of the 14 older seasons. It ships as `preset("mlb")` with `statseye.baseball`.
 - Most of it is the pitcher. The nine and the bullpen add −.0005 [−.0010, −.0001] on 1996 to 2009. On 2026 they add −.0010 [−.0032, +.0013], which is the right way but not settled by itself. The rule for shipping them, set beforehand, was met.
-- **Beside prices, on 1,938 games of 2025:** .6818, the opening price .6813 and the closing price .6816. That is 98% of the way to the close, and .0002 behind it [−.0023, +.0028]. **This is not proof of being level.** It is one season, these games were counted in W600 and W601, and here the nine and the bullpen added nothing.
+- **Beside prices, on 1,938 games of 2025:** .6818, the opening price .6813 and the closing price .6816. That is 98% of the way to the close, and .0002 behind it [−.0023, +.0028]. **That one season flattered it. W606 has five, and there it is 88% and clearly behind.** It is one season, these games were counted in W600 and W601, and here the nine and the bullpen added nothing.
 - The pitchers and batters are those who did start. The nine are known some hours before a game, not days.
 
 **Corrected in W604:** the search had put the home prior at .16 scales, where home sides win as if it were .08. Scoring starts after a warm-up that puts it right, so the search could not see the harm. From a cold start it cost .005 over the first 200 games. The preset now has a plain .09. The counts above are with .16. With .09 they are .6803 and .6780, no more than .0001 different.
@@ -267,6 +267,25 @@ The NFL settings knew a quarterback only by margins and past closing lines. This
 - **These games are not unseen.** Three rounds before scored other settings on them. On the 224 games of 2026 alone it was worse by .0030, which so few games cannot settle.
 - W595 found that box scores of a whole team add nothing, as past prices hold them. One player's own record does add, though past prices are read here too.
 - Who else played was not used. Reserves come on once a game is decided, so that would tell the result.
+
+## Baseball against the market (W606)
+
+An archive of prices for 2011 to 2021 pairs the home side of one game with the visitors of the next, and is wrong in every record as published. Paired again and checked against Retrosheet, it gives 25,034 of 25,161 games a price. The prices are for research only, and nothing fitted on them ships. The filter is `preset("mlb")`, taught past closing prices too. Counted once on seasons that the search did not score.
+
+| 2011 to 2014 and 2025, 12,072 games | Log loss | Captured |
+|---|---:|---:|
+| Opening price | .6785 | 86% |
+| **Filter, no price of the game** | **.6782** | **88%** |
+| Opening price moved towards the filter | .6778 | 91% |
+| Closing price | .6765 | 100% |
+
+- **Does the filter know anything the closing price does not? No sign of it.** Its weight beside the closing price is .00 [−.31, +.37]. On the tuning seasons it had been .19. Mixing the two did not lower the loss.
+- **It is behind the closing price** by .0017 [.0008, .0027].
+- **Does it bring an opening price up to date? Not shown**, by very little: −.0007 [−.0014, +.00005]. It does not ship. It told 22% of how the price moved.
+- It is about as good as the opening price, −.0003 [−.0014, +.0008], without having read any price of the game.
+- The filter knows who did start. The opening price was made before that was known.
+
+With W596, which asked the same in tennis, soccer, the NBA and the NFL, five sports now say that these forecasts add nothing to a closing price.
 
 ### Where the second climb stopped
 
@@ -325,6 +344,7 @@ uv run --locked python -m research.climb.diamond unpack   # once, from the Retro
 uv run --locked python -m research.climb.diamond verify   # baseball from open data
 uv run --locked python -m research.climb.rink verify      # hockey with skaters
 uv run --locked python -m research.climb.gridiron verify  # quarterbacks' records
+uv run --locked python -m research.climb.market verify    # baseball against the market
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.

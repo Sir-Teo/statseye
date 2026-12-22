@@ -10,6 +10,7 @@ pytest.importorskip("duckdb")
 pytest.importorskip("sklearn")
 from research.climb import (
     blend,
+    books,
     data,
     decades,
     diamond,
@@ -189,3 +190,26 @@ def test_the_quarterbacks_that_ship_are_the_ones_scored():
     assert dataclasses.replace(want, kinds=has.kinds) == has
     form = Passers()
     assert (form.passer.half / 86400, form.passer.prior) == pytest.approx((v["half"], v["prior"]))
+
+
+def test_old_prices_are_paired_again_and_checked(monkeypatch):
+    def row(team, runs, first, last):
+        return dict(final=runs, team=team, open_ml=first, close_ml=last)
+    rows = [row("Braves", 2, 110, 115), row("Nationals", 0, -120, -125),
+            row("Brewers", 6, 130, 125), row("Reds", 7, -140, -135),
+            row("Mets", 1, 105, 105), row("Marlins", 9, -115, -115)]
+    # As published: the home side of one game beside the visitors of the next.
+    turned = [None, *rows, None]
+    records = [{"season": 2012, "date": 20120405.0} | {
+        f"{side}_{k}": v for side, r in (("away", a), ("home", h)) for k, v in (r or {}).items()}
+        for a, h in zip(turned[::2], turned[1::2], strict=True)]
+    monkeypatch.setattr(books, "raw", lambda: records)
+    at = 1333627200.0  # April 5, 2012, noon
+    def game(home, away, margin):
+        return dict(event=home, at=at, home=home, away=away, margin=margin)
+    played = [game("WAS", "ATL", -2.0), game("CIN", "MIL", 1.0), game("MIA", "NYN", 7.0)]
+    found = books.match(played)
+    assert set(found) == {"WAS", "CIN"}  # The Marlins won by eight in the archive.
+    first, last = found["CIN"]
+    assert 0.5 < last < first < 0.6
+    assert books.match(played, late=False) == {}
