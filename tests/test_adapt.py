@@ -162,3 +162,20 @@ def test_the_width_of_a_draw_follows_a_sport_that_changes_and_leaves_strengths_a
     assert sum(f.chances[1] for _, f in told[-300:]) < 0.6 * sum(f.chances[1] for _, f in told[500:800])
     assert model.level < still.level
     assert model.strengths() == still.strengths()
+
+
+def test_a_sport_whose_newcomers_are_weak_learns_that_they_are():
+    rng, out = random.Random(4), []
+    skill = {f"team:{i}": rng.gauss(0, 4) for i in range(12)}
+    for i in range(900):
+        if i > 200 and i % 25 == 0:
+            skill[f"team:new{i}"] = rng.gauss(-12, 3)
+        late = [k for k in skill if "new" in k][-3:]
+        a = rng.choice(late) if late and i % 3 == 0 else rng.choice(sorted(k for k in skill if "new" not in k))
+        b = rng.choice(sorted(k for k in skill if k != a and "new" not in k))
+        margin = float(round(skill[a] - skill[b] + rng.gauss(0, 9))) or 1.0
+        out.append(Played(Contest(f"g{i}", i * DAY, str(i // 180), {a: 1.0}, {b: 1.0}, True), margin, i * DAY + DAY / 8))
+    side = fit(out, home=False).settings.kinds["team"]
+    assert side.new < -side.sd / 2
+    still = fit(league(games=600)).settings.kinds["team"]  # Nobody joins, and nothing is made up.
+    assert still.new == 0

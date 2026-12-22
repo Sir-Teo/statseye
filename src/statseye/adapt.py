@@ -48,6 +48,9 @@ CARE, LEAST = 2.0, 100
 ENDS = (0.2, 0.1, 0.004, 0.002)
 """How the width of a draw is learned as results come, see ``Settings.ends``. Held on English
 football of 1888 to 1998 and on two kinds of cricket that last for days, in W625."""
+NEWCOMER = 2.0
+"""How far from the average a side that turns up later may well be, in units of how far apart
+sides are. Held on cups, first divisions and state cricket in W628."""
 
 
 class Played(NamedTuple):
@@ -194,7 +197,8 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
         give: float | None = None, warm: float = 0.2, steps: Sequence[float] = (),
         rounds: int = 12, forget: float | None = None) -> Fitted:
     """Settings for these games. With no ``start``, along the ways in which sports differ, and
-    where a contest may end level, with the width of a draw learned as results come.
+    where a contest may end level, with the width of a draw learned as results come. How strong
+    a side is that turns up after the first season is found from those that did.
 
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
@@ -238,10 +242,19 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
         return loss + care * sum(x * x for x in at) / 2, loss / len(told), s
 
     first, best = _search(count, [size] * len(ways), stop, rounds)
-    if care == CARE and rounds and best[2].band:
-        s = replace(best[2], ends=ENDS)
-        told = replay(games, s, forget=forget)[0][skip:]
-        best = 0.0, sum(surprise(g, f, steps) for g, f in told) / len(told), s
+    if care == CARE and rounds:
+        found = replace(best[2], ends=ENDS if best[2].band else ())
+        side = found.kinds["team"]
+
+        def met(at):
+            nonlocal tries
+            tries += 1
+            s = replace(found, kinds={"team": replace(side, new=side.sd * NEWCOMER * at[0])})
+            told = replay(games, s, forget=forget)[0][skip:]
+            loss = sum(surprise(g, f, steps) for g, f in told)
+            return loss + at[0] ** 2 / 2, loss / len(told), s
+
+        best = _search(met, [1.0], stop, rounds)[1]
     return Fitted(best[2], start, first[1], best[1], len(games) - skip, tries, games)
 
 

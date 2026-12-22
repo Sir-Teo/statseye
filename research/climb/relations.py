@@ -5,7 +5,6 @@ import json
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import replace
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -15,7 +14,7 @@ import numpy as np
 from statseye.adapt import begin, fit, replay, surprise
 
 from . import kin
-from .newcomers import ROOT, _cricket, _day, _espn, _game, _tidy
+from .newcomers import ROOT, _cricket, _day, _espn, _game, _tidy, bare
 
 HERE = Path(__file__).parent
 FROZEN, RESULT = HERE / "frozen23.json", HERE / "results25.json"
@@ -84,7 +83,7 @@ def one(job):
     part = games(sport)[at:at + size + after]
     learn, home = part[:size], "cricket" not in sport
     s = begin(learn, home=home)
-    ask = (s, fit(learn, s).settings, replace(fit(learn, home=home).settings, ends=()))  # The last shipped in W618.
+    ask = (s, fit(learn, s).settings, bare(fit(learn, home=home).settings))  # The last shipped in W618.
     lost = [np.array([surprise(g, f) for g, f in replay(part, x)[0][size:]]) for x in ask]
     week = [(int(g.contest.at / 86400 / 365.25), int((g.contest.at / 86400 + 3) // 7)) for g in part[size:]]
     return job, lost, week

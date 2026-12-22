@@ -264,3 +264,4 @@ def test_what_a_new_sport_starts_from_is_what_was_frozen():
     assert np.allclose(ours.T @ ours, theirs.T @ theirs, atol=1e-9)
     draws = json.loads((Path(__file__).parent / "climb/frozen28.json").read_text())
     assert tuple(draws["ends"]) == adapt.ENDS
+    assert json.loads((Path(__file__).parent / "climb/frozen31.json").read_text())["pull"] == adapt.NEWCOMER

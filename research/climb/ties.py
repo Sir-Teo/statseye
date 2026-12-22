@@ -18,7 +18,7 @@ import numpy as np
 from statseye import adapt
 from statseye.adapt import _search, replay, surprise
 
-from .newcomers import ROOT, _day, _game, _tidy
+from .newcomers import ROOT, _day, _game, _tidy, bare
 from .relations import resampled, told
 
 HERE = Path(__file__).parent
@@ -32,7 +32,7 @@ SPORTS = {"English lower leagues": ("eng.2", "eng.3", "eng.4"), "Bundesliga": ("
 
 def plain(games):
     """The search that has shipped since W618, without what may be done after it."""
-    return replace(adapt.fit(games).settings, ends=())
+    return bare(adapt.fit(games).settings)
 
 
 def ends(games, s, warm=0.2):

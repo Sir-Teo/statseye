@@ -18,7 +18,7 @@ import numpy as np
 
 from statseye.adapt import fit, replay, surprise
 
-from .newcomers import ROOT, _day, _game, _tidy
+from .newcomers import ROOT, _day, _game, _tidy, bare
 from .relations import resampled, told
 
 HERE = Path(__file__).parent
@@ -97,7 +97,7 @@ def one(job):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     _, size, at, after, which = job
     part = games(which)[at:at + size + after]
-    old = replace(fit(part[:size], home="ale" not in which).settings, ends=())
+    old = bare(fit(part[:size], home="ale" not in which).settings)
     got = [replay(part, x)[0][size:] for x in (old, replace(old, ends=ENDS))]
     lost = [np.array([surprise(g, f) for g, f in x]) for x in got]
     week = [(int(g.contest.at / 86400 / 365.25), int((g.contest.at / 86400 + 3) // 7)) for g, _ in got[0]]

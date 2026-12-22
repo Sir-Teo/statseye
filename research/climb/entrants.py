@@ -43,6 +43,7 @@ def job(what):
     sport, size, at, after, where = what
     part = rows(where)[at:at + size + after]
     s = fit(part[:size], home=not any(g.contest.neutral for g in part[:1]) or "cricket" not in sport).settings
+    s = replace(s, kinds={"team": replace(s.kinds["team"], new=0.0)})
     count = lambda x: float(np.mean([surprise(g, f) for g, f in replay(part, x)[0][size:]]))  # noqa: E731
     was = {t for g in part[:size] for t in (*g.contest.home, *g.contest.away)}
     base, out = count(s), {}

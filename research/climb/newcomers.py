@@ -8,6 +8,7 @@ import sys
 import zipfile
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -104,6 +105,11 @@ def games(league):
     else:
         out = _cricket(f"{league}_male")
     return _tidy(out)
+
+
+def bare(s):
+    """What ``fit`` found without what later rounds put on top: draws learned, and newcomers."""
+    return replace(s, ends=(), kinds={**s.kinds, "team": replace(s.kinds["team"], new=0.0)})
 
 
 def _tidy(out):

@@ -18,7 +18,7 @@ import numpy as np
 
 from statseye.adapt import fit, replay, surprise
 
-from .newcomers import ROOT, _day, _game, _tidy
+from .newcomers import ROOT, _day, _game, _tidy, bare
 from .relations import resampled, told
 
 HERE = Path(__file__).parent
@@ -33,7 +33,7 @@ SPORTS = {"English first division, 1888 to 1992": ("eng.1",),
 
 def plain(games, home):
     """What has shipped since W618: no ends learned."""
-    return replace(fit(games, home=home).settings, ends=())
+    return bare(fit(games, home=home).settings)
 
 
 @lru_cache(3)
