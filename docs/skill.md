@@ -59,6 +59,24 @@ refresh(early, rating, before, after, shares=SOCCER)
 
 On 15,021 held-out soccer matches this beat both the early price and the model, and stayed behind the closing price. `NBA` does the same for injury reports: `before` with the reports of 20 hours before the start, `after` with those of 10 minutes before. On 355 held-out games it came much closer to the closing price than the opening price did. `Shares` for another sport have to be fitted.
 
+## A player's own record
+
+Where one player decides much, such as a starting pitcher, that player's own work says more than the score. `Record` turns it into two facts of the next contest.
+
+```python
+from statseye.presets import untuned
+from statseye.record import Record, pitching
+from statseye.skill import Contest, Skill
+
+model = Skill(untuned(4.4, factors={"record": 1.0, "unknown": 0.1}))
+record = Record(half=1000, prior=500)
+record.add("p1", at, much=25, good=pitching(strikeouts=8, walks=1, hit=0, homers=0))
+Contest("g", at, "2027", {"team:NYY": 1}, {"team:BOS": 1},
+        factors=record.factors("p1", "p2", at, usual=5))
+```
+
+With tuned settings, this lowered the loss on 25,163 baseball games never read before, in each of 11 seasons. Those settings stay in research, as their data is for non-commercial use. The numbers above are plain round ones and were not tested. The same idea for goalkeepers made hockey worse, so test it before using it in another sport.
+
 ## Past meetings and late form
 
 A rating treats every past game alike. `Recall` adds how two sides have done against each other and what each has done lately, measured against the forecasts that were made. It helps in tennis, a sport of one against one. It found nothing of use in the NBA, NFL or soccer.

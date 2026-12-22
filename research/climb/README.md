@@ -1,6 +1,6 @@
-# W591 to W600 · One strength filter for every sport
+# W591 to W602 · One strength filter for every sport
 
-December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [How to use it](../../docs/skill.md)
+December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [How to use it](../../docs/skill.md)
 
 **One sport-independent filter beat the best earlier cross-sport model in all four sports, on games held out from its tuning. It did not beat the closing price in any of them. The strongest evidence is the last round: 48,328 games that nothing here had scored or tuned on.**
 
@@ -199,6 +199,24 @@ The same method, with injury reports up to 10 minutes before the start in place 
 
 Hockey is clear. **Baseball is not**, by a little. The files name no starting pitchers or goalkeepers, which would be the first thing to add.
 
+## Who pitches and who is in goal (W601 and W602)
+
+Each side's starting pitcher or goalkeeper was added, with that player's own record before the game. Settings were searched on earlier seasons from results alone, beside an equal search told nothing of starters. In that search starters lowered the loss by .0027 in baseball and .0014 in hockey.
+
+| Loss on who wins, with starters less without | Games | Difference |
+|---|---:|---:|
+| MLB 2025 (W601, second use of these games) | 1,969 | −.0023 [−.0056, +.0007] |
+| **MLB 2011 to 2021, never read before (W602)** | 25,163 | **−.0026 [−.0036, −.0018]** |
+| NHL 2025-26 and 2026-27 (W601, second use) | 1,679 | +.0011 [−.0008, +.0029] |
+| **NHL 2011-12 to 2021-22, never read before (W602)** | 12,674 | **+.0021 [+.0010, +.0031]** |
+
+- **Baseball holds**, in each of the 11 seasons. W601 alone did not settle it.
+- **The baseball settings do not ship as a preset**, for the same reason as tennis. MLB allows only individual, non-commercial, non-bulk use of its data, which was read only after the download. They are in [frozen11.json](frozen11.json). What ships is the general code, `statseye.record`.
+- **Hockey does not. Starters made it worse**, in 10 of 11 seasons. The search had found a gain in both of its scored seasons that was not there. It chose a goalkeeper's last 26 days as what counts, which is likely mostly luck. Nothing for hockey ships.
+- On the 1,969 games of 2025 baseball with starters had a loss of .6825, the untuned filter .6842, the opening price .6815 and the closing price .6816. That is 91% of the way to the close against 75%, but on so few games the difference from the untuned filter is not settled, −.0017 [−.0052, +.0016].
+- Those who did start are used. The pitcher listed beforehand is the same in over 99.6% of cases, though that list may have been put right later. A forecast made before the pitchers are known will do worse.
+- W602 looks back in time from settings tuned on later seasons, and learned from no closing price.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -230,7 +248,7 @@ It is nearer than the frozen forecast in all four seasons, and level with the se
 
 ## Sources of the new data
 
-[nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0), [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets) (CC0), and Jeff Sackmann's tennis archive through [a copy on Hugging Face](https://huggingface.co/datasets/Aneeshers/tennis-sackmann-archive) (CC BY-NC-SA 4.0, research only). For W594: [football-data.co.uk](https://www.football-data.co.uk), and tennis odds for [men](https://huggingface.co/datasets/groundhog2107/atp_tennis) (marked MIT) and [women](https://huggingface.co/datasets/Nevoreuven/tennis-betting-odds-model) (no licence given). For W599 and W600: NBA, NHL and MLB odds from [minmaxxxer](https://huggingface.co/minmaxxxer) (CC BY 4.0). None of the files are in the repository.
+[nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0), [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets) (CC0), and Jeff Sackmann's tennis archive through [a copy on Hugging Face](https://huggingface.co/datasets/Aneeshers/tennis-sackmann-archive) (CC BY-NC-SA 4.0, research only). For W594: [football-data.co.uk](https://www.football-data.co.uk), and tennis odds for [men](https://huggingface.co/datasets/groundhog2107/atp_tennis) (marked MIT) and [women](https://huggingface.co/datasets/Nevoreuven/tennis-betting-odds-model) (no licence given). For W599 and W600: NBA, NHL and MLB odds from [minmaxxxer](https://huggingface.co/minmaxxxer) (CC BY 4.0). For W601 and W602: pitchers from the MLB Stats API ([individual, non-commercial, non-bulk use only](http://gdx.mlb.com/components/copyright.txt)), and goalkeepers from [fastRhockey-nhl-data](https://github.com/sportsdataverse/fastRhockey-nhl-data) (CC BY 4.0). None of the files are in the repository.
 
 ## Run it
 
@@ -251,6 +269,7 @@ uv run --locked python -m research.climb.late verify    # the last injury report
 uv run --locked python -m research.climb.news verify    # an early price refreshed
 uv run --locked python -m research.climb.tipoff verify  # NBA prices refreshed
 uv run --locked python -m research.climb.unseen verify  # hockey and baseball
+uv run --locked python -m research.climb.starters verify  # with starters, both counts
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.

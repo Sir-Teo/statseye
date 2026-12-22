@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from statseye.presets import untuned
+from statseye.record import Record, pitching
 from statseye.refresh import edge
 from statseye.skill import Contest, Kind, Settings, Skill
 
@@ -65,35 +66,14 @@ def games(sport, sealed=False, key=None, old=False):
             rows = [(g, at, h, a, x, y, p, q, None) for g, at, h, a, x, y, p, q, _ in body]
             for r in json.loads((ROOT / f"{starters}/mlb-logs-{season}.json").read_text()):
                 who, g, _, _, met, struck, walked, hit, gone, _, _ = r
-                if met:  # What a pitcher does alone, in thirteenths of a home run.
-                    did[g].append((who, met, (2 * struck - 3 * (walked + hit) - 13 * gone) / 9))
+                if met:
+                    did[g].append((who, met, pitching(struck, walked, hit, gone)))
         twice = {k for k, n in Counter(r[0] for r in rows).items() if n > 1}
         for g, at, h, a, x, y, p, q, shot in rows:
             if g not in twice and x != y:  # A game broken off and resumed has two starts.
                 out.append(dict(event=str(g), at=when(at), season=str(season), home=h, away=a,
                                 margin=float(x - y), starts=(p, q), shots=shot, did=did[g]))
     return sorted(out, key=lambda g: (g["at"], g["event"]))
-
-
-class Record:
-    """What each player did lately against what is usual, pulled towards the usual."""
-
-    def __init__(self, half, prior):
-        self.half, self.prior = half * 86400, prior
-        self.held, self.much, self.good = {}, 1e-9, 0.0
-
-    def add(self, who, at, much, good):
-        self.much, self.good = self.much + much, self.good + good
-        n, s, then = self.held.get(who, (0.0, 0.0, at))
-        old = 0.5 ** (max(0.0, at - then) / self.half)
-        self.held[who] = n * old + much, s * old + good, max(at, then)
-
-    def ask(self, who, at):
-        """How much better than usual per try, and how little is known of the player."""
-        n, s, then = self.held.get(who, (0.0, 0.0, at))
-        old = 0.5 ** (max(0.0, at - then) / self.half)
-        n, s = n * old, s * old
-        return (s - n * self.good / self.much) / (n + self.prior), self.prior / (n + self.prior)
 
 
 def settings(sport, v):
@@ -125,8 +105,7 @@ def run(rows, v, sport, lines=None):
         last[g["home"]] = last[g["away"]] = g["at"]
         factors = {"tired": tired[0] - tired[1]}
         sides = [{"team:" + t: 1.0} for t in (g["home"], g["away"])]
-        (good, less), (bad, more) = (record.ask(p, cut) for p in g["starts"])
-        factors |= {"record": (good - bad) * USUAL[sport] / SCALE[sport], "unknown": less - more}
+        factors |= record.factors(*g["starts"], cut, USUAL[sport] / SCALE[sport])
         for side, who in zip(sides, g["starts"], strict=True):
             if who is not None:
                 side[f"start:{who}"] = 1.0

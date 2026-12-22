@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("duckdb")
 pytest.importorskip("sklearn")
-from research.climb import blend, data, decades, lower, news, totals
+from research.climb import blend, data, decades, lower, news, starters, totals
 from research.climb.model import settings
 from statseye.presets import TUNED
 from statseye.refresh import NBA, SOCCER, refresh
@@ -126,3 +126,13 @@ def test_the_refresh_that_ships_is_the_one_scored():
             + v["gap"] * (news.middle(model) - news.middle(price)))
     want = news.shifted(news.stretched(price, v["k"]), step)
     assert refresh(price, model, before, after, shares=SOCCER) == pytest.approx(want, abs=1e-12)
+
+
+def test_a_starter_is_judged_only_by_games_already_out():
+    day, v = 86400.0, json.loads((HERE / "frozen11.json").read_text())["mlb-with"]
+    def game(i, good):
+        return dict(event=str(i), at=i * day, season="1", home="a", away="b", margin=1.0,
+                    starts=(1, 2), shots=None, did=[(1, 25, good)])
+    one = starters.run([game(i, 1.0) for i in range(4)], v, "mlb")
+    two = starters.run([*(game(i, 1.0) for i in range(3)), game(3, -99.0)], v, "mlb")
+    assert [f.home for f in one] == [f.home for f in two]
