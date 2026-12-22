@@ -1,4 +1,4 @@
-# W591 to W609 · One strength filter for every sport
+# W591 to W610 · One strength filter for every sport
 
 December 21, 2026 · [Plan](plan.md) · [Sealed results](results.json) · [Frozen settings](frozen.json) · [Season wins](season.json) · [Second plan](plan2.md) · [Second results](results2.json) · [Third plan](plan3.md) · [Third results](results3.json) · [Fourth plan](plan4.md) · [Six leagues](results4.json) · [Tennis since 2007](results5.json) · [Fifth plan](plan5.md) · [Who is missing](results6.json) · [Sixth plan](plan6.md) · [What the price does not know](results7.json) · [Seventh plan](plan7.md) · [The last report](results8.json) · [Eighth plan](plan8.md) · [An early price refreshed](results9.json) · [Ninth plan](plan9.md) · [NBA prices refreshed](results10.json) · [Hockey and baseball](results11.json) · [Tenth plan](plan10.md) · [With starters](results12.json) · [Eleventh plan](plan11.md) · [The decade before](results13.json) · [Twelfth plan](plan12.md) · [Baseball from open data](results14.json) · [Thirteenth plan](plan13.md) · [Hockey with skaters](results15.json) · [Fourteenth plan](plan14.md) · [Quarterbacks' records](results16.json) · [Fifteenth plan](plan15.md) · [Baseball against the market](results17.json) · [Soccer players' records, tuning only](tried-boots.json) · [More baseball facts, tuning only](tried-depth.json) · [How to use it](../../docs/skill.md)
 
@@ -333,6 +333,22 @@ The closing price here is the average bookmaker's for a win, a draw and a loss. 
 - The sources are so alike that their weights cannot be told apart. The average price already holds what the others know.
 - The eight other leagues were not scored for this, and nothing ships.
 
+## An opening tennis price moved by the filter (W610), not taken to held-out matches
+
+Starting from an early price and moving it helped in soccer and the NBA. Here it was tried on the men's tuning matches, from July 2025, 4,040 with both prices. The weights were fitted on one half and used on the other, both ways round. The control is the opening price with a weight of its own.
+
+| Log loss | Fitted early, used late | Fitted late, used early |
+|---|---:|---:|
+| **Opening price** | **.59796** | **.59014** |
+| Opening price moved by the filter | .59848 | .59488 |
+| The filter alone | .59930 | .60870 |
+| Closing price | .59612 | .58142 |
+| Moved less opening | +.0005 [+.0003, +.0008] | +.0047 [−.0008, +.0117] |
+
+- **It is worse both ways round.** The weight on the filter was −.04 in one half and .55 in the other, so there is no steady amount to move by.
+- The filter's settings were tuned on these same matches, which can only flatter it.
+- The held-out matches were not scored for this, and nothing ships.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -392,6 +408,7 @@ uv run --locked python -m research.climb.rink verify      # hockey with skaters
 uv run --locked python -m research.climb.gridiron verify  # quarterbacks' records
 uv run --locked python -m research.climb.market verify    # baseball against the market
 uv run --locked python -m research.climb.pool tune        # many prices, tuning leagues
+uv run --locked python -m research.climb.serve tune       # opening tennis prices, tuning matches
 ```
 
 `score sealed` ran once and refuses to run again. After that count, the player-rotation code moved into `statseye.squad` and the defaults for untuned sports were set. `verify` then gave the same sealed numbers with a largest difference of 0.
