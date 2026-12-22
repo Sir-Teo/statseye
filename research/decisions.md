@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W645)
+## December 21, 2026 · One strength filter for every sport (W591 to W646)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -147,6 +147,8 @@ Reading a past game from the games after it as well as those before cuts the add
 The time was cut another way: the inner loop of `fit` may be compiled, by a command the user runs once. It gives the same numbers, 20 times sooner in a league of up to 60 sides and about twice as soon with hundreds. Without it nothing changes.
 
 Where nothing ends level, `fit` now lets how bold a forecast is go on learning from each result (W645). On six groups of histories never read before it was better by .0012 [.0008, .0016], and in none wholly worse. W627 had missed with the same idea on fewer games. No preset changes, and no app forecast.
+
+`statseye.adapt.Live` finds a sport's settings again each time a quarter more results are out (W646). On twelve groups in which this was never asked it was better by .0099 [.0087, .0116] than settings found once, most where the past is short, and in none worse. It is the way the guide now shows for forecasting as results come. The app does not use it, and its forecasts are as they were.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

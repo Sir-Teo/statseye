@@ -65,6 +65,25 @@ found.settings                          # to keep
 model = found.model()                   # has learned from every game given
 ```
 
+**To go on forecasting as results come, use `Live`.** It is `fit`, asked again by itself each time a quarter more results are out:
+
+```python
+from statseye.adapt import Live
+
+live = Live(past)                       # home and about as in fit
+live.forecast(game)
+live.learn(Played(game, margin=3, ready=when_it_was_out))   # in the order they came out
+live.settings                           # as last found
+```
+
+Over the next 1,000 games this lowered the loss beside settings found once, in twelve groups of histories from small-college basketball to the FA Cup. None had been used to design it, and none was worse:
+
+| Games at the start | 50 | 200 | 1,000 | 2,500 |
+|---|---:|---:|---:|---:|
+| Change in log loss | **−.0262** | **−.0109** | **−.0022** | **−.0004** |
+
+All the looking again took one to three and a half seconds in total with the compiled loop below, over those 1,000 games. Most forecasts take no longer than before, and the one that sets it off waits for it. Once a game has ended level, forecasts tell of a draw too, so read `chances` by its length or use `told.draw`.
+
 `fit` reads the start from the scores, forecasts each game from what was out before it, and looks for settings that would have done better, along the ways in which known sports differ. **A hundred games are enough to begin**, 1,000 take about half a second, and 6,000 two to eight seconds. `found.after` is the loss on games that chose the settings, so expect new games to gain less.
 
 **With a C compiler on the computer, `fit` can be several times faster.** Build its inner loop once:

@@ -85,7 +85,8 @@ by how much, in summed log loss, they must have helped on past games before they
 W641 on sports not used to find them."""
 
 GROW = 1.25
-"""``Live`` looks for its settings again once this many times as many results are out."""
+"""``Live`` looks for its settings again once this many times as many results are out. Held
+on twelve groups of histories in W646."""
 
 
 class Played(NamedTuple):

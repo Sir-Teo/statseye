@@ -428,3 +428,13 @@ def test_live_learns_nothing_from_a_result_out_too_soon():
     with pytest.raises(ValueError):
         live.learn(games[55]._replace(ready=games[55].contest.at))
     assert len(live.games) == 50
+
+
+def test_live_asks_about_one_competition_and_learns_from_the_others():
+    games = [g._replace(contest=replace(g.contest, where="cup" if i % 3 else "league")) for i, g in enumerate(league(400))]
+    live = Live(games[:300], about="cup")
+    for g in games[300:380]:
+        live.learn(g)
+    asked = replace(games[390].contest, where="cup")
+    assert live.forecast(asked) == fit(games[:380], about="cup").model().forecast(asked)
+    assert live.settings.about == "cup" and live.looked == 380
