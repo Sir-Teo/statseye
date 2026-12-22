@@ -170,7 +170,8 @@ def rankings(rows, tour):
 
 def lineups(rows, league):
     """The eleven who start for each side, as parts of it."""
-    code = {"D1": "L1", "E0": "GB1", "F1": "FR1", "I1": "IT1", "SP1": "ES1"}[league]
+    code = {"D1": "L1", "E0": "GB1", "F1": "FR1", "I1": "IT1", "SP1": "ES1",
+            "N1": "NL1", "P1": "PO1", "B1": "BE1", "T1": "TR1", "G1": "GR1", "SC0": "SC1"}[league]
     with duckdb.connect() as db:
         games = db.sql(f"""select game_id, date::varchar, home_club_id, away_club_id,
             home_club_goals, away_club_goals from read_csv_auto('{ROOT}/soccer/games.csv.gz')
@@ -244,7 +245,7 @@ def enrich(rows, league):
         return injuries(rows)
     if league in ("atp", "wta"):
         return rankings(rows, league)
-    if league in ("D1", "E0", "F1", "I1", "SP1"):
+    if league in ("D1", "E0", "F1", "I1", "SP1", *data.MORE):
         return lineups(rows, league)
     return {}
 

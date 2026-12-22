@@ -189,15 +189,22 @@ def _record(rows):
     return rows
 
 
+MORE = ("N1", "P1", "B1", "T1", "G1", "SC0")  # W594: leagues that no model here had seen.
+
+
 def soccer(league, sealed=False, key=None):
-    unlock(sealed or league in ("I1", "SP1"), key)
+    unlock(sealed or league in ("I1", "SP1", *MORE), key)
     out = []
-    for _, path, div, season in universal.sources():
-        if div != league:
-            continue
+    files = [(path, season) for _, path, div, season in universal.sources() if div == league]
+    if league in MORE:
+        files = [(p, p.stem.split("-")[1])
+                 for p in sorted((ROOT / "extra/leagues").glob(f"{league}-*.csv"))]
+    for path, season in files:
         with path.open(encoding="utf-8-sig", errors="replace") as rows:
             for r in csv.DictReader(rows):
                 if r.get("FTR") not in ("H", "D", "A"):
+                    continue
+                if league in MORE and not r.get("AvgCH"):  # Awarded without being played.
                     continue
                 at = datetime.strptime(r["Date"] + " " + r["Time"], "%d/%m/%Y %H:%M").replace(
                     tzinfo=ZoneInfo("Europe/London")).timestamp()
