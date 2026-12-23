@@ -295,5 +295,7 @@ def test_what_a_new_sport_starts_from_is_what_was_frozen():
     counted = json.loads((Path(__file__).parent / "climb/frozen60.json").read_text())
     assert (counted["many"], tuple(counted["quiet"]), counted["hold"], counted["clear"]) == (scores.MANY, scores.QUIET, adapt.HOLD, adapt.CLEAR)
     assert tuple(json.loads((Path(__file__).parent / "climb/frozen61.json").read_text())["steady"]) == scores.STEADY
+    echo = json.loads((Path(__file__).parent / "climb/frozen62.json").read_text())
+    assert (tuple(echo["echo"]), tuple(echo["echoes"])) == (scores.ECHO, scores.ECHOES)
     names = json.loads((Path(__file__).parent / "climb/frozen37.json").read_text())
     assert (names["bar"], names["apart"], names["long"]) == (check.BAR, check.APART, check.LONG)
