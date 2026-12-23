@@ -176,6 +176,8 @@ What was not expected of a side's last games moves its next total a little, by a
 
 How the settings are found stays as it is (W665). On used games, sides set further apart, how sports differ learned anew from twelve sports, and the middle of all likely settings in place of the best were each no better, or by .0001 for up to twice the time. Looking for them again as results come, as `Live` does, is what helps with few games.
 
+Margins are taken times the root of how much is expected over what is usual, wherever totals are forecast (W667). No number is fitted. Beating a margin is told .0003 better [.0002, .0004] over nineteen histories never looked at for it, .0011 in football, .0006 worse in cricket, and who wins stays the same or gains a little where games can end level. No preset changes, and no app forecast.
+
 The spread of a total does not go with how uneven the sides are (W666). It helped T20 cricket between nations, where it was found, and not the cricket it was tested on, −.0000 [−.0003, +.0003]. On average the spread that is told is right as it is.
 
 By how much a side always scores more than its numbers say, or less, is learned and left out (W663). It was looked for because of the .0008 above. Over eleven histories where no such numbers had been used it was .0002 lower [.00002, .0006], and .0011 lower [.0005, .0026] with 5,000 past games. It met its rule narrowly: the NBA was .0010 worse [.0000 better, .0020 worse]. No preset changes, and no app forecast.
