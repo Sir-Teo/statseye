@@ -10,6 +10,8 @@ Written before the count. Seen before it: how many games of each history have a 
 
 **Test.** Four histories. Three were never asked anything about learning from lines by `fit`: the NBA 2011 to 2017, whose results and spreads were downloaded for this, men's tennis 2001 to 2024 and women's tennis 2007 to 2024. Parts of the tennis were used for the tuned tennis settings. The fourth is the NHL of W654 with its shootouts put right. That one is not fresh: its other games were scored in W654. Windows, sizes and the resampling are as there.
 
+**Added after a first start that stopped with an error and told no figure:** a window is left out if fewer than half of its past games were out by its first forecast. A hundred matches of tennis may fall on one day.
+
 **What ships.** The rule of W654, on these four: the new way, if beside `fit` as it was
 
 - the mean nearness to the closing chance is wholly below zero at 95%, and

@@ -87,6 +87,8 @@ def one(job, games=games):
     price = {g.contest.event: p for g, p in zip(whole, adapt._prices(whole, whole), strict=True)}
     some = whole[at:at + size + after]
     past = [g for g in some[:size] if g.ready <= some[size].contest.at]
+    if len(past) < size / 2:  # A day of a great tournament holds 100 matches, and tells nothing of itself.
+        return None
     bare, lost, near, took = [g._replace(line=None) for g in some], [], [], []
     kept = adapt.LINED
     for way in range(3):
@@ -111,7 +113,7 @@ def one(job, games=games):
 
 def measure(names=FIRST, jobs=jobs, one=one, met=()):
     with ProcessPoolExecutor(17) as ran:
-        got = list(ran.map(one, sorted(jobs(), key=lambda j: -j[1])))
+        got = [r for r in ran.map(one, sorted(jobs(), key=lambda j: -j[1])) if r]
     got.sort(key=lambda r: r[0])
     body = {}
     for what, at in (("who won", 1), ("nearness to the closing chance", 3)):
