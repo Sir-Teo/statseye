@@ -174,6 +174,8 @@ A side may be better on one ground than on another, in any sport (W656). `Contes
 
 What was not expected of a side's last games moves its next total a little, by a share that each sport finds for itself (W664): .0004 lower [.0003, .0006] over eighteen histories never looked at for it, .0011 in basketball, and nothing in baseball, ice hockey or football. In the NBA the forecasts, with past closing totals, are ahead of the opening total on used games, so what is missing comes in between the opening and the close. No preset changes, and no app forecast.
 
+How the settings are found stays as it is (W665). On used games, sides set further apart, how sports differ learned anew from twelve sports, and the middle of all likely settings in place of the best were each no better, or by .0001 for up to twice the time. Looking for them again as results come, as `Live` does, is what helps with few games.
+
 By how much a side always scores more than its numbers say, or less, is learned and left out (W663). It was looked for because of the .0008 above. Over eleven histories where no such numbers had been used it was .0002 lower [.00002, .0006], and .0011 lower [.0005, .0026] with 5,000 past games. It met its rule narrowly: the NBA was .0010 worse [.0000 better, .0020 worse]. No preset changes, and no app forecast.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
