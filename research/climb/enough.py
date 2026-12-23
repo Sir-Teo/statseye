@@ -24,7 +24,7 @@ import numpy as np
 from statseye import adapt, scores
 from statseye.scores import Scored
 
-from . import did, seen, shown
+from . import asked, did, seen, shown
 from .counted import _ahead
 from .newcomers import ROOT, _tidy
 from .relations import resampled, told
@@ -33,6 +33,8 @@ from .shown import _day, _game, _named, _num
 HERE = Path(__file__).parent
 FROZEN, RESULT = HERE / "frozen60.json", HERE / "results68.json"
 SIZES, AFTER, WINDOWS = (700, 1000, 2500, 5000), 600, 8
+if asked() == "enough":
+    scores.STEADY = None  # This count was made before what is steady in the numbers of a side was left out.
 COLUMNS = ("minutes", "points", "rebounds", "assists", "steals", "blocks", "turnovers", "field_goals_attempted", "free_throws_attempted")
 
 

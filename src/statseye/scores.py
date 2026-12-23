@@ -19,14 +19,15 @@ start did before is learned from as well, over both sides together.
 
 A score is partly luck. Give what else was counted in past games, both sides together, as ``Scored.counted``,
 such as ``{"shots": 31, "turnovers": 24}``. What each of these is worth is found, as for who wins, and they
-are used where that would have told past totals clearly better, from some 500 past games on.
+are used where that would have told past totals clearly better, from some 500 past games on. Some sides always
+score more than their numbers say, or less. That part is learned as well, side by side, and taken off.
 
 Give the closing total of past games as ``line`` if you have it. That of a game to come is never read.
 """
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from math import exp
+from math import exp, isfinite, nan
 from typing import NamedTuple
 
 import numpy as np
@@ -49,6 +50,9 @@ QUIET = (1.0, 0.85, 0.75, 0.6, 0.5, 0.4)
 """For ``Scored.counted``: how noisy what a game shows is with these numbers, beside the total alone, as looked at."""
 MANY = 500
 """How many past games it takes before these numbers are looked at. With fewer, their weights are mostly luck. Found in W661."""
+STEADY = 30, 0.5
+"""How many games it takes to believe half of how far a side's numbers are off its scores on average, and how
+much of those games is left a season later. Found in W663."""
 SMOOTH, NORMAL, SHY = 0.15, 100, 100
 """How the spread is read off past games: how wide each is smoothed, how many games' worth of a normal is
 added, and how many games it takes to believe half of how far closing totals are off on average."""
@@ -104,6 +108,34 @@ class Sport:
     shape: tuple[float, ...] = field(default=(), repr=False)
     usual: Mapping[str, float] = field(default_factory=dict)
     """What is usual of each number of ``Scored.counted`` that is used."""
+    steady: tuple[float, float] | None = None
+    """As ``STEADY``, where such numbers are used."""
+
+
+class _Gaps:
+    """How far the numbers of each side's games are off what was scored in them, on average so far."""
+
+    def __init__(self, settings: Settings, steady: tuple[float, float] | None):
+        self.settings, self.steady, self.held = settings, steady, {}
+
+    def take(self, game: Contest, total: float, counted: Mapping[str, float] | None) -> float:
+        """The total to learn from, so that what is steady in the numbers of these sides is left out. Then this game counts too."""
+        s = self.settings
+        if not (self.steady and s.box and s.box.margin) or not all(isfinite((counted or {}).get(k, nan)) for k in s.box.worth):
+            return total
+        (many, left), off, sides = self.steady, 0.0, [*game.home, *game.away]
+        sides = [k for k in sides if k.startswith("team:")]
+        for k in sides:
+            n, gap, season = self.held.get(k, (0.0, 0.0, game.season))
+            if season != game.season:
+                n, gap = left * n, gap * left * (n + many) / (left * n + many)
+            self.held[k] = n, gap, game.season
+            off += gap
+        new = s.shown(total, counted)[0] - total / s.scale - off
+        for k in sides:
+            n, gap, season = self.held[k]
+            self.held[k] = n + 1, gap + new / (n + 1 + many), season
+        return total - off * s.scale / s.box.margin
 
 
 def _shape(z: np.ndarray) -> tuple[float, ...]:
@@ -130,7 +162,7 @@ def _off(counted: Mapping[str, float] | None, usual: Mapping[str, float]) -> dic
     return {k: float(v) - usual[k] for k, v in (counted or {}).items() if k in usual}
 
 
-def _boxed(s: Settings, games: Sequence[Played], skip: int, told: Callable, lost: Callable) -> Settings:
+def _boxed(s: Settings, games: Sequence[Played], skip: int, told: Callable, lost: Callable, steady: Callable) -> Settings:
     """The settings with what the other numbers of a game are worth, if they clearly help."""
     names, table, size = adapt._counted(games)
     full = np.isfinite(table).all(1)
@@ -143,8 +175,10 @@ def _boxed(s: Settings, games: Sequence[Played], skip: int, told: Callable, lost
     except ValueError:
         return s
     box = Box(float(w[0]), {n: (float(v), float(u)) for n, v, u in zip(names, w[1:], size, strict=True)}, s.noise)
+    before = lost(s)
+    steady(replace(s, box=box))
     best = min((replace(s, noise=x * s.noise, box=box) for x in QUIET), key=lost)
-    return best if lost(s) - lost(best) > adapt.CLEAR else s
+    return best if before - lost(best) > adapt.CLEAR else s
 
 
 def _wide(mean, typical: float):
@@ -196,6 +230,7 @@ class Scores:
 
     def __init__(self, winner: Settings, sport: Sport):
         self.winner, self.sport, self.total = Skill(winner), sport, Skill(sport.settings)
+        self.gaps = _Gaps(sport.settings, sport.steady)
 
     def _asked(self, game: Contest) -> tuple[Forecast, Contest]:
         told = self.winner.forecast(game)
@@ -215,8 +250,9 @@ class Scores:
         """Take in a game that is over."""
         g, sport = done.game, self.sport
         _, turned = self._asked(g.contest)
-        self.total.learn(turned, done.total - sport.typical, None if done.line is None else done.line + sport.over - sport.typical,
-                         _off(done.counted, sport.usual), g.did)
+        counted = _off(done.counted, sport.usual)
+        self.total.learn(turned, self.gaps.take(turned, done.total - sport.typical, counted),
+                         None if done.line is None else done.line + sport.over - sport.typical, counted, g.did)
         self.winner.learn(g.contest, g.margin, g.line, g.measures, g.did)
 
 
@@ -242,6 +278,14 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
               for c, g in zip(asked, games, strict=True)]
     quick = Parts(turned, "") if _fast.parts and all(g.ready > g.contest.at for g in turned) else None
 
+    def steady(s: Settings) -> None:
+        """From here on, what is steady in the numbers of a side is left out of what its games show."""
+        nonlocal turned, quick
+        gaps, now = _Gaps(s, STEADY), np.empty(len(turned))
+        for i in sorted(range(len(turned)), key=lambda i: (turned[i].ready, turned[i].contest.event)):
+            now[i] = gaps.take(turned[i].contest, turned[i].margin, turned[i].measures)
+        turned, quick = [g._replace(margin=float(x)) for g, x in zip(turned, now, strict=True)], quick and quick.moved(now)
+
     def told(s: Settings) -> tuple[np.ndarray, np.ndarray]:
         """What each total was expected to be, and the spread of that."""
         if quick:
@@ -266,8 +310,11 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
     if any(all(g.game.contest.people) for g in games):
         s = replace(s, did=adapt._did([g.game for g in games], s.kinds["team"].sd))
     if usual and len(games) >= MANY:
-        s = _boxed(s, turned, skip, lambda s: (told(s)[0] - typical) / scale, lost)
+        bare = turned, quick
+        s = _boxed(s, turned, skip, lambda s: (told(s)[0] - typical) / scale, lost, steady)
+        if not s.box:
+            turned, quick = bare
     mean, spread = told(s)
     mean = np.maximum(mean, 0.05 * typical)
     z = ((totals - mean) / spread / _wide(mean, typical))[skip:]
-    return Found(winner, Sport(typical, s, over, _shape(z), {k: v for k, v in usual.items() if s.box and k in s.box.worth}), games)
+    return Found(winner, Sport(typical, s, over, _shape(z), {k: v for k, v in usual.items() if s.box and k in s.box.worth}, STEADY if s.box else None), games)

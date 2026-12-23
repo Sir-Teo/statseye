@@ -2,7 +2,7 @@
 
 import random
 from dataclasses import replace
-from math import cosh
+from math import cosh, log
 
 import pytest
 
@@ -162,3 +162,36 @@ def test_what_else_was_counted_is_learned_from_where_it_tells(monkeypatch):
     plain = fit(some).sport
     assert replace(plain.settings, box=None) == replace(with_it.sport.settings, box=None)
     assert plain.settings.box.margin == pytest.approx(with_it.sport.settings.box.margin) and plain.shape == pytest.approx(with_it.sport.shape, abs=1e-9)
+
+
+def test_what_is_steady_in_the_numbers_of_a_side_is_left_out(monkeypatch):
+    """Some sides always take more shots than they score by. That tells nothing of how much it will score."""
+    some, fast = lucky(n=1500)
+    odd = {f"team:{i}": 3.0 if i < 3 else 0.0 for i in fast}
+    some = [g._replace(counted={"shots": g.counted["shots"] + sum(odd[k] for k in (*g.game.contest.home, *g.game.contest.away))}) for g in some]
+    pairs = [(a, b) for a in fast for b in fast if a != b]
+
+    def off(found):
+        model = found.model()
+        return sum((model.forecast(next_game(some, a, b)).total.mean - 60 - fast[a] - fast[b]) ** 2 for a, b in pairs)
+
+    left_out = fit(some)
+    assert left_out.sport.steady == scores.STEADY and left_out == fit(some[::-1])
+    monkeypatch.setattr(scores, "STEADY", None)
+    kept = fit(some)
+    assert kept.sport.steady is None and off(left_out) < 0.7 * off(kept)
+
+
+def test_the_steady_part_is_counted_from_the_games_before_and_fades_with_a_season():
+    s = scores._settings([log(x) for x in scores.USUAL], 10.0, False)
+    s = replace(s, box=scores.Box(0.5, {"shots": (0.4, 5.0)}, s.noise))
+    gaps = scores._Gaps(s, (30, 0.5))
+    c = Contest("a", 0.0, "1", {"team:x": 1.0}, {"team:y": -1.0})
+    first = gaps.take(c, 5.0, {"shots": 10.0})
+    assert first == 5.0  # Nothing is known before the first game.
+    new = s.shown(5.0, {"shots": 10.0})[0] - 0.5
+    assert gaps.held["team:x"][:2] == pytest.approx((1, new / 31))
+    assert gaps.take(c, 5.0, None) == 5.0 and gaps.take(c, 5.0, {"shots": float("nan")}) == 5.0
+    second = gaps.take(replace(c, season="2"), 5.0, {"shots": 10.0})
+    left = 0.5 * (new / 31) * 31 / 30.5
+    assert s.shown(second, {"shots": 10.0})[0] == pytest.approx(s.shown(5.0, {"shots": 10.0})[0] - 2 * left, abs=1e-6)

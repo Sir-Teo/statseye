@@ -40,6 +40,7 @@ NBA, MLB, NFL = starts.NBA, starts.MLB, FRESH[1]
 MARKET = (NBA, MLB, NFL)
 if asked() == "counted":
     scores.MANY = 0  # This count was made before it was seen how many games it takes.
+    scores.STEADY = None
 
 
 def _college():

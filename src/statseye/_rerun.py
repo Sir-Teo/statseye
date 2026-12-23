@@ -11,6 +11,7 @@ people. Who was seen how often, and what they did, is alike whatever the setting
 """
 
 from collections.abc import Sequence
+from copy import copy
 from math import erf, exp, log, sqrt
 from threading import Lock
 
@@ -286,6 +287,13 @@ class Parts:
         self.games = sorted(games, key=lambda g: (g.contest.at, g.contest.event))
         self.asked = [g for g in self.games if not about or g.contest.where == about]
         self.what, self.place = Shown(self.games), {id(g): i for i, g in enumerate(self.games)}
+
+    def moved(self, margins: np.ndarray) -> "Parts":
+        """The same games with other margins, in order of time. All that was worked out of them is kept."""
+        out = copy(self)
+        out.what = copy(self.what)
+        out.what.margins = margins
+        return out
 
     def can(self, s: Settings) -> bool:
         """Whether this way counts all there is to count."""

@@ -14,11 +14,11 @@ def asked() -> str:
     return ""
 
 
-if asked() not in ("", "bolder", "live", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough"):
+if asked() not in ("", "bolder", "live", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady"):
     _adapt.BOLD = ()  # Studies before W645 were counted with ``fit`` as it was.
-if asked() not in ("", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough"):
+if asked() not in ("", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady"):
     _adapt.SIDES = ()  # So were those before W650.
-if asked() not in ("", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough"):
+if asked() not in ("", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady"):
     _adapt.LINED = 2.0  # And those before W654 were never judged by closing lines.
 
 
@@ -41,5 +41,5 @@ def _shorter(count, size, stop, rounds, ahead=1, met=None):
 
 
 WAYS, _search = _adapt.WAYS, _adapt._search
-if asked() not in ("", "beside", "seen", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough"):
+if asked() not in ("", "beside", "seen", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady"):
     longer()
