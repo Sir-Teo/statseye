@@ -176,3 +176,19 @@ def test_any_sport_learns_that_a_longer_contest_favours_the_better(tmp_path, cap
     assert float(re.search(r"widens the gap (\S+) times", said)[1]) > 1
     short, long = (int(x) for x in re.findall(rf"{best} beat {worst}: (\d+)%", said))
     assert 50 < short < long
+
+
+def test_any_sport_tells_the_total_where_there_are_scores_and_not_where_only_who_won_is_told(tmp_path, capsys, monkeypatch):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from any_sport import invented, main
+
+    main()
+    said = capsys.readouterr().out
+    total, ours, theirs = (float(x) for x in re.search(r"together (\S+) .*Reds (\S+) and Blues (\S+)", said).groups())
+    assert ours + theirs == pytest.approx(total, abs=0.11) and 150 < total < 190
+    path = tmp_path / "won.csv"
+    rows = [r | dict(home_score=int(r["home_score"] > r["away_score"]), away_score=int(r["home_score"] < r["away_score"])) for _, r in zip(range(90), invented(), strict=False)]
+    path.write_text("date,home,away,home_score,away_score\n" + "".join(",".join(str(v) for v in r.values()) + "\n" for r in rows), encoding="utf8")
+    main(str(path), "Reds", "Blues")
+    said = capsys.readouterr().out
+    assert "Reds beat Blues" in said and "together" not in said

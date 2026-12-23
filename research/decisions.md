@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W658)
+## December 21, 2026 · One strength filter for every sport (W591 to W659)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -165,6 +165,8 @@ A side may be better on one ground than on another, in any sport (W656). `Contes
 `fit` uses any number known before a game that would have told past games clearly better (W657). Over six histories the loss fell by .0022 [.0017, .0026], and by .0081 where only 100 games were past. Ranks in tennis help until about 1,000 matches are known, and the value of the starting eleven in football always. Numbers drawn by lot were never used. Rest in the NBA did not hold. `statseye.check.doubts` now tells of swapped columns and of events whose games all carry one date, as both were found in the tennis files.
 
 `fit` now finds how much more a longer contest favours the better side, for games marked `Contest.long` (W658). In men's tennis from 2011 to 2024, best of five among best of three, the loss fell by .0011 [.0007, .0015] with past lines. Without lines it is not settled, −.0003 [−.0007, +.0001]. A part of each side's strength that fades in ten days, learned from past lines, was tried in the same count. It gave .0019 in design at 5,000 matches and −.0001 [−.0003, +.0001] on eight other histories, so it is not in the filter. No preset changes, and no app forecast.
+
+`statseye.scores.fit` finds how much two sides score together in any sport from its own past scores, and tells it with who wins (W659). On twenty histories the log loss of over or under was lower than that of the average so far in every one, by .0232 [.0220, .0243] on average, and lower than that of the settings shipped before by .0089 [.0083, .0095]. In the NBA it is .0016 worse than those. More is scored where sides are uneven, which the winner's model tells in advance. The closing total stays clearly better in the NBA and the NFL. In the NHL and baseball, where totals are nearly all luck, no difference can be told. No preset changes, and no app forecast.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

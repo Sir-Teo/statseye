@@ -368,6 +368,23 @@ A question changes nothing in the model.
 
 ## How many points
 
+In any sport that keeps score, from its past scores alone:
+
+```python
+from statseye.adapt import Played
+from statseye.scores import Scored, fit
+
+past = [Scored(Played(contest, home - away, ready), home + away), ...]     # line=47.5 for a past closing total
+model = fit(past).model()                                                 # has learned from every game given
+told = model.forecast(contest)
+told.winner.home, told.total.above(47.5), told.total.range(0.8), told.score
+model.learn(Scored(Played(contest, 3, ready), 51))
+```
+
+It finds how fast totals move, how they spread and how much more is scored where the sides are uneven. On twenty histories, from the NBA to handball, it told over from under better than the average so far in every one. The gain grows with the past: after 1,000 games it takes off 21% of the squared error in women's college basketball, 13% in the NBA, 4% in the NFL and next to nothing in baseball and the NHL, where totals are nearly all luck. Past closing totals help in the NBA, NFL and NHL. **It does not beat the closing total**: that is clearly better in the NBA and the NFL, and no different that can be told in the other two. `examples/any_sport.py` does all this from a file.
+
+With settings tuned by hand, for football and the NFL:
+
 ```python
 from statseye.totals import Totals, preset
 
@@ -377,7 +394,7 @@ told.mean, told.above(2.5), told.range(0.8)
 model.learn("g1", at=0.0, season="2026", home="Reds", away="Blues", total=3, line=2.6)
 ```
 
-The total and the margin are forecast apart, so they are not one joint chance of a score.
+The total and the margin are forecast apart, so they are not one joint chance of a score. `told.score` is what each side is expected to score, not the likeliest score.
 
 ## A whole season
 

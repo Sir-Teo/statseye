@@ -29,6 +29,9 @@ Numbers known before a game go in pairs of columns such as home_known_rank and a
 that would have told past games better are used. Put the games to come in the file as well, with these
 and without a score. Give nothing here that is known only afterwards.
 
+How much both sides score together is forecast too, where the file has real scores. A column total_line may
+give the closing total of past games.
+
 What looks wrong in the file, such as one side under two names, is told first. Nothing is changed.
 """
 
@@ -41,6 +44,8 @@ from statistics import NormalDist
 
 from statseye.adapt import Played, fit
 from statseye.check import doubts
+from statseye.scores import Scored
+from statseye.scores import fit as fit_scores
 from statseye.skill import Contest
 
 DAY = 86400
@@ -55,6 +60,12 @@ def invented():
         gap = round(true[home] - true[away] + 3 + rng.gauss(0, 12)) or 1
         yield dict(date=str(day + timedelta(days=i)), home=home, away=away,
                    home_score=80 + max(0, gap), away_score=80 + max(0, -gap))
+
+
+def together(r):
+    """What both scored, and the closing total."""
+    home, away = (number(r, side + "_score") for side in ("home", "away"))
+    return None if home is None or away is None else home + away, number(r, "total_line")
 
 
 def side(name, league=None):
@@ -132,12 +143,20 @@ def say(told, home, away):
     print(f"{home} beat {away}: {told.home:.0%}{level}, by {told.mean:+.1f} (80%: {low:+.0f} to {high:+.0f})")
 
 
+def say_both(told, home, away):
+    say(told.winner, home, away)
+    (low, high), (ours, theirs) = told.total.range(0.8), told.score
+    print(f"   together {told.total.mean:.1f} (80%: {max(0, low):.0f} to {high:.0f}), {home} {max(0, ours):.1f} and {away} {max(0, theirs):.1f}")
+
+
 def main(path=None, home="", away="", about="", on=""):
     if path:
         with open(path, encoding="utf8", newline="") as f:
-            past = list(read(csv.DictReader(f)))
+            rows = list(csv.DictReader(f))
     else:
-        past, home, away = list(read(invented())), home or "Reds", away or "Blues"
+        rows, home, away = list(invented()), home or "Reds", away or "Blues"
+    past = list(read(rows))
+    sums = [t for g, r in zip(past, rows, strict=True) if g.margin is not None and (t := together(r))]
     past, ahead = [g for g in past if g.margin is not None], [g.contest for g in past if g.margin is None]
     if not home and not ahead:
         raise SystemExit("name two sides, or put games without a score in the file")
@@ -146,7 +165,11 @@ def main(path=None, home="", away="", about="", on=""):
         print("Look at", whole.get(d.what) or " and ".join(x.removeprefix("team:") for x in d.about), end=f": {d.why}\n")
     if len(wrong) > 20:
         print(f"and {len(wrong) - 20} more, see statseye.check.doubts")
-    found = fit(past, about=about)
+    # With one competition of several, or where a file tells only who won, there is no total to learn.
+    both = None
+    if not about and len({t for t, _ in sums}) > 2 and min(t for t, _ in sums) >= 0 and len(past) >= 20:
+        both = fit_scores(Scored(g, *t) for g, t in zip(past, sums, strict=True))
+    found = both.winner if both else fit(past, about=about)
     print(f"{len(past):,} games, {found.tries} settings tried")
     print(f"Log loss of who won: {found.before:.4f} at the start, {found.after:.4f} with its own settings")
     if not about and any(g.measures for g in past):
@@ -164,18 +187,18 @@ def main(path=None, home="", away="", about="", on=""):
         print(f"A longer contest widens the gap {found.settings.long:g} times")
     if any(g.contest.factors for g in past):
         print("Of what was known beforehand, used: " + (", ".join(n for n in found.settings.factors if not n.endswith("*")) or "nothing"))
-    model, last = found.model(), max(past, key=lambda g: g.contest.at).contest
+    model, tell, last = (both or found).model(), say_both if both else say, max(past, key=lambda g: g.contest.at).contest
     if not home:
         for c in sorted(ahead, key=lambda c: c.at):
             if c.where == about or not about:
-                say(model.forecast(c), *(next(iter(side)).removeprefix("team:") for side in (c.home, c.away)))
+                tell(model.forecast(c), *(next(iter(side)).removeprefix("team:") for side in (c.home, c.away)))
         return
     # Each side as it was last seen, with its league if the file tells it.
     seen = {next(p for p in s if p.startswith("team:")): s for g in past for s in (g.contest.home, g.contest.away)}
     sides = [seen.get("team:" + x, side(x)) for x in (home, away)]
-    if missing := [s for s in (home, away) if "team:" + s not in model.strengths("team")]:
+    if missing := [s for s in (home, away) if "team:" + s not in (model.winner if both else model).strengths("team")]:
         raise SystemExit(f"not in the file: {', '.join(missing)}")
-    say(model.forecast(Contest("next", last.at + DAY, last.season, *sides, where=about, on=(on,) if on else ())), home, away)
+    tell(model.forecast(Contest("next", last.at + DAY, last.season, *sides, where=about, on=(on,) if on else ())), home, away)
 
 
 if __name__ == "__main__":

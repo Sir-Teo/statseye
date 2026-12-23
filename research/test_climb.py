@@ -286,7 +286,10 @@ def test_what_a_new_sport_starts_from_is_what_was_frozen():
     assert (tuple(facts["worths"]), facts["tells"]) == (adapt.WORTHS, adapt.TELLS)
     longer = json.loads((Path(__file__).parent / "climb/frozen56.json").read_text())
     assert (tuple(longer["lengths"]), longer["longer"], longer["spread"]) == (adapt.LENGTHS, adapt.LONGER, adapt.SPREAD)
-    from statseye import check
+    from statseye import check, scores
 
+    both = json.loads((Path(__file__).parent / "climb/frozen57.json").read_text())
+    assert (tuple(both["usual"]), tuple(both["stray"]), both["uneven"]) == (scores.USUAL, scores.STRAY, scores.UNEVEN)
+    assert [both[k] for k in ("smooth", "normal", "shy", "rounds", "warm")] == [scores.SMOOTH, scores.NORMAL, scores.SHY, scores.ROUNDS, scores.WARM]
     names = json.loads((Path(__file__).parent / "climb/frozen37.json").read_text())
     assert (names["bar"], names["apart"], names["long"]) == (check.BAR, check.APART, check.LONG)
