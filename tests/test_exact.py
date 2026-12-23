@@ -84,3 +84,37 @@ def test_totals_of_counts_lean_to_high_ones(monkeypatch):
         mean = (share * middle).sum()
         assert mean == pytest.approx(0, abs=0.01) and (share * (middle - mean) ** 2).sum() == pytest.approx(1, abs=0.02)
         assert (share * (middle - mean) ** 3).sum() == pytest.approx(wide, abs=0.02)
+
+
+def test_a_tie_needs_an_even_total():
+    found = fit(season())
+    table = exact.learn(found).table
+    told = found.model().forecast(ask(found.games, 4, 5))
+    plain = table.plain(np.array([exact._row(told)]))[0]
+    for total in (3, 4):  # Within a total the chances rise to one top and fall again, a tie or not.
+        some = plain[table.total == total]
+        top = int(some.argmax())
+        assert (np.diff(some)[:top] > 0).all() and (np.diff(some)[top:] < 0).all()
+
+
+def test_the_table_is_drawn_to_sides_that_score_by_themselves_only_where_they_do():
+    assert exact.learn(fit(season())).alone > 0.5
+    assert exact.learn(fit(season(each=3, mean=5))).alone < 0.1  # Points come three at a time.
+    rng = np.random.default_rng(1)
+    plain, apart = rng.dirichlet(np.ones(6), 400), rng.normal(size=(400, 6))
+    for far in (0.25, 0.7):
+        chances = exact._drawn(plain, apart, far)
+        at = np.array([rng.choice(6, p=p) for p in np.repeat(chances, 50, axis=0)])
+        assert exact._far(np.repeat(plain, 50, axis=0), np.repeat(apart, 50, axis=0), at) == pytest.approx(far, abs=0.05)
+    assert exact._far(plain, -apart, np.array([p.argmax() for p in apart])) == 0
+
+
+def test_what_is_usual_is_trusted_as_far_as_past_games_bear_it_out():
+    rng, usual = np.random.default_rng(2), scores._leaned(0.3)
+    half = np.full(2000, 0.05)
+    fits = np.interp(rng.random(2000), usual, scores.GRID)
+    humps = np.where(rng.random(2000) < 0.5, -1.0, 1.0) + rng.normal(0, 0.3, 2000)
+    assert scores._trusted(fits, half, usual) > 0.6 > 0.1 > scores._trusted(humps, half, usual)
+    counts = rng.poisson(2.5, 2000)  # Whole numbers fall unevenly, and are not held against it.
+    lean = scores._leaned(1 / np.sqrt(2.5))
+    assert scores._trusted((counts - 2.5) / np.sqrt(2.5), np.full(2000, 0.5 / np.sqrt(2.5)), lean) > 0.4

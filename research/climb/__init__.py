@@ -14,11 +14,11 @@ def asked() -> str:
     return ""
 
 
-if asked() not in ("", "bolder", "live", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly"):
+if asked() not in ("", "bolder", "live", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly", "alone"):
     _adapt.BOLD = ()  # Studies before W645 were counted with ``fit`` as it was.
-if asked() not in ("", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly"):
+if asked() not in ("", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly", "alone"):
     _adapt.SIDES = ()  # So were those before W650.
-if asked() not in ("", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly"):
+if asked() not in ("", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly", "alone"):
     _adapt.LINED = 2.0  # And those before W654 were never judged by closing lines.
 
 
@@ -34,6 +34,12 @@ if asked() in ("both", "both_ships", "both_right", "starts", "counted", "enough"
     from statseye import scores as _scores
 
     _scores.LEANS = False  # The spread of totals was drawn to a normal before W668.
+if asked() in ("both", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly"):
+    from statseye import exact as _exact
+    from statseye import scores as _scores
+
+    _scores.TRUST = ()  # And as far for every sport before W669, when the table of scores was made in another way.
+    _exact.TIES, _exact.ALONE = True, False
 
 
 def longer(on=True):
@@ -55,5 +61,5 @@ def _shorter(count, size, stop, rounds, ahead=1, met=None):
 
 
 WAYS, _search = _adapt.WAYS, _adapt._search
-if asked() not in ("", "beside", "seen", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly"):
+if asked() not in ("", "beside", "seen", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly", "alone"):
     longer()

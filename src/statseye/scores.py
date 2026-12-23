@@ -32,7 +32,7 @@ Give the closing total of past games as ``line`` if you have it. That of a game 
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from math import exp, isfinite, nan
+from math import exp, isfinite, lgamma, nan
 from typing import NamedTuple
 
 import numpy as np
@@ -69,6 +69,9 @@ SMOOTH, NORMAL, SHY = 0.15, 100, 100
 added, and how many games it takes to believe half of how far closing totals are off on average."""
 LEANS = True
 """Whether what is usual leans to high totals, as counts do, and is not a normal. Found in W668."""
+TRUST, PARTS = (*(12.5 * 2**k for k in range(11)), 1e6), 10
+"""How many games' worth of what is usual may be added in place of ``NORMAL``, each as likely at first. Past
+games tell which, by how evenly they fall in this many parts that are equally likely if it is right. Found in W669."""
 ROUNDS, WARM, LEAST = 3, 0.2, 20
 """How often each number is looked at, the share of the first games that only teach, and the games it takes."""
 GRID = np.linspace(-6, 8, 281)
@@ -197,8 +200,20 @@ def _leaned(wide: float) -> np.ndarray:
     return (np.concatenate([[0.0], np.cumsum(mass)]) / mass.sum())[::50]
 
 
-def _shape(z: np.ndarray, wide: float | None = None) -> tuple[float, ...]:
-    """The share of these below each place of the grid, smoothed and drawn to what is usual of counts where they are few."""
+def _trusted(z: np.ndarray, half: np.ndarray, usual: np.ndarray) -> float:
+    """How far to go by what is usual, from none to one: the share of it among ``TRUST``, by how likely each makes these.
+
+    A whole number stands for all that rounds to it, ``half`` to each side, so it may fall in many parts."""
+    low, high = (np.interp(z + way * half, GRID, usual) for way in (-1, 1))
+    below = [np.clip((k / PARTS - low) / np.maximum(high - low, 1e-9), 0, 1).sum() for k in range(1, PARTS)]
+    many = np.diff([0.0, *below, len(z)])
+    odds = np.array([lgamma(n) - lgamma(n + len(z)) + sum(lgamma(m + n / PARTS) - lgamma(n / PARTS) for m in many) for n in TRUST])
+    odds = np.exp(odds - odds.max())
+    return float((odds * [n / (n + len(z)) for n in TRUST]).sum() / odds.sum())
+
+
+def _shape(z: np.ndarray, wide: float | None = None, half: np.ndarray | None = None) -> tuple[float, ...]:
+    """The share of these below each place of the grid, smoothed and drawn to what is usual of counts as far as they bear it out."""
     step = GRID[1] - GRID[0]
     at = np.clip((z - GRID[0]) / step, 0, len(GRID) - 1.001)
     low, part = at.astype(int), at % 1
@@ -206,7 +221,8 @@ def _shape(z: np.ndarray, wide: float | None = None) -> tuple[float, ...]:
     apart = np.array([_phi(k * step / SMOOTH) for k in range(1 - len(GRID), len(GRID))])
     below = apart[np.subtract.outer(np.arange(len(GRID)), np.arange(len(GRID))) + len(GRID) - 1] @ many
     usual = _leaned(wide) if LEANS and wide else np.array([_phi(x) for x in GRID])
-    return tuple(((below + NORMAL * usual) / (len(z) + NORMAL)).tolist())
+    trust = _trusted(z, half, usual) if TRUST and half is not None else NORMAL / (len(z) + NORMAL)
+    return tuple(((1 - trust) * below / len(z) + trust * usual).tolist())
 
 
 def _turned(game: Contest, gap: float, place: bool) -> Contest:
@@ -410,7 +426,8 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
         before, (thought, unsure) = _echoes(turned, z), ECHOES
         echo = float(((before * z)[skip:].sum() + thought / unsure**2) / ((before**2)[skip:].sum() + 1 / unsure**2))
         z, mean = z - echo * before, np.maximum(mean + echo * before * spread * _wide(mean, typical), 0.05 * typical)
-    lean = float((spread * _wide(mean, typical) / mean)[skip:].mean())
+    luck = (spread * _wide(mean, typical))[skip:]
+    lean = float((luck / mean[skip:]).mean())
     grows = GROWS is not None and _grows(first[skip:], np.array([g.game.margin for g in games[skip:]], float), _wide(mean, typical)[skip:])
-    return Found(winner, Sport(typical, s, over, _shape(z[skip:], lean), {k: v for k, v in usual.items() if s.box and k in s.box.worth},
+    return Found(winner, Sport(typical, s, over, _shape(z[skip:], lean, 0.5 / luck), {k: v for k, v in usual.items() if s.box and k in s.box.worth},
                                STEADY if s.box else None, echo, grows), games)

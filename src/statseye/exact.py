@@ -17,11 +17,13 @@ Scores do not land evenly. Touchdowns make 7 and 10 common and 5 rare, extra tim
 and some pairs, such as 1-1, come oftener than each side alone would say. So past games are counted three
 ways: by what a side scored, by how much the game was won, and by the pair. Each count is set against what was
 told, and believed as far as such counts stray from what was told by more than luck does. Where they do not,
-nothing is changed. No number is tuned. Found in W668.
+nothing is changed. Before that, past games tell how far each side scores by itself, one point at a time, as
+in football or ice hockey: the table is drawn that far to it. No number is tuned. Found in W668 and W669.
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from math import lgamma
 
 import numpy as np
 
@@ -35,6 +37,9 @@ SWEEPS = 2
 MOST = 20_000_000
 """How many chances are worked out at most. Where scores are high, only the last games are then counted."""
 LEAST = 1e-12
+TIES, ALONE = False, True
+"""Whether a margin of none is as wide within a total as it is told without one, as before W669, and whether
+the table may be drawn to sides that each score by themselves."""
 _AT = np.linspace(-9, 9, 18001)
 _BELOW = np.array([_phi(x) for x in _AT])
 
@@ -76,14 +81,44 @@ class _Table:
         more = np.clip(np.maximum(self.total, 0.3) / total, 0.2, 4)
         by = np.sqrt(more)
 
-        def beaten(k):
-            """The chance of a margin above k. What counts as level is as told."""
-            return _above(np.where(k == 0, level, np.where(k == -1, -level, k + 0.5)), mean * more, spread * by, close * by, level)
+        if TIES:
 
-        out = np.maximum(beaten(self.margin - 1) - beaten(self.margin), 0) + LEAST
+            def beaten(k):
+                return _above(np.where(k == 0, level, np.where(k == -1, -level, k + 0.5)), mean * more, spread * by, close * by, level)
+
+            out = np.maximum(beaten(self.margin - 1) - beaten(self.margin), 0) + LEAST
+        else:  # Margins of one total stand two apart.
+            low, high = (_above(self.margin + k, mean * more, spread * by, close * by, 0.0) for k in (-1, 1))
+            out = np.maximum(low - high, 0) + LEAST
         summed = np.add.reduceat(out[:, self.first], self.starts, axis=1)
         out *= (kept / summed)[:, self.total - 2 * self.low]
         return out / out.sum(1, keepdims=True)
+
+    def apart(self, rows: np.ndarray, plain: np.ndarray) -> np.ndarray:
+        """In logs, how much likelier each cell is than in ``plain`` if each side scores by itself, as counts go."""
+        side = np.arange(self.low, self.high + 1)
+        held = np.array([lgamma(k + 1) for k in side])
+        home, away = (np.maximum((rows[:, 4] + way * rows[:, 0]) / 2, 0.03 * rows[:, 4])[:, None] for way in (1, -1))
+        home, away = (side * np.log(x) - x - held for x in (home, away))
+        return (home[:, :, None] + away[:, None, :]).reshape(plain.shape) - np.log(plain)
+
+
+def _drawn(plain: np.ndarray, apart: np.ndarray, far: float) -> np.ndarray:
+    """The table drawn this far to sides that score by themselves."""
+    out = np.log(plain) + far * apart
+    out = np.exp(out - out.max(1, keepdims=True))
+    return out / out.sum(1, keepdims=True)
+
+
+def _far(plain: np.ndarray, apart: np.ndarray, at: np.ndarray) -> float:
+    """How far to draw it for past games, which came ``at`` these cells, to be likeliest. That has one top, halved for."""
+    came, low, high = float(apart[np.arange(len(at)), at].sum(dtype=float)), 0.0, 1.0
+    if came <= float((plain * apart).sum(dtype=float)):
+        return 0.0
+    for _ in range(6):
+        far = (low + high) / 2
+        low, high = (far, high) if came > float((_drawn(plain, apart, far) * apart).sum(dtype=float)) else (low, far)
+    return (low + high) / 2
 
 
 @dataclass(frozen=True)
@@ -116,11 +151,17 @@ class Lands:
     table: _Table = field(repr=False)
     often: np.ndarray = field(repr=False)
     """How much oftener than told each score comes."""
+    alone: float = 0.0
+    """How far each side scores by itself, one point at a time, from none to one."""
 
     def of(self, told: Told) -> Exact:
         """Every score of a game to come, from what ``Scores.forecast`` told of it."""
         table, winner = self.table, told.winner
-        out = table.plain(np.array([_row(told)]))[0] * self.often
+        rows = np.array([_row(told)])
+        out = table.plain(rows)
+        if self.alone:
+            out = _drawn(out, table.apart(rows, out), self.alone)
+        out = out[0] * self.often
         away, home = winner.away, winner.home
         for cells, chance in zip(table.won, (away, max(0.0, 1 - home - away), home), strict=True):
             out[cells] *= max(chance, 1e-9) / max(out[cells].sum(), LEAST)
@@ -170,4 +211,9 @@ def learn(found: Found) -> Lands:
     rows, many = np.array(rows)[use], table.high - table.low + 1
     plain = np.concatenate([table.plain(rows[i : i + 100]).astype(np.float32) for i in range(0, len(rows), 100)])
     at = (home[use] - table.low) * many + away[use] - table.low
-    return Lands(table, _counted(plain, np.bincount(at, minlength=many * many), table.ways()))
+    alone = 0.0
+    if ALONE:
+        apart = table.apart(rows, plain).astype(np.float32)
+        if alone := _far(plain, apart, at):
+            plain = _drawn(plain, apart, alone)
+    return Lands(table, _counted(plain, np.bincount(at, minlength=many * many), table.ways()), alone)
