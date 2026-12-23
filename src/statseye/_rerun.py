@@ -363,14 +363,14 @@ class Parts:
         if key not in self.held:
             self.held[key] = self._rows(s)
         what, days, late, begins, ids, sorts, weights, faces, mine, came, size, kinds = self.held[key]
-        teller, table = Skill(s), [[s.home_sd, s.home_drift, 1.0, s.home, 0.0, 0.0]]
+        teller, table = Skill(s), [[s.home_sd, s.home_drift, 1.0, s.home, 0.0, 0.0, 0.0]]
         for sort in kinds[1:]:
             if sort.startswith(FACTOR):
                 kind, worth = teller._prior(sort)
-                table.append([kind.sd, kind.drift, kind.carry, worth, 0.0, 0.0])
+                table.append([kind.sd, kind.drift, kind.carry, worth, 0.0, 0.0, 0.0])
             else:
                 k = s.kinds[sort[:-1]]
-                table.append([k.sd, k.drift, k.carry, 0.0, k.new, k.meet])
+                table.append([k.sd, k.drift, k.carry, 0.0, k.new, k.meet, k.fade])
         table = np.array(table, float)
         numbers = np.array([*[0.0] * 8, s.out, s.band, *(s.ends or (0.0,) * 4)], float)
         own = np.array([1.0 if not self.about or g.contest.where == self.about else s.apart for g in self.games], float)

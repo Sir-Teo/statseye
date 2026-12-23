@@ -196,12 +196,13 @@ done:
     return total;
 }
 
-enum { K_SD, K_DRIFT, K_CARRY, K_MEAN, K_NEW, K_MEET, K_WIDTH };
+enum { K_SD, K_DRIFT, K_CARRY, K_MEAN, K_NEW, K_MEET, K_FADE, K_WIDTH };
 
 /* The same for sides of any parts, and for facts of a game. A step's parts are from[t] to from[t + 1]:
    which part (below nothing if nobody has met it yet), its kind, its weight, and the place in the step
    of the part it meets, or below nothing. Parts are numbered as they are first learned of, and the first
-   is the home edge. The loss of each question is put into ``told``. Not 0 if no room, or no such filter. */
+   is the home edge. What fades is held as ``left`` times what is written, so that a day changes one number
+   of its kind and not all of them. The loss of each question is put into ``told``. Not 0 if no room, or no such filter. */
 int statseye_parts(int count, const int *what, const double *days, const int *late, const int *from, const int *id,
                    const int *kind, const double *weight, const int *face, const double *margins, const double *shown,
                    const double *noise, const int *mine, int size, int kinds, const double *table, const double *s, double *told,
@@ -209,31 +210,44 @@ int statseye_parts(int count, const int *what, const double *days, const int *la
     const int most = size < 64 ? 1 : 48;
     double *cov = calloc((size_t)size * size, sizeof *cov), *held = calloc((size_t)most * size, sizeof *held);
     double *mean = calloc(size, sizeof *mean), *col = calloc(size, sizeof *col), *grown = calloc(kinds, sizeof *grown), way[48];
+    double *left = malloc(sizeof *left * kinds);
     double *keep = calloc(size, sizeof *keep), *start = calloc(count ? from[count] + 1 : 1, sizeof *start);
     int *last = calloc(size, sizeof *last), *of = calloc(size, sizeof *of);
     double ends[2] = {0, 0}, unsure[3] = {s[S_ENDS] * s[S_ENDS], 0, s[S_ENDS + 1] * s[S_ENDS + 1]};
     int n = 1, m = 0, learns = s[S_ENDS + 1] > 0, bad = 0;
-    if (!cov || !held || !mean || !col || !grown || !keep || !start || !last || !of) {
+    if (!cov || !held || !mean || !col || !grown || !keep || !start || !last || !of || !left) {
         bad = 1;
         goto done;
     }
+    for (int k = 0; k < kinds; k++) left[k] = 1;
     last[0] = count;
     for (int t = 0; t < count; t++)
         for (int e = from[t]; e < from[t + 1]; e++)
             if (id[e] > 0) last[id[e]] = t;
     mean[0] = table[K_MEAN], cov[0] = table[K_SD] * table[K_SD];
     for (int t = 0; t < count; t++) {
-        for (int k = 0; k < kinds; k++) grown[k] += table[k * K_WIDTH + K_DRIFT] * table[k * K_WIDTH + K_DRIFT] * days[t];
-        if (what[t] == TURN) {
+        int small = 0;
+        for (int k = 0; k < kinds; k++) {
+            const double *x = table + k * K_WIDTH;
+            double more = x[K_DRIFT] * x[K_DRIFT] * days[t];
+            if (x[K_FADE] > 0) {
+                double f = pow(0.5, days[t] / x[K_FADE]);
+                f = fmax(f, 1e-100);
+                more += (1 - f * f) * x[K_SD] * x[K_SD], left[k] *= f, small |= left[k] < 1e-4;
+            }
+            grown[k] += more / (left[k] * left[k]);
+        }
+        if (what[t] == TURN || small) { /* A new season, or what is written has grown too large to be exact. */
             flush(cov, held, last, t, size, n, m), m = 0;
-            for (int a = 0; a < n; a++) keep[a] = table[of[a] * K_WIDTH + K_CARRY];
+            for (int a = 0; a < n; a++) keep[a] = left[of[a]] * (what[t] == TURN ? table[of[a] * K_WIDTH + K_CARRY] : 1);
             for (int a = 0; a < n; a++) {
-                double c = keep[a], sd = table[of[a] * K_WIDTH + K_SD];
+                double c = keep[a], sd = table[of[a] * K_WIDTH + K_SD], carry = what[t] == TURN ? table[of[a] * K_WIDTH + K_CARRY] : 1;
                 for (int b = 0; b < n; b++) COV(a, b) *= c * keep[b];
-                COV(a, a) += c * c * grown[of[a]] + (1 - c * c) * sd * sd, mean[a] *= c;
+                COV(a, a) += c * c * grown[of[a]] + (1 - carry * carry) * sd * sd, mean[a] *= c;
             }
             memset(grown, 0, sizeof *grown * kinds);
-            continue;
+            for (int k = 0; k < kinds; k++) left[k] = 1;
+            if (what[t] == TURN) continue;
         }
         const int a0 = from[t], a1 = from[t + 1], known = n;
         double gap = 0, var = 0;
@@ -241,25 +255,25 @@ int statseye_parts(int count, const int *what, const double *days, const int *la
         for (int e = a0; e < a1; e++) { /* All before any is set, as two that are both new say nothing of each other. */
             const double *k = table + kind[e] * K_WIDTH;
             if (KNOWN(e)) continue;
-            start[e] = k[K_MEAN] + (late[t] ? k[K_NEW] : 0) + (face[e] >= 0 && KNOWN(a0 + face[e]) ? k[K_MEET] * mean[id[a0 + face[e]]] : 0);
+            start[e] = k[K_MEAN] + (late[t] ? k[K_NEW] : 0) + (face[e] >= 0 && KNOWN(a0 + face[e]) ? k[K_MEET] * left[kind[a0 + face[e]]] * mean[id[a0 + face[e]]] : 0);
         }
         for (int e = a0; e < a1; e++) {
             if (KNOWN(e)) continue;
-            double sd = table[kind[e] * K_WIDTH + K_SD];
+            double sd = table[kind[e] * K_WIDTH + K_SD], f = left[kind[e]];
             if (what[t] == ASK)
                 gap += weight[e] * start[e], var += weight[e] * weight[e] * sd * sd;
             else
-                mean[id[e]] = start[e], of[id[e]] = kind[e], COV(id[e], id[e]) = sd * sd - grown[kind[e]], n++;
+                mean[id[e]] = start[e] / f, of[id[e]] = kind[e], COV(id[e], id[e]) = sd * sd / (f * f) - grown[kind[e]], n++;
         }
 #undef KNOWN
         memset(way, 0, sizeof way);
         for (int e = a0; e < a1; e++) {
             int i = id[e];
             if (i < 0) continue;
-            double w = weight[e];
+            double w = weight[e] * left[kind[e]];
             gap += w * mean[i], var += w * w * (COV(i, i) + grown[kind[e]]);
             for (int f = a0; f < e; f++)
-                if (id[f] >= 0) var += 2 * w * weight[f] * COV(i, id[f]);
+                if (id[f] >= 0) var += 2 * w * weight[f] * left[kind[f]] * COV(i, id[f]);
             for (int k = 0; k < m; k++) way[k] += w * HELD(k, i);
         }
         for (int k = 0; k < m; k++) var -= way[k] * way[k];
@@ -281,10 +295,10 @@ int statseye_parts(int count, const int *what, const double *days, const int *la
         if (learns && mine[t] && (s[S_BAND] > 0 || margin != 0)) learn_ends(s, gap, sure, margin, ends, unsure);
         memset(col, 0, sizeof *col * n);
         for (int e = a0; e < a1; e++) {
-            const double *restrict p = &COV(id[e], 0), w = weight[e];
+            const double *restrict p = &COV(id[e], 0), w = weight[e] * left[kind[e]];
             for (int a = 0; a < n; a++) col[a] += w * p[a];
         }
-        for (int e = a0; e < a1; e++) col[id[e]] += weight[e] * grown[kind[e]];
+        for (int e = a0; e < a1; e++) col[id[e]] += weight[e] * left[kind[e]] * grown[kind[e]];
         for (int k = 0; k < m; k++) {
             const double *restrict h = &HELD(k, 0);
             for (int a = 0; a < n; a++) col[a] -= way[k] * h[a];
@@ -300,6 +314,6 @@ int statseye_parts(int count, const int *what, const double *days, const int *la
         if (++m == most) flush(cov, held, last, t, size, n, m), m = 0;
     }
 done:
-    free(cov), free(held), free(mean), free(col), free(grown), free(keep), free(start), free(last), free(of);
+    free(cov), free(held), free(mean), free(col), free(grown), free(keep), free(start), free(last), free(of), free(left);
     return bad;
 }

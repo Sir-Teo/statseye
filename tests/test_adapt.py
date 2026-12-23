@@ -11,7 +11,7 @@ from statseye import adapt
 from statseye._rerun import plan
 from statseye.adapt import ENDS, Live, Played, begin, fit, replay, surprise
 from statseye.presets import untuned
-from statseye.skill import Contest
+from statseye.skill import Contest, Kind, Skill
 
 DAY = 86400.0
 
@@ -751,3 +751,59 @@ def test_facts_and_grounds_go_together_with_about_and_without_the_compiled_loop(
     monkeypatch.setattr(adapt.Parts, "can", lambda self, s: False)
     slow = fit(past, home=False)
     assert "rating" in quick.settings.factors and slow.settings == quick.settings and slow.after == pytest.approx(quick.after, rel=1e-10)
+
+
+def moods(n=3000, sides=30, matter=1.0, days=10.0, seed=4):
+    """Sides with a strength that lasts and one that is with them for some days, and lines that see both."""
+    rng = random.Random(seed)
+    good, now, since, out = {i: rng.gauss(0, 6) for i in range(sides)}, dict.fromkeys(range(sides), 0.0), dict.fromkeys(range(sides), -1e9), []
+    for i in range(n):
+        at = i * DAY / 6
+        pair = rng.sample(range(sides), 2)
+        for p in pair:
+            left = 0.5 ** ((at - since[p]) / DAY / days)
+            now[p], since[p] = left * now[p] + rng.gauss(0, 6 * matter * (1 - left**2) ** 0.5), at
+        a, b = pair
+        gap = good[a] - good[b] + now[a] - now[b]
+        out.append(Played(Contest(str(i), at, "1", {f"team:{a}": 1.0}, {f"team:{b}": 1.0}, True), gap + rng.gauss(0, 10), at + DAY / 8, gap + rng.gauss(0, 1)))
+    return out
+
+
+def test_what_fades_in_days_is_found_from_lines_and_only_where_it_is():
+    past = moods()
+    found = fit(past[:2400], home=False).settings
+    assert found.kinds["form"].fade == adapt.FADE and type(found).from_dict(found.to_dict()) == found
+    still = {k: v for k, v in found.kinds.items() if k != "form"}
+    plain = replace(found, kinds={**still, "team": replace(still["team"], drift=still["team"].drift / adapt.SLOWER)})
+    loss = [sum(surprise(g, f) for g, f in replay(past, s)[0][2400:]) for s in (found, plain)]
+    assert loss[0] < loss[1]
+    assert "form" not in fit(moods(matter=0.0, n=1500), home=False).settings.kinds
+    assert "form" not in fit([g._replace(line=None) for g in past], home=False).settings.kinds
+
+
+@pytest.mark.parametrize("fade, carry", [(0.0, 1.0), (0.4, 0.0), (3.0, 0.5), (50.0, 0.9)])
+def test_parts_that_fade_are_the_same_in_the_compiled_loop_and_when_set_aside(fade, carry):
+    past = [g._replace(contest=replace(g.contest, season=str(i // 400))) for i, g in enumerate(moods(900))]
+    s = replace(fit(past, home=False).settings, people=(), sides=(), did={})
+    s = replace(s, kinds={"team": s.kinds["team"], "form": Kind(0.3, 0.002, carry, fade=fade)})
+    slow = [surprise(g, f) for g, f in replay(past, s)[0]]
+    assert adapt.Parts(past, "").told(s) == pytest.approx(slow, rel=1e-10)
+    # One that is set aside fades as one that is not, but for what it shared with others.
+    a, b = Skill(s), Skill(s, forget=5)
+    for g in past[:100]:
+        a.learn(g.contest, g.margin, g.line)
+        b.learn(g.contest, g.margin, g.line)
+    later = replace(past[100].contest, at=past[100].contest.at + 90 * DAY)
+    assert b.forecast(later).doubt == pytest.approx(a.forecast(later).doubt, rel=0.1)
+
+
+def test_a_longer_contest_favours_the_better():
+    rng = random.Random(6)
+    good, out = {i: rng.gauss(0, 1) for i in range(20)}, []
+    for i in range(2500):
+        a, b = rng.sample(range(20), 2)
+        long = i % 3 == 0
+        won = rng.gauss((good[a] - good[b]) * (1.6 if long else 0.8), 1) > 0
+        out.append(Played(Contest(str(i), i * DAY / 4, "1", {f"team:{a}": 1.0}, {f"team:{b}": 1.0}, True, long=long), 1.0 if won else -1.0, i * DAY / 4 + DAY / 8))
+    assert fit(out, home=False).settings.long >= 1.35
+    assert fit([g._replace(contest=replace(g.contest, long=False)) for g in out], home=False).settings.long == 1

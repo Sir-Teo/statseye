@@ -39,7 +39,7 @@ import numpy as np
 from . import _fast
 from ._rerun import Parts, plan
 from .presets import untuned
-from .skill import BEND, EDGE, ON, Box, Contest, Forecast, Kind, Settings, Skill
+from .skill import BEND, EDGE, FORM, ON, Box, Contest, Forecast, Kind, Settings, Skill
 
 FEWEST, MANY = 1000, 5000
 NEAR, FAR = 0.12, 0.25
@@ -112,6 +112,14 @@ WORTHS, TELLS = (0.1, 0.25, 0.5, 1.0), 1.0
 """For ``Contest.factors``: how unsure the worth of one is at its usual size, in units of how far apart sides
 are, as looked at, and by how much, in summed log loss, it must have helped on past games before it is used. The log of how many
 facts there are is added to that. Found on ranks in tennis and days of rest in nine sports in W657."""
+FORMS, FADE, SLOWER = (0.3, 0.5, 0.7), 10.0, 0.3
+"""How far apart sides are in what is with them for some days only, in units of how far apart they are, as
+looked at; the days after which half of that is gone; and by how much sides then drift less for good. Past
+lines show it and results do not, so it is looked for where there are lines. Found on tennis and five sports of
+teams in W658."""
+LENGTHS, LONGER, SPREAD = (1.0, 1.1, 1.2, 1.35, 1.5), 1.2, 0.15
+"""For ``Contest.long``: by how much a longer contest widens the gap, as looked at, as thought at first, and how
+unsure that is, in logs. Found on tennis in W658."""
 
 AHEAD, WORTH = 4, (400, 64)
 """How many steps of a search are counted side by side, with the compiled loop and from so many games
@@ -373,6 +381,10 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     ratio of two rankings. Those that would have told past games clearly better are used, and
     ``settings.factors`` names them. What each is worth is learned with every result.
 
+    Where some contests are ``long``, such as those of best of five among best of three, how much more they favour
+    the better side is found. With closing lines a part of each side may fade in days, see ``settings.kinds["form"]``,
+    where that would have told past lines clearly better.
+
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
     by the number of games. ``warm`` is the share of the first games that only teach. ``steps``
@@ -515,8 +527,9 @@ def _did(games: Sequence[Played], sd: float) -> dict[str, tuple[float, float, fl
     return {name: (*x, DID * sd / sqrt(len(found))) for name, x in found.items()}
 
 
-def _judge(s: Settings, games: Sequence[Played], skip: Callable[[Played], bool]) -> tuple[Callable[..., float], int]:
-    """What counts the loss with other settings like these, over games not skipped, and the number of those.
+def _judge(s: Settings, games: Sequence[Played], skip: Callable[[Played], bool]) -> tuple[Callable[..., float], int, bool]:
+    """What counts the loss with other settings like these, over games not skipped, the number of those, and
+    whether there are closing lines enough.
     By the closing lines where there are enough, unless ``won`` asks for that of who won."""
     quick = Parts(games, s.about)
     price = _prices(games, quick.asked)
@@ -533,7 +546,7 @@ def _judge(s: Settings, games: Sequence[Played], skip: Callable[[Played], bool])
         return sum(surprise(g, f) if by is None or by[i][0] < 0 else _near(by[i], f)
                    for i, (g, f) in enumerate(told) if counts[i])
 
-    return lost, int(counts.sum())
+    return lost, int(counts.sum()), price is not None
 
 
 def _under(s: Settings, lost: Callable) -> tuple[Settings, int]:
@@ -571,19 +584,36 @@ def _known(s: Settings, games: Sequence[Played], lost: Callable) -> tuple[Settin
     return s, tries
 
 
+def _formed(s: Settings, lost: Callable) -> tuple[Settings, int]:
+    """The settings with a part of each side that fades in days, if past lines were told clearly better so."""
+    team = s.kinds["team"]
+    some = [s, *(replace(s, kinds={**s.kinds, "team": replace(team, drift=team.drift * SLOWER), FORM: Kind(team.sd * x, carry=0.0, fade=FADE)})
+                 for x in FORMS)]
+    told = [lost(one) + (TELLS if i else 0.0) for i, one in enumerate(some)]
+    return some[told.index(min(told))], len(FORMS)
+
+
 def _last(s: Settings, games: Sequence[Played], skip: Callable[[Played], bool]) -> tuple[Settings, float, int] | None:
-    """What is looked for once all else is found: the worth of facts known beforehand, and of what is played
-    on. With it the loss of who won in each game not skipped, and how many settings were tried. None where no
-    game tells of either."""
-    facts, on = any(g.contest.factors for g in games), any(g.contest.on for g in games)
-    if not facts and not on:
+    """What is looked for once all else is found: the worth of facts known beforehand, of what is played on and
+    of a longer contest, and what fades in days. With it the loss of who won in each game not skipped, and how
+    many settings were tried. None where no game tells of any."""
+    facts, on, long = (any(getattr(g.contest, what) for g in games) for what in ("factors", "on", "long"))
+    if not (facts or on or long or FORMS and any(g.line is not None for g in games)):
         return None
-    (lost, many), tries, more = _judge(s, games, skip), 0, 0
+    (lost, many, lines), tries = _judge(s, games, skip), 0
     if facts:
-        s, tries = _known(s, games, lost)
+        s, more = _known(s, games, lost)
+        tries += more
     if on:
         s, more = _under(s, lost)
-    return s, lost(s, won=True) / max(1, many), tries + more
+        tries += more
+    if long:
+        far = min(LENGTHS, key=lambda x: lost(replace(s, long=x)) + (log(x / LONGER) / SPREAD) ** 2 / 2)
+        s, tries = replace(s, long=far), tries + len(LENGTHS)
+    if lines and FORMS:
+        s, more = _formed(s, lost)
+        tries += more
+    return (s, lost(s, won=True) / max(1, many), tries) if tries else None
 
 
 def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, rounds: int, ahead: int = 1) -> tuple[Settings, float, int] | None:
@@ -674,7 +704,7 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
         care, size, stop = [1.0] * len(ways), 1.0, 0.05
     skip = int(warm * len(games))
     # Names and scores alone are replayed the quick way. The numbers are the same.
-    quick = plan([g._replace(contest=replace(g.contest, factors={})) if g.contest.factors else g for g in games] if own else games, about) if forget is None and not steps and not start.measures and [*start.kinds] == ["team"] else None
+    quick = plan([g._replace(contest=replace(g.contest, factors={}, long=False)) if g.contest.factors or g.contest.long else g for g in games] if own else games, about) if forget is None and not steps and not start.measures and [*start.kinds] == ["team"] else None
     if about and not quick:
         raise ValueError("about is for sides of one team each, with a league or without")
 
