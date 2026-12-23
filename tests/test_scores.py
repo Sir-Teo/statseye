@@ -257,7 +257,8 @@ def goals(n=1500, seed=4, grows=True):
     return out
 
 
-def test_margins_are_wider_where_more_is_expected_unless_past_ones_were_not():
+def test_margins_are_wider_where_more_is_expected_unless_past_ones_were_not(monkeypatch):
+    monkeypatch.setattr(scores, "STRAYS", None)
     some = goals()
     found = fit(some)
     assert found.sport.grows and not fit(goals(grows=False)).sport.grows
@@ -274,3 +275,68 @@ def test_margins_are_wider_where_more_is_expected_unless_past_ones_were_not():
     by = much.winner.spread / plain.spread
     assert much.winner.mean == pytest.approx(by * plain.mean) and by > 1 and much.winner.draw < plain.draw
     assert sum(much.winner.parts.values()) == pytest.approx(much.winner.mean)
+
+
+def sets(n=900, seed=5):
+    """A game is won by sets, and who is better wins them in fewer points."""
+    rng, good, out = random.Random(seed), {}, []
+    good = {i: rng.gauss(0, 0.45) for i in range(16)}
+    for i in range(n):
+        a, b = rng.sample(range(16), 2)
+        won, points = [0, 0], 0
+        while max(won) < 3:
+            by = good[a] - good[b] + rng.gauss(0, 0.6)
+            won[by < 0] += 1
+            points += 25 + max(8.0, 24 - 10 * abs(by))
+        c = Contest(f"{i:05}", i * DAY / 4, str(i // 450), {f"team:{a}": 1.0}, {f"team:{b}": 1.0}, True)
+        out.append(Scored(Played(c, won[0] - won[1], i * DAY / 4 + DAY / 8), points))
+    return out
+
+
+def test_a_margin_counts_for_more_where_less_was_scored_if_that_told_more(monkeypatch):
+    some = sets()
+    past, rest = some[:600], some[600:]
+
+    def lost():
+        model, out = fit(past, home=False).model(), 0.0
+        for g in rest:
+            out += scores.adapt.surprise(g.game, model.forecast(g.game.contest).winner)
+            model.learn(g)
+        return out / len(rest)
+
+    found = fit(past, home=False)
+    assert scores.SHARE in found.winner.settings.box.worth
+    new = lost()
+    monkeypatch.setattr(scores, "RATIO", False)
+    assert fit(past, home=False).winner.settings.box is None and new < lost()
+    plain, *_ = league(600)  # Here what both sides score says nothing of who is better.
+    monkeypatch.setattr(scores, "RATIO", True)
+    assert fit(plain, home=False).winner.settings.box is None
+    assert scores._with_share(Scored(some[0].game._replace(margin=0.0), 0.0)).measures == {scores.SHARE: 0.0}
+
+
+def test_margins_come_as_wide_as_past_ones_did_and_who_wins_stays(monkeypatch):
+    some, *_ = league(900)
+    now, ask = [g._replace(game=g.game._replace(margin=max(-7.0, min(7.0, g.game.margin)))) for g in some], next_game(some, 1, 2)
+    found = fit(now, home=False)
+    monkeypatch.setattr(scores, "STRAYS", None)
+    before = fit(now, home=False)
+    old, new = (f.model().forecast(ask).winner for f in (before, found))
+    assert before.sport.strays == 1.0 and found.sport.strays > 1.02 and new.chances == old.chances
+    assert new.spread == pytest.approx(old.spread * found.sport.strays)
+    # The same told of every game, and margins that came tighter than that, as wide, or wider. A few of them say little.
+    monkeypatch.setattr(scores, "STRAYS", 0.07)
+    rng, told = random.Random(4), [replace(old, mean=0.0, spread=10.0, close=10.0, level=0.0)] * 2000
+    for wide in (8.0, 10.0, 12.0):
+        margins = scores.np.array([rng.gauss(0, wide) for _ in told])
+        assert scores._strays(told, margins) == pytest.approx(wide / 10, abs=0.06)
+        assert abs(log(scores._strays(told[:20], margins[:20]))) < 0.1
+
+
+def test_many_margins_are_told_as_one_is():
+    from numpy import array
+
+    model = fit(league(200)[0], home=False).model()
+    told = [model.forecast(next_game(league(200)[0], a, b)).winner for a, b in ((0, 1), (2, 3))]
+    many = scores._above(3.5, *array([(f.mean, f.spread, f.close, f.level) for f in told]).T)
+    assert many.tolist() == pytest.approx([f.above(3.5) for f in told], abs=1e-7)

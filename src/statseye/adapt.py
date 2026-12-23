@@ -99,6 +99,9 @@ HOLD, CLEAR = 300.0, 3.0
 """For ``Played.measures``: how firmly their worth is held to nothing at first, for each of them, and
 by how much, in summed log loss, they must have helped on past games before they are used. Tested in
 W641 on sports not used to find them."""
+SHARE, EASY = "share of what was scored", (30.0, 2.0)
+"""What :mod:`statseye.scores` adds to these by itself, and the same two numbers for it: as every game of a
+sport has it, it is held less firmly. Found in W670."""
 
 LINED = 0.5
 """The share of past games that must carry a closing line before settings are judged by these. A line says
@@ -619,12 +622,15 @@ def _counted(games: Sequence[Played]) -> tuple[list[str], np.ndarray, np.ndarray
     return [n for n, u in zip(names, usual, strict=True) if u], table[:, [u > 0 for u in usual]], np.array([u for u in usual if u])
 
 
-def _weighed(seen: np.ndarray, known: np.ndarray, hold: float) -> np.ndarray:
+def _weighed(seen: np.ndarray, known: np.ndarray, hold: float, names: Sequence[str] = ()) -> np.ndarray:
     """The weights by which what a game showed, its margin first, best tells what was known before it.
 
     The margin's own worth is free. That of the others is held back, less with more games."""
     others = seen.shape[1] - 1
-    w = np.linalg.solve(seen.T @ seen + np.diag([1e-6 * len(known)] + [HOLD * others * hold] * others), seen.T @ known)
+    held = [HOLD * others * hold] * others
+    if SHARE in names:
+        held[names.index(SHARE)] = EASY[0] * hold
+    w = np.linalg.solve(seen.T @ seen + np.diag([1e-6 * len(known), *held]), seen.T @ known)
     along = float(known @ seen @ w)
     if along <= 0:
         raise ValueError("these numbers say nothing of strength")
@@ -659,7 +665,7 @@ def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, roun
             if by := sum(v * way[name] for v, way in zip(at, ways, strict=False) if name in way):
                 x = put(x, read(s) * exp(by))
         seen = np.column_stack([x.cap * np.tanh(margin / x.scale / x.cap), also])
-        w = _weighed(seen, known, exp(1.5 * at[-1]))
+        w = _weighed(seen, known, exp(1.5 * at[-1]), names)
         x = replace(x, box=Box(float(w[0]), {n: (float(v), float(u)) for n, v, u in zip(names, w[1:], usual, strict=True)}, s.noise))
         loss = lost(x, skip)
         return loss + CARE * sum(v * v for v in at[:-1]) / 2 + at[-1] ** 2 / 2, loss, x
@@ -668,7 +674,7 @@ def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, roun
         _, (_, after, found), tries = _search(count, [0.7] * len(ways) + [1.0], 0.1, rounds, ahead)
     except ValueError:
         return None
-    return (found, after, tries + 2) if before - after > CLEAR else (s, before, tries + 2)
+    return (found, after, tries + 2) if before - after > (EASY[1] if names == [SHARE] else CLEAR) else (s, before, tries + 2)
 
 
 def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "") -> Fitted:

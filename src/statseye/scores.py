@@ -32,14 +32,14 @@ Give the closing total of past games as ``line`` if you have it. That of a game 
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from math import exp, isfinite, lgamma, nan
+from math import exp, isfinite, lgamma, log, nan
 from typing import NamedTuple
 
 import numpy as np
 
 from . import _fast, adapt
 from ._rerun import Parts
-from .adapt import Played
+from .adapt import SHARE, Played
 from .skill import BEND, DAY, Box, Contest, Forecast, Kind, Settings, Skill, _phi
 
 USUAL, STRAY = (0.17, 0.008, 0.42, 0.93, 0.006, 0.25), (0.7, 1.0, 0.7, 0.12, 1.0, 0.8)
@@ -64,6 +64,12 @@ besides; then how much of it comes back, as thought at first and how unsure that
 GROWS, SHARES = 0.3, (0.1, 0.2, 0.3, 0.7, 0.8, 0.9)
 """Margins go with the root of how much is expected, unless past ones were told worse so by more than this, in
 summed log loss of beating the margins that these shares of past games fell below. Found in W667."""
+STRAYS = 0.07
+"""How unsure it is at first, in logs, whether margins far from level come wider or tighter than who wins tells.
+Past margins tell, by the same shares. Found in W670."""
+RATIO = True
+"""What a margin is of all that was scored goes with it as one more number of the game. In some sports a game
+won by as much says more of the sides where less was scored. It is used where that helped. Found in W670."""
 SMOOTH, NORMAL, SHY = 0.15, 100, 100
 """How the spread is read off past games: how wide each is smoothed, how many games' worth of what is usual is
 added, and how many games it takes to believe half of how far closing totals are off on average."""
@@ -75,6 +81,17 @@ games tell which, by how evenly they fall in this many parts that are equally li
 ROUNDS, WARM, LEAST = 3, 0.2, 20
 """How often each number is looked at, the share of the first games that only teach, and the games it takes."""
 GRID = np.linspace(-6, 8, 281)
+
+
+_AT = np.linspace(-9, 9, 18001)
+_BELOW = np.array([_phi(x) for x in _AT])
+
+
+def _above(x, mean, spread, close, level):
+    """As ``Forecast.above``, for many at once."""
+    far = 1 - np.exp(-np.maximum(0, np.abs(x) - level) / spread)
+    most = np.minimum(close, spread) / (1 + (np.abs(mean) + level) / spread)
+    return np.interp((mean - x) / (close + np.clip(spread - close, -most, most) * far), _AT, _BELOW)
 
 
 class Scored(NamedTuple):
@@ -130,6 +147,8 @@ class Sport:
     """How much of the surprises of the last games of both sides comes back, in units of the spread."""
     grows: bool = False
     """Whether margins are wider where more is expected."""
+    strays: float = 1.0
+    """How many times as wide margins far from level are than who wins tells."""
 
 
 class _Echo:
@@ -233,6 +252,12 @@ def _turned(game: Contest, gap: float, place: bool) -> Contest:
     return Contest(game.event, game.at, game.season, home, {k: -w for k, w in away.items()}, factors={"uneven": gap * gap}, people=game.people)
 
 
+def _with_share(done: Scored) -> Played:
+    """The game with what its margin is of all that was scored."""
+    g = done.game
+    return g._replace(measures={**(g.measures or {}), SHARE: g.margin / done.total if done.total else 0.0}) if RATIO else g
+
+
 def _off(counted: Mapping[str, float] | None, usual: Mapping[str, float]) -> dict[str, float]:
     """How far from usual the numbers of a game are."""
     return {k: float(v) - usual[k] for k, v in (counted or {}).items() if k in usual}
@@ -276,6 +301,18 @@ def _grows(told: Sequence[Forecast], margins: np.ndarray, by: np.ndarray) -> boo
             chance = np.clip([f.above(x) for f in way], 1e-6, 1 - 1e-6)
             lost[i] -= float(np.log(np.where(margins > x, chance, 1 - chance)).sum()) / len(SHARES)
     return lost[1] - lost[0] < GROWS
+
+
+def _strays(told: Sequence[Forecast], margins: np.ndarray) -> float:
+    """How wide past margins far from level came. Who wins is told as before."""
+    mean, spread, close, level = np.array([(f.mean, f.spread, f.close, f.level) for f in told]).T
+    bars, tries = np.floor(np.quantile(margins, SHARES)) + 0.5, np.exp(np.linspace(-0.5, 0.5, 41))
+
+    def lost(by: float) -> float:
+        chance = np.clip([_above(x, mean, by * spread, close, level) for x in bars], 1e-6, 1 - 1e-6)
+        return -float(np.log(np.where(margins > bars[:, None], chance, 1 - chance)).sum()) / len(bars) + (log(by) / STRAYS) ** 2 / 2
+
+    return float(min(tries, key=lost))
 
 
 def _settings(x: Sequence[float], scale: float, place: bool) -> Settings:
@@ -344,12 +381,14 @@ class Scores:
             mean = max(mean + parts["echo"], 0.05 * sport.typical)
         if sport.grows:
             winner = _grown(winner, float(_wide(mean, sport.typical)))
+        if sport.strays != 1:
+            winner = replace(winner, spread=winner.spread * sport.strays)
         return Told(winner, Total(told.event, mean, told.spread * wide, told.close * wide, told.doubt, 0.0,
                                   {"typical": sport.typical, **parts}, sport.shape))
 
     def learn(self, done: Scored) -> None:
         """Take in a game that is over."""
-        g, sport = done.game, self.sport
+        g, sport = _with_share(done), self.sport
         _, turned = self._asked(g.contest)
         if sport.echo:
             told, mean, wide = self._plain(turned)
@@ -370,14 +409,15 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
     totals = np.array([g.total for g in games], float)
     if not np.isfinite(totals).all() or totals.min() < 0 or not totals.std() > 0:
         raise ValueError("totals are numbers from nothing up, and not all alike")
-    winner = adapt.fit([g.game for g in games], home=home)
+    played = [_with_share(g) for g in games]
+    winner = adapt.fit(played, home=home)
     typical, scale, skip = float(totals.mean()), float(totals.std()), int(WARM * len(games))
     off = [g.total - g.line for g in games if g.line is not None]
     over = sum(off) / (len(off) + SHY)
     usual = {k: float(np.mean(x)) for k in sorted({k for g in games for k in g.counted or ()})
              if (x := [v for g in games if (v := (g.counted or {}).get(k)) is not None and np.isfinite(v)])}
     place = bool(home and PLACE)
-    first = [told for _, told in adapt.replay([g.game for g in games], winner.settings)[0]]
+    first = [told for _, told in adapt.replay(played, winner.settings)[0]]
     asked = [_turned(g.game.contest, told.mean / winner.settings.scale, place) for g, told in zip(games, first, strict=True)]
     turned = [Played(c, g.total - typical, g.game.ready, None if g.line is None else g.line + over - typical, _off(g.counted, usual), g.game.did)
               for c, g in zip(asked, games, strict=True)]
@@ -428,6 +468,8 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
         z, mean = z - echo * before, np.maximum(mean + echo * before * spread * _wide(mean, typical), 0.05 * typical)
     luck = (spread * _wide(mean, typical))[skip:]
     lean = float((luck / mean[skip:]).mean())
-    grows = GROWS is not None and _grows(first[skip:], np.array([g.game.margin for g in games[skip:]], float), _wide(mean, typical)[skip:])
+    margins, wide = np.array([g.game.margin for g in games[skip:]], float), _wide(mean, typical)[skip:]
+    grows = GROWS is not None and _grows(first[skip:], margins, wide)
+    strays = _strays([_grown(f, b) for f, b in zip(first[skip:], wide, strict=True)] if grows else first[skip:], margins) if STRAYS else 1.0
     return Found(winner, Sport(typical, s, over, _shape(z[skip:], lean, 0.5 / luck), {k: v for k, v in usual.items() if s.box and k in s.box.worth},
-                               STEADY if s.box else None, echo, grows), games)
+                               STEADY if s.box else None, echo, grows, strays), games)

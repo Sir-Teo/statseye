@@ -27,8 +27,7 @@ from math import lgamma
 
 import numpy as np
 
-from .scores import GRID, WARM, Found, Scores, Told
-from .skill import _phi
+from .scores import GRID, WARM, Found, Scores, Told, _above
 
 SURE = 2.0
 """How many standard errors counts must stray by more than luck before they are believed."""
@@ -40,15 +39,6 @@ LEAST = 1e-12
 TIES, ALONE = False, True
 """Whether a margin of none is as wide within a total as it is told without one, as before W669, and whether
 the table may be drawn to sides that each score by themselves."""
-_AT = np.linspace(-9, 9, 18001)
-_BELOW = np.array([_phi(x) for x in _AT])
-
-
-def _above(x, mean, spread, close, level):
-    """As ``Forecast.above``, for many at once."""
-    far = 1 - np.exp(-np.maximum(0, np.abs(x) - level) / spread)
-    most = np.minimum(close, spread) / (1 + (np.abs(mean) + level) / spread)
-    return np.interp((mean - x) / (close + np.clip(spread - close, -most, most) * far), _AT, _BELOW)
 
 
 def _row(told: Told) -> tuple[float, ...]:
