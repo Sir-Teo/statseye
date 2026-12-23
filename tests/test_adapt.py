@@ -4,6 +4,7 @@ import random
 from dataclasses import replace
 from math import log
 
+import numpy as np
 import pytest
 
 from statseye import adapt
@@ -235,12 +236,57 @@ def test_only_names_and_scores_are_replayed_the_quick_way():
     games = league(games=120)
     assert plan(games)
     g = games[5]
-    assert plan([g._replace(measures={"x": 1.0}) for g in games])
-    for other in (g._replace(line=1.0), g._replace(ready=g.contest.at),
+    assert plan([g._replace(measures={"x": 1.0}, line=1.0) for g in games])
+    for other in (g._replace(ready=g.contest.at),
                   g._replace(contest=replace(g.contest, factors={"rest": 1.0})),
                   g._replace(contest=replace(g.contest, long=True)),
                   g._replace(contest=replace(g.contest, home={**g.contest.home, "player:a": 1.0}))):
         assert plan([*games[:5], other, *games[6:]]) is None
+
+
+def lined(games, wide=12.0, seed=3):
+    """The same with a closing line that is right about each game, but for a little."""
+    rng = random.Random(seed)
+    return [g._replace(line=round(2 * (0.5 * g.margin + rng.gauss(0, wide / 6))) / 2) for g in games]
+
+
+def test_past_lines_are_used_where_half_of_the_games_have_one():
+    games = lined(league(games=300))
+    bare = [g._replace(line=None) for g in games]
+    assert adapt._prices(games, games).shape == (300, 3) and adapt._prices(bare, bare) is None
+    assert fit(games).start == begin(games, odds=True) and fit(bare).start == begin(games)
+    few = [g._replace(line=None) if i % 5 < 3 else g for i, g in enumerate(games)]
+    assert adapt._prices(few, few) is None and fit(few).start == begin(games)
+    # A line that nobody can have read says nothing of its own game.
+    last = max(games, key=lambda g: g.ready)
+    past = [g for g in games if g is not last]
+    for line in (-40.0, 40.0):
+        told, _ = replay([*past, last._replace(line=line)], fit(games).settings)
+        assert told[-1][1] == replay([*past, last], fit(games).settings)[0][-1][1]
+
+
+def test_a_line_becomes_the_chances_it_gave():
+    games = [g._replace(margin=float(round(g.margin / 6))) for g in lined(league(games=400))]
+    games = [g._replace(line=g.line / 6) if i % 4 else g._replace(line=None) for i, g in enumerate(games)]
+    price = adapt._prices(games, games)
+    has = np.array([g.line is not None for g in games])
+    assert (price[~has] == -1).all() and price[has].sum(1) == pytest.approx(1)
+    assert price[has, 1].mean() == pytest.approx(np.mean([g.margin == 0 for g in games]), abs=1e-6)
+    order = np.argsort([g.line for g in games if g.line is not None])
+    assert (np.diff(price[has][order, 2]) >= 0).all() and (np.diff(price[has][order, 0]) <= 0).all()
+    # Where only who won is told, a line is in units of that: 1 is one spread.
+    won = [g._replace(margin=1.0 if i % 3 else -1.0, line=1.0) for i, g in enumerate(games)]
+    assert adapt._prices(won, won)[0] == pytest.approx([0.158655, 0, 0.841345], abs=1e-5)
+
+
+def test_fit_with_lines_finds_the_same_settings_the_slow_way(monkeypatch):
+    for games in (lined(league(games=200)), [g._replace(margin=float(round(g.margin / 6)), line=g.line / 6) for g in lined(league(games=200))]):
+        quick = fit(games)
+        with monkeypatch.context() as m:
+            m.setattr(adapt, "plan", lambda games, about="": None)
+            slow = fit(games)
+        assert quick.settings == slow.settings
+        assert quick.tries == slow.tries and quick.after == pytest.approx(slow.after)
 
 
 def test_fit_finds_the_same_settings_the_slow_way(monkeypatch):

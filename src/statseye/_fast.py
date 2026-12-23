@@ -51,7 +51,7 @@ def load(folder: Path = SOURCE.parent, name: str = "statseye_loss"):
     if name == "statseye_parts":
         call.restype, call.argtypes = one, (one, *[many] * 12, one, one, *[many] * 3)
     else:
-        call.restype, call.argtypes = ctypes.c_double, (one, many, many, many, many, many, one, many, one, many)
+        call.restype, call.argtypes = ctypes.c_double, (one, many, many, many, many, many, one, many, one, many, many)
     return call
 
 

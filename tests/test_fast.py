@@ -5,11 +5,12 @@ import random
 import shutil
 from dataclasses import replace
 
+import numpy as np
 import pytest
 
 from statseye import _fast
 from statseye._rerun import Parts, Rerun, plan
-from statseye.adapt import ENDS, Played, begin, fit, replay, surprise
+from statseye.adapt import ENDS, Played, _near, _prices, begin, fit, replay, surprise
 from statseye.skill import EDGE, Box, Contest, Kind
 
 DAY = 86400.0
@@ -34,7 +35,7 @@ def parts(folder):
     return _fast.load(folder, "statseye_parts")
 
 
-def games(sides, count=700, level=True, seed=5):
+def games(sides, count=700, level=True, seed=5, lines=False):
     """Sides that come and go, two seasons and a bit, some games at nobody's home, some boxes missing."""
     rng, out = random.Random(seed), []
     skill = [rng.gauss(0, 5) for _ in range(sides)]
@@ -44,14 +45,18 @@ def games(sides, count=700, level=True, seed=5):
         numbers = None if i % 11 == 0 else {"shots": skill[a] - skill[b] + rng.gauss(0, 2), "fouls": rng.gauss(0, 2)}
         at = i * DAY / 3 + 200 * DAY * (i // 300)
         out.append(Played(Contest(f"g{i}", at, str(i // 300), {f"team:{a}": 1.0}, {f"team:{b}": 1.0}, i % 5 == 0,
-                                  where="cup" if i % 3 else "league"), margin, at + DAY * rng.choice((0.1, 2, 9)), None, numbers))
+                                  where="cup" if i % 3 else "league"), margin, at + DAY * rng.choice((0.1, 2, 9)),
+                          round(margin / 2 + rng.gauss(0, 2), 1) if lines and i % 7 else None, numbers))
     return out
 
 
+@pytest.mark.parametrize("lines", [False, True])
 @pytest.mark.parametrize("sides", [8, 150])
 @pytest.mark.parametrize("level", [True, False])
-def test_the_compiled_loop_tells_what_the_filter_tells(built, monkeypatch, sides, level):
-    past = games(sides, level=level)
+def test_the_compiled_loop_tells_what_the_filter_tells(built, monkeypatch, sides, level, lines):
+    past = games(sides, level=level, lines=lines)
+    price = _prices(past, past)
+    assert (price is None) != lines
     s = begin(past)
     team = s.kinds["team"]
     s = replace(s, ends=ENDS, kinds={"team": replace(team, new=-team.sd / 3, meet=0.2)},
@@ -61,10 +66,13 @@ def test_the_compiled_loop_tells_what_the_filter_tells(built, monkeypatch, sides
         for name, kernel in (("numpy", None), ("compiled", built)):
             monkeypatch.setattr(_fast, "kernel", kernel)
             seen[name] = []
-            told[name] = plan(past).loss(one, 100), plan(past).loss(one, 0, seen[name]), plan(past, "cup").loss(one, 100)
+            told[name] = plan(past).loss(one, 100), plan(past).loss(one, 0, seen[name]), plan(past, "cup").loss(one, 100), plan(past).loss(one, 100, None, price)
         slow = replay(past, one)[0]
         assert told["compiled"] == pytest.approx(told["numpy"], rel=1e-11)
         assert told["compiled"][0] == pytest.approx(sum(surprise(g, f) for g, f in slow[100:]), rel=1e-11)
+        if lines:
+            near = [_near(p, f) if p[0] >= 0 else surprise(g, f) for p, (g, f) in zip(price, slow, strict=True)]
+            assert told["compiled"][3] == pytest.approx(sum(near[100:]), rel=1e-11)
         assert seen["compiled"] == pytest.approx([f.mean / one.scale for _, f in slow], abs=1e-10)
 
 
@@ -79,10 +87,10 @@ def test_a_fit_finds_the_same_settings(built, monkeypatch):
     assert fast.settings.box.worth["shots"] == pytest.approx(slow.settings.box.worth["shots"], rel=1e-9)
 
 
-def several(sides, count=700, level=True):
+def several(sides, count=700, level=True, lines=False):
     """The same with leagues, line-ups that some games lack, and what each person did."""
     rng, out = random.Random(9), []
-    for g in games(sides, count, level):
+    for g in games(sides, count, level, lines=lines):
         c, people = g.contest, tuple(tuple(f"p{rng.randrange(60)}" for _ in range(4)) for _ in range(2))
         home, away = ({**side, f"league:{int(next(iter(side))[5:]) % 3}": 1.0} for side in (c.home, c.away))
         did = {p: {"points": rng.gauss(9, 4), "saves": rng.gauss(2, 1)} if rng.random() < 0.8 else {"points": 3.0} for side in people for p in side}
@@ -92,11 +100,12 @@ def several(sides, count=700, level=True):
     return out
 
 
+@pytest.mark.parametrize("lines", [False, True])
 @pytest.mark.parametrize("sides", [8, 150])
 @pytest.mark.parametrize("level", [True, False])
-def test_the_loop_for_any_parts_tells_what_the_filter_tells(parts, monkeypatch, sides, level):
+def test_the_loop_for_any_parts_tells_what_the_filter_tells(parts, monkeypatch, sides, level, lines):
     monkeypatch.setattr(_fast, "parts", parts)
-    past = several(sides, level=level)
+    past = several(sides, level=level, lines=lines)
     s = begin(past)
     team = replace(s.kinds["team"], new=-s.kinds["team"].sd / 3, meet=0.2)
     full = replace(s, about="cup", apart=1.4, ends=s.ends or ENDS, factors={EDGE + "*": 0.2, "rest": 0.1}, people=(0.2, 0.2), elsewhere=(0.0, 0.2),
@@ -111,8 +120,9 @@ def test_the_loop_for_any_parts_tells_what_the_filter_tells(parts, monkeypatch, 
         quick.told(replace(full, noise=1e-200, kinds={"team": Kind(1e-200), "league": Kind(0.0)}, home_sd=0.0, factors={}, people=(), elsewhere=(), did={}))
 
 
-def test_a_fit_from_several_competitions_finds_the_same_settings(parts, monkeypatch):
-    past, found = [g._replace(contest=replace(g.contest, factors={})) for g in several(14, 600)], []
+@pytest.mark.parametrize("lines", [False, True])
+def test_a_fit_from_several_competitions_finds_the_same_settings(parts, monkeypatch, lines):
+    past, found = [g._replace(contest=replace(g.contest, factors={})) for g in several(14, 600, lines=lines)], []
     for kernel in (None, parts):
         monkeypatch.setattr(_fast, "parts", kernel)
         found.append(fit(past, about="cup"))
@@ -123,7 +133,7 @@ def test_a_fit_from_several_competitions_finds_the_same_settings(parts, monkeypa
 def test_settings_that_no_filter_can_have_are_refused(built, monkeypatch):
     monkeypatch.setattr(_fast, "kernel", built)
     past = games(8, 120)
-    monkeypatch.setattr(Rerun, "shown", lambda self, s: ([0.0] * self.games, [float("nan")] * self.games))
+    monkeypatch.setattr(Rerun, "shown", lambda self, s: (np.zeros(self.games), np.full(self.games, np.nan)))
     with pytest.raises(ValueError, match="no filter"):
         plan(past).loss(begin(past))
 

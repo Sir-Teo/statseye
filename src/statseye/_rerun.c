@@ -93,9 +93,10 @@ static void flush(double *restrict cov, const double *restrict held, const int *
 }
 
 /* The summed loss. Below nothing if there is no room, and not a number if no filter can have these
-   settings. ``gaps`` may be null. */
+   settings. ``gaps`` may be null, and so may ``price``: for each game the chances of a loss, a level end
+   and a win that stand in for what came, the first of them below nothing where there are none. */
 double statseye_loss(int count, const int *steps, const double *days, const double *margins, const double *shown,
-                     const double *noise, int size, const double *s, int skip, double *gaps) {
+                     const double *noise, int size, const double *s, int skip, double *gaps, const double *price) {
     const int most = size < 64 ? 1 : 48;
     double *cov = calloc((size_t)size * size, sizeof *cov), *held = calloc((size_t)most * size, sizeof *held);
     double *mean = calloc(size, sizeof *mean), *col = calloc(size, sizeof *col), way[48];
@@ -149,16 +150,23 @@ double statseye_loss(int count, const int *steps, const double *days, const doub
         for (int k = 0; k < m; k++) var -= way[k] * way[k];
         double sure = fmax(var, 0);
         if (x[WHAT] == ASK) {
+            const double *q = price ? price + (size_t)x[GAME] * 3 : NULL;
+            if (q && q[0] < 0) q = NULL;
             if (gaps) *gaps++ = gap;
             if (s[S_BAND] > 0) {
                 double p[3];
                 three(s, gap, sure, ends[0], ends[1], p);
+                if (q) {
+                    total -= q[0] * log(p[0]) + q[1] * log(p[1]) + q[2] * log(p[2]);
+                    continue;
+                }
                 total -= log(p[margin > 0 ? 2 : margin < 0 ? 0 : 1]);
                 continue;
             }
             double p[2];
             two(s, gap, sure, ends[1], p);
-            total -= margin != 0 ? log(p[margin > 0]) : (log(p[0]) + log(p[1])) / 2;
+            if (q) total -= (q[0] + q[1] / 2) * log(p[0]) + (q[2] + q[1] / 2) * log(p[1]);
+            else total -= margin != 0 ? log(p[margin > 0]) : (log(p[0]) + log(p[1])) / 2;
             continue;
         }
         if (learns && x[MINE] && (s[S_BAND] > 0 || margin != 0)) learn_ends(s, gap, sure, margin, ends, unsure);

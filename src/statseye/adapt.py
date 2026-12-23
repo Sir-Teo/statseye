@@ -28,7 +28,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass, field, replace
 from itertools import islice
-from math import exp, isfinite, log, sqrt
+from math import erf, exp, isfinite, log, sqrt
 from multiprocessing import parent_process
 from os import cpu_count
 from statistics import median
@@ -99,6 +99,10 @@ HOLD, CLEAR = 300.0, 3.0
 """For ``Played.measures``: how firmly their worth is held to nothing at first, for each of them, and
 by how much, in summed log loss, they must have helped on past games before they are used. Tested in
 W641 on sports not used to find them."""
+
+LINED = 0.5
+"""The share of past games that must carry a closing line before settings are judged by these. A line says
+who was the likelier to win, and so far more than who did."""
 
 AHEAD, WORTH = 4, (400, 64)
 """How many steps of a search are counted side by side, with the compiled loop and from so many games
@@ -234,15 +238,48 @@ def _free(s: Settings) -> dict[str, tuple[Callable, Callable]]:
     return out
 
 
-def begin(games: Sequence[Played], *, home: bool = True) -> Settings:
+def begin(games: Sequence[Played], *, home: bool = True, odds: bool = False) -> Settings:
     """A start for a sport from its own scores: how wide its margins are and how often one is level.
-    A score of 11113 for 5 among them does not make them all wide."""
+    A score of 11113 for 5 among them does not make them all wide. With ``odds`` it is one for
+    whoever has past closing lines too."""
     if all(g.margin == 0 for g in games):
         raise ValueError("every margin is level")
     top = FREAK * median(abs(g.margin) for g in games if g.margin)
     games = [g for g in games if abs(g.margin) <= top]
     wide = sqrt(sum(g.margin**2 for g in games) / len(games))
-    return untuned(wide, draws=sum(g.margin == 0 for g in games) / len(games), home=home, odds=False)
+    return untuned(wide, draws=sum(g.margin == 0 for g in games) / len(games), home=home, odds=odds)
+
+
+def _prices(games: Sequence[Played], own: Sequence[Played]) -> np.ndarray | None:
+    """The chances of a loss, a level end and a win that each game's closing line gave, or -1 for all three
+    where it has none. None if fewer than ``LINED`` of the ``own`` games have one."""
+    has = [g for g in own if g.line is not None]
+    if len(has) < max(LEAST, LINED * len(own)):
+        return None
+    gaps, sizes = [g.margin - g.line for g in has], {abs(g.margin) for g in own}
+    # Where all that is told is who won, a line is in units of that.
+    wide = sizes.pop() if len(sizes) == 1 else sqrt(sum(x * x for x in gaps) / len(gaps))
+    if not wide:
+        return None
+
+    def chances(line, half):
+        lost, won = (0.5 * (1 + erf((x - half) / wide * sqrt(0.5))) for x in (-line, line))
+        return lost, max(0.0, 1 - lost - won), won
+
+    often, low, high = sum(g.margin == 0 for g in own) / len(own), 0.0, 5 * wide
+    for _ in range(40 if often else 0):  # As wide a draw as makes the lines say how many there were.
+        half = (low + high) / 2
+        level = sum(chances(g.line, half)[1] for g in has) / len(has)
+        low, high = (half, high) if level < often else (low, half)
+    return np.array([(-1.0,) * 3 if g.line is None else chances(g.line, low) for g in games])
+
+
+def _near(price: Sequence[float], told: Forecast) -> float:
+    """The loss to be expected of a forecast if the closing line was right."""
+    lost, level, won = price
+    if len(told.chances) == 2:
+        return -(lost + level / 2) * log(told.chances[0]) - (won + level / 2) * log(told.chances[1])
+    return -sum(float(q) * log(p) for q, p in zip(price, told.chances, strict=True))
 
 
 def _search(count: Callable, size: list[float], stop: float, rounds: int, ahead: int = 1):
@@ -521,11 +558,16 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
         raise ValueError("give is for a start of your own")
     if not (give is None or give > 0) or not 0 <= warm < 1 or rounds < 0:
         raise ValueError("give is above zero, warm a share below one, and rounds not below zero")
-    if start is None:
-        start = begin([g for g in games if not about or g.contest.where == about], home=home)
+    price, own = None, start is None
+    if own:
+        asked = [g for g in games if not about or g.contest.where == about]
+        price = _prices(games, asked)
+        start = begin(asked, home=home, odds=price is not None)
         free = _free(start)
         ways = [{n: x for n, x in zip(NAMES, way, strict=True) if n in free} for way in WAYS]
-        care, size, stop = CARE, 0.7, 0.1
+        care, size, stop = [CARE] * len(ways), 0.7, 0.1
+        if price is not None:  # How far to trust a line, and with it how closely sides are followed.
+            ways, care = [*ways, {"line": size}, {"team drift": size}], [*care, 1.0, 1.0]
         rounds = rounds if len(games) >= LEAST else 0
     else:
         free = _free(start)
@@ -535,20 +577,21 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
             give = NEAR if len(games) < MANY else FAR
             rounds = rounds if len(games) >= FEWEST else 0
         ways = [{n: give} for n in free]
-        care, size, stop = 1.0, 1.0, 0.05
+        care, size, stop = [1.0] * len(ways), 1.0, 0.05
     skip = int(warm * len(games))
     # Names and scores alone are replayed the quick way. The numbers are the same.
     quick = plan(games, about) if forget is None and not steps and not start.measures and [*start.kinds] == ["team"] else None
     if about and not quick:
         raise ValueError("about is for sides of one team each, with a league or without")
 
-    def lost(s, skip=skip, gaps=None):
+    def lost(s, skip=skip, gaps=None, price=price):
         if quick and s.kinds["team"].sd:  # Nobody is counted while settings are looked for.
-            return quick.loss(replace(s, people=(), sides=()), skip, gaps)
+            return quick.loss(replace(s, people=(), sides=()), skip, gaps, price)
         told = replay(games, s, forget=forget)[0]
         if gaps is not None:
             gaps += [f.mean / s.scale for _, f in told]
-        return sum(surprise(g, f, steps) for g, f in told[skip:])
+        return sum(surprise(g, f, steps) if price is None or price[i][0] < 0 else _near(price[i], f)
+                   for i, (g, f) in enumerate(told) if i >= skip)
 
     def count(at):
         s = start
@@ -557,14 +600,14 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
             if by:
                 s = put(s, read(start) * exp(by))
         loss = lost(s)
-        return loss + care * sum(x * x for x in at) / 2, loss / (len(games) - skip), s
+        return loss + sum(c * x * x for c, x in zip(care, at, strict=True)) / 2, loss / (len(games) - skip), s
 
     # As many side by side as there is a core for, where each takes long enough to be worth it. A
     # process that was itself started to share work leaves the cores to the others.
     many = quick and _fast.kernel and len(games) >= WORTH[0] and quick.size >= WORTH[1]
     ahead = min(AHEAD, cpu_count() or 1) if many and not parent_process() else 1
     first, best, tries = _search(count, [size] * len(ways), stop, rounds, ahead)
-    if care == CARE and rounds:
+    if own and rounds:
         found = replace(best[2], ends=ENDS if best[2].band else BOLD)
         side = found.kinds["team"]
 
@@ -583,7 +626,10 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
         best = best[0], best[1], replace(best[2], people=tuple(side.sd * x for x in PEOPLE if named),
                                          sides=tuple(side.sd * x for x in SIDES),
                                          did=_did([g for g in games if not about or g.contest.where == about], side.sd) if named else {})
-    return Fitted(best[2], start, first[1], best[1], len(games) - skip, tries, games)
+    before, after = first[1], best[1]
+    if price is not None:
+        before, after = (lost(replace(s, people=(), sides=(), did={}), price=None) / (len(games) - skip) for s in (start, best[2]))
+    return Fitted(best[2], start, before, after, len(games) - skip, tries, games)
 
 
 __all__ = ["Fitted", "Live", "Played", "begin", "fit", "replay", "surprise"]

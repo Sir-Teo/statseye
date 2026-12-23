@@ -27,7 +27,7 @@ def plan(games: Sequence, about: str = "") -> "Rerun | None":
     With ``about`` only games of that competition count, or teach how wide a draw is."""
     for g in games:
         c = g.contest
-        if g.line is not None or c.factors or c.long or len(c.home) != 1 or len(c.away) != 1:
+        if c.factors or c.long or len(c.home) != 1 or len(c.away) != 1:
             return None
         (h, x), (a, y) = *c.home.items(), *c.away.items()
         if h == a or x != 1 or y != 1 or not (h.startswith("team:") and a.startswith("team:")):
@@ -37,12 +37,26 @@ def plan(games: Sequence, about: str = "") -> "Rerun | None":
     return Rerun(games, about)
 
 
+def _lines(games: Sequence) -> np.ndarray:
+    """The closing line of each game, and not a number where there is none."""
+    return np.array([np.nan if g is None or g.line is None else g.line for g in games], float)
+
+
+def _with(s: Settings, shown: np.ndarray, noise: np.ndarray, lines: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """What each game showed and the noise in it, squared, with its closing line taken in as well."""
+    has = np.isfinite(lines)
+    if not s.line or not has.any():
+        return shown, noise
+    info = 1 / noise + has / s.line**2
+    return (shown / noise + np.where(has, lines, 0.0) / s.scale / s.line**2) / info, 1 / info
+
+
 class Rerun:
     def __init__(self, games: Sequence, about: str = ""):
         asked = sorted(games, key=lambda g: (g.contest.at, g.contest.event))
         done = sorted(asked, key=lambda g: (g.ready, g.contest.event))
         self.games, self.steps, index = len(asked), [], {}
-        self.asked, self.held, self.flat, place = asked, {}, None, {id(g): i for i, g in enumerate(asked)}
+        self.asked, self.held, self.flat, self.lines, place = asked, {}, None, _lines(asked), {id(g): i for i, g in enumerate(asked)}
         now = season = first = began = None
         days, cursor = 0.0, 0
 
@@ -89,18 +103,18 @@ class Rerun:
             self.held[names] = np.array([[(g.measures or {}).get(n, np.nan) for n in names] for g in self.asked], float)
         return self.held[names]
 
-    def shown(self, s: Settings) -> tuple[list[float], list[float]]:
-        """``Settings.shown`` of every game, with the noise squared."""
+    def shown(self, s: Settings) -> tuple[np.ndarray, np.ndarray]:
+        """``Settings.shown`` of every game, with the noise squared, and its past closing line taken in."""
         margin = np.array([g.margin for g in self.asked], float)
         alone = s.cap * np.tanh(margin / s.scale / s.cap)
         if not s.box:
-            return alone.tolist(), [s.noise**2] * len(alone)
+            return _with(s, alone, np.full(len(alone), s.noise**2), self.lines)
         worth, usual = np.array(list(s.box.worth.values())).T
         both = s.box.margin * alone + (BEND * np.tanh(self.table(tuple(s.box.worth)) / usual / BEND)) @ worth
         full = np.isfinite(both)
-        return np.where(full, both, alone).tolist(), np.where(full, s.noise**2, s.box.alone**2).tolist()
+        return _with(s, np.where(full, both, alone), np.where(full, s.noise**2, s.box.alone**2), self.lines)
 
-    def _fast(self, s: Settings, shown, noise, skip: int, gaps: list[float] | None) -> float:
+    def _fast(self, s: Settings, shown, noise, skip: int, gaps: list[float] | None, price) -> float:
         """:meth:`loss` as compiled."""
         if self.flat is None:
             rows = [(t[0], *t[2:6], t[7] or 0, t[8] or 0, *t[9:]) if t[0] != TURN else (TURN,) + (0,) * 8 for t in self.steps]
@@ -111,9 +125,9 @@ class Rerun:
         told[:] = np.nan
         own = np.array([s.home, s.home_sd, s.home_drift, k.sd, k.drift, k.carry, k.new, k.meet, s.out, s.band,
                         *(s.ends or (0.0,) * 4)], float)
-        shown, noise = np.array(shown, float), np.array(noise, float)
         total = _fast.kernel(len(steps), steps.ctypes.data, days.ctypes.data, margins.ctypes.data, shown.ctypes.data,
-                             noise.ctypes.data, self.size, own.ctypes.data, skip, told.ctypes.data if gaps is not None else None)
+                             noise.ctypes.data, self.size, own.ctypes.data, skip, told.ctypes.data if gaps is not None else None,
+                             None if price is None else price.ctypes.data)
         if total < 0:
             raise MemoryError("no room for so many sides")
         if total != total:
@@ -122,16 +136,20 @@ class Rerun:
             gaps += told[~np.isnan(told)].tolist()
         return total
 
-    def loss(self, s: Settings, skip: int = 0, gaps: list[float] | None = None) -> float:
+    def loss(self, s: Settings, skip: int = 0, gaps: list[float] | None = None,
+             price: np.ndarray | None = None) -> float:
         """The summed loss of who won, over all games but the first ``skip``. The gap that was
-        expected in each of these is put into ``gaps``, in scales. It does not count who was seen."""
+        expected in each of these is put into ``gaps``, in scales. It does not count who was seen.
+        ``price`` has a row for each game in order of time: the chances of a loss, a level end and a win
+        to be told instead of what came, or -1 for all three where there are none."""
         if s.people or s.elsewhere or s.sides:
             raise ValueError("this way counts neither people nor sides")
         k = s.kinds["team"]
         size, wide = self.size, k.sd**2
         shown, noise = self.shown(s)
         if _fast.kernel:
-            return self._fast(s, shown, noise, skip, gaps)
+            return self._fast(s, shown, noise, skip, gaps, price)
+        shown, noise = shown.tolist(), noise.tolist()
         mean = np.zeros(size)
         cov = np.zeros((size, size))
         # Updates held back: the covariance is ``cov`` less ``held`` times itself turned over.
@@ -207,14 +225,20 @@ class Rerun:
             if what == ASK:
                 if gaps is not None:
                     gaps.append(gap)
+                q = price[game] if price is not None and price[game][0] >= 0 else None
                 if s.band:
                     p = teller._three(gap, max(var, 0.0), teller._ends)
+                    if q is not None:
+                        total -= sum(float(x) * log(y) for x, y in zip(q, p, strict=True))
+                        continue
                     total -= log(p[2 if margin > 0 else 0 if margin < 0 else 1])
                     continue
                 out = s.out * exp(teller._ends[1])
                 up = 0.5 * (1 + erf(gap / sqrt(out**2 + max(var, 0.0)) * HALF))
                 up, down = max(1e-9, up), max(1e-9, 1 - up)
-                if margin:
+                if q is not None:
+                    total -= float(q[0] + q[1] / 2) * log(down / (up + down)) + float(q[2] + q[1] / 2) * log(up / (up + down))
+                elif margin:
                     total -= log((up if margin > 0 else down) / (up + down))
                 else:
                     total -= (log(up / (up + down)) + log(down / (up + down))) / 2
@@ -254,7 +278,7 @@ class Parts:
             return all(w > 0 for w in side.values()) and all(
                 sum(p.startswith(k + ":") for p in side) <= 1 for k, kind in s.kinds.items() if kind.meet)
         return bool(_fast.parts) and s.about == self.about and not s.measures and not s.box and all(
-            g.line is None and g.ready > g.contest.at and simple(g.contest.home) and simple(g.contest.away) for g in self.games)
+            g.ready > g.contest.at and simple(g.contest.home) and simple(g.contest.away) for g in self.games)
 
     def _rows(self, s: Settings) -> tuple:
         """Every step with its parts, their weights and what kind each is of. The filter itself says what these
@@ -312,10 +336,12 @@ class Parts:
         what, days_, late, begins, mine = zip(*steps, strict=True)
         ids, sorts, faces, weights = zip(*parts, strict=True)
         at = iter(games)
-        margins = np.array([0.0 if w == TURN else next(at).margin for w in what], float)
+        came = [None if w == TURN else next(at) for w in what]
+        margins = np.array([g.margin if g else 0.0 for g in came], float)
+        lines = _lines(came)
         flat = [np.array(x, t) for x, t in ((what, np.int32), (days_, float), (late, np.int32), ((*begins, len(parts)), np.int32), (ids, np.int32),
                                           (sorts, np.int32), (weights, float), (faces, np.int32), (mine, np.int32))]
-        return *flat, margins, len(index), list(kinds)
+        return *flat, margins, lines, len(index), list(kinds)
 
     def told(self, s: Settings) -> np.ndarray:
         """The loss of who won in every game that is asked about, in order of time."""
@@ -323,7 +349,7 @@ class Parts:
                bool(s.people), bool(s.elsewhere), bool(s.sides), tuple((n, *v[:3], bool(v[3])) for n, v in s.did.items()))
         if key not in self.held:
             self.held[key] = self._rows(s)
-        what, days, late, begins, ids, sorts, weights, faces, mine, margins, size, kinds = self.held[key]
+        what, days, late, begins, ids, sorts, weights, faces, mine, margins, lines, size, kinds = self.held[key]
         teller, table = Skill(s), [[s.home_sd, s.home_drift, 1.0, s.home, 0.0, 0.0]]
         for sort in kinds[1:]:
             if sort.startswith(FACTOR):
@@ -335,7 +361,7 @@ class Parts:
         table = np.array(table, float)
         own = np.array([*[0.0] * 8, s.out, s.band, *(s.ends or (0.0,) * 4)], float)
         shown = s.cap * np.tanh(margins / s.scale / s.cap)
-        noise = np.where(mine, s.noise, s.noise * s.apart) ** 2
+        shown, noise = _with(s, shown, np.where(mine, s.noise, s.noise * s.apart) ** 2, lines)
         out = np.empty(len(self.asked))
         held = [x.ctypes.data for x in (what, days, late, begins, ids, sorts, weights, faces, margins, shown, noise, mine)]
         bad = _fast.parts(len(what), *held, size, len(table), table.ctypes.data, own.ctypes.data, out.ctypes.data)
