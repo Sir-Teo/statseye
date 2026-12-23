@@ -661,3 +661,57 @@ def test_people_are_known_from_other_competitions_where_no_side_plays_in_both():
     # Where nobody is named in the others, there is nothing to count.
     bare = [g._replace(contest=replace(g.contest, people=((), ()))) for g in league]
     assert not fit([*cup[:300], *bare], about="cup").settings.elsewhere and not fit(cup[:300], about="cup").settings.elsewhere
+
+
+def surfaces(n=1500, sides=24, matter=0.6, seed=3, lines=False):
+    """Sides that are better or worse by where they play, by ``matter`` of how far apart they are."""
+    rng = random.Random(seed)
+    good = {i: rng.gauss(0, 6) for i in range(sides)}
+    on = {(i, w): rng.gauss(0, 6 * matter) for i in range(sides) for w in ("clay", "grass")}
+    out = []
+    for i in range(n):
+        a, b = rng.sample(range(sides), 2)
+        where = rng.choice(("clay", "grass"))
+        gap = good[a] - good[b] + on[a, where] - on[b, where]
+        at = i * DAY / 2
+        out.append(Played(Contest(str(i), at, "1", {f"team:{a}": 1.0}, {f"team:{b}": 1.0}, True, on=(where,)),
+                          gap + rng.gauss(0, 10), at + DAY / 8, gap if lines else None))
+    return out
+
+
+@pytest.mark.parametrize("lines", [False, True])
+def test_a_side_may_be_better_on_one_ground_than_on_another(lines):
+    past = surfaces(lines=lines)
+    found = fit(past[:1200], home=False)
+    blind = fit([g._replace(contest=replace(g.contest, on=())) for g in past[:1200]], home=False)
+    k, sd = found.settings.kinds, blind.settings.kinds["team"].sd
+    assert "on" not in blind.settings.kinds and k["on"].sd > 0.25 * sd
+    assert k["on"].sd ** 2 + k["team"].sd ** 2 == pytest.approx(sd**2)
+    loss = [sum(surprise(g, f) for g, f in replay(past, s)[0][1200:]) for s in (found.settings, blind.settings)]
+    assert loss[0] < loss[1]
+    bare = replace(found.settings, people=(), sides=(), did={})
+    assert found.after == pytest.approx(sum(surprise(g, f) for g, f in replay(past[:1200], bare)[0][240:]) / 960)
+
+
+def test_the_share_is_the_same_without_the_compiled_loop(monkeypatch):
+    past = surfaces(300)
+    quick = fit(past, home=False)
+    monkeypatch.setattr(adapt.Parts, "can", lambda self, s: False)
+    slow = fit(past, home=False)
+    assert slow.settings == quick.settings and slow.after == pytest.approx(quick.after, rel=1e-10)
+
+
+def test_a_ground_that_does_not_matter_is_given_little():
+    kinds = fit(surfaces(matter=0.0), home=False).settings.kinds
+    assert "on" not in kinds or kinds["on"].sd <= 0.25 * kinds["team"].sd
+
+
+def test_conditions_go_with_about_and_can_be_kept():
+    past = [g._replace(contest=replace(g.contest, where="cup" if i % 3 else "league")) for i, g in enumerate(surfaces(900))]
+    s = fit(past, home=False, about="cup").settings
+    assert s.kinds["on"].sd > 0 and type(s).from_dict(s.to_dict()) == s
+
+
+def test_conditions_are_a_list():
+    with pytest.raises(ValueError, match="list of conditions"):
+        Contest("a", 0, "1", {"team:a": 1.0}, {"team:b": 1.0}, on="clay")

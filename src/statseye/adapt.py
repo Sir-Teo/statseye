@@ -39,7 +39,7 @@ import numpy as np
 from . import _fast
 from ._rerun import Parts, plan
 from .presets import untuned
-from .skill import BEND, EDGE, Box, Contest, Forecast, Kind, Settings, Skill
+from .skill import BEND, EDGE, ON, Box, Contest, Forecast, Kind, Settings, Skill
 
 FEWEST, MANY = 1000, 5000
 NEAR, FAR = 0.12, 0.25
@@ -103,6 +103,11 @@ W641 on sports not used to find them."""
 LINED = 0.5
 """The share of past games that must carry a closing line before settings are judged by these. A line says
 who was the likelier to win, and so far more than who did."""
+
+UNDER, SHARES = 0.2, tuple(x / 10 for x in range(8))
+"""For ``Contest.on``: how large a share of how far apart sides are goes by what is played on, as thought
+at first, how unsure that is, and the shares looked at. Found on tennis, football, cricket, baseball and
+American football in W656."""
 
 AHEAD, WORTH = 4, (400, 64)
 """How many steps of a search are counted side by side, with the compiled loop and from so many games
@@ -357,6 +362,9 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     Where half of the games or more carry a closing ``line``, settings are judged by the chances these gave
     and not by who won, and how far to trust a line is found too.
 
+    Where games say what they were played ``on``, how much better or worse sides are under one condition than
+    under another is found last of all, and ``settings.kinds["on"]`` holds it.
+
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
     by the number of games. ``warm`` is the share of the first games that only teach. ``steps``
@@ -428,7 +436,7 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
     beside = tuple(team.sd * x for x in ELSEWHERE if named)
     only = replace(alone, _played=games, settings=replace(
         alone.settings, about=about, apart=0.0, elsewhere=beside, sides=() if met else alone.settings.sides,
-        kinds={"team": team, "league": Kind(0.0)}))
+        kinds={**alone.settings.kinds, "league": Kind(0.0)}))
     if len(own) < SCANT or not met or not rounds:
         return only
     found = _alone(_team(games), None, home, None, warm, (), rounds, None, about)
@@ -457,12 +465,14 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
     _, (_, both), tries = _search(count, [0.7] * leagues + [0.7, 0.7, 0.5, 1.0], 0.15, 8, ahead)
     # Both are judged by the same past games, after each has had some to learn from.
     since = max(own[int(warm * len(own))].contest.at, games[skip].contest.at)
+    if more := _under(both, games, lambda g: g.contest.at <= since):
+        both, tries = more[0], tries + more[2]
     was, now = (losses(s, lambda c: c.at > since) for s in (only.settings, both))
     judged = sum(g.contest.at > since for g in own)
+    tries += alone.tries + found.tries
     if not was - now > NEED:
-        return replace(only, tries=alone.tries + found.tries + tries)
-    return Fitted(both, only.settings, was / judged, now / judged, judged,
-                  alone.tries + found.tries + tries, games)
+        return replace(only, tries=tries)
+    return Fitted(both, only.settings, was / judged, now / judged, judged, tries, games)
 
 
 def _did(games: Sequence[Played], sd: float) -> dict[str, tuple[float, float, float, float]]:
@@ -495,6 +505,34 @@ def _did(games: Sequence[Played], sd: float) -> dict[str, tuple[float, float, fl
             steady = max(0.5, within / max(true, 1e-3 * spread**2))
         found[name] = usual, spread, steady
     return {name: (*x, DID * sd / sqrt(len(found))) for name, x in found.items()}
+
+
+def _under(s: Settings, games: Sequence[Played], skip: Callable[[Played], bool]) -> tuple[Settings, float, int] | None:
+    """The settings with a kind for what is played on, the loss of who won with them in each game that is not
+    skipped, and how many were tried. None where no game says it. How far apart sides are stays as it is."""
+    if not any(g.contest.on for g in games):
+        return None
+    asked = [g for g in games if not s.about or g.contest.where == s.about]
+    team, price, quick = s.kinds["team"], _prices(games, asked), Parts(games, s.about)
+    if price is not None:
+        place = {id(g): i for i, g in enumerate(games)}
+        price = np.ascontiguousarray(price[[place[id(g)] for g in quick.asked]])
+    counts = np.array([not skip(g) for g in quick.asked])
+
+    def put(share):
+        kinds = {**s.kinds, "team": replace(team, sd=team.sd * sqrt(1 - share**2)), ON: Kind(team.sd * share, team.drift * share, team.carry)}
+        return replace(s, kinds=kinds) if share else s
+
+    def lost(share, price=price):
+        bare = replace(put(share), people=(), sides=(), did={}, elsewhere=())
+        if quick.can(bare):
+            return float(quick.told(bare, price) @ counts)
+        told = [(g, f) for g, f in replay(games, bare)[0] if not s.about or g.contest.where == s.about]
+        return sum(surprise(g, f) if price is None or price[i][0] < 0 else _near(price[i], f)
+                   for i, (g, f) in enumerate(told) if counts[i])
+
+    share = min(SHARES, key=lambda x: lost(x) + ((x - UNDER) / UNDER) ** 2 / 2)
+    return put(share), lost(share, None) / max(1, counts.sum()), len(SHARES)
 
 
 def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, rounds: int, ahead: int = 1) -> tuple[Settings, float, int] | None:
@@ -634,7 +672,10 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
     before, after = first[1], best[1]
     if price is not None:
         before, after = (lost(replace(s, people=(), sides=(), did={}), price=None) / (len(games) - skip) for s in (start, best[2]))
-    return Fitted(best[2], start, before, after, len(games) - skip, tries, games)
+    found = best[2]
+    if own and rounds and not about and (more := _under(found, games, lambda g, first=games[skip].contest: (g.contest.at, g.contest.event) < (first.at, first.event))):
+        found, after, tries = more[0], more[1], tries + more[2]
+    return Fitted(found, start, before, after, len(games) - skip, tries, games)
 
 
 __all__ = ["Fitted", "Live", "Played", "begin", "fit", "replay", "surprise"]

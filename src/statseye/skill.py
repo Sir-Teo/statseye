@@ -31,6 +31,8 @@ HOME = "home:edge"
 EDGE = "home in "
 """The factor of a competition's own home edge. Settings that hold ``home in *`` learn one for each."""
 FACTOR = "factor:"
+ON = "on"
+"""The kind of a side's strength under one condition, beside what it is anywhere. See ``Contest.on``."""
 PEOPLE, SIDES = FACTOR + "people seen before", FACTOR + "side seen before"
 ELSEWHERE = FACTOR + "people seen elsewhere"
 DONE = FACTOR + "people before: "
@@ -266,6 +268,9 @@ class Contest:
     """Who starts for the home and for the away side, by name, if that is known by now. Give it of every
     game, and one name to one person. How often each was seen before is read of it, and what each did
     then, if ``Skill.learn`` was told."""
+    on: Collection[str] = ()
+    """What it is played on or under, such as ``("clay",)`` or ``("indoors", "night")``. Where the settings
+    have a kind ``on``, each side is a little stronger or weaker under each than it is anywhere."""
 
     def __post_init__(self):
         if not self.home or not self.away:
@@ -276,6 +281,8 @@ class Contest:
             raise ValueError("weights and factors are finite")
         if len(self.people) != 2 or any(isinstance(side, str) for side in self.people):
             raise ValueError("people are two lists of names, of the home and of the away side")
+        if isinstance(self.on, str):
+            raise ValueError("on is a list of conditions")
 
     def without(self, *parts: str, instead: Mapping[str, float] | None = None) -> "Contest":
         """The same contest with some parts gone. What they weighed goes to ``instead``.
@@ -535,6 +542,10 @@ class Skill:
             for name, weight in side.items():
                 if self._matters(name):
                     held[name] = held.get(name, 0.0) + sign * weight
+                if game.on and ON in self.settings.kinds and name.startswith("team:"):
+                    for what in game.on:
+                        if self._matters(part := f"{ON}:{name[5:]}|{what}"):
+                            held[part] = held.get(part, 0.0) + sign * weight
         if not game.neutral:
             held[HOME] = scale
             if game.where and self._matters(FACTOR + EDGE + game.where):
