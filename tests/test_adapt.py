@@ -582,7 +582,7 @@ def test_what_someone_did_is_known_once_the_game_is_over_and_believed_by_degrees
     assert not any("people before" in p for p in model.forecast(g.contest).parts)
     model.learn(g.contest, g.margin, did={one: {"points": 20.0, "strikes": float("nan"), "other": 3.0}, arm: {"strikes": 9.0}})
     # One game of 2 spreads over the usual, where 3 games are half believed: 2 / (1 + 3). Only who throws has strikes.
-    assert model._done([one]).tolist() == pytest.approx([0.5, 0.0])
-    assert model._done([one, arm, "nobody"]).tolist() == pytest.approx([0.5, 1.0])
+    assert model.before([one]).tolist() == pytest.approx([0.5, 0.0])
+    assert model.before([one, arm, "nobody"]).tolist() == pytest.approx([0.5, 1.0])
     with pytest.raises(ValueError, match="did holds"):
         replace(s, did={"points": (10.0, 0.0, 3.0, 0.5)})

@@ -416,8 +416,9 @@ class Skill:
         self._add(HOME, Kind(settings.home_sd, settings.home_drift), settings.home)
         self._ends = (0.0, 0.0)  # Logs by which the band and the spreads have moved.
         self.met: dict[str, dict[str, int]] = {PEOPLE: {}, SIDES: {}}  # In how many games each was seen.
-        self.did: dict[str, np.ndarray] = {}  # Of each person, the sum of each number and the games that had it.
+        self.did: dict[str, int] = {}  # Each person's row in the table below.
         self._usual = np.array([*settings.did.values()], float).reshape(-1, 4).T
+        self._done = np.zeros((3, 64, len(settings.did)))  # Of each number the sum, the games, and what is believed.
         self._unsure = (settings.ends[0] ** 2, 0.0, settings.ends[1] ** 2) if settings.ends else None
 
     # The state -----------------------------------------------------------------
@@ -543,7 +544,7 @@ class Skill:
             if gap := sum(log1p(met.get(p, 0)) for p in one) / len(one) - sum(log1p(met.get(p, 0)) for p in two) / len(two):
                 held[what] = scale * gap
         if self.settings.did and all(game.people):
-            for name, gap in zip(self.settings.did, self._done(game.people[0]) - self._done(game.people[1]), strict=True):
+            for name, gap in zip(self.settings.did, self.before(game.people[0]) - self.before(game.people[1]), strict=True):
                 if gap:
                     held[DONE + name] = scale * float(gap)
         return list(held), np.fromiter(held.values(), float, len(held))
@@ -714,25 +715,27 @@ class Skill:
             for name in {*one, *two} if what in which else ():
                 self.met[what][name] = self.met[what].get(name, 0) + 1
 
-    def _done(self, people: Collection[str]) -> np.ndarray:
-        """The mean of what these did before, of each number over those who have it, in spreads from the
-        usual. The fewer games someone has, the nearer the usual they are taken to be."""
-        known = [self.did[p] for p in people if p in self.did]
-        if not known:
-            return np.zeros(len(self.settings.did))
-        total, games = np.array(known).transpose(1, 0, 2)
-        return (total / (games + self._usual[2])).sum(0) / np.maximum((games > 0).sum(0), 1)
+    def before(self, people: Collection[str]) -> np.ndarray:
+        """The mean of what these did before, of each of ``Settings.did`` over those who have it, in spreads
+        from the usual. The fewer games someone has, the nearer the usual they are taken to be."""
+        rows = [self.did[p] for p in people if p in self.did]
+        _, games, believed = self._done
+        return believed[rows].sum(0) / np.maximum((games[rows] > 0).sum(0), 1)
 
     def _do(self, did: Mapping[str, Mapping[str, float]] | None) -> None:
         """What each person did in a game that is over."""
-        usual, spread = self._usual[:2]
-        for person, numbers in (did or {}).items() if self.settings.did else ():
-            came = np.array([numbers.get(name, np.nan) for name in self.settings.did], float)
-            has = np.isfinite(came)
-            if has.any():
-                held = self.did.setdefault(person, np.zeros((2, len(came))))
-                held[0, has] += ((came - usual) / spread)[has]
-                held[1, has] += 1
+        if not did or not self.settings.did:
+            return
+        came = np.array([[numbers.get(name, np.nan) for name in self.settings.did] for numbers in did.values()], float)
+        has = np.isfinite(came)
+        rows = [self.did.setdefault(person, len(self.did)) for person in did]
+        while len(self.did) > self._done.shape[1]:
+            self._done = np.concatenate([self._done, np.zeros_like(self._done)], 1)
+        usual, spread, steady, _ = self._usual
+        total, games, believed = self._done
+        total[rows] += np.where(has, (came - usual) / spread, 0.0)
+        games[rows] += has
+        believed[rows] = total[rows] / (games[rows] + steady)
 
     def learn(self, game: Contest, margin: float, line: float | None = None,
               measures: Mapping[str, float] | None = None, did: Mapping[str, Mapping[str, float]] | None = None) -> None:

@@ -310,8 +310,9 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     are left alone, and it is None, unless past games would have been told clearly better.
 
     How often each side was seen before is counted, and how often its people were where games name them in
-    ``Contest.people``. What that is worth is learned with each result and not looked for here. Sides are
-    not counted where ``games`` holds other competitions than the one asked about.
+    ``Contest.people``. What that is worth is learned with each result and not looked for here. So is
+    what those who start did in earlier games, where ``Played.did`` tells of it. Sides are not
+    counted where ``games`` holds other competitions than the one asked about.
 
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
@@ -415,25 +416,25 @@ def _did(games: Sequence[Played], sd: float) -> dict[str, tuple[float, float, fl
     """
     if sum(bool(g.did) for g in games) < SEEN:
         return {}
-    held: dict[str, dict[str, list[float]]] = {}
-    for g in games:
-        for person, numbers in (g.did or {}).items():
-            for name, x in numbers.items():
-                if isfinite(x):
-                    held.setdefault(name, {}).setdefault(person, []).append(x)
+    did = [(person, numbers) for g in games for person, numbers in (g.did or {}).items()]
+    names = sorted({name for _, numbers in did for name in numbers})
+    rows: dict[str, int] = {}
+    who = np.array([rows.setdefault(person, len(rows)) for person, _ in did])
     found = {}
-    for name in sorted(held):
-        some = [np.array(x) for x in held[name].values()]
-        n, total = np.array([len(x) for x in some]), np.concatenate(some)
-        usual, spread = float(total.mean()), float(total.std())
-        if len(total) < SEEN or not spread:
+    for name, x in zip(names, np.array([[numbers.get(n, np.nan) for n in names] for _, numbers in did], float).T, strict=True):
+        has = np.isfinite(x)
+        x, one = x[has], who[has]
+        if len(x) < SEEN or not x.std():
             continue
-        again, many = len(total) - len(some), len(some) - 1
+        usual, spread = float(x.mean()), float(x.std())
+        n = np.bincount(one, minlength=len(rows))
+        mean = np.bincount(one, x, len(rows)) / np.maximum(n, 1)
+        many, again = int((n > 0).sum()) - 1, len(x) - int((n > 0).sum())
         steady = 10.0
         if again > 4 and many > 3:
-            within = sum(float(((x - x.mean()) ** 2).sum()) for x in some) / again
-            between = sum(len(x) * float((x.mean() - usual) ** 2) for x in some) / many
-            true = (between - within) * many / (len(total) - (n @ n) / len(total))
+            within = float(((x - mean[one]) ** 2).sum()) / again
+            between = float(n @ (mean - usual) ** 2) / many
+            true = (between - within) * many / (len(x) - float(n @ n) / len(x))
             steady = max(0.5, within / max(true, 1e-3 * spread**2))
         found[name] = usual, spread, steady
     return {name: (*x, DID * sd / sqrt(len(found))) for name, x in found.items()}

@@ -145,6 +145,23 @@ Name them in past games as well, one name to one person. `fit(past)` does the re
 
 The gain was as large from 2,500 past games as from 400. A game without names is forecast without them, so ask again when the line-ups are out.
 
+**Say what they did, too, if you have it.** Give any numbers, under any names, for each person in a past game:
+
+```python
+past = [Played(game, margin=7, ready=when_it_was_out,
+               did={"Ann Lee": {"points": 21, "minutes": 33}, "Cy Roy": {"points": 9, "minutes": 28}, ...}), ...]
+found = fit(past)
+found.settings.did      # what is usual of each number, and how many games it takes to tell who is good
+```
+
+The filter keeps each one's average and learns what the averages of those who start are worth. It works out by itself how far to trust a number: points tell after a game or two, runs allowed only after dozens. Give a number only to those it is about, such as strikeouts thrown to pitchers and shots faced to goalkeepers, and there is no need to say who is which. On twelve groups of games not used to design it, this lowered the loss by another .0017 [.0013, .0022] on average, and none was wholly worse:
+
+| WNBA | NBA | NFL, quarterbacks | One-day cricket, lesser nations | Baseball | Ice hockey | College basketball | Football |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| **−.007** | **−.0035** | **−.002** | **−.0016** | **−.0015** | **−.0013** | **−.001** | not clear |
+
+Names and numbers together gave .0086 in the NBA, .0099 in the WNBA and .0078 in the NFL. After a new game, pass the same to `Live.learn` or as `did=` to `model.learn`. With `about`, numbers are not used yet. The presets below were tuned with facts of their own for baseball, hockey and quarterbacks; use those where one fits your sport.
+
 **How often a side itself was seen is counted too**, with nothing to give. The better go on in a cup and in a tournament, so it matters most there: .0083 in women's tennis and .0049 in the FA Cup. On twelve groups not used to find it the loss was lower by .0017 [.0012, .0021] on average, mostly where the past is short, and none was wholly worse. In a league where all play equally often it says nothing. It is left out where you give other competitions with `about`, as below. For settings of your own these are `people` and `sides`, each a worth in scales and how unsure it is; without them nothing changes.
 
 **A cup is best learned from everything its sides play.** Name each game's competition, give `fit` all of them, and say which one you ask about:
