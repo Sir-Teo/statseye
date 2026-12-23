@@ -201,11 +201,12 @@ enum { K_SD, K_DRIFT, K_CARRY, K_MEAN, K_NEW, K_MEET, K_WIDTH };
 /* The same for sides of any parts, and for facts of a game. A step's parts are from[t] to from[t + 1]:
    which part (below nothing if nobody has met it yet), its kind, its weight, and the place in the step
    of the part it meets, or below nothing. Parts are numbered as they are first learned of, and the first
-   is the home edge. The loss of each question is put into ``told``. Not 0 if no room, or no such filter. */
+   is the home edge. The loss of each question is put into ``told``,
+   and what was expected and how unsure that was, squared, into ``seen`` if there is one. Not 0 if no room, or no such filter. */
 int statseye_parts(int count, const int *what, const double *days, const int *late, const int *from, const int *id,
                    const int *kind, const double *weight, const int *face, const double *margins, const double *shown,
                    const double *noise, const int *mine, int size, int kinds, const double *table, const double *s, double *told,
-                   const double *price) {
+                   const double *price, double *seen) {
     const int most = size < 64 ? 1 : 48;
     double *cov = calloc((size_t)size * size, sizeof *cov), *held = calloc((size_t)most * size, sizeof *held);
     double *mean = calloc(size, sizeof *mean), *col = calloc(size, sizeof *col), *grown = calloc(kinds, sizeof *grown), way[48];
@@ -268,6 +269,7 @@ int statseye_parts(int count, const int *what, const double *days, const int *la
             double p[3];
             const double *q = price && price[0] >= 0 ? price : NULL;
             if (price) price += 3;
+            if (seen) *seen++ = gap, *seen++ = sure;
             if (s[S_BAND] > 0) {
                 three(s, gap, sure, ends[0], ends[1], p);
                 *told++ = q ? -(q[0] * log(p[0]) + q[1] * log(p[1]) + q[2] * log(p[2])) : -log(p[margin > 0 ? 2 : margin < 0 ? 0 : 1]);

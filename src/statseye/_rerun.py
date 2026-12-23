@@ -356,9 +356,10 @@ class Parts:
                                           (sorts, np.int32), (weights, float), (faces, np.int32), (mine, np.int32))]
         return *flat, came, len(index), list(kinds)
 
-    def told(self, s: Settings, price: np.ndarray | None = None) -> np.ndarray:
+    def told(self, s: Settings, price: np.ndarray | None = None, seen: np.ndarray | None = None) -> np.ndarray:
         """The loss of who won in every game that is asked about, in order of time, or with ``price`` as in
-        :meth:`Rerun.loss` that to be expected."""
+        :meth:`Rerun.loss` that to be expected. What each was expected to be, and how unsure that was, squared,
+        is put into ``seen``, two numbers a game, in units of the scale."""
         key = (bool(s.apart), s.long, *(bool(k.sd or k.drift) for k in s.kinds.values()), tuple(sorted((k, bool(v)) for k, v in s.factors.items())),
                bool(s.people), bool(s.elsewhere), bool(s.sides), tuple((n, *v[:3], bool(v[3])) for n, v in s.did.items()))
         with self.one:  # Several settings may be counted at once, and the steps are the same for many.
@@ -380,7 +381,7 @@ class Parts:
         out = np.empty(len(self.asked))
         held = [x.ctypes.data for x in (what, days, late, begins, ids, sorts, weights, faces, margins, shown, noise, mine)]
         bad = _fast.parts(len(what), *held, size, len(table), table.ctypes.data, numbers.ctypes.data, out.ctypes.data,
-                          None if price is None else price.ctypes.data)
+                          None if price is None else price.ctypes.data, None if seen is None else seen.ctypes.data)
         if bad:
             raise MemoryError("no room for so many parts") if bad == 1 else ValueError("no filter can have these settings")
         return out
