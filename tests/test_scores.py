@@ -195,3 +195,41 @@ def test_the_steady_part_is_counted_from_the_games_before_and_fades_with_a_seaso
     second = gaps.take(replace(c, season="2"), 5.0, {"shots": 10.0})
     left = 0.5 * (new / 31) * 31 / 30.5
     assert s.shown(second, {"shots": 10.0})[0] == pytest.approx(s.shown(5.0, {"shots": 10.0})[0] - 2 * left, abs=1e-6)
+
+
+def in_form(share, n=1500, seed=3):
+    """Each side has days on which more is scored than usual, and some of that is left the next time."""
+    rng = random.Random(seed)
+    form, out = [0.0] * 10, []
+    for i in range(n):
+        a, b = rng.sample(range(10), 2)
+        c = Contest(f"{i:05}", i * DAY / 4, str(i // 500), {f"team:{a}": 1.0}, {f"team:{b}": 1.0})
+        came = rng.gauss(0, 12)
+        out.append(Scored(Played(c, rng.gauss(0, 8) or 1.0, c.at + DAY / 8), max(0.0, 100 + form[a] + form[b] + came)))
+        form[a], form[b] = share * came, share * came
+    return out
+
+
+def test_what_was_not_expected_of_the_last_games_comes_back_as_far_as_it_did(monkeypatch):
+    some = in_form(0.3)
+    found, none = fit(some), fit(in_form(0.0))
+    assert found.sport.echo > 0.06 and abs(none.sport.echo) < 0.05 and found == fit(some[::-1])
+    model, c = found.model(), next_game(some, 1, 2)
+    before = model.forecast(c)
+    assert "echo" in before.total.parts and before.total.mean == pytest.approx(sum(before.total.parts.values()))
+    model.learn(Scored(Played(replace(c, event="now"), 1.0, c.at + DAY / 8), before.total.mean + 40))
+    after = {days: model.forecast(replace(c, event="then", at=c.at + days * DAY)).total.parts["echo"] for days in (1, 5, 60)}
+    assert after[1] > after[5] > after[60] and after[1] > before.total.parts["echo"] and after[60] == pytest.approx(0, abs=0.1)
+    assert model.forecast(replace(c, event="next year", at=c.at + DAY, season="another")).total.parts["echo"] == 0
+    monkeypatch.setattr(scores, "ECHOES", None)
+    assert fit(some).sport.echo == 0 and "echo" not in fit(some).model().forecast(c).total.parts
+
+
+def test_an_echo_in_the_fit_is_what_the_model_says_later():
+    some = in_form(0.3, n=60)
+    turned = [g.game for g in some]
+    z = [(g.total - 100) / 12 for g in some]
+    echo, said = scores._Echo(), scores._echoes(turned, z)
+    for g, x, y in zip(turned, z, said, strict=True):  # Each result is out before the next game.
+        assert echo.of(g.contest) == pytest.approx(y)
+        echo.learn(g.contest, x)

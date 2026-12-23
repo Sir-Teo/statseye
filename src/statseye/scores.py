@@ -22,6 +22,9 @@ such as ``{"shots": 31, "turnovers": 24}``. What each of these is worth is found
 are used where that would have told past totals clearly better, from some 500 past games on. Some sides always
 score more than their numbers say, or less. That part is learned as well, side by side, and taken off.
 
+What was not expected of a side's last games comes back a little in its next, and is gone within days. By how
+much is found for each sport.
+
 Give the closing total of past games as ``line`` if you have it. That of a game to come is never read.
 """
 
@@ -35,7 +38,7 @@ import numpy as np
 from . import _fast, adapt
 from ._rerun import Parts
 from .adapt import Played
-from .skill import BEND, Box, Contest, Forecast, Kind, Settings, Skill, _phi
+from .skill import BEND, DAY, Box, Contest, Forecast, Kind, Settings, Skill, _phi
 
 USUAL, STRAY = (0.17, 0.008, 0.42, 0.93, 0.006, 0.25), (0.7, 1.0, 0.7, 0.12, 1.0, 0.8)
 """What is looked for, as thought at first and how unsure that is in logs: how far apart sides are and how
@@ -53,6 +56,9 @@ MANY = 500
 STEADY = 30, 0.5
 """How many games it takes to believe half of how far a side's numbers are off its scores on average, and how
 much of those games is left a season later. Found in W663."""
+ECHO, ECHOES = (0.7, 10.0), (0.02, 0.02)
+"""What is left of the surprise of a side's game after its next, and in how many days it fades to a third
+besides; then how much of it comes back, as thought at first and how unsure that is. Found in W664."""
 SMOOTH, NORMAL, SHY = 0.15, 100, 100
 """How the spread is read off past games: how wide each is smoothed, how many games' worth of a normal is
 added, and how many games it takes to believe half of how far closing totals are off on average."""
@@ -110,6 +116,39 @@ class Sport:
     """What is usual of each number of ``Scored.counted`` that is used."""
     steady: tuple[float, float] | None = None
     """As ``STEADY``, where such numbers are used."""
+    echo: float = 0.0
+    """How much of the surprises of the last games of both sides comes back, in units of the spread."""
+
+
+class _Echo:
+    """How far the last games of each side came out above what was expected, in units of the spread."""
+
+    def __init__(self):
+        self.held = {}
+
+    def _side(self, name: str, at: float, season: str) -> float:
+        value, then, when = self.held.get(name, (0.0, at, season))
+        return value * exp(-max(0.0, at - then) / DAY / ECHO[1]) if when == season else 0.0
+
+    def of(self, game: Contest) -> float:
+        return sum(self._side(k, game.at, game.season) for side in (game.home, game.away) for k in side if k.startswith("team:"))
+
+    def learn(self, game: Contest, z: float) -> None:
+        for side in (game.home, game.away):
+            for k in side:
+                if k.startswith("team:"):
+                    self.held[k] = ECHO[0] * self._side(k, game.at, game.season) + z, game.at, game.season
+
+
+def _echoes(games: Sequence[Played], z: np.ndarray) -> np.ndarray:
+    """What :class:`_Echo` says before each game, from the results that were out by then."""
+    echo, out, done, first = _Echo(), np.empty(len(games)), sorted(range(len(games)), key=lambda i: (games[i].ready, games[i].contest.event)), 0
+    for i, g in enumerate(games):
+        while first < len(done) and games[done[first]].ready <= g.contest.at:
+            echo.learn(games[done[first]].contest, z[done[first]])
+            first += 1
+        out[i] = echo.of(g.contest)
+    return out
 
 
 class _Gaps:
@@ -230,19 +269,26 @@ class Scores:
 
     def __init__(self, winner: Settings, sport: Sport):
         self.winner, self.sport, self.total = Skill(winner), sport, Skill(sport.settings)
-        self.gaps = _Gaps(sport.settings, sport.steady)
+        self.gaps, self.echo = _Gaps(sport.settings, sport.steady), _Echo()
 
     def _asked(self, game: Contest) -> tuple[Forecast, Contest]:
         told = self.winner.forecast(game)
         return told, _turned(game, told.mean / self.winner.settings.scale, "place" in self.sport.settings.kinds)
 
+    def _plain(self, game: Contest) -> tuple[Forecast, float, float]:
+        """The total before what comes back of the last games, its mean, and how much wider its spread is there."""
+        told, typical = self.total.forecast(game), self.sport.typical
+        mean = max(told.mean + typical, 0.05 * typical)
+        return told, mean, float(_wide(mean, typical))
+
     def forecast(self, game: Contest) -> Told:
         """A game to come. It learns nothing."""
         winner, game = self._asked(game)
-        told, sport = self.total.forecast(game), self.sport
-        mean = max(told.mean + sport.typical, 0.05 * sport.typical)
+        (told, mean, wide), sport = self._plain(game), self.sport
         parts = {("level" if k == "home:edge" else k.removeprefix("factor:")): v for k, v in told.parts.items()}
-        wide = float(_wide(mean, sport.typical))
+        if sport.echo:
+            parts["echo"] = sport.echo * self.echo.of(game) * told.spread * wide
+            mean = max(mean + parts["echo"], 0.05 * sport.typical)
         return Told(winner, Total(told.event, mean, told.spread * wide, told.close * wide, told.doubt, 0.0,
                                   {"typical": sport.typical, **parts}, sport.shape))
 
@@ -250,6 +296,9 @@ class Scores:
         """Take in a game that is over."""
         g, sport = done.game, self.sport
         _, turned = self._asked(g.contest)
+        if sport.echo:
+            told, mean, wide = self._plain(turned)
+            self.echo.learn(turned, (done.total - mean) / (told.spread * wide))
         counted = _off(done.counted, sport.usual)
         self.total.learn(turned, self.gaps.take(turned, done.total - sport.typical, counted),
                          None if done.line is None else done.line + sport.over - sport.typical, counted, g.did)
@@ -316,5 +365,10 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
             turned, quick = bare
     mean, spread = told(s)
     mean = np.maximum(mean, 0.05 * typical)
-    z = ((totals - mean) / spread / _wide(mean, typical))[skip:]
-    return Found(winner, Sport(typical, s, over, _shape(z), {k: v for k, v in usual.items() if s.box and k in s.box.worth}, STEADY if s.box else None), games)
+    z, echo = (totals - mean) / spread / _wide(mean, typical), 0.0
+    if ECHOES:
+        before, (thought, unsure) = _echoes(turned, z), ECHOES
+        echo = float(((before * z)[skip:].sum() + thought / unsure**2) / ((before**2)[skip:].sum() + 1 / unsure**2))
+        z = z - echo * before
+    return Found(winner, Sport(typical, s, over, _shape(z[skip:]), {k: v for k, v in usual.items() if s.box and k in s.box.worth},
+                               STEADY if s.box else None, echo), games)
