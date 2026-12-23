@@ -1,0 +1,420 @@
+{
+ "counted": {
+  "MLB, 1901 to 1924": 14400,
+  "MLB, 1961 to 1974": 14400,
+  "NBA, 1950 to 1990": 14400,
+  "NBA, 1991 to 2008": 14400,
+  "NFL, 1960 to 1998": 14400,
+  "NHL, 2011 to 2015": 12600,
+  "T20 cricket, clubs, women": 947,
+  "WNBA, 2002 to 2013": 3288,
+  "college basketball below the first level, men": 13800,
+  "college basketball below the first level, women": 14400,
+  "college football (soccer), women": 14400,
+  "college football, 2002 to 2012": 14400,
+  "college ice hockey, men": 14400,
+  "football, Germany": 14400,
+  "football, Italy": 14400,
+  "football, Netherlands": 14400,
+  "one-day cricket, counties and lower nations, men": 2400,
+  "one-day cricket, women, nations and leagues": 846,
+  "small-college basketball, NAIA": 14400
+ },
+ "how much wider for a usual gap": {
+  "MLB, 1901 to 1924": 0.0,
+  "MLB, 1961 to 1974": 0.0,
+  "NBA, 1950 to 1990": 0.0,
+  "NBA, 1991 to 2008": -0.005589599290361379,
+  "NFL, 1960 to 1998": -0.020404954521591252,
+  "NHL, 2011 to 2015": 0.0,
+  "T20 cricket, clubs, women": 0.0,
+  "WNBA, 2002 to 2013": 0.0,
+  "college basketball below the first level, men": -0.01044372246581011,
+  "college basketball below the first level, women": -0.0039102803736175825,
+  "college football (soccer), women": 0.026688847610096034,
+  "college football, 2002 to 2012": -0.05614672818800054,
+  "college ice hockey, men": 0.0,
+  "football, Germany": 0.0,
+  "football, Italy": 0.0,
+  "football, Netherlands": 0.014340078715182192,
+  "one-day cricket, counties and lower nations, men": 0.0,
+  "one-day cricket, women, nations and leagues": 0.12063682040289712,
+  "small-college basketball, NAIA": 0.03176859825668798
+ },
+ "nine bars": {
+  "MLB, 1901 to 1924": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "MLB, 1961 to 1974": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NBA, 1950 to 1990": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NBA, 1991 to 2008": {
+   "delta": 2.0682443833465287e-05,
+   "interval": [
+    -1.0521445913404494e-05,
+    5.95378802289215e-05
+   ]
+  },
+  "NFL, 1960 to 1998": {
+   "delta": 2.7313412047196613e-05,
+   "interval": [
+    -3.408384561027566e-05,
+    9.217602259907006e-05
+   ]
+  },
+  "NHL, 2011 to 2015": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "T20 cricket, clubs, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "WNBA, 2002 to 2013": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "college basketball below the first level, men": {
+   "delta": 0.00012206431175617444,
+   "interval": [
+    0.0,
+    0.0003069859290045847
+   ]
+  },
+  "college basketball below the first level, women": {
+   "delta": 3.4259089398645915e-05,
+   "interval": [
+    -1.2599593696668803e-05,
+    9.425273109936428e-05
+   ]
+  },
+  "college football (soccer), women": {
+   "delta": 0.00019677360468054917,
+   "interval": [
+    9.481543089003759e-05,
+    0.0003017666616676915
+   ]
+  },
+  "college football, 2002 to 2012": {
+   "delta": -0.00025324457323417537,
+   "interval": [
+    -0.00044231382468019295,
+    -5.3555503664957666e-05
+   ]
+  },
+  "college ice hockey, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "cricket": {
+   "delta": -1.970928370945731e-05,
+   "interval": [
+    -0.000311912107796149,
+    0.00026295180698660155
+   ]
+  },
+  "football, Germany": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, Italy": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, Netherlands": {
+   "delta": 6.687300372792758e-07,
+   "interval": [
+    -4.4877459625515535e-05,
+    4.7492011984653516e-05
+   ]
+  },
+  "one-day cricket, counties and lower nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, women, nations and leagues": {
+   "delta": -5.912785112837193e-05,
+   "interval": [
+    -0.0009357363233884469,
+    0.0007888554209598046
+   ]
+  },
+  "small-college basketball, NAIA": {
+   "delta": -0.0007137177242619088,
+   "interval": [
+    -0.001422449033980007,
+    -0.00014866481512321663
+   ]
+  },
+  "the other sports": {
+   "delta": -3.5325044108923346e-05,
+   "interval": [
+    -8.255070955768832e-05,
+    3.5592555698003865e-06
+   ]
+  }
+ },
+ "three bars": {
+  "MLB, 1901 to 1924": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "MLB, 1961 to 1974": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NBA, 1950 to 1990": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NBA, 1991 to 2008": {
+   "delta": 3.1291462822140824e-05,
+   "interval": [
+    -1.3474590601111814e-05,
+    8.245143542668437e-05
+   ]
+  },
+  "NFL, 1960 to 1998": {
+   "delta": -8.073255109315488e-06,
+   "interval": [
+    -6.399110398143191e-05,
+    5.067841973041768e-05
+   ]
+  },
+  "NHL, 2011 to 2015": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "T20 cricket, clubs, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "WNBA, 2002 to 2013": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "college basketball below the first level, men": {
+   "delta": 0.00014296436245182182,
+   "interval": [
+    0.0,
+    0.0003451830706701772
+   ]
+  },
+  "college basketball below the first level, women": {
+   "delta": 5.0529679172134314e-05,
+   "interval": [
+    -4.496354852376417e-06,
+    0.00012800684874465052
+   ]
+  },
+  "college football (soccer), women": {
+   "delta": 0.00035963083417417304,
+   "interval": [
+    0.0002078986452995834,
+    0.0005185765894711985
+   ]
+  },
+  "college football, 2002 to 2012": {
+   "delta": -0.0002270975235309457,
+   "interval": [
+    -0.00039333291048191673,
+    -6.542917389130847e-05
+   ]
+  },
+  "college ice hockey, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "cricket": {
+   "delta": -1.889078782243471e-05,
+   "interval": [
+    -0.0003250801732017542,
+    0.0002896784434505098
+   ]
+  },
+  "football, Germany": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, Italy": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, Netherlands": {
+   "delta": 5.460246329734308e-06,
+   "interval": [
+    -3.799422425245643e-05,
+    4.931769613753873e-05
+   ]
+  },
+  "one-day cricket, counties and lower nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, women, nations and leagues": {
+   "delta": -5.667236346730413e-05,
+   "interval": [
+    -0.0009752405196052626,
+    0.0008690353303515294
+   ]
+  },
+  "small-college basketball, NAIA": {
+   "delta": -0.0011291115746066332,
+   "interval": [
+    -0.0022480936106640944,
+    -0.0002685611265139743
+   ]
+  },
+  "the other sports": {
+   "delta": -4.840036051855564e-05,
+   "interval": [
+    -0.00012082950728456272,
+    1.0418595596097463e-05
+   ]
+  }
+ },
+ "windows where it was used": {
+  "MLB, 1901 to 1924": [
+   0,
+   24
+  ],
+  "MLB, 1961 to 1974": [
+   0,
+   24
+  ],
+  "NBA, 1950 to 1990": [
+   0,
+   24
+  ],
+  "NBA, 1991 to 2008": [
+   1,
+   24
+  ],
+  "NFL, 1960 to 1998": [
+   2,
+   24
+  ],
+  "NHL, 2011 to 2015": [
+   0,
+   21
+  ],
+  "T20 cricket, clubs, women": [
+   0,
+   2
+  ],
+  "WNBA, 2002 to 2013": [
+   0,
+   6
+  ],
+  "college basketball below the first level, men": [
+   1,
+   23
+  ],
+  "college basketball below the first level, women": [
+   1,
+   24
+  ],
+  "college football (soccer), women": [
+   6,
+   24
+  ],
+  "college football, 2002 to 2012": [
+   11,
+   24
+  ],
+  "college ice hockey, men": [
+   0,
+   24
+  ],
+  "football, Germany": [
+   0,
+   24
+  ],
+  "football, Italy": [
+   0,
+   24
+  ],
+  "football, Netherlands": [
+   2,
+   24
+  ],
+  "one-day cricket, counties and lower nations, men": [
+   0,
+   4
+  ],
+  "one-day cricket, women, nations and leagues": [
+   1,
+   2
+  ],
+  "small-college basketball, NAIA": [
+   7,
+   24
+  ]
+ }
+}

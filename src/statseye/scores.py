@@ -25,9 +25,6 @@ score more than their numbers say, or less. That part is learned as well, side b
 What was not expected of a side's last games comes back a little in its next, and is gone within days. By how
 much is found for each sport.
 
-In some sports a total is harder to tell, or easier, where the sides are uneven or much is expected. Where past
-games clearly say so, the spread goes with that.
-
 Give the closing total of past games as ``line`` if you have it. That of a game to come is never read.
 """
 
@@ -62,9 +59,6 @@ much of those games is left a season later. Found in W663."""
 ECHO, ECHOES = (0.7, 10.0), (0.02, 0.02)
 """What is left of the surprise of a side's game after its next, and in how many days it fades to a third
 besides; then how much of it comes back, as thought at first and how unsure that is. Found in W664."""
-WIDER = 0.2
-"""How unsure it is at first, in logs, how much wider totals spread for a usual gap between the sides, and with
-the log of how much is expected. It is used where past games were told clearly better so. Found in W666."""
 SMOOTH, NORMAL, SHY = 0.15, 100, 100
 """How the spread is read off past games: how wide each is smoothed, how many games' worth of a normal is
 added, and how many games it takes to believe half of how far closing totals are off on average."""
@@ -124,12 +118,6 @@ class Sport:
     """As ``STEADY``, where such numbers are used."""
     echo: float = 0.0
     """How much of the surprises of the last games of both sides comes back, in units of the spread."""
-    wider: tuple[float, float] = (0.0, 0.0)
-    """How much wider totals spread, in logs, for a usual gap between the sides, and with the log of how much is expected."""
-
-    def width(self, gap, mean):
-        """How much wider the spread is for this game."""
-        return np.exp(np.clip(self.wider[0] * np.minimum(np.abs(gap), 3) + self.wider[1] * np.log(np.clip(mean / self.typical, 0.4, 2.5)), -0.7, 0.7))
 
 
 class _Echo:
@@ -237,23 +225,6 @@ def _wide(mean, typical: float):
     return np.sqrt(np.clip(mean / typical, 0.4, 2.5))
 
 
-def _wider(z: np.ndarray, gap: np.ndarray, high: np.ndarray) -> tuple[float, float]:
-    """How the log of the spread of these goes with the gap between the sides, and with how much is expected."""
-    x, much = np.column_stack([np.ones(len(z)), np.minimum(np.abs(gap), 3), high]), np.minimum(z * z, 9.0)
-    w, hold = np.array([np.log(much.mean()) / 2, 0.0, 0.0]), np.diag([0.0, WIDER**-2, WIDER**-2])
-    for _ in range(20):
-        came = much * np.exp(-2 * x @ w)
-        step = np.linalg.solve(2 * (x.T * np.maximum(came, 0.1)) @ x + hold + 1e-9 * np.eye(3), x.T @ (1 - came) + hold @ w)
-        w -= np.clip(step, -0.5, 0.5)
-        if np.abs(step).max() < 1e-9:
-            break
-    def lost(w):
-        return float((x @ w + much * np.exp(-2 * x @ w) / 2).sum() + w @ hold @ w / 2)
-
-    clearly = lost(np.array([np.log(much.mean()) / 2, 0.0, 0.0])) - lost(w) > adapt.CLEAR
-    return (float(w[1]), float(w[2])) if clearly else (0.0, 0.0)
-
-
 def _settings(x: Sequence[float], scale: float, place: bool) -> Settings:
     sd, drift, lost, noise, level, line = map(exp, x)
     # What is the home edge for a margin is the level of the whole field here. No total is cut short.
@@ -318,7 +289,6 @@ class Scores:
         if sport.echo:
             parts["echo"] = sport.echo * self.echo.of(game) * told.spread * wide
             mean = max(mean + parts["echo"], 0.05 * sport.typical)
-        wide *= float(sport.width(game.factors["uneven"] ** 0.5, mean))
         return Told(winner, Total(told.event, mean, told.spread * wide, told.close * wide, told.doubt, 0.0,
                                   {"typical": sport.typical, **parts}, sport.shape))
 
@@ -399,11 +369,6 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
     if ECHOES:
         before, (thought, unsure) = _echoes(turned, z), ECHOES
         echo = float(((before * z)[skip:].sum() + thought / unsure**2) / ((before**2)[skip:].sum() + 1 / unsure**2))
-        z, mean = z - echo * before, np.maximum(mean + echo * before * spread * _wide(mean, typical), 0.05 * typical)
-    sport = Sport(typical, s, over)
-    if WIDER:
-        gaps = np.array([c.factors["uneven"] ** 0.5 for c in asked])
-        sport = replace(sport, wider=_wider(z[skip:], gaps[skip:], np.log(np.clip(mean / typical, 0.4, 2.5))[skip:]))
-        z = z / sport.width(gaps, mean)
-    return Found(winner, replace(sport, shape=_shape(z[skip:]), usual={k: v for k, v in usual.items() if s.box and k in s.box.worth},
-                               steady=STEADY if s.box else None, echo=echo), games)
+        z = z - echo * before
+    return Found(winner, Sport(typical, s, over, _shape(z[skip:]), {k: v for k, v in usual.items() if s.box and k in s.box.worth},
+                               STEADY if s.box else None, echo), games)

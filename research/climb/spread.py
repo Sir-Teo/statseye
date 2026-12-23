@@ -1,8 +1,8 @@
 """W666: how far a total may stray goes with how uneven the sides are, where a sport's past games say so. See plan63.md.
 
-    python -m research.climb.spread counts
-    python -m research.climb.spread freeze
-    python -m research.climb.spread score     # once
+It did not hold and was taken out again, so this runs only with the code of commit 3076a62:
+
+    git worktree add ../spread 3076a62   # and there, with the data beside it
     python -m research.climb.spread verify
 """
 
@@ -32,7 +32,7 @@ CRICKET = (WOMEN, "one-day cricket, counties and lower nations, men", "T20 crick
 REST = tuple(k for k in echo.NAMES if k not in CRICKET)
 NAMES = (*CRICKET, *REST)
 SIZES, AFTER, WINDOWS = {**dict.fromkeys(CRICKET, (400, 700, 1000)), **dict.fromkeys(REST, (400, 1000, 2500))}, 600, 8
-WIDER = scores.WIDER
+WIDER = getattr(scores, "WIDER", None)  # Gone since.
 
 
 @lru_cache(4)
