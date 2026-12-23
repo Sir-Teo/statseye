@@ -1,4 +1,6 @@
-from datetime import UTC, datetime
+import random
+import re
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -108,3 +110,26 @@ def test_any_sport_takes_other_pairs_of_columns_as_what_was_counted(monkeypatch)
                home_note="x", away_note="y", home_half="", away_half="0", home_alone="5", home_league="a", away_league="b")
     assert counted(row) == {"shots": 5.0}
     assert counted(dict(home="Reds", away="Blues", home_score="3", away_score="1")) is None
+
+
+def test_any_sport_learns_what_a_game_is_played_on(tmp_path, capsys, monkeypatch):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from any_sport import main
+
+    rng, path = random.Random(4), tmp_path / "matches.csv"
+    names = [f"p{i}" for i in range(12)]
+    good = {(n, w): rng.gauss(0, 6) for n in names for w in ("", "clay", "grass")}
+    with path.open("w") as f:
+        f.write("date,home,away,home_score,away_score,neutral,on\n")
+        for i in range(700):
+            a, b, w = *rng.sample(names, 2), rng.choice(("clay", "grass"))
+            gap = round(good[a, ""] + good[a, w] - good[b, ""] - good[b, w] + rng.gauss(0, 6)) or 1
+            f.write(f"{date(2024, 1, 1) + timedelta(days=i)},{a},{b},{30 + gap},30,1,{w}\n")
+    a, b = max(((x, y) for x in names for y in names if x != y), key=lambda s: good[s[0], "clay"] - good[s[1], "clay"] - good[s[0], "grass"] + good[s[1], "grass"])
+    told = {}
+    for on in ("clay", "grass", "sand"):
+        main(str(path), a, b, "", on)
+        told[on] = capsys.readouterr().out
+    assert "of how sides differ goes by what they play on" in told["clay"] and "no game was on sand" in told["sand"]
+    chance = {w: int(re.search(r"beat \S+: (\d+)%", told[w])[1]) for w in ("clay", "grass")}
+    assert chance["clay"] > chance["grass"]

@@ -3,6 +3,7 @@
     python examples/any_sport.py                                    # an invented league
     python examples/any_sport.py games.csv "Home side" "Away side"  # yours
     python examples/any_sport.py games.csv "Home side" "Away side" "FA Cup"
+    python examples/any_sport.py matches.csv "Ann Lee" "Cy Roy" "" clay
 
 The file has the columns date (2026-12-22), home, away, home_score and away_score, and may have
 season and neutral (1 where nobody is at home). Without a season, the year of the date is used.
@@ -16,6 +17,9 @@ learned from once the game is over, where that would have told past games clearl
 The closing line of each past game teaches more than its score. Give it as a column line, the margin
 expected for the home side (4.5 where it is the favourite by that), or as the decimal odds home_odds
 and away_odds, with draw_odds where a game may end level. The game you ask about needs none.
+
+A column on may tell what each game was played on, such as clay or grass, where that suits some sides
+more than others. Then name last what the next one is played on.
 
 What looks wrong in the file, such as one side under two names, is told first. Nothing is changed.
 """
@@ -87,12 +91,13 @@ def read(rows):
         at = datetime.fromisoformat(r["date"]).replace(tzinfo=UTC).timestamp()
         game = Contest(f"{r['date']}-{i}", at, r.get("season") or r["date"][:4],
                        side(r["home"], r.get("home_league")), side(r["away"], r.get("away_league")),
-                       r.get("neutral") in ("1", "TRUE", "True", "true"), where=r.get("competition") or "")
+                       r.get("neutral") in ("1", "TRUE", "True", "true"), where=r.get("competition") or "",
+                       on=(r["on"],) if r.get("on") else ())
         # Only the day is known, so a result teaches from the next day on.
         yield Played(game, float(r["home_score"]) - float(r["away_score"]), at + DAY, line, counted(r))
 
 
-def main(path=None, home="Reds", away="Blues", about=""):
+def main(path=None, home="Reds", away="Blues", about="", on=""):
     if path:
         with open(path, encoding="utf8", newline="") as f:
             past = list(read(csv.DictReader(f)))
@@ -111,13 +116,18 @@ def main(path=None, home="Reds", away="Blues", about=""):
     if about:
         print("The other competitions are learned from" if found.settings.apart else
               "The other competitions did not help, and are left out")
+    if any(on in g.contest.on for g in past) and "on" in found.settings.kinds:
+        own, all_over = (found.settings.kinds[k].sd for k in ("on", "team"))
+        print(f"{own**2 / (own**2 + all_over**2):.0%} of how sides differ goes by what they play on")
+    elif on:
+        print(f"What they play on is left out: {'it did not help' if any(on in g.contest.on for g in past) else 'no game was on ' + on}")
     model, last = found.model(), max(past, key=lambda g: g.contest.at).contest
     # Each side as it was last seen, with its league if the file tells it.
     seen = {next(p for p in s if p.startswith("team:")): s for g in past for s in (g.contest.home, g.contest.away)}
     sides = [seen.get("team:" + x, side(x)) for x in (home, away)]
     if missing := [s for s in (home, away) if "team:" + s not in model.strengths("team")]:
         raise SystemExit(f"not in the file: {', '.join(missing)}")
-    told = model.forecast(Contest("next", last.at + DAY, last.season, *sides, where=about))
+    told = model.forecast(Contest("next", last.at + DAY, last.season, *sides, where=about, on=(on,) if on else ()))
     low, high = told.range(0.8)
     level = f", level {told.draw:.0%}" if told.level else ""
     print(f"{home} beat {away}: {told.home:.0%}{level}, by {told.mean:+.1f} (80%: {low:+.0f} to {high:+.0f})")

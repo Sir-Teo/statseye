@@ -205,7 +205,15 @@ found = fit(past)
 
 On nine histories not used to design it, past lines lowered the loss by .029 in men's tennis, .020 in college football, .009 in the NBA, .006 in the NFL and baseball, and .005 in ice hockey. It is most where the past is short. Where half of your games or more have a line, `fit` also judges its settings by these lines, as they tell better than one result who was the likelier to win. That brings forecasts a little nearer to the closing price, by .0012 [.0011, .0014]. They stay behind it. Bookmakers write a favourite as -4.5, so turn the sign; `statseye.check.doubts` tells you if the lines are the wrong way round.
 
-If your sides have other parts, or you have factors, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, and a column `line` or the odds in `home_odds` and `away_odds`.
+**Say what a game is played on, where that suits some sides more than others.** One word for each game is enough, in any sport. Each side then has a strength anywhere and a little more or less of it on each ground. Results on clay teach something of grass, but less than of clay.
+
+```python
+game = Contest("1", at, "2026", {"team:Ann Lee": 1}, {"team:Cy Roy": 1}, neutral=True, on=("clay",))
+```
+
+`fit` finds how much it matters, and `settings.kinds["on"]` holds it. By surface it lowered the loss in tennis by .0005 to .0008 without lines and by .0010 to .0034 with them, on years not used to design it. More past games give more. Test cricket in Asia or elsewhere gained most, on few matches. Give the one thing that matters most: a second beside it, indoors or not, did worse in tennis. Roofs in the NFL, friendlies in football and day games in baseball were not worth telling, and cost .0003 on average.
+
+If your sides have other parts, or you have factors, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, a column `line` or the odds in `home_odds` and `away_odds`, and a column `on`.
 
 ## Sides are made of parts
 

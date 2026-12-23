@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W655)
+## December 21, 2026 · One strength filter for every sport (W591 to W656)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -159,6 +159,8 @@ Where nothing ends level, `fit` now lets how bold a forecast is go on learning f
 With `fit(games, about=...)` people are now known from other competitions as well (W653). One count holds every game they were in, and what it is worth besides to have been seen elsewhere is learned. On six groups in which this was not asked it was better than before by .0049 [.0031, .0067] and wholly worse in none: .012 in unofficial games between nations, .009 in women's cricket, .004 in short cricket leagues and in qualifying for Europe. Two separate counts were tried first and missed their rule (W652), as one was better in European cups. That test also showed that `about` threw away what people did, which made an NBA fit beside college games .0065 worse. That is mended. No preset changes, and no app forecast.
 
 Where half of the past games carry a closing line, `fit` now finds a sport's settings by the chances these gave and not by who won (W655). Its forecasts came nearer to the closing chance by .0012 [.0011, .0014] on four histories, in each of them. In who won the gain is not settled, −.0005 [−.0011, +.0002]. A first count missed its rule by the NHL (W654), whose level games had lost their prices here; that was put right and asked again, mostly on other histories. The line of the game that is forecast is never read. Without lines nothing changes. No preset changes, and no app forecast.
+
+A side may be better on one ground than on another, in any sport (W656). `Contest.on` says what a game is played on, and `fit` finds how much that matters. In tennis by surface the loss fell by .0005 [.0002, .0009] to .0034 [.0024, .0044] in four histories. A condition that says little cost .0003 on average, so it is to be given only where it is known to matter.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

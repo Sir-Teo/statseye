@@ -26,4 +26,4 @@ Each window is fitted twice, without the condition and with it, and scored by th
 
 If it misses, it goes.
 
-**Sources.** As in W594 (tennis), Cricsheet, Retrosheet, nflverse and the international football results of W610. Nothing that ships is a number fitted on closing lines.
+**Sources.** As in W594 (tennis), Cricsheet, Retrosheet, nflverse and international football results (martj42, CC0). Nothing that ships is a number fitted on closing lines.
