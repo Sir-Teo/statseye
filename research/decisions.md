@@ -172,6 +172,8 @@ A side may be better on one ground than on another, in any sport (W656). `Contes
 
 `statseye.scores` learns from what else was counted in a game, both sides together, from 500 past games on (W662): .0007 lower [.0004, .0010] over twelve histories where it had not been tried. The first form, without that floor, missed its rule (W661), as the NBA was .0017 worse. With 5,000 past games it was .0008 worse [.0002, .0013]. Who is missing gave nothing to rely on for how much is scored. No preset changes, and no app forecast.
 
+By how much a side always scores more than its numbers say, or less, is learned and left out (W663). It was looked for because of the .0008 above. Over eleven histories where no such numbers had been used it was .0002 lower [.00002, .0006], and .0011 lower [.0005, .0026] with 5,000 past games. It met its rule narrowly: the NBA was .0010 worse [.0000 better, .0020 worse]. No preset changes, and no app forecast.
+
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 
 ## Operations and recovery
