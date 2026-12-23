@@ -65,8 +65,10 @@ GROWS, SHARES = 0.3, (0.1, 0.2, 0.3, 0.7, 0.8, 0.9)
 """Margins go with the root of how much is expected, unless past ones were told worse so by more than this, in
 summed log loss of beating the margins that these shares of past games fell below. Found in W667."""
 SMOOTH, NORMAL, SHY = 0.15, 100, 100
-"""How the spread is read off past games: how wide each is smoothed, how many games' worth of a normal is
+"""How the spread is read off past games: how wide each is smoothed, how many games' worth of what is usual is
 added, and how many games it takes to believe half of how far closing totals are off on average."""
+LEANS = True
+"""Whether what is usual leans to high totals, as counts do, and is not a normal. Found in W668."""
 ROUNDS, WARM, LEAST = 3, 0.2, 20
 """How often each number is looked at, the share of the first games that only teach, and the games it takes."""
 GRID = np.linspace(-6, 8, 281)
@@ -184,15 +186,27 @@ class _Gaps:
         return total - off * s.scale / s.box.margin
 
 
-def _shape(z: np.ndarray) -> tuple[float, ...]:
-    """The share of these below each place of the grid, smoothed and drawn to a normal where they are few."""
+def _leaned(wide: float) -> np.ndarray:
+    """The share below each place of the grid where points come one by one: a gamma that leans as such counts do.
+
+    ``wide`` is the spread in units of the mean, and that is how far it leans."""
+    k = 4 / min(wide, 1.5) ** 2
+    fine = np.linspace(GRID[0], GRID[-1], 50 * (len(GRID) - 1) + 1)
+    x = np.maximum(k + (fine[1:] + fine[:-1]) / 2 * np.sqrt(k), 1e-12)
+    mass = np.exp((k - 1) * np.log(x / k) - x + k)
+    return (np.concatenate([[0.0], np.cumsum(mass)]) / mass.sum())[::50]
+
+
+def _shape(z: np.ndarray, wide: float | None = None) -> tuple[float, ...]:
+    """The share of these below each place of the grid, smoothed and drawn to what is usual of counts where they are few."""
     step = GRID[1] - GRID[0]
     at = np.clip((z - GRID[0]) / step, 0, len(GRID) - 1.001)
     low, part = at.astype(int), at % 1
     many = np.bincount(low, 1 - part, len(GRID)) + np.bincount(low + 1, part, len(GRID))  # Each is shared by the two places around it.
     apart = np.array([_phi(k * step / SMOOTH) for k in range(1 - len(GRID), len(GRID))])
     below = apart[np.subtract.outer(np.arange(len(GRID)), np.arange(len(GRID))) + len(GRID) - 1] @ many
-    return tuple(((below + NORMAL * np.array([_phi(x) for x in GRID])) / (len(z) + NORMAL)).tolist())
+    usual = _leaned(wide) if LEANS and wide else np.array([_phi(x) for x in GRID])
+    return tuple(((below + NORMAL * usual) / (len(z) + NORMAL)).tolist())
 
 
 def _turned(game: Contest, gap: float, place: bool) -> Contest:
@@ -396,6 +410,7 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
         before, (thought, unsure) = _echoes(turned, z), ECHOES
         echo = float(((before * z)[skip:].sum() + thought / unsure**2) / ((before**2)[skip:].sum() + 1 / unsure**2))
         z, mean = z - echo * before, np.maximum(mean + echo * before * spread * _wide(mean, typical), 0.05 * typical)
+    lean = float((spread * _wide(mean, typical) / mean)[skip:].mean())
     grows = GROWS is not None and _grows(first[skip:], np.array([g.game.margin for g in games[skip:]], float), _wide(mean, typical)[skip:])
-    return Found(winner, Sport(typical, s, over, _shape(z[skip:]), {k: v for k, v in usual.items() if s.box and k in s.box.worth},
+    return Found(winner, Sport(typical, s, over, _shape(z[skip:], lean), {k: v for k, v in usual.items() if s.box and k in s.box.worth},
                                STEADY if s.box else None, echo, grows), games)
