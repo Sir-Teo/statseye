@@ -17,9 +17,11 @@ from pathlib import Path
 import numpy as np
 
 from statseye import scores
+from statseye.scores import Scored
 
 from . import echo, enough
 from .counted import _ahead
+from .newcomers import _tidy
 from .relations import resampled, told
 
 HERE = Path(__file__).parent
@@ -35,7 +37,10 @@ WIDER = scores.WIDER
 
 @lru_cache(4)
 def games(name):
-    return enough._cricket(*PATHS) if name == WOMEN else echo.games(name)
+    if name != WOMEN:
+        return echo.games(name)
+    held = {r[0].contest.event: r[:2] for r in enough._cricket(*PATHS)}  # Some games are in two of the files.
+    return [Scored(g, float(held[g.contest.event][1])) for g in _tidy([g for g, _ in held.values()])]
 
 
 def jobs():
