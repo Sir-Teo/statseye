@@ -140,9 +140,9 @@ class Settings:
     people: tuple[float, ...] = ()
     """What it is worth, in scales, that a side's people have been seen more often than the other's,
     see ``Contest.people``: the worth to begin with, and how unsure that is. It is learned from there.
-    With none, who takes part is not looked at. With ``about`` only games of that competition count."""
+    With none, who takes part is not looked at."""
     elsewhere: tuple[float, ...] = ()
-    """The same of how often they were seen in other competitions than the one that is asked ``about``."""
+    """What it is worth beside that if they were seen in other competitions than the one asked ``about``."""
     sides: tuple[float, ...] = ()
     """The same of how often each side itself, its ``team:`` part, was seen."""
     did: dict[str, tuple[float, float, float, float]] = field(default_factory=dict)
@@ -716,10 +716,10 @@ class Skill:
         return {k: v for k, v in found.items() if all(v)}
 
     def _meet(self, game: Contest) -> None:
-        """All who took part were seen once more, here or in another competition."""
+        """All who took part were seen once more. A side counts only where it is asked about."""
         other = bool(self.settings.about) and game.where != self.settings.about
         for what, (one, two) in self._who(game).items():
-            for name in {*one, *two} if other == (what == ELSEWHERE) else ():
+            for name in {*one, *two} if what != (SIDES if other else ELSEWHERE) else ():
                 self.met[what][name] = self.met[what].get(name, 0) + 1
 
     def before(self, people: Collection[str]) -> np.ndarray:

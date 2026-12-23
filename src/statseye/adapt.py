@@ -66,10 +66,10 @@ Twenty held on twelve groups of histories in W647."""
 PEOPLE = SIDES = (0.5, 0.5)
 """What it may be worth that a side's people, or the side itself, were seen more often before, and how unsure
 that is, in units of how far apart sides are. It is not looked for: the filter learns it from each result."""
+ELSEWHERE = (0.0, 0.5)
+"""The same of what is besides that in having been seen in other competitions than the one asked about."""
 DID = 2.0
 """How unsure the worth of all that people did before is, together, in units of how far apart sides are."""
-KEEP = 0.0
-"""By how much less past games must surprise, in all, for people to be counted in other competitions too."""
 SEEN = 50
 """The games that must tell of a game's other numbers, or of what people did, before these are used."""
 ENDS = (0.2, 0.1, 0.004, 0.002)
@@ -330,7 +330,7 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     if about:
         if start is not None or steps or forget is not None:
             raise ValueError("about goes with no start, steps or forget")
-        return _elsewhere(_among(games, about, home, warm, rounds), warm)
+        return _among(games, about, home, warm, rounds)
     return _alone(games, start, home, give, warm, steps, rounds, forget)
 
 
@@ -381,8 +381,11 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
     here = {p for g in own for p in (*g.contest.home, *g.contest.away) if p.startswith("team:")}
     met = any(p in here for g in games if g.contest.where != about for p in (*g.contest.home, *g.contest.away))
     # Where one does, how often it was seen hangs on which it plays in, and is not counted.
+    named = alone.settings.people and any(all(g.contest.people) for g in games if g.contest.where != about)
+    beside = tuple(team.sd * x for x in ELSEWHERE if named)
     only = replace(alone, _played=games, settings=replace(
-        alone.settings, about=about, apart=0.0, sides=() if met else alone.settings.sides, kinds={"team": team, "league": Kind(0.0)}))
+        alone.settings, about=about, apart=0.0, elsewhere=beside, sides=() if met else alone.settings.sides,
+        kinds={"team": team, "league": Kind(0.0)}))
     if len(own) < SCANT or not met or not rounds:
         return only
     found = _alone(_team(games), None, home, None, warm, (), rounds, None, about)
@@ -397,7 +400,7 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
     def count(at):
         far, (wide, new, meet, noisy) = at[0] if leagues else 0.0, at[-4:]
         sd = side.sd * exp(0.35 * wide)
-        s = replace(found.settings, about=about, apart=exp(noisy), sides=(), factors={EDGE + "*": EDGES}, kinds={
+        s = replace(found.settings, about=about, apart=exp(noisy), elsewhere=beside, sides=(), factors={EDGE + "*": EDGES}, kinds={
             "team": replace(side, sd=sd, new=sd * NEWCOMER * new, meet=MEET * meet),
             "league": Kind(side.sd * LEAGUES * exp(0.7 * far) if leagues else 0.0)})
         return losses(s, lambda c: (c.at, c.event) >= first) + sum(x * x for x in at) / 2, s
@@ -411,17 +414,6 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
         return replace(only, tries=alone.tries + found.tries + tries)
     return Fitted(both, only.settings, was / judged, now / judged, judged,
                   alone.tries + found.tries + tries, games)
-
-
-def _elsewhere(found: Fitted, warm: float) -> Fitted:
-    """The same, with how often people were seen in other competitions beside it, unless past games
-    were told worse with it. Where a league takes its people from a lower one, it tells who is new."""
-    s, own = found.settings, [g for g in found._played if g.contest.where == found.settings.about]
-    if not s.people or not any(all(g.contest.people) for g in found._played if g.contest.where != s.about):
-        return found
-    since, more = own[int(warm * len(own))].contest.at, replace(s, elsewhere=s.people)
-    was, now = (sum(surprise(g, f) for g, f in replay(found._played, t)[0] if g.contest.at >= since) for t in (s, more))
-    return replace(found, settings=more) if was - now > KEEP else found
 
 
 def _did(games: Sequence[Played], sd: float) -> dict[str, tuple[float, float, float, float]]:

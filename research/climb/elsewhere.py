@@ -9,6 +9,8 @@ A cricketer new to one league has played in three others, and a footballer comes
 ``fit(games, about=...)`` how often people were seen in other competitions is a fact of its own, beside how
 often they were seen in this one. It is kept where past games were told better with it. No side has to play
 in both.
+
+It missed its rule, as one count for both did better where sides play in both. What was tried is held here.
 """
 
 import json
@@ -24,8 +26,8 @@ from pathlib import Path
 import numpy as np
 
 from statseye import adapt
-from statseye.adapt import fit, replay
-from statseye.skill import PEOPLE, Skill
+from statseye.adapt import replay, surprise
+from statseye.skill import ELSEWHERE, Skill
 
 from . import did, live
 from .newcomers import _tidy
@@ -35,6 +37,7 @@ HERE = Path(__file__).parent
 FROZEN, RESULT = HERE / "frozen50.json", HERE / "results56.json"
 SIZES = (50, 100, 400, 1000, 2500)
 YEAR = 365 * 86400
+KEEP = 0.0
 BEFORE = 3 * YEAR
 """Games of other competitions are given from this long before a window on."""
 LEAGUES = ("GB1", "ES1", "IT1", "L1", "FR1", "NL1", "PO1", "BE1", "TR1", "SC1", "GR1", "DK1", "RU1", "UKR1")
@@ -113,14 +116,39 @@ def jobs():
     return out
 
 
-class Together(Skill):
-    """People counted alike wherever they were seen, as it was until W651."""
+class Apart(Skill):
+    """People counted in this competition, and by itself in the others."""
 
     def _meet(self, game):
         other = game.where != self.settings.about
         for what, (one, two) in self._who(game).items():
-            for name in {*one, *two} if what == PEOPLE or not other else ():
+            for name in {*one, *two} if other == (what == ELSEWHERE) else ():
                 self.met[what][name] = self.met[what].get(name, 0) + 1
+
+
+def told_by(kind, games, s):
+    """``replay`` by a filter of this kind."""
+    adapt.Skill = kind
+    try:
+        return replay(games, s)[0]
+    finally:
+        adapt.Skill = Skill
+
+
+def fit(games, about):
+    """What was tried: the second count is kept where past games surprise less with it."""
+    kept, adapt.ELSEWHERE, adapt.Skill = adapt.ELSEWHERE, (), Apart
+    try:
+        found = adapt.fit(games, about=about)
+    finally:
+        adapt.ELSEWHERE, adapt.Skill = kept, Skill
+    s = found.settings
+    own = [g for g in found._played if g.contest.where == about]
+    if not s.people or not any(all(g.contest.people) for g in found._played if g.contest.where != about):
+        return s
+    since, more = own[int(0.2 * len(own))].contest.at, replace(s, elsewhere=s.people)
+    was, now = (sum(surprise(g, f) for g, f in told_by(Apart, found._played, t) if g.contest.at >= since) for t in (s, more))
+    return more if was - now > KEEP else s
 
 
 def one(job):
@@ -132,15 +160,11 @@ def one(job):
     others = others[bisect_left(when, own[0].contest.at - BEFORE):bisect_left(when, own[-1].contest.at)]
     cut = own[size].contest.at
     began = time.perf_counter()
-    s = fit([g for g in (*own[:size], *others) if g.ready <= cut], about=k).settings
+    s = fit([g for g in (*own[:size], *others) if g.ready <= cut], about=k)
     took = time.perf_counter() - began
     every = [*others, *own]
-    ways = [replay(every, w)[0][size:] for w in (replace(s, elsewhere=()), s, replace(s, elsewhere=s.people))]
-    adapt.Skill = Together
-    try:
-        ways.append(replay(every, replace(s, elsewhere=(), did={}))[0][size:])
-    finally:
-        adapt.Skill = Skill
+    ways = [told_by(Apart, every, w)[size:] for w in (replace(s, elsewhere=()), s, replace(s, elsewhere=s.people))]
+    ways.append(replay(every, replace(s, elsewhere=(), did={}))[0][size:])  # As it was until W651.
     lost = [np.array([live.lost(g, a, b)[1] for (g, a), (_, b) in zip(ways[0], w, strict=True)]) for w in ways]
     week = [(int(g.contest.at / 86400 / 365.25), int((g.contest.at / 86400 + 3) // 7)) for g, _ in ways[0]]
     return job, lost, week, bool(s.elsewhere), bool(s.apart), took, len(others)
@@ -166,7 +190,7 @@ def measure():
 
 
 def settings():
-    return dict(keep=adapt.KEEP, people=list(adapt.PEOPLE), before=BEFORE, windows=[list(j) for j in jobs()])
+    return dict(keep=KEEP, people=list(adapt.PEOPLE), before=BEFORE, windows=[list(j) for j in jobs()])
 
 
 if __name__ == "__main__":

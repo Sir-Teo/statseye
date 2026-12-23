@@ -528,7 +528,7 @@ def test_those_seen_more_often_are_taken_for_better_where_that_is_so():
 def test_who_was_seen_is_counted_when_a_result_is_out_and_never_when_asked():
     games = often(60)
     s = fit(games).settings
-    s = replace(s, about="cup", apart=0.0, elsewhere=s.people)
+    s = replace(s, about="cup", apart=0.0, elsewhere=(0.0, s.people[1]))
     assert type(s).from_dict(s.to_dict()) == s and "elsewhere" not in replace(s, elsewhere=()).to_dict()
     model = replay(games[:0], s)[1]
     g = games[0]
@@ -539,9 +539,10 @@ def test_who_was_seen_is_counted_when_a_result_is_out_and_never_when_asked():
     assert not model.met[met]
     model.learn(replace(asked, where="league"), g.margin)  # Not learned from, but its people were there.
     everyone = dict.fromkeys({*g.contest.people[0], *g.contest.people[1]}, 1)
-    assert model.met[else_] == everyone and not model.met[met]  # It is a fact of its own.
-    model.learn(asked, g.margin)
     assert model.met[met] == model.met[else_] == everyone
+    assert model.met["factor:side seen before"] == dict.fromkeys((*g.contest.home, *g.contest.away), 1)  # In the cup.
+    model.learn(asked, g.margin)
+    assert model.met[met] == dict.fromkeys(everyone, 2) and model.met[else_] == everyone
     assert model.met["factor:side seen before"] == dict.fromkeys((*g.contest.home, *g.contest.away), 2)
     with pytest.raises(ValueError, match="two lists of names"):
         replace(asked, people=("Smith", "Jones"))
@@ -604,14 +605,13 @@ def test_people_are_known_from_other_competitions_where_no_side_plays_in_both():
                              people=tuple(tuple(sorted(rng.sample(sorted(good), 12), key=good.get)[-3:]) for _ in range(2))),
                      float(rng.gauss(0, 9)) or 1.0, (i + 0.4) * DAY / 4) for i in range(500)]
     both = fit([*cup[:60], *(g for g in league if g.ready < cup[60].contest.at)], about="cup").settings
-    assert both.apart == 0 and both.sides and both.elsewhere == both.people and both.about == "cup"
+    assert both.apart == 0 and both.sides and both.elsewhere == (0.0, both.people[1]) and both.about == "cup"
     past = [g for g in league if g.ready < cup[60].contest.at]
     with_, without = (sum(surprise(g, f) for g, f in replay([*some, *cup[:120]], both)[0][20:]) for some in (past, []))
     assert with_ < without
     model = replay([*past, *cup[:60]], both)[1]
-    assert model._mean[model.index["factor:people seen elsewhere"]] > 0
+    assert model._mean[model.index["factor:people seen before"]] > 0 and "factor:people seen elsewhere" in model.index
     assert "team:x1" not in model.index
-    # Where the others say the opposite of the past, or nobody is named in them, they are not counted.
-    worst = [g._replace(contest=replace(g.contest, people=tuple(tuple(sorted(rng.sample(sorted(good), 12), key=good.get)[:3]) for _ in range(2)))) for g in league]
-    for others in (worst, [g._replace(contest=replace(g.contest, people=((), ()))) for g in league]):
-        assert not fit([*cup[:300], *others], about="cup").settings.elsewhere
+    # Where nobody is named in the others, there is nothing to count.
+    bare = [g._replace(contest=replace(g.contest, people=((), ()))) for g in league]
+    assert not fit([*cup[:300], *bare], about="cup").settings.elsewhere and not fit(cup[:300], about="cup").settings.elsewhere
