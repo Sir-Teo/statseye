@@ -1,0 +1,1198 @@
+{
+ "always, not only where it helped, 100 games": {
+  "NBA, beside the colleges": {
+   "delta": -0.00040031343478235347,
+   "interval": [
+    -0.0010784266160415942,
+    0.00028817016239783663
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": 0.00014925600688022372,
+   "interval": [
+    -0.0010400278365409207,
+    0.0013648123528761879
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": -0.00022409546901525556,
+   "interval": [
+    -0.0010559820429793263,
+    0.0006267386684499419
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": -0.016842849936257474,
+   "interval": [
+    -0.02048611586828957,
+    -0.013404437245213235
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": -0.0009136823388745396,
+   "interval": [
+    -0.0021377864124702355,
+    0.0002794269348168171
+   ]
+  },
+  "football, two European cups": {
+   "delta": -0.005958294393292976,
+   "interval": [
+    -0.009367865242290876,
+    -0.0025039425719409272
+   ]
+  },
+  "mean": {
+   "delta": -0.005242922353232041,
+   "interval": [
+    -0.007132717301656314,
+    -0.0035224336392877162
+   ]
+  },
+  "men's cricket, six newer leagues": {
+   "delta": -0.0041576690722671,
+   "interval": [
+    -0.00873995260314633,
+    0.0010648618856223054
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.007538255993682729,
+   "interval": [
+    -0.011760271360531833,
+    -0.0034550877575826367
+   ]
+  },
+  "women's cricket, five leagues at home": {
+   "delta": -0.01130039654779616,
+   "interval": [
+    -0.026014120558548872,
+    0.0019406393794858577
+   ]
+  }
+ },
+ "always, not only where it helped, 1000 games": {
+  "NBA, beside the colleges": {
+   "delta": -0.0005200187990397393,
+   "interval": [
+    -0.001267584336844153,
+    0.0002772902403817627
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": 0.00047559444125139835,
+   "interval": [
+    -0.0008538718981263301,
+    0.001841842025128394
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": -0.00032344902874520496,
+   "interval": [
+    -0.0010736619156430816,
+    0.00042315687678542876
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": -0.0053011471395437255,
+   "interval": [
+    -0.009334460598496089,
+    -0.001212989128574893
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 0.00040510807811782725,
+   "interval": [
+    -0.0004908641806138384,
+    0.0012992024522225118
+   ]
+  },
+  "football, two European cups": {
+   "delta": -0.0010371739416390473,
+   "interval": [
+    -0.003087836652903323,
+    0.0010615732541139104
+   ]
+  },
+  "mean": {
+   "delta": -0.001355885017876582,
+   "interval": [
+    -0.0026005523566624013,
+    -6.951954832216104e-05
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.003190108735537583,
+   "interval": [
+    -0.010315954933757789,
+    0.0043970635478661774
+   ]
+  }
+ },
+ "always, not only where it helped, 2500 games": {
+  "NBA, beside the colleges": {
+   "delta": 0.00016428672619559997,
+   "interval": [
+    -0.000406900361824234,
+    0.0007314721144229524
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": -9.928777237278983e-05,
+   "interval": [
+    -0.0010338211530094522,
+    0.000808914466459801
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 0.0006973712478790664,
+   "interval": [
+    -0.001361750331394468,
+    0.0026312145843748933
+   ]
+  },
+  "mean": {
+   "delta": 0.00025412340056729215,
+   "interval": [
+    -0.0005271754317335061,
+    0.0009861299473902657
+   ]
+  }
+ },
+ "always, not only where it helped, 400 games": {
+  "NBA, beside the colleges": {
+   "delta": -0.00011716057496689819,
+   "interval": [
+    -0.0009848409635232391,
+    0.0007684816540448083
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": 0.00014242633774604318,
+   "interval": [
+    -0.0026211872715788454,
+    0.002752734168416218
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": -0.000160082845873394,
+   "interval": [
+    -0.001181640284864293,
+    0.0008272834499468455
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": -0.0054425868442982426,
+   "interval": [
+    -0.007363018776008392,
+    -0.003407801954125953
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 0.0008095609870821238,
+   "interval": [
+    -0.00015308906520308875,
+    0.0017565531158751514
+   ]
+  },
+  "football, two European cups": {
+   "delta": -0.0016230951111557575,
+   "interval": [
+    -0.003244901982892862,
+    1.6667194990587128e-05
+   ]
+  },
+  "mean": {
+   "delta": -0.0016520542178792416,
+   "interval": [
+    -0.0027692101664929043,
+    -0.0005033054097928737
+   ]
+  },
+  "men's cricket, six newer leagues": {
+   "delta": -0.00032310673642642866,
+   "interval": [
+    -0.0052958243855685165,
+    0.005967280975288759
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.00650238895514138,
+   "interval": [
+    -0.01240917163572073,
+    -0.0005960452425047794
+   ]
+  }
+ },
+ "always, not only where it helped, 50 games": {
+  "NBA, beside the colleges": {
+   "delta": -0.001551780007927018,
+   "interval": [
+    -0.0027624960081351693,
+    -0.0003786415907841914
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": 0.00014896739640038275,
+   "interval": [
+    -0.0017887402259603718,
+    0.00220180686771634
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": -0.0002416663741662994,
+   "interval": [
+    -0.0013916196494131098,
+    0.0008910990897034276
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": -0.043327015858603234,
+   "interval": [
+    -0.04962969600267216,
+    -0.03711202618739715
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": -0.0004041847793626618,
+   "interval": [
+    -0.0015310233944204274,
+    0.0007512091485897363
+   ]
+  },
+  "football, two European cups": {
+   "delta": -0.008627452623926642,
+   "interval": [
+    -0.014520365576097202,
+    -0.0026553186685078296
+   ]
+  },
+  "mean": {
+   "delta": -0.008249677214924155,
+   "interval": [
+    -0.009811422590066678,
+    -0.006737968870878799
+   ]
+  },
+  "men's cricket, six newer leagues": {
+   "delta": -0.004099368223426588,
+   "interval": [
+    -0.00838894473826742,
+    0.0003065522335128628
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.01034020938740596,
+   "interval": [
+    -0.016781588573219937,
+    -0.004534683378078164
+   ]
+  },
+  "women's cricket, five leagues at home": {
+   "delta": -0.005804385075899385,
+   "interval": [
+    -0.012417786858014682,
+    0.00083083296577431
+   ]
+  }
+ },
+ "always, not only where it helped, all sizes": {
+  "NBA, beside the colleges": {
+   "delta": -0.00048499721810408186,
+   "interval": [
+    -0.0010799212561537098,
+    0.00010165980112557192
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": 0.000229061045569512,
+   "interval": [
+    -0.001355673680682223,
+    0.001875506895305189
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": -0.0002097162980345888,
+   "interval": [
+    -0.0008968763565589861,
+    0.00048344436201889796
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": -0.01772839994467567,
+   "interval": [
+    -0.020587123684426983,
+    -0.014977220490185364
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 0.00011883463896836312,
+   "interval": [
+    -0.0006112288349771919,
+    0.000832032687976244
+   ]
+  },
+  "football, two European cups": {
+   "delta": -0.004311504017503605,
+   "interval": [
+    -0.006921377048290408,
+    -0.0016444990668963938
+   ]
+  },
+  "mean": {
+   "delta": -0.004521322376030718,
+   "interval": [
+    -0.005908730561555924,
+    -0.0031600225230227516
+   ]
+  },
+  "men's cricket, six newer leagues": {
+   "delta": -0.0028600480107067055,
+   "interval": [
+    -0.007319271167804549,
+    0.0019866757595338722
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.006892740767941914,
+   "interval": [
+    -0.011321617560270935,
+    -0.002344908434168819
+   ]
+  },
+  "women's cricket, five leagues at home": {
+   "delta": -0.008552390811847773,
+   "interval": [
+    -0.01845230745012484,
+    0.0006893801560357453
+   ]
+  }
+ },
+ "beside the way until W651, 100 games": {
+  "NBA, beside the colleges": {
+   "delta": -0.006716379058666694,
+   "interval": [
+    -0.008989835461450288,
+    -0.004461034319909692
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": -0.016197476325944673,
+   "interval": [
+    -0.023406883488058076,
+    -0.009087322040871409
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": 0.00037900043846765243,
+   "interval": [
+    -0.00052373183925102,
+    0.0012746801398001546
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": -0.0009723803642125802,
+   "interval": [
+    -0.002674414267199357,
+    0.0006998207958315469
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 0.0009881806707123235,
+   "interval": [
+    0.00012809339191171748,
+    0.0018691252611877595
+   ]
+  },
+  "football, two European cups": {
+   "delta": 0.004123215606798302,
+   "interval": [
+    -0.00015029794132092824,
+    0.008149996419820537
+   ]
+  },
+  "mean": {
+   "delta": -0.002471885884797572,
+   "interval": [
+    -0.00410212625539424,
+    -0.0008313783903540675
+   ]
+  },
+  "men's cricket, six newer leagues": {
+   "delta": 3.055066948231893e-05,
+   "interval": [
+    -0.0034844394124947707,
+    0.0034803225754554317
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.0008687944841777748,
+   "interval": [
+    -0.004234433473550488,
+    0.0024438054693345923
+   ]
+  },
+  "women's cricket, five leagues at home": {
+   "delta": -0.0030128901156370237,
+   "interval": [
+    -0.01348504479889771,
+    0.007072559484822235
+   ]
+  }
+ },
+ "beside the way until W651, 1000 games": {
+  "NBA, beside the colleges": {
+   "delta": -0.008687399774361216,
+   "interval": [
+    -0.01159122126556582,
+    -0.005824481820978265
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": -0.012381413733703177,
+   "interval": [
+    -0.020591332659796197,
+    -0.004621590031120516
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": 1.6786021664173534e-06,
+   "interval": [
+    -0.0008078656966099489,
+    0.0008390243645111364
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": 1.7812271478274363e-06,
+   "interval": [
+    -0.003152108978274612,
+    0.003063325653395669
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 8.835327294726926e-05,
+   "interval": [
+    -0.0008116765417927036,
+    0.0009583992101550921
+   ]
+  },
+  "football, two European cups": {
+   "delta": -0.000199523746954958,
+   "interval": [
+    -0.0011696032609723691,
+    0.0007731174329707351
+   ]
+  },
+  "mean": {
+   "delta": -0.002733472400803199,
+   "interval": [
+    -0.00420820486142394,
+    -0.0013261589777199677
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": 0.0020422173471354456,
+   "interval": [
+    -0.002616219811103968,
+    0.006845397686202693
+   ]
+  }
+ },
+ "beside the way until W651, 2500 games": {
+  "NBA, beside the colleges": {
+   "delta": -0.006547368430453378,
+   "interval": [
+    -0.008742812150002412,
+    -0.004379572010392443
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": -0.001065578735165226,
+   "interval": [
+    -0.0024736279432063728,
+    0.0003168570798789361
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": -0.0011870762611075353,
+   "interval": [
+    -0.0031431947966025576,
+    0.0008491986486444658
+   ]
+  },
+  "mean": {
+   "delta": -0.0029333411422420466,
+   "interval": [
+    -0.004016616994505688,
+    -0.0018091949242245496
+   ]
+  }
+ },
+ "beside the way until W651, 400 games": {
+  "NBA, beside the colleges": {
+   "delta": -0.007273897057934491,
+   "interval": [
+    -0.010315164583766679,
+    -0.004231609368403138
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": -0.01339055810482088,
+   "interval": [
+    -0.02314693488819194,
+    -0.0037100135999330206
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": 0.0009195979824515048,
+   "interval": [
+    -3.725895642947619e-05,
+    0.0018300393548659336
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": 0.0006961627658085822,
+   "interval": [
+    -0.0008035630678696469,
+    0.002135538961217781
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 0.001006165917521336,
+   "interval": [
+    2.1237373056451992e-05,
+    0.001990808291638806
+   ]
+  },
+  "football, two European cups": {
+   "delta": 0.0006937783390237318,
+   "interval": [
+    -0.0003014530661112109,
+    0.0016785430177955283
+   ]
+  },
+  "mean": {
+   "delta": -0.0012258863659590684,
+   "interval": [
+    -0.002816213165455196,
+    0.00044003461555405354
+   ]
+  },
+  "men's cricket, six newer leagues": {
+   "delta": 0.006500947045771443,
+   "interval": [
+    0.0005029796803496892,
+    0.013836665439949625
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": 0.001040712184506226,
+   "interval": [
+    -0.0033277674168350844,
+    0.005307052647615115
+   ]
+  }
+ },
+ "beside the way until W651, 50 games": {
+  "NBA, beside the colleges": {
+   "delta": -0.003307899454277467,
+   "interval": [
+    -0.004854440982968978,
+    -0.0018118487207129587
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": -0.007563910788089136,
+   "interval": [
+    -0.014085138920411038,
+    -0.0013157492930958577
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": 5.845838355817762e-05,
+   "interval": [
+    -0.0008503201429553215,
+    0.0009655896496981608
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": 0.006975606857610243,
+   "interval": [
+    0.00404826029015799,
+    0.009977392687488837
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 0.0005351511224234345,
+   "interval": [
+    -0.000560536798904591,
+    0.0016850647198112566
+   ]
+  },
+  "football, two European cups": {
+   "delta": 0.0037729934597180445,
+   "interval": [
+    0.0008662641055959084,
+    0.006982669360001638
+   ]
+  },
+  "mean": {
+   "delta": -0.000720063888065358,
+   "interval": [
+    -0.0019183341295776373,
+    0.0004989558516695963
+   ]
+  },
+  "men's cricket, six newer leagues": {
+   "delta": -0.000790528789328615,
+   "interval": [
+    -0.004124110814372091,
+    0.0026104989350163752
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.00332646161322541,
+   "interval": [
+    -0.007704073368583205,
+    0.0011349498345153148
+   ]
+  },
+  "women's cricket, five leagues at home": {
+   "delta": -0.0028339841709774933,
+   "interval": [
+    -0.007991861417391609,
+    0.002618113355685329
+   ]
+  }
+ },
+ "beside the way until W651, all sizes": {
+  "NBA, beside the colleges": {
+   "delta": -0.0065065887551386484,
+   "interval": [
+    -0.008222132450803712,
+    -0.004815098728976495
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": -0.012383339738139465,
+   "interval": [
+    -0.018858791589611283,
+    -0.0058991765580665425
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": 5.863133429570527e-05,
+   "interval": [
+    -0.0006048293336626212,
+    0.0006896510516795535
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": 0.001675292621588518,
+   "interval": [
+    2.0262714334218686e-05,
+    0.0032298344999864975
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 0.00028615494449936554,
+   "interval": [
+    -0.00033325251320542285,
+    0.000913646371266967
+   ]
+  },
+  "football, two European cups": {
+   "delta": 0.00209761591464628,
+   "interval": [
+    0.0005290930339282029,
+    0.0036423304856641183
+   ]
+  },
+  "mean": {
+   "delta": -0.0017844551282615742,
+   "interval": [
+    -0.0030202377284465655,
+    -0.000551304566508623
+   ]
+  },
+  "men's cricket, six newer leagues": {
+   "delta": 0.0019136563086417158,
+   "interval": [
+    -0.0006407009108592217,
+    0.004656899848038708
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.00027808164144037836,
+   "interval": [
+    -0.003360282271590427,
+    0.002743927935141708
+   ]
+  },
+  "women's cricket, five leagues at home": {
+   "delta": -0.0029234371433072585,
+   "interval": [
+    -0.010362960934162942,
+    0.0046782895025713755
+   ]
+  }
+ },
+ "counted": {
+  "NBA, beside the colleges": 40000,
+  "WNBA, beside the colleges": 6000,
+  "football, France, Italy, Germany, the Netherlands": 37000,
+  "football, eleven cups at home": 24179,
+  "football, seven smaller leagues": 29857,
+  "football, two European cups": 9621,
+  "men's cricket, six newer leagues": 3115,
+  "one-day cricket, lesser nations": 4169,
+  "women's cricket, five leagues at home": 597
+ },
+ "elsewhere, 100 games": {
+  "NBA, beside the colleges": {
+   "delta": -0.00010266187056014045,
+   "interval": [
+    -0.0004115820185226307,
+    0.0001704294528131976
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": -0.00033938077729978375,
+   "interval": [
+    -0.0009768345693028945,
+    0.0003044502827065611
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": -0.016543711535557483,
+   "interval": [
+    -0.020189374737130675,
+    -0.01312040567516623
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": -0.000244638017066029,
+   "interval": [
+    -0.0009514387288677802,
+    0.0004952893943552995
+   ]
+  },
+  "football, two European cups": {
+   "delta": -0.00125987206648524,
+   "interval": [
+    -0.0029230917671193503,
+    0.00039600061638901066
+   ]
+  },
+  "mean": {
+   "delta": -0.004500795137876552,
+   "interval": [
+    -0.006366081356226463,
+    -0.00281239073661067
+   ]
+  },
+  "men's cricket, six newer leagues": {
+   "delta": -0.004230297818118701,
+   "interval": [
+    -0.008875426760878697,
+    0.001042239367953555
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.007538255993682729,
+   "interval": [
+    -0.011760271360531833,
+    -0.0034550877575826367
+   ]
+  },
+  "women's cricket, five leagues at home": {
+   "delta": -0.010248338162118866,
+   "interval": [
+    -0.02511812894883554,
+    0.0028739026232006653
+   ]
+  }
+ },
+ "elsewhere, 1000 games": {
+  "NBA, beside the colleges": {
+   "delta": -0.00010557862075854758,
+   "interval": [
+    -0.0006376573849161893,
+    0.00045621969581487117
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": -3.45029698600207e-05,
+   "interval": [
+    -0.00045164303215985095,
+    0.000411177966235308
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": -0.0053011471395437255,
+   "interval": [
+    -0.009334460598496089,
+    -0.001212989128574893
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 8.857200791785966e-05,
+   "interval": [
+    -0.00014534893218633957,
+    0.00032982981931382383
+   ]
+  },
+  "football, two European cups": {
+   "delta": -0.0010371739416390473,
+   "interval": [
+    -0.003087836652903323,
+    0.0010615732541139104
+   ]
+  },
+  "mean": {
+   "delta": -0.0013685627713458663,
+   "interval": [
+    -0.002575104975302602,
+    -0.00012788532340058555
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.003190108735537583,
+   "interval": [
+    -0.010315954933757789,
+    0.0043970635478661774
+   ]
+  }
+ },
+ "elsewhere, 2500 games": {
+  "NBA, beside the colleges": {
+   "delta": 0.0001782288862489217,
+   "interval": [
+    -0.00020832210633166728,
+    0.0005884915571278433
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": 0.00021080899893173948,
+   "interval": [
+    -0.00046625889924551073,
+    0.0009015256560474797
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 0.0006361839636581981,
+   "interval": [
+    -0.0013020575424467524,
+    0.0025161677625227773
+   ]
+  },
+  "mean": {
+   "delta": 0.0003417406162796197,
+   "interval": [
+    -0.00036284466152390713,
+    0.0010180002383311654
+   ]
+  }
+ },
+ "elsewhere, 400 games": {
+  "NBA, beside the colleges": {
+   "delta": -9.145574536684912e-05,
+   "interval": [
+    -0.0008704163000440112,
+    0.0006716204368386322
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": 0.00014242633774604318,
+   "interval": [
+    -0.0026211872715788454,
+    0.002752734168416218
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": -3.279309783100206e-05,
+   "interval": [
+    -0.0009514881994813329,
+    0.0008539840676919857
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": -0.004816112838852479,
+   "interval": [
+    -0.0067124551193447875,
+    -0.0028490530829793368
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 0.0006270231891002223,
+   "interval": [
+    -0.00023167012478405278,
+    0.0015116033753657218
+   ]
+  },
+  "football, two European cups": {
+   "delta": -0.0016230951111557575,
+   "interval": [
+    -0.003244901982892862,
+    1.6667194990587128e-05
+   ]
+  },
+  "mean": {
+   "delta": -0.00153704952768765,
+   "interval": [
+    -0.0024340133660108,
+    -0.0006529058831733975
+   ]
+  },
+  "men's cricket, six newer leagues": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.00650238895514138,
+   "interval": [
+    -0.01240917163572073,
+    -0.0005960452425047794
+   ]
+  }
+ },
+ "elsewhere, 50 games": {
+  "NBA, beside the colleges": {
+   "delta": -0.00021896174723585234,
+   "interval": [
+    -0.0005701512241457843,
+    0.0001374340174156593
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": -0.0002499961755005121,
+   "interval": [
+    -0.0011919336249174932,
+    0.0006984178971012959
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": -0.03428550250308135,
+   "interval": [
+    -0.03994493579659726,
+    -0.028518634287381838
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 2.716123443964392e-05,
+   "interval": [
+    -0.0006077309201351521,
+    0.0006688698004404124
+   ]
+  },
+  "football, two European cups": {
+   "delta": -0.005458173444733475,
+   "interval": [
+    -0.009646367781039214,
+    -0.0012649934758024843
+   ]
+  },
+  "mean": {
+   "delta": -0.006736194098439719,
+   "interval": [
+    -0.008086964475243751,
+    -0.005347962493210201
+   ]
+  },
+  "men's cricket, six newer leagues": {
+   "delta": -0.004295679786540585,
+   "interval": [
+    -0.008633642776002936,
+    0.00012223964311026573
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.01034020938740596,
+   "interval": [
+    -0.016781588573219937,
+    -0.004534683378078164
+   ]
+  },
+  "women's cricket, five leagues at home": {
+   "delta": -0.005804385075899385,
+   "interval": [
+    -0.012417786858014682,
+    0.00083083296577431
+   ]
+  }
+ },
+ "elsewhere, all sizes": {
+  "NBA, beside the colleges": {
+   "delta": -6.808581953449354e-05,
+   "interval": [
+    -0.000392281879681469,
+    0.00024155905122527264
+   ]
+  },
+  "WNBA, beside the colleges": {
+   "delta": 3.5606584436510794e-05,
+   "interval": [
+    -0.0006313842402725209,
+    0.000715893138311017
+   ]
+  },
+  "football, France, Italy, Germany, the Netherlands": {
+   "delta": -8.917280431191584e-05,
+   "interval": [
+    -0.00057049451581527,
+    0.0004121588958397557
+   ]
+  },
+  "football, eleven cups at home": {
+   "delta": -0.01523661850425876,
+   "interval": [
+    -0.017873882289980703,
+    -0.012627253968981884
+   ]
+  },
+  "football, seven smaller leagues": {
+   "delta": 0.00022686047560997892,
+   "interval": [
+    -0.0002602633431607793,
+    0.0007003963097318777
+   ]
+  },
+  "football, two European cups": {
+   "delta": -0.0023445786410033797,
+   "interval": [
+    -0.004089707206567794,
+    -0.0006028072625796203
+   ]
+  },
+  "mean": {
+   "delta": -0.003915231514544391,
+   "interval": [
+    -0.005238333939219225,
+    -0.002641220857378325
+   ]
+  },
+  "men's cricket, six newer leagues": {
+   "delta": -0.0028419925348864288,
+   "interval": [
+    -0.005879191279066224,
+    0.00033260229951510015
+   ]
+  },
+  "one-day cricket, lesser nations": {
+   "delta": -0.006892740767941914,
+   "interval": [
+    -0.011321617560270935,
+    -0.002344908434168819
+   ]
+  },
+  "women's cricket, five leagues at home": {
+   "delta": -0.008026361619009126,
+   "interval": [
+    -0.01806086861043616,
+    0.0011743094558875936
+   ]
+  }
+ },
+ "kept": {
+  "NBA, beside the colleges": 0.4,
+  "WNBA, beside the colleges": 0.16666666666666666,
+  "football, France, Italy, Germany, the Netherlands": 0.43243243243243246,
+  "football, eleven cups at home": 0.7878787878787878,
+  "football, seven smaller leagues": 0.45161290322580644,
+  "football, two European cups": 0.7,
+  "men's cricket, six newer leagues": 0.5,
+  "one-day cricket, lesser nations": 1.0,
+  "women's cricket, five leagues at home": 0.8571428571428571
+ },
+ "loss": {
+  "NBA, beside the colleges": [
+   0.6164584901459893,
+   0.6163904043264548,
+   0.6159734929278852,
+   0.6228969930815934
+  ],
+  "WNBA, beside the colleges": [
+   0.5999848070954843,
+   0.6000085448184419,
+   0.600187218359744,
+   0.6122243358295405
+  ],
+  "football, France, Italy, Germany, the Netherlands": [
+   0.9846314933584231,
+   0.9845179977051994,
+   0.9844128233961456,
+   0.9843682142031096
+  ],
+  "football, eleven cups at home": [
+   0.7529232335435125,
+   0.7350471143527515,
+   0.7323621053240728,
+   0.7333312247827607
+  ],
+  "football, seven smaller leagues": [
+   0.9837827537413416,
+   0.9839458139528633,
+   0.9838206377328685,
+   0.9834682719462671
+  ],
+  "football, two European cups": [
+   0.9710098095466956,
+   0.9684945053428565,
+   0.9661341948910562,
+   0.966042705296559
+  ],
+  "men's cricket, six newer leagues": [
+   0.6679214593245036,
+   0.665612188560295,
+   0.666061083232462,
+   0.665275589734863
+  ],
+  "one-day cricket, lesser nations": [
+   0.6706578305233409,
+   0.6610297972273184,
+   0.6610297972273184,
+   0.6632515737997836
+  ],
+  "women's cricket, five leagues at home": [
+   0.6657681067741332,
+   0.6603120125959319,
+   0.6599880020355935,
+   0.6624227173157913
+  ]
+ },
+ "sides learned from": {
+  "NBA, beside the colleges": 0.0,
+  "WNBA, beside the colleges": 0.0,
+  "football, France, Italy, Germany, the Netherlands": 0.0,
+  "football, eleven cups at home": 0.5757575757575758,
+  "football, seven smaller leagues": 0.0,
+  "football, two European cups": 0.5,
+  "men's cricket, six newer leagues": 0.0,
+  "one-day cricket, lesser nations": 0.5,
+  "women's cricket, five leagues at home": 0.0
+ }
+}
