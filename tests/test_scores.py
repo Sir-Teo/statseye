@@ -2,7 +2,7 @@
 
 import random
 from dataclasses import replace
-from math import cosh, log
+from math import cosh, exp, log
 
 import pytest
 
@@ -233,3 +233,31 @@ def test_an_echo_in_the_fit_is_what_the_model_says_later():
     for g, x, y in zip(turned, z, said, strict=True):  # Each result is out before the next game.
         assert echo.of(g.contest) == pytest.approx(y)
         echo.learn(g.contest, x)
+
+
+def test_the_spread_goes_with_the_gap_only_where_past_games_say_so(monkeypatch):
+    def played(more, n=1500):
+        rng = random.Random(5)
+        true, out = [rng.gauss(0, 10) for _ in range(12)], []
+        for i in range(n):
+            a, b = rng.sample(range(12), 2)
+            c = Contest(f"{i:05}", i * DAY / 4, str(i // 500), {f"team:{a}": 1.0}, {f"team:{b}": 1.0}, True)
+            gap = true[a] - true[b]
+            out.append(Scored(Played(c, gap + rng.gauss(0, 6) or 1.0, c.at + DAY / 8), max(0.0, 200 + rng.gauss(0, 10 * exp(more * min(abs(gap) / 12, 2))))))
+        return out
+
+    some, same = played(0.4), played(0.0)
+    found = fit(some)
+    assert found.sport.wider[0] > 0.1 and fit(same).sport.wider == (0.0, 0.0)
+    model, strong = found.model(), found.model().winner.strengths("team")
+    order = sorted(strong, key=lambda k: strong[k][0])
+    last = some[-1].game.contest
+
+    def spread(a, b, model=model):
+        return model.forecast(replace(last, event="next", at=last.at + DAY, home={a: 1.0}, away={b: 1.0})).total.spread
+
+    assert spread(order[-1], order[0]) > 1.3 * spread(order[5], order[6])
+    monkeypatch.setattr(scores, "WIDER", None)
+    assert fit(some).sport.wider == (0.0, 0.0)
+    plain = fit(some).model()
+    assert spread(order[-1], order[0], plain) < 1.2 * spread(order[5], order[6], plain)
