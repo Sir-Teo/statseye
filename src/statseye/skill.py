@@ -153,10 +153,12 @@ class Settings:
     is, in scales. What those who start did before, on average, is then a fact whose worth is learned."""
     box: Box | None = None
     """What other numbers of a game are worth, where they were found to help."""
+    together: bool = False
+    """What those who start did before is added up over both sides and not taken off each other, as for a total."""
 
     def __post_init__(self):
         numbers = [getattr(self, f.name) for f in fields(self)
-                   if f.name not in ("draws", "kinds", "factors", "measures", "ends", "about", "people", "elsewhere", "sides", "did", "box")]
+                   if f.name not in ("draws", "kinds", "factors", "measures", "ends", "about", "people", "elsewhere", "sides", "did", "box", "together")]
         if not all(isfinite(v) for v in numbers):
             raise ValueError("settings are finite numbers")
         if min(self.scale, self.noise, self.cap, self.out, self.stray, self.long) <= 0:
@@ -222,6 +224,8 @@ class Settings:
         body["did"] = {k: list(v) for k, v in self.did.items()}
         if not self.did:
             del body["did"]
+        if not self.together:
+            del body["together"]
         if not self.about:
             del body["about"], body["apart"]
         if self.box:
@@ -560,7 +564,8 @@ class Skill:
             if gap := sum(log1p(met.get(p, 0)) for p in one) / len(one) - sum(log1p(met.get(p, 0)) for p in two) / len(two):
                 held[what] = scale * gap
         if self.settings.did and all(game.people):
-            for name, gap in zip(self.settings.did, self.before(game.people[0]) - self.before(game.people[1]), strict=True):
+            one, two = (self.before(side) for side in game.people)
+            for name, gap in zip(self.settings.did, one + two if self.settings.together else one - two, strict=True):
                 if gap:
                     held[DONE + name] = scale * float(gap)
         return list(held), np.fromiter(held.values(), float, len(held))

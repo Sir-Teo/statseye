@@ -26,6 +26,7 @@ from statseye.scores import Scored, Total, fit
 from statseye.skill import DAY, Contest
 from statseye.totals import Totals
 
+from . import asked
 from .newcomers import ROOT, _day
 from .relations import resampled, told
 
@@ -33,6 +34,10 @@ HERE = Path(__file__).parent
 FROZEN, RESULT = HERE / "frozen57.json", HERE / "results63.json"
 SIZES = (100, 400, 1000, 2500)
 AFTER, WINDOWS = 600, 8
+RIGHT = asked() not in ("both", "both_ships")
+"""The first two counts were made without seeing what is wrong in three of the files of prices. They are kept as they were made."""
+if asked() in ("both", "both_ships", "both_right"):
+    scores.PLACE = None  # As it was before W660.
 MARKET = ("NBA, 2016 to 2021", "NFL, 2011 to 2024", "NHL, 2016 to 2021", "MLB, 2016 to 2021")
 LATER = {  # Used in design up to the year before.
     "college basketball, men, 2011 to 2024": 2011, "college football, 2013 to 2020": 2013, "Australian football, 1996 to 2025": 1996,
@@ -50,15 +55,26 @@ def _query(sql):
 
 
 def _book(folder, since):
-    out = []
-    for r in json.loads(next((ROOT / folder).glob("*.json")).read_text()):
+    """Games with their closing total. ``RIGHT`` puts right what is wrong in these files. The one of baseball holds the
+    visitors of a game beside the home side of the one before, and some games early in a year carry the year before."""
+    rows, out = json.loads(next((ROOT / folder).glob("*.json")).read_text()), []
+    late = RIGHT and folder == "bookodds"
+    for r, before in zip(rows, [None, *rows], strict=False):
+        if late and (before is None or before["season"] != r["season"]):
+            continue
         try:
-            h, a, d = float(r["home_final"]), float(r["away_final"]), str(int(r["date"]))
-            line = float(r["close_over_under"])
+            # Of baseball, what is called away here is the home side. Its visitor, called home, and the total are in the row before.
+            home, away = ((r, "away"), (before, "home")) if late else ((r, "home"), (r, "away"))
+            h, a, d = float(home[0][f"{home[1]}_final"]), float(away[0][f"{away[1]}_final"]), str(int(home[0]["date"]))
+            line = float((before if late else r)["close_over_under"])
         except (TypeError, ValueError):
             continue
-        if int(r["season"]) >= since:
-            out.append((_day(f"{d[:4]}-{d[4:6]}-{d[6:]}"), str(r["season"]), r["home_team"], r["away_team"], h, a, line))
+        season = int(r["season"])
+        late_end = {"bookodds-nba": "1012", "bookodds-nhl": "1001"}.get(folder, "")  # In 2020 they played on until then.
+        if RIGHT and late_end and int(d[:4]) == season and d[4:] < (late_end if season == 2019 else "0701"):
+            d = f"{season + 1}{d[4:]}"
+        if season >= since:
+            out.append((_day(f"{d[:4]}-{d[4:6]}-{d[6:]}"), str(season), home[0][f"{home[1]}_team"], away[0][f"{away[1]}_team"], h, a, line))
     return out
 
 

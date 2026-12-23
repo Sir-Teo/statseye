@@ -84,3 +84,52 @@ def test_what_is_no_history_of_scores_is_refused():
                        ([some[0]._replace(total=float("nan")), *some[1:]], "numbers"), ([some[0]._replace(total=-3.0), *some[1:]], "from nothing up")):
         with pytest.raises(ValueError, match=why):
             fit(wrong)
+
+
+def grounds(n=900, seed=5):
+    """Totals that hang on the place, on who starts, and on the wind. The number called luck tells of nothing."""
+    rng = random.Random(seed)
+    push = {i: rng.gauss(0, 5) for i in range(10)}
+    arm = {f"p{i}": rng.gauss(0, 4) for i in range(40)}
+    out = []
+    for i in range(n):
+        a, b = rng.sample(range(10), 2)
+        who = rng.choice([p for p in arm if int(p[1:]) % 10 == a]), rng.choice([p for p in arm if int(p[1:]) % 10 == b])
+        wind, luck = rng.uniform(0, 20), rng.gauss(0, 1)
+        c = Contest(f"{i:05}", i * DAY / 4, str(i // 450), {f"team:{a}": 1.0}, {f"team:{b}": 1.0}, people=tuple(frozenset({p}) for p in who))
+        total = 60 + push[a] + sum(arm[p] for p in who) - 0.8 * wind + rng.gauss(0, 5)
+        out.append(Scored(Played(c, rng.gauss(0, 8), i * DAY / 4 + DAY / 8, did={p: {"runs": arm[p] + rng.gauss(0, 3)} for p in who}),
+                          max(0.0, total), known={"wind": wind, "luck": luck}))
+    return out, push, arm
+
+
+def test_the_place_who_starts_and_the_wind_are_learned(monkeypatch):
+    some, push, arm = grounds()
+    found = fit(some)
+    model = found.model()
+    assert set(found.sport.usual) == {"wind"} and set(found.sport.settings.did) == {"runs"}
+
+    def told(home, away, one="p0", two="p1", wind=10.0, **more):
+        c = next_game(some, home, away)
+        return model.forecast(replace(c, neutral=False, people=(frozenset({one}), frozenset({two})), **more), {"wind": wind}).total
+
+    low, high = min(push, key=push.get), max(push, key=push.get)
+    assert told(high, low).mean > told(low, high).mean + 3
+    quiet, wild = min(arm, key=arm.get), max(arm, key=arm.get)
+    assert told(1, 2, wild, "p5").mean > told(1, 2, quiet, "p5").mean + 2
+    assert told(1, 2, "p5", wild).mean == pytest.approx(told(1, 2, wild, "p5").mean, abs=0.1)  # Both sides alike, but for how uneven they are.
+    assert told(1, 2, wind=20).mean == pytest.approx(told(1, 2, wind=0).mean - 16, abs=3)
+    c = replace(next_game(some, 1, 2), neutral=False)
+    assert model.forecast(c).total.mean == pytest.approx(model.forecast(c, {"wind": found.sport.usual["wind"]}).total.mean)
+    assert "place:1" in model.forecast(c).total.parts and "place:1" not in model.forecast(replace(c, neutral=True)).total.parts
+    assert "place" not in fit(some[:200], home=False).sport.settings.kinds
+    monkeypatch.setattr(scores._fast, "parts", None)
+    plain = fit(some).sport
+    assert plain.settings == found.sport.settings and plain.shape == pytest.approx(found.sport.shape, abs=1e-9)
+
+
+def test_what_was_known_is_told_in_numbers():
+    some, *_ = grounds(60)
+    for bad in ({"wind": float("nan")}, {"uneven": 1.0}):
+        with pytest.raises(ValueError, match="known"):
+            fit([some[0]._replace(known=bad), *some[1:]])

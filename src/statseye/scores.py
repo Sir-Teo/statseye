@@ -11,13 +11,19 @@
 Who wins is :func:`statseye.adapt.fit`, as it is. The total is learned by the same filter: each side
 pushes it up or down by an amount of its own, and the level of the whole field moves too. Three things
 come from the past games of the sport itself: how fast all of that goes, how totals spread around what
-was expected, and how much more is scored where the sides are uneven, which the winner's side knows.
+was expected, and how much more is scored where the sides are uneven, which the winner's side knows. A place
+may push totals up or down too, beside the side that is at home there.
+
+Where past games tell who started (``Contest.people``) and what each did (``Played.did``), what those who
+start did before is learned from as well, over both sides together. Numbers known before a game that favour
+nobody, such as the wind, go in ``Scored.known`` and in ``forecast(contest, known)``. Those that would have
+told past totals clearly better are used.
 
 Give the closing total of past games as ``line`` if you have it. That of a game to come is never read.
 """
 
-from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from math import exp
 from typing import NamedTuple
 
@@ -35,6 +41,8 @@ field, and how far a closing total is from the truth. In units of how far totals
 histories of eight sports in W659, as is all below."""
 UNEVEN = 0.2
 """How unsure it is at first what a gap between the sides adds, the gap squared and in units of a usual one."""
+PLACE = 0.1, 0.95
+"""How far apart places are in what they add, and how much of that is left a season later. Found in W660."""
 SMOOTH, NORMAL, SHY = 0.15, 100, 100
 """How the spread is read off past games: how wide each is smoothed, how many games' worth of a normal is
 added, and how many games it takes to believe half of how far closing totals are off on average."""
@@ -50,6 +58,8 @@ class Scored(NamedTuple):
     total: float
     line: float | None = None
     """The closing total."""
+    known: Mapping[str, float] = {}
+    """Numbers known before the game that favour neither side."""
 
 
 @dataclass(frozen=True)
@@ -86,6 +96,8 @@ class Sport:
     over: float = 0.0
     """By how much totals come out above their closing line on average."""
     shape: tuple[float, ...] = field(default=(), repr=False)
+    usual: Mapping[str, float] = field(default_factory=dict)
+    """What is usual of each number that was known beforehand. One that is not given is taken to be so."""
 
 
 def _shape(z: np.ndarray) -> tuple[float, ...]:
@@ -99,10 +111,13 @@ def _shape(z: np.ndarray) -> tuple[float, ...]:
     return tuple(((below + NORMAL * np.array([_phi(x) for x in GRID])) / (len(z) + NORMAL)).tolist())
 
 
-def _turned(game: Contest, gap: float) -> Contest:
+def _turned(game: Contest, gap: float, known: Mapping[str, float], usual: Mapping[str, float], place: bool) -> Contest:
     """The same game, asked for its total: the filter takes the away side off, so its weight is turned."""
     home, away = ({k: w for k, w in side.items() if k.startswith("team:")} for side in (game.home, game.away))
-    return Contest(game.event, game.at, game.season, home, {k: -w for k, w in away.items()}, factors={"uneven": gap * gap})
+    if place and not game.neutral:
+        home |= {"place:" + k[5:]: w for k, w in home.items()}
+    facts = {k: float(known[k]) - v for k, v in usual.items() if k in known}
+    return Contest(game.event, game.at, game.season, home, {k: -w for k, w in away.items()}, factors={"uneven": gap * gap} | facts, people=game.people)
 
 
 def _wide(mean, typical: float):
@@ -110,11 +125,12 @@ def _wide(mean, typical: float):
     return np.sqrt(np.clip(mean / typical, 0.4, 2.5))
 
 
-def _settings(x: Sequence[float], scale: float) -> Settings:
+def _settings(x: Sequence[float], scale: float, place: bool) -> Settings:
     sd, drift, lost, noise, level, line = map(exp, x)
     # What is the home edge for a margin is the level of the whole field here. No total is cut short.
     return Settings(scale=scale, noise=noise, line=line, cap=1e6, out=noise, stray=noise, home=0.0, home_sd=0.3, home_drift=level,
-                    kinds={"team": Kind(sd, drift, 1 / (1 + lost))}, factors={"uneven": UNEVEN})
+                    kinds={"team": Kind(sd, drift, 1 / (1 + lost))} | ({"place": Kind(PLACE[0], carry=PLACE[1])} if place else {}),
+                    factors={"uneven": UNEVEN}, together=True)
 
 
 def _least(lost: Callable, x: np.ndarray, step: np.ndarray) -> np.ndarray:
@@ -154,13 +170,13 @@ class Scores:
     def __init__(self, winner: Settings, sport: Sport):
         self.winner, self.sport, self.total = Skill(winner), sport, Skill(sport.settings)
 
-    def _asked(self, game: Contest) -> tuple[Forecast, Contest]:
+    def _asked(self, game: Contest, known: Mapping[str, float]) -> tuple[Forecast, Contest]:
         told = self.winner.forecast(game)
-        return told, _turned(game, told.mean / self.winner.settings.scale)
+        return told, _turned(game, told.mean / self.winner.settings.scale, known, self.sport.usual, "place" in self.sport.settings.kinds)
 
-    def forecast(self, game: Contest) -> Told:
-        """A game to come. It learns nothing."""
-        winner, game = self._asked(game)
+    def forecast(self, game: Contest, known: Mapping[str, float] = {}) -> Told:  # noqa: B006
+        """A game to come, with what is known of it by now. It learns nothing."""
+        winner, game = self._asked(game, known)
         told, sport = self.total.forecast(game), self.sport
         mean = max(told.mean + sport.typical, 0.05 * sport.typical)
         parts = {("level" if k == "home:edge" else k.removeprefix("factor:")): v for k, v in told.parts.items()}
@@ -171,8 +187,8 @@ class Scores:
     def learn(self, done: Scored) -> None:
         """Take in a game that is over."""
         g, sport = done.game, self.sport
-        _, turned = self._asked(g.contest)
-        self.total.learn(turned, done.total - sport.typical, None if done.line is None else done.line + sport.over - sport.typical)
+        _, turned = self._asked(g.contest, done.known)
+        self.total.learn(turned, done.total - sport.typical, None if done.line is None else done.line + sport.over - sport.typical, did=g.did)
         self.winner.learn(g.contest, g.margin, g.line, g.measures, g.did)
 
 
@@ -190,8 +206,15 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
     typical, scale, skip = float(totals.mean()), float(totals.std()), int(WARM * len(games))
     off = [g.total - g.line for g in games if g.line is not None]
     over = sum(off) / (len(off) + SHY)
-    asked = [_turned(g.contest, told.mean / winner.settings.scale) for g, told in adapt.replay([g.game for g in games], winner.settings)[0]]
-    turned = [Played(c, g.total - typical, g.game.ready, None if g.line is None else g.line + over - typical) for c, g in zip(asked, games, strict=True)]
+    names = sorted({k for g in games for k in g.known})
+    if "uneven" in names or not all(np.isfinite(v) for g in games for v in g.known.values()):
+        raise ValueError("what was known is told in numbers, and none of them is named uneven")
+    usual = {k: float(np.mean([g.known[k] for g in games if k in g.known])) for k in names}
+    place = bool(home and PLACE)
+    asked = [_turned(g.contest, told.mean / winner.settings.scale, one.known, usual, place)
+             for one, (g, told) in zip(games, adapt.replay([g.game for g in games], winner.settings)[0], strict=True)]
+    turned = [Played(c, g.total - typical, g.game.ready, None if g.line is None else g.line + over - typical, did=g.game.did)
+              for c, g in zip(asked, games, strict=True)]
     quick = Parts(turned, "") if _fast.parts and all(g.ready > g.contest.at for g in turned) else None
 
     def told(s: Settings) -> tuple[np.ndarray, np.ndarray]:
@@ -207,13 +230,21 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
     if not off:
         stray[-1] = 0.0
 
-    def lost(x: np.ndarray) -> float:
-        mean, spread = told(_settings(x, scale))
-        far = ((x - start)[stray > 0] / stray[stray > 0]) ** 2
-        return float((np.log(spread / scale) + ((totals - mean) / spread) ** 2 / 2)[skip:].sum() + far.sum() / 2)
+    def lost(s: Settings) -> float:
+        mean, spread = told(s)
+        return float((np.log(spread / scale) + ((totals - mean) / spread) ** 2 / 2)[skip:].sum())
 
-    s = _settings(_least(lost, start, stray * 0.9), scale)
+    def far(x: np.ndarray) -> float:
+        return float((((x - start)[stray > 0] / stray[stray > 0]) ** 2).sum() / 2)
+
+    s = _settings(_least(lambda x: lost(_settings(x, scale, place)) + far(x), start, stray * 0.9), scale, place)
+    if any(all(g.game.contest.people) for g in games):
+        s = replace(s, did=adapt._did([g.game for g in games], s.kinds["team"].sd))
+    if names:
+        facts = [g._replace(contest=replace(g.contest, factors={k: v for k, v in g.contest.factors.items() if k in usual})) for g in turned]
+        s, _ = adapt._known(s, facts, lost)
+        usual = {k: v for k, v in usual.items() if k in s.factors}
     mean, spread = told(s)
     mean = np.maximum(mean, 0.05 * typical)
     z = ((totals - mean) / spread / _wide(mean, typical))[skip:]
-    return Found(winner, Sport(typical, s, over, _shape(z)), games)
+    return Found(winner, Sport(typical, s, over, _shape(z), usual), games)

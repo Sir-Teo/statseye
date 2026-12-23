@@ -360,7 +360,7 @@ class Parts:
         """The loss of who won in every game that is asked about, in order of time, or with ``price`` as in
         :meth:`Rerun.loss` that to be expected. What each was expected to be, and how unsure that was, squared,
         is put into ``seen``, two numbers a game, in units of the scale."""
-        key = (bool(s.apart), s.long, *(bool(k.sd or k.drift) for k in s.kinds.values()), tuple(sorted((k, bool(v)) for k, v in s.factors.items())),
+        key = (bool(s.apart), s.long, s.together, *(bool(k.sd or k.drift) for k in s.kinds.values()), tuple(sorted((k, bool(v)) for k, v in s.factors.items())),
                bool(s.people), bool(s.elsewhere), bool(s.sides), tuple((n, *v[:3], bool(v[3])) for n, v in s.did.items()))
         with self.one:  # Several settings may be counted at once, and the steps are the same for many.
             if key not in self.held:
