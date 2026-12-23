@@ -409,7 +409,7 @@ score.chance(lambda home, away: (home > 0) & (away > 0))         # both score
 score.chance(lambda home, away: (home > away) & (home + away > 47))   # wins, and many are scored
 ```
 
-Every chance comes from the same table, so they agree with each other, and who wins keeps the chances it had. From past games it learns that scores do not land evenly: 7 and 10 in American football, wins by one after extra time. It changes nothing where they do. On sixteen histories never asked for this, the log loss of the exact score was .107 lower than from the margin and the total multiplied, and beating a margin was told a little better too. **In the first divisions of Germany and the Netherlands a Dixon and Coles model was still better, by about .01.** With 100 past games it gains nothing in basketball and ice hockey. Volleyball and cricket are refused, as margins there are not of the same points as totals.
+Every chance comes from the same table, so they agree with each other, and who wins keeps the chances it had. From past games it learns that scores do not land evenly: 7 and 10 in American football, wins by one after extra time. It changes nothing where they do. On sixteen histories never asked for this, the log loss of the exact score was .107 lower than from the margin and the total multiplied, and beating a margin was told a little better too. It also learns how far each side scores by itself, one point at a time, as in football. What it starts from was then made better by another .024 on eleven histories never used for it. **In football it is ahead of a Dixon and Coles model given the same expected scores, or level with it.** Volleyball and cricket are refused, as margins there are not of the same points as totals.
 
 ## A whole season
 
