@@ -122,7 +122,7 @@ class Rerun:
     def loss(self, s: Settings, skip: int = 0, gaps: list[float] | None = None) -> float:
         """The summed loss of who won, over all games but the first ``skip``. The gap that was
         expected in each of these is put into ``gaps``, in scales. It does not count who was seen."""
-        if s.people or s.sides:
+        if s.people or s.elsewhere or s.sides:
             raise ValueError("this way counts neither people nor sides")
         k = s.kinds["team"]
         size, wide = self.size, k.sd**2
