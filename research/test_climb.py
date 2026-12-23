@@ -291,5 +291,6 @@ def test_what_a_new_sport_starts_from_is_what_was_frozen():
     both = json.loads((Path(__file__).parent / "climb/frozen57.json").read_text())
     assert (tuple(both["usual"]), tuple(both["stray"]), both["uneven"]) == (scores.USUAL, scores.STRAY, scores.UNEVEN)
     assert [both[k] for k in ("smooth", "normal", "shy", "rounds", "warm")] == [scores.SMOOTH, scores.NORMAL, scores.SHY, scores.ROUNDS, scores.WARM]
+    assert tuple(json.loads((Path(__file__).parent / "climb/frozen58.json").read_text())["place"]) == scores.PLACE
     names = json.loads((Path(__file__).parent / "climb/frozen37.json").read_text())
     assert (names["bar"], names["apart"], names["long"]) == (check.BAR, check.APART, check.LONG)

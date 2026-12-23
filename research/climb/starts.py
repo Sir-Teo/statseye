@@ -4,6 +4,9 @@
     python -m research.climb.starts freeze
     python -m research.climb.starts score     # once
     python -m research.climb.starts verify
+
+What is known of a game missed its test and is no longer in ``statseye.scores``. The count was made at commit
+769f202, which has the code. Without it, ``verify`` counts what is left.
 """
 
 import csv
@@ -39,8 +42,13 @@ PEOPLE = {"NBA, starters, 2009 to 2024": "box nba", "WNBA, starters, 2014 to 202
           "football, Netherlands, starters": "feet NL1"}
 NFL, MLB, NBA = (next(k for k in PEOPLE if k.startswith(x)) for x in ("NFL", "MLB", "NBA"))
 KNOWN = (NFL, MLB)
+HELD = "known" in Scored._fields
 LOTS = "WNBA, five numbers drawn by lot"
 NAMES = (*PLACES, *PEOPLE, LOTS)
+
+
+def _scored(game, total, line, known):
+    return Scored(game, total, line, known) if HELD else Scored(game, total, line)
 
 
 def _rows(sql):
@@ -94,6 +102,8 @@ def _lined(folder, some, scored):
 def games(name):
     if name in PLACES:
         return [g._replace(line=None) for g in both.games(name)]
+    if name == LOTS and not HELD:
+        return games(next(k for k in PEOPLE if k.startswith("WNBA")))
     if name == LOTS:
         rng = random.Random(660)
         return [g._replace(known={f"lot {i}": rng.gauss(0, 1) for i in range(5)}) for g in games(next(k for k in PEOPLE if k.startswith("WNBA")))]
@@ -121,7 +131,7 @@ def games(name):
         line = _lined({"box nba": "bookodds-nba", "mlb 2016 2021": "bookodds"}[k], some, scored) if k in ("box nba", "mlb 2016 2021") else {}
         more = {g.contest.event: (sum(scored[g.contest.event]), line.get(g.contest.event), air.get(g.contest.event, {}) if k.startswith("mlb") else {}) for g in some}
     usual = float(np.median([more[g.contest.event][0] for g in some]))
-    return [Scored(Played(g.contest, g.margin, g.ready, did=g.did), t, x if x and 0.6 * usual < x < 1.6 * usual else None, facts)
+    return [_scored(Played(g.contest, g.margin, g.ready, did=g.did), t, x if x and 0.6 * usual < x < 1.6 * usual else None, facts)
             for g in some for t, x, facts in [more[g.contest.event]]]
 
 
@@ -140,6 +150,8 @@ def jobs():
 
 def _bare(some, *without):
     for what in without:
+        if what == "known" and not HELD:
+            continue
         some = [g._replace(game=g.game._replace(did=None)) if what == "did" else g._replace(**{what: {} if what == "known" else None}) for g in some]
     return some
 
@@ -154,13 +166,15 @@ def _ahead(some, size):
         while i < len(done) and done[i].game.ready <= g.game.contest.at:
             model.learn(done[i])
             i += 1
-        out.append(model.forecast(g.game.contest, g.known).total)
-    return out, sorted(found.sport.usual)
+        out.append(model.forecast(*((g.game.contest, g.known) if HELD else (g.game.contest,))).total)
+    return out, sorted(found.sport.usual) if HELD else []
 
 
 def one(job):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     name, size, at, after = job
+    if name == LOTS and not HELD:
+        return None
     some = sorted(games(name)[at:at + size + after], key=lambda g: (g.game.contest.at, g.game.contest.event))
     past, rest = [g for g in some[:size] if g.game.ready <= some[size].game.contest.at], some[size:]
     if len(past) < size / 2:
@@ -175,7 +189,7 @@ def one(job):
             ways["place"], _ = _ahead(_bare(some, "did", "known", "line"), size)
         if name in PEOPLE or name == LOTS:
             ways["people"], _ = _ahead(_bare(some, "known", "line"), size)
-        if name in KNOWN or name == LOTS:
+        if HELD and (name in KNOWN or name == LOTS):
             ways["known"], used = _ahead(_bare(some, "line"), size)
         if name in (NBA, *KNOWN):
             ways["lined"], _ = _ahead(some, size)
@@ -271,6 +285,10 @@ if __name__ == "__main__":
         from .score import _numbers
 
         kept, now = json.loads(RESULT.read_text()), json.loads(json.dumps(measure()))
+        if not HELD:
+            kept, now = ({k: v for k, v in body.items() if k.startswith(("the place", "who starts"))} | {"share": {
+                k: {s: {w: x for w, x in ways.items() if w in ("before", "place", "people", "close")} for s, ways in v.items()}
+                for k, v in body["share of squared error taken off the average"].items() if k != LOTS}} for body in (kept, now))
         worst = max(abs(a - b) for a, b in zip(_numbers(now), _numbers(kept), strict=True))
         print("largest difference from the W660 count", worst)
         if worst > 1e-9:
