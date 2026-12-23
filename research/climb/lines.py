@@ -67,9 +67,9 @@ def games(name):
     return sorted((g for g in some if FIRST[name] <= g.contest.season <= LAST.get(name, "9")), key=lambda g: (g.contest.at, g.contest.event))
 
 
-def jobs():
+def jobs(names=FIRST, games=games):
     out, rng = [], np.random.default_rng(654)
-    for name in FIRST:
+    for name in names:
         n = len(games(name))
         for size in SIZES:
             after = min(1000, n - size)
@@ -80,7 +80,7 @@ def jobs():
     return out
 
 
-def one(job):
+def one(job, games=games):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     name, size, at, after = job
     whole = games(name)
@@ -109,7 +109,7 @@ def one(job):
     return job, lost, week, near, took, (float(usual.mean()), float(close.mean()))
 
 
-def measure():
+def measure(names=FIRST, jobs=jobs, one=one, met=()):
     with ProcessPoolExecutor(17) as ran:
         got = list(ran.map(one, sorted(jobs(), key=lambda j: -j[1])))
     got.sort(key=lambda r: r[0])
@@ -117,15 +117,29 @@ def measure():
     for what, at in (("who won", 1), ("nearness to the closing chance", 3)):
         for new, old in ((2, 1), (2, 0), (1, 0)):
             for name, sizes in (("all sizes", SIZES), *((f"{s} games", (s,)) for s in SIZES)):
-                by = {k: resampled([(r[0], r[at], r[2]) for r in got if r[0][0] == k], new, old, sizes, seed=654) for k in FIRST
+                by = {k: resampled([(r[0], r[at], r[2]) for r in got if r[0][0] == k], new, old, sizes, seed=654) for k in names
                       if any(r[0][0] == k and r[0][1] in sizes for r in got)}
                 body[f"{what}: {WAYS[new]}, beside {WAYS[old]}, {name}"] = {k: told(*v) for k, v in by.items()} | {"mean": told(
                     np.mean([v[0] for v in by.values()]), np.mean([v[1] for v in by.values()], axis=0))}
-    body["loss"] = {k: [float(np.mean([r[1][w].mean() for r in got if r[0][0] == k])) for w in range(3)] for k in FIRST}
-    body["loss of the home share, and of the closing line"] = {k: np.mean([r[5] for r in got if r[0][0] == k], 0).tolist() for k in FIRST}
-    body["counted"] = {k: sum(len(r[2]) for r in got if r[0][0] == k) for k in FIRST}
-    print("seconds to fit", {k: np.round(np.median([r[4] for r in got if r[0][0] == k and r[0][1] >= 1000], 0), 2).tolist() for k in FIRST})
+                if met:
+                    new_ones = [v for k, v in by.items() if k not in met]
+                    body[f"{what}: {WAYS[new]}, beside {WAYS[old]}, {name}"]["mean of the fresh"] = told(
+                        np.mean([v[0] for v in new_ones]), np.mean([v[1] for v in new_ones], axis=0))
+    body["loss"] = {k: [float(np.mean([r[1][w].mean() for r in got if r[0][0] == k])) for w in range(3)] for k in names}
+    body["loss of the home share, and of the closing line"] = {k: np.mean([r[5] for r in got if r[0][0] == k], 0).tolist() for k in names}
+    body["counted"] = {k: sum(len(r[2]) for r in got if r[0][0] == k) for k in names}
+    print("seconds to fit", {k: np.round(np.median([r[4] for r in got if r[0][0] == k and r[0][1] >= 1000], 0), 2).tolist() for k in names})
     return body
+
+
+def show(body):
+    for k, v in body.items():
+        print(k)
+        for a, b in v.items():
+            if not isinstance(b, dict):
+                print(f"   {a:34}", b)
+            elif "all sizes" in k or a.startswith("mean"):
+                print(f"   {a:34} {b['delta']:+.4f} [{b['interval'][0]:+.4f}, {b['interval'][1]:+.4f}]")
 
 
 def settings():
@@ -148,13 +162,7 @@ if __name__ == "__main__":
         assert json.loads(FROZEN.read_text()) == json.loads(json.dumps(settings()))
         body = measure()
         RESULT.write_text(json.dumps(body, indent=1, sort_keys=True) + "\n")
-        for k, v in body.items():
-            print(k)
-            for a, b in v.items():
-                if not isinstance(b, dict):
-                    print(f"   {a:34}", b)
-                elif "all sizes" in k or a == "mean":
-                    print(f"   {a:34} {b['delta']:+.4f} [{b['interval'][0]:+.4f}, {b['interval'][1]:+.4f}]")
+        show(body)
     elif sys.argv[1] == "verify":
         from .score import _numbers
 
