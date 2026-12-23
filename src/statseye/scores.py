@@ -19,7 +19,7 @@ start did before is learned from as well, over both sides together.
 
 A score is partly luck. Give what else was counted in past games, both sides together, as ``Scored.counted``,
 such as ``{"shots": 31, "turnovers": 24}``. What each of these is worth is found, as for who wins, and they
-are used where that would have told past totals clearly better.
+are used where that would have told past totals clearly better, from some 500 past games on.
 
 Give the closing total of past games as ``line`` if you have it. That of a game to come is never read.
 """
@@ -47,6 +47,8 @@ PLACE = 0.1, 0.95
 """How far apart places are in what they add, and how much of that is left a season later. Found in W660."""
 QUIET = (1.0, 0.85, 0.75, 0.6, 0.5, 0.4)
 """For ``Scored.counted``: how noisy what a game shows is with these numbers, beside the total alone, as looked at."""
+MANY = 500
+"""How many past games it takes before these numbers are looked at. With fewer, their weights are mostly luck. Found in W661."""
 SMOOTH, NORMAL, SHY = 0.15, 100, 100
 """How the spread is read off past games: how wide each is smoothed, how many games' worth of a normal is
 added, and how many games it takes to believe half of how far closing totals are off on average."""
@@ -263,7 +265,7 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
     s = _settings(_least(lambda x: lost(_settings(x, scale, place)) + far(x), start, stray * 0.9), scale, place)
     if any(all(g.game.contest.people) for g in games):
         s = replace(s, did=adapt._did([g.game for g in games], s.kinds["team"].sd))
-    if usual:
+    if usual and len(games) >= MANY:
         s = _boxed(s, turned, skip, lambda s: (told(s)[0] - typical) / scale, lost)
     mean, spread = told(s)
     mean = np.maximum(mean, 0.05 * typical)

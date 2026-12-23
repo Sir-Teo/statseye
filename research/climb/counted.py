@@ -23,7 +23,7 @@ import numpy as np
 from statseye import adapt, scores
 from statseye.scores import Scored, Total
 
-from . import carries, shown, starts
+from . import asked, carries, shown, starts
 from .newcomers import ROOT, _tidy
 from .relations import resampled, told
 from .shown import _day, _game, _num
@@ -38,6 +38,8 @@ LOTS = "WNBA, eight numbers drawn by lot"
 NAMES = (*LATER, *FRESH, LOTS)
 NBA, MLB, NFL = starts.NBA, starts.MLB, FRESH[1]
 MARKET = (NBA, MLB, NFL)
+if asked() == "counted":
+    scores.MANY = 0  # This count was made before it was seen how many games it takes.
 
 
 def _college():
