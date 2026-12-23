@@ -32,6 +32,7 @@ EDGE = "home in "
 """The factor of a competition's own home edge. Settings that hold ``home in *`` learn one for each."""
 FACTOR = "factor:"
 PEOPLE, SIDES = FACTOR + "people seen before", FACTOR + "side seen before"
+DONE = FACTOR + "people before: "
 BEND = 2.5
 """Numbers of a :class:`Box` are bent towards this many times their usual size, as margins are to ``cap``."""
 BATCH = 48
@@ -141,12 +142,16 @@ class Settings:
     With none, who takes part is not looked at."""
     sides: tuple[float, ...] = ()
     """The same of how often each side itself, its ``team:`` part, was seen."""
+    did: dict[str, tuple[float, float, float, float]] = field(default_factory=dict)
+    """For each number that people are counted by, such as points: what is usual in a game, how far games
+    stray from it, after how many games half of someone's own average is believed, and how unsure its worth
+    is, in scales. What those who start did before, on average, is then a fact whose worth is learned."""
     box: Box | None = None
     """What other numbers of a game are worth, where they were found to help."""
 
     def __post_init__(self):
         numbers = [getattr(self, f.name) for f in fields(self)
-                   if f.name not in ("draws", "kinds", "factors", "measures", "ends", "about", "people", "sides", "box")]
+                   if f.name not in ("draws", "kinds", "factors", "measures", "ends", "about", "people", "sides", "did", "box")]
         if not all(isfinite(v) for v in numbers):
             raise ValueError("settings are finite numbers")
         if min(self.scale, self.noise, self.cap, self.out, self.stray, self.long) <= 0:
@@ -169,6 +174,8 @@ class Settings:
         for seen in (self.people, self.sides):
             if seen and not (len(seen) == 2 and all(map(isfinite, seen)) and seen[1] > 0):
                 raise ValueError("people and sides are a worth and how unsure it is, above zero")
+        if not all(len(v) == 4 and all(map(isfinite, v)) and min(v[1:]) > 0 for v in self.did.values()):
+            raise ValueError("did holds what is usual, and a spread, a number of games and a doubt above zero")
 
     def kind(self, part: str) -> Kind:
         name = part.split(":", 1)[0]
@@ -207,6 +214,9 @@ class Settings:
             body[name] = list(body[name])
             if not body[name]:
                 del body[name]
+        body["did"] = {k: list(v) for k, v in self.did.items()}
+        if not self.did:
+            del body["did"]
         if not self.about:
             del body["about"], body["apart"]
         if self.box:
@@ -227,6 +237,7 @@ class Settings:
             "ends": tuple(body.get("ends", ())),
             "people": tuple(body.get("people", ())),
             "sides": tuple(body.get("sides", ())),
+            "did": {k: tuple(v) for k, v in body.get("did", {}).items()},
             "box": Box(**{**box, "worth": {k: tuple(v) for k, v in box["worth"].items()}}) if (box := body.get("box")) else None,
         })
 
@@ -249,7 +260,8 @@ class Contest:
     """The competition, where sides play in more than one."""
     people: tuple[Collection[str], Collection[str]] = ((), ())
     """Who starts for the home and for the away side, by name, if that is known by now. Give it of every
-    game, and one name to one person. How often each was seen before is what is read of it."""
+    game, and one name to one person. How often each was seen before is read of it, and what each did
+    then, if ``Skill.learn`` was told."""
 
     def __post_init__(self):
         if not self.home or not self.away:
@@ -404,6 +416,8 @@ class Skill:
         self._add(HOME, Kind(settings.home_sd, settings.home_drift), settings.home)
         self._ends = (0.0, 0.0)  # Logs by which the band and the spreads have moved.
         self.met: dict[str, dict[str, int]] = {PEOPLE: {}, SIDES: {}}  # In how many games each was seen.
+        self.did: dict[str, np.ndarray] = {}  # Of each person, the sum of each number and the games that had it.
+        self._usual = np.array([*settings.did.values()], float).reshape(-1, 4).T
         self._unsure = (settings.ends[0] ** 2, 0.0, settings.ends[1] ** 2) if settings.ends else None
 
     # The state -----------------------------------------------------------------
@@ -472,6 +486,8 @@ class Skill:
         if name in (PEOPLE, SIDES):
             worth, unsure = (self.settings.people if name == PEOPLE else self.settings.sides) or (0.0, 0.0)
             return Kind(unsure), worth
+        if name.startswith(DONE):
+            return Kind(self.settings.did[name[len(DONE):]][3]), 0.0
         if name.startswith(FACTOR):
             return Kind(self.settings.factor(name[len(FACTOR):])), 0.0
         kind = self.settings.kind(name)
@@ -526,6 +542,10 @@ class Skill:
             met = self.met[what]
             if gap := sum(log1p(met.get(p, 0)) for p in one) / len(one) - sum(log1p(met.get(p, 0)) for p in two) / len(two):
                 held[what] = scale * gap
+        if self.settings.did and all(game.people):
+            for name, gap in zip(self.settings.did, self._done(game.people[0]) - self._done(game.people[1]), strict=True):
+                if gap:
+                    held[DONE + name] = scale * float(gap)
         return list(held), np.fromiter(held.values(), float, len(held))
 
     def _faced(self, game: Contest) -> dict[str, float]:
@@ -694,9 +714,30 @@ class Skill:
             for name in {*one, *two} if what in which else ():
                 self.met[what][name] = self.met[what].get(name, 0) + 1
 
+    def _done(self, people: Collection[str]) -> np.ndarray:
+        """The mean of what these did before, of each number over those who have it, in spreads from the
+        usual. The fewer games someone has, the nearer the usual they are taken to be."""
+        known = [self.did[p] for p in people if p in self.did]
+        if not known:
+            return np.zeros(len(self.settings.did))
+        total, games = np.array(known).transpose(1, 0, 2)
+        return (total / (games + self._usual[2])).sum(0) / np.maximum((games > 0).sum(0), 1)
+
+    def _do(self, did: Mapping[str, Mapping[str, float]] | None) -> None:
+        """What each person did in a game that is over."""
+        usual, spread = self._usual[:2]
+        for person, numbers in (did or {}).items() if self.settings.did else ():
+            came = np.array([numbers.get(name, np.nan) for name in self.settings.did], float)
+            has = np.isfinite(came)
+            if has.any():
+                held = self.did.setdefault(person, np.zeros((2, len(came))))
+                held[0, has] += ((came - usual) / spread)[has]
+                held[1, has] += 1
+
     def learn(self, game: Contest, margin: float, line: float | None = None,
-              measures: Mapping[str, float] | None = None) -> None:
-        """Take in a result that is out. ``line`` is that contest's own closing line.
+              measures: Mapping[str, float] | None = None, did: Mapping[str, Mapping[str, float]] | None = None) -> None:
+        """Take in a result that is out. ``line`` is that contest's own closing line, and ``did`` what
+        each person did in it, by name.
 
         Give the contest as it turned out: the parts that did take part. A result from
         before the model's time is taken in now, as it was not known earlier.
@@ -707,6 +748,7 @@ class Skill:
         other = bool(s.about) and game.where != s.about
         if other and not s.apart:
             self._meet(game, {PEOPLE})  # Its people were seen all the same.
+            self._do(did)
             return
         if self.season is None or game.season == self.season or game.at > self.at:
             self.move(game.at, game.season)
@@ -733,6 +775,7 @@ class Skill:
         self._held += 1
         self.games += 1
         self._meet(game)
+        self._do(did)
         if self.forget:
             self._seen[[self.index[name] for name in names]] = self.at
         if self._held == BATCH:

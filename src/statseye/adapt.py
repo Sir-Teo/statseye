@@ -66,8 +66,10 @@ Twenty held on twelve groups of histories in W647."""
 PEOPLE = SIDES = (0.5, 0.5)
 """What it may be worth that a side's people, or the side itself, were seen more often before, and how unsure
 that is, in units of how far apart sides are. It is not looked for: the filter learns it from each result."""
+DID = 2.0
+"""How unsure the worth of all that people did before is, together, in units of how far apart sides are."""
 SEEN = 50
-"""The games that must tell of a game's other numbers before these are used."""
+"""The games that must tell of a game's other numbers, or of what people did, before these are used."""
 ENDS = (0.2, 0.1, 0.004, 0.002)
 """How the width of a draw is learned as results come, see ``Settings.ends``. Held on English
 football of 1888 to 1998 and on two kinds of cricket that last for days, in W625."""
@@ -113,6 +115,9 @@ class Played(NamedTuple):
     """The closing line, if there was one. It is learned from afterwards, never read before."""
     measures: Mapping[str, float] | None = None
     """What else was counted in the game, home less away. It is learned from once the result is out."""
+    did: Mapping[str, Mapping[str, float]] | None = None
+    """What each person did in it, such as ``{"Ann Lee": {"points": 21, "minutes": 33}}``, by the names in
+    ``Contest.people``. It says how good they are when they start another game."""
 
 
 def replay(games: Iterable[Played], settings: Settings, *, forget: float | None = None,
@@ -129,7 +134,7 @@ def replay(games: Iterable[Played], settings: Settings, *, forget: float | None 
         nonlocal first
         while first < len(done) and done[first].ready <= until:
             g = done[first]
-            model.learn(g.contest, g.margin, g.line, g.measures or {})
+            model.learn(g.contest, g.margin, g.line, g.measures or {}, g.did)
             first += 1
 
     for g in asked:
@@ -176,12 +181,12 @@ class Fitted:
 
 
 def _team(games: Sequence[Played]) -> list[Played]:
-    """The same games with each side's league left out, and what else was counted in them."""
+    """The same games with each side's league left out, and all that was counted in them."""
     out = []
     for g in games:
         sides = [{p: w for p, w in side.items() if not p.startswith("league:")}
                  for side in (g.contest.home, g.contest.away)]
-        out.append(g._replace(contest=replace(g.contest, home=sides[0], away=sides[1]), measures=None))
+        out.append(g._replace(contest=replace(g.contest, home=sides[0], away=sides[1]), measures=None, did=None))
     return out
 
 
@@ -352,7 +357,7 @@ class Live:
         """A result that is out. The settings are looked for when the next forecast is asked."""
         if not game.ready > game.contest.at:
             raise ValueError("a result is out after its contest was asked of")
-        self.model.learn(game.contest, game.margin, game.line, game.measures or {})
+        self.model.learn(game.contest, game.margin, game.line, game.measures or {}, game.did)
         self.games.append(game)
 
     def forecast(self, contest: Contest) -> Forecast:
@@ -400,6 +405,38 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
         return replace(only, tries=alone.tries + found.tries + tries)
     return Fitted(both, only.settings, was / judged, now / judged, judged,
                   alone.tries + found.tries + tries, games)
+
+
+def _did(games: Sequence[Played], sd: float) -> dict[str, tuple[float, float, float, float]]:
+    """What is usual of each number that people were counted by, and how steady people are in it.
+
+    Where games of one person differ much and people little, as in goals, it takes many games to tell who is
+    good. The share of the spread that lies between people says how many (one-way analysis of variance).
+    """
+    if sum(bool(g.did) for g in games) < SEEN:
+        return {}
+    held: dict[str, dict[str, list[float]]] = {}
+    for g in games:
+        for person, numbers in (g.did or {}).items():
+            for name, x in numbers.items():
+                if isfinite(x):
+                    held.setdefault(name, {}).setdefault(person, []).append(x)
+    found = {}
+    for name in sorted(held):
+        some = [np.array(x) for x in held[name].values()]
+        n, total = np.array([len(x) for x in some]), np.concatenate(some)
+        usual, spread = float(total.mean()), float(total.std())
+        if len(total) < SEEN or not spread:
+            continue
+        again, many = len(total) - len(some), len(some) - 1
+        steady = 10.0
+        if again > 4 and many > 3:
+            within = sum(float(((x - x.mean()) ** 2).sum()) for x in some) / again
+            between = sum(len(x) * float((x.mean() - usual) ** 2) for x in some) / many
+            true = (between - within) * many / (len(total) - (n @ n) / len(total))
+            steady = max(0.5, within / max(true, 1e-3 * spread**2))
+        found[name] = usual, spread, steady
+    return {name: (*x, DID * sd / sqrt(len(found))) for name, x in found.items()}
 
 
 def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, rounds: int, ahead: int = 1) -> tuple[Settings, float, int] | None:
@@ -528,7 +565,7 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
             best = best[0], more[1] / (len(games) - skip), more[0]
         named = any(all(g.contest.people) for g in games)
         best = best[0], best[1], replace(best[2], people=tuple(side.sd * x for x in PEOPLE if named),
-                                         sides=tuple(side.sd * x for x in SIDES))
+                                         sides=tuple(side.sd * x for x in SIDES), did=_did(games, side.sd) if named else {})
     return Fitted(best[2], start, first[1], best[1], len(games) - skip, tries, games)
 
 

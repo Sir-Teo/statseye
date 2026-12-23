@@ -540,3 +540,49 @@ def test_who_was_seen_is_counted_when_a_result_is_out_and_never_when_asked():
     assert model.met["factor:side seen before"] == dict.fromkeys((*g.contest.home, *g.contest.away), 1)
     with pytest.raises(ValueError, match="two lists of names"):
         replace(asked, people=("Smith", "Jones"))
+
+
+def worked(games=900, seed=6):
+    """A sport where those who start decide it, and what they did tells how good they are. One a side throws."""
+    rng, out = random.Random(seed), []
+    good = {f"p{i}": rng.gauss(0, 4) for i in range(60)} | {f"t{i}": rng.gauss(0, 6) for i in range(20)}
+    for i in range(games):
+        a, b = rng.sample(range(8), 2)
+        people = tuple((*rng.sample([p for p in good if p[0] == "p"], 4), f"t{rng.randrange(20)}") for _ in range(2))
+        gap = sum(good[p] for p in people[0]) - sum(good[p] for p in people[1])
+        did = {p: {"points": 10 + good[p] + rng.gauss(0, 4), "luck": rng.gauss(0, 1)} if p[0] == "p"
+               else {"strikes": 5 + good[p] / 3 + rng.gauss(0, 1)} for side in people for p in side}
+        out.append(Played(Contest(f"g{i}", i * DAY / 4, str(i // 300), {f"team:{a}": 1.0}, {f"team:{b}": 1.0}, True, people=people),
+                          float(round(gap + rng.gauss(0, 8))) or 1.0, i * DAY / 4 + DAY / 8, did=did))
+    return out
+
+
+def test_what_people_did_before_tells_how_good_they_are():
+    games = worked()
+    s = fit(games[:400]).settings
+    assert set(s.did) == {"points", "luck", "strikes"} and type(s).from_dict(s.to_dict()) == s
+    # People are steady in what they are good at, and in luck nobody is.
+    assert s.did["points"][2] < 3 and s.did["strikes"][2] < 3 and s.did["luck"][2] > 50
+    assert told(games, s, 400) < told(games, replace(s, did={}), 400) - 0.03
+    model = replay(games, s)[1]
+    worth = {n: model._mean[model.index["factor:people before: " + n]] for n in s.did}
+    assert worth["points"] > 0 and worth["strikes"] > 0
+    # Without what they did, or without who starts, all is as before.
+    assert fit([g._replace(did=None) for g in games[:400]]).settings == replace(s, did={})
+    assert not fit([g._replace(contest=replace(g.contest, people=((), ()))) for g in games[:400]]).settings.did
+    assert not fit(games[:49]).settings.did
+    assert "did" not in replace(s, did={}).to_dict()
+
+
+def test_what_someone_did_is_known_once_the_game_is_over_and_believed_by_degrees():
+    games = worked(300)
+    s = replace(fit(games).settings, did={"points": (10.0, 5.0, 3.0, 0.5), "strikes": (5.0, 2.0, 1.0, 0.5)})
+    model, g = replay(games[:0], s)[1], games[0]
+    (one, *_, arm), _ = g.contest.people
+    assert not any("people before" in p for p in model.forecast(g.contest).parts)
+    model.learn(g.contest, g.margin, did={one: {"points": 20.0, "strikes": float("nan"), "other": 3.0}, arm: {"strikes": 9.0}})
+    # One game of 2 spreads over the usual, where 3 games are half believed: 2 / (1 + 3). Only who throws has strikes.
+    assert model._done([one]).tolist() == pytest.approx([0.5, 0.0])
+    assert model._done([one, arm, "nobody"]).tolist() == pytest.approx([0.5, 1.0])
+    with pytest.raises(ValueError, match="did holds"):
+        replace(s, did={"points": (10.0, 0.0, 3.0, 0.5)})
