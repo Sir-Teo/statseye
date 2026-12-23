@@ -92,7 +92,7 @@ Over the next 1,000 games this lowered the loss beside settings found once, in t
 python -m statseye._fast
 ```
 
-A thousand games then take about .02 seconds where a league has up to 60 sides, not .5, and .4 where it has hundreds, not .8. The settings found are the same to within rounding. Nothing is built unless you ask, and without it numpy does the work. From 400 games and 64 sides on it also counts four steps of the search at once, on as many cores, which halves the time again and finds the same: .16 seconds for 1,000 college basketball games, .30 with box scores. In a process started to share work it keeps to one core. Build again after an update that changes the loop. Only games of one side against one other, without `factors`, lines or `long`, go this way, and `fit(past, about=...)` with several competitions, below.
+A thousand games then take about .02 seconds where a league has up to 60 sides, not .5, and .4 where it has hundreds, not .8. The settings found are the same to within rounding. Nothing is built unless you ask, and without it numpy does the work. From 400 games and 64 sides on it also counts four steps of the search at once, on as many cores, which halves the time again and finds the same: .16 seconds for 1,000 college basketball games, .30 with box scores. In a process started to share work it keeps to one core. Build again after an update that changes the loop. Games of one side against one other go this way, and `fit(past, about=...)` with several competitions, below.
 
 Log loss of who won on later games, with no odds. The search had not met these sports. The three steps told below the table were partly designed on them, and were tested elsewhere:
 
@@ -213,6 +213,8 @@ game = Contest("1", at, "2026", {"team:Ann Lee": 1}, {"team:Cy Roy": 1}, neutral
 
 `fit` finds how much it matters, and `settings.kinds["on"]` holds it. By surface it lowered the loss in tennis by .0005 to .0008 without lines and by .0010 to .0034 with them, on years not used to design it. More past games give more. Test cricket in Asia or elsewhere gained most, on few matches. Give the one thing that matters most: a second beside it, indoors or not, did worse in tennis. Roofs in the NFL, friendlies in football and day games in baseball were not worth telling, and cost .0003 on average.
 
+**Say where a contest is longer than most.** The better side wins best of five more often than best of three. Pass `long=True` for those games, in the past and to come, and `fit` finds how much wider the gap is, as `settings.long`. In men's tennis from 2011 to 2024 it found about 1.16 times, and the loss fell by .0011 [.0007, .0015] with past lines. Without lines the gain is not settled, .0003 [−.0001, .0007].
+
 **Give it what is known before a game.** A ranking, days of rest, what the eleven who start would cost: any number, home less away. Take the log of a ratio where it runs over many sizes, as ranks do.
 
 ```python
@@ -222,7 +224,7 @@ game = Contest("1", at, "2026", {"team:Reds": 1}, {"team:Blues": 1}, factors=fac
 
 `fit` uses a number only if it would have told past games clearly better, and `settings.factors` names those it uses. What each is worth is then learned with every result. It is most where little is known: after 100 past matches the ranks lowered the loss by .017 to .020 in tennis, and from 1,000 on by nothing that is sure. The value of the starting eleven lowered it by .0013 in fourteen football leagues, at every size. Days of rest told nothing that is sure in the NBA, and five numbers drawn by lot were never used. **Give nothing that is known only afterwards.** `doubts` tells of numbers that contradict each other in a few games, as in one tennis file where two columns were swapped for a week, and of files that give a whole event one date.
 
-If your sides have other parts, or you want to set how facts are used yourself, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, a column `line` or the odds in `home_odds` and `away_odds`, a column `on`, and pairs such as `home_known_rank` and `away_known_rank`. Games in it without a score are forecast.
+If your sides have other parts, or you want to set how facts are used yourself, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, a column `line` or the odds in `home_odds` and `away_odds`, a column `on`, a column `long`, and pairs such as `home_known_rank` and `away_known_rank`. Games in it without a score are forecast.
 
 ## Sides are made of parts
 

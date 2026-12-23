@@ -155,3 +155,24 @@ def test_any_sport_learns_from_what_is_known_and_tells_the_games_to_come(tmp_pat
     assert "known beforehand, used: rank" in said
     first, second = (int(x) for x in re.findall(r"New One beat New Two: (\d+)%", said))
     assert first > 70 and second < 30
+
+
+def test_any_sport_learns_that_a_longer_contest_favours_the_better(tmp_path, capsys, monkeypatch):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from any_sport import main
+
+    rng, path = random.Random(9), tmp_path / "matches.csv"
+    good = {f"p{i}": rng.gauss(0, 1) for i in range(20)}
+    best, worst = max(good, key=good.get), min(good, key=good.get)
+    with path.open("w") as f:
+        f.write("date,home,away,home_score,away_score,neutral,long\n")
+        for i in range(1500):
+            a, b = rng.sample(sorted(good), 2)
+            won = rng.gauss((good[a] - good[b]) * (1.2 if i % 3 == 0 else 0.6), 1) > 0
+            f.write(f"{date(2022, 1, 1) + timedelta(days=i // 2)},{a},{b},{int(won)},{int(not won)},1,{int(i % 3 == 0)}\n")
+        f.write(f"2024-06-01,{best},{worst},,,1,0\n2024-06-02,{best},{worst},,,1,1\n")
+    main(str(path))
+    said = capsys.readouterr().out
+    assert float(re.search(r"widens the gap (\S+) times", said)[1]) > 1
+    short, long = (int(x) for x in re.findall(rf"{best} beat {worst}: (\d+)%", said))
+    assert 50 < short < long

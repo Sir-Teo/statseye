@@ -22,6 +22,9 @@ and away_odds, with draw_odds where a game may end level. The game you ask about
 A column on may tell what each game was played on, such as clay or grass, where that suits some sides
 more than others. Then name last what the next one is played on.
 
+A column long may say 1 where a contest is longer than others, such as best of five among best of three. The
+better side then wins more often, and how much more is found.
+
 Numbers known before a game go in pairs of columns such as home_known_rank and away_known_rank. Those
 that would have told past games better are used. Put the games to come in the file as well, with these
 and without a score. Give nothing here that is known only afterwards.
@@ -41,6 +44,7 @@ from statseye.check import doubts
 from statseye.skill import Contest
 
 DAY = 86400
+YES = ("1", "TRUE", "True", "true")
 
 
 def invented():
@@ -116,7 +120,7 @@ def read(rows):
         at = datetime.fromisoformat(r["date"]).replace(tzinfo=UTC).timestamp()
         game = Contest(f"{r['date']}-{i}", at, r.get("season") or r["date"][:4],
                        side(r["home"], r.get("home_league")), side(r["away"], r.get("away_league")),
-                       r.get("neutral") in ("1", "TRUE", "True", "true"), facts, where=r.get("competition") or "",
+                       r.get("neutral") in YES, facts, long=r.get("long") in YES, where=r.get("competition") or "",
                        on=(r["on"],) if r.get("on") else ())
         # Only the day is known, so a result teaches from the next day on.
         yield Played(game, score(r), at + DAY, line, counted(r))
@@ -156,6 +160,8 @@ def main(path=None, home="", away="", about="", on=""):
         print(f"{own**2 / (own**2 + all_over**2):.0%} of how sides differ goes by what they play on")
     elif on:
         print(f"What they play on is left out: {'it did not help' if any(on in g.contest.on for g in past) else 'no game was on ' + on}")
+    if any(g.contest.long for g in past):
+        print(f"A longer contest widens the gap {found.settings.long:g} times")
     if any(g.contest.factors for g in past):
         print("Of what was known beforehand, used: " + (", ".join(n for n in found.settings.factors if not n.endswith("*")) or "nothing"))
     model, last = found.model(), max(past, key=lambda g: g.contest.at).contest

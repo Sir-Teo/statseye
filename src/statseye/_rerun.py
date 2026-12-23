@@ -12,6 +12,7 @@ people. Who was seen how often, and what they did, is alike whatever the setting
 
 from collections.abc import Sequence
 from math import erf, exp, log, sqrt
+from threading import Lock
 
 import numpy as np
 
@@ -281,7 +282,7 @@ class Parts:
     """Replays of the same games with ``statseye_parts``, for settings that are ``about`` one competition."""
 
     def __init__(self, games: Sequence, about: str):
-        self.about, self.held = about, {}
+        self.about, self.held, self.one = about, {}, Lock()
         self.games = sorted(games, key=lambda g: (g.contest.at, g.contest.event))
         self.asked = [g for g in self.games if not about or g.contest.where == about]
         self.what, self.place = Shown(self.games), {id(g): i for i, g in enumerate(self.games)}
@@ -360,17 +361,18 @@ class Parts:
         :meth:`Rerun.loss` that to be expected."""
         key = (bool(s.apart), s.long, *(bool(k.sd or k.drift) for k in s.kinds.values()), tuple(sorted((k, bool(v)) for k, v in s.factors.items())),
                bool(s.people), bool(s.elsewhere), bool(s.sides), tuple((n, *v[:3], bool(v[3])) for n, v in s.did.items()))
-        if key not in self.held:
-            self.held[key] = self._rows(s)
+        with self.one:  # Several settings may be counted at once, and the steps are the same for many.
+            if key not in self.held:
+                self.held[key] = self._rows(s)
         what, days, late, begins, ids, sorts, weights, faces, mine, came, size, kinds = self.held[key]
-        teller, table = Skill(s), [[s.home_sd, s.home_drift, 1.0, s.home, 0.0, 0.0, 0.0]]
+        teller, table = Skill(s), [[s.home_sd, s.home_drift, 1.0, s.home, 0.0, 0.0]]
         for sort in kinds[1:]:
             if sort.startswith(FACTOR):
                 kind, worth = teller._prior(sort)
-                table.append([kind.sd, kind.drift, kind.carry, worth, 0.0, 0.0, 0.0])
+                table.append([kind.sd, kind.drift, kind.carry, worth, 0.0, 0.0])
             else:
                 k = s.kinds[sort[:-1]]
-                table.append([k.sd, k.drift, k.carry, 0.0, k.new, k.meet, k.fade])
+                table.append([k.sd, k.drift, k.carry, 0.0, k.new, k.meet])
         table = np.array(table, float)
         numbers = np.array([*[0.0] * 8, s.out, s.band, *(s.ends or (0.0,) * 4)], float)
         own = np.array([1.0 if not self.about or g.contest.where == self.about else s.apart for g in self.games], float)

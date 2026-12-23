@@ -4,6 +4,9 @@
     python -m research.climb.fades freeze
     python -m research.climb.fades score     # once
     python -m research.climb.fades verify
+
+What fades did not hold, and is no longer in ``statseye``. All of this was counted, and counted again to the last
+digit, at commit d748083. What is counted here now is that without either, and with longer contests.
 """
 
 import csv
@@ -32,7 +35,7 @@ MEN, WOMEN = "tennis, men, 2011 to 2024", "tennis, women, 2007 to 2024"
 TENNIS = (MEN + ", by surface", WOMEN + ", by surface", MEN, WOMEN)
 TEAMS = ("NBA, 2017 to 2021", "NFL, 1999 to 2013", "NHL, to 2016", "MLB, to 2016")
 LONG = (MEN + ", by surface", MEN + ", by surface, without lines")
-FORMS = adapt.FORMS
+FORMS = getattr(adapt, "FORMS", None)
 
 
 def _priced(sport, until):
@@ -91,6 +94,10 @@ def one(job):
         return None
     lost, used = [], []
     for forms, long in ((), False), (FORMS, False), ((), True), (FORMS, True):
+        if forms and FORMS is None or forms is None:
+            lost.append(lost[-1])
+            used.append(used[-1])
+            continue
         if long and name not in LONG:
             lost.append(lost[len(lost) - 2])
             continue
@@ -129,7 +136,7 @@ def measure():
 
 
 def settings():
-    return dict(forms=list(FORMS), fade=adapt.FADE, slower=adapt.SLOWER, lengths=list(adapt.LENGTHS), longer=adapt.LONGER, spread=adapt.SPREAD,
+    return dict(forms=[0.3, 0.5, 0.7], fade=10.0, slower=0.3, lengths=list(adapt.LENGTHS), longer=adapt.LONGER, spread=adapt.SPREAD,
                 windows=[list(j) for j in jobs()])
 
 
@@ -156,6 +163,9 @@ if __name__ == "__main__":
         from .score import _numbers
 
         kept, now = json.loads(RESULT.read_text()), json.loads(json.dumps(measure()))
+        if FORMS is None:
+            kept, now = ({k: v for k, v in body.items() if k.startswith("longer")} | {
+                "loss": {k: [v[0], v[2]] for k, v in body["loss without either, with what fades, with longer, with both"].items()}} for body in (kept, now))
         worst = max(abs(a - b) for a, b in zip(_numbers(now), _numbers(kept), strict=True))
         print("largest difference from the W658 count", worst)
         if worst > 1e-9:

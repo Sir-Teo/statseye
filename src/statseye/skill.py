@@ -33,8 +33,6 @@ EDGE = "home in "
 FACTOR = "factor:"
 ON = "on"
 """The kind of a side's strength under one condition, beside what it is anywhere. See ``Contest.on``."""
-FORM = "form"
-"""The kind of what is better or worse with a side for some days only. Where settings have it, every side has one."""
 PEOPLE, SIDES = FACTOR + "people seen before", FACTOR + "side seen before"
 ELSEWHERE = FACTOR + "people seen elsewhere"
 DONE = FACTOR + "people before: "
@@ -62,14 +60,11 @@ class Kind:
     """The strength of one that turns up after the field is known."""
     meet: float = 0.0
     """How much of the level of those it first meets a new one shares, from 0 to 1."""
-    fade: float = 0.0
-    """The days after which half of it is gone, and as much that is not known has come. 0 is never."""
 
     def __post_init__(self):
         if not (
-            all(isfinite(v) for v in (self.sd, self.drift, self.carry, self.new, self.meet, self.fade))
+            all(isfinite(v) for v in (self.sd, self.drift, self.carry, self.new, self.meet))
             and 0 <= self.meet <= 1
-            and self.fade >= 0
             and self.sd >= 0
             and self.drift >= 0
             and 0 <= self.carry <= 1
@@ -236,8 +231,6 @@ class Settings:
         for kind in body["kinds"].values():
             if not kind["meet"]:
                 del kind["meet"]
-            if not kind["fade"]:
-                del kind["fade"]
         return body
 
     @classmethod
@@ -269,6 +262,7 @@ class Contest:
     factors: Mapping[str, float] = field(default_factory=dict)
     """Home less away, or a fact of the contest that favours the home side."""
     long: bool = False
+    """Longer than most, such as best of five among best of three. The better side then wins more often."""
     where: str = ""
     """The competition, where sides play in more than one."""
     people: tuple[Collection[str], Collection[str]] = ((), ())
@@ -426,8 +420,7 @@ class Skill:
         size = 64
         self._mean = np.zeros(size)
         self._cov = np.zeros((size, size))
-        self._kind = np.zeros((size, 4))  # sd, drift, carry, fade
-        self._fades = any(k.fade for k in settings.kinds.values())
+        self._kind = np.zeros((size, 3))  # sd, drift, carry
         self._gain = np.zeros((BATCH, size))
         self._col = np.zeros((BATCH, size))
         self._seen = np.zeros(size)
@@ -480,9 +473,7 @@ class Skill:
         for _ in range(self._turn - turn):
             mean *= kind.carry
             var = kind.carry**2 * var + (1 - kind.carry**2) * kind.sd**2
-        days = max(0.0, self.at - at) / DAY
-        left = 0.5 ** (days / kind.fade) if kind.fade else 1.0
-        return kind, mean * left, var * left**2 + (1 - left**2) * kind.sd**2 + kind.drift**2 * days
+        return kind, mean, var + kind.drift**2 * max(0.0, self.at - at) / DAY
 
     def _add(self, name: str, kind: Kind, mean: float, var: float | None = None) -> int:
         i = len(self.names)
@@ -492,14 +483,14 @@ class Skill:
             wide = lambda a, shape: np.pad(a, [(0, s - o) for s, o in zip(shape, a.shape)])  # noqa: E731, B905
             self._mean = wide(self._mean, (size,))
             self._cov = wide(self._cov, (size, size))
-            self._kind = wide(self._kind, (size, 4))
+            self._kind = wide(self._kind, (size, 3))
             self._seen = wide(self._seen, (size,))
             self._gain = wide(self._gain, (BATCH, size))
             self._col = wide(self._col, (BATCH, size))
         # Updates held back were made before this one was there, and say nothing of it.
         self._mean[i] = mean
         self._cov[i, i] = kind.sd**2 if var is None else var
-        self._kind[i] = kind.sd, kind.drift, kind.carry, kind.fade
+        self._kind[i] = kind.sd, kind.drift, kind.carry
         self.names.append(name)
         self.index[name] = i
         return i
@@ -526,7 +517,7 @@ class Skill:
             self.first, self.began = season, at
         elif season != self.season:
             self._flush()
-            sd, _, carry, _ = self._kind[:n].T
+            sd, _, carry = self._kind[:n].T
             self._mean[:n] *= carry
             self._cov[:n, :n] *= np.outer(carry, carry)
             self._cov[i, i] += (1 - carry**2) * sd**2
@@ -534,13 +525,6 @@ class Skill:
             self._turn += 1
         self.season = season
         if self.at is not None and at > self.at:
-            if self._fades:
-                self._flush()
-                fade = self._kind[:n, 3]
-                left = np.where(fade > 0, 0.5 ** ((at - self.at) / DAY / np.where(fade > 0, fade, 1.0)), 1.0)
-                self._mean[:n] *= left
-                self._cov[:n, :n] *= np.outer(left, left)
-                self._cov[i, i] += (1 - left**2) * self._kind[:n, 0] ** 2
             self._cov[i, i] += self._kind[:n, 1] ** 2 * (at - self.at) / DAY
         self.at = at if self.at is None else max(self.at, at)
 
@@ -563,8 +547,6 @@ class Skill:
                     for what in game.on:
                         if self._matters(part := f"{ON}:{name[5:]}|{what}"):
                             held[part] = held.get(part, 0.0) + sign * weight
-                if FORM in self.settings.kinds and name.startswith("team:") and self._matters(part := f"{FORM}:{name[5:]}"):
-                    held[part] = held.get(part, 0.0) + sign * weight
         if not game.neutral:
             held[HOME] = scale
             if game.where and self._matters(FACTOR + EDGE + game.where):

@@ -20,8 +20,6 @@ if asked() not in ("", "often", "did", "closing", "elsewhere", "anywhere", "line
     _adapt.SIDES = ()  # So were those before W650.
 if asked() not in ("", "lines", "relined", "ground", "facts", "fades"):
     _adapt.LINED = 2.0  # And those before W654 were never judged by closing lines.
-if asked() not in ("", "fades"):
-    _adapt.FORMS = ()  # Those before W658 knew nothing that fades.
 
 
 def longer(on=True):
