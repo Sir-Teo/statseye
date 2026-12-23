@@ -123,3 +123,42 @@ def test_the_place_and_who_starts_are_learned(monkeypatch):
     monkeypatch.setattr(scores._fast, "parts", None)
     plain = fit(some).sport
     assert plain.settings == found.sport.settings and plain.shape == pytest.approx(found.sport.shape, abs=1e-9)
+
+
+def lucky(n=900, seed=7, telling=True):
+    """How much is scored is partly luck. How many shots there were is not, if they are ``telling``."""
+    rng = random.Random(seed)
+    fast = {i: rng.gauss(0, 5) for i in range(12)}
+    out = []
+    for i in range(n):
+        a, b = rng.sample(range(12), 2)
+        mean = fast[a] + fast[b]
+        c = Contest(f"{i:05}", i * DAY / 4, str(i // 450), {f"team:{a}": 1.0}, {f"team:{b}": 1.0})
+        shots = 90 + (mean if telling else 0) + rng.gauss(0, 3)
+        out.append(Scored(Played(c, rng.gauss(0, 8), i * DAY / 4 + DAY / 8), max(0.0, 60 + mean + rng.gauss(0, 14)), counted={"shots": shots}))
+    return out, fast
+
+
+def test_what_else_was_counted_is_learned_from_where_it_tells(monkeypatch):
+    some, fast = lucky()
+    with_it, without = fit(some), fit([g._replace(counted=None) for g in some])
+    assert set(with_it.sport.usual) == {"shots"} == set(with_it.sport.settings.box.worth) and not without.sport.usual
+    pairs = [(a, b) for a in fast for b in fast if a != b]
+    off = [sum((f.model().forecast(next_game(some, a, b)).total.mean - 60 - fast[a] - fast[b]) ** 2 for a, b in pairs[::7]) for f in (with_it, without)]
+    assert off[0] < 0.8 * off[1]
+    model = with_it.model()
+    before = model.forecast(next_game(some, 1, 2)).total.mean
+    c = next_game(some, 1, 2)
+    game = Scored(Played(c, 1.0, c.at + 1), before)
+    after = {}
+    for shots in (60, 90, 120, None, float("nan")):
+        model = with_it.model()
+        model.learn(game._replace(counted=None if shots is None else {"shots": shots, "other": 3.0}))
+        after[str(shots)] = model.forecast(replace(c, event="then", at=c.at + DAY)).total.mean
+    assert after["60"] < after["90"] < after["120"] and after["None"] == after["nan"]
+    none, _ = lucky(telling=False)
+    assert fit(none).sport == fit([g._replace(counted=None) for g in none]).sport
+    monkeypatch.setattr(scores._fast, "parts", None)
+    plain = fit(some).sport
+    assert replace(plain.settings, box=None) == replace(with_it.sport.settings, box=None)
+    assert plain.settings.box.margin == pytest.approx(with_it.sport.settings.box.margin) and plain.shape == pytest.approx(with_it.sport.shape, abs=1e-9)

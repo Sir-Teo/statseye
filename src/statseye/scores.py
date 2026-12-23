@@ -17,10 +17,14 @@ may push totals up or down too, beside the side that is at home there.
 Where past games tell who started (``Contest.people``) and what each did (``Played.did``), what those who
 start did before is learned from as well, over both sides together.
 
+A score is partly luck. Give what else was counted in past games, both sides together, as ``Scored.counted``,
+such as ``{"shots": 31, "turnovers": 24}``. What each of these is worth is found, as for who wins, and they
+are used where that would have told past totals clearly better.
+
 Give the closing total of past games as ``line`` if you have it. That of a game to come is never read.
 """
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from math import exp
 from typing import NamedTuple
@@ -30,7 +34,7 @@ import numpy as np
 from . import _fast, adapt
 from ._rerun import Parts
 from .adapt import Played
-from .skill import Contest, Forecast, Kind, Settings, Skill, _phi
+from .skill import BEND, Box, Contest, Forecast, Kind, Settings, Skill, _phi
 
 USUAL, STRAY = (0.17, 0.008, 0.42, 0.93, 0.006, 0.25), (0.7, 1.0, 0.7, 0.12, 1.0, 0.8)
 """What is looked for, as thought at first and how unsure that is in logs: how far apart sides are and how
@@ -41,6 +45,8 @@ UNEVEN = 0.2
 """How unsure it is at first what a gap between the sides adds, the gap squared and in units of a usual one."""
 PLACE = 0.1, 0.95
 """How far apart places are in what they add, and how much of that is left a season later. Found in W660."""
+QUIET = (1.0, 0.85, 0.75, 0.6, 0.5, 0.4)
+"""For ``Scored.counted``: how noisy what a game shows is with these numbers, beside the total alone, as looked at."""
 SMOOTH, NORMAL, SHY = 0.15, 100, 100
 """How the spread is read off past games: how wide each is smoothed, how many games' worth of a normal is
 added, and how many games it takes to believe half of how far closing totals are off on average."""
@@ -56,6 +62,8 @@ class Scored(NamedTuple):
     total: float
     line: float | None = None
     """The closing total."""
+    counted: Mapping[str, float] | None = None
+    """What else was counted in the game, both sides together. It is learned from once the game is over."""
 
 
 @dataclass(frozen=True)
@@ -92,6 +100,8 @@ class Sport:
     over: float = 0.0
     """By how much totals come out above their closing line on average."""
     shape: tuple[float, ...] = field(default=(), repr=False)
+    usual: Mapping[str, float] = field(default_factory=dict)
+    """What is usual of each number of ``Scored.counted`` that is used."""
 
 
 def _shape(z: np.ndarray) -> tuple[float, ...]:
@@ -111,6 +121,28 @@ def _turned(game: Contest, gap: float, place: bool) -> Contest:
     if place and not game.neutral:
         home |= {"place:" + k[5:]: w for k, w in home.items()}
     return Contest(game.event, game.at, game.season, home, {k: -w for k, w in away.items()}, factors={"uneven": gap * gap}, people=game.people)
+
+
+def _off(counted: Mapping[str, float] | None, usual: Mapping[str, float]) -> dict[str, float]:
+    """How far from usual the numbers of a game are."""
+    return {k: float(v) - usual[k] for k, v in (counted or {}).items() if k in usual}
+
+
+def _boxed(s: Settings, games: Sequence[Played], skip: int, told: Callable, lost: Callable) -> Settings:
+    """The settings with what the other numbers of a game are worth, if they clearly help."""
+    names, table, size = adapt._counted(games)
+    full = np.isfinite(table).all(1)
+    full[:skip] = False
+    if not names or full.sum() < adapt.SEEN:
+        return s
+    also = BEND * np.tanh(table[full] / size / BEND)
+    try:
+        w = adapt._weighed(np.column_stack([np.array([g.margin for g in games])[full] / s.scale, also]), told(s)[full], 1.0)
+    except ValueError:
+        return s
+    box = Box(float(w[0]), {n: (float(v), float(u)) for n, v, u in zip(names, w[1:], size, strict=True)}, s.noise)
+    best = min((replace(s, noise=x * s.noise, box=box) for x in QUIET), key=lost)
+    return best if lost(s) - lost(best) > adapt.CLEAR else s
 
 
 def _wide(mean, typical: float):
@@ -181,7 +213,8 @@ class Scores:
         """Take in a game that is over."""
         g, sport = done.game, self.sport
         _, turned = self._asked(g.contest)
-        self.total.learn(turned, done.total - sport.typical, None if done.line is None else done.line + sport.over - sport.typical, did=g.did)
+        self.total.learn(turned, done.total - sport.typical, None if done.line is None else done.line + sport.over - sport.typical,
+                         _off(done.counted, sport.usual), g.did)
         self.winner.learn(g.contest, g.margin, g.line, g.measures, g.did)
 
 
@@ -199,9 +232,11 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
     typical, scale, skip = float(totals.mean()), float(totals.std()), int(WARM * len(games))
     off = [g.total - g.line for g in games if g.line is not None]
     over = sum(off) / (len(off) + SHY)
+    usual = {k: float(np.mean(x)) for k in sorted({k for g in games for k in g.counted or ()})
+             if (x := [v for g in games if (v := (g.counted or {}).get(k)) is not None and np.isfinite(v)])}
     place = bool(home and PLACE)
     asked = [_turned(g.contest, told.mean / winner.settings.scale, place) for g, told in adapt.replay([g.game for g in games], winner.settings)[0]]
-    turned = [Played(c, g.total - typical, g.game.ready, None if g.line is None else g.line + over - typical, did=g.game.did)
+    turned = [Played(c, g.total - typical, g.game.ready, None if g.line is None else g.line + over - typical, _off(g.counted, usual), g.game.did)
               for c, g in zip(asked, games, strict=True)]
     quick = Parts(turned, "") if _fast.parts and all(g.ready > g.contest.at for g in turned) else None
 
@@ -228,7 +263,9 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
     s = _settings(_least(lambda x: lost(_settings(x, scale, place)) + far(x), start, stray * 0.9), scale, place)
     if any(all(g.game.contest.people) for g in games):
         s = replace(s, did=adapt._did([g.game for g in games], s.kinds["team"].sd))
+    if usual:
+        s = _boxed(s, turned, skip, lambda s: (told(s)[0] - typical) / scale, lost)
     mean, spread = told(s)
     mean = np.maximum(mean, 0.05 * typical)
     z = ((totals - mean) / spread / _wide(mean, typical))[skip:]
-    return Found(winner, Sport(typical, s, over, _shape(z)), games)
+    return Found(winner, Sport(typical, s, over, _shape(z), {k: v for k, v in usual.items() if s.box and k in s.box.worth}), games)

@@ -605,13 +605,8 @@ def _last(s: Settings, games: Sequence[Played], skip: Callable[[Played], bool]) 
     return s, lost(s, won=True) / max(1, many), tries
 
 
-def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, rounds: int, ahead: int = 1) -> tuple[Settings, float, int] | None:
-    """The settings with what the other numbers of a game are worth, if there are any that help.
-
-    How strong each side was is known before a game, as far as it is, from the games before. The
-    weights are those by which a game's numbers tell that best: a side's strength is in them all,
-    and the luck of the day is not in what was known before. One regression finds them.
-    """
+def _counted(games: Sequence[Played]) -> tuple[list[str], np.ndarray, np.ndarray]:
+    """The other numbers that most games have: their names, those of every game, and their usual sizes."""
     names = sorted({n for g in games for n in g.measures or ()})
     table = np.array([[(g.measures or {}).get(n, np.nan) for n in names] for g in games], float).reshape(len(games), -1)
     table[~np.isfinite(table)] = np.nan
@@ -621,8 +616,29 @@ def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, roun
         often = np.isfinite(x).mean() >= 0.5 and len(size) > 0
         size = size[size <= FREAK * np.median(size)] if often else size
         usual.append(sqrt(float(size @ size) / np.isfinite(x).sum()) if often else 0.0)
-    names, table = [n for n, u in zip(names, usual, strict=True) if u], table[:, [u > 0 for u in usual]]
-    usual = np.array([u for u in usual if u])
+    return [n for n, u in zip(names, usual, strict=True) if u], table[:, [u > 0 for u in usual]], np.array([u for u in usual if u])
+
+
+def _weighed(seen: np.ndarray, known: np.ndarray, hold: float) -> np.ndarray:
+    """The weights by which what a game showed, its margin first, best tells what was known before it.
+
+    The margin's own worth is free. That of the others is held back, less with more games."""
+    others = seen.shape[1] - 1
+    w = np.linalg.solve(seen.T @ seen + np.diag([1e-6 * len(known)] + [HOLD * others * hold] * others), seen.T @ known)
+    along = float(known @ seen @ w)
+    if along <= 0:
+        raise ValueError("these numbers say nothing of strength")
+    return w * (float(known @ seen[:, 0]) / along)  # On the same footing as the margin.
+
+
+def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, rounds: int, ahead: int = 1) -> tuple[Settings, float, int] | None:
+    """The settings with what the other numbers of a game are worth, if there are any that help.
+
+    How strong each side was is known before a game, as far as it is, from the games before. The
+    weights are those by which a game's numbers tell that best: a side's strength is in them all,
+    and the luck of the day is not in what was known before. One regression finds them.
+    """
+    names, table, usual = _counted(games)
     if not names:
         return None
     gaps: list[float] = []
@@ -643,13 +659,7 @@ def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, roun
             if by := sum(v * way[name] for v, way in zip(at, ways, strict=False) if name in way):
                 x = put(x, read(s) * exp(by))
         seen = np.column_stack([x.cap * np.tanh(margin / x.scale / x.cap), also])
-        # The margin's own worth is free. That of the others is held back, less with more games.
-        hold = np.diag([1e-6 * len(known)] + [HOLD * len(names) * exp(1.5 * at[-1])] * len(names))
-        w = np.linalg.solve(seen.T @ seen + hold, seen.T @ known)
-        along = float(known @ seen @ w)
-        if along <= 0:
-            raise ValueError("these numbers say nothing of strength")
-        w *= float(known @ seen[:, 0]) / along  # On the same footing as the margin.
+        w = _weighed(seen, known, exp(1.5 * at[-1]))
         x = replace(x, box=Box(float(w[0]), {n: (float(v), float(u)) for n, v, u in zip(names, w[1:], usual, strict=True)}, s.noise))
         loss = lost(x, skip)
         return loss + CARE * sum(v * v for v in at[:-1]) / 2 + at[-1] ** 2 / 2, loss, x
