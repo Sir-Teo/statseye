@@ -1,6 +1,7 @@
 """What looks wrong in past games is told, and nothing is changed until it is asked for."""
 
 import random
+from dataclasses import replace
 
 from statseye.adapt import Played
 from statseye.check import doubts, rename
@@ -74,3 +75,21 @@ def test_the_order_of_games_does_not_matter_and_names_go_in_circles_safely():
     for seed in range(5):
         assert doubts(random.Random(seed).sample(past, len(past))) == said
     assert rename(past, {"team:Bahia": "team:Santos", "team:Santos": "team:Bahia"})
+
+
+def test_two_numbers_that_contradict_each_other_in_a_few_games_are_told():
+    rng, past = random.Random(2), []
+    for g in [g for year in range(1, 9) for g in season(year, CLUBS)]:
+        x = rng.gauss(0, 1)
+        past.append(g._replace(contest=replace(g.contest, factors={"rank": x, "points": 3 * x + rng.gauss(0, 0.2)})))
+    assert not doubts(past)
+    wrong = {g.contest.event for g in past[::40]}
+    said, = doubts([g._replace(contest=replace(g.contest, factors={"rank": 2.0, "points": -5.0})) if g.contest.event in wrong else g for g in past])
+    assert said.what == "fact" and set(said.about) == wrong and "points and rank" in said.why
+
+
+def test_an_event_whose_games_all_carry_its_first_day_is_told():
+    past = season(1, CLUBS) + season(2, CLUBS)
+    first = [g._replace(contest=replace(g.contest, at=int(g.contest.season) * 365 * DAY)) for g in past]
+    said, = doubts(first)
+    assert said.what == "time" and "100%" in said.why

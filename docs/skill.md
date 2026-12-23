@@ -213,7 +213,16 @@ game = Contest("1", at, "2026", {"team:Ann Lee": 1}, {"team:Cy Roy": 1}, neutral
 
 `fit` finds how much it matters, and `settings.kinds["on"]` holds it. By surface it lowered the loss in tennis by .0005 to .0008 without lines and by .0010 to .0034 with them, on years not used to design it. More past games give more. Test cricket in Asia or elsewhere gained most, on few matches. Give the one thing that matters most: a second beside it, indoors or not, did worse in tennis. Roofs in the NFL, friendlies in football and day games in baseball were not worth telling, and cost .0003 on average.
 
-If your sides have other parts, or you have factors, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, a column `line` or the odds in `home_odds` and `away_odds`, and a column `on`.
+**Give it what is known before a game.** A ranking, days of rest, what the eleven who start would cost: any number, home less away. Take the log of a ratio where it runs over many sizes, as ranks do.
+
+```python
+facts = {"rank": log(rank_away / rank_home), "rest": days_home - days_away}
+game = Contest("1", at, "2026", {"team:Reds": 1}, {"team:Blues": 1}, factors=facts)   # past games, and the one you ask about
+```
+
+`fit` uses a number only if it would have told past games clearly better, and `settings.factors` names those it uses. What each is worth is then learned with every result. It is most where little is known: after 100 past matches the ranks lowered the loss by .017 to .020 in tennis, and from 1,000 on by nothing that is sure. The value of the starting eleven lowered it by .0013 in fourteen football leagues, at every size. Days of rest told nothing that is sure in the NBA, and five numbers drawn by lot were never used. **Give nothing that is known only afterwards.** `doubts` tells of numbers that contradict each other in a few games, as in one tennis file where two columns were swapped for a week, and of files that give a whole event one date.
+
+If your sides have other parts, or you want to set how facts are used yourself, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, a column `line` or the odds in `home_odds` and `away_odds`, a column `on`, and pairs such as `home_known_rank` and `away_known_rank`. Games in it without a score are forecast.
 
 ## Sides are made of parts
 

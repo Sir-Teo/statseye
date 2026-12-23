@@ -1,0 +1,590 @@
+{
+ "100 games": {
+  "MLB, 2017 to 2021, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NBA, 2011 to 2021, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NFL, 2014 to 2026, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NHL, 2016 to 2022, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "WNBA, five numbers drawn by lot": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, fourteen leagues, what the starters are valued at": {
+   "delta": -0.0025052596835230027,
+   "interval": [
+    -0.0034129443951776022,
+    -0.0016273870936127353
+   ]
+  },
+  "mean where it hardly should": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean where it should tell": {
+   "delta": -0.008115199348527148,
+   "interval": [
+    -0.009492955801021306,
+    -0.006737957650028701
+   ]
+  },
+  "tennis, men, 2011 to 2024, ranks": {
+   "delta": -0.01954816548890875,
+   "interval": [
+    -0.025346765317650278,
+    -0.013894920270566432
+   ]
+  },
+  "tennis, men, ranks, with lines": {
+   "delta": -0.00598002177615543,
+   "interval": [
+    -0.00839456788340816,
+    -0.003624868487546337
+   ]
+  },
+  "tennis, women, 2007 to 2024, ranks": {
+   "delta": -0.017028214385206956,
+   "interval": [
+    -0.02223644913125886,
+    -0.012265907093562624
+   ]
+  },
+  "tennis, women, ranks, with lines": {
+   "delta": -0.0036295347573687534,
+   "interval": [
+    -0.005597910313169982,
+    -0.0017234857970267513
+   ]
+  }
+ },
+ "1000 games": {
+  "MLB, 2017 to 2021, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NBA, 2011 to 2021, days of rest": {
+   "delta": 0.0003314206197395984,
+   "interval": [
+    -0.00013011839276925148,
+    0.0008293592292769062
+   ]
+  },
+  "NFL, 2014 to 2026, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NHL, 2016 to 2022, days of rest": {
+   "delta": -0.0007528072392928707,
+   "interval": [
+    -0.0018742671442552818,
+    0.0002835808570894257
+   ]
+  },
+  "WNBA, five numbers drawn by lot": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, fourteen leagues, what the starters are valued at": {
+   "delta": -0.0008675408931388118,
+   "interval": [
+    -0.0015120938191791379,
+    -0.00021966471338918212
+   ]
+  },
+  "mean where it hardly should": {
+   "delta": -0.00018820180982321766,
+   "interval": [
+    -0.00046856678606382044,
+    7.089521427235643e-05
+   ]
+  },
+  "mean where it should tell": {
+   "delta": -0.00029146051433578973,
+   "interval": [
+    -0.0007681045773813924,
+    0.00018700362238118718
+   ]
+  },
+  "tennis, men, 2011 to 2024, ranks": {
+   "delta": -1.4742750886597767e-05,
+   "interval": [
+    -0.0016404392899662316,
+    0.0016313451346648862
+   ]
+  },
+  "tennis, men, ranks, with lines": {
+   "delta": 0.0005764288709661343,
+   "interval": [
+    -0.0004013630490063756,
+    0.001512305797981701
+   ]
+  },
+  "tennis, women, 2007 to 2024, ranks": {
+   "delta": 0.0004933221605582251,
+   "interval": [
+    -0.0011673643368858091,
+    0.002102384552407936
+   ]
+  },
+  "tennis, women, ranks, with lines": {
+   "delta": -0.0022676510932532865,
+   "interval": [
+    -0.0032657053117670066,
+    -0.0012567446982284939
+   ]
+  }
+ },
+ "2500 games": {
+  "MLB, 2017 to 2021, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NBA, 2011 to 2021, days of rest": {
+   "delta": -0.0001389098130949102,
+   "interval": [
+    -0.0008954952853706896,
+    0.0006682596163573789
+   ]
+  },
+  "NFL, 2014 to 2026, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NHL, 2016 to 2022, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "WNBA, five numbers drawn by lot": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, fourteen leagues, what the starters are valued at": {
+   "delta": -0.0008669535913894762,
+   "interval": [
+    -0.001587343037598002,
+    -0.00013393227398193015
+   ]
+  },
+  "mean where it hardly should": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean where it should tell": {
+   "delta": 5.000864312203614e-05,
+   "interval": [
+    -0.00027297317046526867,
+    0.00036496820670783625
+   ]
+  },
+  "tennis, men, 2011 to 2024, ranks": {
+   "delta": 0.0010449609222825946,
+   "interval": [
+    0.0001025924127007048,
+    0.001987192417928654
+   ]
+  },
+  "tennis, men, ranks, with lines": {
+   "delta": 0.00013154227469125415,
+   "interval": [
+    -0.00018994525049532708,
+    0.0004515503190263655
+   ]
+  },
+  "tennis, women, 2007 to 2024, ranks": {
+   "delta": 0.0004248915196132129,
+   "interval": [
+    -0.0006119708065364013,
+    0.001447616679994344
+   ]
+  },
+  "tennis, women, ranks, with lines": {
+   "delta": -0.0002954794533704584,
+   "interval": [
+    -0.0008665172802934206,
+    0.0002813900247136636
+   ]
+  }
+ },
+ "400 games": {
+  "MLB, 2017 to 2021, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NBA, 2011 to 2021, days of rest": {
+   "delta": 0.0003507259764339868,
+   "interval": [
+    2.4818986923823483e-05,
+    0.0007109318385553494
+   ]
+  },
+  "NFL, 2014 to 2026, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NHL, 2016 to 2022, days of rest": {
+   "delta": -0.0005689720322819586,
+   "interval": [
+    -0.0015990845788747161,
+    0.0004196230503508526
+   ]
+  },
+  "WNBA, five numbers drawn by lot": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, fourteen leagues, what the starters are valued at": {
+   "delta": -0.0011417303609540207,
+   "interval": [
+    -0.001873915698422182,
+    -0.0003924138045692075
+   ]
+  },
+  "mean where it hardly should": {
+   "delta": -0.00014224300807048966,
+   "interval": [
+    -0.00039977114471867903,
+    0.00010490576258771315
+   ]
+  },
+  "mean where it should tell": {
+   "delta": -0.0021620941478382705,
+   "interval": [
+    -0.002907417661919943,
+    -0.0014134017219451314
+   ]
+  },
+  "tennis, men, 2011 to 2024, ranks": {
+   "delta": -0.006321571269530611,
+   "interval": [
+    -0.009031145745459698,
+    -0.0035086432667704322
+   ]
+  },
+  "tennis, men, ranks, with lines": {
+   "delta": -0.001988289644414691,
+   "interval": [
+    -0.0035403163276601936,
+    -0.0003817805418267729
+   ]
+  },
+  "tennis, women, 2007 to 2024, ranks": {
+   "delta": -0.0033136101855443965,
+   "interval": [
+    -0.006102376110195055,
+    -0.0005385849820027014
+   ]
+  },
+  "tennis, women, ranks, with lines": {
+   "delta": -0.0005580894030198913,
+   "interval": [
+    -0.0019086576189491944,
+    0.0007964100553671596
+   ]
+  }
+ },
+ "5000 games": {
+  "MLB, 2017 to 2021, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NBA, 2011 to 2021, days of rest": {
+   "delta": -0.0010431257460903254,
+   "interval": [
+    -0.0027451043806517085,
+    0.000767698845085754
+   ]
+  },
+  "NHL, 2016 to 2022, days of rest": {
+   "delta": -0.0010959788683551107,
+   "interval": [
+    -0.0021212517668178937,
+    -0.00011211244810343466
+   ]
+  },
+  "WNBA, five numbers drawn by lot": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean where it hardly should": {
+   "delta": -0.00036532628945170356,
+   "interval": [
+    -0.0007070839222726313,
+    -3.737081603447822e-05
+   ]
+  },
+  "mean where it should tell": {
+   "delta": -5.5281307848846256e-05,
+   "interval": [
+    -0.0008876726977006747,
+    0.0011503812011960035
+   ]
+  },
+  "tennis, men, 2011 to 2024, ranks": {
+   "delta": -0.0006278662061876346,
+   "interval": [
+    -0.0013630424369873305,
+    9.787787037953755e-05
+   ]
+  },
+  "tennis, men, ranks, with lines": {
+   "delta": 0.002354330671025764,
+   "interval": [
+    -0.0007170025547007565,
+    0.007763549507668359
+   ]
+  },
+  "tennis, women, 2007 to 2024, ranks": {
+   "delta": -0.00040937693171823553,
+   "interval": [
+    -0.0011228454947158064,
+    0.0002872343519906678
+   ]
+  },
+  "tennis, women, ranks, with lines": {
+   "delta": -0.0005503683262737998,
+   "interval": [
+    -0.001270513191000302,
+    0.00017273390450621697
+   ]
+  }
+ },
+ "all sizes": {
+  "MLB, 2017 to 2021, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NBA, 2011 to 2021, days of rest": {
+   "delta": -9.997779260233006e-05,
+   "interval": [
+    -0.0005202141519316455,
+    0.00033535253291496636
+   ]
+  },
+  "NFL, 2014 to 2026, days of rest": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NHL, 2016 to 2022, days of rest": {
+   "delta": -0.000483551627985988,
+   "interval": [
+    -0.000994660736594594,
+    -7.073163488050865e-08
+   ]
+  },
+  "WNBA, five numbers drawn by lot": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, fourteen leagues, what the starters are valued at": {
+   "delta": -0.0013453711322513277,
+   "interval": [
+    -0.001869107180140439,
+    -0.0008395382410843864
+   ]
+  },
+  "mean where it hardly should": {
+   "delta": -0.000120887906996497,
+   "interval": [
+    -0.0002486651841486485,
+    -1.7682908720127163e-08
+   ]
+  },
+  "mean where it should tell": {
+   "delta": -0.002157808329232353,
+   "interval": [
+    -0.0025810496186629366,
+    -0.0017247354311139896
+   ]
+  },
+  "tennis, men, 2011 to 2024, ranks": {
+   "delta": -0.005093476958646199,
+   "interval": [
+    -0.006713279527417771,
+    -0.0035669528295968617
+   ]
+  },
+  "tennis, men, ranks, with lines": {
+   "delta": -0.0009812019207773937,
+   "interval": [
+    -0.0020347284694190474,
+    0.0002871146110018255
+   ]
+  },
+  "tennis, women, 2007 to 2024, ranks": {
+   "delta": -0.003966597564459631,
+   "interval": [
+    -0.005262010838669829,
+    -0.0027072831675567267
+   ]
+  },
+  "tennis, women, ranks, with lines": {
+   "delta": -0.0014602246066572383,
+   "interval": [
+    -0.0020916494594748433,
+    -0.0008188049870651989
+   ]
+  }
+ },
+ "counted": {
+  "MLB, 2017 to 2021, days of rest": 37000,
+  "NBA, 2011 to 2021, days of rest": 44829,
+  "NFL, 2014 to 2026, days of rest": 8989,
+  "NHL, 2016 to 2022, days of rest": 27000,
+  "WNBA, five numbers drawn by lot": 19000,
+  "football, fourteen leagues, what the starters are valued at": 92775,
+  "tennis, men, 2011 to 2024, ranks": 40000,
+  "tennis, men, ranks, with lines": 40000,
+  "tennis, women, 2007 to 2024, ranks": 40000,
+  "tennis, women, ranks, with lines": 40000
+ },
+ "loss without and with": {
+  "MLB, 2017 to 2021, days of rest": [
+   0.6779882375571141,
+   0.6779882375571141
+  ],
+  "NBA, 2011 to 2021, days of rest": [
+   0.6116099307017288,
+   0.6116820295851655
+  ],
+  "NFL, 2014 to 2026, days of rest": [
+   0.6530760040937504,
+   0.6530760040937504
+  ],
+  "NHL, 2016 to 2022, days of rest": [
+   0.8803511300681012,
+   0.8799551446829739
+  ],
+  "WNBA, five numbers drawn by lot": [
+   0.6175706393728654,
+   0.6175706393728654
+  ],
+  "football, fourteen leagues, what the starters are valued at": [
+   0.9800120601208328,
+   0.9785663980276809
+  ],
+  "tennis, men, 2011 to 2024, ranks": [
+   0.6223647824150417,
+   0.6172713054563955
+  ],
+  "tennis, men, ranks, with lines": [
+   0.5914670866319167,
+   0.5904858847111392
+  ],
+  "tennis, women, 2007 to 2024, ranks": [
+   0.6264576350436091,
+   0.6224910374791494
+  ],
+  "tennis, women, ranks, with lines": [
+   0.5999889618250546,
+   0.5985287372183973
+  ]
+ },
+ "share of fits that use each": {
+  "MLB, 2017 to 2021, days of rest": {},
+  "NBA, 2011 to 2021, days of rest": {
+   "rest": 0.08888888888888889,
+   "short": 0.13333333333333333
+  },
+  "NFL, 2014 to 2026, days of rest": {},
+  "NHL, 2016 to 2022, days of rest": {
+   "rest": 0.037037037037037035,
+   "short": 0.1111111111111111
+  },
+  "WNBA, five numbers drawn by lot": {},
+  "football, fourteen leagues, what the starters are valued at": {
+   "value": 0.5957446808510638
+  },
+  "tennis, men, 2011 to 2024, ranks": {
+   "points": 0.45,
+   "rank": 0.525
+  },
+  "tennis, men, ranks, with lines": {
+   "points": 0.175,
+   "rank": 0.5
+  },
+  "tennis, women, 2007 to 2024, ranks": {
+   "points": 0.6,
+   "rank": 0.375
+  },
+  "tennis, women, ranks, with lines": {
+   "points": 0.2,
+   "rank": 0.55
+  }
+ }
+}

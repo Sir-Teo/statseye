@@ -2,6 +2,7 @@
 
     python examples/any_sport.py                                    # an invented league
     python examples/any_sport.py games.csv "Home side" "Away side"  # yours
+    python examples/any_sport.py games.csv                          # its games that have no score yet
     python examples/any_sport.py games.csv "Home side" "Away side" "FA Cup"
     python examples/any_sport.py matches.csv "Ann Lee" "Cy Roy" "" clay
 
@@ -21,6 +22,10 @@ and away_odds, with draw_odds where a game may end level. The game you ask about
 A column on may tell what each game was played on, such as clay or grass, where that suits some sides
 more than others. Then name last what the next one is played on.
 
+Numbers known before a game go in pairs of columns such as home_known_rank and away_known_rank. Those
+that would have told past games better are used. Put the games to come in the file as well, with these
+and without a score. Give nothing here that is known only afterwards.
+
 What looks wrong in the file, such as one side under two names, is told first. Nothing is changed.
 """
 
@@ -28,7 +33,7 @@ import csv
 import random
 import sys
 from datetime import UTC, date, datetime, timedelta
-from math import sqrt
+from math import log, sqrt
 from statistics import NormalDist
 
 from statseye.adapt import Played, fit
@@ -52,12 +57,18 @@ def side(name, league=None):
     return {"team:" + name: 1.0} | ({"league:" + league: 1.0} if league else {})
 
 
+def score(r):
+    """Home less away, or None if it is not played yet."""
+    home, away = (number(r, side + "_score") for side in ("home", "away"))
+    return None if home is None or away is None else home - away
+
+
 def counted(r):
     """Every other pair of numbers, home less away."""
     out = {}
     for key, value in r.items():
         name = (key or "").removeprefix("home_")
-        if name != key and name not in ("score", "league", "odds") and "away_" + name in r:
+        if name != key and name not in ("score", "league", "odds") and not name.startswith("known_") and "away_" + name in r:
             try:
                 out[name] = float(value) - float(r["away_" + name])
             except (TypeError, ValueError):
@@ -72,9 +83,22 @@ def number(r, key):
         return None  # A blank, or a word.
 
 
+def known(rows):
+    """What was known before each game, home less away. Of numbers like ranks, from 1 to 1,000, the log is taken."""
+    out = [{} for _ in rows]
+    for name in {k.removeprefix("home_") for r in rows for k in r if k and k.startswith("home_known_")}:
+        pairs = [[number(r, side + name) for side in ("home_", "away_")] for r in rows]
+        some = [x for pair in pairs if None not in pair for x in pair]
+        wide = some and min(some) > 0 and max(some) > 20 * min(some)
+        for facts, (a, b) in zip(out, pairs, strict=True):
+            if a is not None and b is not None:
+                facts[name.removeprefix("known_")] = log(a / b) if wide else a - b
+    return out
+
+
 def lines(rows):
     """The margin that was expected of each game, from its line or its odds."""
-    gaps = [float(r["home_score"]) - float(r["away_score"]) for r in rows]
+    gaps = [gap for r in rows if (gap := score(r)) is not None]
     # Where only who won is told, a line is in units of that.
     wide = sqrt(sum(x * x for x in gaps) / max(1, len(gaps)))
     for r in rows:
@@ -86,25 +110,36 @@ def lines(rows):
 
 
 def read(rows):
+    """Every game of the file. One that has no score has None for a margin."""
     rows = list(rows)
-    for i, (r, line) in enumerate(zip(rows, lines(rows), strict=True)):
+    for i, (r, line, facts) in enumerate(zip(rows, lines(rows), known(rows), strict=True)):
         at = datetime.fromisoformat(r["date"]).replace(tzinfo=UTC).timestamp()
         game = Contest(f"{r['date']}-{i}", at, r.get("season") or r["date"][:4],
                        side(r["home"], r.get("home_league")), side(r["away"], r.get("away_league")),
-                       r.get("neutral") in ("1", "TRUE", "True", "true"), where=r.get("competition") or "",
+                       r.get("neutral") in ("1", "TRUE", "True", "true"), facts, where=r.get("competition") or "",
                        on=(r["on"],) if r.get("on") else ())
         # Only the day is known, so a result teaches from the next day on.
-        yield Played(game, float(r["home_score"]) - float(r["away_score"]), at + DAY, line, counted(r))
+        yield Played(game, score(r), at + DAY, line, counted(r))
 
 
-def main(path=None, home="Reds", away="Blues", about="", on=""):
+def say(told, home, away):
+    low, high = told.range(0.8)
+    level = f", level {told.draw:.0%}" if told.level else ""
+    print(f"{home} beat {away}: {told.home:.0%}{level}, by {told.mean:+.1f} (80%: {low:+.0f} to {high:+.0f})")
+
+
+def main(path=None, home="", away="", about="", on=""):
     if path:
         with open(path, encoding="utf8", newline="") as f:
             past = list(read(csv.DictReader(f)))
     else:
-        past = list(read(invented()))
+        past, home, away = list(read(invented())), home or "Reds", away or "Blues"
+    past, ahead = [g for g in past if g.margin is not None], [g.contest for g in past if g.margin is None]
+    if not home and not ahead:
+        raise SystemExit("name two sides, or put games without a score in the file")
     for d in (wrong := doubts(past))[:20]:
-        print("Look at", (" and ".join(x.removeprefix("team:") for x in d.about) or "the closing lines") + ":", d.why)
+        whole = {"line": "the closing lines", "time": "the dates", "fact": "what was known beforehand"}
+        print("Look at", whole.get(d.what) or " and ".join(x.removeprefix("team:") for x in d.about), end=f": {d.why}\n")
     if len(wrong) > 20:
         print(f"and {len(wrong) - 20} more, see statseye.check.doubts")
     found = fit(past, about=about)
@@ -121,16 +156,20 @@ def main(path=None, home="Reds", away="Blues", about="", on=""):
         print(f"{own**2 / (own**2 + all_over**2):.0%} of how sides differ goes by what they play on")
     elif on:
         print(f"What they play on is left out: {'it did not help' if any(on in g.contest.on for g in past) else 'no game was on ' + on}")
+    if any(g.contest.factors for g in past):
+        print("Of what was known beforehand, used: " + (", ".join(n for n in found.settings.factors if not n.endswith("*")) or "nothing"))
     model, last = found.model(), max(past, key=lambda g: g.contest.at).contest
+    if not home:
+        for c in sorted(ahead, key=lambda c: c.at):
+            if c.where == about or not about:
+                say(model.forecast(c), *(next(iter(side)).removeprefix("team:") for side in (c.home, c.away)))
+        return
     # Each side as it was last seen, with its league if the file tells it.
     seen = {next(p for p in s if p.startswith("team:")): s for g in past for s in (g.contest.home, g.contest.away)}
     sides = [seen.get("team:" + x, side(x)) for x in (home, away)]
     if missing := [s for s in (home, away) if "team:" + s not in model.strengths("team")]:
         raise SystemExit(f"not in the file: {', '.join(missing)}")
-    told = model.forecast(Contest("next", last.at + DAY, last.season, *sides, where=about, on=(on,) if on else ()))
-    low, high = told.range(0.8)
-    level = f", level {told.draw:.0%}" if told.level else ""
-    print(f"{home} beat {away}: {told.home:.0%}{level}, by {told.mean:+.1f} (80%: {low:+.0f} to {high:+.0f})")
+    say(model.forecast(Contest("next", last.at + DAY, last.season, *sides, where=about, on=(on,) if on else ())), home, away)
 
 
 if __name__ == "__main__":

@@ -282,6 +282,8 @@ def test_what_a_new_sport_starts_from_is_what_was_frozen():
     assert json.loads((Path(__file__).parent / "climb/frozen53.json").read_text())["lined"] == adapt.LINED
     under = json.loads((Path(__file__).parent / "climb/frozen54.json").read_text())
     assert (under["under"], tuple(under["shares"])) == (adapt.UNDER, adapt.SHARES)
+    facts = json.loads((Path(__file__).parent / "climb/frozen55.json").read_text())
+    assert (tuple(facts["worths"]), facts["tells"]) == (adapt.WORTHS, adapt.TELLS)
     from statseye import check
 
     names = json.loads((Path(__file__).parent / "climb/frozen37.json").read_text())

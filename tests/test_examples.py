@@ -133,3 +133,25 @@ def test_any_sport_learns_what_a_game_is_played_on(tmp_path, capsys, monkeypatch
     assert "of how sides differ goes by what they play on" in told["clay"] and "no game was on sand" in told["sand"]
     chance = {w: int(re.search(r"beat \S+: (\d+)%", told[w])[1]) for w in ("clay", "grass")}
     assert chance["clay"] > chance["grass"]
+
+
+def test_any_sport_learns_from_what_is_known_and_tells_the_games_to_come(tmp_path, capsys, monkeypatch):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from any_sport import main
+
+    rng, path = random.Random(8), tmp_path / "matches.csv"
+    good = {f"p{i}": rng.gauss(0, 8) for i in range(150)}
+    rank = {n: i + 1 for i, n in enumerate(sorted(good, key=lambda n: -good[n]))}
+    best, worst = min(rank, key=rank.get), max(rank, key=rank.get)
+    with path.open("w") as f:
+        f.write("date,home,away,home_score,away_score,neutral,home_known_rank,away_known_rank\n")
+        for i in range(300):
+            a, b = rng.sample(sorted(good), 2)
+            gap = round(good[a] - good[b] + rng.gauss(0, 6)) or 1
+            f.write(f"{date(2024, 1, 1) + timedelta(days=i)},{a},{b},{40 + gap},40,1,{rank[a]},{rank[b]}\n")
+        f.write(f"2025-01-01,New One,New Two,,,1,{rank[best]},{rank[worst]}\n2025-01-02,New One,New Two,,,1,{rank[worst]},{rank[best]}\n")
+    main(str(path))
+    said = capsys.readouterr().out
+    assert "known beforehand, used: rank" in said
+    first, second = (int(x) for x in re.findall(r"New One beat New Two: (\d+)%", said))
+    assert first > 70 and second < 30

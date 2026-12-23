@@ -8,7 +8,10 @@
     past = rename(past, {d.about[1]: d.about[0] for d in doubts(past) if d.what == "name"})   # or all of them
 
 Two faults of a file are looked for: a margin that cannot be true, and one side under two names. So
-are closing lines the wrong way round, as bookmakers write -4.5 for a favourite. The first two are the ones that cost accuracy and can be seen. A game told twice, a host and guest
+are closing lines the wrong way round, as bookmakers write -4.5 for a favourite, numbers known beforehand
+that contradict each other in some games, as where two columns were swapped, and days that hold many
+games of one side, as where all of an event carry its first day. The first two are the ones that cost
+most accuracy of those that can be seen. A game told twice, a host and guest
 swapped or a date some weeks out were tried on eleven histories and cost next to nothing. A wrong
 winner costs most, and cannot be seen. Nothing is changed here: what is said is for you to judge.
 """
@@ -34,9 +37,10 @@ OTHER = re.compile(r"i{2,3}|b|\d|u\d\d|women|ladies|w|res|reserves|youth|jr")
 
 class Doubt(NamedTuple):
     what: str
-    """``margin``, ``name`` or ``line``."""
+    """``margin``, ``name``, ``line``, ``fact`` or ``time``."""
     about: tuple[str, ...]
-    """The event, or the two names, the one with more games first. Nothing for lines, which are looked at together."""
+    """The event, or the two names, the one with more games first. For a fact, all the events.
+    Nothing for lines and times, which are looked at together."""
     why: str
     size: float
     """How many times the usual margin, or how alike the two are. The largest come first."""
@@ -147,6 +151,38 @@ def _lines(games: list[Played]) -> list[Doubt]:
                   "expected for the home side, above zero where it is the favourite", 1 - right / len(has))]
 
 
+def _facts(games: list[Played]) -> list[Doubt]:
+    """Where two numbers that nearly always favour the same side favour opposite ones, and by much."""
+    names, out = sorted({n for g in games for n in g.contest.factors}), []
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            has = [(g.contest.event, x, y) for g in games if (x := g.contest.factors.get(a)) and (y := g.contest.factors.get(b))]
+            if len(has) < 50:
+                continue
+            wide = [median(abs(r[k]) for r in has) for k in (1, 2)]
+            much = [(e, x * y > 0) for e, x, y in has if abs(x) > wide[0] and abs(y) > wide[1]]
+            same = sum(s for _, s in much)
+            odd = [e for e, s in much if s != (2 * same > len(much))]
+            if odd and len(much) >= 50 and len(odd) <= 0.1 * len(much):
+                out.append(Doubt("fact", tuple(odd), f"{a} and {b} contradict each other in {len(odd)} games, and hardly ever elsewhere. "
+                                 "Look for swapped columns", len(odd) / len(much)))
+    return out
+
+
+def _times(games: list[Played], kind: str) -> list[Doubt]:
+    """Whether sides often have three games or more at one moment, and so in no known order."""
+    at = Counter((p, g.contest.at) for g in games for side in (g.contest.home, g.contest.away) for p in side if p.startswith(kind))
+    by = Counter()
+    for (_, when), n in at.items():
+        by[when] += n * (n > 2)
+    many = sum(by.values())
+    if many <= 0.02 * sum(at.values()):
+        return []
+    return [Doubt("time", (), f"{many / sum(at.values()):.0%} of the time a side has three games or more at one moment. If these are the first "
+                  "days of events, a game teaches later or earlier than it should, and counting games or days of rest tells who won",
+                  many / sum(at.values()))]
+
+
 def doubts(games: Iterable[Played], *, kind: str = "team") -> list[Doubt]:
     """What looks wrong in past games, the likeliest of each sort first."""
     games = list(games)
@@ -154,7 +190,7 @@ def doubts(games: Iterable[Played], *, kind: str = "team") -> list[Doubt]:
     usual = median(wide) if wide else 0.0
     out = [Doubt("margin", (g.contest.event,), f"won by {abs(g.margin):g}, where {usual:g} is usual", abs(g.margin) / usual)
            for g in games if abs(g.margin) > FREAK * usual]
-    return _lines(games) + sorted(out, key=_order) + _names(games, kind + ":")
+    return _lines(games) + _facts(games) + _times(games, kind + ":") + sorted(out, key=_order) + _names(games, kind + ":")
 
 
 def rename(games: Iterable[Played], names: Mapping[str, str]) -> list[Played]:
