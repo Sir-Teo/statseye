@@ -268,6 +268,8 @@ if __name__ == "__main__":
         from .score import _numbers
 
         kept, now = json.loads(RESULT.read_text()), json.loads(json.dumps(measure()))
+        if kept.pop("used") != now.pop("used"):
+            raise SystemExit("the numbers were not used in the same windows")
         worst = max(abs(a - b) for a, b in zip(_numbers(now), _numbers(kept), strict=True))
         print("largest difference from the W661 count", worst)
         if worst > 1e-9:

@@ -13,7 +13,8 @@ name the one you ask about. The others are learned from where that has helped. C
 and away_league may tell which league each side comes from.
 
 Whatever else was counted may come in pairs of columns, such as home_shots and away_shots. It is
-learned from once the game is over, where that would have told past games clearly better.
+learned from once the game is over, where that would have told past games clearly better. From 500 games on
+that goes for how much is scored as well.
 
 The closing line of each past game teaches more than its score. Give it as a column line, the margin
 expected for the home side (4.5 where it is the favourite by that), or as the decimal odds home_odds
@@ -63,9 +64,9 @@ def invented():
 
 
 def together(r):
-    """What both scored, and the closing total."""
+    """What both scored, the closing total and what else was counted of both."""
     home, away = (number(r, side + "_score") for side in ("home", "away"))
-    return None if home is None or away is None else home + away, number(r, "total_line")
+    return None if home is None or away is None else home + away, number(r, "total_line"), counted(r, 1)
 
 
 def side(name, league=None):
@@ -78,14 +79,14 @@ def score(r):
     return None if home is None or away is None else home - away
 
 
-def counted(r):
-    """Every other pair of numbers, home less away."""
+def counted(r, sign=-1):
+    """Every other pair of numbers, home less away, or added up."""
     out = {}
     for key, value in r.items():
         name = (key or "").removeprefix("home_")
         if name != key and name not in ("score", "league", "odds") and not name.startswith("known_") and "away_" + name in r:
             try:
-                out[name] = float(value) - float(r["away_" + name])
+                out[name] = float(value) + sign * float(r["away_" + name])
             except (TypeError, ValueError):
                 pass  # A blank, or a word.
     return out or None
@@ -167,7 +168,7 @@ def main(path=None, home="", away="", about="", on=""):
         print(f"and {len(wrong) - 20} more, see statseye.check.doubts")
     # With one competition of several, or where a file tells only who won, there is no total to learn.
     both = None
-    if not about and len({t for t, _ in sums}) > 2 and min(t for t, _ in sums) >= 0 and len(past) >= 20:
+    if not about and len({t for t, *_ in sums}) > 2 and min(t for t, *_ in sums) >= 0 and len(past) >= 20:
         both = fit_scores(Scored(g, *t) for g, t in zip(past, sums, strict=True))
     found = both.winner if both else fit(past, about=about)
     print(f"{len(past):,} games, {found.tries} settings tried")
@@ -175,6 +176,8 @@ def main(path=None, home="", away="", about="", on=""):
     if not about and any(g.measures for g in past):
         print("Strength is learned from the margin and " + ", ".join(found.settings.box.worth) if found.settings.box else
               "What else was counted did not clearly help, and is left out")
+    if both and both.sport.usual:
+        print("How much is scored is learned from the scores and " + ", ".join(both.sport.usual))
     if about:
         print("The other competitions are learned from" if found.settings.apart else
               "The other competitions did not help, and are left out")

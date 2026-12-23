@@ -1,3 +1,4 @@
+import csv
 import random
 import re
 from datetime import UTC, date, datetime, timedelta
@@ -192,3 +193,22 @@ def test_any_sport_tells_the_total_where_there_are_scores_and_not_where_only_who
     main(str(path), "Reds", "Blues")
     said = capsys.readouterr().out
     assert "Reds beat Blues" in said and "together" not in said
+
+
+def test_any_sport_learns_how_much_is_scored_from_what_else_was_counted(tmp_path, capsys, monkeypatch):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from any_sport import main
+
+    rng = random.Random(4)
+    fast = {name: rng.gauss(0, 5) for name in ("Reds", "Blues", "Greens", "Golds", "Grays", "Pinks", "Tans", "Limes")}
+    path = tmp_path / "games.csv"
+    with path.open("w", newline="") as f:
+        out = csv.writer(f)
+        out.writerow(["date", "home", "away", "home_score", "away_score", "home_shots", "away_shots"])
+        for i in range(700):
+            home, away = rng.sample(sorted(fast), 2)
+            mean = (fast[home] + fast[away]) / 2
+            out.writerow([date(2023, 1, 1) + timedelta(days=i), home, away, *(round(max(0, 40 + mean + rng.gauss(0, 10))) for _ in range(2)),
+                          *(round(45 + mean + rng.gauss(0, 2)) for _ in range(2))])
+    main(str(path), "Reds", "Blues")
+    assert "How much is scored is learned from the scores and shots" in capsys.readouterr().out

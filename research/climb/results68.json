@@ -1,0 +1,701 @@
+{
+ "counted": {
+  "Australian football, 1960 to 1995": 10200,
+  "MLB, 1975 to 2009": 19200,
+  "NFL, 1999 to 2010": 4800,
+  "T20 cricket between nations, men": 5400,
+  "college basketball, men, 2005 to 2013": 19200,
+  "college basketball, women, 2014 to 2016": 10200,
+  "college volleyball, men": 18600,
+  "college volleyball, women, first level": 19200,
+  "college volleyball, women, levels two and three": 19200,
+  "football, England, four levels, half-time": 16800,
+  "football, five lands, half-time": 18000,
+  "one-day cricket between nations, men": 3000
+ },
+ "share of squared error taken off the average": {
+  "Australian football, 1960 to 1995": {
+   "1000": {
+    "before": 0.1511895626595513,
+    "counted": 0.1511895626595513
+   },
+   "2500": {
+    "before": 0.14205268650176706,
+    "counted": 0.14985153739162982
+   },
+   "700": {
+    "before": 0.16967939421357203,
+    "counted": 0.1689757385626981
+   }
+  },
+  "MLB, 1975 to 2009": {
+   "1000": {
+    "before": 0.027825332752651977,
+    "counted": 0.027825332752651977
+   },
+   "2500": {
+    "before": 0.033181465264061294,
+    "counted": 0.029138306918609747
+   },
+   "5000": {
+    "before": 0.04541801581655547,
+    "counted": 0.04529316095248259
+   },
+   "700": {
+    "before": 0.026256207825147038,
+    "counted": 0.026256207825147038
+   }
+  },
+  "NFL, 1999 to 2010": {
+   "1000": {
+    "before": 0.05607881531030867,
+    "counted": 0.05607881531030867
+   },
+   "2500": {
+    "before": 0.0698315442412697,
+    "counted": 0.07347102358521851
+   },
+   "700": {
+    "before": 0.04329812867602345,
+    "counted": 0.04329812867602345
+   }
+  },
+  "T20 cricket between nations, men": {
+   "1000": {
+    "before": 0.2313453152561753,
+    "counted": 0.235954003558686
+   },
+   "2500": {
+    "before": 0.22499525904501116,
+    "counted": 0.22942285218373992
+   },
+   "700": {
+    "before": 0.21217060251750341,
+    "counted": 0.21678677563981352
+   }
+  },
+  "college basketball, men, 2005 to 2013": {
+   "1000": {
+    "before": 0.20274051868559329,
+    "counted": 0.2164920159944006
+   },
+   "2500": {
+    "before": 0.241975045541734,
+    "counted": 0.2471906036822359
+   },
+   "5000": {
+    "before": 0.24018232769539716,
+    "counted": 0.24054711073014745
+   },
+   "700": {
+    "before": 0.17009747190024094,
+    "counted": 0.17466893156694085
+   }
+  },
+  "college basketball, women, 2014 to 2016": {
+   "1000": {
+    "before": 0.21632211558414027,
+    "counted": 0.21921910342937045
+   },
+   "2500": {
+    "before": 0.25889117325004274,
+    "counted": 0.2715363513135012
+   },
+   "700": {
+    "before": 0.21607533247970268,
+    "counted": 0.21955082984484808
+   }
+  },
+  "college volleyball, men": {
+   "1000": {
+    "before": 0.22869205086242506,
+    "counted": 0.23334155101856613
+   },
+   "2500": {
+    "before": 0.2510433942395226,
+    "counted": 0.24887252874615806
+   },
+   "5000": {
+    "before": 0.23206128390430358,
+    "counted": 0.23206128390430358
+   },
+   "700": {
+    "before": 0.23087247939176725,
+    "counted": 0.23542530099094827
+   }
+  },
+  "college volleyball, women, first level": {
+   "1000": {
+    "before": 0.08322863298964311,
+    "counted": 0.08322863298964311
+   },
+   "2500": {
+    "before": 0.10692990782495293,
+    "counted": 0.10619134819116927
+   },
+   "5000": {
+    "before": 0.1350039926674661,
+    "counted": 0.1355980670470145
+   },
+   "700": {
+    "before": 0.056940220070536895,
+    "counted": 0.056940220070536895
+   }
+  },
+  "college volleyball, women, levels two and three": {
+   "1000": {
+    "before": 0.08312265277861797,
+    "counted": 0.09202753027375832
+   },
+   "2500": {
+    "before": 0.1645159343467698,
+    "counted": 0.17381502187144238
+   },
+   "5000": {
+    "before": 0.23367687143363636,
+    "counted": 0.23358108592782312
+   },
+   "700": {
+    "before": 0.06384117603460071,
+    "counted": 0.06889611808954199
+   }
+  },
+  "football, England, four levels, half-time": {
+   "1000": {
+    "before": 0.013576823111755454,
+    "counted": 0.013576823111755454
+   },
+   "2500": {
+    "before": 0.017855292650121535,
+    "counted": 0.017855292650121535
+   },
+   "5000": {
+    "before": 0.030070303207597737,
+    "counted": 0.030070303207597737
+   },
+   "700": {
+    "before": 0.007961942307882386,
+    "counted": 0.007797901897842352
+   }
+  },
+  "football, five lands, half-time": {
+   "1000": {
+    "before": 0.029029250254556938,
+    "counted": 0.029029250254556938
+   },
+   "2500": {
+    "before": 0.03664649101442918,
+    "counted": 0.03664649101442918
+   },
+   "5000": {
+    "before": 0.0364556672699029,
+    "counted": 0.0364556672699029
+   },
+   "700": {
+    "before": 0.03224484470978839,
+    "counted": 0.03224484470978839
+   }
+  },
+  "one-day cricket between nations, men": {
+   "1000": {
+    "before": 0.07208103004465316,
+    "counted": 0.07208103004465316
+   },
+   "700": {
+    "before": 0.0684207503546097,
+    "counted": 0.0684207503546097
+   }
+  }
+ },
+ "used": {
+  "Australian football, 1960 to 1995": {
+   "1000": "0 of 6",
+   "2500": "4 of 4",
+   "700": "1 of 7"
+  },
+  "MLB, 1975 to 2009": {
+   "1000": "0 of 8",
+   "2500": "4 of 8",
+   "5000": "1 of 8",
+   "700": "0 of 8"
+  },
+  "NFL, 1999 to 2010": {
+   "1000": "0 of 3",
+   "2500": "1 of 1",
+   "700": "0 of 4"
+  },
+  "T20 cricket between nations, men": {
+   "1000": "3 of 4",
+   "2500": "1 of 1",
+   "700": "2 of 4"
+  },
+  "college basketball, men, 2005 to 2013": {
+   "1000": "8 of 8",
+   "2500": "8 of 8",
+   "5000": "7 of 8",
+   "700": "3 of 8"
+  },
+  "college basketball, women, 2014 to 2016": {
+   "1000": "3 of 6",
+   "2500": "4 of 4",
+   "700": "2 of 7"
+  },
+  "college volleyball, men": {
+   "1000": "8 of 8",
+   "2500": "5 of 8",
+   "5000": "0 of 7",
+   "700": "6 of 8"
+  },
+  "college volleyball, women, first level": {
+   "1000": "0 of 8",
+   "2500": "1 of 8",
+   "5000": "1 of 8",
+   "700": "0 of 8"
+  },
+  "college volleyball, women, levels two and three": {
+   "1000": "6 of 8",
+   "2500": "8 of 8",
+   "5000": "8 of 8",
+   "700": "4 of 8"
+  },
+  "football, England, four levels, half-time": {
+   "1000": "0 of 8",
+   "2500": "0 of 8",
+   "5000": "0 of 4",
+   "700": "1 of 8"
+  },
+  "football, five lands, half-time": {
+   "1000": "0 of 8",
+   "2500": "0 of 8",
+   "5000": "0 of 6",
+   "700": "0 of 8"
+  },
+  "one-day cricket between nations, men": {
+   "1000": "0 of 2",
+   "700": "0 of 3"
+  }
+ },
+ "what else was counted, 1000 games": {
+  "Australian football, 1960 to 1995": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "MLB, 1975 to 2009": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NFL, 1999 to 2010": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "T20 cricket between nations, men": {
+   "delta": -0.00212220725777268,
+   "interval": [
+    -0.003927276043644289,
+    -0.0002616945463633675
+   ]
+  },
+  "college basketball, men, 2005 to 2013": {
+   "delta": -0.004795133841790616,
+   "interval": [
+    -0.006540476527926073,
+    -0.0032208752351726992
+   ]
+  },
+  "college basketball, women, 2014 to 2016": {
+   "delta": -0.001415403575590791,
+   "interval": [
+    -0.0031993099209872123,
+    0.000355773900705175
+   ]
+  },
+  "college volleyball, men": {
+   "delta": -0.001037645857468897,
+   "interval": [
+    -0.002664504160990309,
+    0.000708951541715354
+   ]
+  },
+  "college volleyball, women, first level": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "college volleyball, women, levels two and three": {
+   "delta": -0.0031177626728108717,
+   "interval": [
+    -0.0055801913587028495,
+    -0.0006875891971949235
+   ]
+  },
+  "football, England, four levels, half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, five lands, half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0010406794337861546,
+   "interval": [
+    -0.0013809147431790843,
+    -0.0006752829856849565
+   ]
+  },
+  "one-day cricket between nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "what else was counted, 2500 games": {
+  "Australian football, 1960 to 1995": {
+   "delta": -0.003394306874637466,
+   "interval": [
+    -0.005870358188786604,
+    -0.0009682650809832681
+   ]
+  },
+  "MLB, 1975 to 2009": {
+   "delta": 0.0012193689157628572,
+   "interval": [
+    -0.00014415490163882856,
+    0.002695253924069688
+   ]
+  },
+  "NFL, 1999 to 2010": {
+   "delta": -0.0025552472487246937,
+   "interval": [
+    -0.006201027393165731,
+    0.0012942178643260463
+   ]
+  },
+  "T20 cricket between nations, men": {
+   "delta": -0.0049035615561882785,
+   "interval": [
+    -0.010571533079820764,
+    0.0003512098355046768
+   ]
+  },
+  "college basketball, men, 2005 to 2013": {
+   "delta": -0.0011943838355765578,
+   "interval": [
+    -0.0029458971579418296,
+    0.0005262105823449375
+   ]
+  },
+  "college basketball, women, 2014 to 2016": {
+   "delta": -0.004925547168772728,
+   "interval": [
+    -0.007825703737530295,
+    -0.002035849552354776
+   ]
+  },
+  "college volleyball, men": {
+   "delta": 0.002974408322369792,
+   "interval": [
+    0.00038389317170963615,
+    0.0057132420665305704
+   ]
+  },
+  "college volleyball, women, first level": {
+   "delta": 0.0003269131669890761,
+   "interval": [
+    0.0,
+    0.0008190469214390844
+   ]
+  },
+  "college volleyball, women, levels two and three": {
+   "delta": -0.000394878406151577,
+   "interval": [
+    -0.002985408029311098,
+    0.002184473305033493
+   ]
+  },
+  "football, England, four levels, half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, five lands, half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0011679304259026887,
+   "interval": [
+    -0.0019854390039801286,
+    -0.00034549717522322813
+   ]
+  }
+ },
+ "what else was counted, 5000 games": {
+  "MLB, 1975 to 2009": {
+   "delta": 0.00012176438683911895,
+   "interval": [
+    -0.00018009827830293154,
+    0.00044793295914662243
+   ]
+  },
+  "college basketball, men, 2005 to 2013": {
+   "delta": 0.002175155732365925,
+   "interval": [
+    0.00047607118361058876,
+    0.004051198746826863
+   ]
+  },
+  "college volleyball, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "college volleyball, women, first level": {
+   "delta": -0.00024424536680345933,
+   "interval": [
+    -0.00032227150198063686,
+    -0.00018534880578821285
+   ]
+  },
+  "college volleyball, women, levels two and three": {
+   "delta": 0.003374989569552455,
+   "interval": [
+    -0.00013041042588999834,
+    0.006455787877556307
+   ]
+  },
+  "football, England, four levels, half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, five lands, half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0007753806174220057,
+   "interval": [
+    0.0002072084990099793,
+    0.0012897926782264844
+   ]
+  }
+ },
+ "what else was counted, 700 games": {
+  "Australian football, 1960 to 1995": {
+   "delta": 0.00011844865970276167,
+   "interval": [
+    -0.0008066200334685871,
+    0.0011265833752102832
+   ]
+  },
+  "MLB, 1975 to 2009": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "NFL, 1999 to 2010": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "T20 cricket between nations, men": {
+   "delta": -0.0013192454544644603,
+   "interval": [
+    -0.0030270825185217316,
+    0.0002401360962944423
+   ]
+  },
+  "college basketball, men, 2005 to 2013": {
+   "delta": -0.0016611984777163658,
+   "interval": [
+    -0.0023171525637307017,
+    -0.0009700560404443717
+   ]
+  },
+  "college basketball, women, 2014 to 2016": {
+   "delta": -0.0010804088990214197,
+   "interval": [
+    -0.0019388704428848142,
+    -0.0002823312076646976
+   ]
+  },
+  "college volleyball, men": {
+   "delta": -0.0008820428846215685,
+   "interval": [
+    -0.0020613271131485933,
+    0.00027683168793772925
+   ]
+  },
+  "college volleyball, women, first level": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "college volleyball, women, levels two and three": {
+   "delta": -0.0012730400952125041,
+   "interval": [
+    -0.0021636942110118892,
+    -0.00035021910905470036
+   ]
+  },
+  "football, England, four levels, half-time": {
+   "delta": 0.00029121337464534656,
+   "interval": [
+    -0.0002522664660760108,
+    0.0008091329739953559
+   ]
+  },
+  "football, five lands, half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.00048385614805735084,
+   "interval": [
+    -0.0007068176684075048,
+    -0.0002699109372220133
+   ]
+  },
+  "one-day cricket between nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "what else was counted, all sizes": {
+  "Australian football, 1960 to 1995": {
+   "delta": -0.0010919527383115681,
+   "interval": [
+    -0.0020284474882831826,
+    -0.00011700385495139401
+   ]
+  },
+  "MLB, 1975 to 2009": {
+   "delta": 0.00033528332565049406,
+   "interval": [
+    -4.8566290287282895e-05,
+    0.0007504294080138046
+   ]
+  },
+  "NFL, 1999 to 2010": {
+   "delta": -0.0008517490829082312,
+   "interval": [
+    -0.002060899519602768,
+    0.0003866095509666642
+   ]
+  },
+  "T20 cricket between nations, men": {
+   "delta": -0.002781671422808473,
+   "interval": [
+    -0.00521629778053357,
+    -0.00046439134217575684
+   ]
+  },
+  "college basketball, men, 2005 to 2013": {
+   "delta": -0.0013688901056794038,
+   "interval": [
+    -0.0023661987494519258,
+    -0.00038489555456768757
+   ]
+  },
+  "college basketball, women, 2014 to 2016": {
+   "delta": -0.002473786547794979,
+   "interval": [
+    -0.0038888769543698647,
+    -0.001005210231061163
+   ]
+  },
+  "college volleyball, men": {
+   "delta": 0.0002636798950698315,
+   "interval": [
+    -0.000803028767350903,
+    0.0013587645882962985
+   ]
+  },
+  "college volleyball, women, first level": {
+   "delta": 2.06669500464042e-05,
+   "interval": [
+    -9.077025898973592e-05,
+    0.00016894060872358656
+   ]
+  },
+  "college volleyball, women, levels two and three": {
+   "delta": -0.00035267290115562457,
+   "interval": [
+    -0.0019625529955451548,
+    0.0010218058926300699
+   ]
+  },
+  "football, England, four levels, half-time": {
+   "delta": 7.280334366133664e-05,
+   "interval": [
+    -5.640836189486684e-05,
+    0.00020394256728173386
+   ]
+  },
+  "football, five lands, half-time": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0006856907736858511,
+   "interval": [
+    -0.0010074960136265954,
+    -0.00036527901621137137
+   ]
+  },
+  "one-day cricket between nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

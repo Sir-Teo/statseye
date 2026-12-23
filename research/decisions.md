@@ -170,6 +170,8 @@ A side may be better on one ground than on another, in any sport (W656). `Contes
 
 `statseye.scores` also learns which places push totals up, and from what those who start did before, over both sides together (W660). Who starts lowered the loss by .0015 [.0010, .0019] over ten histories, mostly in basketball and baseball, and the place by .0002 [.0001, .0004] over twenty. Weather and a roof missed their rule in the NFL and baseball, .0007 lower [−.0007, .0020], and are not in the code. The closing total stays ahead in the NBA, the NFL and baseball. No preset changes, and no app forecast.
 
+`statseye.scores` learns from what else was counted in a game, both sides together, from 500 past games on (W662): .0007 lower [.0004, .0010] over twelve histories where it had not been tried. The first form, without that floor, missed its rule (W661), as the NBA was .0017 worse. With 5,000 past games it was .0008 worse [.0002, .0013]. Who is missing gave nothing to rely on for how much is scored. No preset changes, and no app forecast.
+
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 
 ## Operations and recovery
