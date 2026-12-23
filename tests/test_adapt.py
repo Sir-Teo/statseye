@@ -715,3 +715,39 @@ def test_conditions_go_with_about_and_can_be_kept():
 def test_conditions_are_a_list():
     with pytest.raises(ValueError, match="list of conditions"):
         Contest("a", 0, "1", {"team:a": 1.0}, {"team:b": 1.0}, on="clay")
+
+
+def ranked(n=700, sides=40, seed=5, lines=False):
+    """Sides with a rating that tells their strength roughly, and a number that tells nothing."""
+    rng = random.Random(seed)
+    good = {i: rng.gauss(0, 6) for i in range(sides)}
+    said = {i: 100 * (good[i] + rng.gauss(0, 3)) for i in good}
+    out = []
+    for i in range(n):
+        a, b = rng.sample(range(sides), 2)
+        at, gap = i * DAY / 2, good[a] - good[b]
+        facts = {"rating": said[a] - said[b], "noise": rng.gauss(0, 7)}
+        out.append(Played(Contest(str(i), at, "1", {f"team:{a}": 1.0}, {f"team:{b}": 1.0}, True, facts),
+                          gap + rng.gauss(0, 10), at + DAY / 8, gap if lines else None))
+    return out
+
+
+@pytest.mark.parametrize("lines", [False, True])
+def test_facts_known_beforehand_are_used_where_they_tell(lines):
+    past = ranked(sides=150, seed=6, lines=lines)
+    found = fit(past[:300], home=False).settings
+    blind = fit([g._replace(contest=replace(g.contest, factors={})) for g in past[:300]], home=False).settings
+    assert list(found.factors) == ["rating"] and not blind.factors
+    assert found.kinds == blind.kinds and found.noise == blind.noise
+    loss = [sum(surprise(g, f) for g, f in replay(past, s)[0][300:]) for s in (found, blind)]
+    assert loss[0] < loss[1]
+
+
+def test_facts_and_grounds_go_together_with_about_and_without_the_compiled_loop(monkeypatch):
+    past = [g._replace(contest=replace(g.contest, on=(("clay", "grass")[i % 2],), where="cup" if i % 3 else "league")) for i, g in enumerate(ranked(300, sides=150, seed=6))]
+    cup = fit(past, home=False, about="cup").settings
+    assert "rating" in cup.factors
+    quick = fit(past, home=False)
+    monkeypatch.setattr(adapt.Parts, "can", lambda self, s: False)
+    slow = fit(past, home=False)
+    assert "rating" in quick.settings.factors and slow.settings == quick.settings and slow.after == pytest.approx(quick.after, rel=1e-10)

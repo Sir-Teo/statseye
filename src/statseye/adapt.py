@@ -108,6 +108,10 @@ UNDER, SHARES = 0.2, tuple(x / 10 for x in range(8))
 """For ``Contest.on``: how large a share of how far apart sides are goes by what is played on, as thought
 at first, how unsure that is, and the shares looked at. Found on tennis, football, cricket, baseball and
 American football in W656."""
+WORTHS, TELLS = (0.1, 0.25, 0.5, 1.0), 1.0
+"""For ``Contest.factors``: how unsure the worth of one is at its usual size, in units of how far apart sides
+are, as looked at, and by how much, in summed log loss, it must have helped on past games before it is used. The log of how many
+facts there are is added to that. Found on ranks in tennis and days of rest in nine sports in W657."""
 
 AHEAD, WORTH = 4, (400, 64)
 """How many steps of a search are counted side by side, with the compiled loop and from so many games
@@ -365,6 +369,10 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     Where games say what they were played ``on``, how much better or worse sides are under one condition than
     under another is found last of all, and ``settings.kinds["on"]`` holds it.
 
+    Any number known before a game may be given in ``Contest.factors``, home less away, such as the log of the
+    ratio of two rankings. Those that would have told past games clearly better are used, and
+    ``settings.factors`` names them. What each is worth is learned with every result.
+
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
     by the number of games. ``warm`` is the share of the first games that only teach. ``steps``
@@ -465,7 +473,7 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
     _, (_, both), tries = _search(count, [0.7] * leagues + [0.7, 0.7, 0.5, 1.0], 0.15, 8, ahead)
     # Both are judged by the same past games, after each has had some to learn from.
     since = max(own[int(warm * len(own))].contest.at, games[skip].contest.at)
-    if more := _under(both, games, lambda g: g.contest.at <= since):
+    if more := _last(both, games, lambda g: g.contest.at <= since):
         both, tries = more[0], tries + more[2]
     was, now = (losses(s, lambda c: c.at > since) for s in (only.settings, both))
     judged = sum(g.contest.at > since for g in own)
@@ -507,32 +515,75 @@ def _did(games: Sequence[Played], sd: float) -> dict[str, tuple[float, float, fl
     return {name: (*x, DID * sd / sqrt(len(found))) for name, x in found.items()}
 
 
-def _under(s: Settings, games: Sequence[Played], skip: Callable[[Played], bool]) -> tuple[Settings, float, int] | None:
-    """The settings with a kind for what is played on, the loss of who won with them in each game that is not
-    skipped, and how many were tried. None where no game says it. How far apart sides are stays as it is."""
-    if not any(g.contest.on for g in games):
-        return None
-    asked = [g for g in games if not s.about or g.contest.where == s.about]
-    team, price, quick = s.kinds["team"], _prices(games, asked), Parts(games, s.about)
+def _judge(s: Settings, games: Sequence[Played], skip: Callable[[Played], bool]) -> tuple[Callable[..., float], int]:
+    """What counts the loss with other settings like these, over games not skipped, and the number of those.
+    By the closing lines where there are enough, unless ``won`` asks for that of who won."""
+    quick = Parts(games, s.about)
+    price = _prices(games, quick.asked)
     if price is not None:
         place = {id(g): i for i, g in enumerate(games)}
         price = np.ascontiguousarray(price[[place[id(g)] for g in quick.asked]])
     counts = np.array([not skip(g) for g in quick.asked])
 
+    def lost(s, won=False):
+        bare, by = replace(s, people=(), sides=(), did={}, elsewhere=()), None if won else price
+        if quick.can(bare):
+            return float(quick.told(bare, by) @ counts)
+        told = [(g, f) for g, f in replay(games, bare)[0] if not s.about or g.contest.where == s.about]
+        return sum(surprise(g, f) if by is None or by[i][0] < 0 else _near(by[i], f)
+                   for i, (g, f) in enumerate(told) if counts[i])
+
+    return lost, int(counts.sum())
+
+
+def _under(s: Settings, lost: Callable) -> tuple[Settings, int]:
+    """The settings with a kind for what is played on, and how many were tried. How far apart sides are
+    stays as it is."""
+    team = s.kinds["team"]
+
     def put(share):
         kinds = {**s.kinds, "team": replace(team, sd=team.sd * sqrt(1 - share**2)), ON: Kind(team.sd * share, team.drift * share, team.carry)}
         return replace(s, kinds=kinds) if share else s
 
-    def lost(share, price=price):
-        bare = replace(put(share), people=(), sides=(), did={}, elsewhere=())
-        if quick.can(bare):
-            return float(quick.told(bare, price) @ counts)
-        told = [(g, f) for g, f in replay(games, bare)[0] if not s.about or g.contest.where == s.about]
-        return sum(surprise(g, f) if price is None or price[i][0] < 0 else _near(price[i], f)
-                   for i, (g, f) in enumerate(told) if counts[i])
+    return put(min(SHARES, key=lambda x: lost(put(x)) + ((x - UNDER) / UNDER) ** 2 / 2)), len(SHARES)
 
-    share = min(SHARES, key=lambda x: lost(x) + ((x - UNDER) / UNDER) ** 2 / 2)
-    return put(share), lost(share, None) / max(1, counts.sum()), len(SHARES)
+
+def _known(s: Settings, games: Sequence[Played], lost: Callable) -> tuple[Settings, int]:
+    """The settings with those facts of a contest that would have told past games better, and how many were
+    tried. The best is taken first, and each further one has to help beside those already there."""
+    size = {}
+    for name in {n for g in games for n in g.contest.factors}:
+        x = [v for g in games if (v := g.contest.factors.get(name, 0.0)) and (not s.about or g.contest.where == s.about)]
+        if len(x) >= LEAST:
+            size[name] = sqrt(sum(v * v for v in x) / len(x))
+    now, tries = lost(s) if size else 0.0, 0
+    need = TELLS + log(max(1, len(size)))  # One of many helps by chance more easily than one alone.
+    while size:
+        some = [replace(s, factors={**s.factors, n: x * s.kinds["team"].sd / u}) for n, u in sorted(size.items()) for x in WORTHS]
+        told = [lost(one) for one in some]
+        best = min(range(len(some)), key=told.__getitem__)
+        tries += len(some)
+        if not now - told[best] > need:
+            break
+        name = sorted(size)[best // len(WORTHS)]
+        s, now = some[best], told[best]
+        del size[name]
+    return s, tries
+
+
+def _last(s: Settings, games: Sequence[Played], skip: Callable[[Played], bool]) -> tuple[Settings, float, int] | None:
+    """What is looked for once all else is found: the worth of facts known beforehand, and of what is played
+    on. With it the loss of who won in each game not skipped, and how many settings were tried. None where no
+    game tells of either."""
+    facts, on = any(g.contest.factors for g in games), any(g.contest.on for g in games)
+    if not facts and not on:
+        return None
+    (lost, many), tries, more = _judge(s, games, skip), 0, 0
+    if facts:
+        s, tries = _known(s, games, lost)
+    if on:
+        s, more = _under(s, lost)
+    return s, lost(s, won=True) / max(1, many), tries + more
 
 
 def _boxed(s: Settings, games: Sequence[Played], skip: int, lost: Callable, rounds: int, ahead: int = 1) -> tuple[Settings, float, int] | None:
@@ -623,7 +674,7 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
         care, size, stop = [1.0] * len(ways), 1.0, 0.05
     skip = int(warm * len(games))
     # Names and scores alone are replayed the quick way. The numbers are the same.
-    quick = plan(games, about) if forget is None and not steps and not start.measures and [*start.kinds] == ["team"] else None
+    quick = plan([g._replace(contest=replace(g.contest, factors={})) if g.contest.factors else g for g in games] if own else games, about) if forget is None and not steps and not start.measures and [*start.kinds] == ["team"] else None
     if about and not quick:
         raise ValueError("about is for sides of one team each, with a league or without")
 
@@ -673,7 +724,7 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
     if price is not None:
         before, after = (lost(replace(s, people=(), sides=(), did={}), price=None) / (len(games) - skip) for s in (start, best[2]))
     found = best[2]
-    if own and rounds and not about and (more := _under(found, games, lambda g, first=games[skip].contest: (g.contest.at, g.contest.event) < (first.at, first.event))):
+    if own and rounds and not about and (more := _last(found, games, lambda g, first=games[skip].contest: (g.contest.at, g.contest.event) < (first.at, first.event))):
         found, after, tries = more[0], more[1], tries + more[2]
     return Fitted(found, start, before, after, len(games) - skip, tries, games)
 
