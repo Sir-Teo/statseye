@@ -313,8 +313,7 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
 
     How often each side was seen before is counted, and how often its people were where games name them in
     ``Contest.people``. What that is worth is learned with each result and not looked for here. So is
-    what those who start did in earlier games, where ``Played.did`` tells of it. Sides are not
-    counted where ``games`` holds other competitions than the one asked about.
+    what those who start did in earlier games, where ``Played.did`` tells of it.
 
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
@@ -325,7 +324,9 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     others of the same sides too. They are learned from if on past games that would have been
     clearly better, and otherwise left out, and ``settings.apart`` is 0. Where sides come from
     several leagues, give each a part such as ``league:Serie A``, known before the season. Then
-    how far leagues are apart is learned as well.
+    how far leagues are apart is learned as well. People are counted wherever they were seen, also
+    where no side plays in both. How often a side was seen is not counted where some do, and what
+    people did is read of this competition alone.
     """
     if about:
         if start is not None or steps or forget is not None:

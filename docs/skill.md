@@ -160,7 +160,7 @@ The filter keeps each one's average and learns what the averages of those who st
 |---:|---:|---:|---:|---:|---:|---:|---:|
 | **−.007** | **−.0035** | **−.002** | **−.0016** | **−.0015** | **−.0013** | **−.001** | not clear |
 
-Names and numbers together gave .0086 in the NBA, .0099 in the WNBA and .0078 in the NFL. After a new game, pass the same to `Live.learn` or as `did=` to `model.learn`. With `about`, numbers are not used yet. The presets below were tuned with facts of their own for baseball, hockey and quarterbacks; use those where one fits your sport.
+Names and numbers together gave .0086 in the NBA, .0099 in the WNBA and .0078 in the NFL. After a new game, pass the same to `Live.learn` or as `did=` to `model.learn`. With `about`, below, the numbers from the competition you ask about are used. The presets below were tuned with facts of their own for baseball, hockey and quarterbacks; use those where one fits your sport.
 
 **How often a side itself was seen is counted too**, with nothing to give. The better go on in a cup and in a tournament, so it matters most there: .0083 in women's tennis and .0049 in the FA Cup. On twelve groups not used to find it the loss was lower by .0017 [.0012, .0021] on average, mostly where the past is short, and none was wholly worse. In a league where all play equally often it says nothing. It is left out where you give other competitions with `about`, as below. For settings of your own these are `people` and `sides`, each a worth in scales and how unsure it is; without them nothing changes.
 
@@ -173,6 +173,8 @@ found.settings.apart    # 0 if the other competitions did not help and are left 
 ```
 
 On rugby union, cricket and football never used before, this lowered the loss by .0104 [.0081, .0125] on average, the most of anything here. It was .045 in the Austrian cup, .022 in the South American cups and .016 in rugby's European cups. In leagues it changed nothing that can be told from luck. It works out by itself how much another competition's result is worth, and gives each its own home edge and width of a draw. It takes the others in only if past games of yours would have been clearly better for it. If sides come from several leagues, add a part such as `"league:Top 14": 1` to each, which tells how far leagues are apart. A side outside them needs one too, such as `"league:none": 1`. Eleven thousand games take about 15 seconds.
+
+**So are its people.** Name who starts in the other competitions too, and `about` knows a newcomer to one league by the games played in others. No side has to play in both: a new T20 league can be given all the older ones. On six groups not used to find this, naming them lowered the loss by .0079 [.0039, .0125] on average, by .027 in qualifying for Europe's cups and by .009 in seven short cricket leagues. It helps most in the first hundred games and nothing clear from 2,500 on. One person needs one name everywhere, and two sides must not share one: many sources number their teams from 1 in each league.
 
 Do not put several competitions into `fit(past)` without `about`: in design that was mostly worse than leaving the others out, and in all 14 leagues, as cups that never end level taught it that leagues do not either.
 

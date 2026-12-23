@@ -1,0 +1,916 @@
+{
+ "counted": {
+  "cricket between nations, short games not official": 320,
+  "football, eleven leagues beside their cups": 49771,
+  "football, qualifying for Europe, and the League Cup": 12164,
+  "men's cricket at home, one day and longer": 477,
+  "men's cricket, seven more short leagues": 815,
+  "women's cricket, two one-day cups and the Super League": 328
+ },
+ "loss": {
+  "cricket between nations, short games not official": [
+   0.6243866526506272,
+   0.6282782971228104,
+   0.6270497008150462,
+   0.6167242198482895
+  ],
+  "football, eleven leagues beside their cups": [
+   0.9817562391045855,
+   0.9814483832209411,
+   0.9814848590850525,
+   0.9806673469273166
+  ],
+  "football, qualifying for Europe, and the League Cup": [
+   0.9535363497330739,
+   0.9273916336634064,
+   0.9272873913395651,
+   0.9245753791132373
+  ],
+  "men's cricket at home, one day and longer": [
+   0.8975908535830532,
+   0.8991258441324109,
+   0.8989684478459848,
+   0.8996964639246287
+  ],
+  "men's cricket, seven more short leagues": [
+   0.6624421830448481,
+   0.6552643984749608,
+   0.6545733378737912,
+   0.6504921864451108
+  ],
+  "women's cricket, two one-day cups and the Super League": [
+   0.6760512481343233,
+   0.67665347525818,
+   0.6731219264111603,
+   0.6720060188543033
+  ]
+ },
+ "one count and what is besides, beside nobody elsewhere, 100 games": {
+  "cricket between nations, short games not official": {
+   "delta": 0.013039190652213734,
+   "interval": [
+    -0.02290416443370763,
+    0.04500003367109847
+   ]
+  },
+  "football, eleven leagues beside their cups": {
+   "delta": -0.0006500420608270828,
+   "interval": [
+    -0.001731875913006996,
+    0.0004408075051911216
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.04537017532155551,
+   "interval": [
+    -0.05568192349394014,
+    -0.03496270028791533
+   ]
+  },
+  "mean": {
+   "delta": -0.0069905449778414055,
+   "interval": [
+    -0.014074780036983738,
+    -0.0005007736842157776
+   ]
+  },
+  "men's cricket at home, one day and longer": {
+   "delta": 0.0031750980096277473,
+   "interval": [
+    0.0014046431237805814,
+    0.004986268291857506
+   ]
+  },
+  "men's cricket, seven more short leagues": {
+   "delta": -0.008085136539080856,
+   "interval": [
+    -0.015213553526350402,
+    -0.001479231363023456
+   ]
+  },
+  "women's cricket, two one-day cups and the Super League": {
+   "delta": -0.004052204607426458,
+   "interval": [
+    -0.023059610112275856,
+    0.012880902218360702
+   ]
+  }
+ },
+ "one count and what is besides, beside nobody elsewhere, 1000 games": {
+  "football, eleven leagues beside their cups": {
+   "delta": 1.0393168036968036e-05,
+   "interval": [
+    -0.0010236639782220881,
+    0.0010505025501379365
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.009039674147041835,
+   "interval": [
+    -0.013589801365428958,
+    -0.004158196853658138
+   ]
+  },
+  "mean": {
+   "delta": -0.004514640489502434,
+   "interval": [
+    -0.006861029604475044,
+    -0.0020224279284825654
+   ]
+  }
+ },
+ "one count and what is besides, beside nobody elsewhere, 2500 games": {
+  "football, eleven leagues beside their cups": {
+   "delta": -8.750899978895832e-05,
+   "interval": [
+    -0.0011889166488827528,
+    0.0009800641463354803
+   ]
+  },
+  "mean": {
+   "delta": -8.750899978895832e-05,
+   "interval": [
+    -0.0011889166488827528,
+    0.0009800641463354803
+   ]
+  }
+ },
+ "one count and what is besides, beside nobody elsewhere, 400 games": {
+  "football, eleven leagues beside their cups": {
+   "delta": -0.001238941224969396,
+   "interval": [
+    -0.0024822617707409675,
+    4.543679746048308e-05
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.0067312676530483255,
+   "interval": [
+    -0.010851029478323735,
+    -0.0027443090449924385
+   ]
+  },
+  "mean": {
+   "delta": -0.003985104439008861,
+   "interval": [
+    -0.00619139905319716,
+    -0.001910027544799761
+   ]
+  }
+ },
+ "one count and what is besides, beside nobody elsewhere, 50 games": {
+  "cricket between nations, short games not official": {
+   "delta": -0.028364056256888873,
+   "interval": [
+    -0.04867879292896133,
+    -0.013907884538459196
+   ]
+  },
+  "football, eleven leagues beside their cups": {
+   "delta": -0.0031532292609154937,
+   "interval": [
+    -0.004143841945435108,
+    -0.002152979167356779
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.045392679476646665,
+   "interval": [
+    -0.0532149601195062,
+    -0.037421653619760305
+   ]
+  },
+  "mean": {
+   "delta": -0.015298448673468532,
+   "interval": [
+    -0.01958007752422114,
+    -0.01161825649597345
+   ]
+  },
+  "men's cricket at home, one day and longer": {
+   "delta": 0.0019382198338267166,
+   "interval": [
+    -0.0029068559961676695,
+    0.006838820481281328
+   ]
+  },
+  "men's cricket, seven more short leagues": {
+   "delta": -0.01058533904967193,
+   "interval": [
+    -0.01756949409590795,
+    -0.0038286170357108174
+   ]
+  },
+  "women's cricket, two one-day cups and the Super League": {
+   "delta": -0.0062336078305149515,
+   "interval": [
+    -0.018572249947238717,
+    0.005696305945151348
+   ]
+  }
+ },
+ "one count and what is besides, beside nobody elsewhere, all sizes": {
+  "cricket between nations, short games not official": {
+   "delta": -0.00766243280233757,
+   "interval": [
+    -0.031021550854711255,
+    0.010199964649122798
+   ]
+  },
+  "football, eleven leagues beside their cups": {
+   "delta": -0.0010238656756927926,
+   "interval": [
+    -0.001670704572603105,
+    -0.0003267903332475859
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.026633449149573083,
+   "interval": [
+    -0.03189276744260308,
+    -0.020958610294104122
+   ]
+  },
+  "mean": {
+   "delta": -0.007873538786537218,
+   "interval": [
+    -0.01254061634928357,
+    -0.0038968708879961603
+   ]
+  },
+  "men's cricket at home, one day and longer": {
+   "delta": 0.0025566589217272317,
+   "interval": [
+    -0.0005784791725341016,
+    0.005886419061792832
+   ]
+  },
+  "men's cricket, seven more short leagues": {
+   "delta": -0.009335237794376394,
+   "interval": [
+    -0.015380717526162591,
+    -0.0034580638374410643
+   ]
+  },
+  "women's cricket, two one-day cups and the Super League": {
+   "delta": -0.005142906218970705,
+   "interval": [
+    -0.019222949982053077,
+    0.007766823067435446
+   ]
+  }
+ },
+ "one count and what is besides, beside one count, 100 games": {
+  "cricket between nations, short games not official": {
+   "delta": -0.01090893649807105,
+   "interval": [
+    -0.016933868522788876,
+    -0.001657941877549083
+   ]
+  },
+  "football, eleven leagues beside their cups": {
+   "delta": -0.000413353305249387,
+   "interval": [
+    -0.0012697461836710853,
+    0.0004751801844888499
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.0063290303145199876,
+   "interval": [
+    -0.010585911933029967,
+    -0.0022707296469039514
+   ]
+  },
+  "mean": {
+   "delta": -0.0036096417929206612,
+   "interval": [
+    -0.005538052126029647,
+    -0.0013960540435950578
+   ]
+  },
+  "men's cricket at home, one day and longer": {
+   "delta": -0.00012427179624358326,
+   "interval": [
+    -0.002157403100627157,
+    0.0018688811138031362
+   ]
+  },
+  "men's cricket, seven more short leagues": {
+   "delta": -0.0026110580735070918,
+   "interval": [
+    -0.005832569783056714,
+    0.0005553726870078777
+   ]
+  },
+  "women's cricket, two one-day cups and the Super League": {
+   "delta": -0.001271200769932863,
+   "interval": [
+    -0.009043172683023884,
+    0.006073456213928202
+   ]
+  }
+ },
+ "one count and what is besides, beside one count, 1000 games": {
+  "football, eleven leagues beside their cups": {
+   "delta": 8.261986756475982e-05,
+   "interval": [
+    -0.0006365581145247579,
+    0.0007896508278700732
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.0020971012738470432,
+   "interval": [
+    -0.003798019547251371,
+    -0.00021842332258556268
+   ]
+  },
+  "mean": {
+   "delta": -0.0010072407031411416,
+   "interval": [
+    -0.0019315143888683536,
+    8.227859610804373e-06
+   ]
+  }
+ },
+ "one count and what is besides, beside one count, 2500 games": {
+  "football, eleven leagues beside their cups": {
+   "delta": -0.0006210599016465904,
+   "interval": [
+    -0.0016282915097255352,
+    0.00034262829452871136
+   ]
+  },
+  "mean": {
+   "delta": -0.0006210599016465904,
+   "interval": [
+    -0.0016282915097255352,
+    0.00034262829452871136
+   ]
+  }
+ },
+ "one count and what is besides, beside one count, 400 games": {
+  "football, eleven leagues beside their cups": {
+   "delta": -0.001040799930009804,
+   "interval": [
+    -0.0021530661313095105,
+    5.2446588836614876e-05
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.002084203825375242,
+   "interval": [
+    -0.0038618247624424415,
+    -0.00014585422084782777
+   ]
+  },
+  "mean": {
+   "delta": -0.0015625018776925228,
+   "interval": [
+    -0.002644452492865433,
+    -0.0004537325916176669
+   ]
+  }
+ },
+ "one count and what is besides, beside one count, 50 games": {
+  "cricket between nations, short games not official": {
+   "delta": -0.009742025435442362,
+   "interval": [
+    -0.01800397751970359,
+    -0.0005533362749986726
+   ]
+  },
+  "football, eleven leagues beside their cups": {
+   "delta": -0.0020610717157904953,
+   "interval": [
+    -0.0027834160444889294,
+    -0.0013407467256751288
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.0067167543635537,
+   "interval": [
+    -0.009500221483691387,
+    -0.003891438181094229
+   ]
+  },
+  "mean": {
+   "delta": -0.003697692642149091,
+   "interval": [
+    -0.005475061401150944,
+    -0.0018830908495963221
+   ]
+  },
+  "men's cricket at home, one day and longer": {
+   "delta": 0.0008530872639800524,
+   "interval": [
+    -0.00092560237896993,
+    0.002614673342489844
+   ]
+  },
+  "men's cricket, seven more short leagues": {
+   "delta": -0.0030041941976871097,
+   "interval": [
+    -0.0053870271606619325,
+    -0.0005675005903092434
+   ]
+  },
+  "women's cricket, two one-day cups and the Super League": {
+   "delta": -0.0015151974044009305,
+   "interval": [
+    -0.006000421525633875,
+    0.002847651781062554
+   ]
+  }
+ },
+ "one count and what is besides, beside one count, all sizes": {
+  "cricket between nations, short games not official": {
+   "delta": -0.010325480966756707,
+   "interval": [
+    -0.016315910740426393,
+    -0.0022343896379598796
+   ]
+  },
+  "football, eleven leagues beside their cups": {
+   "delta": -0.0008107329970263033,
+   "interval": [
+    -0.0013040574958605993,
+    -0.0003024412877650423
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.004306772444323994,
+   "interval": [
+    -0.006240224954694676,
+    -0.0023180138579439874
+   ]
+  },
+  "mean": {
+   "delta": -0.0032132339828337946,
+   "interval": [
+    -0.004774036046397249,
+    -0.001464975314851794
+   ]
+  },
+  "men's cricket at home, one day and longer": {
+   "delta": 0.0003644077338682346,
+   "interval": [
+    -0.0013260157944219916,
+    0.0019499709897021595
+   ]
+  },
+  "men's cricket, seven more short leagues": {
+   "delta": -0.002807626135597101,
+   "interval": [
+    -0.005312950219558542,
+    -0.00025814408845568464
+   ]
+  },
+  "women's cricket, two one-day cups and the Super League": {
+   "delta": -0.0013931990871668969,
+   "interval": [
+    -0.007168443582109312,
+    0.00410024589766669
+   ]
+  }
+ },
+ "one count and what is besides, beside until W651, 100 games": {
+  "cricket between nations, short games not official": {
+   "delta": -0.011632993695519168,
+   "interval": [
+    -0.016551033781725382,
+    -0.004770325557190515
+   ]
+  },
+  "football, eleven leagues beside their cups": {
+   "delta": 7.299311416145682e-05,
+   "interval": [
+    -0.0008793974317813268,
+    0.0010754774501437999
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.0063767333473289806,
+   "interval": [
+    -0.010964485265145756,
+    -0.0019799649355662745
+   ]
+  },
+  "mean": {
+   "delta": -0.0064503794298770315,
+   "interval": [
+    -0.008838454071910765,
+    -0.003932382916611457
+   ]
+  },
+  "men's cricket at home, one day and longer": {
+   "delta": -0.00034376178258466525,
+   "interval": [
+    -0.0028063279627313885,
+    0.0022157855760783127
+   ]
+  },
+  "men's cricket, seven more short leagues": {
+   "delta": -0.004652092550838192,
+   "interval": [
+    -0.008904407046536812,
+    2.1063984498638806e-05
+   ]
+  },
+  "women's cricket, two one-day cups and the Super League": {
+   "delta": -0.015769688317152638,
+   "interval": [
+    -0.02685200677779723,
+    -0.004507890974655087
+   ]
+  }
+ },
+ "one count and what is besides, beside until W651, 1000 games": {
+  "football, eleven leagues beside their cups": {
+   "delta": 0.0001966721160023271,
+   "interval": [
+    -0.0006520553062163426,
+    0.0010294415003218695
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.0025697909779366607,
+   "interval": [
+    -0.004449659697090293,
+    -0.0004125031491787616
+   ]
+  },
+  "mean": {
+   "delta": -0.0011865594309671667,
+   "interval": [
+    -0.002228912064845025,
+    -2.7946995110518767e-05
+   ]
+  }
+ },
+ "one count and what is besides, beside until W651, 2500 games": {
+  "football, eleven leagues beside their cups": {
+   "delta": -0.0015654339913745857,
+   "interval": [
+    -0.002804076262069711,
+    -0.0003735438338330524
+   ]
+  },
+  "mean": {
+   "delta": -0.0015654339913745857,
+   "interval": [
+    -0.002804076262069711,
+    -0.0003735438338330524
+   ]
+  }
+ },
+ "one count and what is besides, beside until W651, 400 games": {
+  "football, eleven leagues beside their cups": {
+   "delta": -0.0009653042397837365,
+   "interval": [
+    -0.0021270363949701275,
+    0.0001575391425823042
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.0019500965496286858,
+   "interval": [
+    -0.0038528835658955085,
+    0.00013761653802169972
+   ]
+  },
+  "mean": {
+   "delta": -0.0014577003947062112,
+   "interval": [
+    -0.002577403571592059,
+    -0.00029021583116763333
+   ]
+  }
+ },
+ "one count and what is besides, beside until W651, 50 games": {
+  "cricket between nations, short games not official": {
+   "delta": -0.011475160853522586,
+   "interval": [
+    -0.01976655025169533,
+    -0.0029815424096878624
+   ]
+  },
+  "football, eleven leagues beside their cups": {
+   "delta": -0.0019490595005023082,
+   "interval": [
+    -0.002708109102825447,
+    -0.0012029274151765562
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.0067167543635537,
+   "interval": [
+    -0.009500221483691387,
+    -0.003891438181094229
+   ]
+  },
+  "mean": {
+   "delta": -0.00416315414255273,
+   "interval": [
+    -0.006009160285268533,
+    -0.0023174229720581223
+   ]
+  },
+  "men's cricket at home, one day and longer": {
+   "delta": 0.0007652097298307,
+   "interval": [
+    -0.0014545019436987814,
+    0.002914381380598783
+   ]
+  },
+  "men's cricket, seven more short leagues": {
+   "delta": -0.004072161877538771,
+   "interval": [
+    -0.0074818476924332555,
+    -0.000359742904800312
+   ]
+  },
+  "women's cricket, two one-day cups and the Super League": {
+   "delta": -0.0015309979900297174,
+   "interval": [
+    -0.006225879577617906,
+    0.0032227770949311957
+   ]
+  }
+ },
+ "one count and what is besides, beside until W651, all sizes": {
+  "cricket between nations, short games not official": {
+   "delta": -0.011554077274520878,
+   "interval": [
+    -0.017168755366118033,
+    -0.004946701888637619
+   ]
+  },
+  "football, eleven leagues beside their cups": {
+   "delta": -0.0008420265002993694,
+   "interval": [
+    -0.0014128971633655485,
+    -0.00026020361278370326
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.0044033438096120064,
+   "interval": [
+    -0.0064417044370644215,
+    -0.002260339870086665
+   ]
+  },
+  "mean": {
+   "delta": -0.004933532329764816,
+   "interval": [
+    -0.006670996164197494,
+    -0.0031419058297553677
+   ]
+  },
+  "men's cricket at home, one day and longer": {
+   "delta": 0.00021072397362301737,
+   "interval": [
+    -0.001633505158821766,
+    0.0020440690259682674
+   ]
+  },
+  "men's cricket, seven more short leagues": {
+   "delta": -0.0043621272141884816,
+   "interval": [
+    -0.008012013370452712,
+    -0.0005152579473509962
+   ]
+  },
+  "women's cricket, two one-day cups and the Super League": {
+   "delta": -0.008650343153591178,
+   "interval": [
+    -0.01565900295369382,
+    -0.0016968691951845566
+   ]
+  }
+ },
+ "one count, beside until W651, 100 games": {
+  "cricket between nations, short games not official": {
+   "delta": -0.0007240571974481161,
+   "interval": [
+    -0.00585704496988842,
+    0.0034070352601234884
+   ]
+  },
+  "football, eleven leagues beside their cups": {
+   "delta": 0.0004863464194108441,
+   "interval": [
+    9.910749749966303e-06,
+    0.0009535397297197824
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -4.770303280899365e-05,
+   "interval": [
+    -0.0014531666250771277,
+    0.001417316635947991
+   ]
+  },
+  "mean": {
+   "delta": -0.0028407376369563703,
+   "interval": [
+    -0.004793871460167859,
+    -0.0007845125950157442
+   ]
+  },
+  "men's cricket at home, one day and longer": {
+   "delta": -0.00021948998634108196,
+   "interval": [
+    -0.0018409325518336161,
+    0.0013643985682798825
+   ]
+  },
+  "men's cricket, seven more short leagues": {
+   "delta": -0.0020410344773310997,
+   "interval": [
+    -0.005181813689614376,
+    0.0013135449659795989
+   ]
+  },
+  "women's cricket, two one-day cups and the Super League": {
+   "delta": -0.014498487547219772,
+   "interval": [
+    -0.024139111950407154,
+    -0.0040109251918658785
+   ]
+  }
+ },
+ "one count, beside until W651, 1000 games": {
+  "football, eleven leagues beside their cups": {
+   "delta": 0.00011405224843756722,
+   "interval": [
+    -0.00029610089669027074,
+    0.0005319739659571299
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -0.00047268970408961727,
+   "interval": [
+    -0.0012389680937346717,
+    0.0003240679838515869
+   ]
+  },
+  "mean": {
+   "delta": -0.00017931872782602501,
+   "interval": [
+    -0.0006199506766653873,
+    0.0002774218681128303
+   ]
+  }
+ },
+ "one count, beside until W651, 2500 games": {
+  "football, eleven leagues beside their cups": {
+   "delta": -0.0009443740897279952,
+   "interval": [
+    -0.001628282332700072,
+    -0.00024123151960071798
+   ]
+  },
+  "mean": {
+   "delta": -0.0009443740897279952,
+   "interval": [
+    -0.001628282332700072,
+    -0.00024123151960071798
+   ]
+  }
+ },
+ "one count, beside until W651, 400 games": {
+  "football, eleven leagues beside their cups": {
+   "delta": 7.549569022606795e-05,
+   "interval": [
+    -0.00028392690826826934,
+    0.00045904924417923575
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": 0.00013410727574655616,
+   "interval": [
+    -0.0003532733336290622,
+    0.0006391372392172856
+   ]
+  },
+  "mean": {
+   "delta": 0.00010480148298631205,
+   "interval": [
+    -0.0001905554015627936,
+    0.0004115151851077
+   ]
+  }
+ },
+ "one count, beside until W651, 50 games": {
+  "cricket between nations, short games not official": {
+   "delta": -0.0017331354180802221,
+   "interval": [
+    -0.005700570125883523,
+    0.0014391644451199497
+   ]
+  },
+  "football, eleven leagues beside their cups": {
+   "delta": 0.0001120122152881871,
+   "interval": [
+    -0.00011315733283649933,
+    0.00033259250854300555
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0004654615004036394,
+   "interval": [
+    -0.0013210409322265213,
+    0.0003023476953727616
+   ]
+  },
+  "men's cricket at home, one day and longer": {
+   "delta": -8.787753414935238e-05,
+   "interval": [
+    -0.0013288524771434668,
+    0.0010905943926946134
+   ]
+  },
+  "men's cricket, seven more short leagues": {
+   "delta": -0.0010679676798516615,
+   "interval": [
+    -0.003913785638842109,
+    0.0019669900969589748
+   ]
+  },
+  "women's cricket, two one-day cups and the Super League": {
+   "delta": -1.5800585628787222e-05,
+   "interval": [
+    -0.001364038325744781,
+    0.0011795694111795918
+   ]
+  }
+ },
+ "one count, beside until W651, all sizes": {
+  "cricket between nations, short games not official": {
+   "delta": -0.0012285963077641692,
+   "interval": [
+    -0.005674592208697886,
+    0.0023265170841426422
+   ]
+  },
+  "football, eleven leagues beside their cups": {
+   "delta": -3.1293503273065746e-05,
+   "interval": [
+    -0.00027851496658712154,
+    0.000219248459303078
+   ]
+  },
+  "football, qualifying for Europe, and the League Cup": {
+   "delta": -9.65713652880137e-05,
+   "interval": [
+    -0.0005401634013812934,
+    0.0003451116118385758
+   ]
+  },
+  "mean": {
+   "delta": -0.001720298346931021,
+   "interval": [
+    -0.0029657273281251885,
+    -0.0004208987443833533
+   ]
+  },
+  "men's cricket at home, one day and longer": {
+   "delta": -0.00015368376024521717,
+   "interval": [
+    -0.0012013003804878031,
+    0.0008492277064203898
+   ]
+  },
+  "men's cricket, seven more short leagues": {
+   "delta": -0.0015545010785913806,
+   "interval": [
+    -0.004545698950988083,
+    0.0015069206831470102
+   ]
+  },
+  "women's cricket, two one-day cups and the Super League": {
+   "delta": -0.007257144066424279,
+   "interval": [
+    -0.012277687810681469,
+    -0.0017466627264052601
+   ]
+  }
+ },
+ "sides learned from": {
+  "cricket between nations, short games not official": 0.0,
+  "football, eleven leagues beside their cups": 0.19607843137254902,
+  "football, qualifying for Europe, and the League Cup": 0.4,
+  "men's cricket at home, one day and longer": 0.0,
+  "men's cricket, seven more short leagues": 0.0,
+  "women's cricket, two one-day cups and the Super League": 0.0
+ }
+}

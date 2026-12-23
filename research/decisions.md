@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W651)
+## December 21, 2026 · One strength filter for every sport (W591 to W653)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -155,6 +155,8 @@ Where nothing ends level, `fit` now lets how bold a forecast is go on learning f
 `Contest.people` names who starts, and the filter learns what it is worth that they were seen more often before (W649). On eleven groups in which this was never asked it was better by .0030 [.0025, .0036] and worse in none, .008 in college basketball and .004 in the NBA. Counting the side itself the same way, which needs no names, was better by .0017 [.0012, .0021] on twelve groups and worse in none, mostly in tennis and the FA Cup (W650). `fit` now does both. Beside people, the second cost cricket between lesser nations .0007, which is recorded and accepted. No preset changes, and no app forecast.
 
 `Played.did` tells what each person did in a game, and the filter learns from results what the averages of those who start are worth (W651). It is one way for pitchers, goalkeepers, quarterbacks and shooters, with nothing said of the sport and nothing searched for. On twelve groups of games not used to design it, it was better than names alone by .0017 [.0013, .0022] and worse in none: .007 in the WNBA, .0035 in the NBA, .002 in the NFL, .0015 in baseball and .0013 in hockey, and nothing clear in football. `fit` does it where games tell. No preset changes, and no app forecast.
+
+With `fit(games, about=...)` people are now known from other competitions as well (W653). One count holds every game they were in, and what it is worth besides to have been seen elsewhere is learned. On six groups in which this was not asked it was better than before by .0049 [.0031, .0067] and wholly worse in none: .012 in unofficial games between nations, .009 in women's cricket, .004 in short cricket leagues and in qualifying for Europe. Two separate counts were tried first and missed their rule (W652), as one was better in European cups. That test also showed that `about` threw away what people did, which made an NBA fit beside college games .0065 worse. That is mended. No preset changes, and no app forecast.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 
