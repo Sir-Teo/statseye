@@ -297,11 +297,21 @@ class Parts:
 
     def can(self, s: Settings) -> bool:
         """Whether this way counts all there is to count."""
-        def simple(side):
-            return all(w > 0 for w in side.values()) and all(
-                sum(p.startswith(k + ":") for p in side) <= 1 for k, kind in s.kinds.items() if kind.meet)
-        return bool(_fast.parts) and s.about == self.about and not s.measures and all(
-            g.ready > g.contest.at and simple(g.contest.home) and simple(g.contest.away) for g in self.games)
+        return bool(_fast.parts) and s.about == self.about and not s.measures and not s.each and all(
+            g.ready > g.contest.at and all(w > 0 for side in (g.contest.home, g.contest.away) for w in side.values()) for g in self.games)
+
+    @property
+    def size(self) -> int:
+        """How many parts there are."""
+        return len({p for g in self.games for side in (g.contest.home, g.contest.away) for p in side})
+
+    def loss(self, s: Settings, skip: int = 0, gaps: list[float] | None = None, price: np.ndarray | None = None) -> float:
+        """As :meth:`Rerun.loss`."""
+        seen = None if gaps is None else np.empty((len(self.asked), 2))
+        told = self.told(s, price, seen)
+        if gaps is not None:
+            gaps += seen[skip:, 0].tolist()
+        return float(told[skip:].sum())
 
     def _rows(self, s: Settings) -> tuple:
         """Every step with its parts, their weights and what kind each is of. The filter itself says what these
@@ -331,13 +341,9 @@ class Parts:
             games.append(g)
             for name, weight in zip(names, weights.tolist(), strict=True):
                 sort = name if name == HOME or name.startswith(FACTOR) else name.split(":", 1)[0] + ":"
-                other = -1
-                if sort.endswith(":"):  # Whom it meets, if that is of the same kind.
-                    side = g.contest.away if name in g.contest.home else g.contest.home
-                    other = next((k for k, x in enumerate(names) if x in side and x.startswith(sort) and x != name), -1)
                 if what == LEARN:
                     index.setdefault(name, len(index))
-                parts.append((index.get(name, -1), kinds.setdefault(sort, len(kinds)), other, weight))
+                parts.append((index.get(name, -1), kinds.setdefault(sort, len(kinds)), weight))
 
         for g in self.asked:
             while cursor < len(done) and done[cursor].ready <= g.contest.at:
@@ -357,11 +363,11 @@ class Parts:
                 move(g.contest.at, g.contest.season)
             step(ASK, g)
         what, days_, late, begins, mine = zip(*steps, strict=True)
-        ids, sorts, faces, weights = zip(*parts, strict=True)
+        ids, sorts, weights = zip(*parts, strict=True)
         at = iter(games)
         came = np.array([-1 if w == TURN else self.place[id(next(at))] for w in what])
         flat = [np.array(x, t) for x, t in ((what, np.int32), (days_, float), (late, np.int32), ((*begins, len(parts)), np.int32), (ids, np.int32),
-                                          (sorts, np.int32), (weights, float), (faces, np.int32), (mine, np.int32))]
+                                          (sorts, np.int32), (weights, float), (mine, np.int32))]
         return *flat, came, len(index), list(kinds)
 
     def told(self, s: Settings, price: np.ndarray | None = None, seen: np.ndarray | None = None) -> np.ndarray:
@@ -373,7 +379,7 @@ class Parts:
         with self.one:  # Several settings may be counted at once, and the steps are the same for many.
             if key not in self.held:
                 self.held[key] = self._rows(s)
-        what, days, late, begins, ids, sorts, weights, faces, mine, came, size, kinds = self.held[key]
+        what, days, late, begins, ids, sorts, weights, mine, came, size, kinds = self.held[key]
         teller, table = Skill(s), [[s.home_sd, s.home_drift, 1.0, s.home, 0.0, 0.0]]
         for sort in kinds[1:]:
             if sort.startswith(FACTOR):
@@ -387,7 +393,7 @@ class Parts:
         own = np.array([1.0 if not self.about or g.contest.where == self.about else s.apart for g in self.games], float)
         margins, shown, noise = (np.where(came < 0, 0.0, x[came]) for x in (self.what.margins, *self.what.read(s, own)))
         out = np.empty(len(self.asked))
-        held = [x.ctypes.data for x in (what, days, late, begins, ids, sorts, weights, faces, margins, shown, noise, mine)]
+        held = [x.ctypes.data for x in (what, days, late, begins, ids, sorts, weights, margins, shown, noise, mine)]
         bad = _fast.parts(len(what), *held, size, len(table), table.ctypes.data, numbers.ctypes.data, out.ctypes.data,
                           None if price is None else price.ctypes.data, None if seen is None else seen.ctypes.data)
         if bad:

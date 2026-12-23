@@ -39,7 +39,7 @@ import numpy as np
 from . import _fast
 from ._rerun import Parts, plan
 from .presets import untuned
-from .skill import BEND, EDGE, ON, Box, Contest, Forecast, Kind, Settings, Skill
+from .skill import BEND, EDGE, ON, Box, Contest, Forecast, Kind, Settings, Skill, apiece
 
 FEWEST, MANY = 1000, 5000
 NEAR, FAR = 0.12, 0.25
@@ -118,6 +118,9 @@ facts there are is added to that. Found on ranks in tennis and days of rest in n
 LENGTHS, LONGER, SPREAD = (1.0, 1.1, 1.2, 1.35, 1.5), 1.2, 0.15
 """For ``Contest.long``: by how much a longer contest widens the gap, as looked at, as thought at first, and how
 unsure that is, in logs. Found on tennis in W658."""
+
+EACH = True
+"""Whether sides that are nothing but their people, such as pairs, are told by these. Found in W671."""
 
 AHEAD, WORTH = 4, (400, 64)
 """How many steps of a search are counted side by side, with the compiled loop and from so many games
@@ -382,6 +385,10 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     Where some contests are ``long``, such as those of best of five among best of three, how much more they favour
     the better side is found.
 
+    Where every side that was seen again had the same people, as pairs do, a side is its people: each has a strength
+    of their own, and ``settings.each`` says so. A new pair of two who are known is then known as well. Name the
+    people of every game, and of those to come.
+
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
     by the number of games. ``warm`` is the share of the first games that only teach. ``steps``
@@ -399,7 +406,22 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
         if start is not None or steps or forget is not None:
             raise ValueError("about goes with no start, steps or forget")
         return _among(games, about, home, warm, rounds)
+    games = tuple(games)
+    if start is None and EACH and _fixed(games):
+        found = _alone([g._replace(contest=apiece(g.contest)) for g in games], None, home, give, warm, steps, rounds, forget)
+        # How often each was seen is counted as that of the parts of a side already.
+        return replace(found, settings=replace(found.settings, each=True, people=()), _played=games)
     return _alone(games, start, home, give, warm, steps, rounds, forget)
+
+
+def _fixed(games: Sequence[Played]) -> bool:
+    """Whether sides are nothing but their people: every one seen again had the same, and some have two or more."""
+    who: dict[tuple, frozenset] = {}
+    for g in games:
+        for side, people in zip((g.contest.home, g.contest.away), g.contest.people, strict=True):
+            if not people or who.setdefault(tuple(sorted(side)), frozenset(people)) != frozenset(people):
+                return False
+    return 2 * len(games) - len(who) >= SEEN and max(map(len, who.values())) > 1
 
 
 class Live:
@@ -709,7 +731,12 @@ def _alone(games, start, home, give, warm, steps, rounds, forget, about: str = "
         care, size, stop = [1.0] * len(ways), 1.0, 0.05
     skip = int(warm * len(games))
     # Names and scores alone are replayed the quick way. The numbers are the same.
-    quick = plan([g._replace(contest=replace(g.contest, factors={}, long=False)) if g.contest.factors or g.contest.long else g for g in games] if own else games, about) if forget is None and not steps and not start.measures and [*start.kinds] == ["team"] else None
+    quick = None
+    if forget is None and not steps and not start.measures and [*start.kinds] == ["team"]:
+        bare = [g._replace(contest=replace(g.contest, factors={}, long=False)) if g.contest.factors or g.contest.long else g for g in games] if own else games
+        quick = plan(bare, about)
+        if not quick and own and not about and (parts := Parts(bare, "")).can(start):
+            quick = parts
     if about and not quick:
         raise ValueError("about is for sides of one team each, with a league or without")
 

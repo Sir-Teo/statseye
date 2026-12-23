@@ -155,10 +155,13 @@ class Settings:
     """What other numbers of a game are worth, where they were found to help."""
     together: bool = False
     """What those who start did before is added up over both sides and not taken off each other, as for a total."""
+    each: bool = False
+    """Whether a side is its people and nothing besides, as a pair is. Each then has a strength of their own, the
+    parts of the side are not looked at, and who plays with somebody new is known all the same. See :func:`apiece`."""
 
     def __post_init__(self):
         numbers = [getattr(self, f.name) for f in fields(self)
-                   if f.name not in ("draws", "kinds", "factors", "measures", "ends", "about", "people", "elsewhere", "sides", "did", "box", "together")]
+                   if f.name not in ("draws", "kinds", "factors", "measures", "ends", "about", "people", "elsewhere", "sides", "did", "box", "together", "each")]
         if not all(isfinite(v) for v in numbers):
             raise ValueError("settings are finite numbers")
         if min(self.scale, self.noise, self.cap, self.out, self.stray, self.long) <= 0:
@@ -226,6 +229,8 @@ class Settings:
             del body["did"]
         if not self.together:
             del body["together"]
+        if not self.each:
+            del body["each"]
         if not self.about:
             del body["about"], body["apart"]
         if self.box:
@@ -314,6 +319,15 @@ class Contest:
         if missing := set(parts) - found:
             raise ValueError(f"not in this contest: {', '.join(sorted(missing))}")
         return replace(self, home=sides[0], away=sides[1])
+
+
+def apiece(game: Contest) -> Contest:
+    """The same contest with the people of each side as its parts, where both are named. A side of more is not
+    stronger for that: each weighs one over the root of how many they are."""
+    if not all(game.people):
+        return game
+    home, away = ({"team:" + p: 1 / sqrt(len(set(side))) for p in side} for side in game.people)
+    return replace(game, home=home, away=away)
 
 
 @dataclass(frozen=True, slots=True)
@@ -619,6 +633,8 @@ class Skill:
 
     def forecast(self, game: Contest) -> Forecast:
         """The margin of a contest, from what has been learned so far. It learns nothing."""
+        if self.settings.each:
+            game = apiece(game)
         if self.at is None or game.at > self.at or game.season != self.season:
             self.move(game.at, game.season)
         names, weights = self._design(game)
@@ -772,6 +788,8 @@ class Skill:
         s = self.settings
         if not isfinite(margin) or (line is not None and not isfinite(line)):
             raise ValueError("a margin and a line are finite")
+        if s.each:
+            game = apiece(game)
         other = bool(s.about) and game.where != s.about
         if other and not s.apart:
             self._meet(game)  # Its people were seen all the same.

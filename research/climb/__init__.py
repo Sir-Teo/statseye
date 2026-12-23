@@ -14,11 +14,11 @@ def asked() -> str:
     return ""
 
 
-if asked() not in ("", "bolder", "live", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly", "alone", "ratio"):
+if asked() not in ("", "bolder", "live", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly", "alone", "ratio", "pairs"):
     _adapt.BOLD = ()  # Studies before W645 were counted with ``fit`` as it was.
-if asked() not in ("", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly", "alone", "ratio"):
+if asked() not in ("", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly", "alone", "ratio", "pairs"):
     _adapt.SIDES = ()  # So were those before W650.
-if asked() not in ("", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly", "alone", "ratio"):
+if asked() not in ("", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly", "alone", "ratio", "pairs"):
     _adapt.LINED = 2.0  # And those before W654 were never judged by closing lines.
 
 
@@ -44,6 +44,8 @@ if asked() in ("both", "both_ships", "both_right", "starts", "counted", "enough"
     from statseye import scores as _scores
 
     _scores.RATIO, _scores.STRAYS = False, None  # Before W670 a margin was taken alone, and as wide as who wins tells.
+if asked() not in ("", "pairs"):
+    _adapt.EACH = False  # Before W671 a new pair was a stranger, also where both of it were known.
 
 
 def longer(on=True):
@@ -65,5 +67,5 @@ def _shorter(count, size, stop, rounds, ahead=1, met=None):
 
 
 WAYS, _search = _adapt.WAYS, _adapt._search
-if asked() not in ("", "beside", "seen", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly", "alone", "ratio"):
+if asked() not in ("", "beside", "seen", "often", "did", "closing", "elsewhere", "anywhere", "lines", "relined", "ground", "facts", "fades", "both_ships", "both_right", "starts", "counted", "enough", "steady", "echo", "margins", "exactly", "alone", "ratio", "pairs"):
     longer()

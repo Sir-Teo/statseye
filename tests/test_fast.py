@@ -130,6 +130,24 @@ def test_a_fit_from_several_competitions_finds_the_same_settings(parts, monkeypa
     assert slow.tries == fast.tries and slow.settings == fast.settings and fast.after == pytest.approx(slow.after, rel=1e-11)
 
 
+@pytest.mark.parametrize("many", [12, 150])
+def test_the_loop_tells_sides_of_several_people_as_the_filter_does(parts, monkeypatch, many):
+    monkeypatch.setattr(_fast, "parts", parts)
+    rng, past = random.Random(4), []
+    for g in games(many, 500):
+        names = rng.sample(range(many), 5)
+        sides = {f"team:{p}": 0.7 for p in names[:2]}, {f"team:{p}": w for p, w in zip(names[2:], (0.5, 0.6, 0.7), strict=True)}
+        past.append(g._replace(measures=None, contest=replace(g.contest, home=sides[0], away=sides[1])))
+    s = begin(past)
+    team = s.kinds["team"]
+    s = replace(s, ends=s.ends or ENDS, kinds={"team": replace(team, new=-team.sd / 3, meet=0.4)})
+    quick, gaps = Parts(past, ""), []
+    assert quick.can(s) and quick.size == len({p for g in past for side in (g.contest.home, g.contest.away) for p in side})
+    slow = replay(past, s)[0]
+    assert quick.loss(s, 60, gaps) == pytest.approx(sum(surprise(g, f) for g, f in slow[60:]), rel=1e-11)
+    assert gaps == pytest.approx([f.mean / s.scale for _, f in slow[60:]], abs=1e-10)
+
+
 def test_settings_that_no_filter_can_have_are_refused(built, monkeypatch):
     monkeypatch.setattr(_fast, "kernel", built)
     past = games(8, 120)

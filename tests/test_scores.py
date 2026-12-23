@@ -340,3 +340,22 @@ def test_many_margins_are_told_as_one_is():
     told = [model.forecast(next_game(league(200)[0], a, b)).winner for a, b in ((0, 1), (2, 3))]
     many = scores._above(3.5, *array([(f.mean, f.spread, f.close, f.level) for f in told]).T)
     assert many.tolist() == pytest.approx([f.above(3.5) for f in told], abs=1e-7)
+
+
+def test_a_total_goes_by_each_of_a_pair_too():
+    rng, past = random.Random(3), []
+    much = {f"p{i}": rng.gauss(0, 5) for i in range(16)}
+    for i in range(600):
+        if i % 50 == 0:
+            names = sorted(much)
+            rng.shuffle(names)
+        k, j = rng.sample(range(0, 16, 2), 2)
+        a, b = tuple(sorted(names[k:k + 2])), tuple(sorted(names[j:j + 2]))
+        total = max(1.0, round(80 + sum(much[p] for p in (*a, *b)) + rng.gauss(0, 6)))
+        game = Contest(f"g{i}", i * DAY / 2, "1", {"team:" + "+".join(a): 1.0}, {"team:" + "+".join(b): 1.0}, True, people=(a, b))
+        past.append(Scored(Played(game, float(rng.choice((-2, -1, 1, 2))), i * DAY / 2 + DAY / 4), total))
+    model = fit(past).model()
+    order = sorted(much, key=much.get)
+    high, low = (model.forecast(Contest("new", 300 * DAY, "1", {"team:x": 1.0}, {"team:y": 1.0}, True, people=(tuple(p[:2]), tuple(p[2:])))).total.mean
+                 for p in (order[-4:], order[:4]))
+    assert high > low + 0.5 * (sum(much[p] for p in order[-4:]) - sum(much[p] for p in order[:4]))

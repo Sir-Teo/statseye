@@ -40,7 +40,7 @@ import numpy as np
 from . import _fast, adapt
 from ._rerun import Parts
 from .adapt import SHARE, Played
-from .skill import BEND, DAY, Box, Contest, Forecast, Kind, Settings, Skill, _phi
+from .skill import BEND, DAY, Box, Contest, Forecast, Kind, Settings, Skill, _phi, apiece
 
 USUAL, STRAY = (0.17, 0.008, 0.42, 0.93, 0.006, 0.25), (0.7, 1.0, 0.7, 0.12, 1.0, 0.8)
 """What is looked for, as thought at first and how unsure that is in logs: how far apart sides are and how
@@ -363,7 +363,7 @@ class Scores:
 
     def _asked(self, game: Contest) -> tuple[Forecast, Contest]:
         told = self.winner.forecast(game)
-        return told, _turned(game, told.mean / self.winner.settings.scale, "place" in self.sport.settings.kinds)
+        return told, _turned(apiece(game) if self.winner.settings.each else game, told.mean / self.winner.settings.scale, "place" in self.sport.settings.kinds)
 
     def _plain(self, game: Contest) -> tuple[Forecast, float, float]:
         """The total before what comes back of the last games, its mean, and how much wider its spread is there."""
@@ -418,7 +418,7 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
              if (x := [v for g in games if (v := (g.counted or {}).get(k)) is not None and np.isfinite(v)])}
     place = bool(home and PLACE)
     first = [told for _, told in adapt.replay(played, winner.settings)[0]]
-    asked = [_turned(g.game.contest, told.mean / winner.settings.scale, place) for g, told in zip(games, first, strict=True)]
+    asked = [_turned(apiece(g.game.contest) if winner.settings.each else g.game.contest, told.mean / winner.settings.scale, place) for g, told in zip(games, first, strict=True)]
     turned = [Played(c, g.total - typical, g.game.ready, None if g.line is None else g.line + over - typical, _off(g.counted, usual), g.game.did)
               for c, g in zip(asked, games, strict=True)]
     quick = Parts(turned, "") if _fast.parts and all(g.ready > g.contest.at for g in turned) else None

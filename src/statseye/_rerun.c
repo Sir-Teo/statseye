@@ -199,12 +199,12 @@ done:
 enum { K_SD, K_DRIFT, K_CARRY, K_MEAN, K_NEW, K_MEET, K_WIDTH };
 
 /* The same for sides of any parts, and for facts of a game. A step's parts are from[t] to from[t + 1]:
-   which part (below nothing if nobody has met it yet), its kind, its weight, and the place in the step
-   of the part it meets, or below nothing. Parts are numbered as they are first learned of, and the first
+   which part (below nothing if nobody has met it yet), its kind, and its weight, which is below nothing for
+   the away side. Parts are numbered as they are first learned of, and the first
    is the home edge. The loss of each question is put into ``told``,
    and what was expected and how unsure that was, squared, into ``seen`` if there is one. Not 0 if no room, or no such filter. */
 int statseye_parts(int count, const int *what, const double *days, const int *late, const int *from, const int *id,
-                   const int *kind, const double *weight, const int *face, const double *margins, const double *shown,
+                   const int *kind, const double *weight, const double *margins, const double *shown,
                    const double *noise, const int *mine, int size, int kinds, const double *table, const double *s, double *told,
                    const double *price, double *seen) {
     const int most = size < 64 ? 1 : 48;
@@ -242,7 +242,10 @@ int statseye_parts(int count, const int *what, const double *days, const int *la
         for (int e = a0; e < a1; e++) { /* All before any is set, as two that are both new say nothing of each other. */
             const double *k = table + kind[e] * K_WIDTH;
             if (KNOWN(e)) continue;
-            start[e] = k[K_MEAN] + (late[t] ? k[K_NEW] : 0) + (face[e] >= 0 && KNOWN(a0 + face[e]) ? k[K_MEET] * mean[id[a0 + face[e]]] : 0);
+            double all = 0, level = 0;
+            for (int f = a0; f < a1 && k[K_MEET] != 0; f++) /* Whom it meets, of its own kind. */
+                if (kind[f] == kind[e] && weight[f] * weight[e] < 0 && KNOWN(f)) all += fabs(weight[f]), level += fabs(weight[f]) * mean[id[f]];
+            start[e] = k[K_MEAN] + (late[t] ? k[K_NEW] : 0) + (all > 0 ? k[K_MEET] * level / all : 0);
         }
         for (int e = a0; e < a1; e++) {
             if (KNOWN(e)) continue;

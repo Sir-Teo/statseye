@@ -11,7 +11,7 @@ from statseye import adapt
 from statseye._rerun import plan
 from statseye.adapt import ENDS, Live, Played, begin, fit, replay, surprise
 from statseye.presets import untuned
-from statseye.skill import Contest
+from statseye.skill import Contest, Settings
 
 DAY = 86400.0
 
@@ -763,3 +763,61 @@ def test_a_longer_contest_favours_the_better():
         out.append(Played(Contest(str(i), i * DAY / 4, "1", {f"team:{a}": 1.0}, {f"team:{b}": 1.0}, True, long=long), 1.0 if won else -1.0, i * DAY / 4 + DAY / 8))
     assert fit(out, home=False).settings.long >= 1.35
     assert fit([g._replace(contest=replace(g.contest, long=False)) for g in out], home=False).settings.long == 1
+
+
+def pairs(games=700, people=24, seed=8, together=60):
+    """Two against two. After so many matches everybody plays with somebody else."""
+    rng, out = random.Random(seed), []
+    good = {f"p{i}": rng.gauss(0, 6) for i in range(people)}
+    for i in range(games):
+        if i % together == 0:
+            names = sorted(good)
+            rng.shuffle(names)
+            sides = [tuple(sorted(names[k:k + 2])) for k in range(0, people, 2)]
+        a, b = rng.sample(sides, 2)
+        gap = sum(good[p] for p in a) - sum(good[p] for p in b) + rng.gauss(0, 10)
+        out.append(Played(Contest(f"g{i}", i * DAY / 4, "1", {"team:" + "/".join(a): 1.0}, {"team:" + "/".join(b): 1.0}, True, people=(a, b)),
+                          float(round(gap)) or 1.0, i * DAY / 4 + DAY / 8))
+    return good, out
+
+
+def test_a_new_pair_of_two_who_are_known_is_known(monkeypatch):
+    good, past = pairs()
+    found = fit(past[:540])
+    assert found.settings.each and Settings.from_dict(found.settings.to_dict()) == found.settings
+    model = found.model()
+    best, worst = (tuple(sorted(good, key=good.get)[x]) for x in (slice(-2, None), slice(0, 2)))
+    at = past[540].contest.at
+
+    def ask(a, b, people=True):
+        return model.forecast(Contest("new", at, "1", {"team:" + "/".join(a): 1.0}, {"team:" + "/".join(b): 1.0}, True, people=(a, b) if people else ((), ())))
+
+    assert ask(best, worst).home > 0.8 and ask(worst, best).home < 0.2
+    assert ask(best, worst, people=False).home == pytest.approx(0.5, abs=0.02)  # Nobody knows who that is.
+    assert set(ask(best, worst).parts) >= {f"team:{p}" for p in (*best, *worst)}
+    monkeypatch.setattr(adapt, "EACH", False)
+    before = fit(past[:540])
+    assert not before.settings.each
+    each, whole = (sum(surprise(g, f) for g, f in replay(past, s.settings)[0][540:]) for s in (found, before))
+    assert each < whole - 5
+
+
+def test_a_side_whose_people_change_is_more_than_its_people():
+    past = pairs()[1][:300]
+    assert fit(past).settings.each
+    one = next(g.contest for g in past[1:] if past[0].contest.people[0] in g.contest.people)
+    other = [g if g.contest is not one else g._replace(contest=replace(one, people=(("x", "y"), ("z", "w")))) for g in past]
+    assert not fit(other).settings.each  # As a club's may.
+    assert not fit([g._replace(contest=replace(g.contest, people=((), ()))) if i == 7 else g for i, g in enumerate(past)]).settings.each
+    alone = [g._replace(contest=replace(g.contest, people=tuple((p[0],) for p in g.contest.people))) for g in past]
+    assert not fit(alone).settings.each  # One alone is a side already.
+    assert not fit(past[:20]).settings.each  # Too few were seen again to say.
+
+
+def test_pairs_are_fitted_the_same_the_slow_way(monkeypatch):
+    past = pairs(260)[1]
+    quick = fit(past)
+    monkeypatch.setattr(adapt._fast, "parts", None)
+    slow = fit(past)
+    assert quick.settings.each and quick.tries == slow.tries and quick.after == pytest.approx(slow.after, rel=1e-10)
+    assert quick.settings.kinds["team"].sd == pytest.approx(slow.settings.kinds["team"].sd, rel=1e-9)
