@@ -138,10 +138,11 @@ def told_by(kind, games, s):
 def fit(games, about):
     """What was tried: the second count is kept where past games surprise less with it."""
     kept, adapt.ELSEWHERE, adapt.Skill = adapt.ELSEWHERE, (), Apart
+    can, adapt.Parts.can = adapt.Parts.can, lambda self, s: False  # The quick way knows only the filter that ships.
     try:
         found = adapt.fit(games, about=about)
     finally:
-        adapt.ELSEWHERE, adapt.Skill = kept, Skill
+        adapt.ELSEWHERE, adapt.Skill, adapt.Parts.can = kept, Skill, can
     s = found.settings
     own = [g for g in found._played if g.contest.where == about]
     if not s.people or not any(all(g.contest.people) for g in found._played if g.contest.where != about):

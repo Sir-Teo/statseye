@@ -118,7 +118,9 @@ class Played(NamedTuple):
     ready: float
     """When the result was out, in seconds. No game asked before then learns from it."""
     line: float | None = None
-    """The closing line, if there was one. It is learned from afterwards, never read before."""
+    """The closing line, if there was one: the margin expected for the home side, so 4.5 where it is ahead
+    by that. It is learned from afterwards, never read before. From a chance it is the usual spread of a
+    margin times ``NormalDist().inv_cdf(chance)``, with a spread of 1 where only who won is told."""
     measures: Mapping[str, float] | None = None
     """What else was counted in the game, home less away. It is learned from once the result is out."""
     did: Mapping[str, Mapping[str, float]] | None = None
@@ -351,6 +353,9 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     How often each side was seen before is counted, and how often its people were where games name them in
     ``Contest.people``. What that is worth is learned with each result and not looked for here. So is
     what those who start did in earlier games, where ``Played.did`` tells of it.
+
+    Where half of the games or more carry a closing ``line``, settings are judged by the chances these gave
+    and not by who won, and how far to trust a line is found too.
 
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes

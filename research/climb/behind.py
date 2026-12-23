@@ -53,10 +53,10 @@ class Fair(Rerun):
         if self.given is None:
             return super().shown(s)
         full, alone = np.isfinite(self.given), s.cap * np.tanh(np.array([g.margin for g in self.asked]) / s.scale / s.cap)
-        return np.where(full, self.given, alone).tolist(), np.where(full, s.noise**2, s.box.alone**2).tolist()
+        return np.where(full, self.given, alone), np.where(full, s.noise**2, s.box.alone**2)
 
 
-def both(s, games, skip, _, rounds, parts=0):
+def both(s, games, skip, _, rounds, ahead=1, parts=0):
     """In place of ``adapt._boxed``, and with fewer steps to it. How strong each side was is known from
     the games before, and as well from those after, all of them past by now. One regression finds the
     weights by which a game's own numbers tell that best. With ``parts`` each part of the past is judged

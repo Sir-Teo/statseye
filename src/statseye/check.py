@@ -7,8 +7,8 @@
     past = rename(past, {"team:Rhein Neckar Löwen": "team:Rhein-Neckar Löwen"})
     past = rename(past, {d.about[1]: d.about[0] for d in doubts(past) if d.what == "name"})   # or all of them
 
-Two faults of a file are looked for: a margin that cannot be true, and one side under two names.
-They are the ones that cost accuracy and can be seen. A game told twice, a host and guest
+Two faults of a file are looked for: a margin that cannot be true, and one side under two names. So
+are closing lines the wrong way round, as bookmakers write -4.5 for a favourite. The first two are the ones that cost accuracy and can be seen. A game told twice, a host and guest
 swapped or a date some weeks out were tried on eleven histories and cost next to nothing. A wrong
 winner costs most, and cannot be seen. Nothing is changed here: what is said is for you to judge.
 """
@@ -34,9 +34,9 @@ OTHER = re.compile(r"i{2,3}|b|\d|u\d\d|women|ladies|w|res|reserves|youth|jr")
 
 class Doubt(NamedTuple):
     what: str
-    """``margin`` or ``name``."""
+    """``margin``, ``name`` or ``line``."""
     about: tuple[str, ...]
-    """The event, or the two names, the one with more games first."""
+    """The event, or the two names, the one with more games first. Nothing for lines, which are looked at together."""
     why: str
     size: float
     """How many times the usual margin, or how alike the two are. The largest come first."""
@@ -137,6 +137,16 @@ def _order(d: Doubt) -> tuple:
     return -d.size, d.about
 
 
+def _lines(games: list[Played]) -> list[Doubt]:
+    """Whether closing lines point at those who lost."""
+    has = [g for g in games if g.line and g.margin]
+    right = sum(g.line * g.margin > 0 for g in has)
+    if len(has) < 50 or right > 0.4 * len(has):
+        return []
+    return [Doubt("line", (), f"only {right} of {len(has)} closing lines are for the side that won. A line is the margin "
+                  "expected for the home side, above zero where it is the favourite", 1 - right / len(has))]
+
+
 def doubts(games: Iterable[Played], *, kind: str = "team") -> list[Doubt]:
     """What looks wrong in past games, the likeliest of each sort first."""
     games = list(games)
@@ -144,7 +154,7 @@ def doubts(games: Iterable[Played], *, kind: str = "team") -> list[Doubt]:
     usual = median(wide) if wide else 0.0
     out = [Doubt("margin", (g.contest.event,), f"won by {abs(g.margin):g}, where {usual:g} is usual", abs(g.margin) / usual)
            for g in games if abs(g.margin) > FREAK * usual]
-    return sorted(out, key=_order) + _names(games, kind + ":")
+    return _lines(games) + sorted(out, key=_order) + _names(games, kind + ":")
 
 
 def rename(games: Iterable[Played], names: Mapping[str, str]) -> list[Played]:

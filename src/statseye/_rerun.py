@@ -47,8 +47,9 @@ def _with(s: Settings, shown: np.ndarray, noise: np.ndarray, lines: np.ndarray) 
     has = np.isfinite(lines)
     if not s.line or not has.any():
         return shown, noise
-    info = 1 / noise + has / s.line**2
-    return (shown / noise + np.where(has, lines, 0.0) / s.scale / s.line**2) / info, 1 / info
+    with np.errstate(divide="ignore", invalid="ignore"):  # Without noise nothing can be told, and that is said later.
+        info = 1 / noise + has / s.line**2
+        return (shown / noise + np.where(has, lines, 0.0) / s.scale / s.line**2) / info, 1 / info
 
 
 class Rerun:

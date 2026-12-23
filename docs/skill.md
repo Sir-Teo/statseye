@@ -192,7 +192,20 @@ They are learned from only when the game is over. Nothing is used unless past ga
 
 Where the numbers did not come with a game, it is learned from its margin alone.
 
-If your sides have other parts, or you have factors or past lines, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well, and pairs of columns such as `home_shots` and `away_shots`.
+**Give it past closing lines, if you have them.** Nothing else teaches it as much. A line is the margin that was expected for the home side, 4.5 where it was the favourite by that. The filter learns from it once that game is over, and never needs the one of the game you ask about.
+
+```python
+from statistics import NormalDist
+
+chance = (1 / 1.60) / (1 / 1.60 + 1 / 2.45)         # from decimal odds, without the bookmaker's share
+line = 12 * NormalDist().inv_cdf(chance)            # 12 is the usual margin. Use 1 where only who won is told
+past = [Played(game, margin=7, ready=when_it_was_out, line=line), ...]
+found = fit(past)
+```
+
+On nine histories not used to design it, past lines lowered the loss by .029 in men's tennis, .020 in college football, .009 in the NBA, .006 in the NFL and baseball, and .005 in ice hockey. It is most where the past is short. Where half of your games or more have a line, `fit` also judges its settings by these lines, as they tell better than one result who was the likelier to win. That brings forecasts a little nearer to the closing price, by .0012 [.0011, .0014]. They stay behind it. Bookmakers write a favourite as -4.5, so turn the sign; `statseye.check.doubts` tells you if the lines are the wrong way round.
+
+If your sides have other parts, or you have factors, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, and a column `line` or the odds in `home_odds` and `away_odds`.
 
 ## Sides are made of parts
 

@@ -46,7 +46,7 @@ def plan(games, keep, told=None):
     order = sorted(range(len(games)), key=lambda i: (games[i].ready, games[i].contest.event))
     learn = iter([told is None or bool(told[i]) for i in order])
     loss = out.loss
-    out.loss = lambda s, skip=0, gaps=None: loss(s, skip)  # What ``fit`` asks today.
+    out.loss = lambda s, skip=0, gaps=None, price=None: loss(s, skip)  # What ``fit`` asks today.
     out.steps = [s if s[0] == _rerun.TURN else (*s[:-1], next(ask if s[0] == _rerun.ASK else learn)) for s in out.steps]
     return out
 
@@ -81,7 +81,7 @@ def pooled(land, target):
 def found(games, keep):
     kept = adapt.plan, adapt.begin
     some = [g for g, k in zip(games, keep, strict=True) if k]
-    adapt.plan, adapt.begin = lambda g, about="": plan(games, keep, keep), lambda g, home: kept[1](some, home=home)
+    adapt.plan, adapt.begin = lambda g, about="": plan(games, keep, keep), lambda g, home, odds=False: kept[1](some, home=home)
     try:
         return adapt.fit(games).settings
     finally:

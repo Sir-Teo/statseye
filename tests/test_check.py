@@ -34,6 +34,14 @@ def test_a_club_spelled_otherwise_the_next_season_is_told_and_joined():
     assert [g.margin for g in joined] == [g.margin for g in past]
 
 
+def test_lines_that_are_the_wrong_way_round_are_told():
+    past = season(1, CLUBS) + season(2, CLUBS)
+    right = [g._replace(line=0.5) for g in past]
+    assert not doubts(past) and not doubts(right)
+    said, = doubts([g._replace(line=-0.5) for g in past])
+    assert said.what == "line" and "0 of 56" in said.why
+
+
 def test_sides_that_met_or_played_on_one_day_are_two():
     alike = ["Michigan", "Michigan St.", "Miami (FL)", "Miami (OH)", "Concordia (WI)", "Concordia (MN)", "Union", "Union City"]
     assert not doubts(season(1, alike) + season(2, alike))

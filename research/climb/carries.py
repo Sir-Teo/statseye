@@ -54,7 +54,7 @@ ALIKE = {"Bergischer HC 06": "Bergischer HC", "FA Göppingen": "Frisch Auf Göpp
 HALL = {"handball": ("hbl", "HBL"), "champions": ("hcl",), "del": ("del-", "del1_h", "CHL"), "del2": ("EHBL2",)}
 
 
-def before(games, *, home=True):
+def before(games, *, home=True, odds=False):
     """As ``statseye.adapt.begin`` was until W638."""
     wide = sqrt(sum(g.margin**2 for g in games) / len(games))
     return untuned(wide, draws=sum(g.margin == 0 for g in games) / len(games), home=home, odds=False)

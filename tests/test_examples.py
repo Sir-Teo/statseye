@@ -88,6 +88,18 @@ def test_any_sport_reads_a_file_of_scores(tmp_path, monkeypatch, capsys):
         main(str(path), "Reds", "Nobody")
 
 
+def test_any_sport_learns_from_lines_or_odds(monkeypatch):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from any_sport import invented, read
+
+    rows = [r for _, r in zip(range(60), invented(), strict=False)]
+    assert all(g.line is None for g in read(rows))
+    assert [g.line for g in read([r | {"line": "-3.5"} for r in rows[:2]] + [r | {"line": ""} for r in rows[2:4]])] == [-3.5, -3.5, None, None]
+    even, ahead, level = (next(iter(read([rows[0] | dict(zip(("home_odds", "away_odds", "draw_odds"), x, strict=False)), *rows[1:]])))
+                          for x in (("1.9", "1.9"), ("1.5", "2.9"), ("2.6", "2.6", "3.2")))
+    assert even.line == pytest.approx(0) == pytest.approx(level.line) and 2 < ahead.line < 12 and ahead.measures is None
+
+
 def test_any_sport_takes_other_pairs_of_columns_as_what_was_counted(monkeypatch):
     monkeypatch.syspath_prepend(str(EXAMPLES))
     from any_sport import counted
