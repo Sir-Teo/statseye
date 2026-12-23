@@ -2,7 +2,9 @@
 
 import pytest
 
-np = pytest.importorskip("numpy")
+pytest.importorskip("numpy")
+import numpy as np
+
 from statseye import exact, scores
 from statseye.adapt import Played
 from statseye.scores import Scored, fit

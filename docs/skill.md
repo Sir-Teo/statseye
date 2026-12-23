@@ -396,7 +396,20 @@ told.mean, told.above(2.5), told.range(0.8)
 model.learn("g1", at=0.0, season="2026", home="Reds", away="Blues", total=3, line=2.6)
 ```
 
-The total and the margin are forecast apart, so they are not one joint chance of a score. `told.score` is what each side is expected to score, not the likeliest score.
+`told.score` is what each side is expected to score, not the likeliest score. For that, make one table of every score:
+
+```python
+from statseye.exact import learn
+
+found = fit(past)
+model, lands = found.model(), learn(found)                       # where scores land in this sport
+score = lands.of(model.forecast(contest))
+score.most(3)                                                    # [((2, 1), .09), ((1, 0), .07), ...]
+score.chance(lambda home, away: (home > 0) & (away > 0))         # both score
+score.chance(lambda home, away: (home > away) & (home + away > 47))   # wins, and many are scored
+```
+
+Every chance comes from the same table, so they agree with each other, and who wins keeps the chances it had. From past games it learns that scores do not land evenly: 7 and 10 in American football, wins by one after extra time. It changes nothing where they do. On sixteen histories never asked for this, the log loss of the exact score was .107 lower than from the margin and the total multiplied, and beating a margin was told a little better too. **In the first divisions of Germany and the Netherlands a Dixon and Coles model was still better, by about .01.** With 100 past games it gains nothing in basketball and ice hockey. Volleyball and cricket are refused, as margins there are not of the same points as totals.
 
 ## A whole season
 
