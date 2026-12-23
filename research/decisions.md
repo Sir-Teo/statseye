@@ -46,7 +46,7 @@ The only exception is engineering and testing the v3.0.2 evaluator on the invent
 
 Publishing this code does not start a study. The existing E1 endpoints, journals, timing and review criteria stay frozen. A matched comparison, access to real outcomes for a new study, a prospective run or a change to the forecast shown to users each requires a separate decision. No prospective window is reserved by this rehearsal.
 
-## December 21, 2026 · One strength filter for every sport (W591 to W648)
+## December 21, 2026 · One strength filter for every sport (W591 to W650)
 
 The owner reopened game-outcome research on December 21 for this study only, asking for better prediction accuracy and a foundation that serves any sport. A single joint filter, tuned on development games and scored once on held-out ones, beat W21 adaptive in the NBA, NFL, soccer and tennis. Every adjusted interval was below zero. It remained behind the closing price in all four, so the first decision above stands. See the [results](climb/README.md).
 
@@ -151,6 +151,8 @@ Where nothing ends level, `fit` now lets how bold a forecast is go on learning f
 `statseye.adapt.Live` finds a sport's settings again each time a quarter more results are out (W646). On twelve groups in which this was never asked it was better by .0099 [.0087, .0116] than settings found once, most where the past is short, and in none worse. It is the way the guide now shows for forecasting as results come. The app does not use it, and its forecasts are as they were.
 
 `fit` now looks for settings from 20 games on and not from 100 (W647): better by .0052 [.0047, .0056] over the next 300 games on twelve groups, and in none wholly worse. Shorter searches saved a quarter of the time and were not kept, as rugby between nations and then men's college volleyball lost more than the plans allowed (W647, W648).
+
+`Contest.people` names who starts, and the filter learns what it is worth that they were seen more often before (W649). On eleven groups in which this was never asked it was better by .0030 [.0025, .0036] and worse in none, .008 in college basketball and .004 in the NBA. Counting the side itself the same way, which needs no names, was better by .0017 [.0012, .0021] on twelve groups and worse in none, mostly in tennis and the FA Cup (W650). `fit` now does both. Beside people, the second cost cricket between lesser nations .0007, which is recorded and accepted. No preset changes, and no app forecast.
 
 The filter ships as `statseye.skill` and as an option. No forecast shown to users changed. The E1 endpoints, journals, timing and review criteria stay frozen.
 

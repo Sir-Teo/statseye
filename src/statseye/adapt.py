@@ -304,6 +304,10 @@ def fit(games: Iterable[Played], start: Settings | None = None, *, home: bool = 
     Where games carry ``measures``, what each is worth is found too, and ``settings.box`` holds it. They
     are left alone, and it is None, unless past games would have been told clearly better.
 
+    How often each side was seen before is counted, and how often its people were where games name them in
+    ``Contest.people``. What that is worth is learned with each result and not looked for here. Sides are
+    not counted where ``games`` holds other competitions than the one asked about.
+
     With a ``start``, each of its numbers is looked for by itself, and ``give`` is how far one may
     stray before it needs good reason, as the usual size of its change in logs. Left out, it goes
     by the number of games. ``warm`` is the share of the first games that only teach. ``steps``
@@ -365,8 +369,9 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
         raise ValueError(f"no game is of {about!r}")
     alone = _alone(_team(own), None, home, None, warm, (), rounds, None)
     team = alone.settings.kinds["team"]
+    # How often a side was seen is not counted beside other competitions, where it hangs on which it plays in.
     only = replace(alone, _played=games, settings=replace(
-        alone.settings, about=about, apart=0.0, kinds={"team": team, "league": Kind(0.0)}))
+        alone.settings, about=about, apart=0.0, sides=alone.settings.sides if len(own) == len(games) else (), kinds={"team": team, "league": Kind(0.0)}))
     if len(own) < SCANT or len(own) == len(games) or not rounds:
         return only
     found = _alone(_team(games), None, home, None, warm, (), rounds, None, about)
@@ -381,7 +386,7 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
     def count(at):
         far, (wide, new, meet, noisy) = at[0] if leagues else 0.0, at[-4:]
         sd = side.sd * exp(0.35 * wide)
-        s = replace(found.settings, about=about, apart=exp(noisy), factors={EDGE + "*": EDGES}, kinds={
+        s = replace(found.settings, about=about, apart=exp(noisy), sides=(), factors={EDGE + "*": EDGES}, kinds={
             "team": replace(side, sd=sd, new=sd * NEWCOMER * new, meet=MEET * meet),
             "league": Kind(side.sd * LEAGUES * exp(0.7 * far) if leagues else 0.0)})
         return losses(s, lambda c: (c.at, c.event) >= first) + sum(x * x for x in at) / 2, s

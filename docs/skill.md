@@ -130,6 +130,23 @@ It lists names that read alike and never met or played on one day, and margins t
 
 **A side never seen is known a little by whom it meets.** Sides mostly meet others near their own level, so `fit(past)` lets a new one start with a share of the level of its first opponent, and finds the share. On six kinds of history not used before this lowered the loss by .0002 [.0001, .0003] on average. It was clear in the FA Cup, .0007, and in college volleyball, .0005, and nothing in leagues of alike sides. For settings of your own it is `meet` of a `Kind`.
 
+**Say who starts, if you know.** Names are enough. The filter counts in how many games it saw each person before, and learns from results what it is worth that one side's people were seen more often than the other's.
+
+```python
+game = Contest("g1", at, "2026", {"team:Reds": 1}, {"team:Blues": 1},
+               people=(["Ann Lee", "Bo Diaz", ...], ["Cy Roy", "Di Ngo", ...]))   # home, away
+```
+
+Name them in past games as well, one name to one person. `fit(past)` does the rest and looks no longer for it. On eleven groups not used to find this, the loss was lower by .0030 [.0025, .0036] on average and none was wholly worse:
+
+| College basketball | WNBA | Domestic cricket | NBA | Cricket, lesser nations | Baseball | Football, ice hockey |
+|---:|---:|---:|---:|---:|---:|---:|
+| **−.008** | **−.0046** | **−.0041** | **−.0037** | **−.0026** | **−.0005 to −.0007** | not clear |
+
+The gain was as large from 2,500 past games as from 400. A game without names is forecast without them, so ask again when the line-ups are out.
+
+**How often a side itself was seen is counted too**, with nothing to give. The better go on in a cup and in a tournament, so it matters most there: .0083 in women's tennis and .0049 in the FA Cup. On twelve groups not used to find it the loss was lower by .0017 [.0012, .0021] on average, mostly where the past is short, and none was wholly worse. In a league where all play equally often it says nothing. It is left out where you give other competitions with `about`, as below. For settings of your own these are `people` and `sides`, each a worth in scales and how unsure it is; without them nothing changes.
+
 **A cup is best learned from everything its sides play.** Name each game's competition, give `fit` all of them, and say which one you ask about:
 
 ```python

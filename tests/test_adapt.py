@@ -292,7 +292,10 @@ def test_a_cup_is_learned_from_the_league_where_that_helps_and_only_there():
     assert found.settings.apart == 0
     assert found.model().games == len(own)
     game = replace(past[-1].contest, event="next", at=past[-1].contest.at + DAY, where="cup")
-    assert found.model().forecast(game).chances == pytest.approx(alone.model().forecast(game).chances, abs=1e-9)
+    assert alone.settings.sides and not found.settings.sides  # Sides are not counted beside other competitions.
+    same = replay(own, replace(alone.settings, sides=()))[1]
+    assert found.model().forecast(game).chances == pytest.approx(same.forecast(game).chances, abs=1e-9)
+    assert fit(own, about="cup").settings.sides == alone.settings.sides
 
 
 def test_leagues_apart_are_told_from_the_few_games_between_them():
@@ -329,7 +332,6 @@ def test_the_competition_asked_about_must_be_there_and_nothing_else_changes():
         fit(games, fit(games).settings, about="cup")
     few = fit(games[:200], about="cup").settings  # Twenty cup games are too few to judge by.
     assert few.apart == 0 and few.about == "cup"
-    few = replace(few, sides=())
     assert plan(games, "cup").loss(few, 0) < plan(games).loss(few, 0)
 
 
