@@ -8,7 +8,9 @@
     told = model.forecast(contest)
     told.winner.home, told.total.above(47.5), told.score
 
-Who wins is :func:`statseye.adapt.fit`, as it is. The total is learned by the same filter: each side
+Who wins is :func:`statseye.adapt.fit`. Where more is expected to be scored than usual, the gap between the sides
+and the luck of a game both grow, as the root of it: so margins are wider there, and fewer games end level. That
+holds in most sports, and is left out where past margins speak against it. The total is learned by the same filter: each side
 pushes it up or down by an amount of its own, and the level of the whole field moves too. Three things
 come from the past games of the sport itself: how fast all of that goes, how totals spread around what
 was expected, and how much more is scored where the sides are uneven, which the winner's side knows. A place
@@ -59,6 +61,9 @@ much of those games is left a season later. Found in W663."""
 ECHO, ECHOES = (0.7, 10.0), (0.02, 0.02)
 """What is left of the surprise of a side's game after its next, and in how many days it fades to a third
 besides; then how much of it comes back, as thought at first and how unsure that is. Found in W664."""
+GROWS, SHARES = 0.3, (0.1, 0.2, 0.3, 0.7, 0.8, 0.9)
+"""Margins go with the root of how much is expected, unless past ones were told worse so by more than this, in
+summed log loss of beating the margins that these shares of past games fell below. Found in W667."""
 SMOOTH, NORMAL, SHY = 0.15, 100, 100
 """How the spread is read off past games: how wide each is smoothed, how many games' worth of a normal is
 added, and how many games it takes to believe half of how far closing totals are off on average."""
@@ -118,6 +123,8 @@ class Sport:
     """As ``STEADY``, where such numbers are used."""
     echo: float = 0.0
     """How much of the surprises of the last games of both sides comes back, in units of the spread."""
+    grows: bool = False
+    """Whether margins are wider where more is expected."""
 
 
 class _Echo:
@@ -225,6 +232,22 @@ def _wide(mean, typical: float):
     return np.sqrt(np.clip(mean / typical, 0.4, 2.5))
 
 
+def _grown(told: Forecast, by: float) -> Forecast:
+    """The same margin with the gap and the luck this many times as large."""
+    return replace(told, mean=told.mean * by, spread=told.spread * by, close=told.close * by, doubt=told.doubt * by,
+                   parts={k: v * by for k, v in told.parts.items()})
+
+
+def _grows(told: Sequence[Forecast], margins: np.ndarray, by: np.ndarray) -> bool:
+    """Whether past margins let it be."""
+    lost = [0.0, 0.0]
+    for x in np.floor(np.quantile(margins, SHARES)) + 0.5:
+        for i, way in enumerate((told, [_grown(f, b) for f, b in zip(told, by, strict=True)])):
+            chance = np.clip([f.above(x) for f in way], 1e-6, 1 - 1e-6)
+            lost[i] -= float(np.log(np.where(margins > x, chance, 1 - chance)).sum()) / len(SHARES)
+    return lost[1] - lost[0] < GROWS
+
+
 def _settings(x: Sequence[float], scale: float, place: bool) -> Settings:
     sd, drift, lost, noise, level, line = map(exp, x)
     # What is the home edge for a margin is the level of the whole field here. No total is cut short.
@@ -289,6 +312,8 @@ class Scores:
         if sport.echo:
             parts["echo"] = sport.echo * self.echo.of(game) * told.spread * wide
             mean = max(mean + parts["echo"], 0.05 * sport.typical)
+        if sport.grows:
+            winner = _grown(winner, float(_wide(mean, sport.typical)))
         return Told(winner, Total(told.event, mean, told.spread * wide, told.close * wide, told.doubt, 0.0,
                                   {"typical": sport.typical, **parts}, sport.shape))
 
@@ -322,7 +347,8 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
     usual = {k: float(np.mean(x)) for k in sorted({k for g in games for k in g.counted or ()})
              if (x := [v for g in games if (v := (g.counted or {}).get(k)) is not None and np.isfinite(v)])}
     place = bool(home and PLACE)
-    asked = [_turned(g.contest, told.mean / winner.settings.scale, place) for g, told in adapt.replay([g.game for g in games], winner.settings)[0]]
+    first = [told for _, told in adapt.replay([g.game for g in games], winner.settings)[0]]
+    asked = [_turned(g.game.contest, told.mean / winner.settings.scale, place) for g, told in zip(games, first, strict=True)]
     turned = [Played(c, g.total - typical, g.game.ready, None if g.line is None else g.line + over - typical, _off(g.counted, usual), g.game.did)
               for c, g in zip(asked, games, strict=True)]
     quick = Parts(turned, "") if _fast.parts and all(g.ready > g.contest.at for g in turned) else None
@@ -369,6 +395,7 @@ def fit(games: Iterable[Scored], *, home: bool = True) -> Found:
     if ECHOES:
         before, (thought, unsure) = _echoes(turned, z), ECHOES
         echo = float(((before * z)[skip:].sum() + thought / unsure**2) / ((before**2)[skip:].sum() + 1 / unsure**2))
-        z = z - echo * before
+        z, mean = z - echo * before, np.maximum(mean + echo * before * spread * _wide(mean, typical), 0.05 * typical)
+    grows = GROWS is not None and _grows(first[skip:], np.array([g.game.margin for g in games[skip:]], float), _wide(mean, typical)[skip:])
     return Found(winner, Sport(typical, s, over, _shape(z[skip:]), {k: v for k, v in usual.items() if s.box and k in s.box.worth},
-                               STEADY if s.box else None, echo), games)
+                               STEADY if s.box else None, echo, grows), games)

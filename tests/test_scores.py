@@ -2,7 +2,7 @@
 
 import random
 from dataclasses import replace
-from math import cosh, log
+from math import cosh, exp, log
 
 import pytest
 
@@ -233,3 +233,44 @@ def test_an_echo_in_the_fit_is_what_the_model_says_later():
     for g, x, y in zip(turned, z, said, strict=True):  # Each result is out before the next game.
         assert echo.of(g.contest) == pytest.approx(y)
         echo.learn(g.contest, x)
+
+
+def goals(n=1500, seed=4, grows=True):
+    """Sides that are open or shut, and goals that come one by one, or a margin that has nothing to do with them."""
+    rng = random.Random(seed)
+    openness, good = [rng.gauss(0, 0.35) for _ in range(12)], [rng.gauss(0, 0.25) for _ in range(12)]
+
+    def count(mean):
+        t, k = rng.expovariate(1), 0
+        while t < mean:
+            t, k = t + rng.expovariate(1), k + 1
+        return k
+
+    out = []
+    for i in range(n):
+        a, b = rng.sample(range(12), 2)
+        c = Contest(f"{i:05}", i * DAY / 4, str(i // 500), {f"team:{a}": 1.0}, {f"team:{b}": 1.0}, True)
+        level = exp(1.5 + openness[a] + openness[b])
+        x, y = count(level * exp(good[a] - good[b])), count(level * exp(good[b] - good[a]))
+        margin = x - y if grows else round(rng.gauss(0, 12 - min(10, 1.2 * level))) or 1
+        out.append(Scored(Played(c, float(margin), c.at + DAY / 8), float(x + y)))
+    return out
+
+
+def test_margins_are_wider_where_more_is_expected_unless_past_ones_were_not():
+    some = goals()
+    found = fit(some)
+    assert found.sport.grows and not fit(goals(grows=False)).sport.grows
+    model, last = found.model(), some[-1].game.contest
+    strong = model.total.strengths("team")
+    order = sorted(strong, key=lambda k: strong[k][0])
+
+    def ask(a, b):
+        return model.forecast(replace(last, event="next", at=last.at + DAY, home={a: 1.0}, away={b: 1.0}))
+
+    much, little = ask(order[-1], order[-2]), ask(order[0], order[1])
+    assert much.total.mean > 1.5 * little.total.mean and much.winner.spread > 1.2 * little.winner.spread
+    plain = model.winner.forecast(replace(last, event="next", at=last.at + DAY, home={order[-1]: 1.0}, away={order[-2]: 1.0}))
+    by = much.winner.spread / plain.spread
+    assert much.winner.mean == pytest.approx(by * plain.mean) and by > 1 and much.winner.draw < plain.draw
+    assert sum(much.winner.parts.values()) == pytest.approx(much.winner.mean)
