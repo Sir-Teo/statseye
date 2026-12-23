@@ -37,7 +37,7 @@ from typing import NamedTuple
 import numpy as np
 
 from . import _fast
-from ._rerun import plan
+from ._rerun import Parts, plan
 from .presets import untuned
 from .skill import BEND, EDGE, Box, Contest, Forecast, Kind, Settings, Skill
 
@@ -393,7 +393,12 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
     skip, side = int(warm * len(games)), found.settings.kinds["team"]
     leagues = any(p.startswith("league:") for g in games for p in (*g.contest.home, *g.contest.away))
 
+    quick = Parts(games, about)
+    can = quick.can(only.settings)
+
     def losses(s, late):
+        if can:  # The same numbers, sooner.
+            return float(quick.told(s) @ np.array([late(g.contest) for g in quick.asked], float))
         return sum(surprise(g, f) for g, f in replay(games, s)[0] if late(g.contest))
 
     first = (games[skip].contest.at, games[skip].contest.event)
@@ -406,7 +411,8 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
             "league": Kind(side.sd * LEAGUES * exp(0.7 * far) if leagues else 0.0)})
         return losses(s, lambda c: (c.at, c.event) >= first) + sum(x * x for x in at) / 2, s
 
-    _, (_, both), tries = _search(count, [0.7] * leagues + [0.7, 0.7, 0.5, 1.0], 0.15, 8)
+    ahead = min(AHEAD, cpu_count() or 1) if can and len(games) >= WORTH[0] and not parent_process() else 1
+    _, (_, both), tries = _search(count, [0.7] * leagues + [0.7, 0.7, 0.5, 1.0], 0.15, 8, ahead)
     # Both are judged by the same past games, after each has had some to learn from.
     since = max(own[int(warm * len(own))].contest.at, games[skip].contest.at)
     was, now = (losses(s, lambda c: c.at > since) for s in (only.settings, both))

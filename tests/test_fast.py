@@ -8,20 +8,30 @@ from dataclasses import replace
 import pytest
 
 from statseye import _fast
-from statseye._rerun import Rerun, plan
+from statseye._rerun import Parts, Rerun, plan
 from statseye.adapt import ENDS, Played, begin, fit, replay, surprise
-from statseye.skill import Box, Contest
+from statseye.skill import EDGE, Box, Contest, Kind
 
 DAY = 86400.0
 
 
 @pytest.fixture(scope="module")
-def built(tmp_path_factory):
+def folder(tmp_path_factory):
     if shutil.which(os.environ.get("CC", "cc")) is None:
         pytest.skip("no C compiler")
     folder = tmp_path_factory.mktemp("fast")
     _fast.build(folder)
+    return folder
+
+
+@pytest.fixture(scope="module")
+def built(folder):
     return _fast.load(folder)
+
+
+@pytest.fixture(scope="module")
+def parts(folder):
+    return _fast.load(folder, "statseye_parts")
 
 
 def games(sides, count=700, level=True, seed=5):
@@ -67,6 +77,47 @@ def test_a_fit_finds_the_same_settings(built, monkeypatch):
     assert slow.settings.box and slow.tries == fast.tries and fast.after == pytest.approx(slow.after, rel=1e-11)
     assert fast.settings.kinds == slow.settings.kinds
     assert fast.settings.box.worth["shots"] == pytest.approx(slow.settings.box.worth["shots"], rel=1e-9)
+
+
+def several(sides, count=700, level=True):
+    """The same with leagues, line-ups that some games lack, and what each person did."""
+    rng, out = random.Random(9), []
+    for g in games(sides, count, level):
+        c, people = g.contest, tuple(tuple(f"p{rng.randrange(60)}" for _ in range(4)) for _ in range(2))
+        home, away = ({**side, f"league:{int(next(iter(side))[5:]) % 3}": 1.0} for side in (c.home, c.away))
+        did = {p: {"points": rng.gauss(9, 4), "saves": rng.gauss(2, 1)} if rng.random() < 0.8 else {"points": 3.0} for side in people for p in side}
+        named = rng.random() < 0.9
+        out.append(g._replace(measures=None, did=did if named else None,
+                              contest=replace(c, home=home, away=away, people=people if named else ((), ()), factors={"rest": rng.choice((-1.0, 0.0, 1.0))})))
+    return out
+
+
+@pytest.mark.parametrize("sides", [8, 150])
+@pytest.mark.parametrize("level", [True, False])
+def test_the_loop_for_any_parts_tells_what_the_filter_tells(parts, monkeypatch, sides, level):
+    monkeypatch.setattr(_fast, "parts", parts)
+    past = several(sides, level=level)
+    s = begin(past)
+    team = replace(s.kinds["team"], new=-s.kinds["team"].sd / 3, meet=0.2)
+    full = replace(s, about="cup", apart=1.4, ends=s.ends or ENDS, factors={EDGE + "*": 0.2, "rest": 0.1}, people=(0.2, 0.2), elsewhere=(0.0, 0.2),
+                   did={"points": (9.0, 4.0, 3.0, 0.3), "saves": (2.0, 1.0, 9.0, 0.3)}, kinds={"team": team, "league": Kind(0.5, 0.01, 0.9)})
+    quick = Parts(past, "cup")
+    for one in (full, replace(full, apart=0.0, sides=(0.1, 0.2), ends=()), replace(full, kinds={"team": team, "league": Kind(0.0)}, factors={}),
+                replace(full, people=(), elsewhere=(), did={}), full):
+        assert quick.can(one)
+        assert quick.told(one).tolist() == pytest.approx([surprise(g, f) for g, f in replay(past, one)[0]], abs=1e-10)
+    assert not quick.can(replace(full, about="league")) and not quick.can(replace(full, measures={"shots": (0.1, 1.0)}))
+    with pytest.raises(ValueError, match="no filter"):
+        quick.told(replace(full, noise=1e-200, kinds={"team": Kind(1e-200), "league": Kind(0.0)}, home_sd=0.0, factors={}, people=(), elsewhere=(), did={}))
+
+
+def test_a_fit_from_several_competitions_finds_the_same_settings(parts, monkeypatch):
+    past, found = [g._replace(contest=replace(g.contest, factors={})) for g in several(14, 600)], []
+    for kernel in (None, parts):
+        monkeypatch.setattr(_fast, "parts", kernel)
+        found.append(fit(past, about="cup"))
+    slow, fast = found
+    assert slow.tries == fast.tries and slow.settings == fast.settings and fast.after == pytest.approx(slow.after, rel=1e-11)
 
 
 def test_settings_that_no_filter_can_have_are_refused(built, monkeypatch):

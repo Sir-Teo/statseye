@@ -39,20 +39,23 @@ def build(folder: Path = SOURCE.parent) -> Path:
     return where
 
 
-def load(folder: Path = SOURCE.parent):
-    """What was built, or None."""
+def load(folder: Path = SOURCE.parent, name: str = "statseye_loss"):
+    """What was built, or None: the loop for sides alone, or ``statseye_parts`` for any parts."""
     if os.environ.get("STATSEYE_PLAIN") or not SOURCE.exists() or not (where := place(folder)).exists():
         return None
     try:
-        call = ctypes.CDLL(str(where)).statseye_loss
+        call = getattr(ctypes.CDLL(str(where)), name)
     except (OSError, AttributeError):
         return None
     many, one = ctypes.c_void_p, ctypes.c_int
-    call.restype, call.argtypes = ctypes.c_double, (one, many, many, many, many, many, one, many, one, many)
+    if name == "statseye_parts":
+        call.restype, call.argtypes = one, (one, *[many] * 12, one, one, *[many] * 3)
+    else:
+        call.restype, call.argtypes = ctypes.c_double, (one, many, many, many, many, many, one, many, one, many)
     return call
 
 
-kernel = load()
+kernel, parts = load(), load(name="statseye_parts")
 
 if __name__ == "__main__":
     print(build())

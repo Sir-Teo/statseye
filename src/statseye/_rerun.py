@@ -5,6 +5,9 @@ new and how many days go by are alike whatever the settings, so they are worked 
 games of one named part a side, with a score and at most a ``Box``, can be told this way. For others
 ``plan`` gives nothing, and :func:`statseye.adapt.replay` is used. Both give the same numbers. So does
 the compiled loop of :mod:`statseye._fast`, which is used where somebody has built it.
+
+``Parts`` does it for sides of several parts, competitions beside each other and all that is known of
+people. Who was seen how often, and what they did, is alike whatever the settings, too.
 """
 
 from collections.abc import Sequence
@@ -13,7 +16,7 @@ from math import erf, exp, log, sqrt
 import numpy as np
 
 from . import _fast
-from .skill import BATCH, BEND, DAY, Settings, Skill
+from .skill import BATCH, BEND, DAY, FACTOR, HOME, Settings, Skill
 
 HALF = sqrt(0.5)
 TURN, ASK, LEARN = range(3)
@@ -237,4 +240,108 @@ class Rerun:
         return total
 
 
-__all__ = ["Rerun", "plan"]
+class Parts:
+    """Replays of the same games with ``statseye_parts``, for settings that are ``about`` one competition."""
+
+    def __init__(self, games: Sequence, about: str):
+        self.about, self.held = about, {}
+        self.games = sorted(games, key=lambda g: (g.contest.at, g.contest.event))
+        self.asked = [g for g in self.games if g.contest.where == about]
+
+    def can(self, s: Settings) -> bool:
+        """Whether this way counts all there is to count."""
+        def simple(side):
+            return all(w > 0 for w in side.values()) and all(
+                sum(p.startswith(k + ":") for p in side) <= 1 for k, kind in s.kinds.items() if kind.meet)
+        return bool(_fast.parts) and s.about == self.about and not s.measures and not s.box and all(
+            g.line is None and g.ready > g.contest.at and simple(g.contest.home) and simple(g.contest.away) for g in self.games)
+
+    def _rows(self, s: Settings) -> tuple:
+        """Every step with its parts, their weights and what kind each is of. The filter itself says what these
+        are. It is not asked how strong anybody is, and so is left without its sums."""
+        model, about = Skill(s), self.about
+        index, kinds, steps, parts, games = {HOME: 0}, {HOME: 0}, [], [], []
+        known, days, done, cursor = False, 0.0, sorted(self.games, key=lambda g: (g.ready, g.contest.event)), 0
+
+        def move(at, season):
+            nonlocal days, known
+            if model.season is None:
+                model.first, model.began = season, at
+            elif season != model.season:
+                steps.append((TURN, days, 0, len(parts), 0))
+                days, model.at = 0.0, at
+            model.season = season
+            if model.at is not None and at > model.at:
+                days += (at - model.at) / DAY
+            model.at = at if model.at is None else max(model.at, at)
+            known = season != model.first or model.at - model.began > 90 * DAY
+
+        def step(what, g):
+            nonlocal days
+            names, weights = model._design(g.contest)
+            steps.append((what, days, known, len(parts), not about or g.contest.where == about))
+            days = 0.0
+            games.append(g)
+            for name, weight in zip(names, weights.tolist(), strict=True):
+                sort = name if name == HOME or name.startswith(FACTOR) else name.split(":", 1)[0] + ":"
+                other = -1
+                if sort.endswith(":"):  # Whom it meets, if that is of the same kind.
+                    side = g.contest.away if name in g.contest.home else g.contest.home
+                    other = next((k for k, x in enumerate(names) if x in side and x.startswith(sort) and x != name), -1)
+                if what == LEARN:
+                    index.setdefault(name, len(index))
+                parts.append((index.get(name, -1), kinds.setdefault(sort, len(kinds)), other, weight))
+
+        for g in self.asked:
+            while cursor < len(done) and done[cursor].ready <= g.contest.at:
+                r = done[cursor]
+                cursor += 1
+                other = r.contest.where != about
+                if s.apart or not other:
+                    if model.season is None or r.contest.season == model.season or r.contest.at > model.at:
+                        move(r.contest.at, r.contest.season)
+                    step(LEARN, r)
+                    if not other:
+                        model._meet(r.contest)
+                        model._do(r.did)
+                        continue
+                model._meet(r.contest)
+            if model.at is None or g.contest.at > model.at or g.contest.season != model.season:
+                move(g.contest.at, g.contest.season)
+            step(ASK, g)
+        what, days_, late, begins, mine = zip(*steps, strict=True)
+        ids, sorts, faces, weights = zip(*parts, strict=True)
+        at = iter(games)
+        margins = np.array([0.0 if w == TURN else next(at).margin for w in what], float)
+        flat = [np.array(x, t) for x, t in ((what, np.int32), (days_, float), (late, np.int32), ((*begins, len(parts)), np.int32), (ids, np.int32),
+                                          (sorts, np.int32), (weights, float), (faces, np.int32), (mine, np.int32))]
+        return *flat, margins, len(index), list(kinds)
+
+    def told(self, s: Settings) -> np.ndarray:
+        """The loss of who won in every game that is asked about, in order of time."""
+        key = (bool(s.apart), s.long, *(bool(k.sd or k.drift) for k in s.kinds.values()), tuple(sorted((k, bool(v)) for k, v in s.factors.items())),
+               bool(s.people), bool(s.elsewhere), bool(s.sides), tuple((n, *v[:3], bool(v[3])) for n, v in s.did.items()))
+        if key not in self.held:
+            self.held[key] = self._rows(s)
+        what, days, late, begins, ids, sorts, weights, faces, mine, margins, size, kinds = self.held[key]
+        teller, table = Skill(s), [[s.home_sd, s.home_drift, 1.0, s.home, 0.0, 0.0]]
+        for sort in kinds[1:]:
+            if sort.startswith(FACTOR):
+                kind, worth = teller._prior(sort)
+                table.append([kind.sd, kind.drift, kind.carry, worth, 0.0, 0.0])
+            else:
+                k = s.kinds[sort[:-1]]
+                table.append([k.sd, k.drift, k.carry, 0.0, k.new, k.meet])
+        table = np.array(table, float)
+        own = np.array([*[0.0] * 8, s.out, s.band, *(s.ends or (0.0,) * 4)], float)
+        shown = s.cap * np.tanh(margins / s.scale / s.cap)
+        noise = np.where(mine, s.noise, s.noise * s.apart) ** 2
+        out = np.empty(len(self.asked))
+        held = [x.ctypes.data for x in (what, days, late, begins, ids, sorts, weights, faces, margins, shown, noise, mine)]
+        bad = _fast.parts(len(what), *held, size, len(table), table.ctypes.data, own.ctypes.data, out.ctypes.data)
+        if bad:
+            raise MemoryError("no room for so many parts") if bad == 1 else ValueError("no filter can have these settings")
+        return out
+
+
+__all__ = ["Parts", "Rerun", "plan"]

@@ -1273,6 +1273,20 @@ Beside the way until W651 it was −.0042 from 50, −.0065 from 100, −.0015 f
 
 **What else was tried this round and dropped**, on design games: looking for a sport's settings again once names are known (0.0000 over sixteen histories), more carry-over between seasons to begin with (better in 20 of 37), rates in place of totals (−.0002), recent form of each person (−.0001), rest between games in any sport (0.0000; −.0013 in the NBA alone, and worse in college volleyball), and everybody available in place of those who start (+.002).
 
+### More that names can say, in design only, dropped
+
+Nothing here was scored on games held out, and nothing changed. The NFL is furthest behind the closing price, so it was asked first, on its seasons 2001 to 2013, beside quarterbacks as they count now:
+
+| Beside quarterbacks alone | After 100 games | 400 | 1,000 | 2,000 |
+|---|---:|---:|---:|---:|
+| Names of all who start, from the depth charts before each game, less those reported out or doubtful | +.0022 | +.0013 | +.0006 | +.0006 |
+| The same with catches, runs, tackles, sacks and the like of each | +.0023 | +.0005 | −.0013 | −.0018 |
+| Team yards, first downs, points added and turnovers, as `measures` | .0000 | −.0001 to .0000 | .0000 to +.0005 | .0000 to +.0005 |
+
+The best of these needs seven seasons to gain .0018, and costs more than that at the start. Seven ways were tried, so the best looks better than it is.
+
+In basketball, everybody at hand was tried again in place of those who start, as the sum of what each does. It was worse by .002, and beside them it gave .0001. The five who start tell what there is to tell this way.
+
 ### Where the second climb stopped
 
 These were tried on development games and gained less than .0002 over an equal search: strength that fades in days, opening lines of past matches, rest alone, playing at home in tennis, a side's record, moving soccer draws by the expected total, and averaging sixteen filters. The settings sit on a plateau. What is left between the filter and the closing price looks like missing information. In tennis, the quarter of matches with the least-known players has more than twice the residual spread of the others. That led to the third round.
@@ -1294,6 +1308,7 @@ One forecast and one result learned, on one core of an M5 Pro: soccer 17 µs, NF
 
 - With other numbers it is now quicker than scores alone were before. It is still twice the work.
 - W640 to W644 were counted again with it. The largest difference in any number was 1.2e-14. So this is no new result, only less time.
+- `fit(games, about=...)` went the slow way until December 22. It replays the past some forty times, and each time counted again who was seen how often and what each did, which is alike whatever the settings. Now that is worked out once, and a second compiled loop takes sides of several parts. A fit of 13,941 football games around the Europa League's qualifiers takes 4.6 seconds and not 23.7, and one of 2,769 around the Italian league .6 and not 10.8. The settings found are the same, and every forecast's loss to 3e-13.
 - Where there are hundreds of sides the gain is about twofold, as numpy hands that part to a matrix library that is quick already.
 
 ## Season wins, development only
@@ -1319,7 +1334,7 @@ It is nearer than the frozen forecast in all four seasons, and level with the se
 
 ## Sources of the new data
 
-For W649 to W653: player box scores of the NBA, WNBA, colleges and NHL from [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data) (CC BY 4.0 for the collection; ESPN's and the NHL's own terms apply apart), football line-ups from [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets) (CC0), quarterbacks from nflverse (CC BY 4.0), Retrosheet and Cricsheet. Nothing that ships was fitted on them.
+For the NFL line-ups: depth charts, injury reports and weekly rosters from nflverse (CC BY 4.0). For W649 to W653: player box scores of the NBA, WNBA, colleges and NHL from [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data) (CC BY 4.0 for the collection; ESPN's and the NHL's own terms apply apart), football line-ups from [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets) (CC0), quarterbacks from nflverse (CC BY 4.0), Retrosheet and Cricsheet. Nothing that ships was fitted on them.
 
 [nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0), [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets) (CC0), and Jeff Sackmann's tennis archive through [a copy on Hugging Face](https://huggingface.co/datasets/Aneeshers/tennis-sackmann-archive) (CC BY-NC-SA 4.0, research only). For W594: [football-data.co.uk](https://www.football-data.co.uk), and tennis odds for [men](https://huggingface.co/datasets/groundhog2107/atp_tennis) (marked MIT) and [women](https://huggingface.co/datasets/Nevoreuven/tennis-betting-odds-model) (no licence given). For W599 and W600: NBA, NHL and MLB odds from [minmaxxxer](https://huggingface.co/minmaxxxer) (CC BY 4.0). For W601 and W602: pitchers from the MLB Stats API ([individual, non-commercial, non-bulk use only](http://gdx.mlb.com/components/copyright.txt)), and goalkeepers from [fastRhockey-nhl-data](https://github.com/sportsdataverse/fastRhockey-nhl-data) (CC BY 4.0). None of the files are in the repository.
 
