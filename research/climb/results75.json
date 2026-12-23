@@ -1,0 +1,3128 @@
+{
+ "beating a margin, with the share beside it by sport, 100 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "volleyball": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "beating a margin, with the share beside it by sport, 1000 games": {
+  "American football": {
+   "delta": 0.0006801815514139552,
+   "interval": [
+    0.00018237067917426455,
+    0.001284018106027107
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.00013916123430338846,
+   "interval": [
+    -0.00043916697053189736,
+    0.00018180787081203368
+   ]
+  },
+  "rugby": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "volleyball": {
+   "delta": -0.001236826488627509,
+   "interval": [
+    -0.0023720817575732865,
+    -0.00010834714507463838
+   ]
+  }
+ },
+ "beating a margin, with the share beside it by sport, 2500 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0010409347207052842,
+   "interval": [
+    -0.0013134287283303786,
+    -0.0007699153209280849
+   ]
+  },
+  "volleyball": {
+   "delta": -0.0031228041621158523,
+   "interval": [
+    -0.003940286184991136,
+    -0.0023097459627842544
+   ]
+  }
+ },
+ "beating a margin, with the share beside it by sport, 400 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.00022140174735493302,
+   "interval": [
+    -0.00024796064178748197,
+    0.0006709920904908191
+   ]
+  },
+  "rugby": {
+   "delta": 0.0004484362994513495,
+   "interval": [
+    -0.001274436803279097,
+    0.002093605541761926
+   ]
+  },
+  "volleyball": {
+   "delta": 0.00043717068996838263,
+   "interval": [
+    -0.00046606999911663415,
+    0.0012027418477352472
+   ]
+  }
+ },
+ "beating a margin, with the share beside it by sport, all sizes": {
+  "American football": {
+   "delta": 0.0001700453878534888,
+   "interval": [
+    4.389760799003981e-05,
+    0.00032116024734558647
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.00014658786315364526,
+   "interval": [
+    -0.00039852864632762726,
+    8.557208409469032e-05
+   ]
+  },
+  "rugby": {
+   "delta": 0.00022421814972567474,
+   "interval": [
+    -0.0006638221263848175,
+    0.0010255859632696564
+   ]
+  },
+  "volleyball": {
+   "delta": -0.0009806149901937446,
+   "interval": [
+    -0.0014477585565398229,
+    -0.0004889649022500074
+   ]
+  }
+ },
+ "beating a margin, with the share beside it, 100 games": {
+  "beach volleyball, AVP, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "beating a margin, with the share beside it, 1000 games": {
+  "beach volleyball, AVP, men": {
+   "delta": 0.0007690145562017999,
+   "interval": [
+    -0.0020272721450112145,
+    0.0037496040360199497
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.002227736093722813,
+   "interval": [
+    -0.004244270447208775,
+    -0.00025402189749568324
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.0015006390441361364,
+   "interval": [
+    -0.0029452250711729795,
+    -0.00010022537989708079
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": -0.0019879453728528862,
+   "interval": [
+    -0.004234517804593704,
+    0.0003518881542242527
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0006801815514139552,
+   "interval": [
+    0.00018237067917426455,
+    0.001284018106027107
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0005333905503870101,
+   "interval": [
+    -0.0010909680676465154,
+    3.3527409966091924e-05
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "beating a margin, with the share beside it, 2500 games": {
+  "beach volleyball, AVP, men": {
+   "delta": -0.0035011761073226876,
+   "interval": [
+    -0.005356606570780233,
+    -0.001639333402623548
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.002025699375931923,
+   "interval": [
+    -0.0035273365994562427,
+    -0.00042499403800704986
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.004279686629652515,
+   "interval": [
+    -0.0053805582644235505,
+    -0.003177380115986139
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": -0.0026846545355562836,
+   "interval": [
+    -0.004492810114360633,
+    -0.000866349587031782
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0017844595212090585,
+   "interval": [
+    -0.0022515921057092206,
+    -0.0013198548358767169
+   ]
+  }
+ },
+ "beating a margin, with the share beside it, 400 games": {
+  "beach volleyball, AVP, men": {
+   "delta": 0.0026023734120817457,
+   "interval": [
+    0.0015393390889160198,
+    0.0037801434091595558
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": 0.0004475918806135049,
+   "interval": [
+    -0.0004459472581690795,
+    0.001332068260189826
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.001337344351652798,
+   "interval": [
+    -0.0020349335181893934,
+    -0.0006048465440407521
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": 3.6061818831078076e-05,
+   "interval": [
+    -0.0032604941421554385,
+    0.0025445466281198217
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.00029395059541958106,
+   "interval": [
+    -0.00024347816060741277,
+    0.0007921510399272453
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.000896872598902699,
+   "interval": [
+    -0.002548873606558194,
+    0.004187211083523852
+   ]
+  }
+ },
+ "beating a margin, with the share beside it, all sizes": {
+  "beach volleyball, AVP, men": {
+   "delta": -3.244703475978534e-05,
+   "interval": [
+    -0.0012251000582109792,
+    0.0012361342149822224
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.0009514608972603076,
+   "interval": [
+    -0.0017072161982873047,
+    -0.00013024490918198684
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.0017794175063603622,
+   "interval": [
+    -0.0024454789321539925,
+    -0.0010967712450428622
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": -0.001159134522394523,
+   "interval": [
+    -0.0022511119509363835,
+    -0.00012666305255358833
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0001700453878534888,
+   "interval": [
+    4.389760799003981e-05,
+    0.00032116024734558647
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0003671086970522378,
+   "interval": [
+    -0.0006541968442603463,
+    -8.441491033602754e-05
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.0004484362994513495,
+   "interval": [
+    -0.001327644252769635,
+    0.002051171926539313
+   ]
+  }
+ },
+ "beating a margin, with the width by sport, 100 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -3.2171010428317505e-05,
+   "interval": [
+    -7.472501602842377e-05,
+    1.3427320645956801e-05
+   ]
+  },
+  "rugby": {
+   "delta": -4.6448705527148646e-05,
+   "interval": [
+    -0.0001896382756862036,
+    0.00012164621842515999
+   ]
+  },
+  "volleyball": {
+   "delta": -8.223533618612137e-05,
+   "interval": [
+    -0.00016245155212199838,
+    4.117533221042126e-06
+   ]
+  }
+ },
+ "beating a margin, with the width by sport, 1000 games": {
+  "American football": {
+   "delta": 0.0020288864692580445,
+   "interval": [
+    0.0006634304268529742,
+    0.003632600106377812
+   ]
+  },
+  "football": {
+   "delta": -0.00040444637421817645,
+   "interval": [
+    -0.0005852005194180702,
+    -0.0002074776946944542
+   ]
+  },
+  "mean": {
+   "delta": 0.0002460170299915736,
+   "interval": [
+    -0.00012188244064609964,
+    0.0006647720792011995
+   ]
+  },
+  "rugby": {
+   "delta": -0.0002179326759921977,
+   "interval": [
+    -0.000582834534061984,
+    0.0001624973564987002
+   ]
+  },
+  "volleyball": {
+   "delta": -0.0004224392990813759,
+   "interval": [
+    -0.0008543377978240373,
+    5.551617486457176e-06
+   ]
+  }
+ },
+ "beating a margin, with the width by sport, 2500 games": {
+  "American football": {
+   "delta": -0.0054403857740063285,
+   "interval": [
+    -0.006151081960940665,
+    -0.0046183666240163365
+   ]
+  },
+  "football": {
+   "delta": -0.0014455777974119858,
+   "interval": [
+    -0.001705343019841035,
+    -0.0010959567453727023
+   ]
+  },
+  "mean": {
+   "delta": -0.0018409940523071572,
+   "interval": [
+    -0.002124915891891787,
+    -0.0015166604931138347
+   ]
+  },
+  "volleyball": {
+   "delta": 0.0013629814144968432,
+   "interval": [
+    0.0008913156541378534,
+    0.001820499456976281
+   ]
+  }
+ },
+ "beating a margin, with the width by sport, 400 games": {
+  "American football": {
+   "delta": -0.0002768958791215051,
+   "interval": [
+    -0.0008579205580695158,
+    0.0003395430620405214
+   ]
+  },
+  "football": {
+   "delta": -4.201371667622843e-05,
+   "interval": [
+    -0.00014811016186205763,
+    6.570548753771046e-05
+   ]
+  },
+  "mean": {
+   "delta": -0.00017976289338194305,
+   "interval": [
+    -0.00037876080918138706,
+    2.718080385303791e-05
+   ]
+  },
+  "rugby": {
+   "delta": -0.00018879550782842562,
+   "interval": [
+    -0.0006877402796092589,
+    0.0003312922594415409
+   ]
+  },
+  "volleyball": {
+   "delta": -0.00021134646990161296,
+   "interval": [
+    -0.00035897912047340506,
+    -5.111239997025167e-05
+   ]
+  }
+ },
+ "beating a margin, with the width by sport, all sizes": {
+  "American football": {
+   "delta": -0.0009220987959674473,
+   "interval": [
+    -0.0014121600242738448,
+    -0.0003182523143870836
+   ]
+  },
+  "football": {
+   "delta": -0.0004730094720765977,
+   "interval": [
+    -0.0005695182751616082,
+    -0.000364247650726614
+   ]
+  },
+  "mean": {
+   "delta": -0.00034970057809755414,
+   "interval": [
+    -0.0005102672890785683,
+    -0.00017256638341031167
+   ]
+  },
+  "rugby": {
+   "delta": -0.00016543412167810474,
+   "interval": [
+    -0.00043934989824052266,
+    0.0001224013343275372
+   ]
+  },
+  "volleyball": {
+   "delta": 0.00016174007733193324,
+   "interval": [
+    -5.87773045467463e-05,
+    0.00037542742090818435
+   ]
+  }
+ },
+ "beating a margin, with the width, 100 games": {
+  "beach volleyball, AVP, men": {
+   "delta": -0.0007184630306270336,
+   "interval": [
+    -0.0009360367875296384,
+    -0.0005162147725015385
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": 0.0003895216858825481,
+   "interval": [
+    0.00018837619652451202,
+    0.0006719871816300257
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -4.687097286653142e-05,
+   "interval": [
+    -9.530103510505859e-05,
+    6.064668456117742e-06
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": -9.289741105429729e-05,
+   "interval": [
+    -0.0003792765513724072,
+    0.00024329243685031998
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "beating a margin, with the width, 1000 games": {
+  "beach volleyball, AVP, men": {
+   "delta": -0.0008295726961859215,
+   "interval": [
+    -0.0018650835933909182,
+    0.0002119356903832172
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.0008418792643841395,
+   "interval": [
+    -0.0014706234976504726,
+    -0.00021049255212115872
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.00048698780542337077,
+   "interval": [
+    -0.0014123973989484478,
+    0.0004816593565361755
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": 0.0004686825696679282,
+   "interval": [
+    -0.0002660868700869862,
+    0.0012110265332600746
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0020288864692580445,
+   "interval": [
+    0.0006634304268529742,
+    0.003632600106377812
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 1.7051592543549407e-05,
+   "interval": [
+    -0.00021720838126852496,
+    0.00023884043355971695
+   ]
+  },
+  "football, colleges, men": {
+   "delta": -0.0008259443409799023,
+   "interval": [
+    -0.0010965709222897303,
+    -0.0005059182524748985
+   ]
+  },
+  "mean": {
+   "delta": -8.596201893700122e-05,
+   "interval": [
+    -0.0003752394252618202,
+    0.00021494323446070933
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": -0.0002179326759921977,
+   "interval": [
+    -0.000582834534061984,
+    0.0001624973564987002
+   ]
+  }
+ },
+ "beating a margin, with the width, 2500 games": {
+  "beach volleyball, AVP, men": {
+   "delta": 0.0006099044749900237,
+   "interval": [
+    2.5677569384053183e-05,
+    0.0012346726438389655
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.0016932831545759368,
+   "interval": [
+    -0.0028380663151981473,
+    -0.0006057996775360367
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": 0.004649264932287818,
+   "interval": [
+    0.0035078947540144673,
+    0.005929358375173581
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": 0.0018860394052854677,
+   "interval": [
+    0.0012378338426706009,
+    0.0025782240234407186
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": -0.0054403857740063285,
+   "interval": [
+    -0.006151081960940665,
+    -0.0046183666240163365
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.00011671204550160768,
+   "interval": [
+    1.3632093926490621e-05,
+    0.00021871693592477568
+   ]
+  },
+  "football, colleges, men": {
+   "delta": -0.0030078676403255795,
+   "interval": [
+    -0.0035239211085040375,
+    -0.002316917125225429
+   ]
+  },
+  "mean": {
+   "delta": -0.00041137367297756114,
+   "interval": [
+    -0.0006938135799636462,
+    -0.00010559765427023947
+   ]
+  }
+ },
+ "beating a margin, with the width, 400 games": {
+  "beach volleyball, AVP, men": {
+   "delta": -0.0008296966709490248,
+   "interval": [
+    -0.0010590087712932118,
+    -0.0005719559928548405
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.0001596799661948743,
+   "interval": [
+    -0.0005048187527303743,
+    0.00029128414398263755
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": 0.0001624330649012456,
+   "interval": [
+    -5.994410672228581e-05,
+    0.0004010461723221581
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": -1.8442307363798327e-05,
+   "interval": [
+    -0.00033726096484684986,
+    0.0002992404696267267
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": -0.0002768958791215051,
+   "interval": [
+    -0.0008579205580695158,
+    0.0003395430620405214
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": -0.00017677659285951562,
+   "interval": [
+    -0.00031354922146822466,
+    -4.587642586310375e-05
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 9.274915950705875e-05,
+   "interval": [
+    -6.752643396248844e-05,
+    0.00027030343589323216
+   ]
+  },
+  "mean": {
+   "delta": -0.00017598891197080724,
+   "interval": [
+    -0.00032196660300746365,
+    -2.225626381279911e-05
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.00023077623907371327,
+   "interval": [
+    -0.00023779404586241724,
+    0.0006976882917618497
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": -0.0006083672547305645,
+   "interval": [
+    -0.0015052288357426877,
+    0.0003512402546807194
+   ]
+  }
+ },
+ "beating a margin, with the width, all sizes": {
+  "beach volleyball, AVP, men": {
+   "delta": -0.00044195698069298913,
+   "interval": [
+    -0.0008474849838830319,
+    -3.546587473582705e-05
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.0006737105962887377,
+   "interval": [
+    -0.001013245205601095,
+    -0.0003350843033836906
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": 0.0010811775479414234,
+   "interval": [
+    0.000544120032773391,
+    0.0016378664075377123
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": 0.0006814503383680364,
+   "interval": [
+    0.00033434102219820404,
+    0.001044801393936524
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": -0.0009220987959674473,
+   "interval": [
+    -0.0014121600242738448,
+    -0.0003182523143870836
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": -1.0753238703589637e-05,
+   "interval": [
+    -8.278353478338047e-05,
+    6.24570331379402e-05
+   ]
+  },
+  "football, colleges, men": {
+   "delta": -0.0009352657054496058,
+   "interval": [
+    -0.0011130081315313062,
+    -0.0007330020681442714
+   ]
+  },
+  "mean": {
+   "delta": -0.0001724472971276799,
+   "interval": [
+    -0.0003034497506956564,
+    -3.9041829367563865e-05
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": -2.6684615990927246e-05,
+   "interval": [
+    -0.00033543697466737035,
+    0.0002707643349274876
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": -0.00030418362736528225,
+   "interval": [
+    -0.0007310107608450363,
+    0.00019781417879845094
+   ]
+  }
+ },
+ "beating a total, with the share by sport, 100 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "cricket": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "volleyball": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "beating a total, with the share by sport, 1000 games": {
+  "American football": {
+   "delta": 8.089848432716648e-05,
+   "interval": [
+    -4.1404748726536024e-05,
+    0.00018348962982884306
+   ]
+  },
+  "cricket": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.00020615570833443022,
+   "interval": [
+    -0.0003087386231261136,
+    -0.00010633348369056896
+   ]
+  },
+  "rugby": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "volleyball": {
+   "delta": -0.0011116770259993177,
+   "interval": [
+    -0.001601789351496209,
+    -0.0006155687156106954
+   ]
+  }
+ },
+ "beating a total, with the share by sport, 2500 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0004031128391702838,
+   "interval": [
+    -0.0005374091047526426,
+    -0.00026464619224741807
+   ]
+  },
+  "volleyball": {
+   "delta": -0.0012093385175108514,
+   "interval": [
+    -0.001612227314257928,
+    -0.0007939385767422542
+   ]
+  }
+ },
+ "beating a total, with the share by sport, 400 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "cricket": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -3.726153752816327e-05,
+   "interval": [
+    -0.0002642147789828735,
+    0.00019758357958535696
+   ]
+  },
+  "rugby": {
+   "delta": 6.607769339188538e-05,
+   "interval": [
+    -0.001038840868240563,
+    0.0012375578297031174
+   ]
+  },
+  "volleyball": {
+   "delta": -0.00025238538103270175,
+   "interval": [
+    -0.0005155930703793801,
+    1.941437927893582e-05
+   ]
+  }
+ },
+ "beating a total, with the share by sport, all sizes": {
+  "American football": {
+   "delta": 2.022462108179162e-05,
+   "interval": [
+    -1.028968431839821e-05,
+    4.5818710021524086e-05
+   ]
+  },
+  "cricket": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.00011801735267159667,
+   "interval": [
+    -0.0002417773522350669,
+    1.4465689448728048e-06
+   ]
+  },
+  "rugby": {
+   "delta": 3.303884669594269e-05,
+   "interval": [
+    -0.0005368418029945155,
+    0.0005865507119324027
+   ]
+  },
+  "volleyball": {
+   "delta": -0.0006433502311357177,
+   "interval": [
+    -0.0008317458697358001,
+    -0.0004530295296119345
+   ]
+  }
+ },
+ "beating a total, with the share, 100 games": {
+  "T20 cricket, clubs, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, AVP, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, clubs, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, counties and lower nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "beating a total, with the share, 1000 games": {
+  "beach volleyball, AVP, men": {
+   "delta": 0.0006108470305313634,
+   "interval": [
+    -7.632333355259752e-05,
+    0.001309517057595029
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.001179099814898842,
+   "interval": [
+    -0.002314025692264569,
+    -0.0001463092713342118
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.001902814478834731,
+   "interval": [
+    -0.0030670625723401863,
+    -0.0006359224184552044
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": -0.001975640840795061,
+   "interval": [
+    -0.0030976832152165563,
+    -0.0009624833014234126
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 8.089848432716648e-05,
+   "interval": [
+    -4.1404748726536024e-05,
+    0.00018348962982884306
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0004850899577411227,
+   "interval": [
+    -0.00070372168970797,
+    -0.00026806291023704563
+   ]
+  },
+  "one-day cricket, counties and lower nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "beating a total, with the share, 2500 games": {
+  "beach volleyball, AVP, men": {
+   "delta": -0.0009782590871013903,
+   "interval": [
+    -0.0017134208256737943,
+    -0.0001994177369147264
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.0015505086365116582,
+   "interval": [
+    -0.002568670882516501,
+    -0.0005636070539400082
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.0009552783195433663,
+   "interval": [
+    -0.0016049755809461556,
+    -0.0003314472171434849
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": -0.0013533080268869904,
+   "interval": [
+    -0.0021607187484392497,
+    -0.0004990627157014187
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0006910505814347722,
+   "interval": [
+    -0.0009212727510045303,
+    -0.0004536791867098595
+   ]
+  }
+ },
+ "beating a total, with the share, 400 games": {
+  "T20 cricket, clubs, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, AVP, men": {
+   "delta": -0.0005880741040329251,
+   "interval": [
+    -0.0008911254357099051,
+    -0.0002856376900423891
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.0001795583622805057,
+   "interval": [
+    -0.0009009221910858761,
+    0.0007054885438016946
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.00026003074649516225,
+   "interval": [
+    -0.0006837170181549566,
+    9.714423110130654e-05
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": 1.8121688677786135e-05,
+   "interval": [
+    -0.0005388888069519192,
+    0.00040781062377711605
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -6.74912413343874e-05,
+   "interval": [
+    -0.0002589292609872777,
+    0.0001236061455625049
+   ]
+  },
+  "one-day cricket, clubs, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, counties and lower nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.00013215538678377077,
+   "interval": [
+    -0.002077681736481126,
+    0.002475115659406235
+   ]
+  }
+ },
+ "beating a total, with the share, all sizes": {
+  "T20 cricket, clubs, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, AVP, men": {
+   "delta": -0.00023887154015073792,
+   "interval": [
+    -0.0005539284812203265,
+    0.0001016106220433325
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.0007272917034227515,
+   "interval": [
+    -0.0012005753611974502,
+    -0.00026247172453035933
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.0007795308862183149,
+   "interval": [
+    -0.0011284959082801418,
+    -0.0004173115762055636
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": -0.0008277067947510663,
+   "interval": [
+    -0.00121031927643714,
+    -0.0004325542049784779
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 2.022462108179162e-05,
+   "interval": [
+    -1.028968431839821e-05,
+    4.5818710021524086e-05
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.00019131527769763028,
+   "interval": [
+    -0.0002978666429860762,
+    -8.858999580422448e-05
+   ]
+  },
+  "one-day cricket, clubs, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, counties and lower nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 6.607769339188538e-05,
+   "interval": [
+    -0.001073683605989031,
+    0.0011731014238648054
+   ]
+  }
+ },
+ "counted": {
+  "T20 cricket, clubs, women": 1200,
+  "beach volleyball, AVP, men": 13200,
+  "beach volleyball, AVP, women": 13800,
+  "beach volleyball, FIVB, men": 12600,
+  "beach volleyball, FIVB, women": 13200,
+  "college football, all levels, 2025 and 2026": 6000,
+  "football, England, 1888 to 1939": 14400,
+  "football, colleges, men": 13800,
+  "one-day cricket, clubs, men": 1165,
+  "one-day cricket, counties and lower nations, men": 3000,
+  "one-day cricket, women": 1110,
+  "rugby sevens between nations, women": 2186,
+  "rugby union between nations, women": 912
+ },
+ "exact score, with the share beside it by sport, 100 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "exact score, with the share beside it by sport, 1000 games": {
+  "American football": {
+   "delta": -0.0005093055251083584,
+   "interval": [
+    -0.0019958531703003486,
+    0.0012615901906573713
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0001697685083694528,
+   "interval": [
+    -0.0006652843901001162,
+    0.0004205300635524571
+   ]
+  },
+  "rugby": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "exact score, with the share beside it by sport, 2500 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "exact score, with the share beside it by sport, 400 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0015604844016215867,
+   "interval": [
+    -0.0008300839627999871,
+    0.004045719754228783
+   ]
+  },
+  "rugby": {
+   "delta": 0.00468145320486476,
+   "interval": [
+    -0.0024902518883999614,
+    0.01213715926268635
+   ]
+  }
+ },
+ "exact score, with the share beside it by sport, all sizes": {
+  "American football": {
+   "delta": -0.0001273263812770896,
+   "interval": [
+    -0.0005121017442320524,
+    0.00033127475111021217
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0007378000737184302,
+   "interval": [
+    -0.0005410763781896847,
+    0.001941623780945833
+   ]
+  },
+  "rugby": {
+   "delta": 0.00234072660243238,
+   "interval": [
+    -0.00147140313340337,
+    0.005949561414773971
+   ]
+  }
+ },
+ "exact score, with the share beside it, 100 games": {
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "exact score, with the share beside it, 1000 games": {
+  "college football, all levels, 2025 and 2026": {
+   "delta": -0.0005093055251083584,
+   "interval": [
+    -0.0019958531703003486,
+    0.0012615901906573713
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0001273263812770896,
+   "interval": [
+    -0.0004989632925750871,
+    0.00031539754766434283
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "exact score, with the share beside it, 2500 games": {
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "exact score, with the share beside it, 400 games": {
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.001872581281945904,
+   "interval": [
+    -0.0009961007553599844,
+    0.0048548637050745405
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.00936290640972952,
+   "interval": [
+    -0.004980503776799923,
+    0.0242743185253727
+   ]
+  }
+ },
+ "exact score, with the share beside it, all sizes": {
+  "college football, all levels, 2025 and 2026": {
+   "delta": -0.0001273263812770896,
+   "interval": [
+    -0.0005121017442320524,
+    0.00033127475111021217
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0009108253647175341,
+   "interval": [
+    -0.0006291397052419344,
+    0.0023611319393897824
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.00468145320486476,
+   "interval": [
+    -0.00294280626680674,
+    0.011899122829547942
+   ]
+  }
+ },
+ "exact score, with the width by sport, 100 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 1.4892833632277152e-05,
+   "interval": [
+    -9.345067085483628e-05,
+    0.00012797672713733783
+   ]
+  },
+  "rugby": {
+   "delta": 4.4678500896831453e-05,
+   "interval": [
+    -0.00028035201256450883,
+    0.0003839301814120135
+   ]
+  }
+ },
+ "exact score, with the width by sport, 1000 games": {
+  "American football": {
+   "delta": 0.0031306095783544276,
+   "interval": [
+    -0.00015227386023511483,
+    0.005414950788474262
+   ]
+  },
+  "football": {
+   "delta": -0.0004605869058574162,
+   "interval": [
+    -0.0006629263781840637,
+    -0.00026570096153782544
+   ]
+  },
+  "mean": {
+   "delta": 0.00014660210391684577,
+   "interval": [
+    -0.001039176131357017,
+    0.001071983293690446
+   ]
+  },
+  "rugby": {
+   "delta": -0.002230216360746474,
+   "interval": [
+    -0.003493447364181716,
+    -0.0007592542197751741
+   ]
+  }
+ },
+ "exact score, with the width by sport, 2500 games": {
+  "American football": {
+   "delta": -0.004795478017289172,
+   "interval": [
+    -0.00763383811150425,
+    -0.0020359394799496456
+   ]
+  },
+  "football": {
+   "delta": -0.0003420609303614168,
+   "interval": [
+    -0.0007204040491130067,
+    0.0001331284924096639
+   ]
+  },
+  "mean": {
+   "delta": -0.002568769473825295,
+   "interval": [
+    -0.003977775125773267,
+    -0.001156416051024233
+   ]
+  }
+ },
+ "exact score, with the width by sport, 400 games": {
+  "American football": {
+   "delta": 0.0006564089903376176,
+   "interval": [
+    -0.0009602038078038453,
+    0.002444791763372441
+   ]
+  },
+  "football": {
+   "delta": 0.00010948618873286594,
+   "interval": [
+    -2.6670944055548647e-05,
+    0.0002600888066702722
+   ]
+  },
+  "mean": {
+   "delta": 0.00027758129262798976,
+   "interval": [
+    -0.000489104979298411,
+    0.0011277726984993096
+   ]
+  },
+  "rugby": {
+   "delta": 6.684869881348563e-05,
+   "interval": [
+    -0.0015020521409479265,
+    0.0018191069125783343
+   ]
+  }
+ },
+ "exact score, with the width by sport, all sizes": {
+  "American football": {
+   "delta": -0.00025211486214928177,
+   "interval": [
+    -0.0013917602278005318,
+    0.0008354616937116183
+   ]
+  },
+  "football": {
+   "delta": -0.00017329041187149176,
+   "interval": [
+    -0.00029895310443006233,
+    -3.556083926437658e-05
+   ]
+  },
+  "mean": {
+   "delta": -0.0002431078299784715,
+   "interval": [
+    -0.0007259422607680061,
+    0.00024345223707909874
+   ]
+  },
+  "rugby": {
+   "delta": -0.00030391821591464096,
+   "interval": [
+    -0.001164446103980623,
+    0.0006039669961960981
+   ]
+  }
+ },
+ "exact score, with the width, 100 games": {
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 1.787140035873258e-05,
+   "interval": [
+    -0.00011214080502580354,
+    0.0001535720725648054
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 8.935700179366291e-05,
+   "interval": [
+    -0.0005607040251290177,
+    0.000767860362824027
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "exact score, with the width, 1000 games": {
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0031306095783544276,
+   "interval": [
+    -0.00015227386023511483,
+    0.005414950788474262
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 2.9679505982482873e-05,
+   "interval": [
+    -0.0002989894532878727,
+    0.00033016621740935523
+   ]
+  },
+  "football, colleges, men": {
+   "delta": -0.0009508533176973153,
+   "interval": [
+    -0.001185556579190692,
+    -0.0007274016288979188
+   ]
+  },
+  "mean": {
+   "delta": -5.195148526719725e-06,
+   "interval": [
+    -0.0009075428989112089,
+    0.0006954665976541703
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": -0.002230216360746474,
+   "interval": [
+    -0.003493447364181716,
+    -0.0007592542197751741
+   ]
+  }
+ },
+ "exact score, with the width, 2500 games": {
+  "college football, all levels, 2025 and 2026": {
+   "delta": -0.004795478017289172,
+   "interval": [
+    -0.00763383811150425,
+    -0.0020359394799496456
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 4.541885285207856e-05,
+   "interval": [
+    -5.675432649557722e-05,
+    0.00014187791223495253
+   ]
+  },
+  "football, colleges, men": {
+   "delta": -0.0007295407135749121,
+   "interval": [
+    -0.0014712457551348526,
+    0.00022272261528680072
+   ]
+  },
+  "mean": {
+   "delta": -0.0018265332926706687,
+   "interval": [
+    -0.0027886984557842294,
+    -0.0008567025438941682
+   ]
+  }
+ },
+ "exact score, with the width, 400 games": {
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0006564089903376176,
+   "interval": [
+    -0.0009602038078038453,
+    0.002444791763372441
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 3.621493513081269e-05,
+   "interval": [
+    -0.0001388647517204883,
+    0.00021920830534998822
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.00018275744233491918,
+   "interval": [
+    -3.6159032239739155e-05,
+    0.0004151118828860155
+   ]
+  },
+  "mean": {
+   "delta": 0.00020181575308606415,
+   "interval": [
+    -0.0005121831743358636,
+    0.0009988309958340138
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": -0.0002336079340490175,
+   "interval": [
+    -0.0016009828972877766,
+    0.0012142769632517707
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.00036730533167598877,
+   "interval": [
+    -0.0025046815354357707,
+    0.0034318399107337097
+   ]
+  }
+ },
+ "exact score, with the width, all sizes": {
+  "college football, all levels, 2025 and 2026": {
+   "delta": -0.00025211486214928177,
+   "interval": [
+    -0.0013917602278005318,
+    0.0008354616937116183
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 2.7828323491343533e-05,
+   "interval": [
+    -6.968772417256238e-05,
+    0.00012430255988060148
+   ]
+  },
+  "football, colleges, men": {
+   "delta": -0.0003744091472343271,
+   "interval": [
+    -0.000605929931019345,
+    -0.0001173727344285548
+   ]
+  },
+  "mean": {
+   "delta": -0.00024130642354430943,
+   "interval": [
+    -0.0006653035996243769,
+    0.00019352167875011586
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": -0.0007914890976672763,
+   "interval": [
+    -0.0017079808496098345,
+    0.00015215283610910452
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.00018365266583799438,
+   "interval": [
+    -0.00126863396825511,
+    0.0017313478536554359
+   ]
+  }
+ },
+ "log of the width, and how often the share is used": {
+  "T20 cricket, clubs, women": [
+   -0.049999999999999926,
+   0.0
+  ],
+  "beach volleyball, AVP, men": [
+   -0.05227272727272725,
+   0.5
+  ],
+  "beach volleyball, AVP, women": [
+   0.010869565217391323,
+   0.5652173913043478
+  ],
+  "beach volleyball, FIVB, men": [
+   -0.07380952380952378,
+   0.47619047619047616
+  ],
+  "beach volleyball, FIVB, women": [
+   -0.05340909090909088,
+   0.5909090909090909
+  ],
+  "college football, all levels, 2025 and 2026": [
+   -0.024999999999999977,
+   0.1
+  ],
+  "football, England, 1888 to 1939": [
+   0.014583333333333351,
+   0.0
+  ],
+  "football, colleges, men": [
+   -0.053260869565217354,
+   0.0
+  ],
+  "one-day cricket, clubs, men": [
+   -0.03749999999999997,
+   0.0
+  ],
+  "one-day cricket, counties and lower nations, men": [
+   -0.05999999999999994,
+   0.0
+  ],
+  "one-day cricket, women": [
+   -0.03749999999999997,
+   0.0
+  ],
+  "rugby sevens between nations, women": [
+   -0.018749999999999958,
+   0.0
+  ],
+  "rugby union between nations, women": [
+   -0.012499999999999971,
+   0.5
+  ]
+ },
+ "mean loss of who wins: as before, width, both": {
+  "T20 cricket, clubs, women": [
+   0.6551017071978598,
+   0.6551017071978598,
+   0.6551017071978598
+  ],
+  "beach volleyball, AVP, men": [
+   0.6300031865511563,
+   0.6300031865511563,
+   0.6242344048191691
+  ],
+  "beach volleyball, AVP, women": [
+   0.6001212632095758,
+   0.6001212632095758,
+   0.594822485563034
+  ],
+  "beach volleyball, FIVB, men": [
+   0.6171623105594531,
+   0.6171623105594531,
+   0.6145027215657921
+  ],
+  "beach volleyball, FIVB, women": [
+   0.6048607638570197,
+   0.6048607638570197,
+   0.601744709499973
+  ],
+  "college football, all levels, 2025 and 2026": [
+   0.581762668168731,
+   0.581762668168731,
+   0.5822167211346443
+  ],
+  "football, England, 1888 to 1939": [
+   0.9712509450264551,
+   0.9712509450264551,
+   0.9712509450264551
+  ],
+  "football, colleges, men": [
+   0.8731905690209484,
+   0.8731905690209484,
+   0.8731905690209484
+  ],
+  "one-day cricket, clubs, men": [
+   0.6816726686178045,
+   0.6816726686178045,
+   0.6816726686178045
+  ],
+  "one-day cricket, counties and lower nations, men": [
+   0.67421726928382,
+   0.67421726928382,
+   0.67421726928382
+  ],
+  "one-day cricket, women": [
+   0.6085180008542206,
+   0.6085180008542206,
+   0.6085180008542206
+  ],
+  "rugby sevens between nations, women": [
+   0.5120393148731012,
+   0.5120393148731012,
+   0.5120393148731012
+  ],
+  "rugby union between nations, women": [
+   0.42502398076662085,
+   0.42502398076662085,
+   0.42765887813390135
+  ]
+ },
+ "who wins, with the share by sport, 100 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "cricket": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "volleyball": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "who wins, with the share by sport, 1000 games": {
+  "American football": {
+   "delta": 0.0015135098863776153,
+   "interval": [
+    0.00010889609364117729,
+    0.0028772721675101895
+   ]
+  },
+  "cricket": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0012071625480046643,
+   "interval": [
+    -0.0016337658127065354,
+    -0.0007782440699192882
+   ]
+  },
+  "rugby": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "volleyball": {
+   "delta": -0.007549322626400937,
+   "interval": [
+    -0.009203578239597122,
+    -0.0058764083517766855
+   ]
+  }
+ },
+ "who wins, with the share by sport, 2500 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.002104723416114895,
+   "interval": [
+    -0.002615964234671101,
+    -0.0015756116706282298
+   ]
+  },
+  "volleyball": {
+   "delta": -0.006314170248344684,
+   "interval": [
+    -0.007847892704013301,
+    -0.00472683501188469
+   ]
+  }
+ },
+ "who wins, with the share by sport, 400 games": {
+  "American football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "cricket": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.00018976430927122788,
+   "interval": [
+    -0.0005488202451043761,
+    0.0008919997418846092
+   ]
+  },
+  "rugby": {
+   "delta": 0.0026348973672806262,
+   "interval": [
+    -0.0006965869331889727,
+    0.00585791068737933
+   ]
+  },
+  "volleyball": {
+   "delta": -0.0016860758209244868,
+   "interval": [
+    -0.0033098760913412135,
+    -0.0004381621863864676
+   ]
+  }
+ },
+ "who wins, with the share by sport, all sizes": {
+  "American football": {
+   "delta": 0.0003783774715944038,
+   "interval": [
+    3.449693032706665e-05,
+    0.0007019272398190722
+   ]
+  },
+  "cricket": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.000438313203736562,
+   "interval": [
+    -0.0008100939271176999,
+    -8.483226381647358e-05
+   ]
+  },
+  "rugby": {
+   "delta": 0.0013174486836403131,
+   "interval": [
+    -0.000350473545382876,
+    0.002906418300300964
+   ]
+  },
+  "volleyball": {
+   "delta": -0.003887392173917527,
+   "interval": [
+    -0.004642616658206364,
+    -0.0031491832780520678
+   ]
+  }
+ },
+ "who wins, with the share, 100 games": {
+  "T20 cricket, clubs, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, AVP, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, clubs, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, counties and lower nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "who wins, with the share, 1000 games": {
+  "beach volleyball, AVP, men": {
+   "delta": -0.010772968887719697,
+   "interval": [
+    -0.014862720808606608,
+    -0.00662746676443702
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.009781758039428249,
+   "interval": [
+    -0.012885928809153362,
+    -0.006748668273869367
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.004779633584051946,
+   "interval": [
+    -0.007476212139618623,
+    -0.0022076929075694482
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": -0.004862929994403857,
+   "interval": [
+    -0.008266022678534615,
+    -0.0018103709631194615
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0015135098863776153,
+   "interval": [
+    0.00010889609364117729,
+    0.0028772721675101895
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0031870867354695702,
+   "interval": [
+    -0.003932129144845758,
+    -0.0024282176682853657
+   ]
+  },
+  "one-day cricket, counties and lower nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "who wins, with the share, 2500 games": {
+  "beach volleyball, AVP, men": {
+   "delta": -0.00865138828600738,
+   "interval": [
+    -0.012153842453149237,
+    -0.005255359656972511
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.007823818542136176,
+   "interval": [
+    -0.010415372349786123,
+    -0.005074870595956271
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.003342085026624622,
+   "interval": [
+    -0.005673058340695132,
+    -0.0010857897730332216
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": -0.005439389138610558,
+   "interval": [
+    -0.009248816173690966,
+    -0.0016511880843275606
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.003608097284768391,
+   "interval": [
+    -0.00448451011657903,
+    -0.0027010485782198224
+   ]
+  }
+ },
+ "who wins, with the share, 400 games": {
+  "T20 cricket, clubs, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, AVP, men": {
+   "delta": -0.0017278425102255233,
+   "interval": [
+    -0.0027683922325059092,
+    -0.0006578991013917383
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.002706404396846605,
+   "interval": [
+    -0.004548848553593816,
+    -0.000701529332719411
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.0011868428671363612,
+   "interval": [
+    -0.0021236229794775467,
+    -0.0002240499813517107
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": -0.0011232135094894574,
+   "interval": [
+    -0.007193924155258772,
+    0.0030708036844793794
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.00011342373454897651,
+   "interval": [
+    -0.0008216418351183865,
+    0.000537226195551385
+   ]
+  },
+  "one-day cricket, clubs, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, counties and lower nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.0052697947345612525,
+   "interval": [
+    -0.0013931738663779455,
+    0.01171582137475866
+   ]
+  }
+ },
+ "who wins, with the share, all sizes": {
+  "T20 cricket, clubs, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "beach volleyball, AVP, men": {
+   "delta": -0.00528804992098815,
+   "interval": [
+    -0.006995521791688391,
+    -0.0036614510206952567
+   ]
+  },
+  "beach volleyball, AVP, women": {
+   "delta": -0.005077995244602757,
+   "interval": [
+    -0.006274254082650598,
+    -0.0038515802132833435
+   ]
+  },
+  "beach volleyball, FIVB, men": {
+   "delta": -0.0023271403694532324,
+   "interval": [
+    -0.0034706004847745073,
+    -0.0012842847800618128
+   ]
+  },
+  "beach volleyball, FIVB, women": {
+   "delta": -0.002856383160625968,
+   "interval": [
+    -0.004967463187339804,
+    -0.0010316048807112385
+   ]
+  },
+  "college football, all levels, 2025 and 2026": {
+   "delta": 0.0003783774715944038,
+   "interval": [
+    3.449693032706665e-05,
+    0.0007019272398190722
+   ]
+  },
+  "football, England, 1888 to 1939": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "football, colleges, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "mean": {
+   "delta": -0.0009643302966765443,
+   "interval": [
+    -0.0013112806377092263,
+    -0.0006390068859613903
+   ]
+  },
+  "one-day cricket, clubs, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, counties and lower nations, men": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "one-day cricket, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby sevens between nations, women": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "rugby union between nations, women": {
+   "delta": 0.0026348973672806262,
+   "interval": [
+    -0.000700947090765752,
+    0.005812836600601928
+   ]
+  }
+ }
+}
