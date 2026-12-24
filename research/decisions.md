@@ -212,3 +212,7 @@ uv run --locked python -m tools.research_inventory | cmp - research/inventory.js
 ```
 
 The inventory reads the published checkpoint from Git. A shallow clone must contain that commit. The default test command includes both test trees. See the [original reproduction guide](development-history.md#6-reproduce-and-audit) for the early benchmarks. [Live inspection](race/README.md) and [historical replay](restart/replay.sh) need the corresponding private local data. Do not infer a fresh replication from rerunning saved inputs.
+
+## December 24, 2026 · Season ranges and strength in play on real games
+
+The owner was asked whether to run the test in [ranges/plan.md](ranges/plan.md), with real past results to be fetched, and answered "Proceed!". This allows that one study, counted once on the seasons its plan lists, and nothing else. The leagues, the rules and the code are committed and pushed before any result is fetched. No default, preset or forecast shown to users changes by it, whatever it finds: that stays a separate decision. The E1 endpoints, journals, timing and review are not touched.
