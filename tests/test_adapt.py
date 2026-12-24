@@ -107,6 +107,28 @@ def test_one_score_typed_wrong_does_not_make_every_margin_wide():
     assert begin(rout).scale == pytest.approx((sum(g.margin**2 for g in rout) / len(rout)) ** 0.5)
 
 
+@pytest.mark.parametrize("number", [int, np.int64, np.int16, np.int8, np.float32, np.float16])
+def test_margins_may_be_numbers_of_any_kind(number):
+    """The square of a small NumPy integer does not fit in one, and a scale of 12 was once told as 3."""
+    games = [g._replace(margin=max(-60.0, min(60.0, 3 * g.margin))) for g in league(60)]
+    lines = [g._replace(line=-g.margin) for g in games]  # A margin less its line is larger than either.
+    for some in (games, lines):
+        given = [g._replace(margin=number(g.margin), line=g.line and number(g.line)) for g in some]
+        assert begin(given) == begin(some)
+        asked = some[-1].contest
+        assert fit(given).settings == fit(some).settings
+        assert fit(given).model().forecast(asked).chances == pytest.approx(fit(some).model().forecast(asked).chances, abs=1e-4)
+
+
+@pytest.mark.parametrize("late, told", [(1.0, False), (0.0, True)])
+def test_a_result_counts_from_the_second_it_is_out(late, told):
+    def game(event, at, ready, margin):
+        return Played(Contest(event, at, "1", {"team:a": 1.0}, {"team:b": 1.0}, neutral=True), margin, ready)
+
+    rows = replay([game("1", 0.0, DAY + late, 30.0), game("2", DAY, 2 * DAY, 1.0)], START)[0]
+    assert rows[1][1].mean > 1 if told else rows[1][1].mean == 0
+
+
 def test_the_model_given_has_learned_every_game():
     games = league()
     found = fit(games)

@@ -30,7 +30,17 @@ model.learn(game, margin=12, line=4.5)       # after it is out; the line is opti
 
 `preset("nba")`, `"nfl"`, `"soccer"` and `"tennis"` have the tuned settings. Tennis also reads `surface:` and `pool:` (country) parts and the factors `busy`, `new`, `hurt`, `rest`, `youth` and `older`, which [the study](../research/climb/data.py) shows how to work out. `preset("soccer-lineups")` is for when the elevens are out: give each starter as `"player:<id>": 1 / 11`, and `worth` as the log of the starters' mean market value, home less away. For anything else, `untuned(scale, draws=0.25, home=False)` takes plain facts of the sport.
 
-**You own the clock.** Learn from a result only once it was out, and ask in time order.
+**You own the clock.** Learn from a result only once it was out, and ask in time order. A question teaches the model nothing, but moves it on to the time and season asked of, and that stays: see [What if](#what-if).
+
+**Points are told too small.** Past margins are bent before strengths are learned from them, so that a rout counts for less, and this is not put back. So `told.mean`, `told.why()`, `strengths()` and `home` say too few points. Who wins hardly suffers, as the luck of a game is found together with it, and neither does which part matters most. On invented leagues, where the truth is known, the true gap was so many times the one told:
+
+| League | `fit(past)` | `untuned`, as above | No bend |
+|---|---:|---:|---:|
+| Even sides (5 points apart, luck 11) | 1.17 to 1.19 | 1.18 to 1.21 | 1.01 to 1.03 |
+| Sides 9 points apart, luck 12 | 1.11 | 1.21 to 1.24 | 1.01 to 1.02 |
+| Sides 12 points apart, luck 12 | 1.06 to 1.07 | 1.21 to 1.25 | 1.01 |
+
+Each row is two runs, of three and four leagues. With past closing lines, which are not bent, it was 1.03. Taking out a star player moved the forecast too little as well: the true change was 1.23 times the one told with the bend of the NBA preset and 1.30 times with the usual one. Chances to beat a margin suffer a little: that the favourite of an even league wins by more than 10 was told 33.3% and came 36.5% in one run, and 32.8% and 34.6% in the other. Nothing was changed, as this needs a count on real games first.
 
 ## If you have no odds
 
@@ -110,7 +120,7 @@ The first number is the untuned start and the second is what `fit` found. On the
 
 It was then asked, with nothing changed for them, on handball, German ice hockey, rugby between nations, rugby sevens, and college ice hockey, field hockey and women's football. Beside an Elo tuned on the same games its loss was lower by .033 [.027, .040] on average, over 105,000 forecasts. It was worse in one of the eight groups, college ice hockey, as a single score there was typed wrong. That fault is mended, and it is now better in all eight.
 
-**One score typed wrong does not spoil a sport.** A margin over 20 times the usual one is not counted when `fit(past)` works out how wide margins are. Before, such a slip cost .086 on average, and now .0004. Still look your scores over: a wrong winner, or a margin that could be true, is believed.
+**One score typed wrong does not spoil a sport.** A margin over 20 times the usual one is not counted when `fit(past)` works out how wide margins are. Before, such a slip cost .086 on average, and now .0004. That is about who wins. How much is scored has a rule of its own, [below](#how-many-points). Still look your scores over: a wrong winner, or a margin that could be true, is believed.
 
 **Look for sides under two names, above all if you join sources.** A club that one file calls Millonarios and another Millonarios FC starts from nothing the second time.
 
@@ -372,7 +382,13 @@ model.forecast(game.without("player:star"))                               # team
 model.forecast(game.without("player:star", instead={"player:sixth": 1}))  # one of them does
 ```
 
-A question changes nothing in the model.
+A question teaches the model nothing, and asking twice gives the same answer. But it moves the clock on. Strengths drift up to the time asked of, and with a season label not met before they fall back towards the middle, as at any start of a season. That stays: a favourite told .85 was told .77 after one question labelled with the next season. Ask of a later time or season on a copy:
+
+```python
+from copy import deepcopy
+
+deepcopy(model).forecast(next_season_opener)
+```
 
 ## How many points
 
@@ -392,6 +408,12 @@ model.learn(Scored(Played(contest, 3, ready), 51))
 It finds how fast totals move, how they spread and how much more is scored where the sides are uneven, and learns which places push totals up. Give who starts (`Contest(people=...)`) and what each did (`Played(did=...)`), as for who wins, and it learns from what the starters did before. That helps in basketball and baseball. Give what else was counted in past games, both sides together (`Scored(..., counted={"shots": 31})`), and from 500 games on it learns from that too where it clearly helps: in college basketball, cricket and Australian football it did, in football and baseball it did not, and with 5,000 games little is left of the gain. Some sides always score more than their numbers say, or less, and that is learned too and left out. A side whose last games had more points than expected has a few more in its next, for about a week. How many is found for each sport. In basketball it helps, in most others it is next to nothing.
 
 The forecast of who wins that comes with a total knows of it too: where more is expected to be scored, margins are wider and fewer games end level. A sport whose past margins speak against that leaves it out. In cricket margins are told a little worse by it. Who wins is also learned from what the margin is of all that was scored, where that told past games better: in volleyball a side that wins as many sets in fewer points is the better one. On beach volleyball, never used before, the loss of who wins was .0075 lower for it after 1,000 games. In most sports it is left out. On twenty histories, from the NBA to handball, it told over from under better than the average so far in every one. The gain grows with the past: after 1,000 games it takes off 21% of the squared error in women's college basketball, 13% in the NBA, 4% in the NFL and about 1% in baseball and the NHL, where totals are nearly all luck. Past closing totals help in the NBA, the NFL and baseball. **It does not beat the closing total**: that is clearly better in those three, and no different that can be told in the NHL. `statseye sport games.csv` does all this from a file.
+
+**A total typed wrong by far is left out of how much is scored.** A home score of 8000 for 80 used to spoil it: with 300 games the total was told 271 and not 157, with 1,000 its 80% range was 74 to 213 and not 144 to 173. Now both are told as without the slip. A game counts as a slip if its total stands far above all others, and its margin or its total is over 20 times the usual one. On 32.7 million questions about clean games of 19 invented sports no game was left out, nor one of 39,773 real ones in 15 football leagues and one of Australian football. Of 270 million more, most of them about sports with sides far apart, 30 were: all in four leagues, and with margins over 30 times the usual one, which no true game of some 50 real histories had. Every number for a history with no such game stays the same.
+
+One side's score times 100 was found in 89% of cases or more in 16 of the 19 sports, and in 61 to 79% in the three where the least is scored for how far sides are apart. Times 10 it was found in 95% of cases in basketball, in about 75% in college basketball and handball, and in 1% in football, where such a score could be true. Smaller slips are believed, and so are scores typed too low, so look at what `doubts` tells. The game still teaches who wins.
+
+`told.total.parts` sum to the total. Where the model would tell less than a twentieth of the usual total, it tells that, and a part `floor` says what was added. `told.score` always sums to the total, so where a margin is told larger than the total one side comes out below zero. Read that as none. It happened in 170 of 600 games of a very lopsided league with few goals, and in none of 600 of an ordinary football league.
 
 With settings tuned by hand, for football and the NFL:
 

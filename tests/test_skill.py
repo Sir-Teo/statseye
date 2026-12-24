@@ -1,6 +1,7 @@
 """The joint strength filter: exact against the textbook, and safe to ask what-ifs of."""
 
 import json
+from copy import deepcopy
 from dataclasses import replace
 from math import isclose, tanh
 
@@ -177,6 +178,30 @@ def test_every_chance_comes_from_one_margin(mean, doubt, out, ratio, level, marg
     assert len(told.chances) == (3 if level else 2)
     low, high = told.range(0.8)
     assert told.above(low) - told.above(high) == pytest.approx(0.8, abs=1e-6)
+
+
+def test_what_is_not_known_of_the_sides_widens_the_margin_told():
+    s = untuned(12, odds=False)
+    model = Skill(s)
+    new = model.forecast(game(0))
+    for n in range(40):
+        model.learn(game(n), (5, -4, 9, -7)[n % 4])
+    known, half = model.forecast(game(40)), model.forecast(game(40, "a", "new"))
+    for told in (new, known, half):
+        assert told.spread**2 == pytest.approx((s.stray * s.scale) ** 2 + told.doubt**2)
+        assert told.close**2 == pytest.approx((s.out * s.scale) ** 2 + told.doubt**2)
+    assert 0 < known.doubt < half.doubt < new.doubt and known.spread < half.spread < new.spread
+
+
+def test_a_question_of_a_later_season_moves_the_model_on_and_on_a_copy_it_does_not():
+    model = Skill(untuned(12, odds=False))
+    for n in range(20):
+        model.learn(game(n), 12)
+    before = model.forecast(game(20))
+    assert deepcopy(model).forecast(game(21, season="2")).home < before.home
+    assert model.forecast(game(20)) == before
+    model.forecast(game(21, season="2"))
+    assert model.forecast(game(20)).home < before.home
 
 
 def test_the_distance_to_what_came_is_the_known_one_for_a_normal():

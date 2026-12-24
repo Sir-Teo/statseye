@@ -340,6 +340,7 @@ class Forecast:
 
     event: str
     mean: float
+    """The margin to expect. It is told too small by what :meth:`why` says of points."""
     spread: float
     """The standard deviation of the margin, luck and doubt together."""
     close: float
@@ -407,7 +408,14 @@ class Forecast:
         return total
 
     def why(self, most: int | None = None) -> list[tuple[str, float]]:
-        """What moves the forecast, largest first. The rest is told together as ``other``."""
+        """What moves the forecast, largest first. The rest is told together as ``other``.
+
+        These points, and ``mean`` with them, are told too small. Past margins are bent to ``Settings.cap`` before
+        strengths are learned from them, and that is not put back. On invented leagues the true gap was 1.06 to 1.19
+        times the one told with settings found by :func:`statseye.adapt.fit`, 1.18 to 1.25 times with untuned ones,
+        and 1.01 to 1.03 times with no bend. The order of the parts and who wins do not suffer, as ``out`` makes up
+        for it. ``Skill.strengths`` and ``Skill.home`` are read from the same numbers.
+        """
         held = sorted(self.parts.items(), key=lambda kv: (-abs(kv[1]), kv[0]))
         if most is None or len(held) <= most:
             return held
@@ -416,6 +424,10 @@ class Forecast:
 
 class Skill:
     """Strengths of everything seen so far, with what is not known about them.
+
+    A question learns nothing, but it moves the clock on: strengths drift up to its time, and with a season label
+    not met before they fall back as a new season has them do. That stays. So ask in order of time, and ask of a
+    later time or season on a ``copy.deepcopy`` of the model.
 
     With ``forget``, a part nobody has met for that many days is set aside. It keeps its own
     strength and doubt and may return, but no longer what it shares with others. This keeps
@@ -638,7 +650,8 @@ class Skill:
     # Questions -----------------------------------------------------------------
 
     def forecast(self, game: Contest) -> Forecast:
-        """The margin of a contest, from what has been learned so far. It learns nothing."""
+        """The margin of a contest, from what has been learned so far. It learns nothing, but moves the clock on to
+        the time and season of the contest, see :class:`Skill`."""
         if self.settings.each:
             game = apiece(game)
         if self.at is None or game.at > self.at or game.season != self.season:

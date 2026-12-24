@@ -262,12 +262,13 @@ def begin(games: Sequence[Played], *, home: bool = True, odds: bool = False) -> 
     """A start for a sport from its own scores: how wide its margins are and how often one is level.
     A score of 11113 for 5 among them does not make them all wide. With ``odds`` it is one for
     whoever has past closing lines too."""
-    if all(g.margin == 0 for g in games):
+    margins = [float(g.margin) for g in games]  # The square of a small NumPy integer does not fit in one.
+    if not any(margins):
         raise ValueError("every margin is level")
-    top = FREAK * median(abs(g.margin) for g in games if g.margin)
-    games = [g for g in games if abs(g.margin) <= top]
-    wide = sqrt(sum(g.margin**2 for g in games) / len(games))
-    return untuned(wide, draws=sum(g.margin == 0 for g in games) / len(games), home=home, odds=odds)
+    top = FREAK * median(abs(m) for m in margins if m)
+    margins = [m for m in margins if abs(m) <= top]
+    wide = sqrt(sum(m**2 for m in margins) / len(margins))
+    return untuned(wide, draws=margins.count(0) / len(margins), home=home, odds=odds)
 
 
 def _prices(games: Sequence[Played], own: Sequence[Played]) -> np.ndarray | None:
@@ -276,7 +277,7 @@ def _prices(games: Sequence[Played], own: Sequence[Played]) -> np.ndarray | None
     has = [g for g in own if g.line is not None]
     if len(has) < max(LEAST, LINED * len(own)):
         return None
-    gaps, sizes = [g.margin - g.line for g in has], {abs(g.margin) for g in own}
+    gaps, sizes = [float(g.margin) - float(g.line) for g in has], {abs(float(g.margin)) for g in own}
     # Where all that is told is who won, a line is in units of that.
     wide = sizes.pop() if len(sizes) == 1 else sqrt(sum(x * x for x in gaps) / len(gaps))
     if not wide:

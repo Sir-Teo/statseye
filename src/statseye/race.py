@@ -346,7 +346,9 @@ class Field:
 
     @property
     def out(self) -> dict[str, float]:
-        """The chance that each drops out."""
+        """The chance that each drops out. It is drawn a little towards one half: on invented races where 15% drop
+        out it was told 1 point too high on average, where a third do it was right, and where 86% do it was 1.5 points
+        too low."""
         return dict(zip(self.names, self.drops.tolist(), strict=True))
 
     @cached_property
@@ -407,7 +409,12 @@ class Field:
         return (1 - out[:, None]) * (out + (1 - out) * ahead) / np.maximum(1 - out[:, None] * out, 1e-12)
 
     def ahead(self, one: str, other: str) -> float:
-        """The chance that one is ahead of the other, where not both are out."""
+        """The chance that one is ahead of the other, where not both are out.
+
+        It is told in the form the order is learned in, where great days are commoner than bad ones, and ``win`` and
+        ``top`` with luck that is as often good as bad. So in a race of two it is not quite the chance to win: the two
+        differ by about 1 point on average and by 2.2 at most, and so does what the engine draws. On invented races
+        this one was the nearer to the truth."""
         return float(self.pairs[self.names.index(one), self.names.index(other)])
 
     @property
@@ -428,7 +435,8 @@ class Races:
         self.pace, self.drop = _Strengths(pace), _Strengths(drop) if drop else None
 
     def forecast(self, race: Race) -> Field:
-        """A race to come. It learns nothing."""
+        """A race to come. It learns nothing, but moves the clock on: strengths drift up to its time, and fall back
+        with a season label not met before. That stays, so ask of a later season on a ``copy.deepcopy``."""
         self.pace.tick(race.at, race.season)
         mean, cov, _ = self.pace.look(race)
         middle = np.eye(len(mean)) - 1 / len(mean)

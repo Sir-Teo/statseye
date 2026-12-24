@@ -65,6 +65,121 @@ def test_more_is_scored_where_sides_are_uneven_if_that_was_so():
         assert 0.4 * true < added < 1.2 * true if uneven else abs(added) < 3
 
 
+def typed_wrong(some, at, by):
+    """The same games, with the home score of one times this many."""
+    g = some[at]
+    more = (g.total + g.game.margin) / 2 * (by - 1)
+    return [*some[:at], g._replace(game=g.game._replace(margin=g.game.margin + more), total=g.total + more), *some[at + 1:]]
+
+
+@pytest.mark.parametrize("by, at", [(10, 75), (100, 140)])
+def test_one_score_typed_wrong_does_not_spoil_how_much_is_scored(by, at):
+    """It once told 271 for 157, or ranges twice as wide."""
+    some, *_ = league(151, usual=160.0, wide=11.0)
+    past, ask, bad = some[:150], next_game(some, 1, 2), typed_wrong(some[:150], at, by)
+    clean, found, right = fit(past), fit(bad), [g.total for i, g in enumerate(past) if i != at]
+    assert found.games == tuple(bad) and found.sport.typical == pytest.approx(sum(right) / 149)
+    assert found.sport.settings.scale == pytest.approx(scores.np.std(right))
+    told, true = (f.model().forecast(ask).total for f in (found, clean))
+    assert told.mean == pytest.approx(true.mean, abs=3) and told.spread == pytest.approx(true.spread, rel=0.05)
+    # Nor does one that comes later. Who wins still learns from it.
+    model = clean.model()
+    before, slip = model.forecast(ask), typed_wrong(some, 150, by)[150]
+    model.learn(slip)
+    assert model.forecast(ask).total.mean == pytest.approx(before.total.mean, abs=0.5)
+    twin = clean.model()
+    twin.forecast(ask)
+    twin.winner.learn(slip.game.contest, slip.game.margin, None, scores._with_share(slip).measures)
+    assert model.winner.strengths() == twin.winner.strengths() != clean.model().winner.strengths()
+    assert model.total.strengths() == twin.total.strengths() and model.echo.held == twin.echo.held
+
+
+def sports(rng, n):
+    """Clean games of many sorts: goals, points, sets, frames of short and long matches, overs cut short."""
+    a = rng.integers(0, 20, n)
+    b = (a + rng.integers(1, 20, n)) % 20
+
+    def goals(mean, apart):
+        attack, defence = rng.normal(0, apart, (2, 20))
+        return rng.poisson(mean * scores.np.exp(attack[a] - defence[b])), rng.poisson(mean * scores.np.exp(attack[b] - defence[a]))
+
+    def points(mean, apart, luck):
+        good = rng.normal(0, apart, 20)
+        return tuple(scores.np.maximum(0, scores.np.round(mean + good[x] - good[y] / 2 + rng.normal(0, luck, n))) for x, y in ((a, b), (b, a)))
+
+    def sets(need):
+        need, won = scores.np.broadcast_to(need, n), scores.np.zeros((2, n), int)
+        chance = 1 / (1 + scores.np.exp(rng.normal(0, 0.8, 20)[b]))
+        while (on := won.max(0) < need).any():
+            first = rng.random(n) < chance
+            won += scores.np.array([on & first, on & ~first])
+        return won
+
+    cut = scores.np.where(rng.random(n) < 0.1, rng.uniform(0.25, 1, n), 1.0)
+    return {"football": goals(1.35, 0.25), "football between nations": goals(1.35, 0.7), "few goals, sides far apart": goals(1.0, 0.8),
+            "ice hockey": goals(2.8, 0.15), "handball": goals(28, 0.1), "rugby sevens": tuple(6 * x for x in goals(2.8, 0.6)),
+            "basketball": points(112, 4, 11), "college basketball": points(70, 9, 10), "slow and even": points(60, 1, 4),
+            "best of three": sets(2), "frames": sets(rng.choice([4, 5, 9, 18], n, p=[0.7, 0.2, 0.08, 0.02])),
+            "cricket": tuple(scores.np.round(x * cut) for x in points(160, 8, 25))}
+
+
+def test_no_clean_game_of_any_sport_is_taken_for_a_slip():
+    routs = 0
+    for seed in range(12):
+        for name, (x, y) in sports(scores.np.random.default_rng(seed), 1500).items():
+            total, margin = (x + y).astype(float), (x - y).astype(float)
+            for first in (20, 50, 100, 400, 1500):  # What passes for a slip is read off the first games and asked of all.
+                beyond = scores._beyond(total[:first], margin[:first])
+                assert not scores._slip(total, margin, beyond).any(), (name, seed, first)
+            wide = scores.np.abs(margin)
+            routs += int((wide > scores.adapt.FREAK * scores.np.median(wide[wide > 0])).sum())
+    assert routs > 10  # Their margins alone would have left out some true routs.
+
+
+def test_a_history_without_a_slip_is_fitted_as_if_none_were_looked_for(monkeypatch):
+    for some in (league(300, lines=True)[0], goals(300), in_form(0.3, 300)):
+        found, ask = fit(some), next_game(some, 1, 2)
+        with monkeypatch.context() as m:
+            m.setattr(scores, "_beyond", lambda *_: (float("inf"),) * 3)
+            plain = fit(some)
+        assert replace(found.sport, beyond=plain.sport.beyond) == plain.sport and found.model().forecast(ask) == plain.model().forecast(ask)
+
+
+@pytest.mark.parametrize("number", ["int16", "int8", "float32"])
+def test_scores_may_be_small_numpy_numbers(number):
+    kind, some = getattr(scores.np, number), league(60, lines=True)[0]
+    some = [g._replace(game=g.game._replace(margin=float(round(g.game.margin)) or 1.0), total=float(min(120, round(g.total)))) for g in some]
+    other = [g._replace(game=g.game._replace(margin=kind(g.game.margin)), total=kind(g.total)) for g in some]
+    assert fit(other).sport == fit(some).sport
+    assert fit(other).model().forecast(next_game(some, 1, 2)) == fit(some).model().forecast(next_game(some, 1, 2))
+
+
+def test_the_parts_of_a_total_sum_to_it_where_the_floor_is_reached():
+    """Few goals, and sides far apart: less than none would be told of some games."""
+    rng = scores.np.random.default_rng(0)
+    attack, defence = rng.normal(0, 0.8, (2, 20))
+    some = []
+    for i in range(1000):
+        a, b = map(int, rng.choice(20, 2, replace=False))
+        x, y = (int(rng.poisson(exp(p))) for p in (attack[a] - defence[b] + 0.1, attack[b] - defence[a] - 0.1))
+        c = Contest(f"{i:05}", i * DAY / 8, "1", {f"team:{a}": 1.0}, {f"team:{b}": 1.0})
+        some.append(Scored(Played(c, float(x - y), c.at + DAY / 16), float(x + y)))
+    found = fit(some[:800])
+    model, floors, below = found.model(), 0, 0
+    for g in some[800:]:
+        told = model.forecast(g.game.contest)
+        assert sum(told.total.parts.values()) == pytest.approx(told.total.mean)
+        assert sum(told.score) == pytest.approx(told.total.mean) and told.score[0] - told.score[1] == pytest.approx(told.winner.mean)
+        if "floor" in told.total.parts:
+            assert told.total.parts["floor"] > 0 and told.total.mean < found.sport.typical / 2
+            floors += 1
+        below += min(told.score) < 0
+        model.learn(g)
+    assert 0 < floors < 50 and below > floors  # A side told below none is told by the margin, and has little to do with the floor.
+    plain, *_ = league(200)
+    assert "floor" not in fit(plain).model().forecast(next_game(plain, 1, 2)).total.parts
+
+
 def test_past_closing_totals_teach_and_what_they_are_off_by_is_put_right():
     some, _, fast = league(150, lines=True, seed=5)
     late, *_ = league(900, lines=True, seed=5)
