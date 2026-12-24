@@ -3,7 +3,8 @@
     python -m research.climb.races counts
     python -m research.climb.races freeze
     python -m research.climb.races score     # once
-    python -m research.climb.races verify
+    python -m research.climb.races correct
+    python -m research.climb.races verify    # the corrected count, or the first one with "verify first"
 """
 
 import csv
@@ -27,6 +28,10 @@ from .shown import _day
 
 HERE = Path(__file__).parent
 FROZEN, RESULT = HERE / "frozen69.json", HERE / "results77.json"
+CORRECTED = HERE / "results77-corrected.json"
+"""The same races once more, after the first count was seen to be told part of the result: the skiing file names the skis of many who finished
+and of none who fell or missed the second run. What is named with people, or known of them before, now counts in a race only where it is told
+of everybody in it. The model is the same. ``RESULT`` is the count as first made."""
 SIZES, AFTER, WINDOWS, FEWEST, DAY = (30, 100, 300, 1000), 100, 10, 5, 86400.0
 KINDS = ("who wins", "who is ahead of whom", "the first three")
 WAYS = ("a race model", "elo tuned on the past", "one strength, no more", "with what is known before")
@@ -120,6 +125,15 @@ def races(name):
     return sorted((r for r in next(v[name] for v in SPORTS.values() if name in v)() if r), key=lambda r: (r.race.at, r.race.event))
 
 
+def whole(done):
+    """The race with only what is told of everybody in it."""
+    who = done.race.entries
+    kinds = [{k.split(":", 1)[0] for k in with_} for with_ in who.values()]
+    keep = set.intersection(*kinds)
+    return done._replace(race=replace(done.race, entries={n: [k for k in with_ if k.split(":", 1)[0] in keep] for n, with_ in who.items()},
+                                      facts={k: v for k, v in done.race.facts.items() if len(v) == len(who)}))
+
+
 def jobs():
     out, rng = [], np.random.default_rng(672)
     for name in NAMES:
@@ -207,10 +221,12 @@ def _seen(r, way):
     return r if way == "with what is known before" else r._replace(race=replace(r.race, facts={}))
 
 
-def one(job):
+def one(job, first_count=False):
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     name, size, at = job
     some = races(name)[at:at + size + AFTER]
+    if not first_count:
+        some = [whole(r) for r in some]
     asked, rest = some[size].race.at, some[size:]
     past = [r for r in some[:size] if r.ready <= asked]
     if len(past) < size / 2:
@@ -229,15 +245,17 @@ def one(job):
                 model.learn(_seen(waiting[first], way))
                 first += 1
             f = model.forecast(_seen(r, way).race)
-            best = max(f.win, key=f.win.get)
-            rows.append((*misses(f, r), f.win[best], float(r.places.get(best) == 1)))
+            most = max(f.win.values())
+            # Where several are as likely, as when nobody was ever seen, the first count took the first named, and files name the winner first.
+            best = [max(f.win, key=f.win.get)] if first_count else [n for n, v in f.win.items() if v > most - 1e-9]
+            rows.append((*misses(f, r), most, float(np.mean([r.places.get(n) == 1 for n in best]))))
         out.append(np.array(rows))
     return job, np.hstack(out), [(int(r.race.at / DAY / 365.25), int((r.race.at / DAY + 3) // 7)) for r in rest], [len(r.race.entries) for r in rest]
 
 
-def measure():
+def measure(first_count=False):
     with ProcessPoolExecutor(14) as ran:
-        got = sorted((r for r in ran.map(one, sorted(jobs(), key=lambda j: -j[1])) if r), key=lambda r: (NAMES.index(r[0][0]), r[0][1:]))
+        got = sorted((r for r in ran.map(partial(one, first_count=first_count), sorted(jobs(), key=lambda j: -j[1])) if r), key=lambda r: (NAMES.index(r[0][0]), r[0][1:]))
     body, wide = {}, len(KINDS) + 2
     for old, name in ((1, "beside elo"), (2, "beside one strength"), (3, "less that with what is known before")):
         for k, kind in enumerate(KINDS):
@@ -279,12 +297,19 @@ if __name__ == "__main__":
         if RESULT.exists():
             raise SystemExit("already scored for W672")
         assert json.loads(FROZEN.read_text()) == json.loads(json.dumps(settings()))
-        body = measure()
+        body = measure(True)
         RESULT.write_text(json.dumps(body, indent=1, sort_keys=True) + "\n")
+    elif sys.argv[1] == "correct":
+        if CORRECTED.exists():
+            raise SystemExit("already corrected for W672")
+        assert json.loads(FROZEN.read_text()) == json.loads(json.dumps(settings()))
+        body = measure()
+        CORRECTED.write_text(json.dumps(body, indent=1, sort_keys=True) + "\n")
     elif sys.argv[1] == "verify":
         from .score import _numbers
 
-        worst = max(abs(a - b) for a, b in zip(_numbers(json.loads(json.dumps(measure()))), _numbers(json.loads(RESULT.read_text())), strict=True))
+        first = sys.argv[2:] == ["first"]
+        worst = max(abs(a - b) for a, b in zip(_numbers(json.loads(json.dumps(measure(first)))), _numbers(json.loads((RESULT if first else CORRECTED).read_text())), strict=True))
         print("largest difference from the W672 count", worst)
         if worst > 1e-9:
             raise SystemExit("the W672 count is not reproduced")

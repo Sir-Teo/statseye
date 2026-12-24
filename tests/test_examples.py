@@ -238,3 +238,28 @@ def test_any_sport_knows_the_two_of_a_new_pair(tmp_path, capsys, monkeypatch):
     assert "Each player has a strength of their own" in said and int(re.search(r"beat .*: (\d+)%", said)[1]) > 80
     with pytest.raises(SystemExit, match="not in the file: Nobody"):
         main(str(path), order[0] + " / Nobody", " / ".join(order[1:3]))
+
+
+def test_any_race_reads_a_file_of_results(tmp_path, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from any_race import invented, main
+
+    rows = [r | {"known_grid": i % 12 + 1} for i, r in enumerate(invented())]
+    path = tmp_path / "results.csv"
+    with path.open("w", newline="") as f:
+        out = csv.DictWriter(f, rows[0])
+        out.writeheader()
+        out.writerows(rows)
+    main(str(path))
+    told = capsys.readouterr().out
+    assert "80 races of 12 who took part" in told and "Race 81" in told
+    chances = [int(re.findall(r"(\d+)%", line)[0]) for line in told.splitlines() if re.match(r"  \w+ +\d+%", line)]
+    assert len(chances) == 12 and 92 <= sum(chances) <= 108
+
+
+def test_any_race_needs_no_file(monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from any_race import main
+
+    main()
+    assert "chance to win" in capsys.readouterr().out

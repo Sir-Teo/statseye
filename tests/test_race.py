@@ -157,3 +157,23 @@ def test_what_cannot_be_is_refused():
         Race("a", 0.0, "s", {"d0": "team:1", "d1": "team:2"})
     with pytest.raises(ValueError, match="after its race"):
         fit([*some[1:], some[0]._replace(ready=some[0].race.at)])
+
+
+def test_what_gives_the_result_away_is_told():
+    some, _, _, car = season(40)
+    skis = [r._replace(race=Race(r.race.event, r.race.at, r.race.season, {n: [car[n], *(["ski:A"] if r.places.get(n, 99) < 5 else [])] for n in r.race.entries})) for r in some]
+    assert race.doubts(some) == []
+    (d,) = race.doubts(skis)
+    assert d.what == "ski" and d.ahead > 0.9 and d.races == 40
+    clean = [race.whole(r) for r in skis]
+    assert race.doubts(clean) == [] and dict(clean[0].race.entries) == dict(some[0].race.entries)
+    # Left out at random it is no matter.
+    rng = random.Random(2)
+    assert race.doubts([r._replace(race=Race(r.race.event, r.race.at, r.race.season, r.race.entries, {"grid": {n: 1.0 for n in r.race.entries if rng.random() < 0.7}})) for r in some]) == []
+
+
+def test_strengths_are_ranked():
+    some, fast, _, _ = season(120, team=0.01)
+    told = fit(some).model().strengths()
+    own = [n for n in told if ":" not in n]
+    assert np.corrcoef(range(len(own)), [fast[n] for n in own])[0, 1] < -0.8 and all(doubt > 0 for _, doubt in told.values())

@@ -1,0 +1,3750 @@
+{
+ "levels, alpine skiing, men": {
+  "a race model": {
+   "chance of the favourite": 0.3068923922897216,
+   "favourite won": 0.3108108108108108,
+   "the first three": 0.2559520951088554,
+   "who is ahead of whom": 0.4789198327718409,
+   "who wins": 2.3595385787025944
+  },
+  "all alike": 3.490527435163147,
+  "elo tuned on the past": {
+   "chance of the favourite": 0.18849375709039742,
+   "favourite won": 0.23297297297297298,
+   "the first three": 0.27708795142608345,
+   "who is ahead of whom": 0.625509550071558,
+   "who wins": 2.700753824888639
+  },
+  "forecasts": 3700,
+  "one strength, no more": {
+   "chance of the favourite": 0.229205843606967,
+   "favourite won": 0.24783783783783783,
+   "the first three": 0.27660561599981653,
+   "who is ahead of whom": 0.6028811583553222,
+   "who wins": 2.670151387196501
+  },
+  "with what is known before": {
+   "chance of the favourite": 0.3068923922897216,
+   "favourite won": 0.3108108108108108,
+   "the first three": 0.2559520951088554,
+   "who is ahead of whom": 0.4789198327718409,
+   "who wins": 2.3595385787025944
+  }
+ },
+ "levels, alpine skiing, women": {
+  "a race model": {
+   "chance of the favourite": 0.34989576678605494,
+   "favourite won": 0.3516666666666667,
+   "the first three": 0.2518250225549315,
+   "who is ahead of whom": 0.4676779862841636,
+   "who wins": 2.1714162264690966
+  },
+  "all alike": 3.4542718786380218,
+  "elo tuned on the past": {
+   "chance of the favourite": 0.19491019936879672,
+   "favourite won": 0.24388888888888888,
+   "the first three": 0.2791141253934371,
+   "who is ahead of whom": 0.633957900210263,
+   "who wins": 2.608463894025606
+  },
+  "forecasts": 3600,
+  "one strength, no more": {
+   "chance of the favourite": 0.22841029002023425,
+   "favourite won": 0.2425,
+   "the first three": 0.2786665868798445,
+   "who is ahead of whom": 0.603669890246144,
+   "who wins": 2.5942346816585373
+  },
+  "with what is known before": {
+   "chance of the favourite": 0.34989576678605494,
+   "favourite won": 0.3516666666666667,
+   "the first three": 0.2518250225549315,
+   "who is ahead of whom": 0.4676779862841636,
+   "who wins": 2.1714162264690966
+  }
+ },
+ "levels, horses, Kochi": {
+  "a race model": {
+   "chance of the favourite": 0.33319101837857884,
+   "favourite won": 0.381,
+   "the first three": 0.5142729378449336,
+   "who is ahead of whom": 0.5665495912274707,
+   "who wins": 1.747612049642935
+  },
+  "all alike": 2.2088047574938345,
+  "elo tuned on the past": {
+   "chance of the favourite": 0.2986425246428985,
+   "favourite won": 0.35325,
+   "the first three": 0.5417066802532918,
+   "who is ahead of whom": 0.5933620746247987,
+   "who wins": 1.8751077897240478
+  },
+  "forecasts": 4000,
+  "one strength, no more": {
+   "chance of the favourite": 0.33319101837857884,
+   "favourite won": 0.381,
+   "the first three": 0.5142729378449336,
+   "who is ahead of whom": 0.5665495912274707,
+   "who wins": 1.747612049642935
+  },
+  "with what is known before": {
+   "chance of the favourite": 0.3361874138077119,
+   "favourite won": 0.3765,
+   "the first three": 0.5131012074801248,
+   "who is ahead of whom": 0.5660699361864896,
+   "who wins": 1.7374176579536689
+  }
+ },
+ "levels, horses, Ohi": {
+  "a race model": {
+   "chance of the favourite": 0.23067634208123497,
+   "favourite won": 0.28475,
+   "the first three": 0.5111719554982611,
+   "who is ahead of whom": 0.6383481583704487,
+   "who wins": 2.2761707075003748
+  },
+  "all alike": 2.505525714644618,
+  "elo tuned on the past": {
+   "chance of the favourite": 0.16340318475606094,
+   "favourite won": 0.2885,
+   "the first three": 0.5174268155549078,
+   "who is ahead of whom": 0.6450262873073324,
+   "who wins": 2.331750212219446
+  },
+  "forecasts": 4000,
+  "one strength, no more": {
+   "chance of the favourite": 0.23067634208123497,
+   "favourite won": 0.28475,
+   "the first three": 0.5111719554982611,
+   "who is ahead of whom": 0.6383481583704487,
+   "who wins": 2.2761707075003748
+  },
+  "with what is known before": {
+   "chance of the favourite": 0.23182272051821237,
+   "favourite won": 0.261,
+   "the first three": 0.509033949545385,
+   "who is ahead of whom": 0.6358548996111033,
+   "who wins": 2.2613521545068878
+  }
+ },
+ "levels, horses, national tracks": {
+  "a race model": {
+   "chance of the favourite": 0.15533558055390048,
+   "favourite won": 0.32135135135135134,
+   "the first three": 0.4924320822664482,
+   "who is ahead of whom": 0.6585772460135088,
+   "who wins": 2.513614800994762
+  },
+  "all alike": 2.6455137994105735,
+  "elo tuned on the past": {
+   "chance of the favourite": 0.1371145848828853,
+   "favourite won": 0.4478378378378378,
+   "the first three": 0.4928701285839975,
+   "who is ahead of whom": 0.6601419968714912,
+   "who wins": 2.524356679789289
+  },
+  "forecasts": 3700,
+  "one strength, no more": {
+   "chance of the favourite": 0.1527073981701974,
+   "favourite won": 0.3348648648648649,
+   "the first three": 0.49287057949334484,
+   "who is ahead of whom": 0.6591029165459108,
+   "who wins": 2.516830588809243
+  },
+  "with what is known before": {
+   "chance of the favourite": 0.1590650594211908,
+   "favourite won": 0.24567567567567566,
+   "the first three": 0.490696799372997,
+   "who is ahead of whom": 0.6559755160431306,
+   "who wins": 2.5027012900984795
+  }
+ },
+ "levels, stock cars, Cup": {
+  "a race model": {
+   "chance of the favourite": 0.20255202745793935,
+   "favourite won": 0.18875,
+   "the first three": 0.21870530179254175,
+   "who is ahead of whom": 0.5982362286291854,
+   "who wins": 2.621189576987921
+  },
+  "all alike": 3.582606128224359,
+  "elo tuned on the past": {
+   "chance of the favourite": 0.1461823883994383,
+   "favourite won": 0.1695,
+   "the first three": 0.2238182319476912,
+   "who is ahead of whom": 0.6319144979006339,
+   "who wins": 2.7740384385671715
+  },
+  "forecasts": 4000,
+  "one strength, no more": {
+   "chance of the favourite": 0.18146208216146795,
+   "favourite won": 0.18175,
+   "the first three": 0.22926438738843558,
+   "who is ahead of whom": 0.6020506100245957,
+   "who wins": 2.729036448338628
+  },
+  "with what is known before": {
+   "chance of the favourite": 0.22377399657990912,
+   "favourite won": 0.22075,
+   "the first three": 0.21367237139076473,
+   "who is ahead of whom": 0.5952230563758907,
+   "who wins": 2.52143029123009
+  }
+ },
+ "levels, stock cars, second series": {
+  "a race model": {
+   "chance of the favourite": 0.23732849003745485,
+   "favourite won": 0.23323529411764707,
+   "the first three": 0.20045066217746663,
+   "who is ahead of whom": 0.5562867277576066,
+   "who wins": 2.6101597773852823
+  },
+  "all alike": 3.680560630726466,
+  "elo tuned on the past": {
+   "chance of the favourite": 0.16364675757168878,
+   "favourite won": 0.17676470588235293,
+   "the first three": 0.2059842643505965,
+   "who is ahead of whom": 0.5834322111351202,
+   "who wins": 2.816584526973482
+  },
+  "forecasts": 3400,
+  "one strength, no more": {
+   "chance of the favourite": 0.2114535802475673,
+   "favourite won": 0.20176470588235293,
+   "the first three": 0.20614202483686478,
+   "who is ahead of whom": 0.5638929341967368,
+   "who wins": 2.713302352945594
+  },
+  "with what is known before": {
+   "chance of the favourite": 0.24976593994359655,
+   "favourite won": 0.24970588235294117,
+   "the first three": 0.19480154146764325,
+   "who is ahead of whom": 0.5523428216782946,
+   "who wins": 2.4965238710345807
+  }
+ },
+ "levels, stock cars, trucks": {
+  "a race model": {
+   "chance of the favourite": 0.21590358490515563,
+   "favourite won": 0.21941176470588236,
+   "the first three": 0.2309791898576675,
+   "who is ahead of whom": 0.5469386954499408,
+   "who wins": 2.6432811576429214
+  },
+  "all alike": 3.544327130142881,
+  "elo tuned on the past": {
+   "chance of the favourite": 0.16930356592621273,
+   "favourite won": 0.20647058823529413,
+   "the first three": 0.2368791603748167,
+   "who is ahead of whom": 0.578646057524424,
+   "who wins": 2.7883388259190993
+  },
+  "forecasts": 1700,
+  "one strength, no more": {
+   "chance of the favourite": 0.2213593283505641,
+   "favourite won": 0.20823529411764705,
+   "the first three": 0.23668727481642785,
+   "who is ahead of whom": 0.5577694931614516,
+   "who wins": 2.7113603100790624
+  },
+  "with what is known before": {
+   "chance of the favourite": 0.23166070065484884,
+   "favourite won": 0.25588235294117645,
+   "the first three": 0.22414295221389904,
+   "who is ahead of whom": 0.5425651680937562,
+   "who wins": 2.509849346293611
+  }
+ },
+ "the first three, beside elo, 100 races": {
+  "alpine skiing, men": {
+   "delta": -0.018860429201514158,
+   "interval": [
+    -0.023424138194092108,
+    -0.014520724706319845
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.024881613743781415,
+   "interval": [
+    -0.028523655236062196,
+    -0.021313303544858553
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.01676331879908711,
+   "interval": [
+    -0.020882021024328068,
+    -0.012860600809753792
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.0009779265362303785,
+   "interval": [
+    -0.0023499496790197697,
+    0.0004367915736250086
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0030203735559527806,
+   "interval": [
+    -0.005247439283118762,
+    -0.0007439726277047948
+   ]
+  },
+  "mean": {
+   "delta": -0.01102776452821446,
+   "interval": [
+    -0.012207477911623313,
+    -0.009864120632876368
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.021871021472647786,
+   "interval": [
+    -0.024693585924557726,
+    -0.01909675178176028
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.006920539630423424,
+   "interval": [
+    -0.008507101005254567,
+    -0.005315404963798146
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.004291732481572173,
+   "interval": [
+    -0.005863204264015665,
+    -0.0028121304783930126
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.004210284866589563,
+   "interval": [
+    -0.006049133899544457,
+    -0.0025492592547311254
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.0032204264822791604,
+   "interval": [
+    -0.005490850539515519,
+    -0.0010620216116256178
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.005444486095847797,
+   "interval": [
+    -0.009035025561262667,
+    -0.0020189484333796733
+   ]
+  }
+ },
+ "the first three, beside elo, 1000 races": {
+  "alpine skiing, men": {
+   "delta": -0.02521330431027085,
+   "interval": [
+    -0.028272804294170773,
+    -0.02215645285432056
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.0298507283874034,
+   "interval": [
+    -0.03403754237567559,
+    -0.025768872337698468
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.02010979268270116,
+   "interval": [
+    -0.023944591273107045,
+    -0.016208339238007987
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.008238868150173889,
+   "interval": [
+    -0.010956360953327122,
+    -0.005794383660669593
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.0010522579652492768,
+   "interval": [
+    0.00015342428669090492,
+    0.0019498906754245745
+   ]
+  },
+  "mean": {
+   "delta": -0.014260947205745805,
+   "interval": [
+    -0.015452845518150942,
+    -0.013083641828714116
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.027532016348837125,
+   "interval": [
+    -0.03011763657625463,
+    -0.024940733809632732
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.009098800955875258,
+   "interval": [
+    -0.010611788902903239,
+    -0.00756650098295745
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.006152024312525036,
+   "interval": [
+    -0.008104622834963209,
+    -0.0042559702118602815
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.004364059927755491,
+   "interval": [
+    -0.005991509040803567,
+    -0.0027303212520027455
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.00793998869729458,
+   "interval": [
+    -0.011432344793566692,
+    -0.004596773794566339
+   ]
+  }
+ },
+ "the first three, beside elo, 30 races": {
+  "alpine skiing, men": {
+   "delta": -0.021433602998437815,
+   "interval": [
+    -0.025176662887589758,
+    -0.017486378770532954
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.029629945148723698,
+   "interval": [
+    -0.03409745570268752,
+    -0.02519251652754598
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.06334653818123161,
+   "interval": [
+    -0.07946618015867134,
+    -0.046364950661161045
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.013280386955708033,
+   "interval": [
+    -0.016223917569108695,
+    -0.01008477904444996
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0036868582103306937,
+   "interval": [
+    -0.006011428729345934,
+    -0.0016887362936389117
+   ]
+  },
+  "mean": {
+   "delta": -0.019929412985109075,
+   "interval": [
+    -0.022097759884703135,
+    -0.017641473097530176
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.025531774073580756,
+   "interval": [
+    -0.02843362117304491,
+    -0.022473811151799715
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.02677126111575678,
+   "interval": [
+    -0.03234288379592642,
+    -0.02089667987483729
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.0074852037659896955,
+   "interval": [
+    -0.009012999440839012,
+    -0.006001868732893382
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.007770122984014741,
+   "interval": [
+    -0.009762904312792031,
+    -0.00577653659998499
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.008074345565586739,
+   "interval": [
+    -0.010791211941850235,
+    -0.005436123559891496
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.006611142748367609,
+   "interval": [
+    -0.00965053970395425,
+    -0.0035460490136166567
+   ]
+  }
+ },
+ "the first three, beside elo, 300 races": {
+  "alpine skiing, men": {
+   "delta": -0.020259323156597613,
+   "interval": [
+    -0.02349805011855964,
+    -0.016845552771929322
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.025818774293667492,
+   "interval": [
+    -0.02972091744594393,
+    -0.02220145534086541
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.009515319970416011,
+   "interval": [
+    -0.013461961733541831,
+    -0.005915986887720831
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.002522258584464732,
+   "interval": [
+    -0.0044023856031611165,
+    -0.000709739904757069
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.002928144963005853,
+   "interval": [
+    0.0017933691932959161,
+    0.004105547664100455
+   ]
+  },
+  "mean": {
+   "delta": -0.010223995357314825,
+   "interval": [
+    -0.011313852998940823,
+    -0.00919207136061064
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.02303904872513255,
+   "interval": [
+    -0.025524174104747038,
+    -0.0206157351889272
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.0030364778639582965,
+   "interval": [
+    -0.004542880583634521,
+    -0.0016174488358307467
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.004596459482853625,
+   "interval": [
+    -0.0060172057848951,
+    -0.003197554578675573
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.004107252842239346,
+   "interval": [
+    -0.005506056833232548,
+    -0.0027072659834405178
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.004343479861855052,
+   "interval": [
+    -0.006207557252759722,
+    -0.0025498169487042006
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.005338645744466478,
+   "interval": [
+    -0.008927695416892988,
+    -0.0018027369955378404
+   ]
+  }
+ },
+ "the first three, beside elo, all sizes": {
+  "alpine skiing, men": {
+   "delta": -0.021441664916705107,
+   "interval": [
+    -0.024084173959984904,
+    -0.01867538832627757
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.027545265393394004,
+   "interval": [
+    -0.03066322302980308,
+    -0.024490229707990554
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.027433742408358972,
+   "interval": [
+    -0.034748512465386946,
+    -0.020672087674530493
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.006254860056644258,
+   "interval": [
+    -0.007671966762883279,
+    -0.004843990269081228
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0006817072095070861,
+   "interval": [
+    -0.0017406498159023307,
+    0.00035782433887230974
+   ]
+  },
+  "mean": {
+   "delta": -0.013850698552902586,
+   "interval": [
+    -0.015006656496281363,
+    -0.012711214513357858
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.024493465155049556,
+   "interval": [
+    -0.026640175711579686,
+    -0.022447336352453804
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.011456769891503439,
+   "interval": [
+    -0.01392433972148871,
+    -0.009198069798964509
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.0056018606121547646,
+   "interval": [
+    -0.0068361938112666614,
+    -0.004417458285673373
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.005112930155149785,
+   "interval": [
+    -0.006184512401696968,
+    -0.004033346859633661
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.005894560151753882,
+   "interval": [
+    -0.007841171288949381,
+    -0.004007266695557793
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.005798091529560627,
+   "interval": [
+    -0.008693079161225163,
+    -0.0030495911680389625
+   ]
+  }
+ },
+ "the first three, beside one strength, 100 races": {
+  "alpine skiing, men": {
+   "delta": -0.018093899983532644,
+   "interval": [
+    -0.0220820304235579,
+    -0.014164811180449474
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.02384284082398945,
+   "interval": [
+    -0.026854240780161267,
+    -0.020873724475734982
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.00046696411505138573,
+   "interval": [
+    -0.0006615153642498906,
+    -0.00029023647537806073
+   ]
+  },
+  "mean": {
+   "delta": -0.009541877673191234,
+   "interval": [
+    -0.010396797049870064,
+    -0.008682179865622239
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.020968370403761045,
+   "interval": [
+    -0.023437206619603818,
+    -0.018504602692168037
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.00015565470501712858,
+   "interval": [
+    -0.00022050512141663019,
+    -9.67454917926869e-05
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.007501607910795525,
+   "interval": [
+    -0.00831201648932047,
+    -0.006653525313583246
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.011905455346051827,
+   "interval": [
+    -0.013192745361492562,
+    -0.010649778398801461
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.004004244229102358,
+   "interval": [
+    -0.005429830772687531,
+    -0.002614194987611746
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.00659512415723239,
+   "interval": [
+    -0.008242472700899759,
+    -0.00489732644123704
+   ]
+  }
+ },
+ "the first three, beside one strength, 1000 races": {
+  "alpine skiing, men": {
+   "delta": -0.027049493675331174,
+   "interval": [
+    -0.02990845289283238,
+    -0.024107177315496553
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.03350344547855979,
+   "interval": [
+    -0.0368417971532595,
+    -0.03012207341019483
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0007990727777405846,
+   "interval": [
+    -0.001572697324050221,
+    -9.610700213580884e-05
+   ]
+  },
+  "mean": {
+   "delta": -0.012794462733680496,
+   "interval": [
+    -0.013638703289696828,
+    -0.0119475005369462
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.03027646957694548,
+   "interval": [
+    -0.032487440513795374,
+    -0.028058467932202055
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.00026635759258019487,
+   "interval": [
+    -0.0005242324413500737,
+    -3.203566737860295e-05
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.007840561031515807,
+   "interval": [
+    -0.00912845171534477,
+    -0.006529735325835089
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.005915308875016627,
+   "interval": [
+    -0.007011521817092557,
+    -0.004854598386001351
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.009765813188014987,
+   "interval": [
+    -0.012126081570824326,
+    -0.0073904482434142445
+   ]
+  }
+ },
+ "the first three, beside one strength, 30 races": {
+  "alpine skiing, men": {
+   "delta": -0.017926877758268085,
+   "interval": [
+    -0.020816209776781957,
+    -0.01473795516289895
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.025817288559376428,
+   "interval": [
+    -0.029150960748264048,
+    -0.02242435755212228
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.00014611008072109926,
+   "interval": [
+    -0.0002751173708751792,
+    -3.770984267768401e-05
+   ]
+  },
+  "mean": {
+   "delta": -0.01005472772053438,
+   "interval": [
+    -0.010844376220054104,
+    -0.009231329828531117
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.021872083158822254,
+   "interval": [
+    -0.024052355463827755,
+    -0.019608973813138083
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -4.870336024036642e-05,
+   "interval": [
+    -9.17057902917264e-05,
+    -1.2569947559228003e-05
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.008243396642540519,
+   "interval": [
+    -0.009179814238540331,
+    -0.007293745288224739
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.013319584903573836,
+   "interval": [
+    -0.0148287061304342,
+    -0.01170822263211708
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.006555865148449746,
+   "interval": [
+    -0.00822736457638302,
+    -0.004803303774239287
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.004854739875597974,
+   "interval": [
+    -0.006566097644581624,
+    -0.0030921145753556633
+   ]
+  }
+ },
+ "the first three, beside one strength, 300 races": {
+  "alpine skiing, men": {
+   "delta": -0.02146260398202411,
+   "interval": [
+    -0.02449640158751661,
+    -0.01840546487461846
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.026867434899183484,
+   "interval": [
+    -0.030206057805835435,
+    -0.023792104408888022
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0002541257902196511,
+   "interval": [
+    -0.0005308024781587292,
+    5.163311042015077e-05
+   ]
+  },
+  "mean": {
+   "delta": -0.010511139535193871,
+   "interval": [
+    -0.01133737218923595,
+    -0.00974468918026836
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.0241650194406038,
+   "interval": [
+    -0.026410216204530722,
+    -0.022012206402350683
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -8.47085967398837e-05,
+   "interval": [
+    -0.00017693415938624307,
+    1.7211036806716927e-05
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.007283690568237934,
+   "interval": [
+    -0.008158380489899798,
+    -0.006420044064567246
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.01109599325893538,
+   "interval": [
+    -0.012490420997531476,
+    -0.00970692765575968
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.004884198389193816,
+   "interval": [
+    -0.006109698188713438,
+    -0.0037020749752056706
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.005870880056584604,
+   "interval": [
+    -0.007713388994553122,
+    -0.0040024145262792955
+   ]
+  }
+ },
+ "the first three, beside one strength, all sizes": {
+  "alpine skiing, men": {
+   "delta": -0.021133218849789002,
+   "interval": [
+    -0.023488588042687362,
+    -0.018612306899922493
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.027507752440277287,
+   "interval": [
+    -0.03003155232249989,
+    -0.025055691455247844
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0004165681909331802,
+   "interval": [
+    -0.0007050066845561963,
+    -0.0001428176823012674
+   ]
+  },
+  "mean": {
+   "delta": -0.01066813581375062,
+   "interval": [
+    -0.011288927204841575,
+    -0.010029503348598812
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.024320485645033144,
+   "interval": [
+    -0.026025678510347584,
+    -0.02250391441363986
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.0001388560636443934,
+   "interval": [
+    -0.00023500222818539874,
+    -4.7605894100422466e-05
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.007545065732574323,
+   "interval": [
+    -0.008288323381598727,
+    -0.006825669014753559
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.01055908559589442,
+   "interval": [
+    -0.011492863737751248,
+    -0.009618004073936383
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.006302530238690227,
+   "interval": [
+    -0.0075576582377011,
+    -0.005063389750215166
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.005773581363138322,
+   "interval": [
+    -0.007316353731040849,
+    -0.004231427304907229
+   ]
+  }
+ },
+ "the first three, less that with what is known before, 100 races": {
+  "horses, Kochi": {
+   "delta": 0.00041938127422286016,
+   "interval": [
+    -0.0007468466381043322,
+    0.001532100483651874
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0035353504719176864,
+   "interval": [
+    0.002557382753102293,
+    0.0045688407622131244
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.0023825140087024256,
+   "interval": [
+    0.001423859757860625,
+    0.0032873665848626808
+   ]
+  },
+  "mean": {
+   "delta": 0.004244521064478573,
+   "interval": [
+    0.0037559966214118744,
+    0.004752366267932697
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.002112415251614324,
+   "interval": [
+    0.0015325078716777831,
+    0.002721411095537718
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.006376626877342822,
+   "interval": [
+    0.005547500318410536,
+    0.007163564452469229
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.005261183485438862,
+   "interval": [
+    0.0042034944722404615,
+    0.006298139551298841
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.006029628699930612,
+   "interval": [
+    0.004805005044943303,
+    0.007229397583368329
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": 0.00783906844665899,
+   "interval": [
+    0.005991036231610764,
+    0.009655807678605017
+   ]
+  }
+ },
+ "the first three, less that with what is known before, 1000 races": {
+  "horses, Kochi": {
+   "delta": 0.000514012517068707,
+   "interval": [
+    -0.0007005370555533984,
+    0.001809121569921991
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0009588977150821102,
+   "interval": [
+    0.0002669891242547496,
+    0.0016685776022362976
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.0010145617447030939,
+   "interval": [
+    0.00012364771200700823,
+    0.0018249649141148603
+   ]
+  },
+  "mean": {
+   "delta": 0.002483711862692854,
+   "interval": [
+    0.0019243292377152622,
+    0.0030699645577707264
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.0008291573256179703,
+   "interval": [
+    0.0002804899114492304,
+    0.0014135077879648223
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.004138266399767738,
+   "interval": [
+    0.0031743307262031063,
+    0.00514480606151411
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.004571556143594532,
+   "interval": [
+    0.003469717625462241,
+    0.005728856282726433
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.0037049766559409435,
+   "interval": [
+    0.0020492863861988823,
+    0.005349858461977758
+   ]
+  }
+ },
+ "the first three, less that with what is known before, 30 races": {
+  "horses, Kochi": {
+   "delta": 0.0028579786668071045,
+   "interval": [
+    0.0012009251484282548,
+    0.004515627255314844
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.001813667976347327,
+   "interval": [
+    0.0009344104152616813,
+    0.0027463150377539805
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.001947667714714196,
+   "interval": [
+    0.0011211165909015286,
+    0.0029717826725738513
+   ]
+  },
+  "mean": {
+   "delta": 0.004159843212067728,
+   "interval": [
+    0.0036418325250001265,
+    0.004666215194446467
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.0022064381192895425,
+   "interval": [
+    0.0015274210603166247,
+    0.0029045267583312855
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.006113248304845914,
+   "interval": [
+    0.005346805536696618,
+    0.006875936727128584
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.005496090407513743,
+   "interval": [
+    0.004276657918928009,
+    0.006707308914589579
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.00621001859422224,
+   "interval": [
+    0.0051486029440137105,
+    0.007279198022708414
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": 0.006633635912801762,
+   "interval": [
+    0.004989512077870185,
+    0.008228689755047067
+   ]
+  }
+ },
+ "the first three, less that with what is known before, 300 races": {
+  "horses, Kochi": {
+   "delta": 0.0008955490011403438,
+   "interval": [
+    -0.000605600232835028,
+    0.0025000647908300444
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0022441076481588282,
+   "interval": [
+    0.00164566689261313,
+    0.00277450806572293
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.001660103552061477,
+   "interval": [
+    0.0008950953357300186,
+    0.0025680035627983107
+   ]
+  },
+  "mean": {
+   "delta": 0.003462428116236435,
+   "interval": [
+    0.002931335366071492,
+    0.004006189481919414
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.0015999200671202162,
+   "interval": [
+    0.0010052175286971933,
+    0.0022474769056581214
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.005324936165352654,
+   "interval": [
+    0.004440912319558871,
+    0.006212470426731039
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.0048028915705589795,
+   "interval": [
+    0.0037390299195749015,
+    0.0058510900177017825
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.005485372456873216,
+   "interval": [
+    0.004437792974031029,
+    0.006566506102477665
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": 0.005686544468625766,
+   "interval": [
+    0.0035204410521909846,
+    0.007821227705456187
+   ]
+  }
+ },
+ "the first three, less that with what is known before, all sizes": {
+  "horses, Kochi": {
+   "delta": 0.0011717303648097538,
+   "interval": [
+    0.0004332880853980415,
+    0.0019319094514793412
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.002138005952876488,
+   "interval": [
+    0.0016111536400734152,
+    0.002683990980240448
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.001751211755045298,
+   "interval": [
+    0.001239608281748582,
+    0.002259789775957176
+   ]
+  },
+  "mean": {
+   "delta": 0.0036951878642686657,
+   "interval": [
+    0.003320064512021431,
+    0.004090815855763193
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.0016869826909105131,
+   "interval": [
+    0.0013373803317126899,
+    0.002044896830605464
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.0057033930376268185,
+   "interval": [
+    0.005024475395955755,
+    0.006372638851822514
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.005032930401776529,
+   "interval": [
+    0.004271758625699659,
+    0.005777597277885852
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.005357499101741753,
+   "interval": [
+    0.004419410783325962,
+    0.006305383710322602
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": 0.006719749609362172,
+   "interval": [
+    0.00510225515311979,
+    0.008304098244413726
+   ]
+  }
+ },
+ "who is ahead of whom, beside elo, 100 races": {
+  "alpine skiing, men": {
+   "delta": -0.11549267541475673,
+   "interval": [
+    -0.12260706991876054,
+    -0.1084335411121175
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.12605475135992752,
+   "interval": [
+    -0.13317588110309142,
+    -0.11905626892893689
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.014780648367336975,
+   "interval": [
+    -0.018410961598724834,
+    -0.011106996403912404
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.003563255455992756,
+   "interval": [
+    -0.005084823418506021,
+    -0.002123794407109283
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0031113366264779183,
+   "interval": [
+    -0.0056149926700108654,
+    -0.0006627218147850459
+   ]
+  },
+  "mean": {
+   "delta": -0.052280316146116425,
+   "interval": [
+    -0.054242161930599074,
+    -0.050351669048569775
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.12077371338734214,
+   "interval": [
+    -0.12581598072963085,
+    -0.11591808389762505
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.00715174681660255,
+   "interval": [
+    -0.008684931117637625,
+    -0.005593643703959348
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.028915488234404606,
+   "interval": [
+    -0.03142096398056614,
+    -0.0265244693618425
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.030114632431308942,
+   "interval": [
+    -0.03431532495436373,
+    -0.02598527012183617
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.025027657916404843,
+   "interval": [
+    -0.02878816670048565,
+    -0.02131087436056799
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.03160417435550003,
+   "interval": [
+    -0.036404171957263615,
+    -0.02662257651881771
+   ]
+  }
+ },
+ "who is ahead of whom, beside elo, 1000 races": {
+  "alpine skiing, men": {
+   "delta": -0.26236931361429505,
+   "interval": [
+    -0.27258819035754145,
+    -0.2525401668313387
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.27953490664492064,
+   "interval": [
+    -0.29162857904475226,
+    -0.267439993094291
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.017162528124951146,
+   "interval": [
+    -0.020631458099072304,
+    -0.013543240079862505
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.003045140637365345,
+   "interval": [
+    -0.004816587122911424,
+    -0.0013619317864756967
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0015339274019389709,
+   "interval": [
+    -0.0027214755519835094,
+    -0.000384264115559146
+   ]
+  },
+  "mean": {
+   "delta": -0.10209815888676645,
+   "interval": [
+    -0.10507086516687782,
+    -0.09899888374844518
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.27095211012960785,
+   "interval": [
+    -0.27875996458404706,
+    -0.2632242083246881
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.007247198721418488,
+   "interval": [
+    -0.008611795568965257,
+    -0.005859358768128192
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.02809516780927304,
+   "interval": [
+    -0.03246141841910116,
+    -0.023893404486755337
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.02565011446296489,
+   "interval": [
+    -0.02915146372735246,
+    -0.022055799372615068
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.03054022115558119,
+   "interval": [
+    -0.03852593274537216,
+    -0.023129511427211525
+   ]
+  }
+ },
+ "who is ahead of whom, beside elo, 30 races": {
+  "alpine skiing, men": {
+   "delta": -0.12724326925780594,
+   "interval": [
+    -0.13464332058888057,
+    -0.11997465130395918
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.15087134682594475,
+   "interval": [
+    -0.15977092140901483,
+    -0.14227735092713517
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.06533461803739445,
+   "interval": [
+    -0.08016263585440284,
+    -0.049010911547877456
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.017867373544114315,
+   "interval": [
+    -0.021711227793041552,
+    -0.013740035774461451
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.004819013226287817,
+   "interval": [
+    -0.0074758765466648724,
+    -0.0023410032197392966
+   ]
+  },
+  "mean": {
+   "delta": -0.06809939226692069,
+   "interval": [
+    -0.07094152047141326,
+    -0.06532063413166178
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.13905730804187533,
+   "interval": [
+    -0.1447142291506749,
+    -0.13345479786331327
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.029340334935932192,
+   "interval": [
+    -0.03459233729720017,
+    -0.023685903523253775
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.03590053382295454,
+   "interval": [
+    -0.03868852569905617,
+    -0.03313063793501469
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.03757295304290481,
+   "interval": [
+    -0.0422024031111143,
+    -0.03305018654726136
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.03592883645738549,
+   "interval": [
+    -0.040603420612776386,
+    -0.03139216135946727
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.03419981196857332,
+   "interval": [
+    -0.0394629816188363,
+    -0.02907290801714516
+   ]
+  }
+ },
+ "who is ahead of whom, beside elo, 300 races": {
+  "alpine skiing, men": {
+   "delta": -0.11598748980637943,
+   "interval": [
+    -0.12379682982741336,
+    -0.10817853306787473
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.15396064796112835,
+   "interval": [
+    -0.16322695194881445,
+    -0.14503657552521276
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.00997213905963095,
+   "interval": [
+    -0.013315435953267948,
+    -0.00678656286319462
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.0022367461100608016,
+   "interval": [
+    -0.004224174763957933,
+    -0.00046827157780622645
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.0022289951122829643,
+   "interval": [
+    0.001246452727356781,
+    0.0032612432227656567
+   ]
+  },
+  "mean": {
+   "delta": -0.05587776564923418,
+   "interval": [
+    -0.058190557576911675,
+    -0.05362569446142943
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.1349740688837539,
+   "interval": [
+    -0.14088410272802024,
+    -0.12894202277848968
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.0033266300191362626,
+   "interval": [
+    -0.004743778663003918,
+    -0.002042467514366741
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.029332598044812364,
+   "interval": [
+    -0.032181262986784115,
+    -0.026591130870661513
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.041375377148613154,
+   "interval": [
+    -0.04643050413731031,
+    -0.03628051251908642
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.01912206064752416,
+   "interval": [
+    -0.022702709279969667,
+    -0.015670478228831813
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.027500356338299788,
+   "interval": [
+    -0.0333057996686704,
+    -0.021740370565624823
+   ]
+  }
+ },
+ "who is ahead of whom, beside elo, all sizes": {
+  "alpine skiing, men": {
+   "delta": -0.1552731870233093,
+   "interval": [
+    -0.16180080167804622,
+    -0.14873086554207776
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.17760541319798032,
+   "interval": [
+    -0.18493920363095848,
+    -0.17039482308610687
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.026812483397328377,
+   "interval": [
+    -0.0342408065494527,
+    -0.020027056773829006
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.006678128936883305,
+   "interval": [
+    -0.008384852796369758,
+    -0.004966910885279518
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0018088205356054357,
+   "interval": [
+    -0.0030169327943548358,
+    -0.0005836283884745189
+   ]
+  },
+  "mean": {
+   "delta": -0.06967241600794975,
+   "interval": [
+    -0.07164164342710765,
+    -0.06773406029834245
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.1664393001106448,
+   "interval": [
+    -0.17123975415562695,
+    -0.16167400778729496
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.011766477623272374,
+   "interval": [
+    -0.014290249035804201,
+    -0.009427350477885843
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.030811470289932086,
+   "interval": [
+    -0.033186835083850605,
+    -0.02863241364367499
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.03367826927144795,
+   "interval": [
+    -0.03666217176500057,
+    -0.030674480336146465
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.027654694044223924,
+   "interval": [
+    -0.031473926939949465,
+    -0.02405189503574274
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.03110144755412438,
+   "interval": [
+    -0.03584103670755978,
+    -0.026639415567564655
+   ]
+  }
+ },
+ "who is ahead of whom, beside one strength, 100 races": {
+  "alpine skiing, men": {
+   "delta": -0.09604921008366685,
+   "interval": [
+    -0.1020895862364532,
+    -0.08998722869660983
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.1061454265957162,
+   "interval": [
+    -0.11199122254590567,
+    -0.10059251444636862
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0005914352924603284,
+   "interval": [
+    -0.0007823884372856509,
+    -0.00042267582245375393
+   ]
+  },
+  "mean": {
+   "delta": -0.03613866693046463,
+   "interval": [
+    -0.037578733052092333,
+    -0.03472847505773109
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.10109731833969152,
+   "interval": [
+    -0.105285492355644,
+    -0.0969096985488915
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.00019714509748677614,
+   "interval": [
+    -0.0002607961457618836,
+    -0.000140891940817918
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.00712153735421558,
+   "interval": [
+    -0.008166972621016282,
+    -0.006053973097867265
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.003203869412063229,
+   "interval": [
+    -0.00480567946010517,
+    -0.0015932074974081883
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.006319752609063456,
+   "interval": [
+    -0.007932453585091325,
+    -0.004685415338016829
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.011840990041520054,
+   "interval": [
+    -0.013923317394526988,
+    -0.009720716849445626
+   ]
+  }
+ },
+ "who is ahead of whom, beside one strength, 1000 races": {
+  "alpine skiing, men": {
+   "delta": -0.23891775054483394,
+   "interval": [
+    -0.2470558275050861,
+    -0.23100030590211437
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.2453182288301241,
+   "interval": [
+    -0.2548801788329172,
+    -0.23572482383127252
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0013434587132281613,
+   "interval": [
+    -0.002283304113898023,
+    -0.00036006517826756723
+   ]
+  },
+  "mean": {
+   "delta": -0.08354451069909963,
+   "interval": [
+    -0.0856513143776633,
+    -0.08136969480617713
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.24211798968747902,
+   "interval": [
+    -0.24837390222668534,
+    -0.23582737606765228
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.00044781957107605376,
+   "interval": [
+    -0.000761101371299341,
+    -0.00012002172608918908
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.008067722838743819,
+   "interval": [
+    -0.009641380466369105,
+    -0.006496535296770391
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.004426104058219876,
+   "interval": [
+    -0.0056644401532847275,
+    -0.0032270840568073083
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.011709341619267762,
+   "interval": [
+    -0.014635849857753843,
+    -0.008818212437942898
+   ]
+  }
+ },
+ "who is ahead of whom, beside one strength, 30 races": {
+  "alpine skiing, men": {
+   "delta": -0.09497719029831814,
+   "interval": [
+    -0.1007688191367822,
+    -0.0890957484603263
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.10188123194007662,
+   "interval": [
+    -0.10719508327916917,
+    -0.09664018445905852
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.00011173494174946445,
+   "interval": [
+    -0.00025223933251602776,
+    1.1951620064236086e-05
+   ]
+  },
+  "mean": {
+   "delta": -0.03502427303757489,
+   "interval": [
+    -0.03637208270986501,
+    -0.03368557530635602
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.09842921111919738,
+   "interval": [
+    -0.10237150721891866,
+    -0.09438159419213864
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -3.7244980583154813e-05,
+   "interval": [
+    -8.407977750534257e-05,
+    3.9838733547453625e-06
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.00660636301294415,
+   "interval": [
+    -0.007548493373702846,
+    -0.005621023144673552
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.0034477324235632537,
+   "interval": [
+    -0.0049490765267032255,
+    -0.0019242014527439048
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.006295229057167124,
+   "interval": [
+    -0.007751027932043295,
+    -0.004825198579595045
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.010076127558102072,
+   "interval": [
+    -0.012042208273394818,
+    -0.00801120994079691
+   ]
+  }
+ },
+ "who is ahead of whom, beside one strength, 300 races": {
+  "alpine skiing, men": {
+   "delta": -0.10038807889551253,
+   "interval": [
+    -0.10712778628057194,
+    -0.0936324642943961
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.134353258429261,
+   "interval": [
+    -0.14183384647450278,
+    -0.12723371513439632
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 6.812749503197885e-05,
+   "interval": [
+    -7.364354099337415e-05,
+    0.00023712775060751113
+   ]
+  },
+  "mean": {
+   "delta": -0.04171358486044236,
+   "interval": [
+    -0.04342093314713551,
+    -0.040017784676074704
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.11737066866238677,
+   "interval": [
+    -0.12243592791429563,
+    -0.11234491948403055
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 2.2709165010659615e-05,
+   "interval": [
+    -2.454784699779138e-05,
+    7.904258353583703e-05
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.007792795083950973,
+   "interval": [
+    -0.008934097916205672,
+    -0.006678680993559909
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.004179819687787533,
+   "interval": [
+    -0.005882995861326414,
+    -0.002486710230238525
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.008562383579099794,
+   "interval": [
+    -0.010221499882193459,
+    -0.006942008558018627
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.010636181984965591,
+   "interval": [
+    -0.013116078389802218,
+    -0.008255698268407921
+   ]
+  }
+ },
+ "who is ahead of whom, beside one strength, all sizes": {
+  "alpine skiing, men": {
+   "delta": -0.13258305745558285,
+   "interval": [
+    -0.13793884385160313,
+    -0.1272521503664576
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.1469245364487945,
+   "interval": [
+    -0.15252231507086883,
+    -0.14145351004229287
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0004946253631014938,
+   "interval": [
+    -0.000851829342677673,
+    -0.00015817204208426672
+   ]
+  },
+  "mean": {
+   "delta": -0.04918257491030609,
+   "interval": [
+    -0.05049171705928677,
+    -0.04785984535000991
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.13975379695218867,
+   "interval": [
+    -0.14355659205447238,
+    -0.13594577673812966
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.00016487512103383127,
+   "interval": [
+    -0.000283943114225891,
+    -5.272401402808891e-05
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.0076290526576957484,
+   "interval": [
+    -0.008518484373430219,
+    -0.006760105691689859
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.003814381395408473,
+   "interval": [
+    -0.004833723810550335,
+    -0.0027785720919760535
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.008221676716149533,
+   "interval": [
+    -0.009714217310750253,
+    -0.006798462762987943
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.01085109986152924,
+   "interval": [
+    -0.012766662708304614,
+    -0.00892304322996807
+   ]
+  }
+ },
+ "who is ahead of whom, less that with what is known before, 100 races": {
+  "horses, Kochi": {
+   "delta": 0.000354485599395269,
+   "interval": [
+    -0.0009133855149811709,
+    0.001584763388248179
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.003299394556206425,
+   "interval": [
+    0.0025431598784669725,
+    0.004067812291842265
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.002791970167753414,
+   "interval": [
+    0.0016852265904642137,
+    0.00381945596206002
+   ]
+  },
+  "mean": {
+   "delta": 0.003147563056579699,
+   "interval": [
+    0.002757117853967518,
+    0.0035388927772515553
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.0021486167744517027,
+   "interval": [
+    0.0015392669596920189,
+    0.0027620742723671507
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.004146509338707696,
+   "interval": [
+    0.003661291566703672,
+    0.004651144725974874
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.0026074279782806616,
+   "interval": [
+    0.0018591831922496087,
+    0.0033452630623682666
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.004680638984139647,
+   "interval": [
+    0.003904890759048216,
+    0.00547620154534486
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": 0.005151461053702778,
+   "interval": [
+    0.004135610261463723,
+    0.006249456645721789
+   ]
+  }
+ },
+ "who is ahead of whom, less that with what is known before, 1000 races": {
+  "horses, Kochi": {
+   "delta": -0.0005570607616052082,
+   "interval": [
+    -0.001836209389542788,
+    0.0007486934534323687
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0014547538640675007,
+   "interval": [
+    0.0007152702956992197,
+    0.0021981136126243603
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.0024251326742165944,
+   "interval": [
+    0.0014564255189896905,
+    0.003374984754534408
+   ]
+  },
+  "mean": {
+   "delta": 0.001759092787302019,
+   "interval": [
+    0.001291134464545589,
+    0.0022354003475821855
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.0011076085922262955,
+   "interval": [
+    0.0005101962644060539,
+    0.0017085739609684564
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.0024105769823777423,
+   "interval": [
+    0.00169526819014303,
+    0.0031268878602636937
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.0031449344021803527,
+   "interval": [
+    0.0022842296944420464,
+    0.003984077628407904
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.001676219562575132,
+   "interval": [
+    0.0005254282477087121,
+    0.0028733146501701834
+   ]
+  }
+ },
+ "who is ahead of whom, less that with what is known before, 30 races": {
+  "horses, Kochi": {
+   "delta": 0.0032294902009127784,
+   "interval": [
+    0.0016116167053369338,
+    0.004939181804204319
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0024362836075044027,
+   "interval": [
+    0.0010422829985092287,
+    0.0038624681067217993
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.0038326627557647734,
+   "interval": [
+    0.0031032157837656118,
+    0.004642055948674754
+   ]
+  },
+  "mean": {
+   "delta": 0.0035224522166367057,
+   "interval": [
+    0.0030786752271654678,
+    0.003977004890428847
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.0031661455213939844,
+   "interval": [
+    0.0024171789220360004,
+    0.003923514279951388
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.0038787589118794274,
+   "interval": [
+    0.0033895191187850613,
+    0.004367647816386792
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.0032972238696714327,
+   "interval": [
+    0.002456398160836077,
+    0.0041321368544197795
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.0042104783009620445,
+   "interval": [
+    0.0035324360107759326,
+    0.004927039103059493
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": 0.0041285745650048045,
+   "interval": [
+    0.003162392283533669,
+    0.005152922748438255
+   ]
+  }
+ },
+ "who is ahead of whom, less that with what is known before, 300 races": {
+  "horses, Kochi": {
+   "delta": -0.001108294874780872,
+   "interval": [
+    -0.002490748866491471,
+    0.0002663380816239986
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0027826030095995397,
+   "interval": [
+    0.0020148447294496647,
+    0.0034954727629621517
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.0017264341194132937,
+   "interval": [
+    0.0010561727633496487,
+    0.0024886138652529164
+   ]
+  },
+  "mean": {
+   "delta": 0.0023144691285457283,
+   "interval": [
+    0.001917916668287091,
+    0.0027108602037468265
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.0011335807514106539,
+   "interval": [
+    0.0005866678766228419,
+    0.0016993025858238024
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.0034953575056808025,
+   "interval": [
+    0.002952791908078149,
+    0.004051333355985976
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.0030031027630451554,
+   "interval": [
+    0.002290275955267435,
+    0.003727376853914524
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.0038476755595272375,
+   "interval": [
+    0.0031247856639075753,
+    0.00458156805324876
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": 0.003635294194470015,
+   "interval": [
+    0.002319402228651496,
+    0.004889963394597834
+   ]
+  }
+ },
+ "who is ahead of whom, less that with what is known before, all sizes": {
+  "horses, Kochi": {
+   "delta": 0.00047965504098049195,
+   "interval": [
+    -0.0003701599457238943,
+    0.0013551777685758015
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.002493258759344467,
+   "interval": [
+    0.0019454135656622228,
+    0.0030183581860395246
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.0026940499292870184,
+   "interval": [
+    0.0021562787407585285,
+    0.0032465827436454287
+   ]
+  },
+  "mean": {
+   "delta": 0.0027648331704055434,
+   "interval": [
+    0.0024846459388024097,
+    0.0030582419830322504
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.001888987909870659,
+   "interval": [
+    0.0014900091673446182,
+    0.0022723966784819714
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.0036406784309404275,
+   "interval": [
+    0.0032370417489837556,
+    0.0040802969876903745
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.003013172253294401,
+   "interval": [
+    0.0024731839883803406,
+    0.003573353111695268
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.003603753101801016,
+   "interval": [
+    0.002984730823603301,
+    0.0042122649060304055
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": 0.004305109937725866,
+   "interval": [
+    0.003349544389122724,
+    0.005310513528356648
+   ]
+  }
+ },
+ "who wins, beside elo, 100 races": {
+  "alpine skiing, men": {
+   "delta": -0.29056923964276477,
+   "interval": [
+    -0.3432293235707219,
+    -0.24059405788729235
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.34842233224749325,
+   "interval": [
+    -0.4106533845081417,
+    -0.2848250609227601
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.10423600957026073,
+   "interval": [
+    -0.13136560800916058,
+    -0.07539695820471308
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.015827209974993272,
+   "interval": [
+    -0.03487031018264215,
+    0.005358099117326736
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.01953743700586572,
+   "interval": [
+    -0.028893339570884316,
+    -0.010226849105560574
+   ]
+  },
+  "mean": {
+   "delta": -0.17179812148017523,
+   "interval": [
+    -0.1883662928635937,
+    -0.1547717715927101
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.319495785945129,
+   "interval": [
+    -0.3591362969586952,
+    -0.2787601280499799
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.04653355218370658,
+   "interval": [
+    -0.05826146414819417,
+    -0.03388348873667987
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.14936502631169013,
+   "interval": [
+    -0.1769363808140966,
+    -0.12263446570859761
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.12783085566212765,
+   "interval": [
+    -0.16111336435008272,
+    -0.09510888846023749
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.19053698413714867,
+   "interval": [
+    -0.23723133548394867,
+    -0.1433546455115814
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.1297272391357941,
+   "interval": [
+    -0.1859730719055552,
+    -0.07127751190138956
+   ]
+  }
+ },
+ "who wins, beside elo, 1000 races": {
+  "alpine skiing, men": {
+   "delta": -0.5652671165382244,
+   "interval": [
+    -0.6352018987549597,
+    -0.4936445200318715
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.6312628967217193,
+   "interval": [
+    -0.733333722414475,
+    -0.5287750684115304
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.13008555385832404,
+   "interval": [
+    -0.1612176270094026,
+    -0.10038594065199818
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.0875922950696428,
+   "interval": [
+    -0.11377547971799701,
+    -0.06094660609427257
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0021424964717988598,
+   "interval": [
+    -0.020778730633883597,
+    0.016436206030152323
+   ]
+  },
+  "mean": {
+   "delta": -0.2858433285575915,
+   "interval": [
+    -0.3108015042309782,
+    -0.25990616513141895
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.5982650066299718,
+   "interval": [
+    -0.6618130406993094,
+    -0.536905337820588
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.07327344846658858,
+   "interval": [
+    -0.08790773942431793,
+    -0.05834884646525653
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.18599153057621404,
+   "interval": [
+    -0.22719615660221704,
+    -0.1479146811277719
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.1429771750879251,
+   "interval": [
+    -0.17483475104245064,
+    -0.11044065802239157
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.22900588606450295,
+   "interval": [
+    -0.30318880137960896,
+    -0.1552622902707739
+   ]
+  }
+ },
+ "who wins, beside elo, 30 races": {
+  "alpine skiing, men": {
+   "delta": -0.24471406599863643,
+   "interval": [
+    -0.28859541036459435,
+    -0.19908171171719227
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.3755438687301821,
+   "interval": [
+    -0.43268001067399026,
+    -0.3202467169377138
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.1779745343954543,
+   "interval": [
+    -0.2145034607820705,
+    -0.14610793541223513
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.07575789008784188,
+   "interval": [
+    -0.09635848484607006,
+    -0.053222084751017446
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.023948019944364133,
+   "interval": [
+    -0.03865151700993993,
+    -0.008287878635180657
+   ]
+  },
+  "mean": {
+   "delta": -0.1913527404668479,
+   "interval": [
+    -0.20766009808241534,
+    -0.17509117188257345
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.31012896736440926,
+   "interval": [
+    -0.3461123033690831,
+    -0.2743894774683296
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.09256014814255344,
+   "interval": [
+    -0.10738019253069116,
+    -0.07840521503940484
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.17136910589358093,
+   "interval": [
+    -0.20099152438070925,
+    -0.14046607095482838
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.1327187645224951,
+   "interval": [
+    -0.16756269290657355,
+    -0.09800535657980518
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.22076748229855925,
+   "interval": [
+    -0.2784629814578032,
+    -0.1604538752485025
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.16062107085968846,
+   "interval": [
+    -0.2192606447284019,
+    -0.1012761747029905
+   ]
+  }
+ },
+ "who wins, beside elo, 300 races": {
+  "alpine skiing, men": {
+   "delta": -0.33152612367023176,
+   "interval": [
+    -0.39200129852696974,
+    -0.27278764977842224
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.47064766419271714,
+   "interval": [
+    -0.5470973988784084,
+    -0.3969807827329109
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.09768686250040183,
+   "interval": [
+    -0.1160876241305155,
+    -0.07999403415917088
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.04314062374380145,
+   "interval": [
+    -0.06516891476741625,
+    -0.02364211978025179
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.001301404101026071,
+   "interval": [
+    -0.012145931658992415,
+    0.008789014133017576
+   ]
+  },
+  "mean": {
+   "delta": -0.2103347675986751,
+   "interval": [
+    -0.22951540371327533,
+    -0.19198183486688794
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.40108689393147445,
+   "interval": [
+    -0.45033153616472554,
+    -0.35284585174552674
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.04737629678174312,
+   "interval": [
+    -0.05739891456567154,
+    -0.038225976765295926
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.18254111208280768,
+   "interval": [
+    -0.21103415624220062,
+    -0.15471657942179698
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.2078686510444491,
+   "interval": [
+    -0.23777181946000675,
+    -0.17746184291766223
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.198937327738369,
+   "interval": [
+    -0.246391267394143,
+    -0.1515107473368249
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.14081735746560503,
+   "interval": [
+    -0.20570050624071726,
+    -0.07603565065713289
+   ]
+  }
+ },
+ "who wins, beside elo, all sizes": {
+  "alpine skiing, men": {
+   "delta": -0.35801913646246436,
+   "interval": [
+    -0.40289039575724644,
+    -0.3129071317557846
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.456469190473028,
+   "interval": [
+    -0.5172934685473627,
+    -0.395168553353865
+   ]
+  },
+  "horses, Kochi": {
+   "delta": -0.12749574008111023,
+   "interval": [
+    -0.14596348920957572,
+    -0.10905898696113996
+   ]
+  },
+  "horses, Ohi": {
+   "delta": -0.055579504719069854,
+   "interval": [
+    -0.0686981768202776,
+    -0.04240415163520344
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.011732339380763694,
+   "interval": [
+    -0.020710683116452324,
+    -0.0029130778638109035
+   ]
+  },
+  "mean": {
+   "delta": -0.21365808281964138,
+   "interval": [
+    -0.22896991544512643,
+    -0.19886269818002467
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.40724416346774617,
+   "interval": [
+    -0.4457104754948283,
+    -0.36969325232053835
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.06493586139364793,
+   "interval": [
+    -0.07310074332130442,
+    -0.05707881439281809
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.16879422359753005,
+   "interval": [
+    -0.19275443136188442,
+    -0.14565590717140522
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.15284886157924923,
+   "interval": [
+    -0.17465848408289608,
+    -0.1306554271232876
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.209811920059645,
+   "interval": [
+    -0.25173584931525234,
+    -0.16980298191885038
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.14372188915369585,
+   "interval": [
+    -0.1962245443583149,
+    -0.09410485955090986
+   ]
+  }
+ },
+ "who wins, beside one strength, 100 races": {
+  "alpine skiing, men": {
+   "delta": -0.25363136169173567,
+   "interval": [
+    -0.3053684931669431,
+    -0.2032799664132743
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.3269565823010177,
+   "interval": [
+    -0.3862868620011404,
+    -0.26712328625462206
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.0027600228639371675,
+   "interval": [
+    -0.004682196626199159,
+    -0.0010831807644728765
+   ]
+  },
+  "mean": {
+   "delta": -0.12521855796996886,
+   "interval": [
+    -0.1400893658066907,
+    -0.11003072372832359
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.2902939719963767,
+   "interval": [
+    -0.32840333547549627,
+    -0.2505558047637282
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.0009200076213123892,
+   "interval": [
+    -0.001560732208733053,
+    -0.0003610602548242921
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.08444169429221747,
+   "interval": [
+    -0.10568997678776923,
+    -0.06318024921523188
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.09676496840272017,
+   "interval": [
+    -0.12852002057953948,
+    -0.06688362175061335
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.07316351767978528,
+   "interval": [
+    -0.112566435577465,
+    -0.033856397554506285
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.08339659679414697,
+   "interval": [
+    -0.12167047943430813,
+    -0.04659156370778566
+   ]
+  }
+ },
+ "who wins, beside one strength, 1000 races": {
+  "alpine skiing, men": {
+   "delta": -0.5045422787505529,
+   "interval": [
+    -0.5787825812580812,
+    -0.4275975353966976
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.6371484016583266,
+   "interval": [
+    -0.7335312716095719,
+    -0.5410274182206805
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.011567208053127696,
+   "interval": [
+    -0.015614272604820257,
+    -0.007572383753228634
+   ]
+  },
+  "mean": {
+   "delta": -0.23002111746870932,
+   "interval": [
+    -0.25389445508584396,
+    -0.2058779249163182
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.5708453402044398,
+   "interval": [
+    -0.6330544804712533,
+    -0.5084802622139996
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.003855736017709232,
+   "interval": [
+    -0.005204757534940085,
+    -0.0025241279177428784
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.11536227618397886,
+   "interval": [
+    -0.15167704757104608,
+    -0.08141265636910565
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.08250914038273977,
+   "interval": [
+    -0.11221749382623279,
+    -0.05224962289393795
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.14821541198521795,
+   "interval": [
+    -0.21224575527301237,
+    -0.08585733931366746
+   ]
+  }
+ },
+ "who wins, beside one strength, 30 races": {
+  "alpine skiing, men": {
+   "delta": -0.2658297794010322,
+   "interval": [
+    -0.30992576714466197,
+    -0.2209067323241523
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.3938151478437395,
+   "interval": [
+    -0.4464982758014707,
+    -0.3411740500201404
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.00011859043309531042,
+   "interval": [
+    -0.0007665701288224839,
+    0.0005072454543161357
+   ]
+  },
+  "mean": {
+   "delta": -0.1430089015536948,
+   "interval": [
+    -0.1570070892219182,
+    -0.1291921676171907
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.3298224636223859,
+   "interval": [
+    -0.36286237730201854,
+    -0.2956388123551897
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -3.953014436510347e-05,
+   "interval": [
+    -0.00025552337627416126,
+    0.00016908181810537857
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.09916471089433344,
+   "interval": [
+    -0.12557699165304434,
+    -0.07416065578810235
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.09923131262558595,
+   "interval": [
+    -0.13637297421335898,
+    -0.0627149728759616
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.1447587495468986,
+   "interval": [
+    -0.19499692248678585,
+    -0.09586632184142052
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.05350407051051579,
+   "interval": [
+    -0.09621556831319718,
+    -0.010108430809037235
+   ]
+  }
+ },
+ "who wins, beside one strength, 300 races": {
+  "alpine skiing, men": {
+   "delta": -0.27662665520932966,
+   "interval": [
+    -0.3379772963981882,
+    -0.21324185643374577
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.4190856675421932,
+   "interval": [
+    -0.4870393554065622,
+    -0.3509179226284814
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.0025118293066750614,
+   "interval": [
+    -8.95437676047523e-05,
+    0.005380594979790228
+   ]
+  },
+  "mean": {
+   "delta": -0.1486693803295204,
+   "interval": [
+    -0.1662061963883148,
+    -0.13219677511367897
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.3478561613757614,
+   "interval": [
+    -0.3953734101537739,
+    -0.3034325625238465
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.0008372764355583538,
+   "interval": [
+    -2.9847922534917433e-05,
+    0.001793531659930076
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.0989892560483581,
+   "interval": [
+    -0.12145842386372865,
+    -0.07619799624968812
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.15288206399181561,
+   "interval": [
+    -0.18329993477227643,
+    -0.12180376077334523
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.07347632488426874,
+   "interval": [
+    -0.11037330630872429,
+    -0.03782085058974791
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.07060937926899,
+   "interval": [
+    -0.11724346946288719,
+    -0.023804347630112938
+   ]
+  }
+ },
+ "who wins, beside one strength, all sizes": {
+  "alpine skiing, men": {
+   "delta": -0.3251575187631627,
+   "interval": [
+    -0.3729659321650902,
+    -0.2746352077166308
+   ]
+  },
+  "alpine skiing, women": {
+   "delta": -0.44425144983631926,
+   "interval": [
+    -0.5019291200690407,
+    -0.3873333727684726
+   ]
+  },
+  "horses, Kochi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ]
+  },
+  "horses, national tracks": {
+   "delta": -0.002983498010871278,
+   "interval": [
+    -0.005442724363433639,
+    -0.000602669337908375
+   ]
+  },
+  "mean": {
+   "delta": -0.16044637097882256,
+   "interval": [
+    -0.1750573148121928,
+    -0.1463425747170525
+   ]
+  },
+  "sport: alpine skiing": {
+   "delta": -0.38470448429974097,
+   "interval": [
+    -0.42304535147137734,
+    -0.34634108248818124
+   ]
+  },
+  "sport: horse racing": {
+   "delta": -0.0009944993369570927,
+   "interval": [
+    -0.0018142414544778797,
+    -0.00020088977930279167
+   ]
+  },
+  "sport: stock cars": {
+   "delta": -0.09564012929976963,
+   "interval": [
+    -0.1145562095943152,
+    -0.07789031891335853
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": -0.10784687135071537,
+   "interval": [
+    -0.130306564949898,
+    -0.08550346306419582
+   ]
+  },
+  "stock cars, second series": {
+   "delta": -0.10990350102404263,
+   "interval": [
+    -0.14574324572814668,
+    -0.07514366152539863
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": -0.06917001552455092,
+   "interval": [
+    -0.10590406270142431,
+    -0.03326114862201972
+   ]
+  }
+ },
+ "who wins, less that with what is known before, 100 races": {
+  "horses, Kochi": {
+   "delta": 0.009648494306333754,
+   "interval": [
+    -0.0004665565580949029,
+    0.019442197777583606
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.020117682818686634,
+   "interval": [
+    0.013243459063695794,
+    0.028294447828312183
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.015064127807478385,
+   "interval": [
+    0.007963589659056473,
+    0.02251187359472647
+   ]
+  },
+  "mean": {
+   "delta": 0.06743165894098589,
+   "interval": [
+    0.0580098438246972,
+    0.07712623523305788
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.014943434977499592,
+   "interval": [
+    0.010216615546681613,
+    0.019695261005698406
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.1199198829044722,
+   "interval": [
+    0.10141689574402052,
+    0.13944625942099145
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.09606179354587878,
+   "interval": [
+    0.07176028575171944,
+    0.12165406822064058
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.11710703788641874,
+   "interval": [
+    0.0861837217168863,
+    0.14888139660765282
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": 0.14659081728111906,
+   "interval": [
+    0.10756120697765456,
+    0.18777131109799713
+   ]
+  }
+ },
+ "who wins, less that with what is known before, 1000 races": {
+  "horses, Kochi": {
+   "delta": 0.006946262084857471,
+   "interval": [
+    -0.0011603713594872816,
+    0.014684544118233177
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.0054992383088744625,
+   "interval": [
+    0.0005075127492495803,
+    0.010781057611757065
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.00810606871554545,
+   "interval": [
+    0.0010374255633746126,
+    0.015055251928521416
+   ]
+  },
+  "mean": {
+   "delta": 0.043954131835838656,
+   "interval": [
+    0.029971620087441534,
+    0.05828166918804518
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.0068505230364257945,
+   "interval": [
+    0.0029338611047497708,
+    0.0107794901006827
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.08105774063525152,
+   "interval": [
+    0.05383974517584048,
+    0.10972881581480089
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.09113048460962539,
+   "interval": [
+    0.06048460829944236,
+    0.12118626091751808
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.07098499666087765,
+   "interval": [
+    0.024696904412520426,
+    0.11765683542649864
+   ]
+  }
+ },
+ "who wins, less that with what is known before, 30 races": {
+  "horses, Kochi": {
+   "delta": 0.012710758925276379,
+   "interval": [
+    0.005922819867535078,
+    0.019986248778545424
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.015097595467049647,
+   "interval": [
+    0.0072044130543800645,
+    0.022679927766303242
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.016876339170159807,
+   "interval": [
+    0.008904415761188902,
+    0.024028354458090432
+   ]
+  },
+  "mean": {
+   "delta": 0.06863573531822596,
+   "interval": [
+    0.05930129854553884,
+    0.07795427771067898
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.014894897854161945,
+   "interval": [
+    0.010501144144599949,
+    0.01916293951986109
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.12237657278228997,
+   "interval": [
+    0.10408165936565789,
+    0.14026041172895196
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.10438086374085365,
+   "interval": [
+    0.07760637025634486,
+    0.12997581277420775
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.13312332759017043,
+   "interval": [
+    0.10630859636568814,
+    0.15991217304277014
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": 0.12962552701584587,
+   "interval": [
+    0.09015946534032704,
+    0.16889863280087553
+   ]
+  }
+ },
+ "who wins, less that with what is known before, 300 races": {
+  "horses, Kochi": {
+   "delta": 0.011472051440576841,
+   "interval": [
+    0.004208514840457327,
+    0.018931299877700546
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.018559695379340574,
+   "interval": [
+    0.01407619644035872,
+    0.023298200356340597
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.0053963563741039125,
+   "interval": [
+    -0.0020478539089957685,
+    0.013927175151946638
+   ]
+  },
+  "mean": {
+   "delta": 0.06183068696927119,
+   "interval": [
+    0.0513547219933297,
+    0.07268008228430545
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.011809367731340443,
+   "interval": [
+    0.007997587716306438,
+    0.01590846116699643
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.11185200620720193,
+   "interval": [
+    0.0916206901742082,
+    0.13314054079678922
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.10746400113498555,
+   "interval": [
+    0.0808535328577369,
+    0.13385359014389397
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.10773771745145762,
+   "interval": [
+    0.07741415366602049,
+    0.1382034765608794
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": 0.12035430003516265,
+   "interval": [
+    0.07323671750740628,
+    0.16873341397236816
+   ]
+  }
+ },
+ "who wins, less that with what is known before, all sizes": {
+  "horses, Kochi": {
+   "delta": 0.01019439168926111,
+   "interval": [
+    0.005714885155510266,
+    0.014513205896498436
+   ]
+  },
+  "horses, Ohi": {
+   "delta": 0.01481855299348783,
+   "interval": [
+    0.011000792159067622,
+    0.018739381132573993
+   ]
+  },
+  "horses, national tracks": {
+   "delta": 0.01136072301682189,
+   "interval": [
+    0.00738258853034166,
+    0.015535469008564538
+   ]
+  },
+  "mean": {
+   "delta": 0.06259357302200227,
+   "interval": [
+    0.05460699963827557,
+    0.07054877315191672
+   ]
+  },
+  "sport: horse racing": {
+   "delta": 0.012124555899856943,
+   "interval": [
+    0.009704690564439261,
+    0.014511960989545878
+   ]
+  },
+  "sport: stock cars": {
+   "delta": 0.11306259014414761,
+   "interval": [
+    0.09729186635629496,
+    0.1287292337471997
+   ]
+  },
+  "stock cars, Cup": {
+   "delta": 0.09975928575783585,
+   "interval": [
+    0.08073795339717085,
+    0.1186239989513715
+   ]
+  },
+  "stock cars, second series": {
+   "delta": 0.1072382698972311,
+   "interval": [
+    0.08157176386430702,
+    0.1324780221080058
+   ]
+  },
+  "stock cars, trucks": {
+   "delta": 0.1321902147773759,
+   "interval": [
+    0.09673879291986977,
+    0.16859329853427477
+   ]
+  }
+ }
+}

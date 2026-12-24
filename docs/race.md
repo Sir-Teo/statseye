@@ -1,0 +1,61 @@
+# Races, and any contest of many
+
+`statseye.race` forecasts contests of three or more at once: races, golf tournaments, ski runs. Two alone work as well, but for two sides with a score [the strength filter](skill.md) knows more. It needs NumPy and nothing else.
+
+```sh
+python examples/any_race.py                 # an invented season
+python examples/any_race.py results.csv     # yours: date, race, name, place, and what is shared
+```
+
+## A forecast
+
+```python
+from statseye.race import Race, Ran, fit
+
+race = Race("r1", at, "2026", {"Ann Lee": ["team:Reds"], "Bo Diaz": ["team:Blues"], "Cy Roy": ["team:Reds"]})
+past = [Ran(race, {"Bo Diaz": 1, "Ann Lee": 2}, ready=when_it_was_out), ...]   # Cy Roy did not finish
+
+model = fit(past).model()              # 10 races are enough to begin
+told = model.forecast(coming)
+told.win["Ann Lee"]                    # to win
+told.top(3)["Ann Lee"]                 # to be in the first three
+told.ahead("Ann Lee", "Bo Diaz")       # to be ahead, where not both are out
+told.out["Ann Lee"]                    # to drop out
+told.places["Ann Lee"]                 # the place to expect
+
+model.learn(Ran(coming, places, ready))
+model.strengths()                      # who is fast, from the best down
+```
+
+- **Who is not in the places dropped out.** How fast each is and how likely to drop out are learned apart, so a favourite whose engine fails is no slower for it. If those who drop out have a real place in your sport, give it.
+- **Name what is shared**: a team, a car, a jockey, a nation. Someone new is then known a little by it.
+- **`on=` tells what kind of race it is**, such as slalom or downhill, an oval or a road. Each then has a part of their strength for that kind.
+- **`facts=` are numbers known before the race**, such as `{"grid": {"Ann Lee": 0.0, ...}}`. For places on a grid give the log. What they are worth is learned.
+- The same number for two is a tie.
+
+**You own the clock.** Learn from a race only once it was out, and ask in time order.
+
+## Look out for files that give the result away
+
+```python
+from statseye.race import doubts, whole
+
+doubts(past)                           # [Doubt(what='ski', races=611, ahead=0.998)]
+past = [whole(r) for r in past]        # keeps only what is told of everybody in a race
+```
+
+Files of results are often filled in afterwards. One of ours names the skis of many skiers who finished and of nobody who fell, and our own first count was better than it should have been for it. `doubts` lists what some lack in a race where that goes with how they did. It cannot see a column that is full and was still written afterwards.
+
+## How good it is
+
+Tested once on three sports it had never met, 28,100 forecasts after 30 to 1,000 past races. Change in log loss beside an Elo tuned on the same past races:
+
+| | Who wins | Who is ahead of whom | The first three |
+|---|---:|---:|---:|
+| Alpine skiing | **−.324 [−.361, −.286]** | **−.054 [−.057, −.051]** | **−.019 [−.021, −.017]** |
+| Stock cars | **−.158 [−.182, −.135]** | **−.030 [−.032, −.028]** | **−.005 [−.006, −.004]** |
+| Horse racing, horses alone | **−.065 [−.073, −.057]** | **−.012 [−.014, −.009]** | **−.012 [−.014, −.009]** |
+
+With the place on the grid as a fact, who wins in stock cars is told better by another .117 [.101, .133]. **Nothing is said of beating a price**, as none of these files has any. [The study](../research/climb/README.md) has the rest, and what to hold against it.
+
+`fit` takes one to three seconds for 300 races and up to some 17 for 1,000 with 35 in each. A forecast takes a millisecond or two.

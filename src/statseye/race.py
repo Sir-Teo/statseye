@@ -83,6 +83,46 @@ class Ran(NamedTuple):
     ready: float
 
 
+class Doubt(NamedTuple):
+    """Something named with people, or known of them, that some lack, where having it goes with the result."""
+
+    what: str
+    races: int
+    ahead: float
+    """How often who has it was ahead of who has not."""
+
+
+def doubts(races: Iterable[Ran]) -> list[Doubt]:
+    """What may have been written down only after the race, and would give the result away.
+
+    A file may name the skis of those who finished alone, or leave out the team of who fell. Look at each, and
+    if in doubt pass the races through :func:`whole`."""
+    apart: dict[str, list[float]] = {}
+    for r in races:
+        who = r.race.entries
+        place = np.array([r.places.get(n, np.inf) for n in who])
+        told = {k: np.array([k in {x.split(":", 1)[0] for x in with_} for with_ in who.values()]) for k in {x.split(":", 1)[0] for with_ in who.values() for x in with_}}
+        told |= {k: np.array([n in v for n in who]) for k, v in r.race.facts.items()}
+        for k, has in told.items():
+            if has.any() and not has.all():
+                one, other = place[has][:, None], place[~has]
+                apart.setdefault(k, []).append(float(((one < other) + 0.5 * (one == other)).mean()))
+    out = []
+    for k, x in sorted(apart.items()):
+        ahead, luck = float(np.mean(x)), max(float(np.std(x)), 0.05) / sqrt(len(x))
+        if len(x) >= 5 and abs(ahead - 0.5) > max(0.1, 4 * luck):
+            out.append(Doubt(k, len(x), ahead))
+    return out
+
+
+def whole(done: Ran) -> Ran:
+    """The race with only what is told of everybody in it. What is told of some alone may give the result away."""
+    r, who = done.race, done.race.entries
+    keep = set.intersection(*({k.split(":", 1)[0] for k in with_} for with_ in who.values()))
+    return done._replace(race=Race(r.event, r.at, r.season, {n: [k for k in with_ if k.split(":", 1)[0] in keep] for n, with_ in who.items()},
+                                   {k: v for k, v in r.facts.items() if all(n in v for n in who)}, r.on))
+
+
 @dataclass(frozen=True)
 class Settings:
     """How far apart strengths of each kind are, what share of that drifts in a year, and what is kept into a new season."""
@@ -100,7 +140,9 @@ class Settings:
 class _Strengths:
     """One joint Gaussian of all that was met."""
 
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, kept: dict | None = None):
+        """``kept`` holds who is weighed how in each race, for looking at the same races again with other settings of the same kinds."""
+        self.kept, self.learned = kept, 0
         self.settings, self.at, self.names, self.away = settings, {}, [], {}
         self.mean, self.cov, self.usual, self.fixed, self.met = np.zeros(0), np.zeros((0, 0)), np.zeros(0), np.zeros(0, bool), np.zeros(0)
         self.when, self.season, self.seen, self.count = None, None, {}, 0
@@ -111,17 +153,14 @@ class _Strengths:
             return s.facts[name][0]
         return {SEEN: s.known, LEVEL: s.level}.get(kind, s.kinds.get(kind, 0.0))
 
-    def _pass(self, mean, var, usual, fixed, years: float, seasons: bool):
-        """What time does to a strength: the mean, its share left, and the variance added."""
-        keep = np.where(fixed, 1.0, self.settings.keep if seasons else 1.0)
-        return mean * keep, keep, np.where(fixed, 0.0, (1 - keep**2) * usual + self.settings.drift**2 * years * usual)
-
     def tick(self, at: float, season: str) -> None:
         if self.when is not None and (at > self.when or season != self.season):
-            self.mean, keep, more = self._pass(self.mean, None, self.usual, self.fixed, max(0.0, at - self.when) / YEAR, season != self.season)
+            years, keep = max(0.0, at - self.when) / YEAR, 1.0
             if season != self.season:
+                keep = np.where(self.fixed, 1.0, self.settings.keep)
+                self.mean = self.mean * keep
                 self.cov *= np.multiply.outer(keep, keep)
-            self.cov[np.diag_indices(len(keep))] += more
+            self.cov.flat[::len(self.mean) + 1] += np.where(self.fixed, 0.0, (1 - keep**2) * self.usual + self.settings.drift**2 * years * self.usual)
         self.when, self.season = at if self.when is None else max(at, self.when), season
 
     def _hold(self, keys: list[tuple[str, str]]) -> None:
@@ -146,8 +185,8 @@ class _Strengths:
         for i, k in enumerate(new):
             if k in self.away:
                 m, v, when, season = self.away.pop(k)
-                m, keep, more = self._pass(m, v, usual[i], fixed[i], (self.when - when) / YEAR, season != self.season)
-                mean[i], var[i] = float(m), float(v * keep**2 + more)
+                keep, years = self.settings.keep if season != self.season else 1.0, (self.when - when) / YEAR
+                mean[i], var[i] = m * keep, v * keep**2 + ((1 - keep**2) * usual[i] + self.settings.drift**2 * years * usual[i])
         cov = np.zeros((old + many, old + many))
         cov[:old, :old] = self.cov
         cov[range(old, old + many), range(old, old + many)] = var
@@ -156,8 +195,8 @@ class _Strengths:
         self.mean, self.cov = np.append(self.mean, mean), cov
         self.usual, self.fixed, self.met = np.append(self.usual, usual), np.append(self.fixed, fixed), np.append(self.met, np.zeros(many))
 
-    def look(self, race: Race) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """What is thought of each in this race: the mean, the covariance, and that with all that is held."""
+    def _weighed(self, race: Race) -> tuple[list[tuple[str, str]], np.ndarray]:
+        """All that counts in this race, and how much of each is in each who takes part."""
         s, who = self.settings, list(race.entries)
         rows: list[dict[tuple[str, str], float]] = [{(OWN, n): 1.0} for n in who]
         for row, n in zip(rows, who, strict=True):
@@ -178,22 +217,35 @@ class _Strengths:
                 if n in told:
                     row[FACT, k] = (told[n] - sum(values) / len(values)) / size
         keys = list(dict.fromkeys(k for row in rows for k in row))
-        self._hold(keys)
         place = {k: i for i, k in enumerate(keys)}
         weigh = np.zeros((len(who), len(keys)))
         for i, row in enumerate(rows):
             for k, w in row.items():
                 weigh[i, place[k]] = w
+        return keys, weigh
+
+    def look(self, race: Race) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """What is thought of each in this race: the mean, the covariance, and that with all that is held."""
+        if self.kept is None:
+            keys, weigh = self._weighed(race)
+        else:
+            if (which := (id(race), self.learned)) not in self.kept:
+                self.kept[which] = self._weighed(race)
+            keys, weigh = self.kept[which]
+        self._hold(keys)
         cols = [self.at[k] for k in keys]
         self.count += 1
         self.met[cols] = self.count
         reach = self.cov[:, cols] @ weigh.T
         return weigh @ self.mean[cols], weigh @ reach[cols], reach
 
-    def learn(self, race: Race, slope: Callable) -> None:
-        """Take in a result by the slope and the bend of its log chance, at what is then likeliest (Laplace)."""
-        self.tick(race.at, race.season)
-        mean, cov, reach = self.look(race)
+    def learn(self, race: Race, slope: Callable, looked: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None) -> None:
+        """Take in a result by the slope and the bend of its log chance, at what is then likeliest (Laplace).
+        ``looked`` is what :meth:`look` has just said, if it was asked."""
+        if looked is None:
+            self.tick(race.at, race.season)
+            looked = self.look(race)
+        mean, cov, reach = looked
         now, one = mean.copy(), np.eye(len(mean))
         for _ in range(12):
             up, bend = slope(now)
@@ -208,6 +260,7 @@ class _Strengths:
         self.cov -= reach @ ((less + less.T) / 2) @ reach.T
         for n in race.entries:
             self.seen[n] = self.seen.get(n, 0) + 1
+        self.learned += 1
 
 
 def _checked(done: Ran) -> None:
@@ -376,6 +429,12 @@ class Races:
             drops = _logistic(odds, np.diag(doubt))
         return Field(race.event, tuple(race.entries), mean - mean.mean(), middle @ cov @ middle, drops)
 
+    def strengths(self) -> dict[str, tuple[float, float]]:
+        """How fast each who was met lately is, and how unsure that is, from the best down. Teams and the like go as ``team:Reds``."""
+        held = {(n if kind == OWN else f"{kind}:{n}"): (float(self.pace.mean[i]), float(sqrt(self.pace.cov[i, i])))
+                for (kind, n), i in self.pace.at.items() if kind not in (ON, SEEN, LEVEL, FACT)}
+        return dict(sorted(held.items(), key=lambda x: -x[1][0]))
+
     def learn(self, done: Ran) -> None:
         """Take in a race that is over."""
         _checked(done)
@@ -442,7 +501,9 @@ class Fitted:
 
 
 def fit(races: Iterable[Ran]) -> Fitted:
-    """How a sport's races go, found from past ones in any order. The same races always give the same."""
+    """How a sport's races go, found from past ones in any order. The same races always give the same.
+
+    What is shared, and every number known before, must have been known before the race. See :func:`doubts`."""
     races = tuple(sorted(races, key=lambda r: (r.race.at, r.race.event)))
     if len(races) < LEAST:
         raise ValueError(f"give at least {LEAST} races")
@@ -460,15 +521,19 @@ def fit(races: Iterable[Ran]) -> Fitted:
     def pace(x):
         return _settings(x, kinds, known=KNOWN, facts=facts)
 
+    kept: tuple[dict, dict] = {}, {}
+
     def slower(x):
-        held, lost, s = _Strengths(pace(x)), 0.0, pace(x)
+        s = pace(x)
+        held, lost = _Strengths(s, kept[0]), 0.0
         for i, (r, order) in enumerate(zip(races, orders, strict=True)):
             slope, many = _chosen(order, len(r.race.entries), s.front)
             if many:
+                held.tick(r.race.at, r.race.season)
+                looked = held.look(r.race)
                 if i >= skip:
-                    held.tick(r.race.at, r.race.season)
-                    lost += _told(order, *held.look(r.race)[:2])
-                held.learn(r.race, slope)
+                    lost += _told(order, *looked[:2])
+                held.learn(r.race, slope, looked)
         return lost
 
     dropped = [n not in r.places for r in races for n in r.race.entries]
@@ -484,15 +549,15 @@ def fit(races: Iterable[Ran]) -> Fitted:
             return _settings(x, kinds, level=2.0)
 
         def lost(x):
-            held, all_ = _Strengths(out(x)), 0.0
+            held, all_ = _Strengths(out(x), kept[1]), 0.0
             for i, r in enumerate(races):
+                held.tick(r.race.at, r.race.season)
+                looked = held.look(r.race)
                 if i >= skip:
-                    held.tick(r.race.at, r.race.season)
-                    odds, doubt, _ = held.look(r.race)
-                    chance = np.clip(_logistic(odds, np.diag(doubt)), 1e-6, 1 - 1e-6)
+                    chance = np.clip(_logistic(looked[0], np.diag(looked[1])), 1e-6, 1 - 1e-6)
                     is_out = np.array([n not in r.places for n in r.race.entries])
                     all_ -= float(np.log(np.where(is_out, chance, 1 - chance)).sum())
-                held.learn(r.race, _dropped(r))
+                held.learn(r.race, _dropped(r), looked)
             return all_
 
         drop = out(_least(lost, asked(DROP)))

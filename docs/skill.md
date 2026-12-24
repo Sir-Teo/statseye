@@ -7,6 +7,8 @@ python examples/skill_tour.py    # invented teams, no data
 python examples/any_sport.py     # a sport that finds its own settings
 ```
 
+For races, golf and whatever else has many at once, see [contests of many](race.md).
+
 ## A forecast
 
 ```python
