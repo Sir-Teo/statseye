@@ -130,6 +130,8 @@ This table and the one of games not listed yet were made from the ranges as they
 
 Nothing is changed. The frozen forecast is the one every page tells, and the words for how reliable it is are still of it.
 
+> **Since then:** on December 24, 2026 the owner reopened the second and third for the four past seasons. [What came of it](../research/doubted/README.md): the gain is the doubt's and not the margin's.
+
 Three things are open, and none of them is decided here. Each is research, and waits for an explicit decision to reopen it:
 
 1. Whether 2026–27 is to test it. That takes a decision, then an evaluator of its own that is tried on invented seasons, and only then a plan that is published.
