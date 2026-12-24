@@ -8,7 +8,16 @@ import pytest
 
 pytest.importorskip("numpy")
 import numpy as np
-from test_engine_season_simulation import BEST_OF_SEVEN, TEAMS, league, same, semis, toy
+from test_engine_season_simulation import (
+    BEST_OF_SEVEN,
+    DAY,
+    TEAMS,
+    D,
+    league,
+    same,
+    semis,
+    toy,
+)
 
 from statseye.engine.future import Unsupported
 from statseye.engine.season import places, story
@@ -17,6 +26,7 @@ from statseye.engine.season.application import Application
 from statseye.engine.season.ask import World, ask
 from statseye.engine.season.bracket import Bracket, Entrant, Tie
 from statseye.engine.season.providers import Matchup, Strengths
+from statseye.engine.season.snapshot import Listing
 from statseye.engine.season.story import FAR, Attacks, Doubted, tell
 from statseye.engine.trajectory import Attack
 
@@ -124,6 +134,31 @@ def test_several_workers_make_one_table(monkeypatch):
     with ThreadPoolExecutor(4) as pool:
         held = list(pool.map(lambda one: one.ends, every))
     assert len(made) == 1 and all(x is held[0] for x in held)
+
+
+def test_a_game_a_series_may_not_need_is_not_won_as_often_as_its_law_says():
+    """That a series goes so far is news of its two sides. ``docs/seasons.md`` tells it so."""
+    done, hosts = ["ANT", "CAT", "ANT", "BEE", "ANT", "BEE"], BEST_OF_SEVEN
+    rules = toy(bracket=semis(hosts=hosts))
+    # The better side is first and meets the last. All seven of their games are listed.
+    games = [Listing(source="made", id=f"k{n}", home="ANT" if h == "A" else "DOG",
+                     away="DOG" if h == "A" else "ANT", basis="synthetic",
+                     starts=D + (10 + 2 * n) * DAY, stage="late")
+             for n, h in enumerate(hosts, 1)]  # fmt: skip
+    season = league(done, rules=rules, cutoff=D + 7 * DAY, extra=games)
+    for error in (0.0, 4.0):
+        future = season.simulate(60_000, seed=3, provider=given(error))
+        for x in games:
+            played = future.plays_fixture(x.id)
+            won = future.given(played).estimate(future.wins_fixture(x.id, "ANT"))
+            law = future.plan.ends(x.id)
+            said = law.wins() if x.home == "ANT" else 1 - law.wins()
+            needed = future.estimate(played).probability == 1
+            assert needed == (x.id in ("k1", "k2", "k3", "k4"))
+            if needed or not error:
+                assert abs(won.probability - said) < 4 * won.standard_error
+            else:
+                assert won.probability < said - 6 * won.standard_error
 
 
 def test_a_team_that_is_better_than_thought_is_so_all_season():

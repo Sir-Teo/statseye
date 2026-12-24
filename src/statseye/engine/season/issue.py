@@ -478,8 +478,8 @@ class Issuer:
 
     def _before(self, day: date, at: datetime, forecast: str | None = None) -> dict | None:
         """What an issue's edition is compared with: that of the latest issue before it of the
-        same day, else of any day, made by the same forecast. One whose record or edition cannot be read is passed over,
-        so a broken file of another issue stops none but its own."""
+        same day, else of any day, made by the same forecast. One whose record or edition cannot
+        be read is passed over, so a broken file of another issue stops none but its own."""
         found = []
         for path in self.root.glob("????-??-??/*.json"):
             try:

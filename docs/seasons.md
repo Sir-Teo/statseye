@@ -151,14 +151,15 @@ In code, `places.doubting(places)` gives the same competitions with the option o
 
 - Each simulated season draws every team's strength once, from its rating and the filter's own error in it. A team that is better than was thought is better in all its games that season.
 - Each game is then played by the same possessions as without the option. Nothing is fitted.
-- A game's chance is over all the strengths there may be. That is how often the seasons have it, so [Ask](ask.md) tells it as `direct`, and [Held together](together.md) checks it.
+- A game's chance is over all the strengths there may be. That is how often the seasons have a game of the table, so [Ask](ask.md) tells it as `direct`, and [Held together](together.md) checks it.
 - The ranges of a season come out wider, and a game's chance a little nearer to even.
 
-**It is off by default.** No page tells it unless it is asked for. Whether it is nearer to what happened is not claimed here: the count is [planned](../research/doubted/plan.md), and its results will be told in [research/doubted](../research/doubted/README.md).
+**It is off by default.** No page tells it unless it is asked for. Whether it is nearer to what happened is not said here. That is counted on NBA seasons, by a [plan](../research/doubted/plan.md) made first, and the count is told in [research/doubted](../research/doubted/README.md).
 
 What it does not do:
 
 - **A game under way is played as rated, with the doubt left out.** Before the start, the chance is over all the strengths. From the first action on, it is that of two sides exactly as rated, and it does not depend on the strengths a season drew. So the chance jumps as the game begins, at 0–0 and with nothing learned. Over 31 games of the invented league it jumped by .005 on average and .012 at most. Title chances jump too: with one semifinal game at its first action, one team went from .630 to .637 and another from .111 to .102, over 100,000 seasons. A page that explains what moved a chance counts this jump as part of the game under way, or as something else that changed.
+- **A game of a series that may not be needed** has two figures that differ. Its chance is over all the strengths there may be as of now. The seasons that play it are those in which the series went so far, and that is news of the two teams: the better one is less far ahead in them. In an invented best of seven, with a doubt of 4 points about each team, the better team at home had .800 for games five and seven, and won .774 and .731 of them in the seasons that played them. The first four games, and every game without the option, agree.
 - **The score so far does not change what is thought of the two teams** for their other games. That waits for the result, as it does without the option.
 - **A strength does not move** during the rest of a season.
 - **It is only for seasons whose ratings are learned from their results**, as in basketball here. If no competition opened has them, the command refuses. The others are told as without it.

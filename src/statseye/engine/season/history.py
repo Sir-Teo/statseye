@@ -24,8 +24,8 @@ competition, what was put in, draws and seed. They are of the same forecast
 too: one made with the doubt about each team is not read beside one made
 without. An edition says what it said when it was kept, and nothing here
 makes another. Only ``revision`` simulates anything: the seasons of the
-edition before the move, made again as it was asked, to say what each result that came in between would
-have done to it. It says the results came out of those seasons only where
+edition before the move, made again as it was asked, to say what each
+result that came in between would have done to it. It says the results came out of those seasons only where
 both editions' seasons, made again, are the ones they were issued with.
 A result told otherwise since, withdrawn or called off is listed apart:
 the earlier seasons all have it as it was, so they cannot say what the
