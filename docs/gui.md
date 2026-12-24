@@ -61,3 +61,5 @@ Only this computer. It listens on 127.0.0.1, answers no other name than that and
 ```sh
 python -m tools.record_demo --into FOLDER
 ```
+
+The [project site](site.md) has it as its demo.

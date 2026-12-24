@@ -1,0 +1,188 @@
+"""The project site and the README: every link leads somewhere, and nothing private is in them."""
+
+import re
+import shutil
+from pathlib import Path
+from urllib.parse import unquote
+
+import pytest
+
+pytest.importorskip("numpy")
+
+from statseye import any_sport
+from tools import build_site, make_images, record_demo
+
+ROOT = Path(__file__).resolve().parents[1]
+ADDRESS = "https://someone.example/statseye/"
+
+
+@pytest.fixture(scope="module")
+def recording(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("demo")
+    record_demo.write(folder)
+    return folder
+
+
+@pytest.fixture
+def site(tmp_path, recording, monkeypatch):
+    """A site of its own for each test, without recording the demo every time."""
+    monkeypatch.setattr(record_demo, "write", lambda to: shutil.copytree(recording, to))
+    build_site.build(tmp_path / "site")
+    return tmp_path / "site"
+
+
+def test_a_built_site_has_no_faults(site):
+    assert build_site.faults(site) == []
+
+
+def test_the_address_is_told_to_those_who_preview_a_link(tmp_path, recording, monkeypatch):
+    monkeypatch.setattr(record_demo, "write", lambda to: shutil.copytree(recording, to))
+    build_site.build(tmp_path / "site", ADDRESS)
+    text = (tmp_path / "site/index.html").read_text("utf-8")
+    assert f'property="og:image" content="{ADDRESS}preview.png"' in text
+    assert build_site.faults(tmp_path / "site", ADDRESS, private=["someone"]) == []
+    assert build_site.faults(tmp_path / "site", private=[])  # nobody said whose address that is
+
+
+def test_a_folder_with_something_in_it_is_left_alone(tmp_path):
+    (tmp_path / "mine.txt").write_text("keep")
+    with pytest.raises(SystemExit, match="not empty"):
+        build_site.build(tmp_path)
+    assert [p.name for p in tmp_path.iterdir()] == ["mine.txt"]
+
+
+@pytest.mark.parametrize(
+    "name, put, said",
+    [
+        ("index.html", '<a href="nowhere.html">x</a>', "nowhere.html is not there"),
+        ("index.html", '<a href="../secret.html">x</a>', "secret.html is not there"),
+        ("index.html", '<a href="#nowhere">x</a>', "names no place"),
+        ("index.html", '<a href="/statseye/demo/index.html">x</a>', "below another address"),
+        ("index.html", '<script src="//cdn.example.com/x.js"></script>', "another address"),
+        ("index.html", '<img src="https://count.example.com/x.gif">', "another address"),
+        ("404.html", '<img src="icon.svg">', "below another address"),
+        ("site.css", "@import 'https://fonts.example.com/x';", "an address elsewhere"),
+        ("site.css", "a{background:url(missing.png)}", "missing.png is not there"),
+        ("site.js", "fetch('//api.example.com/x')", "an address elsewhere"),
+        ("site.js", "/* /home/someone/file */", "a local path"),
+        ("site.js", "/* a@b.example */", "an e-mail address"),
+        ("site.js", "/* .data/nba.sqlite */", "a folder of data"),
+        ("site.js", "/*\nfrom statseye.skill import Skill\n*/", "source code"),
+        ("demo/league.csv", "2026-01-01,2026,Celtics,Lakers,1,2", "a real name"),
+        ("site.js", "/* The Owner */", "has 'the owner' in it"),
+        ("notes.py", "x = 1", "does not belong"),
+    ],
+)
+def test_faults_are_found(site, name, put, said):
+    with (site / name).open("a", encoding="utf-8") as file:
+        file.write(f"\n{put}\n")
+    assert any(said in fault for fault in build_site.faults(site, private=["the owner"]))
+
+
+def test_a_demo_that_lacks_something_is_found(site):
+    (site / "demo/races.csv").unlink()
+    text = (site / "demo/recorded.js").read_text("utf-8")
+    lost = "game?away=Fennick&home=Cindervale"
+    (site / "demo/recorded.js").write_text(text.replace(f'"{lost}"', '"lost"'), "utf-8")
+    found = build_site.faults(site, private=[])
+    assert "demo/races.csv is not there" in found
+    assert "the demo has no answer for Cindervale at home to Fennick in league" in found
+
+
+def test_the_first_page_draws_what_the_command_says(site, recording, capsys):
+    drawn = build_site.told(record_demo.load(recording))
+    assert len(drawn["games"]) == 8 * 7
+    assert all(len(game["dots"]) == 100 for game in drawn["games"].values())
+    any_sport.main(str(recording / "league.csv"), *build_site.FIRST)
+    shown = [*drawn["notes"], drawn["games"][" ".join(build_site.FIRST)]["text"]]
+    assert capsys.readouterr().out.strip() == "\n".join(shown).strip()
+
+
+def test_the_counts_on_the_page_are_those_of_the_documents():
+    page = re.sub(r"<[^>]+>", " ", (ROOT / "site/index.html").read_text("utf-8"))
+    page = re.sub(r"\s+", " ", page.replace("&nbsp;", " "))
+    climb = (ROOT / "research/climb/README.md").read_text("utf-8")
+    for games, way in (
+        ("3,800", "86% → 94%"),
+        ("4,954", "82% → 93%"),
+        ("3,002", "75% → 91%"),
+        ("3,800", "70% → 78%"),
+    ):
+        assert re.search(rf"\| {games} \|.*{way}", climb)
+        assert re.search(rf"{games} {way.split()[-1]}", page)
+    for count in (
+        "37,865",
+        "15,023",
+        "12,072",
+        "7,412",
+        "5,153",
+        "4,266",
+        "105,380",
+        "2,615",
+        "1,806",
+    ):
+        assert count in climb and count in page
+    ranges = (ROOT / "research/doubted/README.md").read_text("utf-8")
+    assert re.search(r"\| 85% \| \*\*81%\*\* \|", ranges) and "said 85% and held 81%" in page
+    assert re.search(r"\| 2026 \|.*\| 76% \|", ranges) and "held 76%" in page
+    assert "28,100 forecasts" in (ROOT / "docs/race.md").read_text("utf-8") and "28,100" in page
+
+
+def test_the_images_are_as_drawn():
+    game = make_images.game()
+    for name, dark in (("light", False), ("dark", True)):
+        kept = (ROOT / f"docs/images/banner-{name}.svg").read_text("utf-8")
+        assert kept == make_images.banner(game, dark)
+        assert kept.count("<circle") == 100 + 2
+    head = (ROOT / "site/preview.png").read_bytes()[:24]
+    assert (int.from_bytes(head[16:20]), int.from_bytes(head[20:24])) == (1200, 630)
+
+
+# The README and what it points to.
+
+
+def anchors(path: Path) -> set[str]:
+    """The names that GitHub gives the headings of a document."""
+    found: dict[str, int] = {}
+    text = re.sub(r"^```.*?^```", "", path.read_text("utf-8"), flags=re.S | re.M)
+    for line in re.findall(r"^#{1,6} +(.+?) *#*$", text, re.M):
+        line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)
+        name = re.sub(r"[^\w\- ]", "", line.lower()).replace(" ", "-")
+        found[name] = found.get(name, -1) + 1
+        if found[name]:
+            found[f"{name}-{found[name]}"] = 0
+    return set(found)
+
+
+@pytest.mark.parametrize("name", ["README.md", "docs/site.md", "docs/gui.md"])
+def test_links_of_a_document_lead_somewhere(name):
+    path = ROOT / name
+    text = re.sub(r"^```.*?^```", "", path.read_text("utf-8"), flags=re.S | re.M)
+    links = re.findall(r"\]\(([^)\s]+)\)", text) + re.findall(
+        r'(?:src|srcset|href)="([^"]+)"', text
+    )
+    assert links
+    wrong = []
+    for link in links:
+        if link.startswith(("https://", "http://")):
+            continue
+        to, _, place = link.partition("#")
+        goal = (path.parent / unquote(to)).resolve() if to else path
+        if not goal.exists() or place and place not in anchors(goal):
+            wrong.append(link)
+    assert wrong == []
+
+
+def test_the_readme_loads_no_picture_from_elsewhere():
+    text = (ROOT / "README.md").read_text("utf-8")
+    pictures = re.findall(r'(?:src|srcset)="([^"]+)"', text) + re.findall(
+        r"!\[[^\]]*\]\(([^)]+)\)", text
+    )
+    assert pictures and all(p.startswith("docs/images/") for p in pictures)
+    assert text.count("<details>") == text.count("</details>")
+
+
+def test_the_site_goes_up_by_hand_only():
+    text = (ROOT / ".github/workflows/pages.yml").read_text("utf-8")
+    begun = text[text.index("\non:") : text.index("\npermissions:")]
+    assert begun.split() == ["on:", "workflow_dispatch:"]

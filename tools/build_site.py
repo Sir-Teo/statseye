@@ -1,0 +1,247 @@
+"""Put the project site together in a folder that any web server can show.
+
+    python -m tools.build_site --into FOLDER
+    python -m tools.build_site --into FOLDER --address https://example.org/statseye/
+
+It copies ``site/``, records the demo into ``FOLDER/demo`` (see :mod:`tools.record_demo`) and writes
+``FOLDER/invented.js``, the answers that the first page draws. No number is written by hand there:
+all of them come from the recording. It takes some fifteen seconds and needs NumPy.
+
+Then it looks the whole folder over, and ends with an error where a link leads nowhere, where a page
+would load something from another address, where the demo lacks an answer, or where something is in
+it that the public should not see: see :func:`faults`. The same version of StatsEye and numpy always
+write the same bytes.
+
+``--address`` is where the site will stand. Services that show a preview of a link only take a
+picture with its whole address, so it is put before the picture's name. Without it the name stays as
+it is, and nothing else changes. ``FOLDER`` has to be new or empty.
+"""
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from statseye.gui.samples import SAMPLES
+from statseye.gui.server import page_files
+from tools import record_demo
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "site"
+SERVED = "/statseye/"
+FIRST = "Cindervale", "Fennick"
+"""The two sides of the game that the first page opens with."""
+BACK = """<footer class="mast" style="border:0;padding-bottom:40px">
+<a href="../index.html">What StatsEye is, and how good it is</a>
+</footer>"""
+"""The way back from the demo, which the program's own page does not need."""
+KINDS = {".html", ".css", ".js", ".svg", ".png", ".csv"}
+NAMESPACES = "http://www.w3.org/2000/svg", "http://www.w3.org/1999/xlink"
+
+# Words of real basketball that no invented league has.
+REAL = (
+    "Celtics Lakers Knicks Mavericks Grizzlies Timberwolves Pelicans Cavaliers Pistons Pacers "
+    "Raptors 76ers Clippers Hornets Bucks Hawks Blazers Nuggets Spurs Warriors Wizards LeBron "
+    "Curry Doncic Jokic Antetokounmpo Durant Tatum"
+).split()
+
+
+def told(recording: dict) -> dict:
+    """What the first page draws: every game of the league, the season and one race."""
+    league, season, races = (recording["files"][name]["answers"] for name in SAMPLES)
+    wanted = (
+        "home",
+        "away",
+        "win",
+        "lose",
+        "low",
+        "high",
+        "edge",
+        "whole",
+        "margin",
+        "dots",
+        "text",
+    )
+    games = {
+        f"{a['home']} {a['away']}": {k: a[k] for k in wanted}
+        for key, a in league.items()
+        if key.startswith("game?") and not a["neutral"]
+    }
+    return dict(
+        first=FIRST,
+        sides=recording["files"]["league"]["file"]["names"],
+        notes=[n.removesuffix(".") for n in recording["files"]["league"]["work"]["notes"]["who"]],
+        games=games,
+        season=[
+            {k: s[k] for k in ("name", "mean", "places")}
+            for s in season["season?points=3-1-0"]["teams"]
+        ],
+        race=[
+            {k: r[k] for k in ("name", "dots", "win", "three", "out")}
+            for r in races["races"]["races"][0]["field"][:6]
+        ],
+    )
+
+
+class _Page(HTMLParser):
+    """The addresses that a page names, and the places in it that can be named."""
+
+    def __init__(self, text: str):
+        super().__init__()
+        self.links, self.places = [], set()
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        self.places.add(attrs.get("id"))
+        self.links += [attrs[k] for k in ("href", "src", "poster", "action") if attrs.get(k)]
+        self.links += [part.split()[0] for part in (attrs.get("srcset") or "").split(",") if part]
+        if attrs.get("property") == "og:image":
+            self.links.append(attrs["content"])
+
+
+def _private() -> list[str]:
+    """What tells of the owner or of this computer, as far as git and the system know it."""
+    found = [str(ROOT), str(Path.home())]
+    for ask in (["config", "user.email"], ["config", "user.name"], ["remote", "get-url", "origin"]):
+        try:
+            said = subprocess.run(["git", *ask], cwd=ROOT, capture_output=True, text=True).stdout
+        except OSError:
+            continue
+        found.append(said.strip())
+    owner = re.search(r"[/:]([^/:]+)/[^/]+$", found[-1])
+    return [x for x in (*found, owner and owner[1]) if x and len(x) > 4]
+
+
+def faults(folder: Path, address: str = "", private: list[str] | None = None) -> list[str]:
+    """What is wrong with a site that was built, in sentences. None if nothing is.
+
+    ``private`` are words that must not be in it, by default those that git and the system know."""
+    folder, out = Path(folder).resolve(), []
+    files = {p.relative_to(folder).as_posix(): p for p in sorted(folder.rglob("*")) if p.is_file()}
+    pages = {name: _Page(p.read_text("utf-8")) for name, p in files.items() if p.suffix == ".html"}
+
+    for name, page in pages.items():
+        for link in page.links:
+            if link.startswith("data:"):
+                continue
+            here = link.removeprefix(address) if address else link
+            if name == "404.html" and here.startswith(SERVED):
+                here = here.removeprefix(SERVED) or "index.html"
+            elif name == "404.html" or here.startswith("/"):
+                out.append(f"{name}: {link} would lead nowhere below another address")
+                continue
+            parts = urlsplit(here)
+            if parts.scheme or parts.netloc:
+                out.append(f"{name}: {link} leads to another address")
+                continue
+            to = (folder / name).parent / unquote(parts.path) if parts.path else folder / name
+            to = to / "index.html" if to.is_dir() else to
+            goal = to.resolve().relative_to(folder).as_posix() if to.is_file() else None
+            if goal not in files:
+                out.append(f"{name}: {link} is not there")
+            elif parts.fragment and parts.fragment not in pages[goal].places:
+                if not (goal == "demo/index.html" and parts.fragment in SAMPLES):
+                    out.append(f"{name}: {link} names no place in that page")
+
+    words = _private() if private is None else private
+    for name, path in files.items():
+        if path.suffix not in KINDS:
+            out.append(f"{name}: a file of this kind does not belong on the site")
+        text = path.read_bytes().decode("utf-8", "replace")
+        text = text.replace(address, "") if address else text
+        out += [f"{name}: has {word!r} in it" for word in words if word.lower() in text.lower()]
+        if path.suffix == ".png":
+            continue
+        for space in NAMESPACES:
+            text = text.replace(space, "")
+        for what, pattern in {
+            "an address elsewhere": r"(?:https?:|(?<=[\"'(=]))//[\w-]+\.[\w.-]+",
+            "an e-mail address": r"[\w.+-]+@[\w-]+\.\w{2,}",
+            "a local path": r"(?:/home/|/Users/|/root/|/tmp/|\b[A-Z]:\\\\?Users)[^\s\"']*",
+            "a folder of data": r"\.(?:data|archives)/",
+            "source code": r"(?m)^\s*(?:from statseye|import statseye|import numpy)\b.*",
+            "a real name": rf"\b(?:{'|'.join(REAL)})\b",
+        }.items():
+            if found := re.search(pattern, text):
+                out.append(f"{name}: has {what} in it, {found[0][:80]!r}")
+        if path.suffix in (".css", ".html"):
+            for link in re.findall(r"(?:url\(|@import)\s*[\"']?([^\"')\s;]+)", text):
+                if not link.startswith("data:") and not (path.parent / link).is_file():
+                    out.append(f"{name}: {link} is not there")
+
+    out += [
+        f"demo/{name} is not there"
+        for name in (*page_files(), "recorded.js", *(f"{s}.csv" for s in SAMPLES))
+        if f"demo/{name}" not in files
+    ]
+    if "demo/recorded.js" in files:
+        kept = record_demo.load(folder / "demo")["files"]
+        for name in ("league", "season"):
+            sides = kept[name]["file"]["names"]
+            out += [
+                f"the demo has no answer for {a} at home to {b} in {name}"
+                for a in sides
+                for b in sides
+                if a != b and f"game?away={b}&home={a}" not in kept[name]["answers"]
+            ]
+        out += [
+            f"the demo has no answer for {what}"
+            for name, what in (
+                ("season", "season?points=3-1-0"),
+                ("season", "coming"),
+                ("races", "races"),
+            )
+            if what not in kept[name]["answers"]
+        ]
+    return out
+
+
+def build(folder: Path, address: str = "") -> dict[str, int]:
+    """Write the site. Gives each file with its size."""
+    folder = Path(folder)
+    if folder.exists() and any(folder.iterdir()):
+        raise SystemExit(f"{folder} is not empty")
+    shutil.copytree(SITE, folder, dirs_exist_ok=True)
+    record_demo.write(folder / "demo")
+    drawn = told(record_demo.load(folder / "demo"))
+    (folder / "invented.js").write_text(
+        f"window.STATSEYE_INVENTED = {json.dumps(drawn, separators=(',', ':'))};\n", "utf-8"
+    )
+    demo = folder / "demo/index.html"
+    demo.write_text(demo.read_text("utf-8").replace("</main>", "</main>\n" + BACK, 1), "utf-8")
+    if address:
+        page = folder / "index.html"
+        text = page.read_text("utf-8")
+        page.write_text(
+            text.replace('content="preview.png"', f'content="{address}preview.png"'), "utf-8"
+        )
+    files = sorted(p for p in folder.rglob("*") if p.is_file())
+    return {p.relative_to(folder).as_posix(): p.stat().st_size for p in files}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--into", type=Path, required=True, metavar="FOLDER")
+    parser.add_argument("--address", default="", help="where it will stand, for link previews")
+    asked = parser.parse_args(argv)
+    address = asked.address.rstrip("/") + "/" if asked.address else ""
+    sizes = build(asked.into, address)
+    for name, size in sizes.items():
+        print(f"{size:>9,}  {name}")
+    print(f"{sum(sizes.values()):>9,}  in all")
+    wrong = faults(asked.into, address)
+    for fault in wrong:
+        print(fault, file=sys.stderr)
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

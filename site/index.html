@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>StatsEye: a file of past scores is enough</title>
+<meta name="description" content="Who wins, by how much and how the season ends, from a file of past scores. For any sport of two sides, and for races. With how sure it is.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="StatsEye">
+<meta property="og:title" content="A file of past scores is enough">
+<meta property="og:description" content="Who wins, by how much and how the season ends, in any sport of two sides, and in races. With how sure it is.">
+<meta property="og:image" content="preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A hundred dots along the margin of an invented game, blue where the home side wins and orange where the away side does.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="demo/kit.css">
+<link rel="stylesheet" href="demo/spread.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="viz-root">
+<a class="skip" href="#main">Go to the content</a>
+<header class="mast">
+<a class="word" href="#main">StatsEye</a>
+<nav aria-label="On this page">
+<a href="demo/index.html">Demo</a>
+<a href="#good">How good it is</a>
+<a href="#begin">Install</a>
+</nav>
+</header>
+
+<main id="main" tabindex="-1">
+<section class="hero">
+<div class="top">
+<h1>A file of past scores is enough</h1>
+<div>
+<p class="lead">StatsEye reads it and tells who wins, by how much and how the season ends. It works for any sport of two sides, and for races. It says how sure it is, and when it cannot tell.</p>
+<p class="go"><a class="main" href="demo/index.html">Try the demo</a> <a href="#begin">Install it</a></p>
+</div>
+</div>
+
+<div class="stage" id="stage">
+<div class="corner">
+<label for="home">At home</label>
+<select id="home" autocomplete="off"><option>Cindervale</option></select>
+<p class="big" id="win">&nbsp;</p>
+<p class="wins"><i class="key-dot home"></i>to win</p>
+</div>
+<div class="corner right">
+<label for="away">Away</label>
+<select id="away" autocomplete="off"><option>Fennick</option></select>
+<p class="big" id="lose">&nbsp;</p>
+<p class="wins">to win<i class="key-dot away"></i></p>
+</div>
+<div class="plot" id="plot"></div>
+</div>
+<p class="read" id="read">Each dot is one of 100 ways the game may end, all as likely.</p>
+<p class="small">Choose any two of the eight sides. They are invented, and so are the <a href="demo/league.csv" download>504 games</a> it learned from.</p>
+<p class="hidden" id="said" role="status"></p>
+<noscript><p class="needs">The drawing and the two tables below it need JavaScript. Nothing is loaded from any other address.</p></noscript>
+</section>
+
+<section class="part" id="tells">
+<h2>What it tells</h2>
+
+<div class="row">
+<div>
+<h3>One game</h3>
+<p>Who wins, and the chance of a level game where the sport has them. By how much, how much is scored, and what the margin adds up from: each side&rsquo;s strength, and playing at home.</p>
+</div>
+<pre class="said" tabindex="0" role="region" aria-label="What the command prints"><code>$ statseye sport league.csv <span id="typed">Cindervale Fennick</span>
+<span id="printed">&nbsp;</span></code></pre>
+</div>
+
+<div class="row">
+<div>
+<h3>How the season ends</h3>
+<p>The games still to come are played out ten thousand times. Each side gets its points at the end, and the chance of every place.</p>
+<p class="small">Ten invented clubs with 40 games to go. <a href="demo/index.html#season">Open it in the demo</a></p>
+</div>
+<div class="scroll" id="season" tabindex="0" role="region" aria-label="The chance of each place at the end, in percent"></div>
+</div>
+
+<div class="row">
+<div>
+<h3>Races</h3>
+<p>Skiing, motor racing, golf, or whatever else has many at once. Who wins, who is among the first three, and who drops out.</p>
+<p class="small">The first six of fourteen invented riders. Each dot is one of 100 ways the race may go. <a href="demo/index.html#races">Open it in the demo</a></p>
+</div>
+<div class="scroll" id="race" tabindex="0" role="region" aria-label="The chances of six riders in one race"></div>
+</div>
+
+<div class="row">
+<div>
+<h3>It looks the file over first</h3>
+</div>
+<p class="wide-text">A margin that cannot be true, one side under two names, a column that gives the result of a race away: it says what looks wrong and on which line, and changes nothing by itself.</p>
+</div>
+</section>
+
+<section class="part" id="good">
+<h2>How good it is</h2>
+<p class="lead">It gets most of the way from knowing nothing to the last price before the start. In no sport has it been shown to beat that price, so it gives no edge over one.</p>
+
+<h3 id="way">How much of the way it gets to the closing price</h3>
+<p>0% is knowing nobody&rsquo;s strength. 100% is the last price before the start. These games were held out from the tuning and counted once, by who wins, 30 minutes before the start. The settings were tuned for each sport and learned from the closing prices of earlier games.</p>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="way">
+<table class="way">
+<thead><tr><th scope="col">Sport</th><th scope="col">Games</th><th scope="col">Of the way</th><th class="railed" scope="col"><span>0%</span><span>closing price</span></th></tr></thead>
+<tbody>
+<tr><th scope="row">Soccer<small>Italy and Spain</small></th><td>3,800</td><td>94%</td><td class="railed"><i style="--at:94%"></i></td></tr>
+<tr><th scope="row">NBA<small>2017&ndash;18 to 2020&ndash;21, and part of 2026&ndash;27</small></th><td>4,954</td><td>93%</td><td class="railed"><i style="--at:93%"></i></td></tr>
+<tr><th scope="row">NFL<small>2001 to 2011, and part of 2026</small></th><td>3,002</td><td>91%</td><td class="railed"><i style="--at:91%"></i></td></tr>
+<tr><th scope="row">Tennis<small>women&rsquo;s tour</small></th><td>3,800</td><td>78%</td><td class="railed"><i style="--at:78%"></i></td></tr>
+</tbody>
+</table>
+</div>
+<p class="small gap">On 1,806 other tennis matches, counted later, it got 68% of the way. The prices of soccer and the NFL were themselves a little too timid. Against prices put right for that, soccer is 1 point lower and the NFL 2 to 3.</p>
+
+<h3>What else was asked</h3>
+<dl class="asked">
+<div>
+<dt>Does it know anything the closing price does not?</dt>
+<dd><b>No sign of it, in six sports.</b> Moving the price toward the forecast did not make it better.</dd>
+<dd class="on">Games: tennis 37,865, soccer 15,023, baseball 12,072, NBA 7,412, hockey 5,153, NFL&nbsp;4,266</dd>
+</div>
+<div>
+<dt>In a sport it has never met, from scores alone, is it better than an Elo rating tuned on the same games?</dt>
+<dd><b>In seven groups of games out of eight.</b> In the eighth, college ice hockey, one score typed wrong made it worse. That is mended. In an earlier count, on men&rsquo;s T20 cricket where only the winner was known, the two were alike.</dd>
+<dd class="on">105,380 forecasts in the eight groups, 2,615 in T20 cricket. None had prices</dd>
+</div>
+<div>
+<dt>And in races?</dt>
+<dd><b>Better than Elo at who wins,</b> in alpine skiing, stock cars and horse racing. Where riders and trainers were not named, in French horse racing, it was no better.</dd>
+<dd class="on">28,100 forecasts in the three sports, 12,000 in French racing. None had prices</dd>
+</div>
+<div>
+<dt>Do its ranges hold as much as they say?</dt>
+<dd><b>Not quite, for a season of the NBA.</b> The ranges of how many games a team wins said 85% and held 81%. In the worst of the four seasons they held 76%.</dd>
+<dd class="on">2,760 ranges, 2022&ndash;23 to 2025&ndash;26. These seasons had been looked at before, so it is no test</dd>
+</div>
+<div>
+<dt>Is it any good at what NBA players will do?</dt>
+<dd><b>Behind the market.</b> On the same lines its chances were further off than those of the prices, .256 against .247 in Brier score, where lower is better.</dd>
+<dd class="on">2,270 prices from 57 games</dd>
+</div>
+</dl>
+
+<h3>What it says of its own answers</h3>
+<p>In the season application, below, the reliability of a kind of question is told beside its answer, in one of five words. For the NBA they were counted over four seasons, for the forecast it had until December 24, 2026. The one that took its place has to be counted anew.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Five words and what they were given to">
+<table class="words">
+<thead><tr><th scope="col">The word</th><th scope="col">Given to</th></tr></thead>
+<tbody>
+<tr><th scope="row"><i class="sign" aria-hidden="true">&#10003;</i>Reliable so far</th><td>Who wins a game, from tomorrow to more than three months ahead, and by how much the home side does</td></tr>
+<tr><th scope="row"><i class="sign" aria-hidden="true">~</i>Useful, but too sure</th><td>How many games a team has won at the end, with 11 or more left</td></tr>
+<tr><th scope="row"><i class="sign" aria-hidden="true">&times;</i>No better than a plain guess</th><td>Whether a team gets into the playoffs. In which place it ends, with 60 games left or fewer. Who meets whom in a round</td></tr>
+<tr><th scope="row"><i class="sign" aria-hidden="true">?</i>Cannot be told yet</th><td>Who wins the title, as four seasons are four champions</td></tr>
+<tr><th scope="row"><i class="sign" aria-hidden="true">&ndash;</i>Never measured</th><td>A player put out or back in, a game moved or called off, and anything of a single player</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="part" id="season-app">
+<h2>A whole season, and the way back</h2>
+<p class="lead">A second application plays out whole seasons. Any chance in it can be followed back to the games and the possessions that made it.</p>
+<ol class="steps">
+<li><h3>A chance</h3><p>It opens into the results that moved it. What each one did adds up to the chance.</p></li>
+<li><h3>A game</h3><p>Every possession, with what it did to the game.</p></li>
+<li><h3>A possession</h3><p>What else could have come of it, how likely that was, and the season it would have led to.</p></li>
+<li><h3>Another season</h3><p>Choose one of those, and everything is told of the season that would have followed.</p></li>
+</ol>
+<figure>
+<picture>
+<source media="(max-width:700px) and (prefers-color-scheme:dark)" srcset="pictures/chance-narrow-dark.png" width="800" height="771">
+<source media="(max-width:700px)" srcset="pictures/chance-narrow-light.png" width="800" height="771">
+<source media="(prefers-color-scheme:dark)" srcset="pictures/chance-dark.png">
+<img src="pictures/chance-light.png" width="2240" height="1429" loading="lazy" alt="The application: the chance that an invented team, Brinmouth, wins the title, as a line that goes from 24.2% on October 20 to 80.2% on November 17, and under it the games that moved it most.">
+</picture>
+<figcaption>What made a team&rsquo;s chance of the title. The league is invented.</figcaption>
+</figure>
+<figure>
+<picture>
+<source media="(max-width:700px) and (prefers-color-scheme:dark)" srcset="pictures/possession-narrow-dark.png" width="800" height="1086">
+<source media="(max-width:700px)" srcset="pictures/possession-narrow-light.png" width="800" height="1086">
+<source media="(prefers-color-scheme:dark)" srcset="pictures/possession-dark.png">
+<img src="pictures/possession-light.png" width="2240" height="895" loading="lazy" alt="One possession of an invented game, in which a player scored three, and a table of what else could have come of it, each with how likely it was and the chance of the title that would have followed.">
+</picture>
+<figcaption>One possession of it, and how it could have gone otherwise.</figcaption>
+</figure>
+<p class="wide-text gap2">It begins with four invented competitions, and opens past NBA seasons from a public archive that you fetch yourself. <b>Its chances of a real title have not been tested.</b> It is started with <code>python -m statseye.engine.season app</code>, or from the page of <code>statseye gui</code>.</p>
+</section>
+
+<section class="part" id="begin">
+<h2>On your own computer</h2>
+<p class="lead">It needs Python 3.11 or newer, NumPy, and no graphics card. Nothing is offered for download here: you need a copy of the source.</p>
+<ol class="commands">
+<li><pre tabindex="0"><code>python -m pip install '.[fit]'</code></pre><p>In the folder of the source.</p></li>
+<li><pre tabindex="0"><code>statseye gui</code></pre><p>Opens a page in your browser. Drop a file on it, or try an invented one.</p></li>
+<li><pre tabindex="0"><code>statseye sport games.csv "Home side" "Away side"</code></pre><p>The same answer in a terminal.</p></li>
+</ol>
+<dl class="facts">
+<div><dt>What the file holds</dt><dd>A line for each game, with the columns <code>date</code>, <code>home</code>, <code>away</code>, <code>home_score</code> and <code>away_score</code>. A game without a score is one still to come.</dd></div>
+<div><dt>How much it takes</dt><dd>20 games with a score, or 10 races. That is enough to begin with, and more tells more.</dd></div>
+<div><dt>Where it goes</dt><dd>Nowhere. The page reads the file in memory, writes it nowhere, sends it nowhere, and can be reached from this computer only.</dd></div>
+<div><dt>How long it works</dt><dd>From a second to minutes to learn from a file. After that an answer comes at once.</dd></div>
+</dl>
+</section>
+</main>
+
+<footer class="foot">
+<p>Every league, team and rider shown here is invented. The counts above are of real games.</p>
+<p>These pages load nothing from any other address, set no cookies and have no analytics.</p>
+</footer>
+<script src="invented.js"></script>
+<script src="demo/spread.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+"""Draw the banner of the README and the picture that stands for the site where a link is shared.
+
+    python -m tools.make_images                # docs/images/banner-light.svg and banner-dark.svg
+    python -m tools.make_images --preview FILE # the site's picture as an SVG, to be made a PNG
+
+Both are the hundred dots of the game that the site opens with, as the program tells it of its
+invented league, placed as ``src/statseye/gui/page/spread.js`` places them. GitHub takes scripts and
+fonts out of an SVG, so the words in it are few and large, in a font of the reader's own system.
+``docs/site.md`` says how the PNG is made of the preview, and how the screenshots were taken.
+"""
+
+import argparse
+import re
+from collections import Counter
+from html import escape
+from math import floor
+from pathlib import Path
+
+from statseye.gui.desk import Opened
+from statseye.gui.read import read
+from statseye.gui.samples import csv_of
+from tools.build_site import FIRST, ROOT
+from tools.record_demo import _Done
+
+FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,'Helvetica Neue',Arial,sans-serif"
+KIT = ROOT / "src/statseye/engine/season/kit.css"
+
+
+def colours(dark: bool) -> dict[str, str]:
+    """The colours of the light or the dark set of ``kit.css``."""
+    sets = re.findall(r"color-scheme:(light|dark);(.*?)\}", KIT.read_text("utf-8"), re.S)
+    wanted = dict(sets)["dark" if dark else "light"]
+    return dict(re.findall(r"--([\w-]+):(#\w+)", wanted))
+
+
+def game() -> dict:
+    """The game that the site opens with."""
+    file = Opened(read(csv_of("league").encode(), "league.csv"), "league", run=_Done)
+    file.learn("who")
+    return file.ask("game", {"home": FIRST[0], "away": FIRST[1], "neutral": ""})
+
+
+def spread(answer: dict, left: float, ground: float, width: float, ink: dict[str, str]):
+    """The dots of a game without level ends as SVG, and where the level line is."""
+    ways = answer["dots"]
+    size = (ways[-1] - ways[0]) / 31
+    columns = [-1 - floor(x / size) if x > 0 else floor(-x / size) for x in ways]
+    first, last = min(columns), max(columns)
+    step = width / (last - first + 1)
+    middle, put, out = left - first * step, Counter(), []
+    for i, column in enumerate(columns):
+        x, y = middle + (column + 0.5) * step, ground - (put[column] + 0.5) * step - step * 0.12
+        put[column] += 1
+        colour = ink["s1"] if column < 0 else ink["s2"]
+        fill = colour if 10 <= i < 90 else "none"
+        out.append(
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{step * 0.41 - 1:.1f}" fill="{fill}" '
+            f'stroke="{colour}" stroke-width="{step * 0.055:.1f}"/>'
+        )
+    return "\n".join(out), middle, max(put.values()) * step
+
+
+def text(x: float, y: float, said: str, size: float, colour: str, more: str = "") -> str:
+    where = f'x="{x:.0f}" y="{y:.0f}" font-size="{size}" fill="{colour}"'
+    return f"<text {where} {more}>{escape(said)}</text>"
+
+
+def sides(answer: dict, ink: dict, left: float, right: float, top: float, big: float) -> list[str]:
+    """The chance and the name of each side, in the two upper corners."""
+    out, strong = [], f'font-weight="700" letter-spacing="-{big * 0.04:.1f}"'
+    small, r = round(big * 0.33), big * 0.095
+    for x, chance, name, colour, end in (
+        (left, answer["win"], answer["home"], ink["s1"], ""),
+        (right, answer["lose"], answer["away"], ink["s2"], 'text-anchor="end"'),
+    ):
+        out.append(
+            text(x, top + big * 0.74, f"{chance * 100:.0f}%", big, ink["ink"], f"{strong} {end}")
+        )
+        dot = x - r if end else x + r
+        out.append(
+            f'<circle cx="{dot:.0f}" cy="{top + big * 1.14:.0f}" r="{r:.1f}" fill="{colour}"/>'
+        )
+        out.append(
+            text(
+                x + (-3.3 if end else 3.3) * r,
+                top + big * 1.25,
+                f"{name} win",
+                small,
+                ink["ink"],
+                end,
+            )
+        )
+    return out
+
+
+def drawing(width: int, height: int, title: str, inside: list[str], plane: str | None) -> str:
+    back = f'<rect width="{width}" height="{height}" fill="{plane}"/>\n' if plane else ""
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" '
+        f'height="{height}" role="img" font-family="{FONT}">\n<title>{escape(title)}</title>\n'
+        + back
+        + "\n".join(inside)
+        + "\n</svg>\n"
+    )
+
+
+def title(answer: dict) -> str:
+    return (
+        f"100 ways an invented game may end: {answer['home']} win {answer['win'] * 100:.0f} "
+        f"and {answer['away']} {answer['lose'] * 100:.0f}"
+    )
+
+
+def banner(answer: dict, dark: bool) -> str:
+    ink, width, ground = colours(dark), 1280, 352
+    dots, level, high = spread(answer, 40, ground, width - 80, ink)
+    inside = [
+        f'<path d="M0 {ground}H{width}" stroke="{ink["axis"]}" stroke-width="1.5"/>',
+        f'<path d="M{level:.1f} {ground - high - 20:.0f}V{ground + 9}" stroke="{ink["ink"]}" '
+        'stroke-width="1.5"/>',
+        dots,
+        *sides(answer, ink, 0, width, 16, 104),
+        text(level, ground + 38, "level", 24, ink["ink"], 'text-anchor="middle"'),
+        text(0, ground + 38, "An invented game", 24, ink["ink-2"]),
+        text(width, ground + 38, "100 ways it may end", 24, ink["ink-2"], 'text-anchor="end"'),
+    ]
+    return drawing(width, ground + 52, title(answer), inside, None)
+
+
+def preview(answer: dict) -> str:
+    ink, width, ground = colours(False), 1200, 566
+    dots, level, high = spread(answer, 90, ground, width - 180, ink)
+    inside = [
+        text(
+            64,
+            116,
+            "A file of past scores is enough",
+            66,
+            ink["ink"],
+            'font-weight="700" letter-spacing="-2.4"',
+        ),
+        text(66, 166, "StatsEye: who wins, by how much, and how sure that is", 30, ink["ink-2"]),
+        f'<path d="M64 {ground}H{width - 64}" stroke="{ink["axis"]}" stroke-width="1.5"/>',
+        f'<path d="M{level:.1f} {ground - high - 16:.0f}V{ground + 8}" stroke="{ink["ink"]}" '
+        'stroke-width="1.5"/>',
+        dots,
+        *sides(answer, ink, 64, width - 64, 236, 108),
+        text(level, ground + 32, "level", 22, ink["ink"], 'text-anchor="middle"'),
+        text(64, ground + 32, "An invented game, and 100 ways it may end", 22, ink["ink-2"]),
+    ]
+    return drawing(width, 630, title(answer), inside, ink["plane"])
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--into", type=Path, default=ROOT / "docs/images", metavar="FOLDER")
+    parser.add_argument("--preview", type=Path, metavar="FILE", help="write this SVG instead")
+    asked, answer = parser.parse_args(argv), game()
+    if asked.preview:
+        asked.preview.write_text(preview(answer), "utf-8")
+        return 0
+    asked.into.mkdir(parents=True, exist_ok=True)
+    for name, dark in (("light", False), ("dark", True)):
+        (asked.into / f"banner-{name}.svg").write_text(banner(answer, dark), "utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

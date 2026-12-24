@@ -1,0 +1,187 @@
+/* The project site. The colours are those of demo/kit.css, the drawing is demo/spread.css. */
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body.viz-root{font-size:17px;line-height:1.55}
+.mast,main,.foot{width:calc(100% - 64px);max-width:1120px;margin:0 auto}
+main:focus{outline:none}
+.mast{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:22px 0 16px}
+.word{font-weight:700;font-size:18px;letter-spacing:-.01em;text-decoration:none;padding:6px 0}
+.mast nav{display:flex;gap:28px;font-size:15px}
+.mast nav a{text-decoration:none;padding:6px 0}
+.word:hover,.mast nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:16px;top:8px;background:var(--surface);padding:8px 12px;z-index:9}
+a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--axis)}
+a:hover{text-decoration-color:currentColor}
+h1{font-size:clamp(40px,6.1vw,76px);line-height:1.03;letter-spacing:-.038em;font-weight:680;margin:0;
+text-wrap:balance}
+h2{font-size:clamp(28px,3.6vw,42px);line-height:1.08;letter-spacing:-.026em;font-weight:660;margin:0;
+text-wrap:balance}
+h3{font-size:20px;line-height:1.3;letter-spacing:-.01em;font-weight:640;margin:0}
+p{max-width:64ch;text-wrap:pretty}
+.lead{font-size:20px;line-height:1.45;max-width:54ch;color:var(--ink)}
+.small{font-size:15px}
+.gap{margin-top:16px}
+b{color:var(--ink);font-weight:640}
+code{font-size:.88em;overflow-wrap:break-word}
+
+/* The first screen */
+.hero{padding-top:44px}
+.top{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:32px 64px;align-items:end}
+.go{display:flex;align-items:center;gap:28px;margin-top:24px;color:var(--ink)}
+.go a{padding:10px 0}
+.go .main{background:var(--ink);color:var(--plane);font-weight:600;text-decoration:none;
+padding:10px 20px;border-radius:6px}
+.go .main:hover{opacity:.86}
+.stage{display:grid;grid-template-columns:1fr 1fr;margin-top:44px;position:relative}
+.corner{grid-row:1;grid-column:1;z-index:1;width:236px;align-self:start}
+.corner.right{grid-column:2;justify-self:end;text-align:right}
+.corner label{display:block;font-size:14px;color:var(--ink-2);margin-bottom:4px}
+.corner select{font-size:17px;font-weight:600;min-height:44px;width:200px;padding:0 10px}
+.big{font-size:88px;line-height:.95;letter-spacing:-.045em;font-weight:680;color:var(--ink);
+font-variant-numeric:tabular-nums;margin-top:18px;white-space:nowrap}
+.big small{font-size:.55em;letter-spacing:-.02em}
+.wins{font-size:17px;color:var(--ink);margin-top:8px}
+.key-dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px}
+.right .key-dot{margin:0 0 0 8px}
+.key-dot.home{background:var(--s1)}
+.key-dot.away{background:var(--s2)}
+.plot{grid-row:1;grid-column:1/3;align-self:end;min-width:0;min-height:362px;display:flex;
+align-items:flex-end;padding-top:12px}
+.plot svg{flex:none}
+.read{margin-top:20px;min-height:27px;max-width:none}
+.hero>.small{margin-top:6px;max-width:none}
+.needs{margin-top:20px;color:var(--ink)}
+
+/* What it tells */
+.part{margin-top:112px;padding-top:28px;border-top:1px solid var(--axis)}
+.part>.lead{margin-top:18px}
+.part>h3{margin-top:64px}
+.part>h3+p{margin-top:8px;max-width:76ch}
+.part .scroll{margin-top:20px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px 64px;margin-top:40px;
+padding-top:24px;border-top:1px solid var(--grid);align-items:start}
+h2+.row{border-top:0;padding-top:0}
+.row p{margin-top:8px;font-size:16px}
+.row .scroll{margin-top:0}
+.row>.wide-text{margin-top:0;font-size:17px}
+.wide-text{max-width:72ch}
+.gap2{margin-top:40px}
+pre{margin:0;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);
+overflow-x:auto}
+pre code{font:inherit;overflow-wrap:normal}
+.said{align-self:start;padding:18px 20px;background:var(--surface);border:1px solid var(--border);
+border-radius:8px;min-height:148px}
+table{font-size:15px}
+th,td{padding:10px 12px;vertical-align:top}
+th:first-child,td:first-child{padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+thead th{border-bottom-color:var(--axis);vertical-align:bottom}
+tbody th{color:var(--ink);font-size:16px;font-weight:600}
+tbody tr:last-child th{border-bottom:0}
+td.soft{color:var(--ink-2)}
+.scroll:focus-visible,pre:focus-visible{outline-offset:4px}
+.heat th,.heat td{padding:0 6px;height:32px;vertical-align:middle}
+.heat th:first-child{padding:0 14px 0 0;font-size:15px;position:sticky;left:0;background:var(--plane);
+z-index:1}
+.heat td.cell{min-width:37px;padding:0;border-radius:3px}
+.heat td.none{color:var(--ink-2)}
+.h1{background:var(--h1);color:var(--t1)}.h2{background:var(--h2);color:var(--t2)}
+.h3{background:var(--h3);color:var(--t3)}.h4{background:var(--h4);color:var(--t4)}
+.h5{background:var(--h5);color:var(--t5)}.h6{background:var(--h6);color:var(--t6)}
+#race th,#race td{vertical-align:middle}
+#race th:nth-child(2){text-align:left}
+.hundred{display:flex;flex-wrap:wrap;gap:2px;width:268px}
+.hundred i{width:7px;height:7px;border-radius:50%;background:var(--s1)}
+
+/* How good it is */
+.way tbody th small{display:block;font-size:14px;font-weight:400;color:var(--ink-2);white-space:normal}
+.way td{font-variant-numeric:tabular-nums;font-size:16px}
+.way td:nth-child(3){font-weight:640}
+.way .railed{width:44%;padding-left:28px;position:relative}
+.way thead .railed{color:var(--ink-2)}
+.way thead .railed span:first-child{float:left}
+.way td.railed::before{content:"";position:absolute;left:28px;right:0;top:21px;height:2px;
+background:var(--grid)}
+.way td.railed::after{content:"";position:absolute;right:0;top:11px;height:22px;width:1px;
+background:var(--ink)}
+.way td.railed{height:46px}
+.way i{position:absolute;top:15px;left:28px;right:0;height:14px;z-index:1}
+.way i::before{content:"";position:absolute;left:var(--at);width:14px;height:14px;margin-left:-7px;
+border-radius:50%;background:var(--s1)}
+.asked{margin:20px 0 0}
+.asked>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:4px 64px;
+padding:20px 0;border-top:1px solid var(--grid)}
+.asked dt{font-weight:640;grid-row:1/3}
+.asked dd{margin:0;text-wrap:pretty;grid-column:2;color:var(--ink-2)}
+.asked .on{font-size:14px;font-variant-numeric:tabular-nums}
+.words th,.words td{text-align:left;white-space:normal}
+.words tbody th{width:38%;font-weight:640}
+.words td{font-size:16px}
+.words tbody th{padding-left:28px}
+.sign{display:inline-block;width:28px;margin-left:-28px;font-style:normal;font-weight:700;color:var(--ink-2)}
+
+/* A whole season */
+.steps{margin:44px 0 0;padding:0;list-style:none;counter-reset:step;display:grid;
+grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 40px}
+.steps li{counter-increment:step;border-top:1px solid var(--axis);padding-top:14px}
+.steps h3::before{content:counter(step);color:var(--ink-2);margin-right:10px;
+font-variant-numeric:tabular-nums}
+.steps p{font-size:16px;margin-top:6px}
+figure{margin:48px 0 0}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--grid);border-radius:8px}
+figcaption{font-size:15px;color:var(--ink-2);margin-top:10px}
+
+/* Begin */
+.commands{list-style:none;margin:40px 0 0;padding:0}
+.commands li{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:6px 40px;
+align-items:baseline;padding:18px 0;border-top:1px solid var(--grid)}
+.commands li:last-child{border-bottom:1px solid var(--grid)}
+.commands pre{font-size:17px;white-space:pre-wrap}
+.commands p{font-size:16px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 64px;margin:48px 0 0}
+.facts dt{font-weight:640}
+.facts dd{margin:4px 0 0;color:var(--ink-2);font-size:16px;max-width:52ch}
+.foot{margin-top:112px;padding:24px 0 56px;border-top:1px solid var(--axis)}
+.foot p{font-size:15px;max-width:none}
+
+@media (max-width:1000px){
+.top{grid-template-columns:minmax(0,1fr);gap:20px}
+.row{grid-template-columns:minmax(0,1fr);gap:20px}
+.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+.big{font-size:64px}
+.corner{width:180px}
+.corner select{width:172px}
+}
+@media (max-width:700px){
+body.viz-root{font-size:16px}
+.mast,main,.foot{width:calc(100% - 36px)}
+.mast nav{gap:18px}
+.hero{padding-top:24px}
+.lead{font-size:18px}
+.stage{margin-top:32px;gap:0 12px}
+.corner,.corner select{width:100%}
+.corner select{padding:0 6px}
+.big{font-size:60px;margin-top:14px}
+.plot{grid-row:2;min-height:268px;padding-top:20px}
+.read{min-height:50px}
+.part{margin-top:80px}
+.part>h3{margin-top:48px}
+.way .railed{display:none}
+.way th,.way td{padding-left:8px}
+.way th:first-child{padding-left:0}
+.way :is(th,td):nth-child(3){padding-right:0}
+.asked>div,.commands li,.facts,.steps{grid-template-columns:minmax(0,1fr)}
+.asked dt{grid-row:auto}
+.asked dd{grid-column:1}
+.facts{gap:24px}
+.commands pre{font-size:15px}
+.words tbody th{width:44%}
+.said{padding:14px;font-size:13px}
+.hundred{width:132px}
+.hundred i{width:5px;height:5px;margin:.5px}
+#race th,#race td{padding-left:8px}
+#race th:first-child{padding-left:0}
+}
+@media (forced-colors:active){.key-dot,.hundred i,.way i::before,.heat .cell{forced-color-adjust:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{.mast nav,.go,.skip{display:none}.part{margin-top:40px}}

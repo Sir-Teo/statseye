@@ -1,0 +1,57 @@
+# Puts the project site up on GitHub Pages.
+#
+# It runs only when somebody starts it by hand, and never by a push. A Pages site can be read by
+# everybody, also where the repository is private, so putting it up, or up again, is a decision of the
+# owner and not a side effect of a commit. docs/site.md has the steps.
+name: Project site
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install '.[fit]'
+      - name: Learn the address of the site
+        id: pages
+        uses: actions/configure-pages@v5
+      # It ends with an error, and nothing is put up, where a link leads nowhere, a page would load
+      # something from elsewhere, or something private is in it.
+      - name: Build the site and look it over
+        run: python -m tools.build_site --into _site --address "$ADDRESS"
+        env:
+          ADDRESS: ${{ steps.pages.outputs.base_url }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
