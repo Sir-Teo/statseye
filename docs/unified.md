@@ -420,6 +420,7 @@ never overwrites a file.
 | `NBAPregame` | NBA | Pregame at the trained lead | Winner, appearance, five player count distributions, point estimates including minutes | Forced or uncertain appearances |
 | `OnlineOutcome` | Any two-sided contest | Pregame | Result, with draws where the rules allow | None |
 | `Contests` | Any two-sided sport, from its past scores | Pregame | Every final score, and so the winner, margin, total and each side | None |
+| [`Fields`](#races) | Races and other contests of many | Pregame | Everybody's place and who drops out, together | None |
 | `FinishLive` | Any sport with integer scores | Each moment with a fitted [Finish](finish.md) table | Both regulation scores and everything derived from them | None |
 | `NBAPaths` | NBA | Pregame, 15 minutes before tip | Whole simulated games: result, scores, overtime, team totals and each listed player's box score | Forced or uncertain appearances |
 
@@ -468,6 +469,36 @@ home edge, margin weight and draw band chosen on the earlier games had
 .6608, against .6941 for the rate so far. This is no held-out test, since
 the filter was developed on internationals among others. In ordinary
 leagues, where every side plays often, such an Elo is about as good.
+
+### Races
+
+`Fields` puts [contests of many](race.md) behind the same calls:
+
+```python
+from statseye.engine import Engine, EventKey, Fields, Listing, entrant, field_sport
+
+SKI = field_sport("alpine-skiing")
+races = [
+    Listing(EventKey("alpine-skiing", "world-cup", "2026", "r1"), at,
+            {"Gus": ["team:Reds"], "Ann": ["team:Blues"], ...}, {"Ann": 1, "Gus": 2}, ready),
+    ...,  # a race to come has no places and no ready time
+]
+engine = Engine()
+engine.register("world-cup", SKI, [Fields(SKI, races)])
+future = engine.event("world-cup", "r81").forecast("pregame")
+future.probability(entrant("Gus").wins() | entrant("Ann").wins())
+future.probability(entrant("Gus").ahead_of("Ann") & entrant("Gus").top(3))
+future.distribution(entrant("Gus").place)
+engine.score("world-cup", [entrant(n).wins() for n in names])
+```
+
+The race is run 8,192 times from what the filter tells, so a question may
+take in several who take part, and `estimate_probability` gives the error
+that comes of it. `future.raw` holds the filter's own chances, which have
+none. All who drop out share the place after the last who finished. A
+question about someone who is not in a race is not scored there. The
+filter is unchanged, and is found from the races that were out, first
+from 10 and again each time a quarter more are.
 
 ### Who plays, after the start
 

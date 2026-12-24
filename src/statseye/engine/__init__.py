@@ -9,6 +9,7 @@ from .analytics import History, Summary
 from .api import Engine, Game
 from .audit import Audit, Coverage
 from .contests import Contests, Listed
+from .fields import Fields, Listing, entrant, field_sport
 from .future import (
     Ambiguous,
     Block,
@@ -79,6 +80,7 @@ __all__ = [
     "Engine",
     "Event",
     "EventKey",
+    "Fields",
     "FinishLive",
     "Future",
     "History",
@@ -87,6 +89,7 @@ __all__ = [
     "GameState",
     "Known",
     "Listed",
+    "Listing",
     "MeanEstimate",
     "Merged",
     "NBAPaths",
@@ -106,6 +109,8 @@ __all__ = [
     "Unsupported",
     "away",
     "draw",
+    "entrant",
+    "field_sport",
     "home",
     "margin",
     "overtimes",

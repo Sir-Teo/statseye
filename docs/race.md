@@ -7,6 +7,8 @@ statseye race                               # an invented season
 statseye race results.csv                   # yours: date, race, name, place, and what is shared
 ```
 
+The [engine](unified.md#races) asks races the questions it asks games, takes in several who take part at once, and grades them.
+
 ## A forecast
 
 ```python
