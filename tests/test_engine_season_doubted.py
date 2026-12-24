@@ -313,7 +313,9 @@ def test_a_live_folder_goes_on_with_the_forecast_it_was_begun_with(tmp_path, mon
     assert begun(old) == begun(old, exact=True) == (places.learned, None)
     with pytest.raises(ValueError, match="was begun with the doubt about each team kept"):
         begun(new, exact=True)
-    assert begun(new, provider=given)[0] is given
+    assert begun(new, provider=given) == (given, None)
+    # Handed the forecast itself, a folder still says which one it is of.
+    assert begun(tmp_path / "third", provider=places.unsure) == (places.unsure, "doubted")
 
 
 def test_an_invented_league_has_it_only_where_it_is_asked_for(tmp_path, capsys):

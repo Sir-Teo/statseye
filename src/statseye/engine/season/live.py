@@ -396,6 +396,8 @@ def prepare(folder, follower, *, data, year: int | None = None, provider=None,
                                  "another folder with --exact")  # fmt: skip
             forecast = held
         provider = places.named(forecast)
+    elif provider is places.unsure:
+        forecast = "doubted"
     return make(
         folder, follower, nba.archive(data, year), team=_team,
         stage=lambda id, value: nba.stage(id), provider=provider, forecast=forecast,
