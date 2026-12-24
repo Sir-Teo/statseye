@@ -1,0 +1,159 @@
+"""Contests of many at once."""
+
+import random
+from math import exp, log
+
+import pytest
+
+pytest.importorskip("numpy")
+import numpy as np
+
+from statseye import race
+from statseye.race import Race, Ran, fit
+
+DAY = 86400.0
+
+
+def season(n=120, many=14, field=10, breaks=0.15, team=0.7, seed=1, wide=1.0):
+    """Drivers and cars that are fast, and some that break, which has nothing to do with how fast they are."""
+    rng = random.Random(seed)
+    fast = {f"d{i}": rng.gauss(0, wide) for i in range(many)}
+    cars = {f"team:{i}": rng.gauss(0, team) for i in range(many // 2)}
+    weak = {n: rng.gauss(0, 1.2) for n in fast}
+    car = {n: f"team:{i // 2}" for i, n in enumerate(fast)}
+    out = []
+    for i in range(n):
+        who = rng.sample(sorted(fast), field)
+        run = {n: fast[n] + cars[car[n]] + rng.gauss(0, 1.28) for n in who}
+        fine = [n for n in who if rng.random() > 1 / (1 + exp(-log(breaks / (1 - breaks)) - weak[n]))] if breaks else who
+        r = Race(f"{i:04}", i * 7 * DAY, str(i // 20), {n: [car[n]] for n in who})
+        out.append(Ran(r, {n: 1 + k for k, n in enumerate(sorted(fine, key=run.get, reverse=True))}, i * 7 * DAY + DAY))
+    return out, {n: fast[n] + cars[car[n]] for n in fast}, weak, car
+
+
+def coming(car, who, **more):
+    return Race("next", 1e9, "x", {n: [car[n]] for n in who}, **more)
+
+
+def test_it_learns_who_is_fast_and_who_breaks_apart():
+    some, fast, weak, car = season()
+    told = fit(some).model().forecast(coming(car, sorted(fast)))
+    assert np.corrcoef([told.out[n] for n in fast], list(weak.values()))[0, 1] > 0.6
+    assert np.corrcoef(told.mean, [fast[n] for n in told.names])[0, 1] > 0.9
+
+
+def test_chances_sum_to_what_they_must():
+    some, fast, _, car = season(60)
+    told = fit(some).model().forecast(coming(car, sorted(fast)))
+    assert sum(told.win.values()) == pytest.approx(1)
+    assert sum(told.top(3).values()) == pytest.approx(3, abs=0.02)
+    for n in fast:
+        assert told.win[n] <= told.top(3)[n] + 1e-9 <= told.top(8)[n] + 2e-9 <= 1 - told.out[n] + 1e-3
+    a, b = sorted(fast)[:2]
+    assert told.ahead(a, b) + told.ahead(b, a) == pytest.approx(1)
+    assert sum(told.places.values()) == pytest.approx(len(fast) * (len(fast) + 1) / 2)
+
+
+def test_chances_are_those_of_many_races_drawn():
+    some, fast, _, car = season(60)
+    told = fit(some).model().forecast(coming(car, sorted(fast)))
+    rng, n = np.random.default_rng(1), 200_000
+    doubt = np.sqrt(np.diag(told.cov))
+    run = told.mean + doubt * rng.standard_normal((n, len(fast))) + race.LUCK * rng.standard_normal((n, len(fast)))
+    run[rng.random(run.shape) < told.drops] = -np.inf
+    place = np.argsort(np.argsort(-run, 1), 1)
+    assert list(told.win.values()) == pytest.approx((place == 0).mean(0), abs=0.006)
+    assert list(told.top(3).values()) == pytest.approx((place < 3).mean(0), abs=0.006)
+
+
+def test_a_favourite_that_breaks_is_no_slower_for_it():
+    some, fast, _, car = season(80, breaks=0)
+    best, found, means = max(fast, key=fast.get), fit(some), []
+    for last in ({}, {best: 99}):  # It breaks, or it comes last.
+        model = found.model()
+        before = model.pace.look(coming(car, sorted(fast)))[0]
+        for i in range(3):
+            rest = sorted((n for n in fast if n != best), key=fast.get, reverse=True)
+            model.learn(Ran(Race(f"b{i}", 1e9 + i, "x", {n: [car[n]] for n in fast}), {n: 1 + k for k, n in enumerate(rest)} | last, 1e9 + i + 1))
+        after = model.pace.look(coming(car, sorted(fast)))[0]
+        means.append((after - after.mean() - before + before.mean())[sorted(fast).index(best)])
+    # Whoever shares the car wins these, which speaks for the car.
+    assert means[0] > -0.1 and means[1] < means[0] - 0.5
+
+
+def test_a_newcomer_is_known_by_the_team():
+    some, fast, _, car = season(150, team=2.0, wide=0.3)
+    cars = {}
+    for n, c in car.items():
+        cars.setdefault(c, []).append(fast[n])
+    good, bad = (f(cars, key=lambda c: sum(cars[c])) for f in (max, min))
+    told = fit(some).model().forecast(Race("next", 1e9, "x", {"new one": [good], "new two": [bad], "d0": [car["d0"]]}))
+    assert told.ahead("new one", "new two") > 0.7
+
+
+def test_what_is_known_before_is_used_and_so_is_the_kind_of_race():
+    some, fast, _, car = season(120)
+    grid = [r._replace(race=Race(r.race.event, r.race.at, r.race.season, r.race.entries, {"grid": {n: float(r.places.get(n, 9)) for n in r.race.entries}})) for r in some]
+    who = sorted(fast)[:6]
+    told = fit(grid).model().forecast(coming(car, who, facts={"grid": {n: float(i) for i, n in enumerate(who)}}))
+    assert told.win[who[0]] > told.win[who[5]]
+    # The same people, turned round in every other race.
+    turned = []
+    for i, r in enumerate(season(160, breaks=0)[0]):
+        q = Race(r.race.event, r.race.at, r.race.season, r.race.entries, on="wet" if i % 2 else "dry")
+        turned.append(Ran(q, {n: -p if i % 2 else p for n, p in r.places.items()}, r.ready))
+    model = fit(turned).model()
+    dry, wet = (model.forecast(coming(car, sorted(fast), on=on)) for on in ("dry", "wet"))
+    assert np.corrcoef(dry.mean, wet.mean)[0, 1] < -0.5
+
+
+def test_ties_the_order_given_and_races_told_twice_the_same():
+    some, _, _, car = season(40)
+    tied = [r._replace(places={n: (p + 1) // 2 for n, p in r.places.items()}) for r in some]
+    one, two = fit(tied), fit(reversed(tied))
+    assert one.pace == two.pace and one.drop == two.drop
+    ask = coming(car, ["d0", "d1", "d2"])
+    assert one.model().forecast(ask).win == two.model().forecast(ask).win
+
+
+def test_a_forecast_learns_nothing_and_two_are_enough():
+    some, _, _, car = season(30)
+    model = fit(some).model()
+    ask = coming(car, ["d0", "d1"])
+    first = model.forecast(ask).win
+    model.forecast(coming(car, ["d2", "d3", "d9"]))
+    assert model.forecast(ask).win == pytest.approx(first)
+    told = model.forecast(ask)
+    assert sum(told.win.values()) == pytest.approx(1)
+
+
+def test_strengths_let_go_come_back(monkeypatch):
+    some, fast, _, car = season(60, many=40, breaks=0)
+    whole = fit(some)
+    ask = coming(car, sorted(fast)[:10])
+    all_held = whole.model().forecast(ask)
+    monkeypatch.setattr(race, "MOST", 25)
+    model = whole.model()
+    assert len(model.pace.names) <= 25
+    few = model.forecast(ask)
+    assert np.corrcoef(few.mean, all_held.mean)[0, 1] > 0.95
+
+
+def test_races_nobody_or_one_finished_do_no_harm():
+    some, _, _, car = season(30)
+    model = fit([*some, some[0]._replace(places={}), some[1]._replace(places={next(iter(some[1].race.entries)): 1})]).model()
+    assert all(np.isfinite(v) for v in model.forecast(coming(car, ["d0", "d1", "d2"])).win.values())
+
+
+def test_what_cannot_be_is_refused():
+    some, _, _, _ = season(12)
+    with pytest.raises(ValueError, match="at least"):
+        fit(some[:5])
+    with pytest.raises(ValueError, match="did not take part"):
+        fit([*some[1:], some[0]._replace(places={"nobody": 1})])
+    with pytest.raises(ValueError, match="two or more"):
+        Race("a", 0.0, "s", {"d0": []})
+    with pytest.raises(ValueError, match="list of names"):
+        Race("a", 0.0, "s", {"d0": "team:1", "d1": "team:2"})
+    with pytest.raises(ValueError, match="after its race"):
+        fit([*some[1:], some[0]._replace(ready=some[0].race.at)])
