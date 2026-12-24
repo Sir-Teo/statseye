@@ -127,11 +127,11 @@ A provider answers for any two teams on either floor, including pairs with no ga
 
 With an `error` for each team, `Strengths` draws each team's strength once per simulated season.
 Each game then keeps the chance the rating filter itself gives it, and one team's games rise and fall together.
-Strengths do not move during the rest of the season.
+Strengths do not move during the rest of the season, unless a `pace` is given.
 
 `Strengths.learned` and `Strengths.fitted` leave out a walkover, since nobody played, and their note counts how many.
 Where a side retired or was defaulted, it has lost. A score that has it ahead or level is learned as the narrowest win for the other side. Any other score is learned as it stands, though the match was cut short.
-A result that was played out and has no score is refused.
+Any other result without a score is refused.
 
 A winner without a margin supports records. A place that only a margin could decide is then left open.
 

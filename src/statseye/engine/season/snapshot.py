@@ -709,8 +709,8 @@ class Season:
         Somebody put out twice is out once. Their teams are read from
         the rosters, or given as a mapping. Only a provider told what a
         player is worth can play such a season. ``move`` gives fixtures
-        a new date and ``cancel`` calls them off. ``withdrawn`` takes entrants out of a
-        knockout: whoever was to meet one goes through.
+        a new date and ``cancel`` calls them off. ``withdrawn`` takes
+        entrants out of a knockout: whoever was to meet one goes through.
 
         A settled result is changed only with ``counterfactual=True``,
         which says that history is being rewritten. Every change is kept

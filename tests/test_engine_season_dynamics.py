@@ -98,6 +98,19 @@ def test_the_same_draw_however_it_is_reached_with_a_pace():
     assert same(whole, season.simulate(130, seed=9, provider=given(4.0)), 130)
 
 
+def test_one_season_with_a_pace_comes_out_the_same_when_it_is_looked_into():
+    """Its knockout rounds are played with the strengths the table's last game left."""
+    season = league(rules=toy(bracket=semis(final=BEST_OF_SEVEN)))
+    for pace in (None, 4.0, 12.0):
+        future = season.simulate(100, seed=9, provider=given(pace))
+        ids = future.competition.ids
+        for draw in range(100):
+            path = future.path(draw)
+            assert path.champion == ids[future._held["winner"][draw, -1]]
+            for tie in path.series:
+                assert len(tie.games) == tie.length
+
+
 def test_each_teams_next_game_is_played_as_without_a_pace_and_later_ones_are_not():
     season = league()
     plan = Plan(season, given(), 9)

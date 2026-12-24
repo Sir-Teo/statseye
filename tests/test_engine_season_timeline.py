@@ -207,7 +207,7 @@ def test_strengths_that_move_go_by_the_order_of_the_games():
         put(season, [f.id], status="settled", result=Result.score(100, 90)),
     ):
         later, reuse = refresh(first, after, provider=provider)
-        assert "not in the order" in reuse.why and reuse.seasons == 2_000
+        assert "not the same or not in the order" in reuse.why and reuse.seasons == 2_000
         same(later, after.simulate(2_000, **how))
     # A date that leaves the order alone is no news.
     near = season.scenario(move={f.id: f.starts + MINUTE})

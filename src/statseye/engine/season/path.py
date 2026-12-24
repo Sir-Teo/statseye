@@ -6,7 +6,7 @@ from functools import cached_property
 from ..future import Unsupported
 from .bracket import Bye
 from .ranking import Standings, Table, rank
-from .simulate import NOBODY, run
+from .simulate import NOBODY, _Run, run
 from .snapshot import Fixture, Result, Season
 from .streams import normal, uniforms
 
@@ -87,14 +87,8 @@ class Path:
         name = lambda i: None if i == NOBODY else plan.teams[int(i)]  # noqa: E731
         strengths = None
         if plan.drawn:
-            c, p = plan.season.competition, plan.provider
-            who = (c.sport, c.key, c.season)
-            strengths = {
-                t: p.rating[t]
-                + p.error[t]
-                * float(normal(uniforms(plan.seed, who, f"strength {t}", "strength", d, 1))[0])
-                for t in plan.teams
-            }
+            # As the bracket was played: drawn once, and moved by the table's games with a pace.
+            strengths = dict(zip(plan.teams, _Run(plan, d, 1, False).ended[0], strict=True))
         for t, tie in enumerate(plan.bracket.ties):
             a, b, won = (name(held[k][d, t]) for k in ("a", "b", "winner"))
             games, length = (), int(held["length"][d, t])
@@ -157,7 +151,8 @@ class Path:
         """The season after some of this one's games, to go on from.
 
         The same provider and seed play the rest of this draw the same
-        way. The results are simulated, which the season's changes say.
+        way, but for strengths that move: they start again from what was drawn.
+        The results are simulated, which the season's changes say.
         """
         rules = self.future.competition.ranking
         if (

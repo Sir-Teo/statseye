@@ -39,7 +39,8 @@ It plays everything again, and says why in `projection.reuse.why`, when it canno
 
 - the rules or teams changed, or a fixture was added, dropped or turned round
 - a result counted before was corrected
-- each team's strength is drawn anew in every season
+- each team's strength is drawn another way than it was
+- strengths move from game to game (a `pace`), and a game is over, called off or moved past another
 - the bracket has moved on, or the chances of later rounds changed
 
 Chances fitted to the season as it goes are of the last kind. Each new result then costs a whole simulation.
