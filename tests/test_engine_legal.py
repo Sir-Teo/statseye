@@ -178,8 +178,10 @@ def test_first_to_a_number_allows_what_play_can_reach():
     assert final_rule(snooker, rules) is rules
     with pytest.raises(ValueError, match="clock or draws"):
         FirstTo(BASKETBALL, 4)
-    with pytest.raises(ValueError, match="nobody wins 8 of 7"):
-        FirstTo(snooker, 8)
+    # Seven frames are enough for first to four, and not for more: 5-4 would take nine.
+    for many in (5, 8):
+        with pytest.raises(ValueError, match=f"first to {many} can take .* snooker has 7"):
+            FirstTo(snooker, many)
     for wrong in (0, True, 2.0):
         with pytest.raises(ValueError, match="whole number"):
             FirstTo(snooker, wrong)

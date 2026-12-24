@@ -97,7 +97,7 @@ class _Issued:
 class _Met:
     """Who can be compared: all whom games join, straight or through others.
 
-    What sides share, such as a league they are both of, joins them too.
+    A part that was on several sides, such as somebody who moved, joins them too.
     """
 
     def __init__(self, each: bool):
@@ -148,6 +148,8 @@ class Contests:
         if len({(e.sport, e.competition) for e in self.games}) > 1:
             raise ValueError("give the games of one competition")
         self._ids = _index(self.games)
+        if rules is not None and rules.sport.structure != sport.structure:
+            raise ValueError(f"expected event rules for {sport.key} as these games are played")
         self._legal = final_rule(sport, rules)
         self._issued: dict[EventKey, _Issued] = {}
         self._replay(home)

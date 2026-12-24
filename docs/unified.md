@@ -178,7 +178,7 @@ future.provenance.warnings                          # says so in words
   many, such as volleyball or snooker, there is
   `FirstTo(sport, need)`. It says which final scores can happen and
   reads no actions, so it goes to `Contests(..., rules=)` and not to
-  the registration.
+  the registration. Rules of another format are refused there too.
 - **What is removed.** Rows of a block that holds both sides' scores,
   the result, or both. A block that shares a quantity with it follows,
   as in

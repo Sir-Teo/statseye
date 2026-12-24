@@ -48,6 +48,15 @@ def groups(contests):
     return sorted(map(sorted, found), key=lambda some: (-len(some), some))
 
 
+def tell_apart(some):
+    """Say that these groups never meet, with a side of each. Of more than five, the first five."""
+    more = " and so on" if len(some) > 5 else ""
+    sizes, ones = " and ".join(str(len(g)) for g in some[:5]), ", ".join(g[0] for g in some[:5])
+    print(f"Look at who meets whom: the sides are {len(some)} groups that never meet this season, of {sizes}{more} sides. "
+          f"One of each: {ones}{more}. All are in one table below. For a table each, name the group of every game in "
+          "the column competition")
+
+
 def main(path=None, points="1-0-0", about=""):
     try:
         worth = [float(x) for x in points.split("-")]
@@ -76,9 +85,7 @@ def main(path=None, points="1-0-0", about=""):
     this = (coming[0].season, coming[0].where)
     apart = groups([*(g.contest for g in past if (g.contest.season, g.contest.where) == this), *coming])
     if len(apart) > 1:
-        print(f"Look at who meets whom: the sides are {len(apart)} groups that never meet this season, of "
-              f"{' and '.join(str(len(some)) for some in apart)} sides. One of each: {', '.join(some[0] for some in apart)}. "
-              "All are in one table below. For a table each, name the group of every game in the column competition")
+        tell_apart(apart)
     end = play_out(past, coming, fit(past, about=about), points=worth)
     first, last = end.first, end.last
     print(f"{len(past):,} games past, {len(coming):,} to come")

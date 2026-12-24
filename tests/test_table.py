@@ -134,6 +134,23 @@ def test_the_command_tells_of_groups_that_never_meet_in_the_season(tmp_path, cap
     assert "Look at" not in capsys.readouterr().out
 
 
+def test_many_groups_are_told_in_a_line_that_can_be_read(capsys):
+    from statseye.any_season import groups, tell_apart
+    from statseye.skill import Contest
+
+    def game(a, b):
+        return Contest(f"{a}{b}", 0.0, "2025", {f"team:{a}": 1.0}, {f"team:{b}": 1.0})
+
+    # A first round of a cup: every pair is a group until the next draw. A late game joins two.
+    pairs = [game(f"a{n:02}", f"b{n:02}") for n in range(32)]
+    found = groups([*pairs, game("a30", "b31")])
+    assert len(found) == 31 and found[0] == ["a30", "a31", "b30", "b31"]
+    tell_apart(found)
+    said = capsys.readouterr().out
+    assert "31 groups that never meet this season, of 4 and 2 and 2 and 2 and 2 and so on" in said
+    assert "One of each: a30, a00, a01, a02, a03 and so on. All" in said and "a04" not in said
+
+
 def test_the_command_tells_what_looks_wrong_in_the_file(tmp_path, capsys):
     from statseye.any_season import invented, main
 

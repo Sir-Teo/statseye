@@ -186,6 +186,14 @@ def test_first_to_three_sets_leaves_only_scores_that_can_happen():
     assert "FirstTo" not in " ".join(ruled.provenance.assumptions)
 
 
+def test_rules_of_another_format_are_refused():
+    held = list(sets(20))
+    best_of_three = replace(BEST_OF_FIVE, periods=(1,) * 3)
+    for wrong in (best_of_three, replace(BEST_OF_FIVE, key="snooker")):
+        with pytest.raises(ValueError, match="expected event rules for volleyball"):
+            Contests(BEST_OF_FIVE, held, home=False, rules=FirstTo(wrong, 2))
+
+
 UNJOINED = "no game that was out joins the two sides"
 
 

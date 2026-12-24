@@ -159,9 +159,10 @@ class FirstTo:
             )
         if type(self.need) is not int or self.need < 1:
             raise ValueError("what wins is a whole number from one up")
-        if self.sport.periods and self.need > len(self.sport.periods):
+        most, longest = len(self.sport.periods), 2 * self.need - 1
+        if most and longest > most:
             raise ValueError(
-                f"nobody wins {self.need} of {len(self.sport.periods)} in {self.sport.key}"
+                f"first to {self.need} can take {longest}, and {self.sport.key} has {most}"
             )
 
     def valid_final(self, state, home: int, away: int, *, regulation: bool = False) -> bool:
