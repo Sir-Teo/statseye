@@ -345,20 +345,35 @@ class Story:
         held = {f.id: f for f in season.fixtures}
         dates = [f.starts for f in season.fixtures if f.starts is not None]
         day = max([season.cutoff, *dates])
+        last: dict[tuple, object] = {}
         for told in self.games:
             ended = told.trajectory.replay()
             won = {"home": 1, "away": -1, None: 0}[told.trajectory.rules.winner(ended)]
             result = Result(won, ended.home, ended.away)
+            pair = told.stage, frozenset((told.home, told.away))
             if told.fixture is not None:
+                f = held[told.fixture]
+                starts = f.starts
+                if told.stage != REGULAR:
+                    # Its number in its series goes by its date, so it is after the one before it.
+                    if starts is None or (pair in last and starts <= last[pair]):
+                        starts = day = day + timedelta(days=1)
+                    last[pair] = starts
                 held[told.fixture] = replace(
-                    held[told.fixture], status="settled", result=result, basis="hypothetical"
+                    f, status="settled", starts=starts, result=result, basis="hypothetical"
                 )
                 continue
-            day += timedelta(days=1)
+            last[pair] = day = day + timedelta(days=1)
             held[told.slot] = Fixture(
                 told.slot, told.stage, told.home, told.away, "settled", starts=day,
                 neutral=told.neutral, result=result, basis="hypothetical",
             )  # fmt: skip
+        # A listed game its series did not come to here, or came to otherwise, is not played.
+        played = {t.fixture for t in self.games}
+        for games in self.path.future.plan.series.values():
+            for f in games:
+                if f.remaining and f.id not in played:
+                    held[f.id] = replace(f, status="canceled")
         note = {"change": "told", "draw": self.path.draw, "from": self.path.future.id}
         return replace(season, fixtures=tuple(held.values()), changes=(*season.changes, note))
 
@@ -498,12 +513,15 @@ def tell(
         tie = plan.bracket.tie(series.tie)
         if series.how in ("bye", "walkover") or series.winner is None:
             continue
-        known = plan.played.get((tie.stage, frozenset((series.a, series.b))), [])
+        key = tie.stage, frozenset((series.a, series.b))
+        known, listing = plan.played.get(key, {}), plan.series.get(key, ())
         for n, (home, away, winner) in enumerate(series.games):
-            fixture = future.season.fixture(known[n][1]) if n < len(known) else None
+            fixture = future.season.fixture(known[n][0]) if n in known else None
             if fixture is not None and fixture.status == "settled":
                 continue
-            listed = fixture or _listed(future.season, tie.stage, home, away, games)
+            if fixture is not None:
+                home, away = fixture.sides  # Where it is played, whatever the rules have.
+            listed = fixture or _numbered(listing, n, home, away)
             slot = listed.id if listed is not None else f"{series.tie} | game {n + 1}"
             missing = {t: p for t, p in gone.items() if t in (home, away)}
             ask = Matchup(home, away, tie.stage, tie.hosts[n] == "N", missing=missing)
@@ -511,13 +529,11 @@ def tell(
     return Story(path, tuple(games), coherent)
 
 
-def _listed(season, stage, home, away, games):
-    """A fixture already listed for this game of a later round and not yet told."""
-    taken = {t.fixture for t in games}
-    for f in season.after(stage):
-        if f.sides == (home, away) and f.status == "upcoming" and f.id not in taken:
-            return f
-    return None
+def _numbered(listing, n, home, away):
+    """The fixture listed as one game of a series, where its sides are at home as here."""
+    if n >= len(listing) or listing[n].sides != (home, away):
+        return None
+    return listing[n] if listing[n].status in ("upcoming", "unresolved") else None
 
 
 def _agrees(policy, provider, matchup, said, begun, last) -> bool:

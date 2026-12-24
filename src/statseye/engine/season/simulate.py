@@ -270,12 +270,47 @@ class Plan:
         return {g: frozenset(p) for g, p in found.items()}
 
     @cached_property
-    def played(self) -> dict[tuple[str, frozenset], list]:
-        """Games of later stages that are over or under way, by stage and pair, oldest first."""
+    def series(self) -> dict[tuple[str, frozenset], tuple]:
+        """Every listed game of the later stages between two known teams, by stage and pair, in
+        the order they are played. A game's place here, from 0, is its number in its series."""
+        stages = {tie.stage for tie in self.bracket.ties} if self.bracket else set()
+        found: dict = {}
+        for f in self.season.fixtures:
+            if f.stage in stages and f.status != "canceled" and set(f.sides) <= set(self.at):
+                found.setdefault((f.stage, frozenset(f.sides)), []).append(f)
+        return {key: tuple(sorted(held, key=self._turn)) for key, held in found.items()}
+
+    def _turn(self, f) -> tuple:
+        """Sorts the games of one pair. One that has begun comes before any still to come,
+        whatever date a postponed one had. Those without a time go last, by their names."""
+        past = f.starts is None or f.starts <= self.season.cutoff
+        begun = f.status == "in_progress" or (f.status == "settled" and past)
+        begun |= f.status == "unresolved" and f.starts is not None and past
+        return not begun, f.starts is None, f.starts and f.starts.timestamp(), f.id
+
+    def _order(self, one, two) -> str:
+        """Why it is not known which of two games of a pair is played first, or nothing."""
+        games = one, two
+        begun = [f.status in ("settled", "in_progress") and not self._turn(f)[0] for f in games]
+        if all(begun) or (any(begun) and "unresolved" not in (one.status, two.status)):
+            return ""
+        for f in games:
+            if f.status == "postponed":
+                return f"{f.id} is postponed"
+            if f.starts is None and f.status not in ("upcoming", "conditional"):
+                return f"{f.id} has no time"
+        if self._turn(one)[:-1] == self._turn(two)[:-1]:
+            return "neither has a time" if one.starts is None else "both have one time"
+        return ""
+
+    @cached_property
+    def played(self) -> dict[tuple[str, frozenset], dict[int, tuple[str, int, float]]]:
+        """Games of later stages that are over, under way or put in, by stage and pair, then by
+        their number in the series, from 0: the ID, the home side and its chance."""
         if self.bracket is None:
             return {}
         stages = {tie.stage for tie in self.bracket.ties}
-        found: dict = {}
+        known: dict[str, float] = {}
         for f in self.season.fixtures:
             put = self.forced.get(f.id)
             if f.stage not in stages:
@@ -300,13 +335,24 @@ class Plan:
                 won = self.live[f.id].wins()
             else:
                 won = 1.0 if f.result.winner > 0 else 0.0
-            found.setdefault((f.stage, frozenset(f.sides)), []).append(
-                (f.starts, f.id, self.at[f.home], won)
-            )
-        return {
-            key: sorted(held, key=lambda x: (x[0] is None, x[0], x[1]))
-            for key, held in found.items()
-        }
+            known[f.id] = won
+        found: dict = {}
+        for key, games in self.series.items():
+            held = {g: f for g, f in enumerate(games) if f.id in known}
+            won = {f.id: _victor(f, known[f.id]) for f in held.values()}
+            for f in held.values():
+                for other in games:
+                    if other is f or not (why := self._order(f, other)):
+                        continue
+                    if won[f.id] is not None and won[f.id] == won.get(other.id):
+                        continue  # One side won both, so either may be the first.
+                    raise Unsupported(
+                        f"it cannot be told which game of its series {f.id} is: it may be played "
+                        f"before {other.id} or after it, as {why}"
+                    )
+            if held:
+                found[key] = {g: (f.id, self.at[f.home], known[f.id]) for g, f in held.items()}
+        return found
 
     def chances(self, stage: str, neutral: bool) -> np.ndarray:
         """The home side's chance, or its bonus, for every pair of teams in a later round."""
@@ -738,8 +784,8 @@ class _Run:
             begun = []
             for (x, y), games in known.items():
                 here = live & (np.minimum(a, b) == x) & (np.maximum(a, b) == y)
-                if here.any() and g < len(games):
-                    begun.append((here, *games[g][1:]))
+                if here.any() and g in games:
+                    begun.append((here, *games[g]))
             asked = live.copy()
             for here, *_ in begun:
                 asked &= ~here
@@ -835,24 +881,104 @@ def merge(parts: list[dict]) -> dict:
 
 
 class Unplaced(ValueError):
-    """Games of a later round were played that no draw has a place for. ``games`` names them."""
+    """Games of a later round were played that no season has a place for. ``games`` names them."""
 
     def __init__(self, text: str, games: tuple[str, ...]):
         super().__init__(text)
         self.games = games
 
 
+def _victor(fixture, chance: float) -> str | None:
+    """Who won a game that is over or put in. None where only the home side's chance is known."""
+    return {1.0: fixture.home, 0.0: fixture.away}.get(chance)
+
+
+def _sure(plan: Plan, tie, pair: frozenset, before: int | None = None) -> dict[str, int]:
+    """How many of the first games of a tie each side of a pair is certain to have won."""
+    won = dict.fromkeys(pair, 0)
+    for g, (id, _, chance) in plan.played.get((tie.stage, pair), {}).items():
+        side = _victor(plan.season.fixture(id), chance)
+        if side is not None and g < (len(tie.hosts) if before is None else before):
+            won[side] += 1
+    return won
+
+
+def _meetings(plan: Plan, held: dict) -> dict[str, tuple[set, set]]:
+    """Who could be on either side of each tie, whatever the games not yet decided come to."""
+    sides, through, out = {}, {}, {}
+    for t, tie in enumerate(plan.bracket.ties):
+        found = []
+        for name, side in (("a", tie.a), ("b", tie.b)):
+            if isinstance(side, Bye):
+                found.append(set())
+            elif isinstance(side, (Seed, Entrant)):
+                found.append({plan.teams[i] for i in np.unique(held[name][:, t]) if i >= 0})
+            else:
+                found.append((out if isinstance(side, Loser) else through)[side.tie])
+        a, b = sides[tie.key] = tuple(found)
+        if isinstance(tie.a, Bye) or isinstance(tie.b, Bye):
+            through[tie.key], out[tie.key] = a | b, set()
+            continue
+        through[tie.key], out[tie.key] = set(), set()
+        for pair in {frozenset((x, y)) for x in a for y in b if x != y}:
+            won = _sure(plan, tie, pair)
+            for x, y in (tuple(pair), tuple(pair)[::-1]):
+                if won[y] < tie.needed:
+                    through[tie.key].add(x)
+                    out[tie.key].add(y)
+    return sides
+
+
 def check(plan: Plan, held: dict) -> None:
-    """Refuse an answer that left out a game which was played."""
+    """Refuse an answer that left out a game which was played or put in.
+
+    One that no season happened to come to is no fault. A game that was
+    really played needs its two sides to meet in some season, and one put
+    in only that they still may. Either needs that their series is not
+    sure to be over before it.
+    """
     if plan.bracket is None or held["open"].all():
         return
+    could = None
+    # Only a side that goes on after a loss can meet the same one again.
+    again = any(isinstance(s, Loser) for tie in plan.bracket.ties for s in (tie.a, tie.b))
     for (stage, pair), games in plan.played.items():
-        left = [id for _, id, *_ in games if id not in held["seen"]]
-        if left:
+        left = {g: id for g, (id, *_) in games.items() if id not in held["seen"]}
+        if not left and not again:
+            continue
+        (one, x), (two, y) = ((t, plan.at[t]) for t in sorted(pair))
+        who = f"{stage}, between {one} and {two}"
+        ties = [t for t, tie in enumerate(plan.bracket.ties) if tie.stage == stage]
+        a, b = held["a"][:, ties], held["b"][:, ties]
+        met = ((a == x) & (b == y)) | ((a == y) & (b == x))
+        if (met.sum(1) > 1).any():
+            raise Unsupported(
+                f"it cannot be told which tie {', '.join(id for id, *_ in games.values())} of "
+                f"{who}, is part of: the two can meet twice. Give each tie a stage of its own"
+            )
+        if not left:
+            continue
+        could = could or _meetings(plan, held)
+        gone, over = [], False
+        for g, id in left.items():
+            put = plan.season.fixture(id).status not in ("settled", "in_progress")
+            theirs = [
+                tie for t, here in zip(ties, met.any(0), strict=True)
+                for tie in [plan.bracket.ties[t]]
+                if here or (put and any(one in p and two in q for p, q in
+                                        (could[tie.key], could[tie.key][::-1])))
+            ]  # fmt: skip
+            if not any(
+                g < len(tie.hosts) and max(_sure(plan, tie, pair, g).values()) < tie.needed
+                for tie in theirs
+            ):
+                gone.append(id)
+                over |= bool(theirs)
+        if gone:
             raise Unplaced(
-                f"{', '.join(left)} of {stage}, between {' and '.join(sorted(pair))}, has no place "
-                "in the bracket these rules make",
-                tuple(left),
+                f"{', '.join(gone)} of {who}, has no place in the bracket these rules make"
+                + (": their series is over before it" if over else ""),
+                tuple(gone),
             )
 
 

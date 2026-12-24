@@ -23,7 +23,7 @@ class SeriesPath:
     length: int = 0
     """How many games it took. None are played where a side has a bye."""
     observed: int = 0
-    """How many of its first games had really been played by the cutoff. The rest are simulated."""
+    """How many of its games had really been played by the cutoff. The rest are simulated."""
     games: tuple[tuple[str, str, str], ...] = ()
     """Each game's home side, away side and winner."""
     how: str = ""
@@ -103,29 +103,28 @@ class Path:
                 games = tuple(self._games(tie, first, second, length, strengths))
                 if sum(g[2] == won for g in games) != tie.needed:
                     raise RuntimeError(f"{tie.key} of draw {d} did not come out the same again")
-            real = plan.played.get((tie.stage, frozenset((a, b))), ())
-            settled = sum(future.season.fixture(id).status == "settled" for _, id, *_ in real)
-            ends = [future.season.fixture(id).result for _, id, *_ in real[:length]]
+            real = plan.played.get((tie.stage, frozenset((a, b))), {})
+            real = {g: future.season.fixture(id) for g, (id, *_) in real.items() if g < length}
+            settled = sum(f.status == "settled" for f in real.values())
+            ends = [f.result for f in real.values()]
             how = next((r.how for r in reversed(ends) if r is not None and r.how), "")
             if isinstance(tie.a, Bye) or isinstance(tie.b, Bye):
                 how = "bye"
             elif won is not None and len(real) < length and {a, b} & plan.out:
                 how = "walkover"
-            yield SeriesPath(
-                tie.key, tie.round, a, b, won, length, min(settled, length), games, how
-            )
+            yield SeriesPath(tie.key, tie.round, a, b, won, length, settled, games, how)
 
     def _games(self, tie, first, second, length, strengths):
         """Each game of a tie again, from its own number. ``first`` had the choice of venue."""
         plan = self.future.plan
         c = plan.season.competition
         who = (c.sport, c.key, c.season)
-        known = plan.played.get((tie.stage, frozenset((first, second))), [])
+        known = plan.played.get((tie.stage, frozenset((first, second))), {})
         for g, host in enumerate(tie.hosts[:length]):
             home, away = (second, first) if host == "B" else (first, second)
             u = uniforms(plan.seed, who, f"{tie.key} | game {g + 1}", "outcome", self.draw, 1)
-            if g < len(known):
-                _, _, was, chance = known[g]
+            if g in known:
+                _, was, chance = known[g]
                 won = u[0] >= 1 - (chance if plan.at[home] == was else 1 - chance)
             else:
                 chance = plan.chances(tie.stage, host == "N")[plan.at[home], plan.at[away]]

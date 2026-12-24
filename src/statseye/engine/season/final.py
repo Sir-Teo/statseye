@@ -226,7 +226,7 @@ def _so_far(future, tie: dict) -> dict:
     at = future.plan.at
     won = {a: 0, b: 0}
     under = 0
-    for _, id, home, way in future.plan.played.get((stage, frozenset((a, b))), []):
+    for id, home, way in future.plan.played.get((stage, frozenset((a, b))), {}).values():
         if future.season.fixture(id).status == "in_progress" and id not in future.plan.forced:
             under += 1
             continue

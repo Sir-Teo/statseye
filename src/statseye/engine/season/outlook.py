@@ -546,15 +546,8 @@ class SeasonFuture:
         stages: dict[str, list[int]] = {}
         for t, tie in enumerate(plan.bracket.ties):
             stages.setdefault(tie.stage, []).append(t)
-        most, pairs = self._held["won_by"].shape[2], {}
-        for f in self.season.fixtures:
-            if (f.stage in stages and None not in f.sides and f.status != "canceled"
-                    and set(f.sides) <= set(plan.at)):  # fmt: skip
-                pairs.setdefault((f.stage, frozenset(f.sides)), []).append(f)
-        found = {}
-        for (stage, _), games in pairs.items():
-            # In the order they are played, as the bracket plays them.
-            games.sort(key=lambda f: (f.starts is None, f.starts and f.starts.timestamp(), f.id))
+        most, found = self._held["won_by"].shape[2], {}
+        for (stage, _), games in plan.series.items():
             for g, f in enumerate(games[:most]):
                 found[f.id] = (stages[stage], g, plan.at[f.home], plan.at[f.away])
         return found
