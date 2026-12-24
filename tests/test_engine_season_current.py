@@ -417,6 +417,31 @@ def test_a_watch_keeps_its_own_folder_and_terms(tmp_path):
     service.close()
 
 
+def test_a_watch_goes_on_with_the_forecast_it_was_begun_with(tmp_path):
+    follower = tmp_path / "follower"
+    (follower / "kept").mkdir(parents=True)
+    Ledger(follower / "follow.sqlite").close()
+    write(follower / "kept", LISTS[:1])
+    service = _service(tmp_path)
+    service.supply.poll(FIRST)
+    clock = Clock()
+    clock.at = FIRST
+    for name, own, other in (("old", None, "doubted"), ("new", "doubted", None)):
+        def made(forecast, name=name):
+            return Watch(tmp_path / "live", follower, tmp_path / name, opener=_opener,
+                         draws=DRAWS, clock=clock, forecast=forecast)  # fmt: skip
+
+        assert made(own).tick()["made"]
+        held = json.loads((tmp_path / name / "watch.json").read_text())
+        # One begun before there was a choice says nothing of it, and neither does this.
+        assert held.get("forecast") == own and ("forecast" in held) == (own is not None)
+        assert current.forecast(tmp_path / name) == own
+        with pytest.raises(ValueError, match="watches on other terms.*and forecast"):
+            made(other).tick()
+        made(own).tick()
+    service.close()
+
+
 def test_a_prediction_that_fails_is_said_and_tried_again(tmp_path):
     follower = tmp_path / "follower"
     (follower / "kept").mkdir(parents=True)

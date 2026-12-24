@@ -578,7 +578,7 @@ def test_the_page_says_which_editions_are_of_another_forecast(place, tmp_path):
         # One of another forecast would come out otherwise here, so it does not open.
         assert shown["n"] == (0 if app_ is plain else 1)
         assert ("By another forecast than this page's" in shown["t"]) == (app_ is plain)
-        assert ("which is not the default forecast" in shown["t"]) == (app_ is other)
+        assert ("With the doubt about each team kept" in shown["t"]) == (app_ is other)
 
 
 def test_the_page_lists_the_editions_kept_and_opens_each_as_it_was(app, tmp_path):

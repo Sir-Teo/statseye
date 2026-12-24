@@ -139,34 +139,37 @@ A winner without a margin supports records. A place that only a margin could dec
 
 ### Keeping the doubt about each team
 
-The application takes each team to be exactly as good as the rating filter says. The filter also knows how unsure it is of that, and the application leaves it out.
-The option `--doubt` keeps it:
+The rating filter says how good each team is, and also how unsure it is of that. The application keeps this doubt for the seasons of the NBA. Until December 24, 2026 it left it out and took each team to be exactly as good as rated. That forecast can still be asked for by name:
 
 ```bash
-python -m statseye.engine.season app --nba 2026 --doubt
-python -m statseye.engine.season issue --nba 2026 --editions editions --doubt
+python -m statseye.engine.season app --nba 2026            # with the doubt kept
+python -m statseye.engine.season app --nba 2026 --exact    # without it, as before
 ```
 
-In code, `places.doubting(places)` gives the same competitions with the option on.
+`issue` and `travel` take `--exact` too. An invented basketball league is told without the doubt, and with it where `app` or `issue` is given `--doubt`. In code, `places.doubting(places)` and `places.exactly(places)` give the same competitions made one way or the other.
 
 - Each simulated season draws every team's strength once, from its rating and the filter's own error in it. A team that is better than was thought is better in all its games that season.
-- Each game is then played by the same possessions as without the option. Nothing is fitted.
+- Each game is then played by the same possessions as without the doubt. Nothing is fitted.
 - A game's chance is over all the strengths there may be. That is how often the seasons have a game of the table, so [Ask](ask.md) tells it as `direct`, and [Held together](together.md) checks it.
 - The ranges of a season come out wider, and a game's chance a little nearer to even.
 
-**It is off by default.** No page tells it unless it is asked for. Whether it is nearer to what happened is not said here. That is counted on NBA seasons, by a [plan](../research/doubted/plan.md) made first, and the count is told in [research/doubted](../research/doubted/README.md).
+**It is the default for the NBA by the [owner's decision](../research/decisions.md)**, on a [count of four past seasons](../research/doubted/README.md). Its ranges of wins held 81% where they said 85%, and those without the doubt held 67% where they said 87%. The chance of a single game was a hair worse, and that of the title no better. Those seasons had been looked at before, so this is development, and not a test.
+
+**A folder goes on with the forecast it was begun with.** The folder of a [live service](nights.md) or of a [watch](current.md) names its forecast, and one begun before there was a choice has the one without the doubt. So what it published can be made again. To go over to the new one, begin a new folder. A new folder has the doubt kept, unless `live run` or `current` is given `--exact`. Figures of the NBA in these documents that were worked out before that day are of the forecast without the doubt.
+
+A [snapshot](recorded.md) opened with `--recorded` publishes nothing, and is told with the doubt whatever the service has.
 
 What it does not do:
 
 - **A game under way is played as rated, with the doubt left out.** Before the start, the chance is over all the strengths. From the first action on, it is that of two sides exactly as rated, and it does not depend on the strengths a season drew. So the chance jumps as the game begins, at 0–0 and with nothing learned. Over 31 games of the invented league it jumped by .005 on average and .012 at most. Title chances jump too: with one semifinal game at its first action, one team went from .630 to .637 and another from .111 to .102, over 100,000 seasons. A page that explains what moved a chance counts this jump as part of the game under way, or as something else that changed.
-- **A game of a series that may not be needed** has two figures that differ. Its chance is over all the strengths there may be as of now. The seasons that play it are those in which the series went so far, and that is news of the two teams: the better one is less far ahead in them. In an invented best of seven, with a doubt of 4 points about each team, the better team at home had .800 for games five and seven, and won .774 and .731 of them in the seasons that played them. The first four games, and every game without the option, agree.
-- **The score so far does not change what is thought of the two teams** for their other games. That waits for the result, as it does without the option.
+- **A game of a series that may not be needed** has two figures that differ. Its chance is over all the strengths there may be as of now. The seasons that play it are those in which the series went so far, and that is news of the two teams: the better one is less far ahead in them. In an invented best of seven, with a doubt of 4 points about each team, the better team at home had .800 for games five and seven, and won .774 and .731 of them in the seasons that played them. The first four games, and every game without the doubt, agree.
+- **The score so far does not change what is thought of the two teams** for their other games. That waits for the result, as it does without the doubt.
 - **A strength does not move** during the rest of a season.
-- **It is only for seasons whose ratings are learned from their results**, as in basketball here. If no competition opened has them, the command refuses. The others are told as without it.
-- **It does not go with `--watch`.** A watch publishes the forecast without the doubt, and what it published could not be made again with it.
+- **It is only for seasons whose ratings are learned from their results**, as in basketball here. If no competition opened has them, `--doubt` and `--exact` are refused. The others are told as they always were.
+- **Neither `--doubt` nor `--exact` goes with `--watch`.** What a watch published is read with the forecast it was begun with.
 - **`exact=True` is refused**, as strengths cannot be listed in full.
 
-An [edition](tomorrow.md#kept-editions) made with the option says so in `forecast`. It is compared only with others made so, and [what was said before](history.md) is read the same way. One folder can hold both. An edition made with the option before it was marked so does not say it, and is read as one made without.
+An [edition](tomorrow.md#kept-editions) made with the doubt says so in `forecast`. It is compared only with others made so, and [what was said before](history.md) is read the same way. One folder can hold both. So the first NBA edition made with it has none before it to be compared with. An edition made with `--doubt` before it was marked so does not say it, and is read as one made without.
 
 ### What is refused
 

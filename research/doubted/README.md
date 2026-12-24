@@ -6,7 +6,7 @@ December 24, 2026 · [Plan](plan.md) · [Results](results.json) · [Code](evalua
 
 | How the season is played out | Score, in games | Ranges state | Ranges held | Width |
 |---|---:|---:|---:|---:|
-| **frozen**: what the app tells now | 2.605 | 87% | 67% | 6.8 |
+| **frozen**: what the app told then | 2.605 | 87% | 67% | 6.8 |
 | **doubted**: the option | **2.479** | 85% | **81%** | 10.2 |
 | margin: no doubt, a normal margin | 2.607 | 87% | 66% | 6.7 |
 | margin and doubt | 2.456 | 85% | 85% | 11.0 |
@@ -52,4 +52,4 @@ The earlier count is reproduced: frozen .0003 below it, margin and doubt .0004 a
 - **Games nobody had listed yet:** 472 ranges are of teams with such games. Without them it is also nearer in each of the four seasons, 2.140 beside 2.227 over all those ranges.
 - Four seasons are four, and teams of one season share its games, so no error is given. A season nobody has looked at was not asked, and 2026–27 was not read.
 
-The option is `--doubt` in `python -m statseye.engine.season app` and `issue`, or `places.unsure` in code. It is off unless asked for.
+After this count the owner [made the option the default](../decisions.md) for the NBA seasons of the app. It is `places.unsure` in code. The frozen forecast is `places.learned`, and `--exact` tells it.

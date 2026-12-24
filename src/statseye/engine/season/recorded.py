@@ -239,16 +239,19 @@ def _rules(sport: str):
     return RULES[sport]
 
 
-def nba(into: str | Path, *, data: str | Path = ".data/nba") -> Place:
-    """A place of a snapshot of the NBA service, with the archive and the chances it was made
-    with."""
+def nba(into: str | Path, *, data: str | Path = ".data/nba",
+        forecast: str | None = "doubted") -> Place:  # fmt: skip
+    """A place of a snapshot of the NBA service, with the archive it was made with.
+
+    ``forecast`` is what ``places.option`` calls the forecast. It is the app's, whatever the
+    service was begun with. A watch says which its own is: see ``current.forecast``."""
     from . import nba as archive
     from .night import _team
-    from .places import learned
+    from .places import named
 
     year = int(json.loads(pinned(into)["archive"]["scope"])["season"])
     return open(into, archive.archive(Path(data), year), team=_team,
-                stage=lambda id, value: archive.stage(id), provider=learned)  # fmt: skip
+                stage=lambda id, value: archive.stage(id), provider=named(forecast))  # fmt: skip
 
 
 __all__ = ["Pinned", "Unsettled", "nba", "open", "pinned", "snapshot", "stands"]

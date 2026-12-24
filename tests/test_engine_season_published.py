@@ -370,7 +370,7 @@ def test_it_is_the_same_by_the_server_and_the_command(night, opened, capsys, mon
     from statseye.engine.season import recorded
     from statseye.engine.season.__main__ import main
 
-    monkeypatch.setattr(recorded, "nba", lambda into, data: _opener(into))
+    monkeypatch.setattr(recorded, "nba", lambda into, data, forecast="doubted": _opener(into))
     at = night["watch"].made()[5]["written"]
     s = opened.select({"draws": DRAWS})
     for view, asked in (("published", {"at": at, "back": 2}), ("again", {"at": at,

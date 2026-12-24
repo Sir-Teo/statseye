@@ -29,7 +29,7 @@ A game the source has put off or called off is said and left alone, since it nev
 
 ## How the service reads it
 
-The archive gives the season as it stood when its files were made. The day lists give what has happened since and what happens tonight. `live run` writes the archive into the service's own ledger once, and pins the folder to it: an archive that has changed since is refused, and needs a folder of its own.
+The archive gives the season as it stood when its files were made. The day lists give what has happened since and what happens tonight. `live run` writes the archive into the service's own ledger once, and pins the folder to it: an archive that has changed since is refused, and needs a folder of its own. A new folder also names its forecast, which [keeps the doubt about each team](seasons.md#keeping-the-doubt-about-each-team) unless `--exact` is given, and the service goes on with that one. A folder begun before December 24, 2026 names none, and goes on without the doubt.
 
 Each turn, the lists that have arrived are brought into that ledger in order, dated when each arrived. A list brings a game's listing, and its result where the source has it over. A changed score or status is a new revision. A game the source has over and then under way again, put off, called off or scheduled again has its result taken back from that list on, so what was read before stays as it was read. A game the source has over with a score that cannot be read keeps the result it had.
 

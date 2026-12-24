@@ -37,6 +37,8 @@ Nothing is written to their ledgers or their logs, and no file is made or taken 
 
 The place's records are made by the service's own code, from the copies. A copy that no longer stands at its watermark is refused. So is an archive that is not the one the service was made from. Nothing is brought in: the follower's day lists are not read, so it holds what the service had brought in by then.
 
+A snapshot is told with the forecast the application has for the NBA, whatever the service was begun with. What a [watch](current.md) makes of its own copies is told with the watch's.
+
 The records are read no later than the pin (`recorded.Pinned`). The copy holds whatever was written while it was being made. A correction that came in during the backup is in it, available after the pin. Asked for a season as of any later time, the records refuse, and say when the snapshot was copied. They refuse when the application, the command or any other code asks, and they say nothing arrived after the pin. The tests copy a ledger while a correction comes in. As of the pin, the score is as it was, and no read after it is made.
 
 The command issues from a snapshot only as a replay (`--at`), and no later than the copy.

@@ -149,6 +149,10 @@ def sort(rules, what: str) -> str:
 
 # Which forecast it is of.
 
+BY = {"unsure": "with the doubt about each team", "learned": "with each team's strength taken as "
+      "known"}  # fmt: skip
+"""How the forecasts of one competition that was counted more than once are told apart."""
+
 
 def forecast(place) -> dict | None:
     """What names the forecast of a competition: how its chances are made and the numbers in it.
@@ -160,7 +164,7 @@ def forecast(place) -> dict | None:
         return None
     name = getattr(made, "__qualname__", type(made).__qualname__)
     told = {"made": name}
-    if made is places.learned:
+    if made in (places.learned, places.unsure):
         told |= {"scale": places.SCALE, "home": places.HOME}
     elif made is places.counted:
         told |= {"away": places.AWAY, "edge": places.EDGE, "games": places.GAMES}
@@ -507,11 +511,13 @@ def counted(app, place) -> tuple[dict | None, str | None]:
         return None, "this competition is made up, so nothing ever came of it"
     if place.provider is None:
         return None, "nothing is forecast of this competition"
-    mine = next((c for c in measured(app)["competitions"]
-                 if (c["sport"], c["competition"]) == place.key), None)  # fmt: skip
-    if mine is None:
+    held = [c for c in measured(app)["competitions"]
+            if (c["sport"], c["competition"]) == place.key]  # fmt: skip
+    if not held:
         return None, "no season of this competition was ever counted"
-    if mine["forecast"] != forecast(place):
+    own = forecast(place)
+    mine = next((c for c in held if c["forecast"] == own), None)
+    if mine is None:
         return None, "the forecast here is another than the one that was counted"
     return mine, None
 
@@ -519,7 +525,7 @@ def counted(app, place) -> tuple[dict | None, str | None]:
 def board(app, s=None) -> dict:
     """Every question of every competition that was counted, with its word and what it rests on,
     and what was never counted. ``here`` is which of them is that of the selection."""
-    body, here, why = measured(app), None, None
+    body, here, why, mine = measured(app), None, None, None
     place = None if s is None else app.places.get((s.sport, s.competition))
     if place is not None:
         mine, why = counted(app, place)
@@ -528,7 +534,8 @@ def board(app, s=None) -> dict:
     for c in body["competitions"]:
         every = [told(x, c["whole"]) for x in c["lines"]]
         found.append({
-            "sport": c["sport"], "competition": c["competition"],
+            "sport": c["sport"], "competition": c["competition"], "here": c is mine,
+            "by": BY.get(c["forecast"]["made"]),
             "title": [x["title"] for x in c["seasons"]], "seasons": len(c["seasons"]),
             "moments": sum(x["moments"] for x in c["seasons"]), "lines": every,
             "words": dict(Counter(x["word"] for x in every)),
@@ -815,7 +822,7 @@ def words(body: Mapping) -> str:
            f"of code {', '.join(f'`{c[:12]}`' for c in body['code'])}."]  # fmt: skip
     for c in body["competitions"]:
         out += ["", f"## {c['sport'].capitalize()}, {c['competition']}: "
-                f"{_seasons(len(c['seasons']))}", "",
+                f"{_seasons(len(c['seasons']))}" + (f", {by}" if (by := BY.get(c["forecast"]["made"])) else ""), "",
                 "| | How far ahead | | Answers | Why |", "|---|---|---|---|---|"]  # fmt: skip
         was = None
         for x in c["lines"]:

@@ -624,7 +624,7 @@ def test_what_there_is_of_the_player_forecasts_tells_nothing_of_one_issued_later
 def test_the_command_follows_until_a_time_and_says_each_prediction(noon, tmp_path, monkeypatch, capsys):  # fmt: skip
     from statseye.engine.season.__main__ import main
 
-    monkeypatch.setattr(recorded, "nba", lambda into, data: _opener(into))
+    monkeypatch.setattr(recorded, "nba", lambda into, data, forecast="doubted": _opener(into))
     base = [str(tmp_path / "live"), str(tmp_path / "follower"), "--into", str(tmp_path / "w"),
             "--draws", str(DRAWS)]  # fmt: skip
     assert main(["current", "tick", *base, "--until", "2026-11-04T12:00:00Z"]) == 2

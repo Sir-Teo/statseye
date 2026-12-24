@@ -89,7 +89,7 @@ Below the forecast any of the team's games can be put in the other way, as [ever
 
 ## An example
 
-Golden State from February 1 to February 8, 2026, 4,000 seasons, seed 42:
+Golden State from February 1 to February 8, 2026, 4,000 seasons, seed 42, by [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team), which `--exact` tells:
 
 | | |
 |---|---|

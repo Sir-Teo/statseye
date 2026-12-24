@@ -3,6 +3,8 @@
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 
@@ -243,13 +245,77 @@ def test_it_says_that_a_game_under_way_leaves_the_doubt_out(tmp_path):
     assert said in told["assumptions"]
 
 
-def test_a_watch_is_not_opened_with_it(tmp_path, capsys):
-    """What a watch published was made without the doubt, and is asked again as it was."""
-    assert main(["app", "--watch", str(tmp_path), "--view", "today", "--doubt"]) == 2
-    assert "--doubt does not go with --watch" in capsys.readouterr().err
+def test_a_watch_is_not_opened_with_another_forecast_than_its_own(tmp_path, capsys):
+    """What a watch published is asked again as it was."""
+    for asked in ("--doubt", "--exact"):
+        assert main(["app", "--watch", str(tmp_path), "--view", "today", asked]) == 2
+        assert "--doubt and --exact do not go with --watch" in capsys.readouterr().err
 
 
-def test_it_is_told_only_where_it_is_asked_for(tmp_path, capsys):
+def test_a_season_of_the_nba_has_it_and_the_one_before_is_asked_for_by_name(tmp_path, monkeypatch):
+    """By the owner's decision of December 24, 2026. See ``research/decisions.md``."""
+    from statseye.engine.season import chronicle, night, recorded
+
+    (four,) = places.invented(tmp_path / "four", ["basketball"])
+    made = SimpleNamespace(records=four.records, title="", note="", start=four.start, end=four.end,
+                           games=dict, planned=(), lacks={}, names={}, actors={})  # fmt: skip
+    monkeypatch.setattr(places, "_players", lambda *_: {"names": {}})
+    monkeypatch.setattr(places, "_again", lambda *_: None)
+    monkeypatch.setattr(chronicle, "archived", lambda *_, **__: made)
+    monkeypatch.setattr(night, "archived", lambda *_, **__: made)
+    (tmp_path / "20260412.gz").touch()
+    year = places.archived(tmp_path / "a", 2026, data=tmp_path, plays=[])
+    evening = places.evening(tmp_path / "b", "2026-04-12", data=tmp_path, plays=[tmp_path])
+    held = {}
+    monkeypatch.setattr(recorded, "pinned", lambda into: {
+        "archive": {"scope": json.dumps({"season": "2027"})}})  # fmt: skip
+    monkeypatch.setattr("statseye.engine.season.nba.archive", lambda *_: None)
+    monkeypatch.setattr(recorded, "open", lambda into, archive, **told: held.update(told))
+    recorded.nba(tmp_path)
+    for provider in (year.provider, evening.provider, held["provider"]):
+        assert provider is places.unsure
+    recorded.nba(tmp_path, forecast=None)
+    assert held["provider"] is places.learned
+    assert places.option(year) == Doubted.name == "doubted"
+    (exact,) = places.exactly([year])
+    assert exact.provider is places.learned and places.option(exact) is None
+    # Asked for twice it is the same, and it goes back and forth.
+    assert places.doubting([year])[0].provider is places.unsure
+    assert places.doubting([exact])[0].provider is places.unsure
+    for provider in (places.learned, places.unsure):
+        assert places.named(places.option(replace(year, provider=provider))) is provider
+    with pytest.raises(ValueError, match="no forecast here is called 'other'"):
+        places.named("other")
+    with pytest.raises(ValueError, match="--exact is for seasons"):
+        places.exactly(places.invented(tmp_path / "soccer", ["soccer"]))
+
+
+def test_a_live_folder_goes_on_with_the_forecast_it_was_begun_with(tmp_path, monkeypatch):
+    from statseye.engine.season import live, nba
+
+    held = {}
+    monkeypatch.setattr(nba, "archive", lambda *_: None)
+    monkeypatch.setattr(live, "make", lambda *_, **told: held.update(told))
+
+    def begun(folder, **more):
+        live.prepare(folder, tmp_path, data=tmp_path, year=2027, **more)
+        return held["provider"], held["forecast"]
+
+    new, old = tmp_path / "new", tmp_path / "old"
+    assert begun(new) == (places.unsure, "doubted")
+    assert begun(new, exact=True) == (places.learned, None)
+    for folder, pin in ((new, {"forecast": "doubted"}), (old, {})):
+        folder.mkdir()
+        (folder / "archive.json").write_text(json.dumps(pin))
+    assert begun(new) == (places.unsure, "doubted")
+    # Every folder begun before there was a choice says nothing of it.
+    assert begun(old) == begun(old, exact=True) == (places.learned, None)
+    with pytest.raises(ValueError, match="was begun with the doubt about each team kept"):
+        begun(new, exact=True)
+    assert begun(new, provider=given)[0] is given
+
+
+def test_an_invented_league_has_it_only_where_it_is_asked_for(tmp_path, capsys):
     (place,) = places.invented(tmp_path, ["basketball"])
     assert place.provider is places.learned
     assert places.doubting([place])[0].provider is places.unsure
@@ -259,9 +325,11 @@ def test_it_is_told_only_where_it_is_asked_for(tmp_path, capsys):
     asked = ["app", "--sport", "basketball", "--view", "simulate",
              "--select", json.dumps({"draws": 200})]  # fmt: skip
     told = []
-    for more in ([], ["--doubt"]):
+    for more in ([], ["--doubt"], ["--exact"]):
         assert main([*asked, *more]) == 0
         told.append(json.loads(capsys.readouterr().out))
-    assert told[0] != told[1]
+    assert told[0] != told[1] and told[0] == told[2]
+    assert main([*asked, "--doubt", "--exact"]) == 2
+    assert "give one of --doubt and --exact" in capsys.readouterr().err
     assert main(["app", "--sport", "soccer", "--view", "simulate", "--doubt"]) == 2
     assert "--doubt is for seasons" in capsys.readouterr().err

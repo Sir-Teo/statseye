@@ -4,7 +4,7 @@
     from statseye.engine.season.current import Watch
 
     watch = Watch(".archives/live-nba", ".archives/follow-nba", "work/current",
-                  opener=lambda into: recorded.nba(into))
+                  opener=lambda into: recorded.nba(into), forecast="doubted")
     watch.tick()      # where the service stands; where anything came in, predict again
     watch.status()    # each answer: when it was made, from what, and whether it is current
     watch.coverage()  # every game watched: what was there for it before it started
@@ -185,6 +185,12 @@ class Stand:
     made: list[dict]
     lost: list[dict]
     checks: list[dict]
+
+
+def forecast(folder: str | Path) -> str | None:
+    """The name of the forecast a watch's folder was begun with, by ``places.option``. A folder
+    begun before December 24, 2026 names none, and has the ratings taken to be exact."""
+    return Watched(folder)._kept().get("forecast")
 
 
 class Watched:
@@ -445,7 +451,8 @@ class Watch(Watched):
     given a clock is a replay unless ``replay`` says otherwise. The terms,
     with ``refresh`` and ``gap``, are fixed when the watch first ticks in its
     folder: a later tick on other terms is refused, and every reader of the
-    folder reads by them.
+    folder reads by them. ``forecast`` is the name of the one the places of ``opener`` have,
+    as ``places.option`` gives it, and is one of the terms.
     """
 
     def __init__(self, service: str | Path, follower: str | Path, folder: str | Path, *,
@@ -453,7 +460,8 @@ class Watch(Watched):
                  frozen: Frozen | Callable[[], Frozen] | None = None, draws: int = DRAWS,
                  seed: int = SEED, clock: Callable[[], datetime] | None = None,
                  replay: bool | None = None, tries: int = TRIES, keep: int = KEEP,
-                 refresh: timedelta = REFRESH, gap: timedelta = GAP):  # fmt: skip
+                 refresh: timedelta = REFRESH, gap: timedelta = GAP,
+                 forecast: str | None = None):  # fmt: skip
         super().__init__(folder, clock=clock)
         self.service, self.follower = Path(service), Path(follower)
         for name, held in (("service", self.service), ("follower", self.follower)):
@@ -468,13 +476,16 @@ class Watch(Watched):
         self.opener, self.frozen, self.draws, self.seed = opener, frozen, draws, seed
         self.replay = clock is not None if replay is None else replay
         self.tries, self.keep, self.refresh, self.gap = tries, keep, refresh, gap
+        self.forecast = forecast
         self._projections: Frozen | None = None
         self._alone = False
 
     # Terms.
 
     def _terms(self) -> dict:
-        return {"service": str(self.service.resolve()), "follower": str(self.follower.resolve()),
+        # Left out where there is none, as in every folder begun before there was such a term.
+        named = {} if self.forecast is None else {"forecast": self.forecast}
+        return named | {"service": str(self.service.resolve()), "follower": str(self.follower.resolve()),
                 "draws": self.draws, "seed": self.seed, "replay": self.replay,
                 "refresh": self.refresh.total_seconds(), "gap": self.gap.total_seconds(),
                 "format": FORMAT}  # fmt: skip
@@ -496,10 +507,10 @@ class Watch(Watched):
             begun = {"started": stamp(now), **terms}
             _once(path, {**begun, "id": digest(canonical(begun))[:16]})
         found = _load(path)
-        if {k: found.get(k) for k in terms} != terms:
+        if {k: found.get(k) for k in ("forecast", *terms)} != {"forecast": None} | terms:
             raise ValueError(f"{self.folder} watches on other terms, begun {found['started']}: "
-                             "give its service, follower, draws, seed, clock, refresh and "
-                             "gap")  # fmt: skip
+                             "give its service, follower, draws, seed, clock, refresh, gap and "
+                             "forecast")  # fmt: skip
         self.id = found["id"]
 
     @contextmanager

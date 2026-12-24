@@ -168,7 +168,10 @@ def _worked_out(policy):
 
 
 def learned(season) -> Attacks:
-    """Ratings learned from the results so far, as possessions. The doubt about them is left out."""
+    """Ratings learned from the results so far, as possessions. The doubt about them is left out.
+
+    The NBA was forecast so until December 24, 2026. ``exactly`` asks for it.
+    """
     told = Strengths.learned(season, scale=SCALE, home=HOME)
     return _Shared.rated(
         told.rating, home=told.home,
@@ -179,7 +182,8 @@ def learned(season) -> Attacks:
 def unsure(season) -> Doubted:
     """The same ratings, played by the same possessions, with the filter's doubt about them kept.
 
-    An option. No view tells it unless it is asked for. See ``research/doubted``.
+    The NBA is forecast so, by the owner's decision of December 24, 2026. An invented league is
+    only where it is asked for. See ``research/doubted``.
     """
     told = Strengths.learned(season, scale=SCALE, home=HOME)
     return Doubted.rated(
@@ -191,16 +195,36 @@ def unsure(season) -> Doubted:
 
 def doubting(places: Iterable[Place]) -> list[Place]:
     """The same competitions with the doubt about each team kept, where ratings are learned."""
-    places = list(places)
-    if not any(p.provider is learned for p in places):
-        raise ValueError("--doubt is for seasons whose ratings are learned from their results")
-    return [replace(p, provider=unsure) if p.provider is learned else p for p in places]
+    return _made_by(unsure, places, "--doubt")
+
+
+def exactly(places: Iterable[Place]) -> list[Place]:
+    """The same competitions with the ratings taken to be exact, where ratings are learned."""
+    return _made_by(learned, places, "--exact")
+
+
+def _made_by(provider: Callable, places: Iterable[Place], asked: str) -> list[Place]:
+    places, either = list(places), (learned, unsure)
+    if not any(p.provider in either for p in places):
+        raise ValueError(f"{asked} is for seasons whose ratings are learned from their results")
+    return [replace(p, provider=provider) if p.provider in either else p for p in places]
 
 
 def option(place: Place) -> str | None:
-    """The name of a forecast that is another than the one its competition has by default, and
-    None for that one. Editions say it, so that no two forecasts are read as one."""
+    """What a forecast that keeps the doubt about each team is called, and None for any other.
+
+    Editions, watches and services say it, so that no two forecasts are read as one. Those made
+    before there was such a forecast say nothing, and are read as what they are.
+    """
     return Doubted.name if place.provider is unsure else None
+
+
+def named(name: str | None) -> Callable:
+    """The forecast that ``option`` calls so."""
+    known = {None: learned, Doubted.name: unsure}
+    if name not in known:
+        raise ValueError(f"no forecast here is called {name!r}")
+    return known[name]
 
 
 def counted(season) -> Goals:
@@ -440,7 +464,7 @@ def archived(path: Path, year: int | str, *, data, plays, who: bool = True) -> P
         open_ = _again(made.records, path)
     return Place(
         "basketball", made.records.competition.key, made.title, made.note, BASKETBALL_RULES,
-        open=open_, provider=learned, start=made.start, end=made.end, back=3,
+        open=open_, provider=unsure, start=made.start, end=made.end, back=3,
         actions=cache(made.games), planned=made.planned,
         rebuilt="Put together from an archive. When each result could be read is an estimate",
         lacks=dict.fromkeys(made.lacks, ""), unset=unset,
@@ -626,7 +650,7 @@ def evening(path: Path, day: str, *, data, plays) -> Place:
     known = _players(data, date.year + (date.month >= 9), folders)
     return Place(
         "basketball", made.records.competition.key, made.title, made.note, BASKETBALL_RULES,
-        open=open_, provider=learned, start=instant(date.replace(hour=12, tzinfo=ZONE)),
+        open=open_, provider=unsure, start=instant(date.replace(hour=12, tzinfo=ZONE)),
         end=made.end, opening=made.start + (made.end - made.start) * 0.6,
         rebuilt="Put together from files saved after the games. When each play could be read is an "
                 "estimate",
@@ -669,4 +693,4 @@ def _read_players(data, year, plays) -> dict:
     }  # fmt: skip
 
 
-__all__ = ["archived", "evening", "exhibit", "invented", "league", "learned"]
+__all__ = ["archived", "evening", "exhibit", "invented", "league", "learned", "unsure"]

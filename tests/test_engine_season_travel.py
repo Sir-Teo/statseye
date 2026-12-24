@@ -1150,8 +1150,12 @@ def _real(folder, data, plays):
 
 
 def test_golden_states_first_week_of_february(real):
-    """The example the clock was built from: 82.2%, 81.0% without a sweep, and 74.2% a week on."""
-    app = Traveller([real], warm=False)
+    """The example the clock was built from: 82.2%, 81.0% without a sweep, and 74.2% a week on.
+
+    By the forecast the NBA had then. It is still told to the last digit where it is asked for."""
+    from statseye.engine.season import places
+
+    app = Traveller(places.exactly([real]), warm=False)
     app.act({"do": "begin", "at": "2026-02-01"})
     assert app.clock.now == instant("2026-02-01T17:00:00Z")
     app.act({"do": "choose", "team": WARRIORS, "what": "reaches first_round", "remembers": "no"})

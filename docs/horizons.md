@@ -62,7 +62,7 @@ Each game of `f.day` has two chances.
 - `chance` is the one every page shows, taken from the game's law.
 - `seasons` is the share of simulated seasons in which the home side wins, with its sampling error.
 
-The seasons are played by the same law, so the two differ by that error alone. The tests hold them within four standard errors. The same holds with [`--doubt`](seasons.md#keeping-the-doubt-about-each-team): each season draws its own strengths, and `chance` is over all of them. The one exception is a game of a series that [may not be needed](seasons.md#keeping-the-doubt-about-each-team). A provider that draws strengths and gives no law over them, as `Strengths` with an `error`, has no `chance` here.
+The seasons are played by the same law, so the two differ by that error alone. The tests hold them within four standard errors. The same holds with [the doubt about each team kept](seasons.md#keeping-the-doubt-about-each-team): each season draws its own strengths, and `chance` is over all of them. The one exception is a game of a series that [may not be needed](seasons.md#keeping-the-doubt-about-each-team). A provider that draws strengths and gives no law over them, as `Strengths` with an `error`, has no `chance` here.
 
 `margin` is the middle of the home side's margin and the range holding 80% of its chance, with no more than 10% outside it at either end.
 

@@ -9,6 +9,7 @@ from dataclasses import replace
 from datetime import timedelta
 from math import inf, isclose
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -412,6 +413,25 @@ def test_a_forecast_is_named_by_how_it_is_made_and_with_which_numbers(four, monk
     assert module.forecast(replace(four, provider=Other()))["made"].endswith("Other")
 
 
+def test_a_competition_counted_with_two_forecasts_is_told_by_its_own(four, body):
+    real = replace(four, invented=False)
+    kept = [replace(real, provider=p) for p in (places.unsure, places.learned)]
+    names = [module.forecast(p) for p in kept]
+    assert names[0] == names[1] | {"made": "unsure"}
+    near, far = line(NEAR, NEAR, NEAR, question="margin"), line(FAR, FAR, FAR, question="margin")
+    counts = [as_counted(real, body, x, forecast=n).measured["competitions"][0]
+              for x, n in zip((near, far), names, strict=True)]  # fmt: skip
+    for order in (counts, counts[::-1]):
+        app = Holds({**body, "competitions": order})
+        told = [module.look(app, p, "margin")["word"] for p in kept]
+        assert told == ["reliable", "plain"]
+        app.places = {real.key: kept[1]}
+        shown = module.board(app, SimpleNamespace(sport=real.sport, competition=real.competition))
+        assert [c["by"] for c in shown["competitions"] if c["here"]] == [
+            "with each team's strength taken as known"]  # fmt: skip
+        assert len({c["by"] for c in shown["competitions"]}) == 2
+
+
 def test_a_distance_has_one_group_and_ends_are_in_the_nearer_one():
     assert [module.span(n, "games") for n in (0, 1, 10, 11, 20, 21, 40, 41, 60, 61, 200)] == [
         (0, 0), (1, 10), (1, 10), (11, 20), (11, 20), (21, 40), (21, 40), (41, 60), (41, 60),
@@ -757,7 +777,7 @@ def test_every_word_of_the_page_is_one_that_is_given():
 @pytest.mark.skipif(
     not FULL, reason="set STATSEYE_FULL_ARCHIVE to play the seasons of the archives"
 )
-@pytest.mark.parametrize("n", range(10))
+@pytest.mark.parametrize("n", range(14))
 def test_the_forecast_here_is_still_the_one_that_was_counted(n):
     """The seasons played out from the first moment of each are the same ones, to the last digit."""
     c, held = [(c, x) for c in module.read()["competitions"] for x in c["seasons"]][n]
@@ -771,6 +791,8 @@ def test_the_forecast_here_is_still_the_one_that_was_counted(n):
         recipe = c["sport"], {"soccer": SOCCER, "tennis": TENNIS}[c["sport"]], *country
     with tempfile.TemporaryDirectory() as folder:
         place = yardstick.opened(recipe, Path(folder))
+        if c["forecast"]["made"] == "learned":  # The NBA was counted with it too, before.
+            (place,) = places.exactly([place])
         assert module.forecast(place) == c["forecast"]
         # As it was then: without the games that were only listed once the season was on.
         at, mine = instant(held["first"]["at"]), module.read()

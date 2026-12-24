@@ -13,10 +13,12 @@ The [v3.0.2 rehearsal](season-rehearsal.md) exercises the evaluation procedure w
 > - **One thing it leaves out.** On some days the schedule does not have every game yet. See [where games were not listed yet](dynamics-development.md#where-games-were-not-listed-yet). A test would have to say beforehand what it does with those.
 
 > **On December 24, 2026 the owner lifted the hold for one thing:** an option, off by default, that keeps the doubt about each team and plays games by possessions, counted on the four seasons already looked at. See [the decision record](../research/decisions.md). The test on 2026–27 described below stays on hold, and that season is not read.
+>
+> **The same day the owner made that option the app's forecast of the NBA**, after [the count](../research/doubted/README.md). So where this page says "the frozen forecast", it means the one the app had until then. That one is `places.learned`, and `--exact` tells it. See [keeping the doubt about each team](seasons.md#keeping-the-doubt-about-each-team).
 
 **This page is the plan. It was written and committed before anything was counted.** What was counted afterwards is in [what past seasons show](dynamics-development.md), which names the commit of this plan.
 
-No view tells this forecast. The forecast that is frozen stays the one every page, command and report uses.
+No view tells the forecasts of this page, `moving` and `learned` among them. The frozen one was the one every page, command and report used when it was written.
 
 ## Why
 

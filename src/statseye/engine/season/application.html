@@ -227,8 +227,8 @@ function health(h){return [h.refused?bad(`Nothing is projected: ${h.refused}`):h
 
 // Explore.
 // Every kind of question, and how far it could be relied on.
-async function trust(){const d=await view("trust"),C_=d.competitions,own=C_.findIndex(c=>d.here&&c.sport===d.here[0]&&c.competition===d.here[1]),at=C_[here.rc]?+here.rc:Math.max(own,0),c=C_[at],Q=d.questions;
- const called=c=>`${cap(c.sport)}, ${plural(c.seasons,"season")}`,by={};for(const x of c.lines)(by[x.question]??=[]).push(x);
+async function trust(){const d=await view("trust"),C_=d.competitions,own=C_.findIndex(c=>c.here),at=C_[here.rc]?+here.rc:Math.max(own,0),c=C_[at],Q=d.questions;
+ const called=c=>`${cap(c.sport)}, ${plural(c.seasons,"season")}${c.by?`, ${c.by}`:""}`,by={};for(const x of c.lines)(by[x.question]??=[]).push(x);
  const ask_=k=>cap(Q[k].asks);
  // Distances next to each other are told as one.
  const whole=(k,list)=>{if(by[k].length>1&&list.length===by[k].length)return "at every distance";if(Q[k].by!=="games")return list.map(x=>x.far).filter(Boolean).join("; ");
@@ -241,7 +241,7 @@ async function trust(){const d=await view("trust"),C_=d.competitions,own=C_.find
   note("Lower is nearer. Answers of one season hang together, so their number says less than it seems to. The seasons are what counts.")];
  const groups=Object.keys(RELY).filter(w=>w!=="never").map(w=>[w,Object.keys(by).map(k=>[k,by[k].filter(x=>x.word===w)]).filter(([,l])=>l.length)]).filter(([,l])=>l.length);
  const out=[section("What it has answered reliably","How forecasts made this way did in seasons gone by, question by question, held to what came. It is of those seasons. It does not show that the next will go the same way.",
-  el("div",{class:"filters"},pick("Counted over",at,C_.map((c,i)=>[i,called(c)]),v=>go({rc:v}))),own<0&&note(`For what is selected here nothing can be said: ${d.why}. Below is another competition.`),
+  el("div",{class:"filters"},pick("Counted over",at,C_.map((c,i)=>[i,called(c)]),v=>go({rc:v}))),own<0&&note(`For what is selected here nothing can be said: ${d.why}. Below is another count.`),
   el("div",{class:"cards",style:"display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px"},groups.map(([w,l])=>card(el("h3",{},rely(w)),el("ul",{style:"margin:8px 0 0"},l.map(([k,x])=>el("li",{},ask_(k),whole(k,x)&&el("span",{class:"quiet"},`, ${whole(k,x)}`))))))),
   note(`${c.title.join(", ")}. ${plural(c.moments,"moment")} were looked at.`))];
  for(const [b,head,text] of [["games","By the games a team has left","The same question gets harder or easier as a season goes on."],["days","By the days to a game",null],[null,"At any distance","These were not told apart by how far ahead they are."]]){
@@ -831,7 +831,7 @@ async function tomorrow(){const d=await view("edition",here.day?{day:here.day}:{
  const KIND={forecast:"Forecast",conditional:"Forecast on an assumption",postponed:"Postponed",cancelled:"Called off",unsupported:"Not forecast",over:"Over"};
  const said=Object.entries(d.accounted).map(([k,n])=>`${n} ${KIND[k].toLowerCase()}`).join(", ");
  const head=card(rows([["For",`${d.for}, by the clock of ${d.zone}`],["Known as of",`${at(d.as_of)}. That is also when it is issued, so asking again gives the same edition`],
-  ["Put in",d.scenario.length?d.scenario.join("; "):"Nothing"],["Games",d.games.length?`${d.games.length}: ${said}`:"None known to start that day"],...(d.forecast?[["Forecast","With the doubt about each team kept (--doubt), which is not the default forecast"]]:[]),["Edition",code(d.id)]]));
+  ["Put in",d.scenario.length?d.scenario.join("; "):"Nothing"],["Games",d.games.length?`${d.games.length}: ${said}`:"None known to start that day"],...(d.forecast?[["Forecast","With the doubt about each team kept"]]:[]),["Edition",code(d.id)]]));
  const rest=x=>x.seasons&&x.seasons.plays<1?`, if played (${pct(x.seasons.plays)})`:"";
  const told=x=>x.kind==="over"?`${x.result.home}–${x.result.away}`:x.chance?pct(x.chance.home)+(x.chance.draw?`, draw ${pct(x.chance.draw)}`:"")+rest(x):"None";
  const by=x=>x.score?`${x.score.home.middle}–${x.score.away.middle}`:x.margin?`${x.margin.middle>0?"+":""}${x.margin.middle} (${x.margin.low} to ${x.margin.high})`:"None";

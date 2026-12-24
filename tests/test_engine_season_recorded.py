@@ -131,7 +131,7 @@ def test_the_command_copies_and_replays_a_snapshot_no_later_than_it_was_copied(
                      str(tmp_path / "snap")]) == 0  # fmt: skip
     pin = json.loads(capsys.readouterr().out)
     assert pin == recorded.pinned(tmp_path / "snap")
-    monkeypatch.setattr(recorded, "nba", lambda into, data: _open(into))
+    monkeypatch.setattr(recorded, "nba", lambda into, data, forecast="doubted": _open(into))
     common = ["issue", "--recorded", str(tmp_path / "snap"), "--editions", str(tmp_path / "e"),
               "--draws", str(DRAWS)]  # fmt: skip
     assert cli.main(common) == 2
@@ -149,7 +149,7 @@ def test_the_application_reads_a_snapshot_and_what_was_issued_from_it(service, t
 
     recorded.snapshot(tmp_path / "live", tmp_path / "follower", tmp_path / "snap",
                       clock=lambda: COPIED)  # fmt: skip
-    monkeypatch.setattr(recorded, "nba", lambda into, data: _open(into))
+    monkeypatch.setattr(recorded, "nba", lambda into, data, forecast="doubted": _open(into))
     issued = tmp_path / "e"
     assert cli.main(["issue", "--recorded", str(tmp_path / "snap"), "--editions", str(issued),
                      "--draws", str(DRAWS), "--at", stamp(SIX - HOUR), "--until", stamp(COPIED),

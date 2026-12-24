@@ -114,7 +114,7 @@ Each file holds the edition, when it was kept and which code made it, as [`versi
 
 When it was kept is not when it is as of. An edition kept long after its `as_of` was made later, from what had been recorded by then. It is a reconstruction, not a forecast that was issued at that time, and its file says so by the two times. `Editions.all` marks one kept more than an hour late (`edition.LATE`) as `rebuilt`.
 
-`Editions.before(e)` is the latest edition kept before `e`, for any day, asked the same way: the same competition, what was put in, draws and seed. It is of the same forecast too. An edition made with [`--doubt`](seasons.md#keeping-the-doubt-about-each-team) holds one more key, `forecast`, with the name `doubted`. Every other edition is as it always was. The list of kept editions marks those of the other forecast and does not open them, as they would come out otherwise.
+`Editions.before(e)` is the latest edition kept before `e`, for any day, asked the same way: the same competition, what was put in, draws and seed. It is of the same forecast too. An edition made with [the doubt about each team](seasons.md#keeping-the-doubt-about-each-team) holds one more key, `forecast`, with the name `doubted`. Those of the NBA have it since December 24, 2026. Every other edition is as it always was. The list of kept editions marks those of the other forecast and does not open them, as they would come out otherwise.
 
 To make editions on a fixed schedule, a week ahead, the evening before, the morning of the day and before its first game, with every issue accounted for, see [Issued on schedule](issue.md).
 

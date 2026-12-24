@@ -194,6 +194,9 @@ def _parser() -> argparse.ArgumentParser:
     live.add_argument("--hours", type=float, help="with run, stop after this many hours")
     live.add_argument("--keep-mb", type=int, default=64,
                       help="with run, megabytes of simulated seasons kept (64)")  # fmt: skip
+    live.add_argument("--exact", action="store_true",
+                      help="with run and a new folder, take how good each team is to be known. A "
+                      "folder goes on with the forecast it was begun with")  # fmt: skip
     live.add_argument("--json", action="store_true", help="print what is found as JSON")
     live.add_argument("--cache", type=Path, metavar="FOLDER",
                       help="with run, keep the laws of games there between runs")  # fmt: skip
@@ -242,8 +245,11 @@ def _parser() -> argparse.ArgumentParser:
                      help="what came of forecasts like these, as trust counted it, in place of "
                      "what comes with the package")  # fmt: skip
     app.add_argument("--doubt", action="store_true",
-                     help="keep the doubt about how good each team is. Ranges of a season come "
-                     "out wider. An option, and not the forecast every page tells. Not with "
+                     help="keep the doubt about how good each team is in an invented league too. "
+                     "The NBA has it kept as it is. Not with --watch")  # fmt: skip
+    app.add_argument("--exact", action="store_true",
+                     help="take how good each team is to be known, as the NBA was forecast until "
+                     "December 24, 2026. Ranges of a season come out too narrow. Not with "
                      "--watch")  # fmt: skip
     app.add_argument("--port", type=int, default=8765)
     app.add_argument("--view", help="print this view as JSON and serve nothing")
@@ -268,6 +274,9 @@ def _parser() -> argparse.ArgumentParser:
                         "2014 Australian Open")  # fmt: skip
     travel.add_argument("--sport", action="append", choices=("basketball", "soccer", "football"),
                         help="an invented one. May be given again")  # fmt: skip
+    travel.add_argument("--exact", action="store_true",
+                        help="take how good each team of the NBA is to be known, as it was "
+                        "forecast until December 24, 2026")  # fmt: skip
     travel.add_argument("--data", type=Path, default=Path(".data/nba"))
     travel.add_argument("--plays", type=Path, nargs="+", default=[Path(".data/realtime/plays")])
     travel.add_argument("--cases", type=Path, metavar="FILE",
@@ -481,8 +490,11 @@ def _parser() -> argparse.ArgumentParser:
                        help="with --frozen, the frozen model they must be from")  # fmt: skip
     issue.add_argument("--cache", type=Path, metavar="FOLDER")
     issue.add_argument("--doubt", action="store_true",
-                     help="keep the doubt about how good each team is. Ranges of a season come "
-                     "out wider. An option, and not the forecast every page tells")  # fmt: skip
+                     help="keep the doubt about how good each team is in an invented league too. "
+                     "The NBA has it kept as it is")  # fmt: skip
+    issue.add_argument("--exact", action="store_true",
+                     help="take how good each team is to be known, as the NBA was forecast until "
+                     "December 24, 2026")  # fmt: skip
     issue.add_argument("--draws", type=int, default=4_000)
     issue.add_argument("--seed", type=int, default=42)
     issue.add_argument("--at", metavar="TIME",
@@ -529,6 +541,9 @@ def _parser() -> argparse.ArgumentParser:
                        help="with --frozen, the frozen model they must be from")  # fmt: skip
     watch.add_argument("--draws", type=int, default=4_000)
     watch.add_argument("--seed", type=int, default=42)
+    watch.add_argument("--exact", action="store_true",
+                       help="in a new folder, take how good each team is to be known. A folder "
+                       "goes on with the forecast it was begun with")  # fmt: skip
     watch.add_argument("--every", type=float, default=1.0, metavar="MINUTES")
     watch.add_argument("--until", metavar="TIME", help="with follow, the time to stop at")
     watch.add_argument("--as-of", dest="as_of", metavar="TIME",
@@ -1007,10 +1022,19 @@ def _figures(args, now) -> int:
     return int(told.state == "none")
 
 
+def _by_name(args, places: list) -> list:
+    """The places with the forecast that was asked for, or each with its own."""
+    from .places import doubting, exactly
+
+    if args.doubt and args.exact:
+        raise ValueError("give one of --doubt and --exact")
+    return doubting(places) if args.doubt else exactly(places) if args.exact else places
+
+
 def _app(args) -> int:
     """Serve every page as one application, or print one view of it."""
     from .application import Application
-    from .places import archived, doubting, evening, invented, keep
+    from .places import archived, evening, invented, keep
     from .server import _given, serve
 
     keep(args.cache)
@@ -1021,19 +1045,23 @@ def _app(args) -> int:
         raise ValueError("--keep-edition goes with --view edition and --editions")
     if (args.frozen and not (args.nba or args.watch)) or (args.bundle and not args.frozen):
         raise ValueError("--frozen goes with --nba or --watch, and --bundle with --frozen")
-    if args.doubt and args.watch:
-        raise ValueError("--doubt does not go with --watch: a watch publishes the forecast "
-                         "without the doubt, and what it published could not be made again")  # fmt: skip
+    if (args.doubt or args.exact) and args.watch:
+        raise ValueError("--doubt and --exact do not go with --watch: a watch goes on with the "
+                         "forecast it was begun with, and what it published could not be made "
+                         "again with another")  # fmt: skip
     with tempfile.TemporaryDirectory() as folder:
         files, opener = dict(data=args.data, plays=args.plays), None
         if sum(map(bool, (args.nba, args.night, args.sport, args.recorded, args.watch))) > 1:
             raise ValueError("give one of --nba, --night, --recorded, --watch and --sport")
         if args.watch:
             from . import recorded
+            from .current import forecast
             from .published import latest
 
+            own = forecast(args.watch)
+
             def opener(into):
-                return recorded.nba(into, data=args.data)
+                return recorded.nba(into, data=args.data, forecast=own)
 
             places = [opener(latest(args.watch, Path(folder) / "pin"))]
         elif args.recorded:
@@ -1051,8 +1079,7 @@ def _app(args) -> int:
             from .frozen import Frozen
 
             frozen[places[0].key] = Frozen.read(args.frozen, bundle=args.bundle)
-        if args.doubt:
-            places = doubting(places)
+        places = _by_name(args, places)
         app = Application(places, folder=args.keep, studies=args.studies, service=args.service,
                           patience=None if args.view else 0.8, editions=args.editions,
                           frozen=frozen, watch=args.watch, opener=opener,
@@ -1089,7 +1116,7 @@ def _soccer(args) -> list[tuple]:
 
 def _travel(args) -> int:
     """Serve one or more seasons gone by, each behind a clock. See ``travel``."""
-    from .places import archived, invented, keep, slam, soccer_leagues
+    from .places import archived, exactly, invented, keep, slam, soccer_leagues
     from .server import serve
     from .travel import Traveller
 
@@ -1115,6 +1142,8 @@ def _travel(args) -> int:
             places.append(slam(Path(folder) / "tennis.sqlite", args.tennis))
         if args.sport:
             places += invented(Path(folder) / "invented", args.sport)
+        if args.exact:
+            places = exactly(places)
         cases = json.loads(args.cases.read_text(encoding="utf-8"))["cases"] if args.cases else ()
         serve(Traveller(places, folder=args.keep, patience=0.8, cases=cases,
                         measured=args.measured), args.port)  # fmt: skip
@@ -1217,10 +1246,14 @@ def _predict(args) -> int:
             places, now, gone, source = _found(args, folder)
         elif args.watch or args.recorded:
             from . import recorded
+            from .current import forecast
             from .published import latest
 
-            snapshot = latest(args.watch, folder / "pin") if args.watch else args.recorded
-            places = [recorded.nba(snapshot, data=args.data)]
+            if args.watch:
+                snapshot = latest(args.watch, folder / "pin")
+                places = [recorded.nba(snapshot, data=args.data, forecast=forecast(args.watch))]
+            else:
+                places = [recorded.nba(args.recorded, data=args.data)]
         elif args.nba:
             places = [archived(folder / "nba.sqlite", args.nba, **files)]
         else:
@@ -1397,7 +1430,7 @@ def _issue(args) -> int:
     published. Prints what each run did, one line each."""
     from .application import Application
     from .issue import Issuer
-    from .places import archived, doubting, evening, invented, keep
+    from .places import archived, evening, invented, keep
 
     keep(args.cache)
     if sum(map(bool, (args.nba, args.night, args.sport, args.recorded))) != 1:
@@ -1429,8 +1462,7 @@ def _issue(args) -> int:
             from .frozen import Frozen
 
             frozen[places[0].key] = Frozen.read(args.frozen, bundle=args.bundle)
-        if args.doubt:
-            places = doubting(places)
+        places = _by_name(args, places)
         app = Application(places, patience=None, editions=args.editions, frozen=frozen)
         issuer = Issuer(app, args.editions, draws=args.draws, seed=args.seed,
                         replay=bool(args.at))  # fmt: skip
@@ -1454,7 +1486,7 @@ def _current(args) -> int:
     and how it was delivered. Prints one JSON line, or, following, one for each tick that did
     anything but find nothing new: every tick is written down in the watch's folder."""
     from . import recorded
-    from .current import Watch
+    from .current import Watch, forecast
 
     if args.bundle and not args.frozen:
         raise ValueError("--bundle goes with --frozen")
@@ -1472,8 +1504,15 @@ def _current(args) -> int:
 
         frozen = reread(args.frozen, bundle=args.bundle)
         frozen()  # Read once before anything else, so that what is wrong with it is said now.
+    own = None if args.exact else "doubted"
+    if (args.into / "watch.json").is_file():
+        own = forecast(args.into)
+        if args.exact and own is not None:
+            raise ValueError(f"{args.into} was begun with the doubt about each team kept. Begin "
+                             "another folder with --exact")  # fmt: skip
     watch = Watch(args.service, args.follower, args.into, frozen=frozen, draws=args.draws,
-                  seed=args.seed, opener=lambda into: recorded.nba(into, data=args.data))  # fmt: skip
+                  seed=args.seed, forecast=own,
+                  opener=lambda into: recorded.nba(into, data=args.data, forecast=own))  # fmt: skip
     if args.action == "follow":
         try:
             watch.follow(every=60 * args.every, until=instant(args.until) if args.until else None,
@@ -1541,7 +1580,8 @@ def _live(args) -> int:
 
     live.started_at(args.follower)  # Said before the archive is read, as it is quicker to put right.
     keep(args.cache)
-    night = live.prepare(args.folder, args.follower, data=args.data, year=args.year)
+    night = live.prepare(args.folder, args.follower, data=args.data, year=args.year,
+                         exact=args.exact)  # fmt: skip
     live.started(args.folder, datetime.now(UTC), **{k: str(v) if isinstance(v, Path) else v
                                                     for k, v in vars(args).items()})  # fmt: skip
     try:

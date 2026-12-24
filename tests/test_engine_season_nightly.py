@@ -311,7 +311,7 @@ def test_the_command_prints_it_to_be_read_or_as_json(night, told, capsys, monkey
     from statseye.engine.season import recorded
     from statseye.engine.season.__main__ import main
 
-    monkeypatch.setattr(recorded, "nba", lambda into, data: _opener(into))
+    monkeypatch.setattr(recorded, "nba", lambda into, data, forecast="doubted": _opener(into))
     top = night["top"]
     base = ["current", "report", str(top / "live"), str(top / "follower"), "--into",
             str(top / "watch"), "--draws", str(DRAWS)]  # fmt: skip

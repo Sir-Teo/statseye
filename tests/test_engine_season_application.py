@@ -965,7 +965,7 @@ PLAYS = DATA / "realtime" / "plays"
 
 @pytest.fixture(scope="module")
 def evening(tmp_path_factory):
-    if not (DATA / "nba").exists() or not PLAYS.exists():
+    if not (DATA / "nba").exists() or not (PLAYS / "20260412.gz").exists():
         pytest.skip("the local archive is not here")
     from statseye.engine.season import places
 

@@ -370,21 +370,35 @@ class Night:
             ledger.close()
 
 
-def prepare(folder, follower, *, data, year: int | None = None, provider=None) -> Night:
+def prepare(folder, follower, *, data, year: int | None = None, provider=None,
+            exact: bool = False) -> Night:  # fmt: skip
     """A folder made ready to keep the NBA season of the local archive up to date.
 
     ``follower`` is the follower's folder, with ``follow.sqlite`` and
     ``kept``. ``year`` is the season by the year it ends in, this one
-    if None.
+    if None. A folder goes on with the forecast it was begun with, and a new
+    one has the one the app has. ``exact`` asks for the one without the doubt
+    about each team, and ``provider`` is any other.
     """
     from . import nba, places
     from .night import _team
 
     if year is None:
         year = int(follow.nba_season(datetime.now(UTC).strftime("%Y%m%d")))
+    forecast = None
+    if provider is None:
+        pinned = Path(folder) / "archive.json"
+        forecast = None if exact else "doubted"
+        if pinned.is_file():
+            held = json.loads(pinned.read_text()).get("forecast")
+            if exact and held is not None:
+                raise ValueError(f"{folder} was begun with the doubt about each team kept. Begin "
+                                 "another folder with --exact")  # fmt: skip
+            forecast = held
+        provider = places.named(forecast)
     return make(
         folder, follower, nba.archive(data, year), team=_team,
-        stage=lambda id, value: nba.stage(id), provider=provider or places.learned,
+        stage=lambda id, value: nba.stage(id), provider=provider, forecast=forecast,
     )  # fmt: skip
 
 
@@ -396,14 +410,17 @@ def started_at(follower: str | Path) -> Path:
     return plays
 
 
-def make(folder, follower, archive: Season, *, team, stage, provider) -> Night:
+def make(folder, follower, archive: Season, *, team, stage, provider,
+         forecast: str | None = None) -> Night:  # fmt: skip
     """The service's own ledger and registry, with the archive's season written in once.
 
     The follower's ledger is read and never written. ``team`` turns the
     source's name for a side into the archive's team, and ``stage`` reads
     an archive game's stage and whether it counts. The archive is pinned
     by what it held: one that has changed since the folder was made is
-    refused, since the season would then rest on two archives.
+    refused, since the season would then rest on two archives. ``forecast``
+    is written beside it when the folder is made, where the provider has a
+    name to go on by.
     """
     folder, follower = Path(folder), Path(follower)
     plays = started_at(follower)
@@ -413,7 +430,8 @@ def make(folder, follower, archive: Season, *, team, stage, provider) -> Night:
            "registry": c.key}  # fmt: skip
     folder.mkdir(parents=True, exist_ok=True)
     pinned = folder / "archive.json"
-    if pinned.is_file() and json.loads(pinned.read_text()) != pin:
+    held = json.loads(pinned.read_text()) if pinned.is_file() else None
+    if held is not None and {k: v for k, v in held.items() if k != "forecast"} != pin:
         raise Unsupported(
             f"the archive is not the one {folder} was made from. Make another folder for it"
         )
@@ -422,7 +440,8 @@ def make(folder, follower, archive: Season, *, team, stage, provider) -> Night:
     if season.watermark == 0:
         _archived(season, identity, archive, scope)
     if not pinned.is_file():
-        pinned.write_text(json.dumps(pin, indent=1) + "\n")
+        named = {} if forecast is None else {"forecast": forecast}
+        pinned.write_text(json.dumps(pin | named, indent=1) + "\n")
     supply = Followed(follower / "kept", season, identity, archive, scope, team=team, stage=stage)
     followed = Ledger(plays)
     sources = [

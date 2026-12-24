@@ -457,7 +457,7 @@ PLAYS = DATA / "realtime" / "plays"
 
 
 @pytest.mark.skipif(
-    not (DATA / "nba").exists() or not PLAYS.exists(), reason="the local archive is not here"
+    not (DATA / "nba").exists() or not (PLAYS / "20260412.gz").exists(), reason="the local archive is not here"
 )
 def test_a_real_night_is_put_together_from_files(tmp_path):
     with Ledger(tmp_path / "n.sqlite") as ledger:
