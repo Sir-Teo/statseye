@@ -28,7 +28,7 @@ The same is printed by `app --view together`, served at `/api/together?s=SELECTI
 
 Each check says `holds`, `does not hold`, `apart` or `not asked`, with what it looked at or why not. `holds` is false where any check does not hold. The checks are of the selection's own seasons: `Forecast.given` narrows them to some, and each of those is one of them.
 
-- **Apart** is on purpose. Players come from another model, and nothing joins them to the seasons. A provider that draws each season's own strengths plays a game by the strengths drawn, not by its average chance, so the `games` check is apart for it.
+- **Apart** is on purpose. Players come from another model, and nothing joins them to the seasons. A provider that draws each season's own strengths plays a game by the strengths drawn. Where it gives no law over all of them, as `Strengths` with an `error`, the `games` check is apart. With [`--doubt`](seasons.md#keeping-the-doubt-about-each-team) a game's chance is over all of them, which is how often the seasons have it, so the check judges it as any other.
 - **Not asked** has a reason: no table, no bracket, no game left, no game under way, no frozen forecasts given.
 
 ## Every check can fail

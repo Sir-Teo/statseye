@@ -457,7 +457,7 @@ class Issuer:
         _once(self._tries(x) / f"{name}.begun.json", begun)
         s = self.app.select(self._asked(x.at))
         e = edition(self.app, s, day=x.day)
-        e = e | {"changes": changes(e, self._before(x.day, x.at))}
+        e = e | {"changes": changes(e, self._before(x.day, x.at, e.get("forecast")))}
         world = self.app.world(s)
         provider = world.before.plan.provider.name if world.before is not None else None
         path = self.store._path(e)
@@ -476,9 +476,9 @@ class Issuer:
         _once(self._tries(x) / f"{name}.there.json", receipt)
         return begun, made, record, receipt
 
-    def _before(self, day: date, at: datetime) -> dict | None:
+    def _before(self, day: date, at: datetime, forecast: str | None = None) -> dict | None:
         """What an issue's edition is compared with: that of the latest issue before it of the
-        same day, else of any day. One whose record or edition cannot be read is passed over,
+        same day, else of any day, made by the same forecast. One whose record or edition cannot be read is passed over,
         so a broken file of another issue stops none but its own."""
         found = []
         for path in self.root.glob("????-??-??/*.json"):
@@ -495,7 +495,7 @@ class Issuer:
                 e = self.store.at(self.store.folder / r["file"])["edition"]
             except (ValueError, KeyError, TypeError, OSError):
                 continue
-            if e["id"] == r["edition"]:
+            if e["id"] == r["edition"] and e.get("forecast") == forecast:
                 return e
         return None
 

@@ -13,8 +13,10 @@ from test_engine_season_simulation import BEST_OF_SEVEN, TEAMS, league, same, se
 from statseye.engine.future import Unsupported
 from statseye.engine.season import places, story
 from statseye.engine.season.__main__ import main
+from statseye.engine.season.application import Application
+from statseye.engine.season.ask import World, ask
 from statseye.engine.season.bracket import Bracket, Entrant, Tie
-from statseye.engine.season.providers import Matchup
+from statseye.engine.season.providers import Matchup, Strengths
 from statseye.engine.season.story import FAR, Attacks, Doubted, tell
 from statseye.engine.trajectory import Attack
 
@@ -171,6 +173,47 @@ def test_what_is_refused_and_how_it_is_named():
     json.dumps(given().to_dict())
 
 
+def test_who_wins_one_game_is_told_by_its_law_and_not_counted():
+    season, made = league(), given(8.0)
+    world = World(future=season.simulate(2_000, seed=3, provider=made))
+    for f in season.remaining:
+        said = made.law(Matchup(f.home, f.away, f.stage, f.neutral)).wins()
+        (row,) = ask(world, f"chance of beats({f.home}, {f.id})").rows
+        assert (row["how"], row["error"], row["value"]) == ("direct", 0.0, said)
+        assert abs(row["sampled"]["value"] - said) < 5 * row["sampled"]["error"]
+        why = row["support"]["why"]
+        assert "over all the strengths" in why and "in every season" not in why
+    # Given another result it is news of who is strong, so it is counted, as everywhere.
+    one, two = season.remaining[:2]
+    (row,) = ask(world, f"chance of beats({one.home}, {one.id}) given "
+                        f"beats({two.home}, {two.id})").rows  # fmt: skip
+    assert row["how"] == "sampled"
+    # A provider that gives no law over all the strengths has it counted too.
+    drawn = Strengths(RATING, home=2.0, sd=12.0, error=dict.fromkeys(TEAMS, 5.0))
+    world = World(future=season.simulate(2_000, seed=3, provider=drawn))
+    (row,) = ask(world, f"chance of beats({one.home}, {one.id})").rows
+    assert row["how"] == "sampled" and row["error"] > 0
+
+
+def test_it_says_that_a_game_under_way_leaves_the_doubt_out(tmp_path):
+    made = given()
+    (said,) = [x for x in made.assumptions if "under way" in x]
+    assert "doubt about them left out" in said and "jump" in said
+    # Its first moment is played as rated, and not as it was told before it.
+    opened = made.policy(PAIR).law().wins()
+    assert opened == pytest.approx(given(0.0).law(PAIR).wins(), abs=5e-4)
+    assert opened - made.law(PAIR).wins() > 0.005
+    app = Application(places.doubting(places.invented(tmp_path, ["basketball"])))
+    told = app.answer("simulate", app.select({"draws": 200}))["data"]
+    assert said in told["assumptions"]
+
+
+def test_a_watch_is_not_opened_with_it(tmp_path, capsys):
+    """What a watch published was made without the doubt, and is asked again as it was."""
+    assert main(["app", "--watch", str(tmp_path), "--view", "today", "--doubt"]) == 2
+    assert "--doubt does not go with --watch" in capsys.readouterr().err
+
+
 def test_it_is_told_only_where_it_is_asked_for(tmp_path, capsys):
     (place,) = places.invented(tmp_path, ["basketball"])
     assert place.provider is places.learned
@@ -178,11 +221,11 @@ def test_it_is_told_only_where_it_is_asked_for(tmp_path, capsys):
     season = place.read(place.start).season
     one, two = places.learned(season), places.unsure(season)
     assert {t: a.two for t, a in one.attacks.items()} == {t: a.two for t, a in two.attacks.items()}
-    ask = ["app", "--sport", "basketball", "--view", "simulate",
-           "--select", json.dumps({"draws": 200})]  # fmt: skip
+    asked = ["app", "--sport", "basketball", "--view", "simulate",
+             "--select", json.dumps({"draws": 200})]  # fmt: skip
     told = []
     for more in ([], ["--doubt"]):
-        assert main([*ask, *more]) == 0
+        assert main([*asked, *more]) == 0
         told.append(json.loads(capsys.readouterr().out))
     assert told[0] != told[1]
     assert main(["app", "--sport", "soccer", "--view", "simulate", "--doubt"]) == 2

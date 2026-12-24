@@ -197,6 +197,12 @@ def doubting(places: Iterable[Place]) -> list[Place]:
     return [replace(p, provider=unsure) if p.provider is learned else p for p in places]
 
 
+def option(place: Place) -> str | None:
+    """The name of a forecast that is another than the one its competition has by default, and
+    None for that one. Editions say it, so that no two forecasts are read as one."""
+    return Doubted.name if place.provider is unsure else None
+
+
 def counted(season) -> Goals:
     """Rates of goals from the results known, by a formula with nothing in it that was fitted.
 

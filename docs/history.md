@@ -29,6 +29,7 @@ The application serves the same answer at `/api/history?s=SELECTION&team=SAS` (o
 The selection decides which editions are read:
 
 - **Asked the same way.** The same competition, the same things put in, the same draws and the same seed. An edition with a result put in answers another question, so it is left out.
+- **By the same forecast.** An edition made with [`--doubt`](seasons.md#keeping-the-doubt-about-each-team) says so in `forecast`. It is read only by an application with that option, and one without it only by an application without. A move between the two would be the change of forecast, and not news.
 - **Up to its cutoff.** Only editions as of the selection's cutoff or before it. The record runs up to the time the selection looks from, and no further.
 
 Only these editions can be asked for by name: `edition(id)` refuses one as of a later time or asked another way. `Editions.read` still reads any edition kept, for browsing the folder as a whole.

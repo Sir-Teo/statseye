@@ -1,6 +1,7 @@
 """Whether a selection's answers hold together as one simulated world, and where they are apart."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -11,8 +12,8 @@ from statseye.engine.season import views
 from statseye.engine.season.__main__ import main
 from statseye.engine.season.application import Application
 from statseye.engine.season.horizons import future
-from statseye.engine.season.places import invented, league
-from statseye.engine.season.providers import Law
+from statseye.engine.season.places import doubting, invented, league
+from statseye.engine.season.providers import Law, Strengths
 from statseye.engine.season.server import respond
 from statseye.engine.season.together import APART, FAILS, HOLDS, NOT_ASKED
 
@@ -128,11 +129,33 @@ def test_a_live_chance_the_seasons_do_not_play_by_is_found(fresh):
     assert checks(f.together())["next"]["status"] == FAILS
 
 
-def test_strengths_drawn_for_each_season_are_apart_on_purpose(fresh):
-    f = future(fresh, cutoff=MIDDLE, draws=DRAWS)
-    f.future.plan.__dict__["drawn"] = True
-    found = checks(f.together())["games"]
+@pytest.mark.parametrize("pace", [None, 1.0])
+def test_strengths_drawn_for_each_season_are_apart_on_purpose(tmp_path, pace):
+    """Nothing gives the law of a game over all the strengths there may be, moving or not."""
+    place = replace(league(tmp_path / "four.sqlite"), provider=lambda season: Strengths.learned(
+        season, scale=13.0, home=2.0, pace=pace))  # fmt: skip
+    f = future(Application([place]), cutoff=MIDDLE, draws=DRAWS)
+    told = f.together()
+    found = checks(told)["games"]
     assert found["status"] == APART and "draws its own strengths" in found["why"]
+    assert told["holds"] and checks(told)["wins"]["status"] == HOLDS
+
+
+def test_games_are_judged_where_the_law_is_over_all_the_strengths_drawn(tmp_path):
+    """With the doubt about each team kept, a game's chance is how often the seasons have it."""
+    (place,) = doubting([league(tmp_path / "four.sqlite")])
+    f = future(Application([place]), cutoff=MIDDLE, draws=4_000)
+    assert f.future.plan.drawn
+    found = checks(f.together())["games"]
+    assert found["status"] == HOLDS and found["why"] is None
+    assert abs(found["worst"]["gap"]) <= found["line"]
+    # A chance that is not how often they have it is found.
+    plan = f.future.plan
+    first = plan.games[0].id
+    wrong = Law(winner=np.array([-1, 1]), chance=np.array([0.99, 0.01]))
+    plan._ends[first] = wrong
+    found = checks(f.together())["games"]
+    assert found["status"] == FAILS and found["worst"]["game"] == first
 
 
 def test_players_are_apart_where_they_are_given(tmp_path):

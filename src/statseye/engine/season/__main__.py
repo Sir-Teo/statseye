@@ -243,7 +243,8 @@ def _parser() -> argparse.ArgumentParser:
                      "what comes with the package")  # fmt: skip
     app.add_argument("--doubt", action="store_true",
                      help="keep the doubt about how good each team is. Ranges of a season come "
-                     "out wider. An option, and not the forecast every page tells")  # fmt: skip
+                     "out wider. An option, and not the forecast every page tells. Not with "
+                     "--watch")  # fmt: skip
     app.add_argument("--port", type=int, default=8765)
     app.add_argument("--view", help="print this view as JSON and serve nothing")
     app.add_argument("--select", metavar="JSON", help="with --view, the selection")
@@ -1020,6 +1021,9 @@ def _app(args) -> int:
         raise ValueError("--keep-edition goes with --view edition and --editions")
     if (args.frozen and not (args.nba or args.watch)) or (args.bundle and not args.frozen):
         raise ValueError("--frozen goes with --nba or --watch, and --bundle with --frozen")
+    if args.doubt and args.watch:
+        raise ValueError("--doubt does not go with --watch: a watch publishes the forecast "
+                         "without the doubt, and what it published could not be made again")  # fmt: skip
     with tempfile.TemporaryDirectory() as folder:
         files, opener = dict(data=args.data, plays=args.plays), None
         if sum(map(bool, (args.nba, args.night, args.sport, args.recorded, args.watch))) > 1:
@@ -1029,8 +1033,7 @@ def _app(args) -> int:
             from .published import latest
 
             def opener(into):
-                place = recorded.nba(into, data=args.data)
-                return doubting([place])[0] if args.doubt else place
+                return recorded.nba(into, data=args.data)
 
             places = [opener(latest(args.watch, Path(folder) / "pin"))]
         elif args.recorded:
@@ -1048,7 +1051,7 @@ def _app(args) -> int:
             from .frozen import Frozen
 
             frozen[places[0].key] = Frozen.read(args.frozen, bundle=args.bundle)
-        if args.doubt and not args.watch:
+        if args.doubt:
             places = doubting(places)
         app = Application(places, folder=args.keep, studies=args.studies, service=args.service,
                           patience=None if args.view else 0.8, editions=args.editions,

@@ -262,6 +262,8 @@ class Doubted(Attacks):
             *Possessions.assumptions,
             "each season draws the strengths once, from what is known of them",
             "each side stays as it is all season",
+            "a game under way is played on as its two sides are rated, with the doubt about them "
+            "left out, so its chance and the title's may jump as it begins",
         )
         return made
 

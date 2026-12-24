@@ -24,6 +24,10 @@ nothing else:
 ``questions``
     Anything else asked of it, each answered from the same seasons.
 
+One made by another forecast than its competition's default says so by its
+name, in ``forecast``. It is ``"doubted"`` with ``--doubt``. It is compared
+only with editions of the same forecast.
+
 Every game known to start on the day is in it, as one of ``KINDS``, with
 a reason wherever there is no forecast. Nothing here is graded against
 what happened, and nothing here learns anything.
@@ -102,6 +106,7 @@ def _target(app: Application, s: Selection, day) -> date:
 
 
 def _made(f: Forecast, days: int, questions: list[str], previous: Mapping | None) -> dict:
+    from .places import option
     from .views import _put
 
     s, world = f.selection, f.world
@@ -119,6 +124,9 @@ def _made(f: Forecast, days: int, questions: list[str], previous: Mapping | None
         "games": [], "accounted": {}, "upsets": [], "stakes": [], "teams": [], "season": [],
         "players": None, "confidence": None, "changes": None,
     }  # fmt: skip
+    if other := option(f.place):
+        # Only where it is not the default one, so every other edition is as it always was.
+        body["forecast"] = other
     horizons = {h.key: h for h in f.horizons()}
     season = world.season if refused else f.season
     listed = sorted((x for x in season.fixtures
@@ -397,12 +405,16 @@ def _confidence(f: Forecast, horizons: dict, body: dict) -> dict:
 def changes(now: Mapping, before: Mapping | None) -> dict:
     """What moved from an earlier edition to this one: each game in both, and each team's
     chance of what matters most. The two are separate simulations, so a change is clear only
-    where it is three times its sampling error."""
+    where it is three times its sampling error. Two forecasts are not compared: what moved
+    between them would be the change of forecast and not news."""
     if before is None:
         return {"since": None, "edition": None, "for": None, "games": [], "added": [], "gone": [],
                 "teams": [], "why": "no earlier edition was given"}  # fmt: skip
     if (before["sport"], before["competition"]) != (now["sport"], now["competition"]):
         raise ValueError("an edition is compared with one of the same competition")
+    if before.get("forecast") != now.get("forecast"):
+        raise ValueError("an edition is compared with one made by the same forecast, and one of "
+                         "these is with the doubt about each team and one without")  # fmt: skip
     if instant(before["as_of"]) >= instant(now["as_of"]):
         raise ValueError("an edition is compared with one made from what was known earlier")
     was = {g["id"]: g for g in before["games"]}
@@ -547,7 +559,8 @@ class Editions:
 
     def all(self, sport: str, competition: str, day: str | None = None) -> list[dict]:
         """What is kept of a competition, the earliest first: each edition's name and times,
-        and whether it was made later than the time it is as of. Every file is checked."""
+        whether it was made later than the time it is as of, and the name of its forecast where
+        that is not the default one. Every file is checked."""
         found = []
         root = self.folder / sport / competition
         for path in sorted(root.glob(f"{day or '*'}/*.json")):
@@ -556,7 +569,8 @@ class Editions:
             found.append({"id": e["id"], "as_of": e["as_of"], "for": e["for"],
                           "kept": record["kept"], "code": record["code"],
                           "rebuilt": rebuilt(e["as_of"], record["kept"]),
-                          "asked": e["asked"], "path": str(path)})  # fmt: skip
+                          "asked": e["asked"], "forecast": e.get("forecast"),
+                          "path": str(path)})  # fmt: skip
         found.sort(key=lambda r: (instant(r["as_of"]), r["for"], r["id"]))
         return found
 
@@ -585,9 +599,11 @@ class Editions:
         return self.at(self.find(sport, competition, id))["edition"]
 
     def before(self, e: Mapping) -> dict | None:
-        """The latest edition kept before one, asked the same way, for any day."""
+        """The latest edition kept before one, asked the same way of the same forecast, for any
+        day."""
         earlier = [r for r in self.all(e["sport"], e["competition"])
-                   if r["asked"] == e["asked"] and instant(r["as_of"]) < instant(e["as_of"])]  # fmt: skip
+                   if (r["asked"], r["forecast"]) == (e["asked"], e.get("forecast"))
+                   and instant(r["as_of"]) < instant(e["as_of"])]  # fmt: skip
         if not earlier:
             return None
         return self.read(e["sport"], e["competition"], earlier[-1]["id"])

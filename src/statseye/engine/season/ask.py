@@ -1128,13 +1128,14 @@ def _all_of(op: str, things: list[tuple]) -> tuple:
 
 def _played(f, game: tuple | None) -> float | None:
     """The chance that one game of the table ends some way (see ``_one_game``), as every one of
-    a future's seasons is played with it. None where no one chance says it."""
+    a future's seasons is played with it. Where strengths are drawn for each season, it is the
+    chance over all of them, if the provider's law is that. None where no one chance says it."""
     if game is None:
         return None
     id, sides, yes = game
     plan = f.plan
     if (id not in f._place or f.conditions or f.season.changes
-            or plan.drawn and id not in plan.live):  # fmt: skip
+            or plan.pace and id not in plan.live):  # fmt: skip
         return None
     try:
         law = plan.ends(id)
@@ -1850,7 +1851,8 @@ class _Case:
         Where one winner is asked of and nothing is given, put in or learned, the seasons only
         count out a chance that is known beforehand, and that one is told: the same wherever the
         game is asked of, and the one a forecast of it is held to. None where no one chance says
-        it: a later round, which may not be played, or strengths drawn anew for each season.
+        it: a later round, which may not be played, or strengths drawn anew for each season by a
+        provider with no law over all of them.
         """
         if self.changed or self.condition is not None:
             return None
@@ -1964,8 +1966,11 @@ def _told(asked: Question, case: _Case) -> dict:
                "high": held.value + reach, "n": held.draws, "unresolved": held.unresolved}  # fmt: skip
     row["support"] = case.support()
     if row.get("how") == DIRECT:
-        row["support"] |= {"word": ENOUGH, "why": "it is the chance the game is played with in "
-                                                  "every season, and no count of them"}  # fmt: skip
+        plan = after.plan
+        why = ("it is the chance over all the strengths a season may draw for the two sides, and "
+               "no count of the seasons" if plan.drawn and case.game[0] not in plan.live else
+               "it is the chance the game is played with in every season, and no count of them")  # fmt: skip
+        row["support"] |= {"word": ENOUGH, "why": why}
     if case.condition is not None:
         row["without"] = case.without()
     if case.parts:

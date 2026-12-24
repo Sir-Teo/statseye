@@ -133,7 +133,39 @@ Strengths do not move during the rest of the season, unless a `pace` is given.
 Where a side retired or was defaulted, it has lost. A score that has it ahead or level is learned as the narrowest win for the other side. Any other score is learned as it stands, though the match was cut short.
 Any other result without a score is refused.
 
+[`--doubt`](#keeping-the-doubt-about-each-team) draws them too, and plays each game by possessions.
+
 A winner without a margin supports records. A place that only a margin could decide is then left open.
+
+### Keeping the doubt about each team
+
+The application takes each team to be exactly as good as the rating filter says. The filter also knows how unsure it is of that, and the application leaves it out.
+The option `--doubt` keeps it:
+
+```bash
+python -m statseye.engine.season app --nba 2026 --doubt
+python -m statseye.engine.season issue --nba 2026 --editions editions --doubt
+```
+
+In code, `places.doubting(places)` gives the same competitions with the option on.
+
+- Each simulated season draws every team's strength once, from its rating and the filter's own error in it. A team that is better than was thought is better in all its games that season.
+- Each game is then played by the same possessions as without the option. Nothing is fitted.
+- A game's chance is over all the strengths there may be. That is how often the seasons have it, so [Ask](ask.md) tells it as `direct`, and [Held together](together.md) checks it.
+- The ranges of a season come out wider, and a game's chance a little nearer to even.
+
+**It is off by default.** No page tells it unless it is asked for. Whether it is nearer to what happened is not claimed here: the count is [planned](../research/doubted/plan.md), and its results will be told in [research/doubted](../research/doubted/README.md).
+
+What it does not do:
+
+- **A game under way is played as rated, with the doubt left out.** Before the start, the chance is over all the strengths. From the first action on, it is that of two sides exactly as rated, and it does not depend on the strengths a season drew. So the chance jumps as the game begins, at 0–0 and with nothing learned. Over 31 games of the invented league it jumped by .005 on average and .012 at most. Title chances jump too: with one semifinal game at its first action, one team went from .630 to .637 and another from .111 to .102, over 100,000 seasons. A page that explains what moved a chance counts this jump as part of the game under way, or as something else that changed.
+- **The score so far does not change what is thought of the two teams** for their other games. That waits for the result, as it does without the option.
+- **A strength does not move** during the rest of a season.
+- **It is only for seasons whose ratings are learned from their results**, as in basketball here. If no competition opened has them, the command refuses. The others are told as without it.
+- **It does not go with `--watch`.** A watch publishes the forecast without the doubt, and what it published could not be made again with it.
+- **`exact=True` is refused**, as strengths cannot be listed in full.
+
+An [edition](tomorrow.md#kept-editions) made with the option says so in `forecast`. It is compared only with others made so, and [what was said before](history.md) is read the same way. One folder can hold both. An edition made with the option before it was marked so does not say it, and is read as one made without.
 
 ### What is refused
 

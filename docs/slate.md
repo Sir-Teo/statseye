@@ -39,7 +39,7 @@ A game is on a day as the latest issue that named it had it, by its own name. Fo
 
 `season` is the last edition of the day that simulated a season. It is stale where a later one could not, and it gives that one and why.
 
-Every number in it is one edition's, named with that edition and the time it is as of. None is made from two. A forecast kept when a later issue could not make one stays as it was issued, with its own time. It is never said to be the latest, and the refusal is beside it. Joint questions, and what a result does to the season, are read from one edition's seasons, never put together from two. Player projections come from their own model and are shown apart from both.
+Every number in it is one edition's, named with that edition and the time it is as of. None is made from two. One from an edition made with [`--doubt`](seasons.md#keeping-the-doubt-about-each-team) says so: `by` is `doubted`. A forecast kept when a later issue could not make one stays as it was issued, with its own time. It is never said to be the latest, and the refusal is beside it. Joint questions, and what a result does to the season, are read from one edition's seasons, never put together from two. Player projections come from their own model and are shown apart from both.
 
 A game's start is the one the latest issue that named it knew. An edition counts as before the game if it was there strictly before that start: one there as the game starts is not. Every edition a game's row names has that game. The forecast stays after the game begins, as the last one there before it.
 

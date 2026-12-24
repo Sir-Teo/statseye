@@ -93,7 +93,7 @@ The simulation has the ID that the [application](application.md) gives it for th
 
 Who wins a game of the table is told by the chance the game is played with in every simulated season. It is not counted out of them. So it is the same figure on this page, where [anything is asked](ask.md), in [predictions](predictions.md) and in [a round](travel.md), however many seasons were drawn, and it is the figure [a forecast of a game is held to](reach.md). The count of seasons is given beside it where anything is asked.
 
-This holds where one winner is asked of and nothing else: nothing given, nothing put in, nothing asked together. Those are counted over the seasons as before, and so is a game of a later round, which may not be played, and any game where the strengths are drawn anew for each season.
+This holds where one winner is asked of and nothing else: nothing given, nothing put in, nothing asked together. Those are counted over the seasons as before, and so is a game of a later round, which may not be played, and any game where the strengths are drawn anew for each season by a provider that gives no chance over all of them.
 
 ## Faults that came to light
 

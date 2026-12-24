@@ -16,7 +16,7 @@ from statseye.engine.season import issue as module
 from statseye.engine.season.application import Application
 from statseye.engine.season.edition import Editions, edition
 from statseye.engine.season.issue import GRACE, SLOTS, Issuer, Slot, issues
-from statseye.engine.season.places import league
+from statseye.engine.season.places import doubting, league
 
 DRAWS = 400
 START = "2026-11-04T12:00:00Z"
@@ -138,6 +138,27 @@ def test_an_issue_made_a_little_late_is_the_one_made_on_time(place, tmp_path):
         assert [r["slot"] for r in told["issued"]] == ["morning", "week"]
     ids = [[r["edition"] for r in i.issues()] for i, _ in (one, two)]
     assert ids[0] == ids[1]
+
+
+def test_an_issue_of_another_forecast_is_not_compared_with_one_of_the_default(place, tmp_path):
+    from statseye.engine.season.slate import slate
+
+    made = []
+    for places, at in (([place], START), ([place], MORNING),
+                       (doubting([place]), "2026-11-04T20:00:00Z"),
+                       (doubting([place]), "2026-11-04T22:30:00Z")):  # fmt: skip
+        clock = Clock(at)
+        i = Issuer(Application(places, editions=tmp_path), tmp_path, draws=DRAWS, clock=clock)
+        made += [r for r in run(i, clock, at)["issued"] if r["for"] == "2026-11-04"]
+    morning, three, half = (i.store.read("basketball", "four", r["edition"]) for r in made)
+    assert "forecast" not in morning and three["forecast"] == half["forecast"] == "doubted"
+    assert three["changes"]["edition"] is None and half["changes"]["edition"] == three["id"]
+    # Every record still reads back, and the last forecast before the start says whose it is.
+    assert [r["edition"] for r in i.issues() if r["for"] == "2026-11-04"
+            and r["kind"] == "issued"] == [e["id"] for e in (morning, three, half)]  # fmt: skip
+    for until, by in ((MORNING, None), (None, "doubted")):
+        told = slate(tmp_path, "basketball", "four", "2026-11-04", until and instant(until))
+        assert {g["forecast"].get("by") for g in told["games"]} == {by}
 
 
 def test_an_issue_is_made_once_it_is_due_and_not_before(place, tmp_path):

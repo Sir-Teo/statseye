@@ -56,7 +56,7 @@ An issuer that publishes runs at the time of its own clock. Asked to run as of a
 
 An issue's edition is made as of the time it is due. It is made from what was on record then, so making it later in its grace changes nothing in it. The tests make it one minute late and twenty-nine minutes late, and get the same edition. A result told otherwise after the issue changes nothing in it either: made again as of the same time, it is still the same edition.
 
-It is compared with the edition of the latest issue before it of the same day, so each says what changed since the issue before. The first of a day is compared with the latest issue of any day. An issue whose record or edition cannot be read is passed over, so one broken file stops no other issue.
+It is compared with the edition of the latest issue before it of the same day, so each says what changed since the issue before. The first of a day is compared with the latest issue of any day. An issue made with `--doubt` is compared only with others made so, and one made without it only with those. An issue whose record or edition cannot be read is passed over, so one broken file stops no other issue.
 
 Each try is written down in `issues/<sport>/<competition>/tries/<day>/<time>-<slot>/`, three times. It is written down when it begins, with the code running. It is written down once its edition is made, with the edition's name and file, before the edition is kept. The edition is then kept in the folder's [`Editions`](tomorrow.md#kept-editions). Once its file is in place, whole, a receipt says when (`available`): the time on the clock after the file was linked in, not the time the edition was stamped with. The edition is read back from its file. It is issued only if:
 

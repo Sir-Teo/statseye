@@ -20,10 +20,11 @@ when each was there, not by what it is as of. Only a receipt, written as the
 edition was issued, proves it was.
 
 Only the editions asked the way the selection is asked are read: the same
-competition, what was put in, draws and seed. An edition says what it
-said when it was kept, and nothing here makes another. Only ``revision``
-simulates anything: the seasons of the edition before the move, made
-again as it was asked, to say what each result that came in between would
+competition, what was put in, draws and seed. They are of the same forecast
+too: one made with the doubt about each team is not read beside one made
+without. An edition says what it said when it was kept, and nothing here
+makes another. Only ``revision`` simulates anything: the seasons of the
+edition before the move, made again as it was asked, to say what each result that came in between would
 have done to it. It says the results came out of those seasons only where
 both editions' seasons, made again, are the ones they were issued with.
 A result told otherwise since, withdrawn or called off is listed apart:
@@ -40,6 +41,7 @@ from ..future import Unsupported
 from .application import Application, Selection
 from .edition import _moved
 from .horizons import CONDITIONAL, SUPPORTED, UNAVAILABLE
+from .places import option
 
 
 class History:
@@ -52,17 +54,21 @@ class History:
             raise Unsupported("the competition has no season here, so nothing was said of it")
         self.app, self.selection = app, s
         self.asked = _asked(s)
+        self.forecast = option(app.place(s))
         try:
             found = app.editions.all(s.sport, s.competition)
         except ValueError as why:
             raise Unsupported(str(why)) from None
-        self.kept = [r for r in found
-                     if r["asked"] == self.asked and instant(r["as_of"]) <= s.cutoff]  # fmt: skip
+        alike = [r for r in found
+                 if r["asked"] == self.asked and instant(r["as_of"]) <= s.cutoff]  # fmt: skip
+        self.kept = [r for r in alike if r["forecast"] == self.forecast]
         self._index = {r["id"]: r for r in self.kept}
         self._read: dict[str, dict] = {}
         if not self.kept:
             raise Unsupported(f"no edition asked this way is kept from {stamp(s.cutoff)} or before: "
-                              f"none with what was put in, the draws and the seed it has")  # fmt: skip
+                              f"none with what was put in, the draws and the seed it has"
+                              + (f", not counting {len(alike)} made by another forecast, with "
+                                 "the doubt about each team or without it" if alike else ""))  # fmt: skip
 
     def id(self, team: str) -> str:
         """A team's own name for it, from its name, short name or own."""

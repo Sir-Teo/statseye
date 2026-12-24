@@ -17,7 +17,7 @@ from statseye.engine.season.dashboard import _asked
 from statseye.engine.season.edition import Editions, _moved, changes, edition
 from statseye.engine.season.history import History, told
 from statseye.engine.season.horizons import future
-from statseye.engine.season.places import league
+from statseye.engine.season.places import doubting, league
 from statseye.engine.season.server import respond
 
 DRAWS = 400
@@ -70,6 +70,22 @@ def kept(app, **asked) -> list[dict]:
 
 
 # What is read.
+
+
+def test_editions_of_another_forecast_are_not_read_as_one_record(place, tmp_path):
+    keep = Editions(tmp_path).keep
+    plain, other = Application([place]), Application(doubting([place]))
+    for app_, days in ((plain, DAYS[:2]), (other, DAYS[1:3])):
+        for day in days:
+            keep(edition(app_, cutoff=day + NOON, draws=DRAWS), now=KEPT)
+    for places, days in (([place], DAYS[:2]), (doubting([place]), DAYS[1:3])):
+        h = history(Application(places, editions=tmp_path))
+        assert [e["as_of"][:10] for e in h.editions()] == list(days)
+        assert [p["as_of"][:10] for p in h.team("corran")["said"]] == list(days)
+        assert h.revision("corran")["remade"]
+    # With none of its own forecast by then, it says whose there are.
+    with pytest.raises(Unsupported, match="not counting 1 made by another forecast"):
+        history(Application(doubting([place]), editions=tmp_path), DAYS[0] + NOON)
 
 
 def test_only_editions_asked_the_same_way_up_to_the_cutoff_are_read(app):

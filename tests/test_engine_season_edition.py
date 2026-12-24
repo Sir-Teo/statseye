@@ -15,7 +15,7 @@ from statseye.engine.season import edition as editions
 from statseye.engine.season.application import Application
 from statseye.engine.season.edition import FORMAT, KINDS, Editions, changes, edition
 from statseye.engine.season.horizons import future
-from statseye.engine.season.places import league
+from statseye.engine.season.places import doubting, league
 from statseye.engine.season.server import respond
 
 DRAWS = 400
@@ -523,6 +523,62 @@ def test_the_page_asks_for_the_day_it_was_moved_to(app, tmp_path):
     shown = _page("here.day='2026-11-17';await tomorrow();return JSON.stringify(asked);", e,
                   tmp_path)  # fmt: skip
     assert shown["edition"] == {"day": DAY}
+
+
+def test_an_edition_of_another_forecast_says_so_and_is_compared_with_none_of_the_default(
+    place, tmp_path
+):  # fmt: skip
+    plain, other = Application([place]), Application(doubting([place]))
+    store = Editions(tmp_path)
+    asks = [dict(cutoff=at, draws=DRAWS, day=DAY) for at in (EARLY, BEFORE)]
+    one, two = (edition(plain, **asked) for asked in asks)
+    a, b = (edition(other, **asked) for asked in asks)
+    # The default forecast's editions hold no more than they always did, and so keep their names.
+    assert "forecast" not in one and a["forecast"] == b["forecast"] == "doubted"
+    assert one["asked"] == a["asked"]
+    for e in (one, a):
+        store.keep(e)
+    assert store.before(two)["id"] == one["id"] and store.before(b)["id"] == a["id"]
+    store.keep(b | {"changes": changes(b, a)})
+    assert {r["id"]: r["forecast"] for r in store.all("basketball", place.competition)} == {
+        one["id"]: None, a["id"]: "doubted", b["id"]: "doubted"}  # fmt: skip
+    # Nobody can compare the two by hand either.
+    for now, before in ((b, one), (two, a)):
+        with pytest.raises(ValueError, match="made by the same forecast"):
+            changes(now, before)
+    # Each application is told of its own, and the list says which are of the other forecast.
+    for app_, first in ((plain, one), (other, a)):
+        kept = Application(list(app_.places.values()), editions=tmp_path)
+        s = kept.select({"cutoff": BEFORE, "draws": DRAWS})
+        assert kept.answer("edition", s, day=DAY)["data"]["changes"]["edition"] == first["id"]
+        listed = {r["id"]: r for r in kept.answer("editions", s)["data"]["kept"]}
+        assert "forecast" not in listed[one["id"]]
+        assert listed[a["id"]]["forecast"] == "doubted"
+    # With only the other forecast's kept, there is none before it.
+    alone = Editions(tmp_path / "alone")
+    alone.keep(one)
+    assert alone.before(b) is None
+
+
+def test_the_page_says_which_editions_are_of_another_forecast(place, tmp_path):
+    plain, other = Application([place]), Application(doubting([place]))
+    old = edition(other, cutoff=EARLY, draws=DRAWS, day=DAY)
+    for app_ in (plain, other):
+        e = edition(app_, cutoff=BEFORE, draws=DRAWS, day=DAY)
+        kept = [{"id": x["id"], "as_of": x["as_of"], "for": x["for"], "asked": x["asked"],
+                 "kept": "2026-12-18T00:00:00Z",
+                 **({"forecast": x["forecast"]} if "forecast" in x else {})}
+                for x in (old, e)]  # fmt: skip
+        shown = _page(
+            "const opened=[];link=(t,c)=>{if(t==='Open')opened.push(c);return t};"
+            "const t=text({kids:await tomorrow()});return JSON.stringify({t,n:opened.length});",
+            e, tmp_path, kept,
+        )  # fmt: skip
+        assert "with the doubt about each team kept" in shown["t"]
+        # One of another forecast would come out otherwise here, so it does not open.
+        assert shown["n"] == (0 if app_ is plain else 1)
+        assert ("By another forecast than this page's" in shown["t"]) == (app_ is plain)
+        assert ("which is not the default forecast" in shown["t"]) == (app_ is other)
 
 
 def test_the_page_lists_the_editions_kept_and_opens_each_as_it_was(app, tmp_path):

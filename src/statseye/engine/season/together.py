@@ -160,7 +160,16 @@ def _games(future) -> dict:
     for k, g in enumerate(plan.games):
         if g.id in plan.forced:
             continue  # Its result was put in.
-        law = plan.ends(g.id)
+        try:
+            law = None if plan.pace and g.id not in plan.live else plan.ends(g.id)
+        except Unsupported:
+            if not plan.drawn:
+                raise
+            law = None
+        if law is None:
+            return _check("games", what, APART, "", (
+                "each season draws its own strengths, so a game is won in the seasons as often as "
+                "the strengths drawn say, and nothing here gives its law over all of them"))  # fmt: skip
         p = float(law.chance[law.winner == 1].sum())
         q = float(share @ (future._outcome(k) == 1))
         if future.exact:
@@ -178,14 +187,9 @@ def _games(future) -> dict:
                       worst=shown | {"gap": worst[0]})  # fmt: skip
     line = NormalDist().inv_cdf(1 - 1 / (2 * ONCE_IN * len(gaps)))
     status = HOLDS if worst[0] <= line else FAILS
-    why = None
-    if plan.drawn:
-        status, why = APART, ("each season draws its own strengths, so a game is won in the "
-                              "seasons as often as the strengths drawn say, not as its average "
-                              "chance does")  # fmt: skip
     looked = (f"{len(gaps)} games; the largest gap is {worst[0]:.2f} standard errors, and past "
               f"{line:.2f} chance alone gives one time in {ONCE_IN:,}")  # fmt: skip
-    return _check("games", what, status, looked, why,
+    return _check("games", what, status, looked,
                   worst=shown | {"gap": worst[4]}, line=line)  # fmt: skip
 
 

@@ -248,8 +248,9 @@ class Forecast:
 
         ``chance`` is what every view takes a game's chance from. ``seasons``
         is the share of simulated seasons in which the home side wins it,
-        with its sampling error. They differ by that error only, unless the
-        strengths are drawn anew for each season.
+        with its sampling error. They differ by that error only. ``chance``
+        is None where strengths are drawn anew for each season and the
+        provider gives no law over all of them.
         """
         day = self._day(day)
         season, plan = self.season, self.future.plan

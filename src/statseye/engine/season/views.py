@@ -963,7 +963,7 @@ def edition(app: Application, s: Selection, day: str | None = None, days: int = 
     what each result does to the season, each team's next days and how far to trust it all.
 
     Where editions are kept, it says what changed since the last one kept
-    before it, asked the same way. See ``edition``.
+    before it, asked the same way of the same forecast. See ``edition``.
     """
     from .edition import changes
     from .edition import edition as made
@@ -986,6 +986,7 @@ def editions(app: Application, s: Selection) -> dict:
     except ValueError as why:
         return {"kept": None, "why": str(why)}
     return {"kept": [{k: r[k] for k in ("id", "as_of", "for", "kept", "rebuilt", "asked")}
+                     | ({"forecast": r["forecast"]} if r["forecast"] else {})
                      for r in kept], "why": None}  # fmt: skip
 
 
