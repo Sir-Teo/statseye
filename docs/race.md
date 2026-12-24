@@ -58,4 +58,6 @@ Tested once on three sports it had never met, 28,100 forecasts after 30 to 1,000
 
 With the place on the grid as a fact, who wins in stock cars is told better by another .117 [.101, .133]. **Nothing is said of beating a price**, as none of these files has any. [The study](../research/climb/README.md) has the rest, and what to hold against it.
 
-`fit` takes one to three seconds for 300 races and up to some 17 for 1,000 with 35 in each. A forecast takes a millisecond or two.
+A fourth sport was tried later, French horse racing with riders and trainers named, 12,000 forecasts: who wins was better than Elo by **.089 [.080, .097]**, who is ahead of whom by .018 [.016, .020] and the first three by .016 [.015, .018]. Without the riders and trainers who wins was told no better than by Elo, so **name what is shared**.
+
+`fit` takes up to three seconds for 300 races. For 1,000 it takes 3 to 7 with a dozen in each and 15 to 23 with 35 or more. A forecast takes a millisecond or two.
