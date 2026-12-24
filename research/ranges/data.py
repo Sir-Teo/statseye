@@ -122,15 +122,26 @@ SAME = {2111: 176, 1714: 187, 1730: 1718}
 
 
 def _liga(y):
-    for m in json.loads((ROOT / f"bl3-{y}.json").read_text()):
+    held = json.loads((ROOT / f"bl3-{y}.json").read_text())
+    days = {}
+    for m in held:
+        days.setdefault(m["group"]["groupName"], Counter())[m["matchDateTime"]] += 1
+    for m in held:
         if "relegation" in m["group"]["groupName"].lower():
             continue
         told = {r["resultName"]: (r["pointsTeam1"], r["pointsTeam2"]) for r in m["matchResults"]}
         end = told.get("Endergebnis")
         if m["matchIsFinished"] and end and None not in end:
+            # One game has no day. It is given the commonest of its round.
+            usual = next((d for d, _ in days[m["group"]["groupName"]].most_common() if d), None)
             half = next((v for k, v in told.items() if "albzeit" in k), None)
-            yield Game(_day(m["matchDateTime"]), y, *(str(SAME.get(i, i)) for i in (m["team1"]["teamId"], m["team2"]["teamId"])),
+            yield Game(_day(m["matchDateTime"] or usual), y, *(str(SAME.get(i, i)) for i in (m["team1"]["teamId"], m["team2"]["teamId"])),
                        end, half if half and None not in half else None)  # fmt: skip
+
+
+RENAMED = {"AS Bari": "FC Bari 1908", "AS Avellino": "US Avellino 1912", "US Avellino": "US Avellino 1912",
+           "Ascoli Picchio FC": "Ascoli Calcio"}  # fmt: skip
+"""Clubs of Serie B that the source calls by two names, from the names alone."""
 
 
 def _open(code, y):
@@ -148,7 +159,8 @@ def _matches(code, y):
         s = m.get("score") or {}
         s = s if isinstance(s, dict) else {"ft": s}
         if s.get("ft"):
-            yield Game(_day(m["date"]), y, m["team1"].strip(), m["team2"].strip(), tuple(s["ft"]),
+            one, two = (RENAMED.get(m[t].strip(), m[t].strip()) for t in ("team1", "team2"))
+            yield Game(_day(m["date"]), y, one, two, tuple(s["ft"]),
                        tuple(s["ht"]) if s.get("ht") else None)  # fmt: skip
 
 
