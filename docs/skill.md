@@ -450,6 +450,30 @@ It stops the filter now and then in the past and looks at how far the games of o
 
 Each row is 24 leagues. They were drawn after the method was written, but for one rule: that it never tells less doubt than the filter was added after an earlier 24, where few games had narrowed good ranges by chance. The strengths are still told too surely. In the last row more is missing, as each season draws one strength for each team and leaves it there. Give `pace` for that. With the true settings, which nobody has, nothing is lost by it. It is an option, was not counted on real seasons, and changes no forecast by itself.
 
+### Any league, from a file
+
+`statseye season games.csv 3-1-0` plays out the games that have no score yet, in any sport of two sides, with level games where the sport has them. It tells everybody's points at the end with their range, and the chances to be first and last. From code:
+
+```python
+from statseye.table import play_out
+
+end = play_out(past, coming, found, points=(3, 1, 0))
+end.points("Reds", 0.8), end.first["Reds"], end.top(4)["Reds"]
+```
+
+Strengths are drawn once a season, with the doubt put right as above, and then drift as the filter says they do. The table goes by points, then by the sum of the margins, then by lot. Other rules, groups and play-offs are for [the season engine](seasons.md).
+
+On invented leagues of 16 teams, 24 of each kind, ranges said to hold 80% of the final points did hold:
+
+| League | Played so far | Doubt as told | Put right |
+|---|---|---|---|
+| Few points and level games | a quarter | 72% | 81% |
+| Many points | a quarter | 77% | 84% |
+| Many points | half | 85% | 89% |
+| Many points, strengths that move | a quarter | 77% | 82% |
+
+Points are whole, so a range that is right holds a little more than it says. The chance told to who came first was no better for it: the loss fell in two kinds and rose in two, by less than .09. No real season was counted.
+
 ## Against a ledger
 
 `duel-backtest --skill` scores it beside the existing models on the same questions, and leaves their numbers as they were. It starts from the untuned settings and team names alone. On the stored NBA season 2025–26 with `--scale 13 --home 2`, that scored .5970, ahead of the rating baseline (.5981) and behind the older filter (.5964). The study's models also had tuned settings, line-ups or quarterbacks, earlier seasons and past closing lines.

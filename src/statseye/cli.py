@@ -21,8 +21,8 @@ def _parser():
     root = argparse.ArgumentParser(
         prog="statseye", description=__doc__,
         epilog="Without a ledger: 'statseye sport games.csv HOME AWAY' forecasts any sport of two "
-               "sides from a file of its scores, and 'statseye race results.csv' any contest of "
-               "many. Give --help after either.",
+               "sides from a file of its scores, 'statseye season games.csv' the rest of its season, "
+               "and 'statseye race results.csv' any contest of many. Give --help after each.",
     )  # fmt: skip
     root.add_argument("--db", type=Path, required=True, help="local SQLite ledger")
     cmds = root.add_subparsers(dest="action", required=True)
@@ -200,7 +200,7 @@ def _write(records: Iterable[dict], output: Path | None):
         output.hardlink_to(tmp)
 
 
-FILES = {"sport": "any_sport", "race": "any_race"}
+FILES = {"sport": "any_sport", "season": "any_season", "race": "any_race"}
 """Commands that read a file of results and need no ledger."""
 
 

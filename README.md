@@ -12,6 +12,7 @@ A file of past scores is enough. With Python 3.11 or newer:
 python -m pip install '.[fit]'
 statseye sport                                    # an invented league
 statseye sport games.csv "Home side" "Away side"  # yours: date, home, away, home_score, away_score
+statseye season games.csv 3-1-0                   # the rest of the season: points, title chances
 statseye race results.csv                         # races and other contests of many
 ```
 

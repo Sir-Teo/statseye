@@ -1,0 +1,115 @@
+"""The rest of a season played out, on invented leagues."""
+
+import random
+from dataclasses import replace
+
+import pytest
+
+pytest.importorskip("numpy")
+
+import numpy as np
+
+from statseye.adapt import Played, fit
+from statseye.doubt import Wider
+from statseye.skill import Contest
+from statseye.table import play_out
+
+DAY = 86400.0
+TOLD = Wider(1.0, 0.0, 0.0, 0)
+
+
+def season(*, draws=False, teams=6, years=3, seed=2):
+    rng, good, games = random.Random(seed), {}, []
+    good = {f"t{i}": 6.0 * (i - teams / 2) / teams for i in range(teams)}
+    for y in range(years):
+        pairs = [(a, b) for a in good for b in good if a != b] * 2
+        rng.shuffle(pairs)
+        for n, (a, b) in enumerate(pairs):
+            at = (y * 365 + n) * DAY
+            margin = float(round(good[a] - good[b] + 1 + rng.gauss(0, 5)))
+            contest = Contest(f"{y}-{n:03}", at, str(y), {f"team:{a}": 1.0}, {f"team:{b}": 1.0})
+            games.append(Played(contest, margin if draws else margin or 1.0, at + DAY / 4))
+    return games
+
+
+@pytest.fixture(scope="module", params=[False, True])
+def played(request):
+    games = season(draws=request.param)
+    return games[:140], [g.contest for g in games[140:]], fit(games[:140]), request.param
+
+
+def test_every_season_shares_out_all_places_and_points(played):
+    past, coming, found, draws = played
+    worth = (3, 1, 0) if draws else (1, 0, 0)
+    end = play_out(past, coming, found, points=worth, times=2000)
+    assert sorted(end.teams) == list(end.teams) and len(end.teams) == 6
+    assert np.array_equal(np.sort(end.places, axis=1), np.tile(np.arange(1, 7), (2000, 1)))
+    assert sum(end.first.values()) == pytest.approx(1) == sum(end.last.values())
+    assert sum(end.top(4).values()) == pytest.approx(4)
+    begun = [g for g in past if g.contest.season == "2"]
+    assert sum(end.left.values()) == 2 * len(coming)
+    told = {t: 0.0 for t in end.teams}
+    for g in begun:
+        for side, way in ((g.contest.home, 1), (g.contest.away, -1)):
+            won = g.margin * way
+            told[next(iter(side))[5:]] += worth[0] if won > 0 else worth[1] if not won else 0
+    assert end.now == told
+    # Whoever has more points is never behind.
+    order = np.argsort(end.places, axis=1)
+    assert (np.diff(np.take_along_axis(end.totals, order, axis=1), axis=1) <= 0).all()
+    if draws:
+        each = end.totals.sum(1) - sum(told.values())
+        assert each.min() < 3 * len(coming) and each.max() <= 3 * len(coming)
+    else:
+        assert (end.totals.sum(1) == len(past) - 120 + len(coming)).all()
+
+
+def test_the_next_game_goes_as_the_filter_tells(played):
+    past, coming, found, draws = played
+    one = play_out(past, coming[:1], found, points=(1, 0, 0), wider=TOLD, times=40_000)
+    told = found.model().forecast(coming[0])
+    home = next(iter(coming[0].home))[5:]
+    assert one.points(home)[0] - one.now[home] == pytest.approx(told.home, abs=0.015)
+
+
+def test_it_ranges_more_widely_by_what_is_not_known(played):
+    past, coming, found, _ = played
+    narrow, wide = (
+        play_out(past, coming, found, wider=w, times=4000) for w in (TOLD, Wider(3.0, 0.1, 0.0, 5))
+    )
+    assert wide.totals.std(0).mean() > 1.15 * narrow.totals.std(0).mean()
+    again = play_out(past, coming, found, wider=TOLD, times=4000)
+    assert np.array_equal(again.totals, narrow.totals)
+
+
+def test_what_is_no_season_is_refused(played):
+    past, coming, found, _ = played
+    with pytest.raises(ValueError, match="one season"):
+        play_out(past, [*coming, replace(coming[0], event="x", season="9")], found)
+    with pytest.raises(ValueError, match="one season"):
+        play_out(past, [], found)
+    with pytest.raises(ValueError, match="win is worth most"):
+        play_out(past, coming, found, points=(0, 1, 0))
+    with pytest.raises(ValueError, match="both over"):
+        play_out(past, [past[-1].contest], found)
+
+
+def test_the_command_reads_a_file(tmp_path, capsys):
+    from statseye.any_season import invented
+    from statseye.cli import main
+
+    rows = list(invented())[-400:]
+    path = tmp_path / "games.csv"
+    path.write_text(
+        "\n".join([",".join(rows[0]), *(",".join(str(v) for v in r.values()) for r in rows)])
+    )
+    assert main(["season", str(path), "3-1-0"]) == 0
+    said = capsys.readouterr().out
+    assert "52 to come" in said and all(n in said for n in ("Reds", "Blues", "Pinks"))
+    with pytest.raises(SystemExit, match="3-1-0"):
+        main(["season", str(path), "3-1"])
+    path.write_text(
+        "\n".join([",".join(rows[0]), *(",".join(str(v) for v in r.values()) for r in rows[:300])])
+    )
+    with pytest.raises(SystemExit, match="no game to come"):
+        main(["season", str(path)])
