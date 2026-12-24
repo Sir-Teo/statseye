@@ -545,6 +545,19 @@ def test_withdrawing_from_a_draw_and_forcing_one_of_its_matches():
         both.simulate(10)
 
 
+def test_a_walkover_counts_as_a_match_won_and_a_bye_as_none():
+    future = synthetic.draw().simulate(200, seed=4)
+    for team, games in (("player-15", 1), ("seed-1", 0)):
+        held = future.team(team)
+        assert held.games_in("round_of_32").mean() == pytest.approx(games)
+        assert held.games_won_in("round_of_32").mean() == pytest.approx(games)
+    gone = synthetic.draw().scenario(withdrawn=["seed-2"]).simulate(200, seed=4)
+    met = gone.path(0).series
+    (other,) = [s.winner for s in met if s.tie == "round_of_16 8"]
+    here = gone.probability(gone.team(other).reaches("round_of_16"))
+    assert gone.team(other).games_won_in("round_of_16").mean() == pytest.approx(here)
+
+
 def test_strengths_drawn_for_each_season_never_beat_a_walkover():
     from statseye.engine.season import Strengths
 

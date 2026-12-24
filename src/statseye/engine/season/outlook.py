@@ -226,19 +226,11 @@ class TeamOutlook:
         the first of them, since its result is still to come."""
         if type(count) is not int or count < 1:
             raise ValueError("how many games: a whole number above zero")
-        left = [f for f in self.future.season.remaining if self.id in f.sides]
-        for f in left:
-            # Without its time there is no telling which games come before it.
-            if f.starts is None or f.status == "unresolved" or (
-                f.status == "postponed" and f.starts <= self.future.season.cutoff
-            ):  # fmt: skip
-                why = "has no result on record" if f.status == "unresolved" else "has no start time"
-                raise Unsupported(f"{f.id} {why}, so which games of {self.name} come next is not "
-                                  "known")  # fmt: skip
+        left = self.future.season.coming(self.id)
         if len(left) < count:
             games = "1 game" if len(left) == 1 else f"{len(left)} games"
             raise Unsupported(f"{self.name} has {games} of the table left, not {count}")
-        return tuple(left[:count])
+        return left[:count]
 
     def wins_next(self, count: int) -> Asked:
         """How many of its next games of the table it wins. See ``next_games``."""
@@ -306,11 +298,12 @@ class TeamOutlook:
 
     def games_in(self, round: str) -> Asked:
         """Games it plays in a round, those played already among them: 0 where it is not in it,
-        or goes through it without a game."""
+        or has a bye. A walkover counts as one game, won by whoever goes through."""
         return self._round("games", round, "games in")
 
     def games_won_in(self, round: str) -> Asked:
-        """Games it wins in a round, those won already among them: 0 where it is not in it."""
+        """Games it wins in a round, those won already among them: 0 where it is not in it. A
+        walkover it is given counts as one."""
         return self._round("won", round, "games won in")
 
     def _round(self, what: str, round: str, label: str) -> Asked:

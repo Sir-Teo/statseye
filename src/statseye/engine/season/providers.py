@@ -41,6 +41,33 @@ class Matchup:
     """Players a scenario takes out of this game, by team."""
 
 
+def _scored(held) -> tuple[list[tuple], int]:
+    """A season's results to learn strengths from, oldest first, each as a fixture and by how
+    much its home side won. With them, how many walkovers were left out.
+
+    Nobody played in a walkover, so it tells nothing. Where the loser could not go on, the score
+    may have it ahead or level. It lost all the same, so that counts as the narrowest win.
+    """
+    found, walkovers = [], 0
+    played = [f for f in held.fixtures if f.status == "settled" and f.starts is not None]
+    for f in sorted(played, key=lambda f: (f.starts, f.id)):
+        r = f.result
+        if r.how == "walkover":
+            walkovers += 1
+            continue
+        if r.margin is None:
+            raise Unsupported(f"{f.id} has no score to learn from")
+        found.append((f, r.winner if r.how and r.margin * r.winner < 1 else r.margin))
+    return found, walkovers
+
+
+def _left_out(walkovers: int) -> str:
+    """What a note adds, and nothing where there was no walkover."""
+    if not walkovers:
+        return ""
+    return f", {walkovers} {'walkover' if walkovers == 1 else 'walkovers'} left out"
+
+
 MOST = 30_000
 """The largest margin a season keeps room for."""
 
@@ -428,7 +455,10 @@ class Strengths(Provider):
         oldest first, with the parameters given here and none fitted.
         ``before`` has earlier seasons to start from. Each game keeps the
         chance the filter itself gives it, and its doubt about a team is
-        shared by all that team's games.
+        shared by all that team's games. A walkover is left out, and the
+        note says how many were. Where the loser could not go on, a score
+        that has it ahead or level is taken as the narrowest win for the
+        other side.
         """
         from datetime import timedelta
 
@@ -436,21 +466,20 @@ class Strengths(Provider):
         from ...online import Forecast, Key, Question, Resolution
         from ...strength import Rating, Rules, Strength
 
-        model, games = Strength(Rules(scale, home)), 0
+        model, games, skipped = Strength(Rules(scale, home)), 0, 0
         for held in (*before, season):
             if held.cutoff > season.cutoff:
                 raise ValueError("a season to start from was read at a later time")
             c = held.competition
             scope = Scope(c.sport, c.key, c.season)
-            played = [f for f in held.fixtures if f.status == "settled" and f.starts is not None]
-            for f in sorted(played, key=lambda f: (f.starts, f.id)):
-                if f.result.margin is None:
-                    raise Unsupported(f"{f.id} has no score to learn from")
+            played, walkovers = _scored(held)
+            skipped += walkovers
+            for f, margin in played:
                 key = Key(scope, f.id, "result")
                 inputs = {"participants": [f.home, f.away], "neutral": f.neutral}
                 q = Question(key, f.starts, model.rules.classes, inputs)
-                won = model.rules.classes[-1 if f.result.margin > 0 else 0]
-                info = {"margin": f.result.margin}
+                won = model.rules.classes[-1 if margin > 0 else 0]
+                info = {"margin": margin}
                 end = Resolution(key, f.starts + timedelta(hours=3), won, 1, info)
                 model.learn(Forecast(q, model.predict(q), games, "", ""), end)
                 games += 1
@@ -464,7 +493,8 @@ class Strengths(Provider):
             home=home,
             sd=scale,
             error={t: sqrt(r.variance) * scale for t, r in found.items()},
-            note=f"statseye.strength filter, scale {scale:g}, home {home:g}, {games} results",
+            note=f"statseye.strength filter, scale {scale:g}, home {home:g}, {games} results"
+            f"{_left_out(skipped)}",
             **more,
         )
 
@@ -501,24 +531,26 @@ class Strengths(Provider):
         """From the results settled by the season's cutoff alone, by ``statseye.skill``.
 
         Nothing is needed but scores, so it serves any competition in which a margin says who
-        won. ``before`` has earlier seasons to start from.
+        won. ``before`` has earlier seasons to start from. Walkovers and games the loser could
+        not go on with are taken as in ``learned``.
         """
         from ...skill import Contest, Skill
 
-        model = Skill(settings)
+        model, skipped = Skill(settings), 0
         for held in (*before, season):
             if held.cutoff > season.cutoff:
                 raise ValueError("a season to start from was read at a later time")
-            played = [f for f in held.fixtures if f.status == "settled" and f.starts is not None]
-            for f in sorted(played, key=lambda f: (f.starts, f.id)):
-                if f.result.margin is None:
-                    raise Unsupported(f"{f.id} has no score to learn from")
+            played, walkovers = _scored(held)
+            skipped += walkovers
+            for f, margin in played:
                 model.learn(
                     Contest(f.id, f.starts.timestamp(), held.competition.season,
                             {f"team:{f.home}": 1.0}, {f"team:{f.away}": 1.0}, bool(f.neutral)),
-                    float(f.result.margin),
+                    float(margin),
                 )  # fmt: skip
         model.move(season.cutoff.timestamp(), season.competition.season)
+        if skipped and not more.get("note"):
+            more["note"] = f"statseye.skill, {model.games:,} results{_left_out(skipped)}"
         return cls.skilled(model, {t: {f"team:{t}": 1.0} for t in season.competition.ids}, **more)
 
     def bonus(self, matchup: Matchup) -> float:

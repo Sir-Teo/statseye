@@ -129,6 +129,10 @@ With an `error` for each team, `Strengths` draws each team's strength once per s
 Each game then keeps the chance the rating filter itself gives it, and one team's games rise and fall together.
 Strengths do not move during the rest of the season.
 
+`Strengths.learned` and `Strengths.fitted` leave out a walkover, since nobody played, and their note counts how many.
+Where a side retired or was defaulted, it has lost. A score that has it ahead or level is learned as the narrowest win for the other side. Any other score is learned as it stands, though the match was cut short.
+A result that was played out and has no score is refused.
+
 A winner without a margin supports records. A place that only a margin could decide is then left open.
 
 ### What is refused
@@ -237,10 +241,10 @@ The 2017-18 table, worked out from the 380 results of the public archive, is che
 | Case | What happens |
 |---|---|
 | A bye | The player goes through with no match counted |
-| `Result(1, how="walkover")` | The other goes on. No score |
+| `Result(1, how="walkover")` | The other goes on. No score. It counts as one match won |
 | `Result(-1, 1, 0, how="retired")` | The side that retired has lost, whatever the score |
 | A player replaced before the first round | The substitute is on that line of the draw |
-| `scenario(withdrawn=[player])` | Whoever was to meet the player goes through |
+| `scenario(withdrawn=[player])` | Whoever was to meet the player goes through, by a walkover |
 
 `Match(home, away, rules).chance(state)` gives the exact chance of a match from any score, for every format the event rules can play. It treats each point on one player's serve as alike.
 
@@ -265,6 +269,8 @@ With one seed, each season has a twin in the other future, and only what the cha
 The error given is that of the difference itself. It holds also where a tie, a condition or fewer draws leaves the two sides with different seasons to answer from.
 A winner put into a game under way keeps the margins its `live` chances allow, so pass `live` to the scenario as well. Without it the margin is one from before the game began, and the assumptions say so.
 A player's absence needs `Strengths(players={player: points})`. The value is yours to supply, and a provider without one refuses.
+`duration_games` counts the team's next games of the table, one under way first. It is refused where that order is not known: a postponed game without a new date, or one with no result on record. `move=` gives a postponed game a date.
+Being out changes nothing in a game under way, since its `live` chance already stands for whoever is playing. The assumptions say so. A player put out twice is out once.
 A settled result is changed only with `counterfactual=True`.
 
 `given` refuses a condition no season meets. It says whether that was shown to be impossible or only never drawn.

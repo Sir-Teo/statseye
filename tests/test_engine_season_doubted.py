@@ -1,6 +1,8 @@
 """Seasons that keep the doubt about each team and still play games by possessions."""
 
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -9,10 +11,12 @@ import numpy as np
 from test_engine_season_simulation import BEST_OF_SEVEN, TEAMS, league, same, semis, toy
 
 from statseye.engine.future import Unsupported
-from statseye.engine.season import places
+from statseye.engine.season import places, story
 from statseye.engine.season.__main__ import main
+from statseye.engine.season.bracket import Bracket, Entrant, Tie
 from statseye.engine.season.providers import Matchup
 from statseye.engine.season.story import FAR, Attacks, Doubted, tell
+from statseye.engine.trajectory import Attack
 
 RATING = {"ANT": 6, "BEE": 2, "CAT": -2, "DOG": -6}
 PAIR = Matchup("ANT", "DOG", "regular")
@@ -39,8 +43,9 @@ def test_the_table_is_fair_to_both_sides_and_rises():
     edge = np.linspace(-FAR - 5, FAR + 5, 401)
     won = ends.beats(edge)
     assert (np.diff(won) >= 0).all() and np.allclose(won + won[::-1], 1, atol=1e-9)
-    assert ends.beats([np.inf, -np.inf, 0]) == pytest.approx([ends.beats([FAR])[0],
-                                                             ends.beats([-FAR])[0], 0.5])  # fmt: skip
+    # A walkover is no large edge. It is sure.
+    assert ends.beats([np.inf, -np.inf]).tolist() == [1, 0] and 0 < ends.beats([-FAR])[0]
+    assert ends.beats([0]) == pytest.approx(0.5)
     u = np.random.default_rng(1).random(len(edge))
     # The home side wins exactly when its number is high enough, and nobody draws.
     gap = ends.gaps(edge, u)
@@ -76,6 +81,47 @@ def test_the_seasons_have_a_game_as_often_as_its_law_says():
         # The doubt takes some of the edge away.
         plain = given(0.0).law(Matchup(f.home, f.away, f.stage, f.neutral)).wins()
         assert abs(said - 0.5) < abs(plain - 0.5)
+
+
+def test_who_withdrew_never_goes_through():
+    final = Bracket(
+        (Tie("final", "final", Entrant("ANT"), Entrant("DOG"), hosts="A", stage="late"),),
+        ("final",),
+        "final",
+    )
+    season = league(rules=toy(bracket=final))
+    for gone, other in (("ANT", "DOG"), ("DOG", "ANT")):
+        future = season.scenario(withdrawn=[gone]).simulate(200, seed=1, provider=given())
+        plan = future.plan
+        edge = plan.chances("late", False)[plan.at["ANT"], plan.at["DOG"]]
+        assert plan.provider.beats(edge) == (gone == "DOG")
+        assert future.probability(future.team(other).champion) == 1
+        assert future.path(0).champion == other
+
+
+def test_a_like_without_room_for_two_sides_far_apart_is_refused_when_it_is_given():
+    for like in (Attack(0.5, 0.2, 0.13), Attack(0.15, 0.35, 0.13)):
+        Attacks.rated(RATING, home=2.0, like=like)
+        with pytest.raises(ValueError, match="like leaves no room for sides 60 points apart"):
+            given(like=like)
+    close = given(like=Attack(0.4, 0.11, 0.13))
+    assert close.law(PAIR).wins() > 0.5
+
+
+def test_several_workers_make_one_table(monkeypatch):
+    made = []
+
+    def slow(*args):
+        time.sleep(0.05)
+        made.append(args)
+        return object()
+
+    monkeypatch.setattr(story, "_TABLES", {})
+    monkeypatch.setattr(story, "_Ends", slow)
+    every = [given() for _ in range(4)]
+    with ThreadPoolExecutor(4) as pool:
+        held = list(pool.map(lambda one: one.ends, every))
+    assert len(made) == 1 and all(x is held[0] for x in held)
 
 
 def test_a_team_that_is_better_than_thought_is_so_all_season():

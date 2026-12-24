@@ -591,6 +591,26 @@ class Season:
         left = [f for f in self.regular if f.remaining]
         return tuple(sorted(left, key=lambda f: (f.starts is None, f.starts or self.cutoff, f.id)))
 
+    def coming(self, team: str) -> tuple[Fixture, ...]:
+        """A team's games of the regular stage not yet settled, in the order they start.
+
+        Refused where that is not known. A postponed game may still have its old date, which
+        says nothing of when it is played.
+        """
+        name = self.competition.team(team).name
+        left = tuple(f for f in self.remaining if team in f.sides)
+        for f in left:
+            if f.status == "unresolved":
+                why, more = "has no result on record", ""
+            elif f.starts is None or (f.status == "postponed" and f.starts <= self.cutoff):
+                why, more = "has no start time", ". A scenario that moves it gives it one"
+            else:
+                continue
+            raise Unsupported(
+                f"{f.id} {why}, so which games of {name} come next is not known{more}"
+            )
+        return left
+
     @cached_property
     def settled(self) -> tuple[Fixture, ...]:
         return tuple(f for f in self.regular if f.status == "settled")
@@ -684,10 +704,12 @@ class Season:
         ``force`` names who wins a game still to come, None for a draw,
         or gives its whole ``Result``. ``unavailable`` takes players out,
         of every game left and the rounds after, or of their team's next
-        ``duration_games``. Their teams are read from the rosters, or
-        given as a mapping. Only a provider told what a player is worth
-        can play such a season. ``move`` gives fixtures a new date and
-        ``cancel`` calls them off. ``withdrawn`` takes entrants out of a
+        ``duration_games``, one under way among them. That is refused
+        where it is not known which games come next: see ``coming``.
+        Somebody put out twice is out once. Their teams are read from
+        the rosters, or given as a mapping. Only a provider told what a
+        player is worth can play such a season. ``move`` gives fixtures
+        a new date and ``cancel`` calls them off. ``withdrawn`` takes entrants out of a
         knockout: whoever was to meet one goes through.
 
         A settled result is changed only with ``counterfactual=True``,
@@ -758,11 +780,7 @@ class Season:
                         f"{team} has {len(games)} games left in the table, not {duration_games}. "
                         "Leave duration_games out for the whole of what is left"
                     )
-                if any(f.starts is None for f in games):
-                    raise Unsupported(
-                        f"a game of {team} has no date, so its next games are not known"
-                    )
-                games = games[:duration_games]
+                games = season.coming(team)[:duration_games]
             changes.append(
                 {
                     "change": "unavailable",

@@ -13,6 +13,7 @@ from test_engine_season_simulation import BEST_OF_SEVEN, TEAMS, league, semis, t
 from statseye.cli import main
 from statseye.core import stamp
 from statseye.engine.future import Unsupported
+from statseye.engine.season import Result, synthetic
 from statseye.engine.season.providers import Matchup, Strengths
 from statseye.online import Key, Question, Resolution, evaluate
 from statseye.presets import untuned
@@ -134,6 +135,51 @@ def test_scores_alone_are_enough_for_a_season():
     assert sum(fitted.error.values()) < sum(start.error.values())
     again = Strengths.fitted(league(done), untuned(12), before=[league()], pace=0.5)
     assert again.pace == 0.5
+
+
+def ended(results):
+    """The six games, the first few of them over as given."""
+    season = league(["ANT"] * len(results))
+    held = {f"g{i}": r for i, r in enumerate(results)}
+    fixtures = tuple(replace(f, result=held.get(f.id)) for f in season.fixtures)
+    return replace(season, fixtures=fixtures)
+
+
+LEARN = {
+    "fitted": lambda season, **more: Strengths.fitted(season, untuned(12), **more),
+    "learned": lambda season, **more: Strengths.learned(season, scale=12, home=2, **more),
+}
+
+
+@pytest.mark.parametrize("name", LEARN)
+def test_a_walkover_is_left_out_of_what_is_learned_and_counted(name):
+    learn, one, two = LEARN[name], Result.score(101, 90), Result.score(80, 99)
+    whole = learn(ended([one, two]))
+    assert "walkover" not in whole.note and whole.note.endswith("2 results")
+    # Where it stands between them, the rest are learned as if it were not there.
+    held = learn(ended([one, two, Result(1, how="walkover")]))
+    assert held.note == whole.note + ", 1 walkover left out"
+    assert (held.rating, held.error) == (whole.rating, whole.error) and held.id != whole.id
+    before = ended([Result(-1, how="walkover")])
+    both = learn(ended([Result(1, how="walkover"), two]), before=[before])
+    assert both.note.endswith("1 results, 2 walkovers left out")
+    # A game that was played and has no score is still refused.
+    for bare in (Result(1), Result(1, how="retired")):
+        with pytest.raises(Unsupported, match="g1 has no score to learn from"):
+            learn(ended([one, bare]))
+    drawn = synthetic.draw()
+    assert learn(drawn).note.endswith("1 walkover left out")
+
+
+@pytest.mark.parametrize("name", LEARN)
+def test_a_side_that_gives_up_is_not_rated_up_for_its_lead(name):
+    learn = LEARN[name]
+    narrow = learn(ended([Result.score(0, 1)]))
+    for home, away in ((1, 0), (30, 2), (7, 7)):
+        held = learn(ended([Result(-1, home, away, how="retired")]))
+        assert held.rating == narrow.rating and held.rating["ANT"] < held.rating["BEE"]
+    ahead = learn(ended([Result(1, 9, 2, how="retired")]))
+    assert ahead.id == learn(ended([Result.score(9, 2)])).id
 
 
 def test_a_season_is_simulated_with_the_luck_the_filter_has_learned():

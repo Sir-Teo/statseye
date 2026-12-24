@@ -106,6 +106,8 @@ def _unlike(old: Plan, new: Plan) -> str:
         return "the rules or the teams are not the same"
     if old.drawn != new.drawn or (old.drawn and old.provider.to_dict() != new.provider.to_dict()):
         return "each team's strength is drawn another way"
+    if new.pace and old.turns != new.turns:
+        return "strengths move from game to game, and the games are not in the order they were"
     if (old.scores, old.goals) != (new.scores, new.goals):
         return "margins or scores are known of other games"
     if old.out != new.out or old.played != new.played:

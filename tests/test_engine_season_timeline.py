@@ -36,6 +36,7 @@ from statseye.engine.season import (
 from statseye.engine.season.feeds import doubts
 from statseye.engine.season.refresh import Reuse, refresh
 from statseye.engine.season.story import Attacks
+from statseye.engine.season.takes import takes
 from statseye.engine.season.timeline import (
     NOTHING,
     Cause,
@@ -72,9 +73,15 @@ def flat(season):
     return Strengths(p.rating, home=p.home, sd=p.sd)
 
 
+def moving(season):
+    p = season.provider
+    return Strengths(p.rating, home=p.home, sd=p.sd, error=p.error, pace=6.0)
+
+
 SEASONS = {
     "strengths drawn anew": (synthetic.four(), None),
     "strengths known": (synthetic.four(), flat(synthetic.four())),
+    "strengths that move": (synthetic.four(), moving(synthetic.four())),
     "winners only": (synthetic.four(), Matrix({}, default=0.55, neutral="average")),
     "goals, with draws": (synthetic.league(35), None),
     "thirty teams": (synthetic.nba_format(140), None),
@@ -187,6 +194,38 @@ def test_everything_is_played_again_where_it_must_be_and_the_reason_given():
                   first.given(first.team("corran").champion)):  # fmt: skip
         with pytest.raises(Unsupported, match="whole sample"):
             refresh(whole, season, provider=provider)
+
+
+def test_strengths_that_move_go_by_the_order_of_the_games():
+    """A new date or a result changes how far a team has moved by its other games."""
+    season = synthetic.four(14)
+    provider, how = moving(season), dict(seed=3, provider=moving(season))
+    first, f = season.simulate(2_000, **how), season.remaining[0]
+    last = max(x.starts for x in season.remaining) + timedelta(days=5)
+    for after in (
+        season.scenario(move={f.id: last}),
+        put(season, [f.id], status="settled", result=Result.score(100, 90)),
+    ):
+        later, reuse = refresh(first, after, provider=provider)
+        assert "not in the order" in reuse.why and reuse.seasons == 2_000
+        same(later, after.simulate(2_000, **how))
+    # A date that leaves the order alone is no news.
+    near = season.scenario(move={f.id: f.starts + MINUTE})
+    still, reuse = refresh(first, near, provider=provider)
+    assert reuse == Reuse(0, 2_000, 0)
+    same(still, near.simulate(2_000, **how))
+    forced = season.scenario(force={f.id: f.home})
+    later, reuse = refresh(first, forced, provider=provider)
+    assert not reuse.why and 0 < reuse.seasons < 2_000
+    same(later, forced.simulate(2_000, **how))
+    # What puts results in one after another goes the same way.
+    (team,) = [t for t in season.competition.ids if first.rooting(t)][:1]
+    title = first.team(team).champion
+    (game, *_) = first.rooting(team, title)
+    for side, chance in game.options.items():
+        whole = season.scenario(force={game.fixture: side}).simulate(2_000, **how)
+        assert whole.probability(title) == chance
+    assert takes(first, title, 0.5)
 
 
 def test_teams_whose_strength_is_drawn_otherwise_are_played_again():

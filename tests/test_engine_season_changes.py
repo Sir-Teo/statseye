@@ -259,6 +259,88 @@ def test_a_player_out_takes_what_was_said_from_the_games_said():
     assert named.changes[0]["team"] == "DOG"
 
 
+def test_a_player_put_out_twice_is_out_once():
+    listings = [
+        Listing(source="m", id=f"g{i}", home=a, away=b, starts=D + (i + 1) * DAY)
+        for i, (a, b) in enumerate(ROUND)
+    ]
+    season = freeze(toy(bracket=semis()), listings, D, rosters={"ANT": ["jo", "al"]})
+    worth = Strengths(dict.fromkeys(TEAMS, 0.0), home=2, sd=12, players={"jo": 6, "al": 1})
+    once = season.scenario(unavailable=["jo"])
+    one = once.simulate(500, seed=3, provider=worth)
+    for again in (season.scenario(unavailable=["jo"], duration_games=1), once):
+        two = again.scenario(unavailable=["jo"]).simulate(500, seed=3, provider=worth)
+        assert two.plan.missing == one.plan.missing
+        assert two.plan.laws[0].wins() == one.plan.laws[0].wins()
+        assert np.array_equal(
+            two.plan.chances("late", True), one.plan.chances("late", True), equal_nan=True
+        )
+        assert np.array_equal(two._held["winner"], one._held["winner"])
+    both = once.scenario(unavailable=["al"]).simulate(10, provider=worth)
+    assert both.plan.missing[None] == {"ANT": ("jo", "al")}
+
+
+def test_the_next_games_of_somebody_out_are_known_or_it_is_refused():
+    listings = [
+        Listing(source="m", id=f"g{i}", home=a, away=b, starts=D + (i + 1) * DAY)
+        for i, (a, b) in enumerate(ROUND)
+    ]
+    rosters = {"ANT": ["jo"], "BEE": ["cy"]}
+    worth = Strengths(dict.fromkeys(TEAMS, 0.0), home=2, sd=12, players={"jo": 6, "cy": 3})
+    # Put off, and still listed with the date it had.
+    late = replace(listings[4], starts=D - DAY, status="postponed")
+    season = freeze(toy(), [*listings[:4], late, listings[5]], D, rosters=rosters)
+    why = "g4 has no start time, so which games of ANT come next is not known"
+    with pytest.raises(Unsupported, match=why):
+        season.scenario(unavailable=["jo"], duration_games=1)
+    with pytest.raises(Unsupported, match=why):
+        season.simulate(10, provider=worth).team("ANT").next_games(1)
+    # With a date it can be answered, and so can what does not hang on the order.
+    out = season.scenario(unavailable=["jo"], duration_games=1, move={"g4": D + 9 * DAY})
+    assert out.changes[-1]["fixtures"] == ["g0"]
+    assert season.scenario(unavailable=["cy"], duration_games=1).changes[0]["fixtures"] == ["g0"]
+    assert len(season.scenario(unavailable=["jo"]).changes[0]["fixtures"]) == 3
+    # Put off to a date to come, it is known when it is.
+    dated = freeze(toy(), [*listings[:4], replace(late, starts=D + DAY / 2), listings[5]], D,
+                   rosters=rosters)  # fmt: skip
+    assert dated.scenario(unavailable=["jo"], duration_games=1).changes[0]["fixtures"] == ["g4"]
+    # Nor is it known after a game that nobody has told the end of.
+    lost = freeze(toy(), listings, D + 2 * DAY, rosters=rosters)
+    with pytest.raises(Unsupported, match="g0 has no result on record, so which games of ANT"):
+        lost.scenario(unavailable=["jo"], duration_games=1)
+
+
+def test_it_is_said_that_an_absence_changes_nothing_in_a_game_under_way():
+    listings = [
+        Listing(source="m", id=f"g{i}", home=a, away=b, starts=D + (i + 1) * DAY)
+        for i, (a, b) in enumerate(ROUND)
+    ]
+    listings[0] = replace(listings[0], starts=D, status="started")
+    season = freeze(toy(), listings, D, rosters={"ANT": ["jo"], "CAT": ["cy"]})
+    worth = Strengths(dict.fromkeys(TEAMS, 0.0), home=2, sd=12, players={"jo": 6, "cy": 3})
+    how = dict(seed=1, provider=worth, live={"g0": 0.5})
+    before = season.simulate(500, **how)
+    after = season.scenario(unavailable=["jo"], duration_games=1).simulate(500, **how)
+    assert np.array_equal(before._held["outcome"], after._held["outcome"])
+    told = [a for a in after.provenance()["assumptions"] if "somebody out" in a]
+    assert told == [
+        "one of those games has somebody out. That changes nothing there, as the chance supplied "
+        "already stands for whoever is playing"
+    ]
+    other = season.scenario(unavailable=["cy"], duration_games=1).simulate(10, **how)
+    for future in (before, other):
+        assert not any("somebody out" in a for a in future.provenance()["assumptions"])
+    # So it is in a later round, for somebody who is out for good.
+    done = [replace(x, starts=D - DAY, status="final", result=Result.score(100, 90 - i))
+            for i, x in enumerate(listings)]  # fmt: skip
+    late = Listing(source="m", id="p", home="ANT", away="DOG", starts=D, stage="late",
+                   status="started")  # fmt: skip
+    season = freeze(toy(bracket=semis()), [*done, late], D, rosters={"ANT": ["jo"], "BEE": ["cy"]})
+    for who, said in (("jo", 1), ("cy", 0)):
+        plan = season.scenario(unavailable=[who]).simulate(10, **{**how, "live": {"p": 0.5}}).plan
+        assert sum("somebody out" in a for a in plan.assumptions) == said
+
+
 def test_the_chance_shown_of_a_game_is_the_one_it_is_played_with():
     """Whoever is missing, whatever was put in and however far it has gone."""
     listings = [

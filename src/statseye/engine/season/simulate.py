@@ -155,7 +155,9 @@ class Plan:
             ids = [*change["fixtures"], *([None] if change["later_rounds"] else [])]
             for id in ids:
                 held = found.setdefault(id, {})
-                held[change["team"]] = (*held.get(change["team"], ()), change["player"])
+                out = held.get(change["team"], ())
+                if change["player"] not in out:  # Said twice, somebody is still out once.
+                    held[change["team"]] = (*out, change["player"])
         return found
 
     def matchup(self, fixture) -> Matchup:
@@ -417,6 +419,12 @@ class Plan:
         }
         return digest(canonical(body))
 
+    def _without(self, id: str) -> bool:
+        """Whether a scenario takes somebody out of a game."""
+        f = self.season.fixture(id)
+        held = self.missing.get(id if f.stage == REGULAR else None, {})
+        return any(team in held for team in f.sides)
+
     @property
     def assumptions(self) -> tuple[str, ...]:
         season, found = self.season, list(self.provider.assumptions)
@@ -447,6 +455,12 @@ class Plan:
             )
         if self.live:
             found.append(f"{len(self.live)} games under way end by the chances supplied")
+            if n := sum(self._without(id) for id in self.live):
+                found.append(
+                    f"{'one' if n == 1 else n} of those games {'has' if n == 1 else 'have'} "
+                    "somebody out. That changes nothing there, as the chance supplied already "
+                    "stands for whoever is playing"
+                )
         if self.play:
             found.append(f"{len(self.play)} unresolved fixtures are played as if still to come")
         if self.partial and audit.short:
@@ -557,7 +571,7 @@ class _Run:
         """
         if team not in self._paths:
             turns = self.plan.turns[team]
-            steps = np.zeros((self.count, len(turns) + 1), np.float32)
+            steps = np.zeros((self.rows, len(turns) + 1), np.float32)
             for j, id in enumerate(turns):
                 steps[:, j + 1] = self.normal(f"move {team} {id}", "strength")
             self._paths[team] = self.plan.pace * np.cumsum(steps, axis=1)

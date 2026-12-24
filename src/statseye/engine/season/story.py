@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import timedelta
 from functools import cached_property
 from math import hypot
+from threading import Lock
 
 import numpy as np
 
@@ -181,7 +182,9 @@ class _Ends:
         return (1 - part) * self.below[low, at] + part * self.below[low + 1, at]
 
     def beats(self, edge) -> np.ndarray:
-        return 1 - self.under(np.asarray(edge, float), self.first)
+        """The chance of the side that is so many points better. An endless edge is a walkover."""
+        edge = np.asarray(edge, float)
+        return np.where(np.isinf(edge), edge > 0, 1 - self.under(edge, self.first))
 
     def gaps(self, edge, u) -> np.ndarray:
         """The margin that each number between 0 and 1 falls on: the last with no more below."""
@@ -205,15 +208,17 @@ class _Ends:
 
 
 _TABLES: dict[str, _Ends] = {}
+_MAKING = Lock()
 
 
 def _ends(like: Attack, points: float, times: Mapping | None, rules) -> _Ends:
     """The table for one kind of game. There are few kinds, and each is worked out once."""
     told = None if times is None else sorted([t, p] for t, p in times.items())
     key = canonical([asdict(like), points, told, described(rules)])
-    if key not in _TABLES:
-        _TABLES[key] = _Ends(like, points, times, rules)
-    return _TABLES[key]
+    with _MAKING:  # Whoever else asks for it meanwhile waits, and does not make it again.
+        if key not in _TABLES:
+            _TABLES[key] = _Ends(like, points, times, rules)
+        return _TABLES[key]
 
 
 class Doubted(Attacks):
@@ -224,6 +229,9 @@ class Doubted(Attacks):
     team that is better than was thought is better in all its games. ``law`` gives a game's chances
     over all the strengths there may be, which is how often the seasons have it. ``policy`` tells
     how one game goes between two sides that are just as rated. Nothing here is fitted.
+
+    Games are worked out for sides up to ``FAR`` points apart, half of it better and half of it
+    worse than ``like``. A ``like`` whose chances have no room for that is refused.
     """
 
     name = "doubted"
@@ -239,6 +247,15 @@ class Doubted(Attacks):
         if not (np.isfinite(list(error.values())).all() and min(error.values(), default=0) >= 0):
             raise ValueError("an error is finite and not below zero")
         made = super().rated(rating, home=home, like=like, **more)
+        half = FAR / 2 / made.points
+        try:
+            replace(like, two=like.two + half), replace(like, two=like.two - half)
+        except ValueError:
+            raise ValueError(
+                f"like leaves no room for sides {FAR} points apart: they score two {half:.3f} more "
+                f"and less often than it, and it scores two {like.two:.3f} and misses "
+                f"{like.missed:.3f} of the time"
+            ) from None
         made.like, made.error, made.floor = like, error, float(home)
         made.rating = {t: float(v) for t, v in rating.items()}
         made.assumptions = (
