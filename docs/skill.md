@@ -450,7 +450,7 @@ It stops the filter now and then in the past and looks at how far the games of o
 | 3,300 and 700 | 41% | 72% | 63% | 79% |
 | the same, and strengths move from day to day | 33% | 71% | 54% | 69% |
 
-Each row is 24 leagues. They were drawn after the method was written, but for one rule: that it never tells less doubt than the filter was added after an earlier 24, where few games had narrowed good ranges by chance. The strengths are still told too surely. In the last row more is missing, as each season draws one strength for each team and leaves it there. Give `pace` for that. With the true settings, which nobody has, nothing is lost by it. It is an option, was not counted on real seasons, and changes no forecast by itself.
+Each row is 24 leagues. They were drawn after the method was written, but for one rule: that it never tells less doubt than the filter was added after an earlier 24, where few games had narrowed good ranges by chance. The strengths are still told too surely. In the last row more is missing, as each season draws one strength for each team and leaves it there. Give `pace` for that. With the true settings, which nobody has, nothing is lost by it. It is an option and changes no forecast by itself. **On real games it was not shown to help:** see the end of the next section.
 
 ### Any league, from a file
 
@@ -474,7 +474,9 @@ On invented leagues of 16 teams, 24 of each kind, ranges said to hold 80% of the
 | Many points | half | 85% | 89% |
 | Many points, strengths that move | a quarter | 77% | 82% |
 
-Points are whole, so a range that is right holds a little more than it says. The chance told to who came first was no better for it: the loss fell in two kinds and rose in two, by less than .09. No real season was counted.
+Points are whole, so a range that is right holds a little more than it says. The chance told to who came first was no better for it: the loss fell in two kinds and rose in two, by less than .09.
+
+On 50 real seasons of eight leagues in four sports, with the plan written first, the ranges as told stated 84% and held 83%, and put right they held 85%. They were no nearer to what they state, so putting them right is not shown to help. See the [results](../research/ranges/README.md).
 
 ## Against a ledger
 

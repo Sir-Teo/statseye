@@ -12,6 +12,9 @@ does not show that, as its luck is told that much too large. Many games of one s
 wrong, all of them go wrong the same way. So the filter is stopped now and then in the past, the games that
 follow are told from there, and the surprises of each two of them are set against what the filter's own doubt
 says they share. Who wins the next game is told as before. Only what rests on many games changes.
+
+This helped on invented leagues. On 50 real seasons of eight leagues it did not bring the ranges of the final
+points nearer to what they state: they were good as told. See ``research/ranges``.
 """
 
 from collections.abc import Iterable

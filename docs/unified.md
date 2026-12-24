@@ -531,9 +531,11 @@ the loss of the result was:
 | Many points, 900 games | After three quarters | 3 | .413 | .382 | .375 |
 
 These are tables pooled over leads. By the lead both were a little worse.
-In these leagues strength works alike all game, which real games need not
-do, and no real game was counted. What the first half says of the two
-sides is not used. Without `before` every forecast is as it was.
+On real games, with the plan written first, strength lowered the loss at
+halftime by .009 in ten seasons of the 3. Liga (.854 to .845) and by .041
+in eleven of the VFL (.531 to .489), both clear of chance. See the
+[results](../research/ranges/README.md). What the first half says of the
+two sides is not used. Without `before` every forecast is as it was.
 
 `NBAPregame.from_frames` uses stored feature frames.
 `NBAPregame.from_ledger` rebuilds them from a pinned ledger.
