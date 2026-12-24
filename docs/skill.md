@@ -430,6 +430,26 @@ Strengths.fitted(season, untuned(scale=12, odds=False))    # or from the season'
 
 Leave a player out of `sides` and the change reaches the title. Each simulated season draws the strengths once, from what is not known of them. Doubts shared by two teams are not carried over, and sports with draws are refused here. The default season forecast does not use this filter.
 
+**The filter tells its doubt about a strength too small.** Who wins the next game does not suffer, but whatever rests on many games does. Ask past games how much too small, and hand it on:
+
+```python
+from statseye.adapt import fit
+from statseye.doubt import learn
+
+found = fit(past)
+provider = Strengths.skilled(found.model(), sides, wider=learn(past, found.settings))
+```
+
+It stops the filter now and then in the past and looks at how far the games of one side then go wrong together. On invented leagues of 20 teams, where the truth is known, ranges said to hold 80% of the strengths and of the wins still to come did hold:
+
+| Past games, and those to come | Strengths, as told | with `wider` | Wins to come, as told | with `wider` |
+|---|---|---|---|---|
+| 850 and 150 | 49% | 69% | 81% | 86% |
+| 3,300 and 700 | 41% | 72% | 63% | 79% |
+| the same, and strengths move from day to day | 33% | 71% | 54% | 69% |
+
+Each row is 24 leagues. They were drawn after the method was written, but for one rule: that it never tells less doubt than the filter was added after an earlier 24, where few games had narrowed good ranges by chance. The strengths are still told too surely. In the last row more is missing, as each season draws one strength for each team and leaves it there. Give `pace` for that. With the true settings, which nobody has, nothing is lost by it. It is an option, was not counted on real seasons, and changes no forecast by itself.
+
 ## Against a ledger
 
 `duel-backtest --skill` scores it beside the existing models on the same questions, and leaves their numbers as they were. It starts from the untuned settings and team names alone. On the stored NBA season 2025–26 with `--scale 13 --home 2`, that scored .5970, ahead of the rating baseline (.5981) and behind the older filter (.5964). The study's models also had tuned settings, line-ups or quarterbacks, earlier seasons and past closing lines.

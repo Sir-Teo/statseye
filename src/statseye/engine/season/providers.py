@@ -470,12 +470,14 @@ class Strengths(Provider):
 
     @classmethod
     def skilled(cls, model, sides: Mapping[str, Mapping[str, float]], *, doubt: bool = True,
-                note: str | None = None, **more) -> "Strengths":  # fmt: skip
+                wider=None, note: str | None = None, **more) -> "Strengths":  # fmt: skip
         """From a strength filter (``statseye.skill``) as it stands, for sides as given.
 
         ``sides`` has the named parts of each team, such as the players it is expected to play
         with for the rest of the season. Each team's doubt is that about its strength beside an
-        average team's, as what all teams share decides no game. Seasons draw it once.
+        average team's, as what all teams share decides no game. Seasons draw it once. The filter
+        tells that doubt too small. ``wider`` puts it right by what past games showed
+        (``statseye.doubt.learn``), and takes from the luck of a game what it adds.
         """
         if model.settings.draws:
             raise Unsupported("strengths give no draws, and these settings have them")
@@ -483,9 +485,12 @@ class Strengths(Provider):
         mean, cov = model.joint([sides[t] for t in teams])
         beside = np.eye(len(teams)) - 1 / len(teams)
         spread = np.sqrt(np.maximum(0.0, np.diag(beside @ cov @ beside)))
+        sd = model.luck
+        if wider is not None and doubt:
+            spread, sd = spread * wider.times, wider.luck(sd)
         return cls(
             dict(zip(teams, map(float, mean - mean.mean()), strict=True)),
-            home=model.home[0], sd=model.luck,
+            home=model.home[0], sd=sd,
             error=dict(zip(teams, map(float, spread), strict=True)) if doubt else None,
             note=note or f"statseye.skill, {model.games:,} results",
             **more,

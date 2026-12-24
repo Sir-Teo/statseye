@@ -179,7 +179,7 @@ class Contests:
         assumptions = [
             "each side has one strength, and no style that suits it against some more than others",
             "what is not known of the strengths is told too small by the filter, though who wins is "
-            "told about as surely as it should be",
+            "told about as surely as it should be (see statseye.doubt)",
         ]
         if issued.lands is not None:
             table = issued.lands.of(told)
