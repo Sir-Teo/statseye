@@ -618,7 +618,7 @@ def forecast(app, w: Week) -> tuple[tuple, Callable]:
                 except Unsupported as why:
                     ways[way][name] = {"value": None, "why": str(why)}
         return {"draws": picked[0].draws, "simulations": [was.id, now.id],
-                "game": {k: game[k] for k in ("value", "error", "how")}, **rows,
+                "game": {k: game[k] for k in ("value", "error", "how", "why")}, **rows,
                 "results": results, "given": ways}  # fmt: skip
 
     return ("weekon", w.place, stamp(w.at), stamp(w.to), w.team, w.what, w.game, w.amount), make

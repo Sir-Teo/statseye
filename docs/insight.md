@@ -24,7 +24,7 @@ Each team's main chances, the title and a place in the bracket, with what they w
 
 Each move has its `parts`: what the results did, and what the teams' chances did once they were worked out again from those results. Each kind of news is put into the earlier season and all of it is played again, in two orders, and a part is the mean of the two.
 
-`results` has the games that came in between, each with the chance it had in the earlier seasons of going as it did. For a game of the table that is the chance those seasons were played with, [as wherever one game is asked of](ask.md), and not a count of them.
+`results` has the games that came in between, each with the chance it had in the earlier seasons of going as it did. For a game of the table that is the chance those seasons were played with, or the one over all the strengths they drew from, [as wherever one game is asked of](ask.md), and not a count of them.
 
 `insight.kinds(was, now, asks)` gives the same split by kind of news without the usual move, which takes the longest. It also takes an amount, such as a team's wins, and splits its average. [A week on](weekon.md) is told by it.
 

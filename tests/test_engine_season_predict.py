@@ -24,7 +24,7 @@ from statseye.engine.season import predict as module
 from statseye.engine.season import synthetic, trust
 from statseye.engine.season.__main__ import main
 from statseye.engine.season.application import Application
-from statseye.engine.season.places import exhibit
+from statseye.engine.season.places import doubting, exhibit
 from statseye.engine.season.predict import DURING, FRESH, KINDS, Calls, Desk, read
 from statseye.engine.season.server import Server, respond, shell
 from statseye.engine.season.timeline import Records
@@ -1136,3 +1136,16 @@ def test_the_page_goes_between_now_and_seasons_gone_by(four, soccer, tmp_path):
     # Everything the page asks for goes to the side that it stands on.
     assert page.count("fetch(") == page.count("fetch(BASE+") + page.count("fetch(`${BASE}")
     assert "src:`${BASE}/page/" in page
+
+
+def test_the_page_says_a_game_s_chance_is_over_the_strengths_where_seasons_draw_them(
+    four, tmp_path
+):
+    """Then no two seasons play it with the same chance, and it is not said that they do."""
+    for place, says in ((doubting([four])[0], "over all the strengths a season may draw"),
+                        (four, "the chance the game is played with in every season")):  # fmt: skip
+        app = desk(place)
+        call(app, "Brinmouth beats Alder Bay", 0.35)
+        told = " ".join(drawn(seen(app), tmp_path)["shown"])
+        assert says in told and "The forecast of now for <brinmouth>" in told
+        assert ("in every" in told) is (place is four)

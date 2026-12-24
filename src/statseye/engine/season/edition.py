@@ -24,9 +24,9 @@ nothing else:
 ``questions``
     Anything else asked of it, each answered from the same seasons.
 
-One made by another forecast than its competition's default says so by its
-name, in ``forecast``. It is ``"doubted"`` with ``--doubt``. It is compared
-only with editions of the same forecast.
+One made with the doubt about each team kept says so in ``forecast``, as
+``"doubted"``. The NBA's are made so, unless ``--exact`` is given. Any other
+says nothing there. An edition is compared only with ones of the same forecast.
 
 Every game known to start on the day is in it, as one of ``KINDS``, with
 a reason wherever there is no forecast. Nothing here is graded against
@@ -125,7 +125,7 @@ def _made(f: Forecast, days: int, questions: list[str], previous: Mapping | None
         "players": None, "confidence": None, "changes": None,
     }  # fmt: skip
     if other := option(f.place):
-        # Only where it is not the default one, so every other edition is as it always was.
+        # Only where it has a name, so every other edition is as it always was.
         body["forecast"] = other
     horizons = {h.key: h for h in f.horizons()}
     season = world.season if refused else f.season
@@ -560,7 +560,7 @@ class Editions:
     def all(self, sport: str, competition: str, day: str | None = None) -> list[dict]:
         """What is kept of a competition, the earliest first: each edition's name and times,
         whether it was made later than the time it is as of, and the name of its forecast where
-        that is not the default one. Every file is checked."""
+        that has one. Every file is checked."""
         found = []
         root = self.folder / sport / competition
         for path in sorted(root.glob(f"{day or '*'}/*.json")):

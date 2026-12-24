@@ -105,7 +105,7 @@ def _unprojected(told: tuple | None, latest: Mapping | None) -> str:
 
 def _from(r: Mapping, e: Mapping) -> dict:
     """The issue a thing was said in, by its edition and times, and by the name of its forecast
-    where that is not the default one."""
+    where that has one."""
     other = {"by": e["forecast"]} if "forecast" in e else {}
     return {"edition": e["id"], "slot": r["slot"], "as_of": e["as_of"],
             "delivered": stamp(_delivered(r)), **other}  # fmt: skip

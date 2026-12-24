@@ -132,7 +132,7 @@ Making this found a fault in the edition view. With no edition kept before it, t
 ## What is not claimed
 
 - That any answer is accurate. Nothing is graded, and no model was fit, tuned or compared. The chances are those the selection's forecasts give.
-- That `matters` finds the game that matters most. Of many games the first is partly the luckiest, and `clear` says whether it stands out from sampling error.
+- That `matters` finds the game that matters most. Of many games the first is partly the luckiest, and `clear` says whether it stands out from sampling error. Nor that it says what a result causes. Where strengths are drawn for each season, as for [the NBA](seasons.md#keeping-the-doubt-about-each-team), a result is also news of who is strong, so `what-if`, which puts it in, gives other figures for the same game. The answer says so.
 - That `then`'s rebuilt answer is what was said at the time. It is the records as known then, played again now by the same code, draws and seed. What was said is only `kept`, and only a receipt proves it was there: a store's own word on when it kept an edition is `conditional`.
 - That a team is found by its common name. It is asked by a name the competition gives it: `CLE`, not `Cleveland`.
 - That player questions are answered here. Player projections are in the editions and the watch, where frozen forecasts are given.

@@ -159,6 +159,21 @@ def test_the_games_that_matter_most_come_first_and_add_back_up(app):
     assert games[0]["fixture"] == best.fixture
 
 
+def test_what_a_game_matters_is_what_its_result_says_and_not_what_putting_it_in_does(tmp_path):
+    """Where strengths are drawn the two are apart, and each answer says which of them it is."""
+    from statseye.engine.season.places import doubting, invented
+
+    app = Application(doubting(invented(tmp_path, ["basketball"])))
+    s = _select(app, "basketball", draws=8000)
+    a = centre.ask(app, s, "matters", team="corran", top="1")["answer"]
+    (g,) = a["games"]
+    ways = {b["winner"]: b["then"] for b in g["branches"]}
+    learned = ways["corran"] - next(p for t, p in ways.items() if t != "corran")
+    put = centre.ask(app, s, "what-if", team="corran", game=g["fixture"])["answer"]
+    assert learned - put["worth"] > 3 * put["error"]
+    assert "also news of who is strong" in a["note"] and "what-if" in a["note"]
+
+
 def test_a_way_there_is_the_path_search_s_or_why_there_is_none(app):
     s = _select(app, "basketball", draws=2000)
     found = centre.ask(app, s, "path", team="alder-bay", level="0.6")

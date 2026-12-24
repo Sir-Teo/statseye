@@ -110,7 +110,8 @@ def _listing(was, now):
 def came(was, now) -> list[dict]:
     """What came in between two seasons of one competition, the earliest first: each result, with
     the chance it had in the earlier seasons, and each game under way since. The chance of a game
-    of the table is the one those seasons were played with, as wherever one game is asked of."""
+    of the table is the one those seasons were played with, or the one over all the strengths they
+    drew from, as wherever one game is asked of."""
     from .ask import _played
 
     found = [(kind, old, x) for kind, old, x in _came(was.season.fixtures, now.season.fixtures)]

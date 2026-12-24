@@ -352,7 +352,8 @@ def _matters(app: Application, s: Selection, team: str, what: str | None = None,
               "games": [x.to_dict() for x in levers],
               "note": "each game is told by how far its result moves the chance on average; of "
                       "many games the first is partly the luckiest, and clear says whether it "
-                      "stands out from sampling error alone"}  # fmt: skip
+                      "stands out from sampling error alone. A result is also news of who is "
+                      "strong, where that is uncertain: to put one in instead, ask what-if"}  # fmt: skip
     return {"answer": answer, **source}
 
 

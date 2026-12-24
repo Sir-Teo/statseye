@@ -21,6 +21,7 @@ from statseye.engine.season import weekon as module
 from statseye.engine.season.application import Application
 from statseye.engine.season.ask import World, ask
 from statseye.engine.season.insight import KINDS
+from statseye.engine.season.places import doubting
 from statseye.engine.season.timeline import Records
 from statseye.engine.season.travel import FREE, OWN, Traveller, openings, table
 from statseye.engine.season.views import VIEWS
@@ -572,6 +573,19 @@ def test_the_page_shows_each_stage_of_it(which, four, whole, cup_, tmp_path):
     text, steps = shown(app, tmp_path)
     assert "How the season ended" in text and "held until" not in text
     assert "Tell me how this season ended" not in steps and "Score at first" in text
+
+
+def test_the_page_says_a_game_s_chance_is_over_the_strengths_where_seasons_draw_them(
+    four, tmp_path
+):
+    for place, says in ((doubting([four])[0], "over all the strengths a season may draw"),
+                        (four, "the chance the game is played with in every season")):  # fmt: skip
+        app = dealer(place)
+        through(app)
+        assert view(app, "weektold")["game"]["how"] == "direct"
+        text, _ = shown(app, tmp_path)
+        assert says in text
+        assert ("in every season" in text) is (place is four) and "every simulated" not in text
 
 
 def test_the_page_has_it_among_the_parts_of_a_season_gone_by():
