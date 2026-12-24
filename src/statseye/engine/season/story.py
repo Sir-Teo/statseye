@@ -17,9 +17,12 @@ under way to what it would do to the season.
 """
 
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import timedelta
 from functools import cached_property
+from math import hypot
+
+import numpy as np
 
 from ...core import canonical, digest
 from ..future import ChangeEstimate, EventKey, Unsupported
@@ -126,6 +129,169 @@ class Attacks(Provider):
             **({} if self.players is None else {
                 "points": self.points, "players": dict(sorted(self.players.items()))}),
         }  # fmt: skip
+
+
+FAR = 60
+"""Points between two sides past which a game is as likely as it is there."""
+SMALL = 1e-9
+"""The chance below which a margin at either end is left out, with all beyond it."""
+
+
+class _Ends:
+    """How a game ends by how many points one side is better, for every whole number of them.
+
+    In between, chances are drawn in a line from one to the next. Both sides are as far from an
+    average one, so what is left out is that a game of two good attacks is not quite one of an
+    average and a very good one.
+    """
+
+    def __init__(self, like: Attack, points: float, times, rules):
+        laws = []
+        for x in range(FAR + 1):
+            half = x / 2 / points
+            one, two = replace(like, two=like.two + half), replace(like, two=like.two - half)
+            laws.append(Possessions(one, two, times=times, rules=rules).law())
+        most = max(
+            int(np.abs(law.margin[tail > SMALL]).max())
+            for law in laws
+            for tail in (np.minimum(np.cumsum(law.chance), np.cumsum(law.chance[::-1])[::-1]),)
+        )
+        self.margin = np.concatenate([np.arange(-most, 0), np.arange(1, most + 1)])
+        up = np.zeros((FAR + 1, 2 * most))
+        for x, law in enumerate(laws):
+            # What lies beyond the last margin goes with it.
+            at = np.searchsorted(self.margin, np.clip(law.margin, -most, most))
+            np.add.at(up[x], at, law.chance)
+        self.chance = np.concatenate([up[:0:-1, ::-1], up])
+        """A row for each number of points, from ``-FAR`` to ``FAR``."""
+        # The chance of anything below each margin. From the top, as ``Law.pick`` has it.
+        self.below = 1 - np.cumsum(self.chance[:, ::-1], axis=1)[:, ::-1]
+        self.below[:, 0] = 0.0
+        self.first = most
+
+    @staticmethod
+    def _between(edge) -> tuple[np.ndarray, np.ndarray]:
+        x = np.clip(edge, -FAR, FAR) + FAR
+        low = np.minimum(x.astype(int), 2 * FAR - 1)
+        return low, x - low
+
+    def under(self, edge, at) -> np.ndarray:
+        """The chance of anything below the margin numbered ``at``, at each edge."""
+        low, part = self._between(edge)
+        return (1 - part) * self.below[low, at] + part * self.below[low + 1, at]
+
+    def beats(self, edge) -> np.ndarray:
+        return 1 - self.under(np.asarray(edge, float), self.first)
+
+    def gaps(self, edge, u) -> np.ndarray:
+        """The margin that each number between 0 and 1 falls on: the last with no more below."""
+        low, part = self._between(edge)
+        size, whole = len(self.margin), self.below.ravel()
+        one, at = low * size, np.zeros(len(u), int)
+        step = 1 << (size.bit_length() - 1)
+        while step:
+            on = np.minimum(at + step, size - 1)
+            here = one + on
+            under = (1 - part) * whole[here] + part * whole[here + size]
+            at = np.where(under <= u, on, at)
+            step >>= 1
+        return self.margin[at].astype(np.int16)
+
+    def law(self, edges, shares) -> Law:
+        low, part = self._between(edges)
+        chance = shares @ ((1 - part)[:, None] * self.chance[low]
+                           + part[:, None] * self.chance[low + 1])  # fmt: skip
+        return Law(np.sign(self.margin), chance / chance.sum(), margin=self.margin)
+
+
+_TABLES: dict[str, _Ends] = {}
+
+
+def _ends(like: Attack, points: float, times: Mapping | None, rules) -> _Ends:
+    """The table for one kind of game. There are few kinds, and each is worked out once."""
+    told = None if times is None else sorted([t, p] for t, p in times.items())
+    key = canonical([asdict(like), points, told, described(rules)])
+    if key not in _TABLES:
+        _TABLES[key] = _Ends(like, points, times, rules)
+    return _TABLES[key]
+
+
+class Doubted(Attacks):
+    """Games by possessions, between sides whose strength is not known for sure.
+
+    Each simulated season draws every team's strength once, from its rating and the ``error`` in
+    it, both in points, and plays each game by the possessions of two sides so far apart. So a
+    team that is better than was thought is better in all its games. ``law`` gives a game's chances
+    over all the strengths there may be, which is how often the seasons have it. ``policy`` tells
+    how one game goes between two sides that are just as rated. Nothing here is fitted.
+    """
+
+    name = "doubted"
+    pace = None
+
+    @classmethod
+    def rated(cls, rating, *, error: Mapping[str, float], home: float,
+              like: Attack | None = None, **more) -> "Doubted":  # fmt: skip
+        like = like or Attack(two=0.39, three=0.12, lost=0.13)
+        if set(error) != set(rating):
+            raise ValueError("give an error for each rated team")
+        error = {t: float(v) for t, v in error.items()}
+        if not (np.isfinite(list(error.values())).all() and min(error.values(), default=0) >= 0):
+            raise ValueError("an error is finite and not below zero")
+        made = super().rated(rating, home=home, like=like, **more)
+        made.like, made.error, made.floor = like, error, float(home)
+        made.rating = {t: float(v) for t, v in rating.items()}
+        made.assumptions = (
+            *Possessions.assumptions,
+            "each season draws the strengths once, from what is known of them",
+            "each side stays as it is all season",
+        )
+        return made
+
+    @cached_property
+    def ends(self) -> _Ends:
+        return _ends(self.like, self.points, self.times, self.rules)
+
+    def _rated(self, team: str) -> float:
+        if team not in self.rating:
+            raise Unsupported(f"nothing is given for {team}")
+        return self.rating[team]
+
+    def bonus(self, matchup: Matchup) -> float:
+        """Points to the home side that are not either team's strength."""
+        self.refuse(matchup)
+        floor = 0.0 if matchup.neutral else self.floor
+        return floor + self.lost(matchup, matchup.away) - self.lost(matchup, matchup.home)
+
+    def beats(self, edge) -> np.ndarray:
+        """The home side's chance where it is so many points better, its floor and all."""
+        return self.ends.beats(edge)
+
+    def gaps(self, edge, u, winner: int = 0) -> np.ndarray:
+        """By how much each game ends, from its edge and its number. With a ``winner`` it is the
+        margin once that is known, at the same point of its range."""
+        if winner:
+            lose = 1 - self.beats(edge)
+            u = lose + u * (1 - lose) if winner > 0 else u * lose
+        gap = self.ends.gaps(edge, u)
+        return np.where(gap * winner < 0, winner, gap).astype(np.int16) if winner else gap
+
+    def law(self, matchup: Matchup) -> Law:
+        key = self.key(matchup)
+        if key not in self._laws:
+            home, away = matchup.home, matchup.away
+            edge = self._rated(home) - self._rated(away) + self.bonus(matchup)
+            at, share = np.polynomial.hermite_e.hermegauss(40)
+            spread = hypot(self.error[home], self.error[away])
+            self._laws[key] = self.ends.law(edge + spread * at, share / share.sum())
+        return self._laws[key]
+
+    def to_dict(self) -> dict:
+        return super().to_dict() | {
+            "rating": dict(sorted(self.rating.items())),
+            "error": dict(sorted(self.error.items())),
+            "floor": self.floor,
+        }
 
 
 class Nobody(Provider):
@@ -420,4 +586,4 @@ def stakes(
     return found
 
 
-__all__ = ["Attacks", "Nobody", "Stake", "Story", "Told", "stakes", "tell"]
+__all__ = ["Attacks", "Doubted", "Nobody", "Stake", "Story", "Told", "stakes", "tell"]

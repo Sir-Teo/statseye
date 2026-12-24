@@ -241,6 +241,9 @@ def _parser() -> argparse.ArgumentParser:
     app.add_argument("--measured", type=Path, metavar="FILE",
                      help="what came of forecasts like these, as trust counted it, in place of "
                      "what comes with the package")  # fmt: skip
+    app.add_argument("--doubt", action="store_true",
+                     help="keep the doubt about how good each team is. Ranges of a season come "
+                     "out wider. An option, and not the forecast every page tells")  # fmt: skip
     app.add_argument("--port", type=int, default=8765)
     app.add_argument("--view", help="print this view as JSON and serve nothing")
     app.add_argument("--select", metavar="JSON", help="with --view, the selection")
@@ -476,6 +479,9 @@ def _parser() -> argparse.ArgumentParser:
     issue.add_argument("--bundle", type=Path, metavar="FILE",
                        help="with --frozen, the frozen model they must be from")  # fmt: skip
     issue.add_argument("--cache", type=Path, metavar="FOLDER")
+    issue.add_argument("--doubt", action="store_true",
+                     help="keep the doubt about how good each team is. Ranges of a season come "
+                     "out wider. An option, and not the forecast every page tells")  # fmt: skip
     issue.add_argument("--draws", type=int, default=4_000)
     issue.add_argument("--seed", type=int, default=42)
     issue.add_argument("--at", metavar="TIME",
@@ -1003,7 +1009,7 @@ def _figures(args, now) -> int:
 def _app(args) -> int:
     """Serve every page as one application, or print one view of it."""
     from .application import Application
-    from .places import archived, evening, invented, keep
+    from .places import archived, doubting, evening, invented, keep
     from .server import _given, serve
 
     keep(args.cache)
@@ -1023,7 +1029,8 @@ def _app(args) -> int:
             from .published import latest
 
             def opener(into):
-                return recorded.nba(into, data=args.data)
+                place = recorded.nba(into, data=args.data)
+                return doubting([place])[0] if args.doubt else place
 
             places = [opener(latest(args.watch, Path(folder) / "pin"))]
         elif args.recorded:
@@ -1041,6 +1048,8 @@ def _app(args) -> int:
             from .frozen import Frozen
 
             frozen[places[0].key] = Frozen.read(args.frozen, bundle=args.bundle)
+        if args.doubt and not args.watch:
+            places = doubting(places)
         app = Application(places, folder=args.keep, studies=args.studies, service=args.service,
                           patience=None if args.view else 0.8, editions=args.editions,
                           frozen=frozen, watch=args.watch, opener=opener,
@@ -1385,7 +1394,7 @@ def _issue(args) -> int:
     published. Prints what each run did, one line each."""
     from .application import Application
     from .issue import Issuer
-    from .places import archived, evening, invented, keep
+    from .places import archived, doubting, evening, invented, keep
 
     keep(args.cache)
     if sum(map(bool, (args.nba, args.night, args.sport, args.recorded))) != 1:
@@ -1417,6 +1426,8 @@ def _issue(args) -> int:
             from .frozen import Frozen
 
             frozen[places[0].key] = Frozen.read(args.frozen, bundle=args.bundle)
+        if args.doubt:
+            places = doubting(places)
         app = Application(places, patience=None, editions=args.editions, frozen=frozen)
         issuer = Issuer(app, args.editions, draws=args.draws, seed=args.seed,
                         replay=bool(args.at))  # fmt: skip

@@ -34,7 +34,7 @@ from .competition import REGULAR
 from .night import _written
 from .providers import Goals, Matchup, Strengths
 from .snapshot import Result
-from .story import Attacks
+from .story import Attacks, Doubted
 from .tennis import Serves
 from .timeline import Records, Source
 
@@ -174,6 +174,27 @@ def learned(season) -> Attacks:
         told.rating, home=told.home,
         note="ratings learned from the results known, turned into possessions by a formula",
     )  # fmt: skip
+
+
+def unsure(season) -> Doubted:
+    """The same ratings, played by the same possessions, with the filter's doubt about them kept.
+
+    An option. No view tells it unless it is asked for. See ``research/doubted``.
+    """
+    told = Strengths.learned(season, scale=SCALE, home=HOME)
+    return Doubted.rated(
+        told.rating, error=told.error, home=told.home,
+        note="ratings learned from the results known, with the doubt about them, turned into "
+             "possessions by a formula",
+    )  # fmt: skip
+
+
+def doubting(places: Iterable[Place]) -> list[Place]:
+    """The same competitions with the doubt about each team kept, where ratings are learned."""
+    places = list(places)
+    if not any(p.provider is learned for p in places):
+        raise ValueError("--doubt is for seasons whose ratings are learned from their results")
+    return [replace(p, provider=unsure) if p.provider is learned else p for p in places]
 
 
 def counted(season) -> Goals:

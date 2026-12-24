@@ -537,6 +537,11 @@ class _Run:
         if plan.pace:
             edge = edge + self.moved(f.home, f.id) - self.moved(f.away, f.id)
         put = plan.forced.get(f.id)
+        if hasattr(plan.provider, "gaps"):
+            # Its games end by laws of its own and not by a normal margin.
+            gap = plan.provider.gaps(edge, self.uniform(f.id, "outcome"),
+                                     0 if put is None else put.winner)  # fmt: skip
+            return np.sign(gap).astype(np.int8), gap if plan.scores else None, None
         if put is None:
             luck = self.normal(f.id, "outcome")
         else:
@@ -774,6 +779,8 @@ class _Run:
             return value, None
         row = np.arange(self.rows)
         gap = self.ended[row, home] - self.ended[row, away] + value
+        if hasattr(self.plan.provider, "beats"):
+            return np.where(live, self.plan.provider.beats(gap), 0.0), None
         return np.full(self.rows, np.nan), gap / self.plan.provider.sd
 
     @cached_property

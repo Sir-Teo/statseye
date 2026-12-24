@@ -133,7 +133,10 @@ class Path:
                     won = u[0] >= 1 - chance
                 else:
                     edge = strengths[home] - strengths[away] + chance
-                    won = normal(u)[0] >= -edge / plan.provider.sd
+                    if hasattr(plan.provider, "beats"):
+                        won = u[0] >= 1 - plan.provider.beats(edge)
+                    else:
+                        won = normal(u)[0] >= -edge / plan.provider.sd
             yield home, away, home if won else away
 
     @property
