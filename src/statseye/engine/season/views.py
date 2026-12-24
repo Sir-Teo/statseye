@@ -81,6 +81,8 @@ def frame(app: Application, s: Selection, season=None, before=None) -> dict:
              "teams": {t.id: {"name": place.names.get(t.id, t.name)} for t in rules.teams},
              "draws": rules.draws,
              "field": None if rules.bracket is None else rules.bracket.field}  # fmt: skip
+    if not place.hours:  # Said only where it is so, and with it how the records were read.
+        body |= {"hours": False, "told": list(place.told)}
     if before is not None:
         body["questions"] = list(_asked(before, rules.ids[0]))
     days: dict[str, int] = {}

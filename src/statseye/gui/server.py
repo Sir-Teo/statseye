@@ -15,10 +15,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-from .beside import Beside
+from .beside import Beside, check
 from .desk import Desk, Needed
 from .read import COLUMNS, LARGEST, Refused
 from .samples import SAMPLES, csv_of
+from .work import sentence
 
 PORT = 8766
 KINDS = {"html": "text/html", "css": "text/css", "js": "text/javascript"}
@@ -99,7 +100,11 @@ class _Handler(BaseHTTPRequestHandler):
         if path == "api/start":
             return start() | {"first": desk.first}
         if path == "api/explore":
-            return self.server.beside.told()
+            if "file" not in asked:
+                return self.server.beside.told()
+            if asked["file"] != self.server.shown:
+                return dict(state="off", address=None, said="Another file was opened in it since.")
+            return self.server.mine.told()
         if path in ("api/file", "api/work") or path.startswith("api/ask/"):
             asked = dict(asked)
             file = desk.of(asked.pop("file", ""))
@@ -126,9 +131,27 @@ class _Handler(BaseHTTPRequestHandler):
                 file.stop(asked.get("job", ""))
                 return file.working()
             case "api/explore":
-                self.server.beside.start()
-                return self.server.beside.told()
+                if "file" not in asked:
+                    self.server.beside.start()
+                    return self.server.beside.told()
+                return self._own(asked["file"], asked)
         raise LookupError
+
+    def _own(self, id: str, asked: Mapping[str, str]) -> dict:
+        """The file's own season in the season application, once it is sure to be one."""
+        file = self.server.desk.of(id)
+        if file.file.kind != "games":
+            raise Refused("A file of races has no season of two sides to explore.")
+        given = dict(rows=file.file.rows, lines=file.file.lines, name=file.file.name,
+                     points=asked.get("points") or "1-0-0", competition=asked.get("about", ""),
+                     season=asked.get("season", ""))  # fmt: skip
+        try:
+            check(given)
+        except ValueError as why:
+            raise Refused(sentence(why)) from None
+        self.server.mine.start(given)
+        self.server.shown = id
+        return self.server.mine.told()
 
     def _answer(self, make, *given) -> None:
         try:
@@ -198,7 +221,8 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = sys.platform != "win32"
 
     def __init__(self, desk: Desk | None = None, port: int = PORT):
-        self.desk, self.beside = desk or Desk(), Beside()
+        self.desk, self.beside, self.mine = desk or Desk(), Beside(), Beside()
+        self.shown = ""  # The file whose season is in ``mine``.
         self.page = page_files() | {"recorded.js": "// Nothing is recorded: a program answers.\n"}
         super().__init__(("127.0.0.1", port), _Handler)
 
@@ -214,6 +238,7 @@ class Server(ThreadingHTTPServer):
         super().server_close()
         self.desk.close()
         self.beside.close()
+        self.mine.close()
 
 
 __all__ = ["PAGE", "PORT", "Server", "page_files", "start"]

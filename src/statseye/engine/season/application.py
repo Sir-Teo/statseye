@@ -111,6 +111,8 @@ class Place:
     unset: Callable[[str], bool] | None = None
     """Whether a game was only added once the season was on, by its ID, where the records have it
     from the first. ``travel`` keeps it back until it begins."""
+    hours: bool = True
+    """Whether the hour of each game is known. Without it the pages tell only the day."""
     # Not given to a copy: one made with other records has to open those.
     _own: threading.local = field(
         init=False, default_factory=threading.local, compare=False, repr=False

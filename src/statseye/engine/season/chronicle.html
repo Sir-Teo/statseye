@@ -33,14 +33,14 @@ const T0=P[0].t,T1=P[P.length-1].t,FIRST=P.findIndex(p=>!p.refused);
 const VIEWS=[["table","Projected table"],["race","Title race"],["week","The week’s games"],
  ["others","Others’ results"],["routes","Playoff routes"],["whatif","What if"],["trace","Trace a chance"],
  ["known","What was known"]];
-const S={view:"table",t:T0,team:D.focus,what:TITLE,playing:false,days:5,from:null,lab:{},now:false};
+const S={view:"table",t:P[Math.max(0,FIRST)].t,team:D.focus,what:TITLE,playing:false,days:5,from:null,lab:{},now:false};
 const full=new Intl.DateTimeFormat("en-US",{timeZone:D.zone||"UTC",month:"short",day:"numeric",year:"numeric"}),
  on=t=>full.format(t),brief=t=>day.format(t),when=t=>`${brief(t)}, ${at(t)}`;
 const COLORS=["var(--s1)","var(--s2)","var(--s3)","var(--s4)"];
 
 // What was known on the day shown. Nothing that came later has a part in it.
 const frame=()=>Math.max(0,last(P,S.t));
-function good(n){while(n>=0&&P[n].refused)n--;return n}
+function good(n){while(n>=0&&P[n].refused)n--;return n<0?FIRST:n}
 const back=(n,span=WEEK)=>{let k=n;while(k>FIRST&&(P[n].t-P[k].t<span||P[k].refused))k--;return k};
 const value=(team,what,n)=>{const v=n<0||P[n].refused?null:D.chances[team][what][n];
  return v==null?null:Array.isArray(v)?{p:v[0],open:v[1]}:{p:v,open:0}};
@@ -121,7 +121,7 @@ function ofSwing(id,w){return ()=>{const g=D.games[id],worth=D.main.map(q=>[q,st
 
 const tile=(label,big,small,make)=>el("button",{class:"tile",on:{click:()=>show(make)}},el("span",{},label),el("b",{},big),el("span",{},small));
 const asked=k=>`Asked on ${on(P[D.looks[k].projection].t)}`;
-const stopped=n=>n!==frame()&&el("p",{style:"margin-top:12px"},el("span",{class:"mark bad","data-sign":"!"},`Nothing can be projected on this day: ${named(P[frame()].refused)}. The last that could be is shown, from ${on(P[n].t)}.`));
+const stopped=n=>n!==frame()&&el("p",{style:"margin-top:12px"},el("span",{class:"mark bad","data-sign":"!"},`Nothing can be projected on this day: ${named(P[frame()].refused)}. The ${n>frame()?"first":"last"} that could be is shown, from ${on(P[n].t)}.`));
 const pickTeam=t=>el("button",{class:"link",on:{click(){S.team=t;paint()}}},name(t));
 const draw={};
 draw.table=()=>{const n=good(frame()),w=back(n),m=D.looks[look(n)],one=value(S.team,S.what,n);

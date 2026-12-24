@@ -12,7 +12,7 @@ statseye gui --no-browser        # only print the address
 
 Ctrl-C stops it, and whatever it was working on. **The file is read in memory, is not written anywhere and does not leave your computer.** Nothing is kept once the program ends.
 
-[Module](../src/statseye/gui/__init__.py) · [Tests](../tests/test_gui.py) · [The strength filter](skill.md) · [Contests of many](race.md)
+[Module](../src/statseye/gui/__init__.py) · [Tests](../tests/test_gui.py) · [The strength filter](skill.md) · [Contests of many](race.md) · [Your own season](own.md)
 
 ## What it answers
 
@@ -53,7 +53,7 @@ A file can have 16 MB. Four are held at once, and the one opened first is let go
 
 Learning from a file takes from a second to minutes. It runs in a process of its own, so the page can still be used. What is told meanwhile is what it is doing and how long it has been at it. How long it still takes is not known, so nothing is said of that. It can be stopped and begun again. A file is learned from once for all questions about two sides, once more for the rest of the season, and once for each competition you choose.
 
-**Explore a whole season** starts [another application](application.md) beside the page, with four invented competitions. It does not read your file, and it ends with the page.
+**Explore a whole season** opens [your own season](own.md) in [another application](application.md) beside the page: what moved each chance, what if a game ends otherwise, which game matters most, questions in words, and any earlier day as it was known then. Choose the points, the competition and the season there. It gets the file through a pipe, holds it in memory and writes it nowhere. One such season is open at a time. Without a file of games, or with a press on "Try four invented competitions", it opens invented ones. Both end with the page.
 
 ## Who can reach it
 

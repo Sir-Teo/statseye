@@ -5,8 +5,9 @@
     file.learn("who")
     file.ask("game", {"home": "Reds", "away": "Blues"})
 
-All of it is in memory and gone when the program ends. The long work on a file is done once for each
-question it takes, and kept as long as the file is open.
+All of it is in memory and gone when the program ends, also what ``beside`` is handed of
+it. The long work on a file is done once for each question it takes, and kept as long as the file is
+open.
 """
 
 import secrets

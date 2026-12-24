@@ -530,7 +530,7 @@ def summary(file: File) -> dict:
         "games": len(rows), "over": sum(over), "ahead": len(ahead),
         "sides": len({r[c] for r in rows for c in ("home", "away")}),
         "unused": [c.removesuffix(" (not used)") for c in file.columns if c not in known],
-        "competitions": competitions,
+        "competitions": competitions, "seasons": _seasons(rows),
         "level": any(float(r["home_score"]) == float(r["away_score"])
                      for r, o in zip(rows, over, strict=True) if o),
         "neutral": all(r.get("neutral") in YES for r in rows),
@@ -539,6 +539,15 @@ def summary(file: File) -> dict:
         "to_come": sorted({r["competition"] for r in ahead if r.get("competition")}),
         "unnamed": sum(not r.get("competition") for r in ahead) if competitions else 0,
     }  # fmt: skip
+
+
+def _seasons(rows: list[dict]) -> list[str]:
+    """Every season of the file by its label, the latest first."""
+    last: dict[str, str] = {}
+    for r in rows:
+        label = r.get("season") or r["date"][:4]
+        last[label] = max(last.get(label, ""), _on(r["date"]))
+    return sorted(last, key=lambda s: (last[s], s), reverse=True)
 
 
 def _days(some: list[tuple[str, bool]]) -> dict[str, str]:

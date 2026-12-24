@@ -12,6 +12,7 @@ python -m statseye.engine.season people --out people
 python -m statseye.engine.season scenarios new work
 python -m statseye.engine.season ask "chance of champion(corran)"
 python -m statseye.engine.season app
+python -m statseye.engine.season app --file games.csv --points 3-1-0
 python -m statseye.engine.season studio --sport soccer --team ada
 python -m statseye.engine.season snapshot .archives/live-nba .archives/follow-nba work/recorded
 """
@@ -214,6 +215,13 @@ def _parser() -> argparse.ArgumentParser:
     app = commands.add_parser("app", help="every page as one application, in a browser here")
     app.add_argument("--sport", action="append", choices=("basketball", "soccer", "tennis",
                      "football"), help="an invented one. May be given again (all four)")  # fmt: skip
+    app.add_argument("--file", type=Path, metavar="CSV",
+                     help="your own file of scores instead, as statseye season reads it")  # fmt: skip
+    app.add_argument("--points", metavar="WIN-LEVEL-LOSS",
+                     help="with --file, what a win, a level game and a loss are worth (1-0-0)")  # fmt: skip
+    app.add_argument("--competition", metavar="NAME", help="with --file, one of several")
+    app.add_argument("--season", metavar="NAME",
+                     help="with --file, one of several (that with games to come, or the last)")  # fmt: skip
     app.add_argument("--nba", metavar="YEAR", help="a season of the local NBA archive instead")
     app.add_argument(
         "--night",
@@ -1049,11 +1057,24 @@ def _app(args) -> int:
         raise ValueError("--doubt and --exact do not go with --watch: a watch goes on with the "
                          "forecast it was begun with, and what it published could not be made "
                          "again with another")  # fmt: skip
+    if (args.points or args.competition or args.season) and not args.file:
+        raise ValueError("--points, --competition and --season go with --file")
+    if args.file and (args.doubt or args.exact):
+        raise ValueError("--doubt and --exact do not go with --file: its forecast always keeps the "
+                         "doubt about each side")  # fmt: skip
     with tempfile.TemporaryDirectory() as folder:
         files, opener = dict(data=args.data, plays=args.plays), None
-        if sum(map(bool, (args.nba, args.night, args.sport, args.recorded, args.watch))) > 1:
-            raise ValueError("give one of --nba, --night, --recorded, --watch and --sport")
-        if args.watch:
+        if sum(map(bool, (args.file, args.nba, args.night, args.sport, args.recorded,
+                          args.watch))) > 1:  # fmt: skip
+            raise ValueError("give one of --file, --nba, --night, --recorded, --watch and --sport")
+        if args.file:
+            from . import own
+
+            places = [own.place(own.read(args.file), points=args.points or "1-0-0",
+                                competition=args.competition or "", season=args.season or "",
+                                name=args.file.name,
+                                tell=lambda said: print(said, file=sys.stderr))]  # fmt: skip
+        elif args.watch:
             from . import recorded
             from .current import forecast
             from .published import latest
@@ -1085,6 +1106,8 @@ def _app(args) -> int:
                           frozen=frozen, watch=args.watch, opener=opener,
                           measured=args.measured)  # fmt: skip
         if not args.view:
+            if args.file:
+                app.world(app.select())  # The first page is there at once.
             serve(app, args.port)
             return 0
         selection = app.select(json.loads(args.select) if args.select else None)

@@ -551,6 +551,8 @@ class _Run:
                 "provider without an error"
             )
         p = plan.provider
+        if hasattr(p, "drawn"):
+            return p.drawn(self)  # Its doubts about two teams hang together.
         return np.stack(
             [
                 p.rating[t] + p.error[t] * self.normal(f"strength {t}", "strength")
@@ -600,6 +602,11 @@ class _Run:
                 law.margin[at] if plan.scores else None,
                 law.home[at] if plan.goals else None,
             )
+        if hasattr(plan.provider, "ended"):
+            # Each game has a law of its own around the strengths drawn, and may end level.
+            put = plan.forced.get(f.id)
+            gap = plan.provider.ended(self, f, None if put is None else put.winner)
+            return np.sign(gap).astype(np.int8), gap if plan.scores else None, None
         h, a = plan.at[f.home], plan.at[f.away]
         edge = self.strengths[:, h] - self.strengths[:, a] + law
         if plan.pace:
@@ -688,6 +695,9 @@ class _Run:
             held["margin"] = totals["margin"]
         self.places = None
         if season.competition.ranking is not None:
+            lots = None
+            if "lot" in season.competition.ranking.codes:
+                lots = np.stack([self.uniform(f"lot {t}", "lot") for t in plan.teams], axis=1)
             self.places = rank_many(
                 season.competition,
                 won,
@@ -695,6 +705,7 @@ class _Run:
                 totals["margin"],
                 totals["scored"],
                 visits,
+                lots,
             )
             held["seed"] = self.places.seed.astype(np.int8 if n < 128 else np.int16)
             held["tied"] = self.places.tied

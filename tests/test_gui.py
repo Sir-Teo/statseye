@@ -634,6 +634,69 @@ def test_a_file_is_opened_learned_from_and_asked_of(server, capsys, tmp_path):
     assert status == 422 and "no longer open" in told["refused"]
 
 
+def explored(server, file, **more):
+    """A file's own season, opened in the season application from the page."""
+    asked = urlencode({"file": file, **more})
+    status, told = ask(server, "POST", f"/api/explore?{asked}")
+    until = monotonic() + 90
+    while told.get("state") == "starting" and monotonic() < until:
+        sleep(0.1)
+        status, told = ask(server, "GET", f"/api/explore?file={file}")
+    return status, told
+
+
+def test_a_file_s_own_season_opens_beside_the_page(server, tmp_path):
+    rows = [r | {k: HOSTILE[0] for k in ("home", "away") if r[k] == "Ash"}
+            for r in soccer(cup=False)]  # fmt: skip
+    file = ask(server, "POST", "/api/open?name=mine.csv", written(rows).encode())[1]["file"]
+    status, told = explored(server, file, points="3-1-0")
+    assert (status, told["state"]) == (200, "open"), told
+    port = int(told["address"].rsplit(":", 1)[1].strip("/"))
+
+    def get(path, **headers):
+        line = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
+        line.request("GET", path, headers=headers)
+        got = line.getresponse()
+        raw = got.read().decode()
+        line.close()
+        return got.status, raw
+
+    status, raw = get("/api/explore")
+    assert status == 200 and "Birch" in raw and json.dumps(HOSTILE[0])[1:-1] in raw
+    assert get("/", Host="evil.example")[0] == 403
+    # Its rows went through a pipe: they are in no file, and not among what a process was given.
+    process = server.mine._process
+    assert process.args[-1] == "own" and not any("Birch" in x for x in process.args)
+    if Path(f"/proc/{process.pid}/fd").exists():
+        held = [os.readlink(x) for x in Path(f"/proc/{process.pid}/fd").iterdir()
+                if int(x.name) > 2]  # fmt: skip
+        assert not [x for x in held if "tmp" in x or "etilqs" in x]
+    # Asked again it is the same one, and with other points another in its place.
+    assert explored(server, file, points="3-1-0")[1]["address"] == told["address"]
+    assert server.mine._process is process
+    assert explored(server, file, points="2-1-0")[1]["state"] == "open"
+    assert process.poll() is not None
+    assert ask(server, "GET", "/api/explore?file=another")[1]["state"] == "off"
+    assert server.beside.state == "off"
+    server.mine.close()
+
+
+def test_a_file_with_no_season_to_show_says_why_and_nothing_is_begun(server):
+    before = server.mine._process
+    file = ask(server, "POST", "/api/open?name=few.csv", written(few()).encode())[1]["file"]
+    for more, says in (({"points": "none"}, "points"), ({"season": "1901"}, "no season 1901")):
+        status, told = explored(server, file, **more)
+        assert status == 422 and says in told["refused"].lower(), told
+        assert told["refused"][0].isupper() and told["refused"].endswith(".")
+    raw = written(list(races())).encode()
+    file = ask(server, "POST", "/api/open?name=races.csv", raw)[1]["file"]
+    assert "races" in explored(server, file)[1]["refused"]
+    assert explored(server, "0")[0] == 422
+    path = f"/api/explore?file={file}"
+    assert ask(server, "POST", path, Origin="http://evil.example")[0] == 403
+    assert server.mine._process is before
+
+
 # A recording, and the command
 
 

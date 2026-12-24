@@ -70,7 +70,7 @@
     learn: (file, what, about) => call("POST", "learn", { file, what, about }),
     stop: (file, job) => call("POST", "stop", { file, job }),
     ask: (file, what, asked) => call("GET", `ask/${what}`, { ...asked, file }),
-    explore: (method) => call(method, "explore"),
+    explore: (method, asked) => call(method, "explore", asked),
   };
   const kept = recorded && {
     start: async () => ({ ...recorded.start, first: null }),
@@ -196,30 +196,58 @@
       el("div", { class: "tabs", role: "group", "aria-label": "Kind of file" }, buttons), box);
   }
 
+  const RULES = [["1-0-0", "1 for a win"], ["2-1-0", "2 for a win, 1 level"], ["3-1-0", "3 for a win, 1 level"]];
+
+  /* The other application. With a file of games open it opens that file's own season, and the invented
+     competitions stay one press away. */
   function explorer() {
-    const box = el("div", { class: "beside" });
+    const box = el("div", { class: "beside" }), f = open && open.found, mine = f && f.kind === "games";
     const text = el("div", {}, el("h2", {}, "Explore a whole season"),
-      el("p", { class: "gap" }, "Another application, with four invented competitions: change a result and see the table, the bracket and the title chances that follow. It does not read your own file."));
+      el("p", { class: "gap" }, mine ? "Your own season in another application: what moved each chance, what if a game ends otherwise, which game matters most, questions in words, and all of it as it was known on any earlier day."
+        : "Another application, with four invented competitions: change a result and see the table, the bracket and the title chances that follow. With a file of games open, it opens the season of that file."));
     const side = el("div", { class: "busy" });
     side.style.flex = "0 1 auto"; side.style.padding = "0";
     box.append(text, side);
-    if (recorded) side.append(el("p", {}, "It opens from the installed program."));
-    else {
-      const button = el("button", { type: "button", onclick: async () => {
-        /* A window has to be opened by the click itself, or the browser holds it back. */
-        const view = window.open("", "_blank");
-        if (view) { view.document.title = "StatsEye"; view.document.body.textContent = "Starting the season application. This takes some seconds."; }
-        side.replaceChildren(el("p", { role: "status" }, "Starting. This takes some seconds."));
-        try {
-          let told = await program.explore("POST");
-          while (told.state === "starting") { await pause(300); told = await program.explore("GET"); }
-          if (told.state !== "open") throw new Refused({ refused: "The season application did not start. The window where StatsEye runs says why." });
-          if (view && !view.closed) { view.opener = null; view.location.replace(told.address); }
-          side.replaceChildren(el("p", { role: "status" }, "It is running, and ends with this program. ", el("a", { href: told.address, target: "_blank", rel: "noopener" }, "Open it")));
-        } catch (why) { if (view) view.close(); side.replaceChildren(refusal(why)); }
-      } }, "Start and open it");
-      side.append(button);
+    if (recorded) { side.append(el("p", {}, "It opens from the installed program.")); return el("section", { class: "section" }, box); }
+    /* What is chosen here. The rule for points is that of the tab for the rest of the season. */
+    const asked = {}, tools = el("div", { class: "tools gap" });
+    if (mine) {
+      const file = open.file, some = f.competitions, own = el("div", { class: "field", hidden: true });
+      Object.assign(asked, { file, points: open.points || (f.level ? "3-1-0" : "1-0-0"), about: "", season: f.seasons[0] });
+      const known = RULES.some(([v]) => v === asked.points), id = `own-${++ids}`;
+      own.append(el("label", { for: id }, "Win, level, loss"), el("input", { type: "text", id, value: asked.points, placeholder: "3-1-0", onchange: (e) => { asked.points = e.target.value.trim(); } }));
+      own.hidden = known;
+      if (some.length > 1) asked.about = f.to_come.includes(open.league) ? open.league : f.to_come[0] || some[0];
+      tools.append(chooser("Points", [...RULES, ["own", "Another rule"]], known ? asked.points : "own", (v) => { own.hidden = v !== "own"; if (v === "own") own.querySelector("input").focus(); else { asked.points = v; own.querySelector("input").value = v; } }), own,
+        some.length > 1 ? chooser("Competition", some.map((c) => [c, c]), asked.about, (v) => { asked.about = v; }) : "",
+        f.seasons.length > 1 ? chooser("Season", f.seasons.map((x) => [x, x]), asked.season, (v) => { asked.season = v; }) : "");
+      text.append(tools, el("p", { class: "small gap" }, "The file is handed over in memory and written nowhere. How often such chances came true was never counted for it."));
     }
+    const button = (label, more, plain) => el("button", { type: "button", class: plain ? "plain" : undefined, onclick: () => begins(more) }, label);
+    const ready = () => side.replaceChildren(...(mine ? [button("Open this season", asked), button("Try four invented competitions", {}, true)] : [button("Start and open it", {})]));
+    const begins = async (more) => {
+      /* A window has to be opened by the click itself, or the browser holds it back. */
+      const wait = more.file ? "Finding what this sport is like. An ordinary file takes some seconds." : "This takes some seconds.";
+      const view = window.open("", "_blank"), given = { ...more }, line = el("p", { role: "status" }, `Starting. ${wait}`);
+      if (view) { view.document.title = "StatsEye"; view.document.body.textContent = `Starting the season application. ${wait}`; }
+      side.replaceChildren(line);
+      const from = Date.now();
+      try {
+        let told = await program.explore("POST", given);
+        while (told.state === "starting") {
+          await pause(300);
+          told = await program.explore("GET", given.file ? { file: given.file } : {});
+          const now = `${told.said ? told.said[0].toUpperCase() + told.said.slice(1) : "Starting"}. ${Math.round((Date.now() - from) / 1000)} s so far.`;
+          line.textContent = now;
+          if (view && !view.closed) view.document.body.textContent = now;
+        }
+        if (told.state !== "open") throw new Refused({ refused: `The season application did not start. ${told.said || "The window where StatsEye runs says why."}` });
+        if (view && !view.closed) { view.opener = null; view.location.replace(told.address); }
+        side.replaceChildren(el("p", { role: "status" }, "It is running, and ends with this program. ", el("a", { href: told.address, target: "_blank", rel: "noopener" }, "Open it")),
+          mine ? el("button", { type: "button", class: "plain", onclick: ready }, "Choose again") : "");
+      } catch (why) { if (view) view.close(); ready(); side.prepend(refusal(why)); }
+    };
+    ready();
     return el("section", { class: "section" }, box);
   }
 
@@ -676,8 +704,6 @@
   }
 
   /* The rest of the season --------------------------------------------------------------------------- */
-
-  const RULES = [["1-0-0", "1 for a win"], ["2-1-0", "2 for a win, 1 level"], ["3-1-0", "3 for a win, 1 level"]];
 
   function viewSeason() {
     const f = open.found, box = el("div", {}), some = f.to_come;

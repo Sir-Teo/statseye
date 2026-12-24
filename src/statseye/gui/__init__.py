@@ -7,8 +7,9 @@
 
 The file is that of ``statseye sport``, ``season`` or ``race``, see there, and the page finds out by
 itself which. It answers what these commands answer, with the same numbers. The file is read in
-memory, is not written anywhere and does not leave this computer. Ctrl-C stops the page and whatever
-it was working on.
+memory, is not written anywhere and does not leave this computer. To explore a whole season of it,
+the page hands it through a pipe to a second process here, which holds it in memory too. Ctrl-C
+stops the page and whatever it was working on.
 """
 
 import argparse

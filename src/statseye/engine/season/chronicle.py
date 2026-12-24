@@ -501,9 +501,14 @@ def _steps(before, after, provider, main: Sequence[str], told: Iterable[Word] = 
     show, the last word on each game. For each: what it did with the
     chances of every other game left as they were, what it would have
     done with the other side winning by the same score, and what the
-    strengths learned from it did. Whatever else changed comes last.
+    strengths learned from it did. Whatever else changed comes last. A
+    provider that finds its own settings (``keeping``) holds those of
+    ``before`` until then, so what other settings did is told apart from
+    any result.
     """
     teams, made = after.competition.ids, provider if callable(provider) else None
+    if hasattr(provider, "keeping"):
+        made = provider.keeping(before.provider)
     asked = {w: {t: _asked(after, t)[w] for t in teams} for w in main}
     news = _news(before.season, after.season, before.provider.id != after.provider.id)
     words, others = _words(before, after, news, told)
@@ -570,7 +575,9 @@ def _steps(before, after, provider, main: Sequence[str], told: Iterable[Word] = 
         taken = [id for id, f in news["revisions"].items() if f is None and id not in known]
         found.append({"fixture": None, "kind": "other", **rest,
                       "news": {**{k: v for k, v in others.items() if v and k != "provider"},
-                               **({"taken back": taken} if taken else {})}})  # fmt: skip
+                               **({"taken back": taken} if taken else {}),
+                               **({"settings": ["found again"]}
+                                  if hasattr(provider, "keeping") else {})}})  # fmt: skip
     return {"from": stamp(before.season.cutoff), "steps": found}
 
 

@@ -6,7 +6,9 @@ among more. ``rank`` applies it to one table and keeps every step.
 ``rank_many`` gives the same places for many tables at once.
 
 A tie the criteria leave standing is left standing. No name, order of
-storage or toss of ours ever separates two teams.
+storage or toss of ours ever separates two teams. Rules that end in a
+``lot`` have one drawn in each season that is played out. In a table of
+real results it is not known how one fell, so there the tie stands.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -29,6 +31,7 @@ CRITERIA = {
     "margin": "points scored less points conceded, in all games",
     "scored": "points scored, in all games",
     "wins": "games won",
+    "lot": "a lot, drawn anew in each season that is played out",
 }
 
 
@@ -317,6 +320,8 @@ class _Sheet:
                 known = lead is not None or team not in self.contested
                 found[team] = (lead == team if known else None, lead == team if known else None)
             return found
+        if code == "lot":
+            return {team: (None, None) for team in tied}
         if code in ("margin", "scored"):
             held = getattr(self.table, code)
             if held is None:
@@ -457,11 +462,14 @@ def rank_many(
     margin: np.ndarray | None = None,
     scored: np.ndarray | None = None,
     away: np.ndarray | None = None,
+    lot: np.ndarray | None = None,
 ) -> Places:
     """The places ``rank`` would give in each of many tables, worked out together.
 
     ``wins`` and ``draws`` have one table per row, as ``Table`` holds
     them. No steps are kept. Ask ``rank`` about one table for those.
+    ``lot`` has a number for each team in each table, the highest first,
+    for rules that end in one. Without it such a tie stands.
     """
     rules: Ranking = competition.ranking
     ids = competition.ids
@@ -491,7 +499,7 @@ def rank_many(
     ask = _Asking(
         competition, wins, level, games, half, margin, scored, group, divisions, leader, eligible
     )
-    ask.away = away
+    ask.away, ask.lot = away, lot
     owed = competition.games
     ask.last = rules.last if owed is not None and (games.sum(2) == owed).all() else ()
     if rules.leaders is not None:
@@ -527,6 +535,7 @@ class _Asking:
     """The criteria over many tables at once."""
 
     away: np.ndarray | None = None
+    lot: np.ndarray | None = None
     last: tuple[str, ...] = ()
 
     def __init__(
@@ -621,7 +630,7 @@ class _Asking:
         if code == "leader":
             lead = self.leader[rows][:, held]
             return lead.astype(float), ((lead < 0)[:, None, :] & mates).any(2)
-        if code in ("margin", "scored"):
+        if code in ("margin", "scored", "lot"):
             total = getattr(self, code)
             if total is None:
                 return np.zeros(shape), ~sure

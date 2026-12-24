@@ -4,6 +4,16 @@ Give it an event, a moment and a question. Existing models answer through
 adapters, unchanged. See docs/unified.md.
 """
 
+import sys
+
+try:
+    import numpy  # noqa: F401
+except ModuleNotFoundError as why:
+    # While a command of a package here is looked for, "-m" stands where its name will.
+    if why.name == "numpy" and sys.argv[:1] == ["-m"]:
+        raise SystemExit("statseye: this needs NumPy. Install statseye[fit]") from None
+    raise
+
 from .adapters import AWAY, HOME, FinishLive, NBAPregame, OnlineOutcome, Scenario, simulated
 from .analytics import History, Summary
 from .api import Engine, Game

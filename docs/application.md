@@ -1,6 +1,6 @@
 # Every page as one application
 
-[Seasons](seasons.md) · [Every horizon](horizons.md) · [A night](dashboard.md) · [A whole season](chronicle.md) · [Asking in words](ask.md) · [A season gone by, behind a clock](travel.md) · [One place to predict from](predict.md) · [Module](../src/statseye/engine/season/application.py) · [Tests](../tests/test_engine_season_application.py) and [previews](../tests/test_engine_season_previews.py)
+[Seasons](seasons.md) · [Every horizon](horizons.md) · [A night](dashboard.md) · [A whole season](chronicle.md) · [Asking in words](ask.md) · [A season gone by, behind a clock](travel.md) · [One place to predict from](predict.md) · [Your own league](own.md) · [Module](../src/statseye/engine/season/application.py) · [Tests](../tests/test_engine_season_application.py) and [previews](../tests/test_engine_season_previews.py)
 
 There were pages for a season, a night, a year, every sport and the players, each made on its own. This puts them behind one selection, so that one can start with a title chance, go back to the possession that moved it, change how that ended, and be in the season that would have followed.
 
@@ -8,7 +8,7 @@ There were pages for a season, a night, a year, every sport and the players, eac
 python -m statseye.engine.season app
 ```
 
-This makes up four competitions and shows them in a browser on this computer. It needs no data and no network. With the local NBA archive, `--night 2026-04-12` opens a past night play by play, and `--nba 2026` a whole past season. Both are put together afterwards, and every page of them says so. `--recorded FOLDER` opens a [snapshot of the recorded service](recorded.md) as it stood when it was copied. `--watch FOLDER` opens [what a watch published](published.md), with the other pages from its latest copy. `--keep FOLDER` keeps questions and scenarios from one time to the next.
+This makes up four competitions and shows them in a browser on this computer. It needs no data and no network. `--file games.csv --points 3-1-0` opens [the season of your own league](own.md) instead. With the local NBA archive, `--night 2026-04-12` opens a past night play by play, and `--nba 2026` a whole past season. Both are put together afterwards, and every page of them says so. `--recorded FOLDER` opens a [snapshot of the recorded service](recorded.md) as it stood when it was copied. `--watch FOLDER` opens [what a watch published](published.md), with the other pages from its latest copy. `--keep FOLDER` keeps questions and scenarios from one time to the next.
 
 ## The way back
 
@@ -90,6 +90,7 @@ app.answer("simulate", other, team="corran")["data"]["now"]
 | NBA, one past night | yes | yes, with estimated times | yes |
 | NBA, a past season | yes | to look at. Only results have a time of their own there, so the season is seldom played on from one | yes |
 | Soccer, tennis, invented | yes | a game's chance by action | no line-ups on record |
+| [Your own file](own.md) | yes | scores only | no |
 | Football, invented | no competition is declared, since its tie-break rules have not been read | scores only | no |
 
 What is missing is said where the answer would have been.

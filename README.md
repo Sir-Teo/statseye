@@ -49,6 +49,7 @@ It tells who wins, by how much and how much is scored. `statseye sport --help` l
 | See what a file of scores says | `statseye gui games.csv` | [The page](docs/gui.md) |
 | Know who wins, by how much, and how much is scored | `statseye sport games.csv "Home side" "Away side"` | [One strength filter for any sport](docs/skill.md) |
 | Play out the rest of a season | `statseye season games.csv 3-1-0` | [Any league, from a file](docs/skill.md#any-league-from-a-file) |
+| Explore the season of your own league: what moved a chance, what if, any earlier day | `python -m statseye.engine.season app --file games.csv --points 3-1-0` | [Your own league](docs/own.md) |
 | Forecast a race | `statseye race results.csv` | [Races and any contest of many](docs/race.md) |
 | Follow a title chance back to a possession, and change it | `python -m statseye.engine.season app` | [One application](docs/application.md) |
 | Say what you expect before you are told | `python -m statseye.engine.season predict` | [Predict](docs/predict.md) |

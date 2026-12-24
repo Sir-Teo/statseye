@@ -422,7 +422,17 @@ class _Reader:
     def _figure(self, text: str) -> str:
         """Something counted of a team over a time."""
         if "(" in text:
-            return str(_question(f"average of {text}").of)
+            try:
+                return str(_question(f"average of {text}").of)
+            except Mistake:
+                try:  # The name of a team may have a bracket in it.
+                    return self._counted(text)
+                except Mistake:
+                    pass
+                raise
+        return self._counted(text)
+
+    def _counted(self, text: str) -> str:
         more = re.match(r"(?:more|remaining|further|additional) (?=wins|losses|draws|points)", text,
                         re.IGNORECASE)  # fmt: skip
         text = text[more.end():] if more else text  # fmt: skip
