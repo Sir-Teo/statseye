@@ -33,4 +33,8 @@ The option is worth proposing to the owner if all three hold:
 
 "margin" and "margin and doubt" are there to understand, and are not candidates. Their numbers have to come close to the earlier count's (frozen 2.605, margin and doubt 2.456); if not, the count is told as not reproduced.
 
+"Close" is within .03 of a game.
+
+**Added before anything was counted.** The first start stopped before it read a season, as the file of 2022 that is opened with 2023 was not here. A review of the code then found three things, put in now with no number seen: ranges of teams with games nobody had listed yet are told apart, as in the earlier count; games left are those listed; and "close" has a number. The rule is as it was.
+
 It is counted once. Whatever comes out, the default stays until the owner decides.

@@ -1,8 +1,9 @@
 """Count NBA season ranges with and without the doubt about each team. See ``plan.md``.
 
-    python -m research.doubted.evaluate --data .data/nba --into research/nba-ranges/results.json
+    python -m research.doubted.evaluate --data .data/nba --into research/doubted/results.json
 
-Development only: the four seasons were looked at before. No other season is read.
+Development only: the four seasons were looked at before. No other season is counted. The files of
+2022 are opened with those of 2023, and no forecast uses them.
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ from statseye.engine.season.travel import Clock, clocked
 
 FROZEN, DOUBTED, MARGIN, BOTH = WAYS = ("frozen", "doubted", "margin", "margin and doubt")
 CLOSE, WORSE = 0.05, 0.001
+BEFORE, NEAR = {FROZEN: 2.605, BOTH: 2.456}, 0.03
+"""The earlier count's scores, and how close these have to come to say it is reproduced."""
 
 
 def _margin(season, doubt: bool) -> Strengths:
@@ -102,7 +105,8 @@ def season(recipe, *, draws: int, seed: int, workers: int, most: int | None = No
         for t in one["left"]:
             row = {way: said(x["wins"][t], came[t]) for way, x in one["ways"].items()}
             ranges.append({"at": one["at"], "team": t, "came": came[t],
-                           "left": games - one["played"][t], "said": row})  # fmt: skip
+                           "left": games - one["played"][t] - one["owed"].get(t, 0),
+                           "owed": one["owed"].get(t, 0), "said": row})  # fmt: skip
         if one["ways"]:
             titles.append({w: _loss(x["title"][champion]) for w, x in one["ways"].items()})
             for id in one["ways"][FROZEN]["games"]:
@@ -160,13 +164,20 @@ def judged(seasons: list[dict]) -> dict:
     for low, high in LEFT:
         if rows := [r for r in pooled if low <= r["left"] <= high]:
             left[f"{low}-{high}"] = {way: summed(rows, way) for way in WAYS}
+    listed = {}
+    for name, some in (("all listed", False), ("some not listed", True)):
+        if rows := [r for r in pooled if (r["owed"] > 0) == some]:
+            listed[name] = {way: summed(rows, way) for way in WAYS}
+    apart = {way: every[way]["score"] - was for way, was in BEFORE.items()}
     nearer = sum(told[DOUBTED]["score"] < told[FROZEN]["score"] for told in by.values())
     rule = {
         "nearer in every season": nearer == len(by),
         "holds what it states": abs(every[DOUBTED]["held"] - every[DOUBTED]["stated"]) <= CLOSE,
         "single games no worse": every[DOUBTED]["games"] - every[FROZEN]["games"] <= WORSE,
     }
-    return {"seasons": by, "all": every, "by_left": left, "nearer_in": nearer, "rule": rule,
+    return {"seasons": by, "all": every, "by_left": left, "by_schedule": listed,
+            "apart_from_before": apart,
+            "reproduced": all(abs(x) <= NEAR for x in apart.values()), "nearer_in": nearer, "rule": rule,
             "passed": all(rule.values())}  # fmt: skip
 
 
@@ -175,6 +186,7 @@ def main() -> None:
     ask.add_argument("--data", default=".data/nba")
     ask.add_argument("--plays", default=".data/realtime/plays")
     ask.add_argument("--into", type=Path)
+    ask.add_argument("--rows", type=Path, help="keep every range there too")
     ask.add_argument("--draws", type=int, default=4_000)
     ask.add_argument("--workers", type=int, default=4)
     given = ask.parse_args()
@@ -186,9 +198,12 @@ def main() -> None:
                             workers=given.workers))  # fmt: skip
         print(year, found[-1]["moments"], "moments", len(found[-1]["ranges"]), "ranges", flush=True)
     told = judged(found) | {"draws": given.draws, "seed": 42, "status": "development"}
-    if given.into:
-        given.into.write_text(json.dumps(told, indent=1, sort_keys=True) + "\n")
-    print(json.dumps(told["all"], indent=1), told["rule"], "passed", told["passed"])
+    print(json.dumps(told, indent=1), flush=True)
+    for path, body in ((given.into, told), (given.rows, found)):
+        if path:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(body, indent=1 if body is told else None, sort_keys=True)
+                            + "\n")  # fmt: skip
 
 
 if __name__ == "__main__":
