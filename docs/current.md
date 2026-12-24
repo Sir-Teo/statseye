@@ -23,7 +23,8 @@ python -m statseye.engine.season current coverage .archives/live-nba .archives/f
 from statseye.engine.season import recorded
 from statseye.engine.season.current import Watch
 
-watch = Watch(service, follower, "work/current", opener=lambda into: recorded.nba(into))
+watch = Watch(service, follower, "work/current", opener=lambda into: recorded.nba(into),
+              forecast="doubted")
 watch.tick()
 watch.status()     # each answer, now: when, from what, whether current, why not
 watch.coverage()   # every game watched: what was there for it before it started
@@ -50,7 +51,7 @@ A failed reading says nothing of where the service stands, so it never counts as
 
 ## What is the watch's own
 
-A watch begins in a new or empty folder, and goes on with the forecast it was begun with. A new one [keeps the doubt about each team](seasons.md#keeping-the-doubt-about-each-team) unless `--exact` is given. One begun before December 24, 2026 goes on without it. It refuses one that holds anything else, one inside the service's or the follower's folder, and one that holds either of them. One watch runs in a folder at a time.
+A watch begins in a new or empty folder, and goes on with the forecast it was begun with. A new one [keeps the doubt about each team](seasons.md#keeping-the-doubt-about-each-team) unless `--exact` is given. One begun before December 24, 2026 goes on without it. In code, `current.forecast(folder)` is the name of a folder's forecast, and None where it has none. It goes to `Watch` and to `recorded.nba` alike, as `forecast`. Where the two differ, a tick says so and predicts nothing. A watch refuses one that holds anything else, one inside the service's or the follower's folder, and one that holds either of them. One watch runs in a folder at a time.
 
 Each pin is claimed by name in `claims/` before anything is copied into it. Only a claimed pin is ever taken away, and only by the files a pin is made of. A folder somebody else put among the pins stays, and so does a file put inside one, and nothing is taken away through a link. What a tick stopped while copying left behind is taken away by the next one.
 

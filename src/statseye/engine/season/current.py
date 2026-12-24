@@ -451,8 +451,9 @@ class Watch(Watched):
     given a clock is a replay unless ``replay`` says otherwise. The terms,
     with ``refresh`` and ``gap``, are fixed when the watch first ticks in its
     folder: a later tick on other terms is refused, and every reader of the
-    folder reads by them. ``forecast`` is the name of the one the places of ``opener`` have,
-    as ``places.option`` gives it, and is one of the terms.
+    folder reads by them. ``forecast`` is the name of the one the places of
+    ``opener`` have, as ``places.option`` gives it, and is one of the terms.
+    Where they have the other, a tick says so and predicts nothing.
     """
 
     def __init__(self, service: str | Path, follower: str | Path, folder: str | Path, *,
@@ -721,8 +722,14 @@ class Watch(Watched):
     def _predict(self, now: datetime, pin: Mapping, into: Path, because: list[str]) -> dict:
         """Tonight, tomorrow, the season and the players, from one pin, kept with its inputs."""
         from ..version import running
+        from .places import learned, option, unsure
 
         place = self.opener(into)
+        if place.provider in (learned, unsure) and option(place) != self.forecast:
+            how = "leaves out" if option(place) is None else "keeps"
+            raise ValueError(f"the opener {how} the doubt about each team, and {self.folder} was "
+                             "begun the other way. Open it with the forecast current.forecast "
+                             "gives, or begin another folder")  # fmt: skip
         held = self._projections
         frozen = {place.key: held} if held is not None else {}
         app = Application([place], patience=None, frozen=frozen)

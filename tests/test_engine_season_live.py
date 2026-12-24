@@ -278,6 +278,45 @@ def test_the_command_runs_and_tells_a_night(night, tmp_path, capsys):
     assert "has no follow.sqlite yet" in capsys.readouterr().err
 
 
+def test_the_command_goes_on_with_a_folder_by_its_own_forecast(tmp_path, capsys, monkeypatch):
+    from statseye.engine.season import nba, places
+    from statseye.engine.season import night as archive
+    from statseye.engine.season.__main__ import main
+
+    made(tmp_path).close()  # As begun before there was a choice: it names no forecast.
+    ran = []
+
+    class Service:
+        def __init__(self, night, **_):
+            self.provider = night.provider
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return None
+
+        def run(self, until):
+            ran.append(self.provider)
+
+    monkeypatch.setattr(nba, "archive", lambda *_: synthetic.four())
+    monkeypatch.setattr(archive, "_team", NAMES.get)
+    monkeypatch.setattr(live, "service", Service)
+    follower = str(tmp_path / "follower")
+    for name, more, provider in (("live", [], places.learned), ("live", ["--exact"], places.learned),
+                                 ("new", [], places.unsure), ("new", [], places.unsure),
+                                 ("exact", ["--exact"], places.learned),
+                                 ("exact", [], places.learned)):  # fmt: skip
+        asked = ["live", "run", str(tmp_path / name), "--follower", follower, "--year", "2027"]
+        assert main([*asked, *more]) == 0 and ran.pop() is provider
+        (*_, last) = follow._lines(tmp_path / name / live.STARTS)
+        assert last["settings"]["folder"] == str(tmp_path / name)
+        assert last["settings"]["exact"] == bool(more)
+    asked[2] = str(tmp_path / "new")
+    assert main([*asked, "--exact"]) == 2 and not ran
+    assert "was begun with the doubt about each team kept" in capsys.readouterr().err
+
+
 def test_two_of_the_archive_s_games_near_one_listed_join_neither(tmp_path):
     archive = synthetic.four()
     six = archive.fixture("game-06")

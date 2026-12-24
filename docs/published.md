@@ -11,9 +11,12 @@ python -m statseye.engine.season app --watch work/night
 The application gains a part, **Published**. Its other pages are read from the watch's latest pin, copied when the application is started. The watch can go on meanwhile: its folder is only read.
 
 ```python
+from statseye.engine.season import current, recorded
 from statseye.engine.season.application import Application
 from statseye.engine.season.published import latest
 
+own = current.forecast("work/night")  # the forecast the watch was begun with
+opener = lambda into: recorded.nba(into, forecast=own)
 app = Application([opener(latest("work/night", "work/pin"))], watch="work/night", opener=opener)
 s = app.select()
 app.answer("published", s)["data"]                             # what stands now

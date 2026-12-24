@@ -581,7 +581,7 @@ STARTS = "starts.jsonl"
 """In a live folder, a line for each time the service began: when, which code, what settings."""
 
 
-def started(folder, at: datetime, **settings) -> dict:
+def started(folder, at: datetime, /, **settings) -> dict:
     """Say, in the folder, that the service begins now, with which code and settings."""
     from ..version import running
 

@@ -15,7 +15,7 @@ from test_engine_season_live import FIRST, HOUR, NAMES, SECOND, SIX, THIRD, even
 
 from statseye import Ledger
 from statseye.core import stamp
-from statseye.engine.season import current, live, recorded, synthetic
+from statseye.engine.season import current, live, places, recorded, synthetic
 from statseye.engine.season.competition import REGULAR
 from statseye.engine.season.current import Watch
 
@@ -439,6 +439,40 @@ def test_a_watch_goes_on_with_the_forecast_it_was_begun_with(tmp_path):
         with pytest.raises(ValueError, match="watches on other terms.*and forecast"):
             made(other).tick()
         made(own).tick()
+    service.close()
+
+
+def test_a_watch_predicts_nothing_by_another_forecast_than_its_folder_s(tmp_path):
+    """Else one folder would hold two forecasts, and what it published could not be read beside
+    what came before it, or made again."""
+    follower = tmp_path / "follower"
+    (follower / "kept").mkdir(parents=True)
+    Ledger(follower / "follow.sqlite").close()
+    write(follower / "kept", LISTS[:1])
+    service = _service(tmp_path)
+    service.supply.poll(FIRST)
+    clock = Clock()
+
+    def tick(name, forecast, provider):
+        def opener(into):
+            return replace(_opener(into), provider=provider)
+
+        return Watch(tmp_path / "live", follower, tmp_path / name, opener=opener, draws=DRAWS,
+                     clock=clock, forecast=forecast).tick()  # fmt: skip
+
+    for name, own, right, wrong, how in (
+            ("old", None, places.learned, places.unsure, "keeps"),
+            ("new", "doubted", places.unsure, places.learned, "leaves out")):  # fmt: skip
+        clock.at = FIRST
+        assert tick(name, own, right)["made"]
+        clock.at = FIRST + HOUR
+        c = tick(name, own, wrong)
+        assert (c["made"], c["stage"]) == (None, "predict")
+        assert f"the opener {how} the doubt about each team" in c["why"]
+        assert tick(name, own, right)["made"]
+        assert len(list((tmp_path / name / "made").iterdir())) == 2
+        for path in (tmp_path / name / "editions").rglob("*.json"):
+            assert json.loads(path.read_text())["edition"].get("forecast") == own
     service.close()
 
 
