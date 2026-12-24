@@ -325,18 +325,18 @@ def test_a_count_reads_back_as_it_was_written(body, tmp_path):
 
 def test_what_comes_with_the_package_is_of_the_ten_seasons_and_names_no_team():
     body = module.read()
-    seasons = {(c["sport"], c["competition"]): [s["season"] for s in c["seasons"]]
-               for c in body["competitions"]}  # fmt: skip
+    seasons = [(c["sport"], c["competition"], c["forecast"]["made"],
+                [s["season"] for s in c["seasons"]]) for c in body["competitions"]]  # fmt: skip
     leagues = ("premier-league", "la-liga", "bundesliga", "serie-a", "ligue-1")
-    assert seasons == {("basketball", "nba"): ["2023", "2024", "2025", "2026"],
-                       **{("soccer", k): ["2018"] for k in leagues},
-                       ("tennis", "slam"): ["2014"]}  # fmt: skip
-    # The six that were counted before are as they were counted, to the last digit.
-    assert list(seasons) == [("basketball", "nba"), *(("soccer", k) for k in leagues),
-                             ("tennis", "slam")]  # fmt: skip
+    four = ["2023", "2024", "2025", "2026"]
+    # The NBA's two forecasts are counted apart, over the same seasons, the default one first.
+    assert seasons[:2] == [("basketball", "nba", "unsure", four),
+                           ("basketball", "nba", "learned", four)]  # fmt: skip
+    assert [(sport, k, there) for sport, k, _, there in seasons[2:]] == [
+        *(("soccer", k, ["2018"]) for k in leagues), ("tennis", "slam", ["2014"])]  # fmt: skip
     for c in body["competitions"]:
         if c["sport"] == "soccer":
-            assert c["forecast"] == body["competitions"][1]["forecast"] and len(c["lines"]) == 31
+            assert c["forecast"] == body["competitions"][2]["forecast"] and len(c["lines"]) == 31
     text = module.MEASURED.read_text(encoding="utf-8")
     assert '"team"' not in text and "16106127" not in text
     for c in body["competitions"]:
@@ -347,15 +347,26 @@ def test_what_comes_with_the_package_is_of_the_ten_seasons_and_names_no_team():
             assert x["answers"] == sum(s["answers"] for s in x["seasons"].values())
             if "said" in x:
                 assert x["held"] + x["below"] + x["above"] == x["answers"]
-    words = {(x["question"], *(x["group"] or ())): module.verdict(x)[0]
-             for x in body["competitions"][0]["lines"]}  # fmt: skip
+    new, old = ({(x["question"], *(x["group"] or ())): x for x in c["lines"]}
+                for c in body["competitions"][:2])  # fmt: skip
+    # Both were asked the same, but for a game that is on, whose plays were not there again.
+    assert {k[0] for k in old.keys() - new.keys()} == {"play", "next"} and new.keys() <= old.keys()
+    assert all(new[k]["answers"] == old[k]["answers"] for k in new)
+    after, before = ({k: module.verdict(x)[0] for k, x in c.items()} for c in (new, old))
     # What is told people in the documents.
-    assert {v for (k, *_), v in words.items() if k == "winner"} == {"reliable"}
-    assert {v for (k, *_), v in words.items() if k == "playoffs"} == {"plain"}
-    assert {v for (k, *_), v in words.items() if k == "title"} == {"untold"}
-    assert [words["wins", *g] for g in ((61, None), (41, 60), (21, 40), (11, 20), (1, 10))] == [
-        "sure", "sure", "sure", "sure", "reliable"]  # fmt: skip
-    assert {module.verdict(x)[0] for c in body["competitions"][1:] for x in c["lines"]} == {
+    for words in (after, before):
+        assert {v for (k, *_), v in words.items() if k == "winner"} == {"reliable"}
+        assert {v for (k, *_), v in words.items() if k == "title"} == {"untold"}
+    assert {k: (before[k], v) for k, v in after.items() if v != before[k]} == {
+        ("wins", 61, None): ("sure", "reliable"), ("wins", 11, 20): ("sure", "reliable"),
+        ("playoffs", 61, None): ("plain", "untold"), ("rounds", 61, None): ("plain", "untold"),
+        ("rounds", 21, 40): ("untold", "reliable"), ("rounds", 11, 20): ("sure", "reliable"),
+        ("both", 21, 40): ("plain", "untold"), ("both", 11, 20): ("plain", "untold"),
+    }
+    assert [after["wins", *g] for g in ((61, None), (41, 60), (21, 40), (11, 20), (1, 10))] == [
+        "reliable", "sure", "sure", "reliable", "reliable"]  # fmt: skip
+    assert {after["playoffs", *g] for g in ((41, 60), (21, 40), (11, 20), (1, 10))} == {"plain"}
+    assert {module.verdict(x)[0] for c in body["competitions"][2:] for x in c["lines"]} == {
         "untold"
     }
 
@@ -589,13 +600,16 @@ def test_the_whole_board_is_there_for_any_competition(body, four):
     told = app.answer("trust", s)["data"]
     assert told["here"] is None and "no season of this competition" in told["why"]
     assert [c["competition"] for c in told["competitions"]] == [
-        "nba", "premier-league", "la-liga", "bundesliga", "serie-a", "ligue-1", "slam"]  # fmt: skip
-    nba = told["competitions"][0]
-    assert sum(nba["words"].values()) == len(nba["lines"]) == 54
-    assert {x["question"] for x in nba["lines"]} | {x["question"] for x in nba["lacks"]} == set(
-        told["questions"])  # fmt: skip
+        "nba", "nba", "premier-league", "la-liga", "bundesliga", "serie-a", "ligue-1",
+        "slam"]  # fmt: skip
+    nba, old = told["competitions"][:2]
+    assert nba["by"] and old["by"] and nba["by"] != old["by"]
+    assert [sum(c["words"].values()) for c in (nba, old)] == [len(nba["lines"]), 54]
+    for c in (nba, old):
+        assert {x["question"] for x in c["lines"]} | {x["question"] for x in c["lacks"]} == set(
+            told["questions"])  # fmt: skip
     assert len(told["never"]) == len(module.NEVER)
-    for x in nba["lines"]:
+    for x in nba["lines"] + old["lines"]:
         assert x["says"] == module.WORDS[x["word"]] and 0 <= x["nearer"] <= x["seasons"]
         assert x["seasons"] == (1 if x["question"] in ("play", "next") else 4)
         assert (x["far"] is None) == (x["group"] is None)
@@ -736,14 +750,18 @@ def test_the_page_says_which_questions_and_shows_what_each_word_rests_on(four, t
         for x, says in zip(sorted(c["lines"], key=lambda x: x["why"]),
                            sorted(told["shown"], key=lambda t: t), strict=False):  # fmt: skip
             assert x["why"] in " ".join(told["shown"]) and "Nearer than a plain guess in" in says
-        assert [x for x in told["nav"] if "rc" in x] == [{"rc": i} for i in range(7)]
-    nba = page(d, tmp_path)["text"]
-    said = " ".join(nba.split())
-    assert "Who wins a game , at every distance" in said
+        assert [x for x in told["nav"] if "rc" in x] == [{"rc": i} for i in range(8)]
+    new, old = (" ".join(page(d, tmp_path, {"sel": {}, "rc": n})["text"].split())
+                for n in "01")  # fmt: skip
     # Distances next to each other are told as one, and no others.
-    assert "How many games a team has won at the end of the season , 11 to 82 games left" in said
-    assert "How many games a team has won at the end of the season , 1 to 10 games left" in said
-    assert "gets to a later round , 21 to 40 games left; 1 to 10 games left; once the table" in said
+    for said in (new, old):
+        assert "Who wins a game , at every distance" in said
+    wins, later = "How many games a team has won at the end of the season", "gets to a later round"
+    assert f"{wins} , 61 to 82 games left; 1 to 20 games left" in new
+    assert f"{wins} , 21 to 60 games left" in new
+    assert f"{later} , 11 to 40 games left" in new
+    assert f"{wins} , 11 to 82 games left" in old and f"{wins} , 1 to 10 games left" in old
+    assert f"{later} , 21 to 40 games left; 1 to 10 games left; once the table" in old
 
 
 def test_the_pages_word_beside_an_answer_has_every_part(tmp_path):

@@ -25,25 +25,32 @@ The seasons are what counts, and not the answers in them. Thousands of answers o
 
 ## What was found
 
-Ten seasons, with 4,000 seasons drawn at each of 328 moments: the NBA from 2022–23 to 2025–26, the Premier League, La Liga, the Bundesliga, Serie A and Ligue 1 of 2017–18, and the women's singles of the 2014 Australian Open. Each league is counted by itself, so the word for one of them rests on its one season.
+Ten seasons, with 4,000 seasons drawn at each of 328 moments, the 128 of the NBA by two forecasts: the NBA from 2022–23 to 2025–26, the Premier League, La Liga, the Bundesliga, Serie A and Ligue 1 of 2017–18, and the women's singles of the 2014 Australian Open. Each league is counted by itself, so the word for one of them rests on its one season.
 
-**Of the NBA**, with four seasons, by [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team):
+**Of the NBA**, with four seasons. Its forecast [was changed on December 24, 2026](seasons.md#keeping-the-doubt-about-each-team), and both were counted over the same moments of the same seasons. The application tells the word for the one it is asked with: the one of now, or with `--exact` the one of before.
 
-| | Word |
-|---|---|
-| Who wins a game, from tomorrow to more than three months ahead | ✓ |
-| By how much the home side wins it | ✓ |
-| Whether a team wins more than half of its games of the next week, all of them, and how many | ✓ |
-| How many games a team has won at the end, with 10 or fewer left | ✓ |
-| The same with 11 or more left | ~ its ranges were said to hold 84 to 88% and held 52 to 81% |
-| Whether a team gets to a later round, with 11 to 20 games left | ~ |
-| Whether a team gets into the playoffs, at any distance | × |
-| In which place a team ends, with 60 or fewer games left | × |
-| Who meets whom in a round | × |
-| Whether a team wins its next game and its season ends as asked, with 11 or more left | × |
-| Who wins the title | ? four seasons are four champions |
-| A game that is on | ? only one season has the plays |
-| How a season ends with a result given or put in | ? |
+| | Now | Before |
+|---|---|---|
+| Who wins a game, from tomorrow to more than three months ahead | ✓ | ✓ |
+| By how much the home side wins it | ✓ | ✓ |
+| Whether a team wins more than half of its games of the next week, all of them, and how many | ✓ | ✓ |
+| How many games a team has won at the end, with 61 or more left | ✓ said to hold 83%, held 80% | ~ 84%, held 52% |
+| The same with 41 to 60 left | ~ 83%, held 76% | ~ 85%, held 58% |
+| The same with 21 to 40 left | ~ 85%, held 79% | ~ 86%, held 66% |
+| The same with 11 to 20 left | ✓ 87%, held 87% | ~ 88%, held 81% |
+| The same with 10 or fewer left | ✓ | ✓ |
+| Whether a team gets to a later round, with 21 to 40 games left | ✓ | ? |
+| The same with 11 to 20 left | ✓ | ~ |
+| The same with 41 to 60 left | × | × |
+| Whether a team gets into the playoffs, with 60 or fewer games left | × | × |
+| The same with 61 or more left | ? | × |
+| In which place a team ends, with 60 or fewer games left | × | × |
+| Who meets whom in a round | × | × |
+| Who wins the title | ? four seasons are four champions | ? |
+| A game that is on | – the play lists were not at hand | ? only one season had them |
+| How a season ends with a result given or put in | ? | ? |
+
+What got better is how sure it says it is, and mostly early in a season. Eight of the 52 words changed and none for the worse: four became reliable, and four went from no better than a plain guess to cannot be told yet. It is still too sure in the middle of a season, and is no better than the table and the schedule at who makes the playoffs. Single games were told the same or a little worse, by .0007 at most, and the title a little worse with 40 or fewer games left. This was not a test: the doubt was put in after looking at these four seasons, so that it does better on them was to be expected.
 
 **Of the Premier League and the tournament** there is one season each, so of everything that was counted the word is that it cannot be told yet. Nothing was counted where those have no such thing, such as knockout rounds in a league, and the page says that for each.
 
@@ -66,7 +73,7 @@ python -m statseye.engine.season trust --nba 2023 2024 2025 2026 \
 python -m statseye.engine.season app --nba 2026 --measured my-count.json
 ```
 
-`--soccer FOLDER --league all` adds the five leagues of the soccer archive, and `--code NAME` counts what other code kept. The count names the forecast that the kept seasons were made with, which for the NBA may be the one of before. `--from` takes several folders and `--code` can be given again, for seasons that were replayed at different times. A season is counted only if it is kept as one whole run: every moment once, of one version of the code, of the same files, draws and seed, and holding what was issued to the letter. The count that comes with the package was made of [ten seasons](coverage.md): the six of before as they were kept then, and four leagues replayed since.
+`--soccer FOLDER --league all` adds the five leagues of the soccer archive, and `--code NAME` counts what other code kept. The count names the forecast that the kept seasons were made with, which for the NBA may be the one of before. `--from` takes several folders and `--code` can be given again, for seasons that were replayed at different times. A season is counted only if it is kept as one whole run: every moment once, of one version of the code, of the same files, draws and seed, and holding what was issued to the letter. The count that comes with the package is of [ten seasons](coverage.md), and of the four NBA ones twice. What was counted of the forecast the NBA had before, of the five leagues and of the tournament stands as it was counted then, to the last digit. The first of its competitions is the NBA by the forecast of now, counted once with the two commands above.
 
 The first makes the forecasts and the second counts them. `--measured` shows another count in place of [the one that comes with the package](../src/statseye/engine/season/trust.json), also in `travel`. That file has counts and no team, game or player. Neither command asks a network for anything.
 
