@@ -117,11 +117,34 @@ def test_the_counts_on_the_page_are_those_of_the_documents():
         "7,412",
         "5,153",
         "4,266",
+        "4,061",
         "105,380",
         "2,615",
         "1,806",
+        "26,000",
     ):
         assert count in climb and count in page
+    # From scores alone: the first number of "no lines → lines", or the column of the sides alone.
+    alone = {
+        "NBA, 2017 to 2021": "72%",
+        "NBA, 2011 to 2017": "84%",
+        "College football, 2015 to 2019": "77%",
+        "Tennis, men, 2001 to 2024": "58%",
+        "Tennis, WTA, 2025 and 2026": "50%",
+        "Tennis, women, 2007 to 2024": "61%",
+    }
+    for name, way in alone.items():
+        assert re.search(rf"\| {name} \|.*\| {way} → \d+% \|", climb), name
+    for name, way in (("NHL, 2013 to 2022", "81%"), ("MLB, 2014 to 2021", "53%"),
+                      ("NFL, 2017 to 2026", "68%")):  # fmt: skip
+        assert re.search(rf"\| {name} \| [\d,]+ \| {way} \|", climb), name
+    for said in ("72%, 84%", "up to 6,000 81%", "100 to 2,500 77%", "up to 6,000 68%",
+                 "100 to 2,500 58%", "50%, 61%", "up to 6,000 53%"):  # fmt: skip
+        assert said in page, said
+    readme = (ROOT / "README.md").read_text("utf-8")
+    assert "NBA 72% and 84% of the way, college football 77%, men's tennis 58%" in readme
+    assert "women's tennis 50% and 61%" in readme
+    assert "the NHL 81%, the NFL 68% and baseball 53%" in readme
     ranges = (ROOT / "research/doubted/README.md").read_text("utf-8")
     assert re.search(r"\| 85% \| \*\*81%\*\* \|", ranges) and "said 85% and held 81%" in page
     assert re.search(r"\| 2026 \|.*\| 76% \|", ranges) and "held 76%" in page

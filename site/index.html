@@ -97,16 +97,35 @@
 <div>
 <h3>It looks the file over first</h3>
 </div>
-<p class="wide-text">A margin that cannot be true, one side under two names, a column that gives the result of a race away: it says what looks wrong and on which line, and changes nothing by itself.</p>
+<p class="wide-text">A margin that cannot be true, one side under two names, a column that gives the result of a race away: it says what looks wrong, with the line where it is about one, and changes nothing by itself.</p>
 </div>
 </section>
 
 <section class="part" id="good">
 <h2>How good it is</h2>
-<p class="lead">It gets most of the way from knowing nothing to the last price before the start. In no sport has it been shown to beat that price, so it gives no edge over one.</p>
+<p class="lead">From past scores alone it gets half to five sixths of the way from knowing nothing to the closing price. In no sport has it been shown to beat that price, so it gives no edge over one.</p>
+<p class="gap wide-text">The closing price is the last one that bookmakers or betting markets offered before the start. It is the usual thing to hold a forecast against, as it is hard to beat.</p>
 
-<h3 id="way">How much of the way it gets to the closing price</h3>
-<p>0% is knowing nobody&rsquo;s strength. 100% is the last price before the start. These games were held out from the tuning and counted once, by who wins, 30 minutes before the start. The settings were tuned for each sport and learned from the closing prices of earlier games.</p>
+<h3 id="alone">From past scores alone, as with a file of yours</h3>
+<p>0% is knowing nobody&rsquo;s strength. 100% is the closing price. All of it is by who wins, on games that came after those it learned from. It found the settings itself, was told no names of players, and saw no price.</p>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="alone">
+<table class="way">
+<thead><tr><th scope="col">Sport</th><th scope="col">Past games</th><th scope="col">Of the way</th><th class="railed" scope="col"><span>0%</span><span>closing price</span></th></tr></thead>
+<tbody>
+<tr><th scope="row">NBA<small>2017 to 2021, and 2011 to 2017</small></th><td>100 to 2,500</td><td>72%, 84%</td><td class="railed"><i style="--at:72%"></i><i style="--at:84%"></i></td></tr>
+<tr><th scope="row">Ice hockey<small>NHL, 2013 to 2022</small></th><td>up to 6,000</td><td>81%</td><td class="railed"><i style="--at:81%"></i></td></tr>
+<tr><th scope="row">College football<small>2015 to 2019</small></th><td>100 to 2,500</td><td>77%</td><td class="railed"><i style="--at:77%"></i></td></tr>
+<tr><th scope="row">NFL<small>2017 to 2026</small></th><td>up to 6,000</td><td>68%</td><td class="railed"><i style="--at:68%"></i></td></tr>
+<tr><th scope="row">Men&rsquo;s tennis<small>2001 to 2024</small></th><td>100 to 2,500</td><td>58%</td><td class="railed"><i style="--at:58%"></i></td></tr>
+<tr><th scope="row">Women&rsquo;s tennis<small>2025 and 2026, and 2007 to 2024</small></th><td>100 to 2,500</td><td>50%, 61%</td><td class="railed"><i style="--at:50%"></i><i style="--at:61%"></i></td></tr>
+<tr><th scope="row">Baseball<small>MLB, 2014 to 2021</small></th><td>up to 6,000</td><td>53%</td><td class="railed"><i style="--at:53%"></i></td></tr>
+</tbody>
+</table>
+</div>
+<p class="small gap">&ldquo;100 to 2,500&rdquo; is the average over learning from 100, 400, 1,000 and 2,500. Naming who starts, and what they did before, brought baseball to 78%, the NHL to 86% and the NFL to 77%.</p>
+
+<h3 id="way">Tuned for one sport, and learning from past prices</h3>
+<p>This is as far as it has come. The settings were tuned for each sport, and it learned from the closing prices of earlier games, which a file of scores does not have. These games were held out from the tuning and counted once, 30 minutes before the start.</p>
 <div class="scroll" tabindex="0" role="region" aria-labelledby="way">
 <table class="way">
 <thead><tr><th scope="col">Sport</th><th scope="col">Games</th><th scope="col">Of the way</th><th class="railed" scope="col"><span>0%</span><span>closing price</span></th></tr></thead>
@@ -124,18 +143,18 @@
 <dl class="asked">
 <div>
 <dt>Does it know anything the closing price does not?</dt>
-<dd><b>No sign of it, in six sports.</b> Moving the price toward the forecast did not make it better.</dd>
-<dd class="on">Games: tennis 37,865, soccer 15,023, baseball 12,072, NBA 7,412, hockey 5,153, NFL&nbsp;4,266</dd>
+<dd><b>No sign of it, in seven sports.</b> Moving the price toward the forecast did not make it better.</dd>
+<dd class="on">Games: tennis 37,865, soccer 15,023, baseball 12,072, NBA 7,412, hockey 5,153, NFL 4,266, college football&nbsp;4,061</dd>
 </div>
 <div>
-<dt>In a sport it has never met, from scores alone, is it better than an Elo rating tuned on the same games?</dt>
-<dd><b>In seven groups of games out of eight.</b> In the eighth, college ice hockey, one score typed wrong made it worse. That is mended. In an earlier count, on men&rsquo;s T20 cricket where only the winner was known, the two were alike.</dd>
-<dd class="on">105,380 forecasts in the eight groups, 2,615 in T20 cricket. None had prices</dd>
+<dt>In a sport it has never met, from scores alone, is it better than an Elo rating, the usual way to rate sides from results?</dt>
+<dd><b>Mostly.</b> Against an Elo tuned on the same games, it was in seven groups of games out of eight. In the eighth, college ice hockey, one score typed wrong made it worse. That is mended. In an earlier count, on men&rsquo;s T20 cricket where only the winner was known, the two were alike. Against FiveThirtyEight&rsquo;s own published NBA Elo there was no clear difference.</dd>
+<dd class="on">105,380 forecasts in the eight groups, 2,615 in T20 cricket, 26,000 in the NBA. None had prices</dd>
 </div>
 <div>
 <dt>And in races?</dt>
-<dd><b>Better than Elo at who wins,</b> in alpine skiing, stock cars and horse racing. Where riders and trainers were not named, in French horse racing, it was no better.</dd>
-<dd class="on">28,100 forecasts in the three sports, 12,000 in French racing. None had prices</dd>
+<dd><b>Better than Elo at who wins,</b> in alpine skiing, stock cars and horse racing. In French horse racing as well, but only with the riders and trainers named. Without them it was no better.</dd>
+<dd class="on">28,100 forecasts in the first three, and 12,000 in French racing with the names. None had prices</dd>
 </div>
 <div>
 <dt>Do its ranges hold as much as they say?</dt>
@@ -183,14 +202,23 @@
 </picture>
 <figcaption>What made a team&rsquo;s chance of the title. The league is invented.</figcaption>
 </figure>
-<figure>
+<figure class="wide-only">
 <picture>
-<source media="(max-width:700px) and (prefers-color-scheme:dark)" srcset="pictures/possession-narrow-dark.png" width="800" height="1086">
-<source media="(max-width:700px)" srcset="pictures/possession-narrow-light.png" width="800" height="1086">
 <source media="(prefers-color-scheme:dark)" srcset="pictures/possession-dark.png">
 <img src="pictures/possession-light.png" width="2240" height="895" loading="lazy" alt="One possession of an invented game, in which a player scored three, and a table of what else could have come of it, each with how likely it was and the chance of the title that would have followed.">
 </picture>
 <figcaption>One possession of it, and how it could have gone otherwise.</figcaption>
+</figure>
+<figure class="narrow-only">
+<table class="else">
+<caption>One possession of it: Brinmouth scored three, and their chance of the title was 78.8%. How it could have gone otherwise</caption>
+<thead><tr><th scope="col">Instead</th><th scope="col">How likely it was</th><th scope="col">Title then</th></tr></thead>
+<tbody>
+<tr><th scope="row">Scores two</th><td>43.9%</td><td>78.5%</td></tr>
+<tr><th scope="row">Misses</th><td>31.1%</td><td>77.7%</td></tr>
+<tr><th scope="row">Loses the ball</th><td>13.0%</td><td>77.5%</td></tr>
+</tbody>
+</table>
 </figure>
 <p class="wide-text gap2">It begins with four invented competitions, and opens past NBA seasons from a public archive that you fetch yourself. <b>Its chances of a real title have not been tested.</b> It is started with <code>python -m statseye.engine.season app</code>, or from the page of <code>statseye gui</code>.</p>
 </section>

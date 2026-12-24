@@ -280,6 +280,214 @@ def test_other_headings_and_dates_are_read_once_they_are_told():
     desk.close()
 
 
+def table(rows, *heads, sep=","):
+    """A file with headings of its own, which need not differ."""
+    out = io.StringIO()
+    put = csv.writer(out, delimiter=sep, lineterminator="\n")
+    put.writerows([heads, *rows])
+    return out.getvalue().encode()
+
+
+def few(many=112, **more):
+    """The first games of a league, each with whatever else is given."""
+    return [r | more for r in soccer(years=4, cup=False)[:many]]
+
+
+def test_years_of_two_digits_are_those_that_have_been():
+    days = [date(1999, 12, 20) + timedelta(days=i) for i in range(20)]
+    rows = [(f"{d:%d/%m/%y}", *("AB" if i % 2 else "BA"), i % 3, 1) for i, d in enumerate(days)]
+    raw = table(rows, "date", "home", "away", "home_score", "away_score")
+    file = read(raw, "old.csv", way="dmy")
+    assert [r["date"] for r in file.rows] == [str(d) for d in days]
+    assert "Years written with two digits are read as 1999 to 2000." in file.also
+
+
+@pytest.mark.parametrize("written_as", ["%d %b %Y", "%b %d, %Y", "%d-%B-%Y", "%Y/%m/%d"])
+def test_months_as_words_and_the_year_first_need_no_question(written_as):
+    rows = few(20)
+    dates = [r["date"] for r in rows]
+    rows = [r | {"date": date.fromisoformat(r["date"]).strftime(written_as)} for r in rows]
+    file = read(written(rows).encode(), "x.csv")
+    assert [r["date"] for r in file.rows] == dates and file.told == []
+
+
+def test_dates_that_nothing_can_read_are_refused_with_what_to_do():
+    with pytest.raises(Refused, match="have that column written as 2026-12-22") as why:
+        read(written([r | {"date": "week 12"} for r in few(20)]).encode(), "x.csv")
+    assert not why.value.more["sure"]
+
+
+def test_other_headings_and_dates_are_asked_about_at_once():
+    rows = [(f"{r['date'][8:]}/{r['date'][5:7]}/{r['date'][:4]}", r["home"], r["away"],
+             r["home_score"], r["away_score"]) for r in few(60)]  # fmt: skip
+    desk = Desk()
+    with pytest.raises(Refused, match="Is this which is which") as why:
+        desk.open(table(rows, "Datum", "Home Team", "Away Team", "FTHG", "FTAG"), "x.csv")
+    asked = why.value.more
+    assert asked["sure"] and asked["way"] == "dmy" and asked["such"]["Home Team"] == rows[0][1]
+    file = desk.again(asked["held"], asked["near"], asked["way"])
+    assert file.file.rows[0]["date"] == few(1)[0]["date"]
+    desk.close()
+
+
+def test_a_score_in_one_cell_and_columns_of_the_same_name():
+    rows, wanted = few(40), [(r["home_score"], r["away_score"]) for r in few(40)]
+    one = [(r["date"], r["home"], r["away"], f"{r['home_score']}-{r['away_score']}") for r in rows]
+    two = [(r["date"], r["home"], r["home_score"], r["away"], r["away_score"]) for r in rows]
+    for raw in (table(one, "Date", "Home Team", "Away Team", "Result"),
+                table(two, "Date", "Home", "Score", "Away", "Score")):  # fmt: skip
+        with pytest.raises(Refused) as why:
+            read(raw, "x.csv")
+        assert why.value.more["sure"]
+        file = read(raw, "x.csv", why.value.more["near"], why.value.more["way"])
+        assert [(int(r["home_score"]), int(r["away_score"])) for r in file.rows] == wanted
+
+
+def test_a_quotation_mark_that_is_never_closed_does_not_lose_the_rest():
+    lines = written(few(60)).splitlines()
+    lines[10] = lines[10].replace("League,", '"League,', 1)
+    with pytest.raises(Refused, match="begins on line 11 is not closed"):
+        read("\n".join(lines).encode(), "x.csv")
+    # One that is closed may hold a comma, a line break and a mark of its own.
+    rows = few(20)
+    rows[3]["home"] = 'The "Old", of\nAsh'
+    assert read(written(rows).encode(), "x.csv").rows[3]["home"] == rows[3]["home"]
+
+
+def test_columns_that_nothing_reads_are_not_said_to_be_read():
+    rows = few(40, Referee="Somebody", HTHG="1", home_shots="3", away_shots="4")
+    found = opened(rows).found
+    assert found["unused"] == ["Referee", "HTHG"]
+    assert found["extra"] == ["home_shots", "away_shots"]
+
+
+def test_the_dates_told_are_those_of_the_scores():
+    rows = soccer(cup=False)
+    found = opened(rows).found
+    over = [r["date"] for r in rows if r["home_score"] != ""]
+    assert (found["from"], found["to"], found["until"]) == (over[0], max(over), rows[-1]["date"])
+    assert found["until"] > found["to"]
+
+
+@pytest.mark.parametrize("column", ["line", "total_line", "home_shots"])
+def test_one_cell_that_is_no_number_does_not_stop_the_file(column):
+    rows = few(40, line="0.5", total_line="3", home_shots="3", away_shots="4")
+    rows[7][column] = "nan"
+    file = opened(rows)
+    assert len(file.file.rows) == 40
+    assert [t["lines"] for t in file.file.told] == [[9]] and column in file.file.told[0]["said"]
+    file.learn("who")
+    assert file.ask("game", {"home": "Ash", "away": "Elm"})["win"] > 0
+
+
+# What an answer says of itself
+
+
+def test_under_twenty_games_every_answer_says_that_it_is_rough():
+    few_, many = (opened(few(n)) for n in (12, 20))
+    for file, rough in ((few_, 12), (many, None)):
+        file.learn("who")
+        for what, asked in (("game", {"home": "Ash", "away": "Elm"}), ("sides", {})):
+            assert file.ask(what, asked)["rough"] == rough
+
+
+def test_no_step_is_likelier_than_to_win_at_all():
+    rng = random.Random(3)
+    gaps = [0 if rng.random() < 0.7 else rng.randint(-150, 150) for _ in range(200)]
+    rows = [dict(date=str(date(2024, 1, 1) + timedelta(days=i)), home=a, away=b,
+                 home_score=300 + gap, away_score=300)
+            for i, gap in enumerate(gaps) for a, b in [rng.sample("ABCDEF", 2)]]  # fmt: skip
+    file = opened(rows)
+    file.learn("who")
+    told = file.ask("game", {"home": "A", "away": "B"})
+    assert told["level"] > 0.4
+    for side, most in (("home", told["win"]), ("away", told["lose"])):
+        chances = [s[side] for s in told["steps"]]
+        assert chances and chances[0] <= most and chances == sorted(chances, reverse=True)
+
+
+def test_margins_of_small_numbers_have_their_dots_on_the_right_side():
+    rng = random.Random(5)
+    rows = [dict(date=str(date(2024, 1, 1) + timedelta(days=i)), home=a, away=b,
+                 home_score=round(1 + rng.gauss(0.002, 0.01), 4), away_score=1)
+            for i in range(200) for a, b in [rng.sample("ABCDEF", 2)]]  # fmt: skip
+    file = opened(rows)
+    file.learn("who")
+    told = file.ask("game", {"home": "A", "away": "B"})
+    dots, edge = told["dots"], told["edge"]
+    assert abs(sum(d > edge for d in dots) - 100 * told["win"]) <= 1
+    assert abs(sum(d < -edge for d in dots) - 100 * told["lose"]) <= 1
+    assert len(set(dots)) > 60 and told["digits"] >= 3
+
+
+def test_leagues_of_the_sides_do_not_stop_a_question_about_no_competition():
+    league = {s: "North" if s < "D" else "South" for s in "Ash Birch Cedar Dogwood Elm Fir".split()}
+    rows = [r | dict(home_league=league[r["home"]], away_league=league[r["away"]])
+            for r in soccer()]  # fmt: skip
+    plain, file = opened(soccer()), opened(rows)
+    for some in (plain, file):
+        some.learn("who")
+    asked = {"home": "Ash", "away": "Elm"}
+    assert file.ask("game", asked)["text"] == plain.ask("game", asked)["text"]
+    assert any("Which league" in n for n in file.jobs["who"].value.notes)
+
+
+def test_what_is_played_on_is_said_to_make_no_difference_where_it_makes_none():
+    rows = list(csv.DictReader(io.StringIO(csv_of("league"))))
+    rng = random.Random(1)  # One of those by which it is left out.
+    file = opened([r | {"on": rng.choice(["clay", "grass"])} for r in rows])
+    file.learn("who")
+    asked = {"home": rows[0]["home"], "away": rows[0]["away"]}
+    told, plain = file.ask("game", asked | {"on": "clay"}), file.ask("game", asked)
+    assert not told["ground"] and told["win"] == plain["win"]
+    assert any(n.startswith("What they play on is left out") for n in file.jobs["who"].value.notes)
+
+
+def test_a_side_with_no_score_yet_is_said_to_be_that():
+    rows = soccer(cup=False)
+    rows[-1]["away"] = "Newcomer"
+    file = opened(rows)
+    file.learn("who")
+    with pytest.raises(Refused, match="Newcomer has no game with a score yet"):
+        file.ask("game", {"home": "Ash", "away": "Newcomer"})
+    with pytest.raises(Refused, match="Not in the file: Nobody"):
+        file.ask("game", {"home": "Ash", "away": "Nobody"})
+
+
+def test_games_that_name_no_competition_are_counted():
+    rows = [r | {"competition": ""} if i % 4 == 0 else r for i, r in enumerate(soccer(cup=False))]
+    found = opened(rows).found
+    assert found["unnamed"] == sum(r["home_score"] == r["competition"] == "" for r in rows) > 0
+
+
+def test_names_that_differ_in_nothing_one_sees_are_told_with_their_marks():
+    rows = few(60)
+    rows[9]["home"] += " "
+    (told,) = [t for t in work_of(rows) if "spaces" in t["said"]]
+    name = few(60)[9]["home"]
+    assert f"\u2018{name}\u2019 and \u2018{name} \u2019" in told["said"] and told["lines"] == [11]
+
+
+def test_three_games_on_one_day_are_told_in_words_for_who_made_the_file():
+    rows = few(60)
+    for r in rows[:6]:
+        r["date"] = rows[0]["date"]
+    said = " ".join(t["said"] for t in work_of(rows))
+    assert "three games or more on one day" in said and "`" not in said
+
+
+def work_of(rows):
+    return opened(rows).jobs["look"].value
+
+
+@pytest.mark.parametrize("points", ["inf-0-0", "nan-1-0", "1e999-0-0"])
+def test_points_that_are_no_numbers_are_refused(league, points):
+    file, _ = league
+    file.learn("rest")
+    with pytest.raises(Refused, match="ordinary numbers"):
+        file.ask("season", {"points": points})
+
+
 def test_a_file_with_nothing_to_learn_from_is_refused_with_what_to_do():
     rows = [r | dict(home_score="", away_score="") for r in soccer(years=1)]
     file = Opened(read(written(rows).encode(), "ahead.csv"), run=Job)
@@ -475,6 +683,16 @@ def test_a_recording_tells_nothing_of_the_computer_it_was_made_on(recorded):
         assert not re.search(r"/home/|/root|/tmp|/Users/|\\\\Users|Traceback", text), name
 
 
+def test_a_recording_refuses_in_the_words_of_the_program(league):
+    file, _ = league
+    file.learn("who")
+    page = page_files()["app.js"]
+    for asked in ({"home": "Ash", "away": "Ash"}, {"home": "Ash", "away": "Nobody"}):
+        with pytest.raises(Refused) as why:
+            file.ask("game", asked)
+        assert str(why.value).removesuffix("Nobody.") in page
+
+
 def test_the_command_says_what_to_install(monkeypatch, capsys):
     monkeypatch.setattr(cli, "find_spec", lambda name: None)
     assert cli.main(["gui"]) == 1
@@ -523,6 +741,30 @@ def test_it_ends_when_told_to_and_takes_the_season_application_with_it():
         assert page.stdout.read() == "stopped\n"
         with pytest.raises(OSError):
             socket.create_connection(("127.0.0.1", beside), 5)
+    finally:
+        page.kill()
+        page.wait()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="signals of a terminal")
+def test_to_be_told_twice_to_end_is_no_mishap():
+    page = subprocess.Popen(
+        [sys.executable, "-u", "-m", "statseye", "gui", "--no-browser", "--port", "0"],
+        env={**os.environ, "PYTHONPATH": str(Path(cli.__file__).parents[1])},
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)  # fmt: skip
+    try:
+        port = int(re.search(r"127\.0\.0\.1:(\d+)/", page.stdout.readline())[1])
+        line = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
+        line.request("POST", "/api/sample?name=league", headers={"X-StatsEye": "1"})
+        file = json.loads(line.getresponse().read())["file"]
+        line.request("POST", f"/api/learn?file={file}&what=who", headers={"X-StatsEye": "1"})
+        line.getresponse().read()
+        page.send_signal(signal.SIGTERM)
+        assert page.stdout.readline() == "stopped\n"
+        page.send_signal(signal.SIGINT)
+        page.send_signal(signal.SIGTERM)
+        assert page.wait(30) == 0
+        assert "Traceback" not in page.stderr.read()
     finally:
         page.kill()
         page.wait()

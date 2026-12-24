@@ -14,7 +14,7 @@ import io
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import date, datetime
 from math import isfinite
 
 from ..any_sport import YES
@@ -44,7 +44,8 @@ COLUMNS = {
         ("line", False, "The closing line of a past game: the margin expected for the home side."),
         ("home_odds, draw_odds, away_odds", False, "Or its closing odds, as decimals."),
         ("total_line", False, "The closing total of a past game."),
-        ("home_league, away_league", False, "Which league each side comes from."),
+        ("home_league, away_league", False,
+         "Which league each side comes from. Used where one competition of several is chosen."),
     ],
     "races": [
         ("date", True, "The day of the race, as 2026-12-22."),
@@ -72,9 +73,14 @@ ALSO = {
     "place": "position pos rank finish result finishing_position",
 }  # fmt: skip
 """Other names these columns are often given. They are offered, never taken without asking."""
+SCORES = {"score", "scores", "result", "goals", "points", "pts", "runs", "ft", "full_time", "final",
+          "final_score", "ft_score", "ft_result"}  # fmt: skip
+"""What a column is called that has both scores in it, as 2-1, or that is there once for each."""
 
 WAYS = {"": "2026-12-22", "dmy": "22/12/2026", "mdy": "12/22/2026"}
-"""How dates may be written."""
+"""How dates may be written. One with its month as a word, or with its year first, needs no telling."""
+MONTHS = ("january february march april may june july august september october november "
+          "december").split()  # fmt: skip
 
 
 class Refused(ValueError):
@@ -137,35 +143,134 @@ def _parted(text: str, also: list[str]) -> str:
     return found
 
 
+def _table(text: str, between: str) -> list[tuple[int, list[str]]]:
+    """Each row with the line it ends on, the column names first."""
+    reader, table, before = csv.reader(io.StringIO(text, newline=""), delimiter=between), [], 0
+    unclosed = ("A quotation mark in the row that begins on line {} is not closed there, so the rows "
+                "after it run into one cell. Close it or take it out, then open the file again.")
+    row = []
+    try:
+        for row in reader:
+            begun, before = before + 1, reader.line_num
+            if row:
+                table.append((before, row))
+            wide = max(1, len(table[0][1] if table else row) - 1)
+            if before > begun and any(line.count(between) >= wide for cell in row
+                                      for line in cell.splitlines()[1:]):  # fmt: skip
+                raise Refused(unclosed.format(begun))
+    except csv.Error:  # A cell too long to be one.
+        raise Refused(unclosed.format(before + 1)) from None
+    if row and row[-1].endswith(("\n", "\r")):  # The file ends inside a cell.
+        raise Refused(unclosed.format(begun))
+    return table
+
+
 def _tidy(name: str) -> str:
     return re.sub(r"[\s-]+", "_", name.strip().lower())
 
 
-def _dated(text: str, way: str) -> str:
-    """A date as the commands read it."""
+def _dated(text: str, way: str) -> tuple[str, str]:
+    """A date as the commands read it, and how it was written: ``short`` with a year of two digits,
+    ``word`` or ``told`` where they would not have read it, and else nothing."""
     text = text.strip()
-    if way:
-        parts = re.fullmatch(r"(\d{1,2})[/.\- ](\d{1,2})[/.\- ](\d{4}|\d\d)(?:[T ].*)?", text)
-        if not parts:
+    try:
+        datetime.fromisoformat(text)
+        return text, ""
+    except ValueError:
+        pass
+    rest = r"(?:[T ].*)?"
+    if m := re.fullmatch(rf"(\d{{4}})([-/. ])(\d{{1,2}})\2(\d{{1,2}}){rest}", text):
+        year, month, day = m[1], int(m[3]), int(m[4])
+        way = ""
+    elif m := (
+        re.fullmatch(rf"(?:[a-z]+\.?,? +)?(?P<d>\d{{1,2}})(?:st|nd|rd|th)?[-/. ]*(?P<m>[a-z]{{3,9}})"
+                     rf"\.?,?[-/. ]*(?P<y>\d{{4}}|\d\d){rest}", text, re.I)
+        or re.fullmatch(rf"(?:[a-z]+\.?,? +)?(?P<m>[a-z]{{3,9}})\.? *(?P<d>\d{{1,2}})"
+                        rf"(?:st|nd|rd|th)?(?:, *| +)(?P<y>\d{{4}}|\d\d){rest}", text, re.I)
+    ):  # fmt: skip
+        found = [n for n, name in enumerate(MONTHS, 1) if name.startswith(m["m"].lower())]
+        if not found:
             raise ValueError(text)
-        a, b, year = map(int, parts.groups())
+        year, month, day = m["y"], found[0], int(m["d"])
+        way = ""
+    elif way and (m := re.fullmatch(rf"(\d{{1,2}})[-/. ](\d{{1,2}})[-/. ](\d{{4}}|\d\d){rest}", text)):
+        a, b, year = int(m[1]), int(m[2]), m[3]
         day, month = (a, b) if way == "dmy" else (b, a)
-        return datetime(year + 2000 * (year < 100), month, day).date().isoformat()
-    datetime.fromisoformat(text)
-    return text
+    else:
+        raise ValueError(text)
+    full = int(year)
+    if len(year) == 2:  # Nobody has games to come of more than a year from now.
+        full += 2000 if full + 2000 <= date.today().year + 1 else 1900
+    return date(full, month, day).isoformat(), "short" if len(year) == 2 else "told" if way else "word"
 
 
-def _guess(columns: list[str]) -> tuple[str, dict[str, str]]:
-    """Which kind it most likely is, and which column may be which."""
-    tidy = {_tidy(c): c for c in reversed(columns)}
+def _readable(text: str, way: str) -> bool:
+    try:
+        return bool(_dated(text, way))
+    except ValueError:
+        return False
 
-    def of(kind):
-        return {want: tidy[near] for want in KINDS[kind]
-                for near in [next((n for n in (want, *ALSO[want].split()) if n in tidy), None)]
-                if near}  # fmt: skip
 
-    games, races = of("games"), of("races")
-    return ("races", races) if len(races) > len(games) else ("games", games)
+def _way(dates: list[str], way: str = "") -> str | None:
+    """How most of these dates are written, or None if in no way that is known."""
+    dates = [d for d in dates if d.strip()]
+    can = {w: sum(_readable(d, w) for d in dates) for w in dict.fromkeys((way, *WAYS))}
+    best = max(can, key=can.get)
+    return best if dates and 2 * can[best] > len(dates) else None
+
+
+def _pair(cell: str) -> tuple[str, str] | None:
+    """Both scores of a cell such as 2-1. Of one that is empty or a dash, both are empty."""
+    if m := re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*[-:\u2013\u2212]\s*(\d+(?:\.\d+)?)\s*", cell):
+        return m[1], m[2]
+    return ("", "") if cell.strip() in ("", "-", ":", "\u2013") else None
+
+
+class _Form:
+    """What the page needs to ask which column is which: all of them with a value of each."""
+
+    def __init__(self, heads: list[str], rows: list[tuple[int, list[str]]]):
+        self.heads = heads
+        self.columns = [c if heads.count(c) == 1 or not c.strip() else f"{c} (column {i})"
+                        for i, c in enumerate(heads, 1)]  # fmt: skip
+        """The column names, each only once."""
+        self.rows = rows
+
+    def cells(self, column: str) -> list[str]:
+        i = self.columns.index(column)
+        return [row[i] for _, row in self.rows if len(row) > i]
+
+    def paired(self, column: str) -> bool:
+        """Whether both scores are in this column, as 2-1."""
+        told = [_pair(c) for c in self.cells(column) if c.strip()]
+        return bool(told) and 2 * sum(bool(p and p[0]) for p in told) > len(told)
+
+    def guess(self) -> tuple[str, dict[str, str]]:
+        """Which kind it most likely is, and which column may be which."""
+        tidy = {_tidy(h): c for h, c in reversed([*zip(self.heads, self.columns, strict=True)])}
+
+        def of(kind):
+            return {want: tidy[near] for want in KINDS[kind]
+                    for near in [next((n for n in (want, *ALSO[want].split()) if n in tidy), None)]
+                    if near}  # fmt: skip
+
+        games, races = of("games"), of("races")
+        if not {"home_score", "away_score"} & set(games):
+            for name in SCORES & set(tidy):
+                some = [c for h, c in zip(self.heads, self.columns, strict=True)
+                        if _tidy(h) == name]  # fmt: skip
+                if len(some) == 2 or len(some) == 1 and self.paired(some[0]):
+                    games |= dict(home_score=some[0], away_score=some[-1])
+                    break
+        return ("races", races) if len(races) > len(games) else ("games", games)
+
+    def ask(self, said: str, kind: str, near: Mapping[str, str], way: str | None,
+            sure: bool = False) -> Refused:  # fmt: skip
+        """``sure`` is whether all of it was found, so that a glance is enough."""
+        such = {c: next((x.strip()[:40] for x in self.cells(c) if x.strip()), "")
+                for c in self.columns if c.strip()}  # fmt: skip
+        return Refused(said, kind=kind, needed=list(KINDS[kind]), columns=list(such), such=such,
+                       near=dict(near), ways=WAYS, way=way or "", sure=sure)  # fmt: skip
 
 
 def read(raw: bytes, name: str = "", names: Mapping[str, str] | None = None, way: str = "") -> File:
@@ -174,47 +279,62 @@ def read(raw: bytes, name: str = "", names: Mapping[str, str] | None = None, way
         raise Refused("Dates are written as one of: " + ", ".join(WAYS.values()) + ".")
     also: list[str] = []
     text = _text(raw, also)
-    reader = csv.reader(io.StringIO(text, newline=""), delimiter=_parted(text, also))
-    try:
-        table = [(reader.line_num, row) for row in reader if row]
-    except csv.Error as why:
-        raise Refused(f"The file cannot be read as CSV after line {reader.line_num}: {why}. "
-                      "Look for "
-                      "a quotation mark that is never closed.") from None  # fmt: skip
-    columns = table[0][1]
-    own = _columns(columns, dict(names or {}), also)
-    if twice := sorted({c for c in own if c and own.count(c) > 1}):
-        raise Refused(f"Two columns are called {twice[0]}. Give one of them another name.")
+    (_, heads), *rows = _table(text, _parted(text, also))
+    form, names = _Form(heads, rows), dict(names or {})
+    own = _columns(form, names, also)
+    if names.get("home_score") and names["home_score"] == names.get("away_score"):
+        own, rows = _split(form, own, names, way, also)
     kind = "races" if set(RACES) <= set(own) and not set(GAMES) <= set(own) else "games"
-    if len(table) == 1:
+    if not rows:
         raise Refused("The file has column names and nothing below them. Add a line for each "
                       f"{'race and rider' if kind == 'races' else 'game'}.")  # fmt: skip
-    if missing := [c for c in KINDS[kind] if c not in own]:
-        kind, near = _guess(columns)
+    if any(c not in own for c in KINDS[kind]):
+        kind, near = form.guess()
+        if names:
+            kind = _kind(names)
+            near = {k: v for k, v in near.items() if k in KINDS[kind] and v not in names.values()}
+        near = {c: c for c in KINDS[kind] if c in own} | near | names
         missing = [c for c in KINDS[kind] if c not in own]
-        raise Refused(
+        how = _way(form.cells(near["date"]), way) if "date" in near else None
+        sure = not set(KINDS[kind]) - set(near) and how is not None
+        if not near and sum(bool(h.strip()) for h in heads) < len(KINDS[kind]) - 1:
+            raise Refused("The first line of the file has to be the column names, such as date, "
+                          "home and away. Take out whatever stands above them.")  # fmt: skip
+        raise form.ask(
+            "Your columns have names of their own. Is this which is which?" if sure else
             f"There is no column called {_and(missing, 'or')}. Say below which of your columns is "
-            "which, or rename them in the file.", kind=kind, needed=list(KINDS[kind]),
-            columns=[c for c in columns if c.strip()], near=near, ways=WAYS,
+            "which, or rename them in the file.", kind, near, how or way, sure,
         )  # fmt: skip
     file = File(name, kind, [], [], [c for c in own if c], [], also)
-    return _rows(file, own, columns, table[1:], way)
+    return _rows(file, own, form, rows, way, names)
 
 
-def _columns(columns: list[str], names: Mapping[str, str], also: list[str]) -> list[str]:
+def _kind(names: Mapping[str, str]) -> str:
+    return "games" if set(names) <= set(GAMES) else "races"
+
+
+def _columns(form: _Form, names: Mapping[str, str], also: list[str]) -> list[str]:
     """The names the commands know, for the columns that have them or were told to be them."""
-    every = {c for some in KINDS.values() for c in some}
+    columns, every = form.columns, {c for some in KINDS.values() for c in some}
     if strange := sorted(set(names) - every):
         raise Refused(f"There is no such column to fill as {strange[0]}.")
     if lost := sorted(set(names.values()) - set(columns)):
         raise Refused(f"The file has no column called {lost[0]}. Choose one that it has.")
-    told, own, tidied = {v: k for k, v in names.items()}, [], []
+    told, own, tidied, renamed = {v: k for k, v in names.items()}, [], [], []
+    for c in told:
+        wants = [k for k, v in names.items() if v == c]
+        if len(wants) > 1 and set(wants) != {"home_score", "away_score"}:
+            kind = _kind(names)
+            raise form.ask(f"{c} was chosen for {_and(wants)}. Choose another column for "
+                           f"{'one' if len(wants) == 2 else 'all but one'} of them.",
+                           kind, names, None)  # fmt: skip
     known = every | {"season", "neutral", "competition", "on", "long", "line", "total_line"}
     for c in columns:
         if c in told:
             own.append(told[c])
-            if c != told[c]:
-                also.append(f"{c} is read as {told[c]}.")
+            if names.get("home_score") == names.get("away_score") == c or c == told[c]:
+                continue
+            (tidied if _tidy(c) == told[c] else renamed).append(c)
         elif c in names:  # Its own name was given to another.
             own.append(f"{c} (not used)")
         elif c not in known and _tidy(c) in known and _tidy(c) not in (*columns, *names):
@@ -222,19 +342,40 @@ def _columns(columns: list[str], names: Mapping[str, str], also: list[str]) -> l
             tidied.append(c)
         else:
             own.append(c)
+    if renamed:
+        also.append(f"{_and(renamed)} {'is' if len(renamed) == 1 else 'are'} read as "
+                    f"{_and([told[c] for c in renamed])}.")  # fmt: skip
     if tidied:
+        tidied = [c.strip() for c in tidied]
         also.append(f"{_and(tidied)} {'is' if len(tidied) == 1 else 'are'} read without capitals "
                     "and spaces.")  # fmt: skip
     return own
 
 
-def _rows(file: File, own: list[str], columns: list[str], table: list[tuple[int, list[str]]],
-          way: str) -> File:  # fmt: skip
+def _split(form: _Form, own: list[str], names: Mapping[str, str], way: str, also: list[str]):
+    """The columns and rows with the one that has both scores made two."""
+    c = names["home_score"]
+    if not form.paired(c):
+        raise form.ask(f"{c} was chosen for both scores, and its cells are not written as 2-1. Put "
+                       "the home score and the away score in two columns.", "games", names, way)
+    i, rows = form.columns.index(c), []
+    for line, cells in form.rows:
+        if len(cells) > i:
+            cells = [*cells[:i], *(_pair(cells[i]) or (cells[i], "")), *cells[i + 1 :]]
+        rows.append((line, cells))
+    also.append(f"{c} has both scores in it, as 2-1. The first is read as that of the home side.")
+    return [*own[:i], "home_score", "away_score", *own[i + 1 :]], rows
+
+
+def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[str]]], way: str,
+          names: Mapping[str, str]) -> File:  # fmt: skip
     """The rows that can be read, and what is wrong with the others."""
     wrong: dict[str, list[int]] = {}
     races = file.kind == "races"
     needed = ("race", "name") if races else ("home", "away")
-    seen, rows, lines, dates = set(), [], [], []
+    numbers = [c for c in _used(own, file.kind) if c not in ("home_league", "away_league")]
+    numbers = [c for c in numbers if not races or c.startswith("known_")]
+    seen, rows, lines, dates, short, words = set(), [], [], [], [], []
 
     def tell(what, line):
         wrong.setdefault(what, []).append(line)
@@ -245,10 +386,14 @@ def _rows(file: File, own: list[str], columns: list[str], table: list[tuple[int,
         if not any(v.strip() for v in cells):
             continue
         try:
-            r["date"] = _dated(r["date"], way)
+            as_was, (r["date"], how) = r["date"], _dated(r["date"], way)
         except ValueError:
             dates.append((line, r["date"]))
             continue
+        if how == "short":
+            short.append(int(r["date"][:4]))
+        elif how == "word":
+            words.append((as_was.strip(), r["date"]))
         if any(not r[c].strip() for c in needed):
             tell("name", line)
             continue
@@ -269,20 +414,33 @@ def _rows(file: File, own: list[str], columns: list[str], table: list[tuple[int,
                 tell("half", line)
             if r["home"] == r["away"]:
                 tell("self", line)
+        for c in numbers:
+            if _score(r[c]) == "odd":
+                tell(f"bare {c}", line)
+                r[c] = ""
         if len(cells) != len(own):
             tell("cells", line)
         rows.append(r)
         lines.append(line)
-    if dates and len(dates) > len(rows):
-        raise Refused(
-            f"The dates cannot be read: line {dates[0][0]} has {dates[0][1].strip() or 'none'!r}. "
-            f"They are to be written as {WAYS[way]}. Say below how yours are written.",
-            kind=file.kind, needed=list(KINDS[file.kind]),
-            columns=[c for c in columns if c.strip()],
-            near={c: columns[own.index(c)] for c in KINDS[file.kind]}, ways=WAYS, way=_way(dates),
-        )  # fmt: skip
+    if dates:
+        every = [cells[own.index("date")] for _, cells in table if len(cells) > own.index("date")]
+        best, bad = _way(every, way), dates[0][1].strip() or "none"
+        near = {c: form.columns[own.index(c)] for c in KINDS[file.kind] if c in own} | dict(names)
+        if best is None and len(dates) > len(rows):
+            raise form.ask(f"Dates such as {bad!r} cannot be read. In your spreadsheet, have that "
+                           "column written as 2026-12-22 and save it again. Or say below which other "
+                           "column has the dates.", file.kind, near, way)  # fmt: skip
+        fits = best not in (None, way) and all(_readable(d, best) for d in every if d.strip())
+        if best not in (None, way) and (fits or len(dates) > len(rows)):
+            raise form.ask(f"The dates cannot be read yet: line {dates[0][0]} has {bad!r}. Is that "
+                           f"written as {WAYS[best]}?", file.kind, near, best, True)  # fmt: skip
     if not rows:
         raise Refused(f"No row of the file has two names and a date written as {WAYS[way]}.")
+    if short:
+        a, b = min(short), max(short)
+        file.also.append(f"Years written with two digits are read as {a if a == b else f'{a} to {b}'}.")
+    if words:
+        file.also.append("Dates such as {} are read as {}.".format(*words[0]))
     told = []
     if dates:
         told.append(dict(said=f"{_many(len(dates), 'row')} left out, as the date cannot be read, "
@@ -291,6 +449,10 @@ def _rows(file: File, own: list[str], columns: list[str], table: list[tuple[int,
     for what, said in SAID.items():
         if what in wrong:
             told.append(dict(said=_many(len(wrong[what]), "row") + said, lines=wrong[what]))
+    for c in numbers:
+        if on := wrong.get(f"bare {c}"):
+            told.append(dict(said=f"{_many(len(on), 'row')} with no ordinary number in {c}. "
+                             "That cell is read as empty.", lines=on))  # fmt: skip
     return replace(file, rows=rows, lines=lines, told=[
         {**t, "lines": t["lines"][:MOST], "more": max(0, len(t["lines"]) - MOST)} 
         for t in told])  # fmt: skip
@@ -318,15 +480,6 @@ def _score(text: str):
         return "word"
 
 
-def _way(dates: list[tuple[int, str]]) -> str:
-    """How these dates may be written, where that can be seen."""
-    two = re.compile(r"\s*(\d{1,2})[/.\- ](\d{1,2})[/.\- ]\d")
-    parts = [m.groups() for _, d in dates if (m := two.match(d))]
-    if not parts:
-        return ""
-    return "mdy" if any(int(b) > 12 for _, b in parts) else "dmy"
-
-
 def _many(n: int, what: str) -> str:
     return f"{n:,} {what}{'' if n == 1 else 's'}"
 
@@ -335,40 +488,63 @@ def _and(some: list[str], word: str = "and") -> str:
     return some[0] if len(some) == 1 else f"{', '.join(some[:-1])} {word} {some[-1]}"
 
 
+def _used(columns: list[str], kind: str) -> list[str]:
+    """The columns that something is learned from, beside those every file has."""
+    if kind == "races":
+        return [c for c in columns if c and c not in (*RACES, "season", "on")]
+    have = set(columns)
+
+    def used(c):
+        for ours, theirs in (("home_", "away_"), ("away_", "home_")):
+            if c.startswith(ours) and theirs + c.removeprefix(ours) in have:
+                return c not in GAMES
+        return c in ("line", "total_line") or c == "draw_odds" and {"home_odds", "away_odds"} <= have
+
+    return [c for c in columns if used(c)]
+
+
 def summary(file: File) -> dict:
-    """What was found, in numbers and names."""
+    """What was found, in numbers and names. ``from`` and ``to`` are the days of the first and the
+    last score, and ``until`` is the last day of what is still to come."""
     rows, races = file.rows, file.kind == "races"
-    dates = sorted(_day(r) for r in rows)
-    out = {"kind": file.kind, "name": file.name, "from": dates[0], "to": dates[-1],
-           "told": file.told, "also": file.also, "columns": file.columns}  # fmt: skip
+    out = {"kind": file.kind, "name": file.name, "told": file.told, "also": file.also,
+           "columns": file.columns, "extra": _used(file.columns, file.kind), "unused": [],
+           "on": sorted({r["on"] for r in rows if r.get("on")})}  # fmt: skip
     if races:
         by: dict[tuple, bool] = {}
         for r in rows:
             by[r["date"], r["race"]] = by.get((r["date"], r["race"]), False) or _placed(r["place"])
-        own = {"date", "race", "name", "place", "season", "on"}
+        out |= _days([(_on(day), over) for (day, _), over in by.items()])
         return out | {
             "races": len(by), "over": sum(by.values()), "ahead": len(by) - sum(by.values()),
             "sides": len({r["name"] for r in rows}),
-            "extra": [c for c in file.columns if c not in own],
-            "on": sorted({r["on"] for r in rows if r.get("on")}),
         }  # fmt: skip
     over = [_score(r["home_score"]) == _score(r["away_score"]) == "number" for r in rows]
-    known = {*GAMES, "season", "neutral", "competition", "on", "long"}
-    last = max((_day(r) for r, o in zip(rows, over, strict=True) if o), default="")
+    out |= _days([(_on(r["date"]), o) for r, o in zip(rows, over, strict=True)])
     ahead = [r for r, o in zip(rows, over, strict=True) if not o]
+    competitions = sorted({r["competition"] for r in rows if r.get("competition")})
+    if len(competitions) < 2:  # There is none to choose, and leagues take one that is chosen.
+        out["extra"] = [c for c in out["extra"] if c not in ("home_league", "away_league")]
+    known = {*GAMES, "season", "neutral", "competition", "on", "long", *out["extra"]}
     return out | {
-        "games": len(rows), "over": sum(over), "ahead": len(rows) - sum(over),
+        "games": len(rows), "over": sum(over), "ahead": len(ahead),
         "sides": len({r[c] for r in rows for c in ("home", "away")}),
-        "extra": [c for c in file.columns if c not in known],
-        "competitions": sorted({r["competition"] for r in rows if r.get("competition")}),
-        "on": sorted({r["on"] for r in rows if r.get("on")}),
+        "unused": [c.removesuffix(" (not used)") for c in file.columns if c not in known],
+        "competitions": competitions,
         "level": any(float(r["home_score"]) == float(r["away_score"])
                      for r, o in zip(rows, over, strict=True) if o),
         "neutral": all(r.get("neutral") in YES for r in rows),
         "long": any(r.get("long") in YES for r in rows),
-        "late": sum(_day(r) < last for r in ahead),
+        "late": sum(_on(r["date"]) < out["to"] for r in ahead),
         "to_come": sorted({r["competition"] for r in ahead if r.get("competition")}),
+        "unnamed": sum(not r.get("competition") for r in ahead) if competitions else 0,
     }  # fmt: skip
+
+
+def _days(some: list[tuple[str, bool]]) -> dict[str, str]:
+    over, ahead = ([day for day, o in some if o == so] for so in (True, False))
+    return {"from": min(over, default=""), "to": max(over, default=""),
+            "until": max(ahead, default="")}  # fmt: skip
 
 
 def _placed(text: str) -> bool:
@@ -378,8 +554,8 @@ def _placed(text: str) -> bool:
         return False
 
 
-def _day(r: dict) -> str:
-    return datetime.fromisoformat(r["date"]).date().isoformat()
+def _on(when: str) -> str:
+    return datetime.fromisoformat(when).date().isoformat()
 
 
 def everybody(file: File) -> list[str]:

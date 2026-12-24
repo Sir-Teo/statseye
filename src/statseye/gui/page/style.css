@@ -14,7 +14,9 @@ h1{font-size:clamp(34px,5.4vw,56px);line-height:1.04;letter-spacing:-.03em;font-
 text-wrap:balance}
 h2{font-size:22px;letter-spacing:-.012em;font-weight:640;margin:0;line-height:1.25}
 h3{font-size:16px;font-weight:640;margin:0}
+h1:focus,.refused:focus{outline:none}
 p{max-width:66ch;text-wrap:pretty}
+p,h1,h2,dt,dd,li,summary{overflow-wrap:anywhere}
 a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--axis)}
 a:hover{text-decoration-color:currentColor}
 button,select,input[type=text],.file{font:inherit;font-size:16px;min-height:44px;border-radius:6px}
@@ -69,13 +71,13 @@ border:0;border-top:1px solid var(--grid);border-radius:0;background:none;paddin
 .look{margin-top:24px;border-left:3px solid var(--warn);padding:2px 0 2px 18px}
 .look h2{font-size:17px}
 .look ul,.notes{margin:8px 0 0;padding:0;list-style:none}
-.look li{margin-top:8px;overflow-wrap:anywhere}
+.look li{margin-top:8px;white-space:pre-wrap}
 .look li span{color:var(--ink-2)}
 .notes li{margin-top:8px;color:var(--ink-2);max-width:72ch}
 .tabs{gap:28px;margin-top:36px;border-bottom:1px solid var(--grid);scrollbar-width:none}
 .tabs button{padding:0;font-size:16px;min-height:46px;margin-bottom:-1px}
 .tabs button:hover{background:none;color:var(--ink)}
-.tabs button[aria-selected=true]{border-color:var(--ink)}
+.tabs button:is([aria-selected=true],[aria-pressed=true]){border-color:var(--ink);color:var(--ink);font-weight:600}
 .tabs button:focus-visible{outline-offset:-3px}
 .tabs small{font-size:13px;font-weight:400;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .view{padding-top:32px}
@@ -84,7 +86,11 @@ border:0;border-top:1px solid var(--grid);border-radius:0;background:none;paddin
 .busy b{font-weight:640;font-size:19px}
 .busy output{font-variant-numeric:tabular-nums}
 .refused{border-left:3px solid var(--bad);padding:2px 0 2px 18px;margin:24px 0}
-.refused p{color:var(--ink);font-size:18px;overflow-wrap:anywhere}
+.asking{border-left:3px solid var(--s1);padding:2px 0 2px 18px;margin:24px 0}
+.refused,.asking,.note{scroll-margin-top:16px}
+:is(.refused,.asking)>p{color:var(--ink);font-size:18px}
+.map .small{min-height:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rough{color:var(--ink);border-left:3px solid var(--warn);padding:2px 0 2px 18px;margin-bottom:28px;font-size:17px}
 .map{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:20px;
 max-width:860px}
 .field{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -102,7 +108,7 @@ cursor:pointer}
 .find ul{position:absolute;z-index:6;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;
 max-height:288px;overflow-y:auto;background:var(--surface);border:1px solid var(--axis);border-radius:8px;
 box-shadow:0 10px 30px rgba(0,0,0,.16);text-align:left}
-.find li{padding:9px 10px;border-radius:5px;cursor:pointer;overflow-wrap:anywhere;line-height:1.3}
+.find li{padding:9px 10px;border-radius:5px;cursor:pointer;line-height:1.3;white-space:pre-wrap}
 .find li[aria-selected=true]{background:var(--wash);box-shadow:inset 2px 0 0 var(--ink)}
 .find li.none{color:var(--ink-2);cursor:default}
 
@@ -135,8 +141,8 @@ align-items:start}
 .pair>*,.alone{border-top:1px solid var(--grid);padding-top:16px;min-width:0}
 .alone{margin-top:56px}
 .parts{list-style:none;margin:16px 0 0;padding:0}
-.parts li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 0;font-size:15px}
-.parts .to{font-variant-numeric:tabular-nums;white-space:nowrap}
+.parts li{display:grid;grid-template-columns:minmax(0,1fr) fit-content(58%);gap:4px 12px;padding:9px 0;font-size:15px}
+.parts .to{font-variant-numeric:tabular-nums;text-align:right}
 .parts .rail{grid-column:1/3;height:6px;position:relative}
 .parts .rail::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--axis)}
 .parts .rail i{position:absolute;top:0;bottom:0}
@@ -149,13 +155,15 @@ align-items:start}
 /* Tables */
 .scroll{position:relative}
 .scroll:focus-visible{outline-offset:3px}
+.scroll.more:not(:focus-visible){mask-image:linear-gradient(to left,transparent,#000 44px)}
 table{font-size:15px}
 th,td{padding:10px 12px}
 th:first-child,td:first-child{padding-left:0}
 th:last-child,td:last-child{padding-right:0}
 thead th{border-bottom-color:var(--axis);vertical-align:bottom}
 td.name,th.name{text-align:left}
-td.name{font-weight:600;white-space:normal;overflow-wrap:break-word;min-width:110px}
+td.name{font-weight:600;min-width:110px;max-width:420px;white-space:normal;overflow-wrap:break-word}
+.pair th{white-space:normal;overflow-wrap:break-word;max-width:180px}
 td.soft{color:var(--ink-2)}
 tbody th{color:var(--ink);font-size:15px;font-weight:600}
 tbody tr:last-child th{border-bottom:0}
@@ -176,6 +184,7 @@ tbody tr:last-child th{border-bottom:0}
 .heat th,.heat td{padding:0 8px;height:34px}
 .heat th:first-child,.heat td:first-child{padding-left:0;padding-right:16px;position:sticky;left:0;
 background:var(--plane);z-index:1}
+.heat tbody th{min-width:110px;max-width:260px;white-space:normal;overflow-wrap:break-word;line-height:1.25}
 .heat td.cell{min-width:42px;padding:0;border-radius:3px;font-variant-numeric:tabular-nums}
 .heat td.none{color:var(--ink-2)}
 .h1{background:var(--h1);color:var(--t1)}.h2{background:var(--h2);color:var(--t2)}
@@ -183,6 +192,11 @@ background:var(--plane);z-index:1}
 .h5{background:var(--h5);color:var(--t5)}.h6{background:var(--h6);color:var(--t6)}
 .hundred{display:grid;grid-template-columns:repeat(40,9px);gap:0;width:360px}
 .hundred i{width:7px;height:7px;border-radius:50%;background:var(--s1);margin:1px}
+.race table{table-layout:fixed;min-width:min(100%,560px)}
+.race th{white-space:normal;width:92px}
+.race th:first-child{width:auto}
+.race th.drawn{width:384px}
+.under.under{display:none}
 .race{margin-top:40px}
 .race .name .small{display:block;font-weight:400;color:var(--ink-2)}
 .race+.race{margin-top:64px;padding-top:24px;border-top:1px solid var(--grid)}
@@ -192,6 +206,11 @@ background:var(--plane);z-index:1}
 .hundred{grid-template-columns:repeat(25,9px);width:225px}
 .ways{grid-template-columns:minmax(0,1fr);gap:40px}
 .pair{grid-template-columns:minmax(0,1fr)}
+.race th.drawn{width:249px}
+.race th{width:74px}
+.sides .own{width:180px}
+.sides :is(th,td):last-child{display:none}
+.sides :is(th,td):nth-last-child(2){padding-right:0}
 }
 @media (max-width:600px){
 .mast,main{width:calc(100% - 36px)}
@@ -206,6 +225,7 @@ background:var(--plane);z-index:1}
 .year{display:none}
 th{white-space:normal}
 .heat td.cell{min-width:36px}
+.heat tbody th{min-width:0;max-width:130px}
 .also .field{flex:1 1 100%}
 .three{gap:8px 12px}
 .three span{font-size:15px;margin-top:6px}
@@ -214,9 +234,22 @@ th{white-space:normal}
 .tabs{gap:22px;margin-right:-18px}
 /* The three numbers beside it say the same. */
 .meet th:last-child,.meet td:last-child{display:none}
-.reach{width:130px}
-.hundred{grid-template-columns:repeat(20,6px);width:120px}
+/* The drawing goes below the name, in place of a column that would be out of sight. */
+.drawn,.race th.drawn{display:none}
+.under.under{display:block}
+.reach.under{width:100%;height:16px;margin-top:3px}
+.reach.under .dot{top:3px;width:10px;height:10px;margin-left:-5px}
+.reach.under .line{top:7px}
+.reach.under .axis{top:0;bottom:0}
+.sides{min-width:460px}
+.sides td.name{width:46%}
+.hundred.under.under{display:grid;grid-template-columns:repeat(20,6px);width:120px;margin-top:6px}
 .hundred i{width:5px;height:5px;margin:.5px}
+.race table{min-width:0}
+.race th{width:52px}
+.race th:first-child{width:auto}
+.race th,.race td{padding-left:0}
+.race td{white-space:normal}
 th,td{padding:9px 8px}
 .cols td:first-child{width:38%}
 .cols td:nth-child(2){width:62px}

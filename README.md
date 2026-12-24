@@ -11,7 +11,7 @@ It works for any sport of two sides, and for races. For the NBA it also forecast
 
 - **It runs locally on CPU.** Your file is read on your computer and sent nowhere.
 - **20 games are enough to begin**, or 10 races. It finds the settings of the sport from the file.
-- **It stays behind the closing price** in every sport it was held to one. [What was measured](#how-good-it-is) says where it is good and where it is not.
+- **It stays behind the closing price**, the last one that bookmakers or betting markets offered before the start, in every sport it was held to one. [What was measured](#how-good-it-is) says where it is good and where it is not.
 
 [Start](#start-with-any-sport) · [What do you want to do?](#what-do-you-want-to-do) · [The NBA](#start-with-the-nba) · [From code](#ask-any-model-one-question) · [How good it is](#how-good-it-is) · [Everything in the engine](#everything-in-the-engine) · [Research](#forecasting-research) · [Data notice](#data-notice)
 
@@ -40,7 +40,7 @@ statseye season games.csv 3-1-0                   # the rest of the season: poin
 statseye race results.csv                         # races and other contests of many
 ```
 
-It tells who wins, by how much and how much is scored. `statseye sport --help` lists the other columns it reads. On held-out games it is about as good as a well-tuned Elo where only scores are known, and [stays behind the closing price](docs/skill.md). From code, the [`Contests` adapter](docs/unified.md#any-sport-from-its-scores) puts the same forecasts behind the engine's questions, replay and scorecard.
+It tells who wins, by how much and how much is scored. `statseye sport --help` lists the other columns it reads. Where only scores are known it was mostly better than an Elo rating tuned on the same games, level with the best published one for the NBA, and [behind the closing price](docs/skill.md). From code, the [`Contests` adapter](docs/unified.md#any-sport-from-its-scores) puts the same forecasts behind the engine's questions, replay and scorecard.
 
 ## What do you want to do?
 
@@ -96,14 +96,15 @@ future.compare(game.scenario(unavailable=["203999"]).forecast("pregame"))
 
 ## How good it is
 
-**No model here has been shown to beat the closing price, or to make money after costs.** The numbers below are the ones to know first. *Of the way* is from knowing nobody's strength (0%) to the closing price (100%), by the log loss of who wins.
+**No model here has been shown to beat the closing price, or to make money after costs.** The numbers below are the ones to know first. The closing price is the last one that bookmakers or betting markets offered before the start, and the usual thing to hold a forecast against. *Of the way* is from knowing nobody's strength (0%) to that price (100%), by the log loss of who wins.
 
 | What was asked | What came | Measured on |
 |---|---|---|
-| [How near is the filter to the closing price?](research/climb/README.md#sealed-games-scored-once) | Behind it in all four. Soccer 94% of the way, NBA 93%, NFL 91%, tennis 78%. Against prices [corrected for their own lean](research/climb/README.md#does-the-filter-know-anything-the-price-does-not-w596), soccer is 1 point lower and the NFL 2 to 3 | 15,556 held-out games, counted once. It had learned from past closing prices |
-| [Does it know anything that price does not?](research/climb/README.md#does-the-filter-know-anything-the-price-does-not-w596) | No sign of it, in six sports | Tennis, soccer, the NBA and the NFL, then [baseball](research/climb/README.md#baseball-against-the-market-w606) and [hockey](research/climb/README.md#hockey-against-eleven-seasons-of-prices-w611) |
-| [Is it better than an Elo tuned on the same games?](research/climb/README.md#sports-it-had-never-met-and-one-score-typed-wrong-w637-w638) | In seven of eight groups it had never met. One score typed wrong spoiled the eighth, which is mended. In men's T20 cricket the two were alike | 105,380 forecasts from scores alone, and 2,615 in cricket. No prices |
-| [Are races told better than by Elo?](docs/race.md#how-good-it-is) | Yes in alpine skiing, stock cars and horse racing. Not in French horse racing without the riders and trainers named | 28,100 and 12,000 forecasts. No prices |
+| [How near does it come from past scores alone, as with a file of yours?](research/climb/README.md#a-sports-own-past-lines-w654-missed-and-w655-ships) | NBA 72% and 84% of the way, college football 77%, men's tennis 58%, women's tennis 50% and 61%. In [another count](research/climb/README.md#what-those-who-start-did-before-w651-ships) the NHL 81%, the NFL 68% and baseball 53% | Later games than those it learned from: 100 to 2,500 of them on average, and up to 6,000 in the other count. It found the settings itself |
+| [And tuned for one sport, learning from past closing prices?](research/climb/README.md#sealed-games-scored-once) | Behind it in all four. Soccer 94% of the way, NBA 93%, NFL 91%, tennis 78%. Against prices [corrected for their own lean](research/climb/README.md#does-the-filter-know-anything-the-price-does-not-w596), soccer is 1 point lower and the NFL 2 to 3 | 15,556 held-out games, counted once |
+| [Does it know anything that price does not?](research/climb/README.md#does-the-filter-know-anything-the-price-does-not-w596) | No sign of it, in seven sports | Tennis, soccer, the NBA and the NFL, then [baseball](research/climb/README.md#baseball-against-the-market-w606), [college football](research/climb/README.md#college-football-against-its-closing-prices-w619) and [hockey](research/climb/README.md#hockey-against-eleven-seasons-of-prices-w611) |
+| [Is it better than an Elo tuned on the same games?](research/climb/README.md#sports-it-had-never-met-and-one-score-typed-wrong-w637-w638) | In seven of eight groups it had never met. One score typed wrong spoiled the eighth, which is mended. In men's T20 cricket the two were alike. Against [FiveThirtyEight's own published NBA Elo](research/climb/README.md#freedom-that-has-to-be-earned-w617) there was no clear difference | 105,380 forecasts from scores alone, 2,615 in cricket and 26,000 in the NBA. No prices |
+| [Are races told better than by Elo?](docs/race.md#how-good-it-is) | Yes in alpine skiing, stock cars and horse racing. In French horse racing only with the riders and trainers named | 28,100 forecasts in the first three, 12,000 in French racing with the names. No prices |
 | [Do the ranges of NBA season wins hold?](research/doubted/README.md) | They stated 85% and held 81%, and 76% in the worst season | 2,760 ranges of four seasons that had been looked at before |
 | [Which season questions can be relied on?](docs/trust.md) | Who wins a game: reliable so far. Who gets into the playoffs, at any distance: no better than a plain guess. Who wins the title: cannot be told yet | Four NBA seasons, by the forecast the NBA had until December 24, 2026 |
 | [Does the NBA model beat the prices of player lines?](research/engine.md#player-prop-market-comparison) | No. Brier score .256, and .247 for the prices | 2,270 quotes from 57 games |

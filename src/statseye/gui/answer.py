@@ -10,8 +10,9 @@ back an object that answers from then on. They are plain functions of plain thin
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from math import floor, isfinite, log10
 from threading import Lock
 
 from .. import any_race, any_season, any_sport
@@ -43,19 +44,68 @@ def _day(at: float) -> str:
     return datetime.fromtimestamp(at, UTC).date().isoformat()
 
 
+def _rough(past: Sequence) -> int | None:
+    """How many games there are, where they are too few to find any settings by."""
+    return len(past) if len(past) < FEWEST else None
+
+
+def _leagues(rows: list[dict], about: str) -> list[dict]:
+    """The rows, without the leagues of the sides where no competition is asked about: how far
+    leagues are apart is learned only for one of several."""
+    if about:
+        return rows
+    return [{k: v for k, v in r.items() if k not in ("home_league", "away_league")} for r in rows]
+
+
 # What is wrong with a file.
+
+
+def _spelled(kind: str, rows: list[dict], lines: list[int]) -> tuple[list[dict], set[frozenset]]:
+    """Names that differ in nothing but spaces or capitals, and which pairs were told."""
+    own, on = ("name",) if kind == "races" else ("home", "away"), {}
+    for r, line in zip(rows, lines, strict=True):
+        for c in own:
+            on.setdefault(r[c], []).append(line)
+    near: dict[str, list[str]] = {}
+    for name in sorted(on, key=lambda n: (-len(on[n]), n)):
+        near.setdefault(" ".join(name.split()).casefold(), []).append(name)
+    out, pairs = [], set()
+    for usual, *others in near.values():
+        for other in others:
+            by = "capitals" if usual.split() != other.split() else "spaces"
+            out.append(dict(
+                said=f"\u2018{usual}\u2019 and \u2018{other}\u2019 differ only in {by}. They are read "
+                     f"as two {'names' if kind == 'races' else 'sides'}. The second is there "
+                     f"{'once' if len(on[other]) == 1 else f'{len(on[other]):,} times'}.",
+                lines=on[other][:12], more=max(0, len(on[other]) - 12)))  # fmt: skip
+            pairs.add(frozenset((usual, other)))
+    return out, pairs
+
+
+def _crowded(rows: list[dict], lines: list[int]) -> dict:
+    """That sides have many games on one day, in words for who made the file."""
+    many = Counter((r[c], r["date"]) for r in rows for c in ("home", "away"))
+    on = [line for r, line in zip(rows, lines, strict=True)
+          if max(many[r["home"], r["date"]], many[r["away"], r["date"]]) > 2]  # fmt: skip
+    return dict(said="Some sides have three games or more on one day, so nobody can tell which of "
+                "them came first. If the file gives only the first day of a tournament, put in the "
+                "day of each game.", lines=on[:12], more=max(0, len(on) - 12))  # fmt: skip
 
 
 def look(kind: str, rows: list[dict], lines: list[int], tell: Tell = _quiet) -> list[dict]:
     """What looks wrong among what could be read, each with the lines it is about."""
     tell("Looking for what may be wrong in the file")
+    out, told = _spelled(kind, rows, lines)
     if kind == "races":
         past, _ = any_race.split(any_race.read(rows))
-        return [dict(said=any_race.look(d) + ".", lines=[], more=0) for d in race_doubts(past)]
+        return [dict(said=any_race.look(d) + ".", lines=[], more=0) for d in race_doubts(past)] + out
     past = any_sport.split(rows).past
-    found = doubts(past)
-    out = []
+    found = [d for d in doubts(past) if d.what != "name"
+             or frozenset(p.removeprefix("team:") for p in d.about) not in told]  # fmt: skip
     for d in found[:MOST]:
+        if d.what == "time":
+            out.append(_crowded(rows, lines))
+            continue
         if d.what in ("margin", "fact"):
             on = [int(e.rsplit("-", 1)[1]) for e in d.about]
             if d.what == "margin":
@@ -92,11 +142,15 @@ class Who:
     sides: list[dict]
     ahead: list[tuple[Contest, object]]
     """Each game to come of the file in order of time, with what is told of it."""
+    later: set[str] = field(default_factory=set)
+    """Who has games to come and none with a score, so that nothing is known of them."""
 
     def __post_init__(self):
         self.whole = all(float(g.margin).is_integer() for g in self.past)
         self.apart = len({abs(g.margin) for g in self.past if g.margin}) > 1
         self.after = max(g.contest.at for g in self.past)
+        self.ground = "on" in self.found.settings.kinds
+        self.rough = _rough(self.past)
         self._one = Lock()
 
     def __getstate__(self):
@@ -116,6 +170,11 @@ class Who:
         if self.found.settings.each and (one := [x for x in (home, away) if " / " not in x]):
             raise SystemExit(f"{one[0]} is one name, and sides are pairs in this file. "
                              "Write both, as Ann Lee / Bo Diaz")  # fmt: skip
+        each = self.found.settings.each
+        for name in (p.strip() for x in (home, away) for p in (x.split(" / ") if each else [x])):
+            if name in self.later:
+                raise SystemExit(f"{name} has no game with a score yet. What can be told of the games "
+                                 "to come is under Games to come")  # fmt: skip
         contest = any_sport.ask(self.past, self.found, home, away, self.about, on,
                                 neutral=neutral, long=long)  # fmt: skip
         # All of these are asked of one day, so the clock of the model moves once and stays.
@@ -132,7 +191,7 @@ class Who:
                 win=w.home, level=w.draw if w.level else None, lose=w.away, mean=w.mean,
                 late=c.at <= self.after,
             ))  # fmt: skip
-        return dict(kind="coming", games=games, margin=self.apart,
+        return dict(kind="coming", games=games, margin=self.apart, rough=self.rough,
                     text="\n".join(self._line(told, *any_sport.names(c)) for c, told in self.ahead))
 
     def one(self, n: int) -> dict:
@@ -145,7 +204,9 @@ class Who:
     def ranked(self) -> dict:
         people = self.found.settings.each
         last = any_sport.names(max(self.past, key=lambda g: g.contest.at).contest)
+        wide = (sum(g.margin**2 for g in self.past) / len(self.past)) ** 0.5
         return dict(kind="sides", sides=self.sides, margin=self.apart, date=_day(self.after),
+                    ground=self.ground, rough=self.rough, digits=1 if self.whole else _digits(wide),
                     people=people, pair=last if people else [s["name"] for s in self.sides[:2]])
 
     def _line(self, told, home: str, away: str) -> str:
@@ -154,12 +215,14 @@ class Who:
     def _told(self, c: Contest, told, home: str, away: str) -> dict:
         w: Forecast = told.winner if self.both else told
         low, high = w.range(0.8)
+        wide = high - low
         out = dict(
             kind="game", home=home, away=away, date=_day(c.at), about=c.where, on=", ".join(c.on),
             neutral=c.neutral, long=c.long, win=w.home, level=w.draw if w.level else None,
             lose=w.away, mean=w.mean, low=low, high=high, edge=w.level,
-            margin=self.apart, whole=self.whole,
-            dots=[_short(w.quantile((i + 0.5) / DOTS)) for i in range(DOTS)],
+            margin=self.apart, whole=self.whole, ground=self.ground, rough=self.rough,
+            digits=1 if self.whole else _digits(wide / 2.6),
+            dots=[_short(w.quantile((i + 0.5) / DOTS), wide, w.level) for i in range(DOTS)],
             steps=self._steps(w) if self.apart else [], parts=_parts(w, c, home, away),
             total=None, text=self._line(told, home, away),
         )  # fmt: skip
@@ -178,19 +241,30 @@ class Who:
             step = max(1, round(step))
         out, half = [], 0.5 if self.whole else 0.0
         for k in range(1, 8):
-            by = k * step
+            by = float(f"{k * step:.6g}")
             if by > far and out:
                 break
-            # The least a side can win by is a win.
+            # The least a side can win by is a win. Less than what still ends level is none.
             win = self.whole and by == 1
-            out.append(dict(by=by, home=w.home if win else w.above(by - half),
+            if not win and by - half <= w.level:
+                continue
+            out.append(dict(by=int(by) if by.is_integer() else by,
+                            home=w.home if win else w.above(by - half),
                             away=w.away if win else 1 - w.above(half - by)))  # fmt: skip
         return out
 
 
-def _short(x: float) -> float:
-    """A margin with as much of it as a drawing needs."""
-    return round(x, 1 if abs(x) >= 20 else 2)
+def _digits(wide: float) -> int:
+    """How many digits after the point a margin needs, where margins spread by so much."""
+    return min(9, max(1, 1 - floor(log10(wide)))) if wide > 0 else 1
+
+
+def _short(x: float, wide: float, level: float) -> float:
+    """A margin with as much of it as a drawing needs, still on its own side of the level line."""
+    fine = 2 - floor(log10(wide)) if wide > 0 else 0
+    near = round(x, max(1 if abs(x) >= 20 else 2, fine))
+    side = [(v > level) - (v < -level) if level else 1 if v >= 0 else -1 for v in (x, near)]
+    return near if side[0] == side[1] and (near or x >= 0) else x
 
 
 SEEN = {
@@ -250,7 +324,8 @@ def _sides(past: list[Played], found: Fitted, model) -> list[dict]:
 
 def who(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Who:
     """Find the settings of a sport of two sides and learn from every game."""
-    file = any_sport.split(rows)
+    leagues = any(r.get("home_league") or r.get("away_league") for r in rows)
+    file = any_sport.split(_leagues(rows, about))
     _enough(file.past, about)
     tell("Trying settings on the past games, one after another")
     both, found = any_sport.learned(file, about)
@@ -262,11 +337,21 @@ def who(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Who:
         tell(f"Forecasting {len(some):,} games to come")
         other = deepcopy(model)
         ahead = [(c, other.forecast(c)) for c in sorted(some, key=lambda c: c.at)]
-    notes = list(any_sport.notes(file.past, both, found, about))
-    if len(file.past) < FEWEST:
-        notes.append(f"With under {FEWEST} games nothing is looked for, "
-                     "so take this as a rough start")  # fmt: skip
-    return Who(file.past, about, bool(both), found, model, notes, sides, ahead)
+    ground = next((on for g in file.past for on in g.contest.on), "")
+    notes = [n.replace(", 1 settings tried", ", 1 setting tried")
+             for n in any_sport.notes(file.past, both, found, about, ground)]  # fmt: skip
+    if leagues and not about:
+        notes.append("Which league a side comes from is used only where one competition of several "
+                     "is chosen")  # fmt: skip
+    later = _who(file.ahead, found) - _who([g.contest for g in file.past], found)
+    return Who(file.past, about, bool(both), found, model, notes, sides, ahead, later)
+
+
+def _who(contests: Sequence[Contest], found: Fitted) -> set[str]:
+    """Everybody in these: the sides, or the people where each has a strength of their own."""
+    if found.settings.each:
+        return {p for c in contests for some in c.people for p in some}
+    return {n for c in contests for n in any_sport.names(c)}
 
 
 def _enough(past: Sequence[Played], about: str = "") -> None:
@@ -295,6 +380,8 @@ class Rest:
     def end(self, points: str) -> dict:
         """The table at the end, as ``statseye season`` tells it."""
         worth = any_season.worth(points)
+        if not all(map(isfinite, worth)):
+            raise SystemExit("points are ordinary numbers, such as 3-1-0")
         end = play_out(self.past, self.coming, self.found, points=worth, wider=self.wider)
         chance = {t: [float((end.places[:, i] == k + 1).mean()) for k in range(len(end.teams))]
                   for i, t in enumerate(end.teams)}  # fmt: skip
@@ -306,7 +393,7 @@ class Rest:
         return dict(
             kind="season", season=self.coming[0].season, about=self.coming[0].where, points=points,
             past=len(self.past), coming=len(self.coming), wider=self.wider.times, teams=teams,
-            played=len(end.places), groups=len(self.groups),
+            played=len(end.places), groups=len(self.groups), rough=_rough(self.past),
             apart=any_season.apart(self.groups) if len(self.groups) > 1 else None,
             text="\n".join(any_season.table(self.past, self.coming, end)),
         )  # fmt: skip
@@ -314,7 +401,8 @@ class Rest:
 
 def rest(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Rest:
     """Get the rest of a season ready to be played out, whatever the points are."""
-    past, coming, about = any_season.split(list(any_sport.read(rows)), about)
+    *_, about = any_season.split(list(any_sport.read(rows)), about)
+    past, coming, about = any_season.split(list(any_sport.read(_leagues(rows, about))), about)
     _enough(past, about)
     tell("Trying settings on the past games, one after another")
     found = fit(past, about=about)

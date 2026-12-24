@@ -29,10 +29,12 @@
   const num = (x, places = 1) => { const s = Math.abs(x).toFixed(places); return x < 0 && +s ? "\u2212" + s : s; };
   const points = (x) => { const s = num(x); return x > 0 && +s ? "+" + s : s; };
   const listed = (some, word = "and") => (some.length < 2 ? some.join("") : `${some.slice(0, -1).join(", ")} ${word} ${some[some.length - 1]}`);
-  const whole = (x) => { const s = Math.abs(x).toFixed(0); return x < 0 && +s ? "\u2212" + s : s; };
   const ordinal = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
   const plain = (text) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const announce = (text) => { status.textContent = text; };
+  /* Whoever goes by keyboard or by ear is brought to what has changed. What they left is gone. */
+  const visit = (node) => { if (!node.matches("a,button,input,select")) node.tabIndex = -1; node.focus({ preventScroll: true }); };
+  const reveal = (node) => { const box = node.getBoundingClientRect(); if (box.top < 16 || box.bottom > innerHeight) node.scrollIntoView({ block: "start" }); };
   const pause = (ms) => new Promise((go) => setTimeout(go, ms));
 
   /* The program, or the recording of it ---------------------------------------------------- */
@@ -78,7 +80,12 @@
     stop: async (file) => recorded.files[file].work,
     ask: async (file, what, asked) => {
       const told = recorded.files[file].answers[keyOf(what, asked)];
-      if (!told) throw new Refused({ refused: "This was not recorded. The installed program answers it." });
+      if (!told) {
+        /* What the program itself refuses is refused in its words. */
+        const lost = what === "game" ? [asked.home, asked.away].filter((n) => !recorded.files[file].file.names.includes(n)) : [];
+        throw new Refused({ refused: what === "game" && asked.home === asked.away ? "A side cannot meet itself. Name two."
+          : lost.length ? `Not in the file: ${lost.join(", ")}.` : "This was not recorded. The installed program answers it." });
+      }
       return told.refused ? Promise.reject(new Refused(told)) : told;
     },
   };
@@ -101,7 +108,8 @@
 
   function share(name, text, rows) {
     const done = el("span", { role: "status" });
-    const from = `From ${open.found.name}, ${many(open.found.over, open.found.kind === "races" ? "race" : "game")} to ${day(open.found.to)}. Told by StatsEye.`;
+    const f = open.found, over = f.kind === "races" ? many(f.over, "race") : `${many(f.over, "game")} with a score`;
+    const from = `From ${f.name}, ${over}, the last on ${day(f.to)}. Told by StatsEye.${open.rough ? ` ${rough(open.rough)}` : ""}`;
     return el("div", { class: "share" },
       el("button", { type: "button", onclick: async () => {
         const whole = `${text}\n${from}\n`;
@@ -113,9 +121,11 @@
           box.remove();
         }
       } }, "Copy as text"),
-      el("button", { type: "button", onclick: () => { saved(`${name}.csv`, "\ufeff" + csv(rows), "text/csv"); done.textContent = "Saved."; } }, "Download CSV"),
+      el("button", { type: "button", onclick: () => { saved(`${name.slice(0, 80)}.csv`, "\ufeff" + csv(rows), "text/csv"); done.textContent = "Saved."; } }, "Download CSV"),
       done);
   }
+
+  const rough = (n) => `Only ${many(n, "game")}. With under 20 nothing can be fitted to the sport, so take this as a rough start.`;
 
   function refusal(why, again) {
     if (!(why instanceof Refused)) { console.error(why); why = new Refused({ refused: `This went wrong on the page: ${why.message}` }); }
@@ -123,13 +133,21 @@
     return el("div", { class: "refused" }, el("p", {}, why.message), again && el("p", { class: "gap" }, again));
   }
 
-  const scroll = (label, ...inside) => el("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": label }, ...inside);
+  /* A table scrolls in a box of its own, whose edge fades while there is more behind it. */
+  const wide = new ResizeObserver((some) => some.forEach((x) => edge(x.target.closest(".scroll"))));
+  const edge = (box) => box && box.classList.toggle("more", box.scrollWidth - box.clientWidth - box.scrollLeft > 3);
+  const scroll = (label, ...inside) => {
+    const box = el("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": label, onscroll: () => edge(box) }, ...inside);
+    wide.observe(box);
+    for (const x of box.children) wide.observe(x);
+    return box;
+  };
   const head = (...names) => el("thead", {}, el("tr", {}, names.flat().filter(Boolean).map((n) => (typeof n === "string" ? el("th", { scope: "col" }, n) : n))));
   const left = (text) => el("th", { scope: "col", class: "name" }, text);
 
   /* The start ------------------------------------------------------------------------------- */
 
-  function showStart(why) {
+  function showStart(why, first) {
     open = null; turn++;
     address("");
     document.title = "StatsEye";
@@ -139,8 +157,8 @@
       el("p", { class: "lead" }, recorded
         ? "This is a recording of the page that opens with the command statseye gui. It answers what can be asked of three invented files."
         : "Open a file of past scores from any sport. StatsEye finds from the file itself how that sport goes, and tells what may happen next."));
-    const note = el("div", {});
-    if (why) note.append(mapping(why));
+    const note = el("div", { class: "note" });
+    if (why) note.append(mapping(why).box);
     const input = el("input", { type: "file", accept: ".csv,.txt,.tsv,text/csv", onchange: () => input.files[0] && openFile(input.files[0], note) });
     const drop = el("div", { class: "drop" },
       el("h2", {}, recorded ? "Opening your own file" : "Drop a CSV file here"),
@@ -158,23 +176,24 @@
         el("b", {}, s.title), el("span", {}, s.what), el("i", { "aria-hidden": "true" }, "\u2192"))))));
     main.replaceChildren(top, note, el("div", { class: "ways" }, recorded ? [picks, drop] : [drop, picks]), columns(), explorer());
     scrollTo(0, 0);
+    if (!first) visit(top.firstChild);
   }
 
   function columns() {
-    const box = el("div", { class: "scroll cols" });
+    const box = el("div", { class: "cols" });
     const buttons = [["games", "Games of two sides", "season.csv"], ["races", "Races", "races.csv"]].map(([kind, title, example]) =>
-      el("button", { type: "button", role: "tab", "aria-selected": "false", onclick: (e) => put(kind, example, e.currentTarget) }, title));
+      el("button", { type: "button", onclick: (e) => put(kind, title, example, e.currentTarget) }, title));
     const link = el("a", { download: "" }, "Download an example file");
-    function put(kind, example, button) {
-      buttons.forEach((b) => b.setAttribute("aria-selected", String(b === button)));
+    function put(kind, title, example, button) {
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
       link.href = example;
-      box.replaceChildren(el("table", {}, head(left("Column"), left("Needed"), left("What goes in it")),
-        el("tbody", {}, begin.columns[kind].map((c) => el("tr", {}, el("td", { class: "left" }, el("code", {}, c.name)), el("td", {}, c.needed ? "yes" : "no"), el("td", {}, c.what))))));
+      box.replaceChildren(scroll(`Columns of a file: ${title}`, el("table", {}, head(left("Column"), left("Needed"), left("What goes in it")),
+        el("tbody", {}, begin.columns[kind].map((c) => el("tr", {}, el("td", { class: "left" }, el("code", {}, c.name)), el("td", {}, c.needed ? "yes" : "no"), el("td", {}, c.what)))))));
     }
-    put("games", "season.csv", buttons[0]);
+    put("games", "Games of two sides", "season.csv", buttons[0]);
     return el("section", { class: "section" }, el("h2", {}, "What the file holds"),
       el("p", { class: "gap" }, "One line for each game, or for each who took part in a race, under a line of column names. ", link),
-      el("div", { class: "tabs", role: "tablist", "aria-label": "Kind of file" }, buttons), box);
+      el("div", { class: "tabs", role: "group", "aria-label": "Kind of file" }, buttons), box);
   }
 
   function explorer() {
@@ -204,39 +223,54 @@
     return el("section", { class: "section" }, box);
   }
 
-  /* A file whose columns are not known: say which is which. */
+  /* A file whose columns are not known: say which is which. "first" is where to go on: what is still
+     to be chosen, or the button where all was found. */
   function mapping(why) {
     const t = why.told || {}, box = refusal(why);
-    if (!t.held) return box;
+    if (!t.held) return { box, first: box };
+    if (t.sure) box.className = "asking";
     const picks = {};
-    const choose = (name, some, now) => {
-      const id = `map-${name}`, list = el("select", { id }, some.map(([v, said]) => el("option", { value: v, selected: v === now }, said)));
-      picks[name] = list;
-      return list;
+    const choose = (name, some, now, more) => {
+      picks[name] = el("select", { id: `map-${name}`, ...more }, some.map(([v, said]) => el("option", { value: v, selected: v === now }, said)));
+      return picks[name];
     };
-    box.append(el("div", { class: "map" },
-      t.needed.map((c) => el("div", { class: "field" }, el("label", { for: `map-${c}` }, c),
-        choose(c, [["", "Choose a column"], ...t.columns.map((x) => [x, x])], t.near[c] || ""))),
+    const field = (c) => {
+      const such = el("p", { class: "small", id: `such-${c}` });
+      const tell = () => { const x = t.such[picks[c].value]; such.textContent = x ? `such as ${x}` : "\u00a0"; };
+      const list = choose(c, [["", "Choose a column"], ...t.columns.map((x) => [x, x])], t.near[c] || "", { "aria-describedby": such.id, onchange: tell });
+      tell();
+      return el("div", { class: "field" }, el("label", { for: list.id }, c), list, such);
+    };
+    const go = el("button", { type: "button", class: "main", onclick: async () => {
+      const names = Object.fromEntries(t.needed.filter((c) => picks[c].value && picks[c].value !== c).map((c) => [c, picks[c].value]));
+      try { show(await program.again(t.held, names, picks.way.value)); }
+      catch (next) { const m = mapping(next); box.replaceWith(m.box); visit(m.first); reveal(m.box); }
+    } }, t.sure ? "Yes, read it so" : "Read it so");
+    box.append(el("div", { class: "map" }, t.needed.map(field),
       el("div", { class: "field" }, el("label", { for: "map-way" }, "Dates are written as"), choose("way", Object.entries(t.ways), t.way || ""))),
-      el("div", { class: "share" }, el("button", { type: "button", class: "main", onclick: async () => {
-        const names = Object.fromEntries(t.needed.filter((c) => picks[c].value && picks[c].value !== c).map((c) => [c, picks[c].value]));
-        try { show(await program.again(t.held, names, picks.way.value)); }
-        catch (next) { box.replaceWith(mapping(next)); }
-      } }, "Read it so")));
-    return box;
+      el("div", { class: "share" }, go));
+    return { box, first: t.needed.map((c) => picks[c]).find((x) => !x.value) || go };
   }
 
+  function told(note, why) {
+    const m = mapping(why);
+    note.replaceChildren(m.box);
+    visit(m.first);
+    reveal(m.box);
+  }
   async function openFile(file, note) {
     const mine = ++turn;
-    if (file.size > begin.largest) return note.replaceChildren(refusal(new Refused({ refused: `The file is larger than ${begin.largest / 2 ** 20} MB. Leave out older seasons, or columns that are not in the table below.` })));
-    note.replaceChildren(el("p", { class: "gap" }, `Reading ${file.name}`));
-    try { const told = await program.open(file); if (mine === turn) show(told); }
-    catch (why) { if (mine === turn) note.replaceChildren(mapping(why)); }
+    if (file.size > begin.largest) return told(note, new Refused({ refused: `The file is larger than ${begin.largest / 2 ** 20} MB. Leave out older seasons, or columns that are not in the table below.` }));
+    note.replaceChildren(el("p", { class: "gap ink" }, `Reading ${file.name}`));
+    announce(`Reading ${file.name}`);
+    reveal(note);
+    try { const back = await program.open(file); if (mine === turn) show(back); }
+    catch (why) { if (mine === turn) told(note, why); }
   }
-  async function openSample(name, note) {
+  async function openSample(name, note, first) {
     const mine = ++turn;
-    try { const told = await program.sample(name); if (mine === turn) show(told); }
-    catch (why) { note.replaceChildren(refusal(why)); }
+    try { const back = await program.sample(name); if (mine === turn) show(back, first); }
+    catch (why) { told(note, why); }
   }
 
   /* The file that is open is in the address, so that it is there again when the page is loaded again. */
@@ -248,10 +282,10 @@
 
   const TABS = { game: "Two sides", coming: "Games to come", sides: "Strengths", season: "Rest of the season" };
 
-  function show(told) {
+  function show(told, first) {
     turn++;
     const f = told.found, own = begin.samples.find((s) => s.id === told.sample);
-    open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, n: null,
+    open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, chosen: null, rough: 0,
              points: f.kind === "games" && told.sample === "season" ? "3-1-0" : "", tab: "game" };
     address(told.file);
     document.title = `${f.name}, StatsEye`;
@@ -287,20 +321,24 @@
     if (f.kind === "races") render();
     doubts(look);
     scrollTo(0, 0);
+    if (!first) visit(top.querySelector("h1"));
     announce(`${f.name} is open. ${found(f)}`);
   }
 
   function found(f) {
-    const when = f.from === f.to ? `on ${day(f.from)}` : `from ${day(f.from)} to ${day(f.to)}`;
-    if (f.kind === "races")
-      return `${many(f.over, "race")} of ${many(f.sides, "name")}, ${when}. ${f.ahead ? `${many(f.ahead, "race")} still to come.` : "No race is still to come."}`;
-    return `${many(f.over, "game")} with a score between ${many(f.sides, "side")}, ${when}. ${f.ahead ? `${many(f.ahead, "game")} still to come.` : "No game is still to come."}`;
+    const races = f.kind === "races", one = races ? "race" : "game";
+    const when = f.from === f.to ? `on ${day(f.to || f.until)}` : `${day(f.from)} to ${day(f.to)}`;
+    const over = !f.over ? `No ${one} with a ${races ? "place" : "score"}.`
+      : races ? `${many(f.over, "race")}, ${when}, of ${many(f.sides, "name")}.`
+      : `${many(f.over, "game")} with a score, ${when}, between ${many(f.sides, "side")}.`;
+    return `${over} ${f.ahead ? `${many(f.ahead, one)} still to come, ${f.ahead === 1 ? "on" : "the last on"} ${day(f.until)}.` : `No ${one} is still to come.`}`;
   }
   function also(f) {
     const said = [];
     if (f.competitions && f.competitions.length) said.push(`${many(f.competitions.length, "competition")}: ${few(f.competitions)}.`);
     if (f.on.length) said.push(`${f.kind === "races" ? "Kinds of race" : "Played on"}: ${few(f.on)}.`);
     if (f.extra.length) said.push(`Also read: ${few(f.extra)}.`);
+    if (f.unused.length) said.push(`Not used: ${few(f.unused)}.`);
     if (f.late) said.push(`${many(f.late, "game")} without a score ${f.late === 1 ? "has" : "have"} a date before the last score, and ${f.late === 1 ? "counts" : "count"} as still to come.`);
     said.push(...f.also);
     return said.length ? el("p", { class: "small" }, said.join(" ")) : null;
@@ -340,7 +378,9 @@
         const told = await program.ask(mine.file, what, asked);
         if (!still()) return;
         if (!told.needs) {
+          mine.rough = told.rough || 0;
           put(told);
+          if (told.rough) box.prepend(el("p", { class: "rough" }, rough(told.rough)));
           return notes(told, work, about);
         }
         const job = told.job;
@@ -405,21 +445,31 @@
     };
     const fill = (all) => {
       const text = all ? "" : plain(input.value.trim());
-      some = names.filter((n) => plain(n).includes(text)).sort((p, q) => plain(q).startsWith(text) - plain(p).startsWith(text)).slice(0, 60);
-      list.replaceChildren(...(some.length ? some.map((n, i) => el("li", { id: `${id}-${i}`, role: "option", "aria-selected": "false", onpointerdown: (e) => { e.preventDefault(); take(n); } }, n))
+      some = names.filter((n) => plain(n).includes(text)).map((n) => [n, (n === input.value) * 2 + plain(n).startsWith(text)]).sort((p, q) => q[1] - p[1]).map(([n]) => n).slice(0, 60);
+      list.replaceChildren(...(some.length ? some.map((n, i) => el("li", { id: `${id}-${i}`, role: "option", "aria-selected": "false", onpointerdown: (e) => { e.preventDefault(); take(n); } }, shown(n)))
         : [el("li", { class: "none", role: "option", "aria-disabled": "true" }, "No such name in the file")]));
       list.hidden = false;
       input.setAttribute("aria-expanded", "true");
       mark(all ? some.indexOf(input.value) : some.length && text ? 0 : -1);
     };
+    /* Two names may differ in a space alone. */
+    const shown = (n) => (names.some((x) => x !== n && x.trim() === n.trim()) ? `\u2018${n}\u2019` : n);
     const take = (n) => { input.value = n; close(); if (n !== before) { before = n; taken(n); } };
+    /* What was typed is a name as it stands, or else the only one that is the same but for spaces,
+       capitals or accents. Nothing is ever put in the place of a name that the file has. */
+    const typed = () => {
+      const text = input.value;
+      if (text === before || names.includes(text)) return text;
+      for (const same of [(n) => n.trim() === text.trim(), (n) => n.trim().toLowerCase() === text.trim().toLowerCase(), (n) => plain(n.trim()) === plain(text.trim())]) {
+        const some = names.filter(same);
+        if (some.length === 1) return some[0];
+      }
+      return text.trim();
+    };
     input.addEventListener("focus", () => input.select());
     input.addEventListener("click", () => list.hidden && fill(true));
     input.addEventListener("input", () => fill(false));
-    input.addEventListener("blur", () => {
-      const text = input.value.trim(), same = names.find((n) => plain(n) === plain(text));
-      take(same || text);
-    });
+    input.addEventListener("blur", () => take(typed()));
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -427,10 +477,12 @@
         if (some.length) mark((at + (e.key === "ArrowDown" ? 1 : -1) + some.length) % some.length);
       } else if (e.key === "Enter") {
         e.preventDefault();
-        take(!list.hidden && at >= 0 ? some[at] : input.value.trim());
+        take(!list.hidden && at >= 0 ? some[at] : typed());
       } else if (e.key === "Escape" && !list.hidden) { e.stopPropagation(); close(); }
     });
-    return el("div", { class: `field${right ? " right" : ""}` }, el("label", { for: id }, label), el("div", { class: "find" }, input, list));
+    const field = el("div", { class: `field${right ? " right" : ""}` }, el("label", { for: id }, label), el("div", { class: "find" }, input, list));
+    field.put = (n) => { input.value = before = n; };
+    return field;
   }
 
   function chooser(label, some, value, taken) {
@@ -449,17 +501,23 @@
 
   function viewGame() {
     const view = open.view, mine = open, f = open.found, box = el("div", { class: "answer" });
-    if (open.n !== null) {
-      const back = () => { open.n = null; render(); };
+    if (open.chosen) {
+      const back = () => { mine.chosen = null; render(); visit(mine.view.querySelector(".ask input")); };
       view.append(el("p", {}, "This game is in the file, and is asked of with all the file tells of it. ", el("button", { type: "button", class: "plain", onclick: back }, "Ask of any two sides")), box);
-      return answer(box, "one", { about: open.about, n: String(open.n) }, (t) => putGame(box, t));
+      return answer(box, "one", open.chosen, (t) => putGame(box, t));
     }
-    const form = el("div", {});
+    const form = el("div", {}), fields = {};
+    /* A side cannot meet itself: who is named twice takes the place of the other. */
+    const name = (which, other, label, right) => (fields[which] = finder(label, open[which], open.names, (n) => {
+      if (n && n === open[other] && open[which]) fields[other].put((open[other] = open[which]));
+      open[which] = n;
+      ask();
+    }, right));
     const build = () => form.replaceChildren(
       el("div", { class: "ask" },
-        finder(open.neutral ? "One side" : "At home", open.home, open.names, (n) => { open.home = n; ask(); }),
+        name("home", "away", open.neutral ? "One side" : "At home"),
         el("button", { type: "button", class: "swap", "aria-label": "Swap the two sides", title: "Swap the two sides", onclick: () => { [open.home, open.away] = [open.away, open.home]; build(); ask(); form.querySelector(".swap").focus(); } }, "\u21c4"),
-        finder(open.neutral ? "The other side" : "Away", open.away, open.names, (n) => { open.away = n; ask(); }, true)),
+        name("away", "home", open.neutral ? "The other side" : "Away", true)),
       el("div", { class: "also" }, competition(ask),
         f.on.length ? chooser("Played on", [["", "Not told"], ...f.on.map((o) => [o, o])], open.on, (v) => { open.on = v; ask(); }) : null,
         ticked("Neutral ground", open.neutral, (v) => { open.neutral = v; build(); ask(); }),
@@ -494,26 +552,29 @@
     read.append(...resting);
     const where = [t.about || null, t.on ? `on ${t.on}` : null, t.neutral ? "on neutral ground" : `${t.home} at home`, t.long ? "a longer contest" : null].filter(Boolean).join(", ");
     const facts = [];
-    if (t.margin) facts.push(["Margin to expect", +num(Math.abs(t.mean)) === 0 ? "About level" : `${t.mean > 0 ? t.home : t.away} by ${num(Math.abs(t.mean))}`, "On average over all the ways"]);
+    if (t.margin) facts.push(["Margin to expect", +size(t.mean, t) === 0 ? "About level" : `${t.mean > 0 ? t.home : t.away} by ${size(t.mean, t)}`, "On average over all the ways"]);
     if (t.total) {
-      facts.push(["Score to expect", `${num(t.total.home)} to ${num(t.total.away)}`, `${t.home} and ${t.away}, on average`]);
-      facts.push(["Scored together", num(t.total.mean), `Middle 80%: ${whole(t.total.low)} to ${whole(t.total.high)}`]);
+      facts.push(["Score to expect", `${num(t.total.home, t.digits)} to ${num(t.total.away, t.digits)}`, `${t.home} and ${t.away}, on average`]);
+      facts.push(["Scored together", num(t.total.mean, t.digits), `Middle 80%: ${[t.total.low, t.total.high].map((x) => num(x, t.digits > 1 ? t.digits : 0)).join(" to ")}`]);
     }
     box.style.opacity = "";
     box.replaceChildren(
-      el("p", { class: "small" }, `${t.n === undefined ? "As if played on" : "On"} ${day(t.date)}, ${where}.`),
+      el("p", { class: "small" }, `${t.n === undefined ? "As if played on" : "On"} ${day(t.date)}, ${where}.`,
+        t.on && !t.ground ? " What it is played on makes no difference here, as that did not help to tell past games." : ""),
       el("div", { class: "three gap" },
         el("div", {}, big(t.win), el("span", {}, el("i", { class: "key-dot home" }), `${t.home} win`)),
         el("div", { class: "mid" }, t.level === null ? null : [big(t.level), el("span", {}, "level")]),
         el("div", { class: "right" }, big(t.lose), el("span", {}, `${t.away} win`, el("i", { class: "key-dot away" })))),
       plot, read,
       facts.length ? el("dl", { class: "facts" }, facts.map(([a, b, c]) => el("div", {}, el("dt", {}, a), el("dd", {}, b), el("dd", {}, c)))) : "",
-      t.margin ? el("div", { class: "pair" }, partsOf(t), stepsOf(t)) : "",
-      share(`${t.home}-${t.away}`.replace(/[^\p{L}\p{N}]+/gu, "-"), t.text, gameRows(t)));
+      t.margin ? el("div", { class: "pair" }, partsOf(t), t.steps.length ? stepsOf(t) : null) : "",
+      share(`${t.home}-${t.away}`.replace(/[^\p{L}\p{N}]+/gu, "-"), t.digits > 1 ? `${t.text}\nMargins are small: ${by(t.mean)} is to be expected, and the middle 80% go from ${by(t.low)} to ${by(t.high)}` : t.text, gameRows(t)));
     window.StatsEye.spread(plot.firstChild, t, { read: (said) => { if (said) { const [a, b] = said.split(/: (?=\d+ of 100$)/); read.replaceChildren(el("b", {}, b), ` ${a}`); } else read.replaceChildren(...resting); } });
     announce(`${t.home} win ${pct(t.win)}${t.level === null ? "" : `, level ${pct(t.level)}`}, ${t.away} win ${pct(t.lose)}.`);
   }
-  const ended = (x, t) => (t.whole ? String(Math.max(1, Math.round(Math.abs(x)))) : num(Math.abs(x)));
+  /* As many digits as tell margins of this file apart. The program says how many. */
+  const size = (x, t) => num(Math.abs(x), t.digits);
+  const ended = (x, t) => (t.whole ? String(Math.max(1, Math.round(Math.abs(x)))) : size(x, t));
 
   function partsOf(t) {
     const far = Math.max(...t.parts.map((p) => Math.abs(p.points)), 1e-9);
@@ -522,7 +583,7 @@
       el("ul", { class: "parts" }, t.parts.map((p) => {
         const to = p.points >= 0 ? "home" : "away", bar = el("i", { class: to });
         bar.style.width = `${(Math.abs(p.points) / far) * 49}%`;
-        return el("li", {}, el("span", {}, p.said), el("span", { class: "to" }, +num(Math.abs(p.points)) === 0 ? "next to nothing" : `${num(Math.abs(p.points))} for ${p.points >= 0 ? t.home : t.away}`), el("span", { class: "rail" }, bar));
+        return el("li", {}, el("span", {}, p.said), el("span", { class: "to" }, +size(p.points, t) === 0 ? "next to nothing" : `${size(p.points, t)} for ${p.points >= 0 ? t.home : t.away}`), el("span", { class: "rail" }, bar));
       })));
   }
   function stepsOf(t) {
@@ -536,7 +597,8 @@
     if (t.level !== null) rows.push(["chance to end level", "", four(t.level)]);
     rows.push(["chance to win", t.away, four(t.lose)]);
     if (t.margin) {
-      rows.push([`margin to expect, ${t.home} less ${t.away}`, "", four(t.mean)], ["middle 80% of margins, from", "", four(t.low)], ["middle 80% of margins, to", "", four(t.high)]);
+      const fine = (x) => +x.toFixed(t.digits + 3);
+      rows.push([`margin to expect, ${t.home} less ${t.away}`, "", fine(t.mean)], ["middle 80% of margins, from", "", fine(t.low)], ["middle 80% of margins, to", "", fine(t.high)]);
       for (const s of t.steps) rows.push([`chance to win by ${t.whole ? `${s.by} or more` : `more than ${s.by}`}`, t.home, four(s.home)], [`chance to win by ${t.whole ? `${s.by} or more` : `more than ${s.by}`}`, t.away, four(s.away)]);
     }
     if (t.total) rows.push(["score to expect", t.home, four(t.total.home)], ["score to expect", t.away, four(t.total.away)], ["scored together, to expect", "", four(t.total.mean)], ["scored together, middle 80% from", "", four(t.total.low)], ["scored together, middle 80% to", "", four(t.total.high)]);
@@ -562,7 +624,7 @@
       const draw = (text) => long(body, t.games.filter((g) => !text || plain(g.home).includes(text) || plain(g.away).includes(text)).map((g) => {
         const bar = el("div", { class: "bar3", "aria-hidden": "true" }, ["home", "even", "away"].map((k, i) => { const p = [g.win, g.level, g.lose][i]; if (!p) return null; const x = el("i", { class: k }); x.style.flex = `${p} 0 0`; return x; }));
         return el("tr", {}, el("td", { class: "soft left" }, brief(g.date).slice(0, -5), el("span", { class: "year" }, g.date.slice(0, 4).padStart(5))),
-          el("td", { class: "name" }, el("button", { type: "button", class: "plain", onclick: () => { open.n = g.n; open.pick("game", true); } }, `${g.home} \u2013 ${g.away}`)),
+          el("td", { class: "name" }, el("button", { type: "button", class: "plain", onclick: () => { open.chosen = { about: open.about, n: String(g.n) }; open.pick("game", true); } }, `${g.home} \u2013 ${g.away}`)),
           two ? el("td", { class: "soft left" }, g.about) : null,
           el("td", {}, pct(g.win)), level ? el("td", { class: "soft" }, pct(g.level)) : null, el("td", {}, pct(g.lose)), el("td", {}, bar));
       }), more);
@@ -585,25 +647,29 @@
       const HELD = 1.2816, ends = t.sides.flatMap((s) => [s.strength - HELD * s.doubt, s.strength + HELD * s.doubt]);
       const low = Math.min(0, ...ends), high = Math.max(0, ...ends), at = (x) => `${((x - low) / (high - low || 1)) * 100}%`;
       const level = t.sides.some((s) => s.level), body = el("tbody", {}), more = el("div", { class: "gap" });
-      const places = Math.max(...t.sides.map((s) => Math.abs(s.strength))) < 3 ? 2 : 1, sign = (x) => { const s = num(x, places); return x > 0 && +s ? "+" + s : s; };
+      const places = Math.max(t.digits, Math.max(...t.sides.map((s) => Math.abs(s.strength))) < 3 ? 2 : 1), sign = (x) => { const s = num(x, places); return x > 0 && +s ? "+" + s : s; };
       const draw = (text) => long(body, t.sides.map((s, k) => {
         if (text && !plain(s.name).includes(text)) return null;
-        const line = el("i", { class: "line" }), dot = el("i", { class: "dot" }), axis = el("i", { class: "axis" });
-        axis.style.left = at(0); dot.style.left = at(s.strength); line.style.left = at(s.strength - HELD * s.doubt); line.style.right = `calc(100% - ${at(s.strength + HELD * s.doubt)})`;
-        return el("tr", {}, el("td", { class: "soft left" }, String(k + 1)), el("td", { class: "name" }, s.name), el("td", {}, sign(s.strength)), el("td", { class: "soft" }, `\u00b1${num(HELD * s.doubt, places)}`),
-          el("td", {}, el("div", { class: "reach", "aria-hidden": "true" }, axis, line, dot)), el("td", { class: "soft" }, String(s.games)), el("td", { class: "soft" }, level ? `${s.won}\u2013${s.level}\u2013${s.lost}` : `${s.won}\u2013${s.lost}`), el("td", { class: "soft" }, brief(s.last)));
+        const reach = (more) => {
+          const line = el("i", { class: "line" }), dot = el("i", { class: "dot" }), axis = el("i", { class: "axis" });
+          axis.style.left = at(0); dot.style.left = at(s.strength); line.style.left = at(s.strength - HELD * s.doubt); line.style.right = `calc(100% - ${at(s.strength + HELD * s.doubt)})`;
+          return el("div", { class: `reach ${more}`, "aria-hidden": "true" }, axis, line, dot);
+        };
+        /* On a narrow page the drawing stands below the name, where all of it is in view. */
+        return el("tr", {}, el("td", { class: "soft left" }, String(k + 1)), el("td", { class: "name" }, s.name, reach("under")), el("td", {}, sign(s.strength)), el("td", { class: "soft" }, `\u00b1${num(HELD * s.doubt, places)}`),
+          el("td", { class: "drawn" }, reach("own")), el("td", { class: "soft" }, String(s.games)), el("td", { class: "soft" }, level ? `${s.won}\u2013${s.level}\u2013${s.lost}` : `${s.won}\u2013${s.lost}`), el("td", { class: "soft" }, brief(s.last)));
       }).filter(Boolean), more);
       draw("");
       box.replaceChildren(
         el("p", { class: "ink" }, `${t.people ? "Players" : "Sides"} by strength after the last game, ${day(t.date)}. The line around each dot is where the strength lies with a chance of 80%.`),
         t.sides.length > 12 ? el("div", { class: "tools gap" }, searched("Find a name", draw)) : "",
-        scroll("Strengths", el("table", { class: "gap" }, head(left("#"), left(t.people ? "Player" : "Side"), "Strength", "Doubt", el("th", { scope: "col" }, el("span", { class: "hidden" }, "The same as a drawing")), "Games", level ? "Won\u2013level\u2013lost" : "Won\u2013lost", "Last game"), body)), more,
+        scroll("Strengths", el("table", { class: "gap sides" }, head(left("#"), left(t.people ? "Player" : "Side"), "Strength", "Doubt", el("th", { scope: "col", class: "drawn" }, el("span", { class: "hidden" }, "The same as a drawing")), "Games", level ? "Won\u2013level\u2013lost" : "Won\u2013lost", "Last game"), body)), more,
         el("ul", { class: "notes gap" },
-          el("li", {}, t.margin ? "Strength is in points of margin. Only the gap between two means something: it is about the margin to expect on neutral ground." : "The file tells only who won, so strength is on a scale of its own. Only the order and the gaps mean something."),
+          el("li", {}, t.margin ? "Strength is in points of margin. Only the gap between two means something: it is about the margin to expect on neutral ground." + (t.ground ? " What a game is played on comes on top of that." : "") : "The file tells only who won, so strength is on a scale of its own. Only the order and the gaps mean something."),
           el("li", {}, "Where the lines of two reach far into each other, the file does not settle which is the stronger."),
           t.margin ? el("li", {}, "Gaps come out somewhat too small, as routs are counted for less than they were.") : null),
         share("strengths", t.sides.map((s, k) => `${k + 1}. ${s.name} ${sign(s.strength)} (\u00b1${num(HELD * s.doubt, places)})`).join("\n"),
-          [["rank", "name", "strength", "80% range from", "80% range to", "games", "won", "level", "lost", "last game"], ...t.sides.map((s, k) => [k + 1, s.name, four(s.strength), four(s.strength - HELD * s.doubt), four(s.strength + HELD * s.doubt), s.games, s.won, s.level, s.lost, s.last])]));
+          [["rank", "name", "strength", "80% range from", "80% range to", "games", "won", "level", "lost", "last game"], ...t.sides.map((s, k) => [k + 1, s.name, ...[s.strength, s.strength - HELD * s.doubt, s.strength + HELD * s.doubt].map((x) => +x.toFixed(places + 3)), s.games, s.won, s.level, s.lost, s.last])]));
     });
     open.view.append(tools.children.length ? tools : "", box);
     ask();
@@ -616,11 +682,13 @@
   function viewSeason() {
     const f = open.found, box = el("div", {}), some = f.to_come;
     if (!open.points) open.points = f.level ? "3-1-0" : "1-0-0";
-    if (some.length > 1 && !some.includes(open.league)) open.league = some[0];
+    /* A table is of one competition. Games that name none are no part of any. */
+    const apart = some.length > 1 || (some.length > 0 && f.unnamed > 0);
+    if (apart && !some.includes(open.league)) open.league = some[0];
     const own = el("div", { class: "field" });
     const typed = () => {
       const id = `own-${++ids}`;
-      own.replaceChildren(el("label", { for: id }, "Win, level, loss"), el("input", { type: "text", id, value: open.points, placeholder: "3-1-0", inputmode: "text", onchange: (e) => { open.points = e.target.value.trim(); ask(); } }));
+      own.replaceChildren(el("label", { for: id }, "Win, level, loss"), el("input", { type: "text", id, value: open.points, placeholder: "3-1-0", inputmode: "text", onfocus: (e) => e.target.select(), onchange: (e) => { open.points = e.target.value.trim(); ask(); } }));
       own.querySelector("input").value = open.points;
     };
     const known = RULES.some(([v]) => v === open.points);
@@ -644,7 +712,8 @@
       const order = matchMedia("(max-width:860px)").matches ? [cols[2], ...chances, cols[0], cols[1], cols[3]] : [...cols, ...chances];
       box.replaceChildren(
         el("h2", {}, lead),
-        el("p", { class: "gap" }, `${t.season}${t.about ? `, ${t.about}` : ""}: ${many(t.coming, "game")} to come, played out ${t.played.toLocaleString("en")} times.`),
+        el("p", { class: "gap" }, `${t.season}${t.about ? `, ${t.about}` : ""}: ${many(t.coming, "game")} to come, played out ${t.played.toLocaleString("en")} times.`,
+          apart && f.unnamed ? ` ${many(f.unnamed, "game")} to come ${f.unnamed === 1 ? "names" : "name"} no competition and ${f.unnamed === 1 ? "is" : "are"} left out.` : ""),
         el("div", { class: "gap" }),
         scroll("The table at the end, with the chance of each place in percent", el("table", { class: "heat" },
           head(left("Side"), order.map(([title]) => title)),
@@ -672,12 +741,13 @@
     answer(box, "races", {}, (t) => {
       const more = el("div", { class: "gap" }), all = t.races.map((r) => {
         const body = el("tbody", {}), rest = el("div", { class: "gap" }), title = r.event.replace(/^\d{4}-\S+ /, "");
-        long(body, r.field.map((x) => el("tr", {}, el("td", { class: "name" }, x.name, x.shared.length ? el("span", { class: "small" }, x.shared.join(", ")) : null),
-          el("td", {}, el("div", { class: "hundred", "aria-hidden": "true" }, Array.from({ length: x.dots }, () => el("i", {})))),
+        const hundred = (x, more) => el("div", { class: `hundred ${more}`, "aria-hidden": "true" }, Array.from({ length: x.dots }, () => el("i", {})));
+        long(body, r.field.map((x) => el("tr", {}, el("td", { class: "name" }, x.name, x.shared.length ? el("span", { class: "small" }, x.shared.join(", ")) : null, hundred(x, "under")),
+          el("td", { class: "drawn" }, hundred(x, "own")),
           el("td", {}, pct(x.win)), el("td", {}, pct(x.three)), el("td", { class: "soft" }, pct(x.out)), el("td", { class: "soft" }, num(x.place)))), rest, 40);
         return el("section", { class: "race" }, el("h2", {}, t.again ? "The last race once more" : title),
           el("p", { class: "gap" }, [t.again ? "No race in the file is still to come, so this asks what the last field would do again" : day(r.date), r.on || null].filter(Boolean).join(", ") + "."),
-          scroll(title, el("table", {}, head(left("Name"), left("Wins, of 100 races"), "To win", "First three", "Out", "Place to expect"), body)), rest,
+          scroll(title, el("table", {}, head(left("Name"), el("th", { scope: "col", class: "name drawn" }, "Wins, of 100 races"), "To win", "First three", "Out", "Place to expect"), body)), rest,
           share(title.replace(/[^\p{L}\p{N}]+/gu, "-"), r.text, [["name", "chance to win", "chance of the first three", "chance to be out", "place to expect"], ...r.field.map((x) => [x.name, four(x.win), four(x.three), four(x.out), four(x.place)])]));
       });
       box.replaceChildren(el("p", {}, "Each dot is one of 100 ways the race may be won, all as likely, beside the name of who wins it. Out is not to finish, and who is out counts as last."));
@@ -696,11 +766,11 @@
   (async () => {
     try { begin = await program.start(); } catch (why) { return main.replaceChildren(refusal(why)); }
     const wish = location.hash.slice(1);
-    if (begin.samples.some((s) => s.id === wish)) return openSample(wish, main);
+    if (begin.samples.some((s) => s.id === wish)) return openSample(wish, main, true);
     const first = /^[0-9a-f]{16}$/.test(wish) ? wish : begin.first && begin.first.file;
     if (first && !recorded) {
-      try { return show(await program.file(first)); } catch { /* It was let go since. */ }
+      try { return show(await program.file(first), true); } catch { /* It was let go since. */ }
     }
-    showStart(begin.first && begin.first.refused ? new Refused(begin.first) : null);
+    showStart(begin.first && begin.first.refused ? new Refused(begin.first) : null, true);
   })();
 })();

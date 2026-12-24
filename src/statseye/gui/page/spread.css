@@ -1,7 +1,8 @@
 /* The spread of outcomes: 100 dots along the margin. Drawn by spread.js, with the colours of kit.css. */
 .spread{position:relative;outline-offset:6px;border-radius:4px;touch-action:pan-y}
 .spread svg{display:block;width:100%;height:auto;overflow:visible}
-.spread .way{transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .12s;stroke-width:1.6}
+.spread .way{stroke-width:1.6}
+.spread.moves .way{transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .12s}
 .spread .home{fill:var(--s1);stroke:var(--s1)}
 .spread .away{fill:var(--s2);stroke:var(--s2)}
 .spread .even{fill:var(--ink-2);stroke:var(--ink-2)}
@@ -14,4 +15,4 @@
 .spread text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink-2);
 font-variant-numeric:tabular-nums}
 .spread text.strong{fill:var(--ink)}
-@media (prefers-reduced-motion:reduce){.spread .way{transition:none}}
+@media (prefers-reduced-motion:reduce){.spread.moves .way{transition:none}}

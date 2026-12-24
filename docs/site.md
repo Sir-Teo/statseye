@@ -62,6 +62,6 @@ The screenshots were taken with Chromium through Playwright, at two pixels to a 
 
 - `docs/images/gui-*.png`: `statseye gui`, the sample "Half a season", "Two sides", 1060 points wide, the upper 930
 - `site/pictures/chance-*.png`: `python -m statseye.engine.season app`, Explore, "What made a chance", 1120 points wide, and 400 for narrow screens
-- `site/pictures/possession-*.png`: the same application, Replay, the game Brinmouth at Dunmere, possession 70
+- `site/pictures/possession-*.png`: the same application, Replay, the game Brinmouth at Dunmere, possession 70. Its table is wider than a phone, so on narrow screens the page has the numbers of it in a table written by hand
 
 They do not change by themselves. Take them again when the pages look different.

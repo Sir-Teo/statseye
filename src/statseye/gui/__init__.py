@@ -23,6 +23,12 @@ def _end(*_) -> None:
     raise KeyboardInterrupt
 
 
+def _deaf() -> None:
+    if threading.current_thread() is threading.main_thread():
+        for told in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(told, signal.SIG_IGN)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="statseye gui", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -61,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             server.serve_forever()
         except KeyboardInterrupt:
+            _deaf()  # It is ending already. To be told so again is no reason to do it badly.
             print("stopped", file=sys.stdout, flush=True)
     return 0
 

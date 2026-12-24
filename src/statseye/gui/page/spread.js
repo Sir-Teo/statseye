@@ -73,14 +73,18 @@
     const low = ways[0].x, high = ways[WAYS - 1].x;
     let bin = (high - low) / (small ? 23 : 31);
     const inside = edge ? Math.max(1, Math.round((2 * edge) / bin)) : 0;
-    if (edge) bin = (2 * edge) / inside;
+    /* A band of level ends that is narrower than a bin still has a column, and the others stay as wide
+       as they are, or each dot would lie by itself. */
+    const inner = edge ? (2 * edge) / inside : bin;
+    if (edge && inner > bin / 2) bin = inner;
     const of = (x) => {
-      if (Math.abs(x) <= edge && edge) return Math.min(inside - 1, Math.floor((edge - x) / bin));
+      if (Math.abs(x) <= edge && edge) return Math.min(inside - 1, Math.floor((edge - x) / inner));
       return x > 0 ? -1 - Math.floor((x - edge) / bin) : inside + Math.floor((-x - edge) / bin);
     };
     const first = of(high), last = of(low), cols = last - first + 1;
     const d = Math.min(30, width / cols), left = (width - d * cols) / 2;
-    const at = (x) => left + ((edge - x) / bin - first) * d;
+    const across = (x) => (x > edge ? (edge - x) / bin : x < -edge ? inside + (-x - edge) / bin : (edge - x) / inner);
+    const at = (x) => left + (across(x) - first) * d;
     const put = new Map(), out = [];
     for (const w of ways) {
       const c = of(w.x), k = put.get(c) || 0;
@@ -242,6 +246,8 @@
     }
     made.dots.forEach((d) => d.classList.remove("dim"));
     made.cut.setAttribute("visibility", "hidden");
+    /* From one answer to the next the dots move. The first ones begin where they belong. */
+    requestAnimationFrame(() => requestAnimationFrame(() => host.classList.add("moves")));
     return made;
   }
 

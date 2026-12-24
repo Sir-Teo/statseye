@@ -38,9 +38,14 @@ The page asks the same functions as the commands, and [the tests](../tests/test_
 
 The columns are those of the commands, and the page lists them with an example to download. It finds out by itself whether they are games or races. Beyond the commands it also:
 
-- **reads other headings and dates.** Where a column it needs has another name, it says which of yours it takes for it and asks before it goes on. Dates written as 22/12/2026 are asked about too. Files parted by semicolons or tabs are read.
-- **leaves out a row it cannot read**, such as one with a date that does not exist, and says so with its line. The commands stop at the first such row. Where every row can be read, both read the same rows.
-- **says first what looks wrong**: a margin that cannot be true, one side under two names, a column of races that gives the result away. Nothing of it is put right for you.
+- **reads other headings.** Where a column it needs has another name, it says which of yours it takes for it, with an example from the file, and asks before it goes on. Two columns with the same name are told apart by their place. Files parted by semicolons or tabs are read.
+- **reads a score that stands in one cell**, such as `2-1`, with that of the home side first.
+- **reads other dates.** It asks whether 03/04/2026 is in March or in April, unless the file itself shows it. A month may be a word, as in 10 Jan 2026. A year of two digits is taken for the latest that is not more than a year ahead, so 99 is 1999, and the page says which years it read.
+- **leaves out a row it cannot read**, such as one with a date that does not exist, and says so with its line. The commands stop at the first such row. Where every row can be read, both read the same rows. A quotation mark that is never closed would swallow all rows after it, so there it stops and names the line.
+- **says which columns it does not use.** `home_league` and `away_league` are used only where one competition of several is chosen. The command `statseye sport` cannot be asked about a file that has them and no competition.
+- **says first what looks wrong**: a margin that cannot be true, one side under two names, a column of races that gives the result away. Nothing of it is put right for you. Names are kept as they stand, so with a space or a capital more it is another side.
+
+**Under 20 games nothing can be fitted to the sport.** The page still answers, from a start that is the same for all sports, and says above every answer that it is rough.
 
 A file can have 16 MB. Four are held at once, and the one opened first is let go.
 

@@ -132,7 +132,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _answer(self, make, *given) -> None:
         try:
-            status, told = 200, make(*given)
+            status, told = 200, json.dumps(make(*given), allow_nan=False)
         except Needed as why:
             status, told = 202, {"needs": why.key, "job": why.job}
         except Refused as why:
@@ -143,7 +143,8 @@ class _Handler(BaseHTTPRequestHandler):
             status, told = 404, {"refused": "There is nothing here."}
         except Exception as why:
             return self._broke(why)
-        self._send(status, "application/json", json.dumps(told, allow_nan=False).encode())
+        told = told if isinstance(told, str) else json.dumps(told)
+        self._send(status, "application/json", told.encode())
 
     def _broke(self, why: Exception) -> None:
         traceback.print_exc(file=sys.stderr)
