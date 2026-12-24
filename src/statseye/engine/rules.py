@@ -2,7 +2,17 @@
 
 from dataclasses import dataclass, fields, replace
 
-from .grammar import SIDES, Action, Illegal, SportRules, State, timed_final, timed_result
+from .grammar import (
+    SIDES,
+    Action,
+    Illegal,
+    SportRules,
+    State,
+    first_final,
+    first_result,
+    timed_final,
+    timed_result,
+)
 from .soccer import SOCCER_RULES, SoccerRules, soccer
 from .sports import BASKETBALL, FOOTBALL, Sport
 from .tennis import TENNIS_RULES, TennisRules, tennis
@@ -129,6 +139,41 @@ class ClockRules:
         return replace(state, **step)
 
 
+@dataclass(frozen=True, slots=True)
+class FirstTo:
+    """Which final scores can happen where a contest is over once one side has won ``need``.
+
+    Such as sets of volleyball, frames of snooker or maps of a video
+    game. Pass it as ``rules`` to ``Contests``. It is no more than that:
+    it reads no actions, so it is not for ``Engine.register``. It does
+    not fit a tie of teams that plays every match out once it is won.
+    """
+
+    sport: Sport
+    need: int
+
+    def __post_init__(self):
+        if self.sport.clock or self.sport.draws:
+            raise ValueError(
+                f"{self.sport.key} has a clock or draws, so it is not first to a number"
+            )
+        if type(self.need) is not int or self.need < 1:
+            raise ValueError("what wins is a whole number from one up")
+        if self.sport.periods and self.need > len(self.sport.periods):
+            raise ValueError(
+                f"nobody wins {self.need} of {len(self.sport.periods)} in {self.sport.key}"
+            )
+
+    def valid_final(self, state, home: int, away: int, *, regulation: bool = False) -> bool:
+        """One side has exactly what wins, and the other less."""
+        return first_final(self.need, state, home, away)
+
+    def valid_result(
+        self, state, result, home=None, away=None, *, regulation: bool = False
+    ) -> bool:
+        return first_result(self.need, state, result, home, away)
+
+
 BASKETBALL_RULES = ClockRules(BASKETBALL, frozenset({1, 2, 3}), overtime=300)
 # A safety or a two-point try scores 2, a try returned by the defense 1 or 2.
 FOOTBALL_RULES = ClockRules(
@@ -192,6 +237,7 @@ __all__ = [
     "SOCCER_RULES",
     "TENNIS_RULES",
     "ClockRules",
+    "FirstTo",
     "SoccerRules",
     "TennisRules",
     "described",

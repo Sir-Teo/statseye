@@ -26,6 +26,7 @@ from statseye.engine import (
     margin,
     total,
 )
+from statseye.engine.rules import FirstTo
 from statseye.finish import Finish
 
 T = datetime(2025, 1, 1, tzinfo=UTC)
@@ -148,6 +149,86 @@ def test_only_who_won_is_enough():
     assert future.probability(home.wins()) + future.probability(away.wins()) == pytest.approx(1)
     with pytest.raises(Unsupported, match="where a score lands"):
         future.probability(total > 1)
+
+
+def sets(many=120, *, need=3, seed=4):
+    """Matches that are over once one side has three sets."""
+    rng = random.Random(seed)
+    good = {f"t{i}": rng.gauss(0, 1.2) for i in range(8)}
+    for n in range(many):
+        a, b = rng.sample(sorted(good), 2)
+        chance, won = 1 / (1 + np.exp(good[b] - good[a])), [0, 0]
+        while max(won) < need:
+            won[int(rng.random() >= chance)] += 1
+        at = T + timedelta(days=n)
+        event = EventKey("volleyball", "league", "2025", f"g{n}")
+        yield Listed(event, at, a, b, tuple(won), at + timedelta(hours=5), neutral=True)
+
+
+def test_first_to_three_sets_leaves_only_scores_that_can_happen():
+    held, pregame = list(sets()), HOCKEY.checkpoint("pregame")
+
+    def told(**rules):
+        return Contests(BEST_OF_FIVE, held, home=False, **rules).forecast(
+            "g110", checkpoint=pregame
+        )
+
+    # With no rules some of the chance is on scores that cannot be, and that is said as it is.
+    plain = told()
+    odd = plain.probability(total < 3) + plain.probability(total > 5)
+    said = " ".join(plain.provenance.assumptions)
+    assert odd > 0.01 and "rules=FirstTo" in said and "small chance" not in said
+    ruled = told(rules=FirstTo(BEST_OF_FIVE, 3))
+    assert ruled.probability(total < 3) == ruled.probability(total > 5) == 0
+    assert sum(ruled.probability(total == n) for n in (3, 4, 5)) == pytest.approx(1)
+    assert ruled.probability((home.score == 3) | (away.score == 3)) == pytest.approx(1)
+    assert ruled.provenance.references["removed_by_rules"] >= odd
+    assert "FirstTo" not in " ".join(ruled.provenance.assumptions)
+
+
+UNJOINED = "no game that was out joins the two sides"
+
+
+def unjoined(held, event, **how):
+    future = Contests(HANDBALL, held, **how).forecast(
+        event, checkpoint=HANDBALL.checkpoint("pregame")
+    )
+    return UNJOINED in " ".join(future.provenance.assumptions)
+
+
+def test_sides_that_no_game_joins_are_told_as_such():
+    # Two groups of eight that never met, and then a game between them.
+    one = list(games(HANDBALL, 40))
+    two = [
+        replace(
+            g,
+            event=g.event._replace(event_id="s" + g.event.event_id),
+            home="s" + g.home,
+            away="s" + g.away,
+        )
+        for g in games(HANDBALL, 40, seed=9)
+    ]
+
+    def ahead(name, day, a, b, **more):
+        event = EventKey("handball", "league", "2025", name)
+        return Listed(event, T + timedelta(days=day), a, b, **more)
+
+    later = ahead("later", 60, "t1", "st1")
+    held = [*one, *two, later, ahead("same", 60, "t1", "t2"), ahead("new", 60, "t1", "nobody")]
+    assert unjoined(held, "later") and unjoined(held, "new")
+    assert not unjoined(held, "same")
+    # One game between two others joins all, from the time it is out.
+    link = ahead("link", 50, "t5", "st6", score=(30, 28), ready=T + timedelta(days=55))
+    assert not unjoined([*held, link], "later") and unjoined([*held, link], "link")
+    late = replace(link, ready=T + timedelta(days=61))
+    assert unjoined([*held, late], "later")
+    # A part that was in both groups joins them too, such as somebody who moved.
+    moved = [
+        replace(g, contest={"home": {f"team:{g.home}": 1.0, "team:ann": 0.2}})
+        for g in (one[3], two[30])
+    ]
+    held = [*one[:3], *one[4:], *two[:30], *two[31:], later]
+    assert not unjoined([*held, *moved], "later") and unjoined([*held, moved[0]], "later")
 
 
 def test_moments_of_sports_with_other_numbers_of_periods():

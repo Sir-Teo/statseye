@@ -346,6 +346,32 @@ def timed_result(
     return regulation or result == 0
 
 
+def first_final(need: int, state, home, away) -> bool:
+    """What a sport that is over once one side has won ``need`` says of a final score.
+
+    One side has exactly ``need``, the other fewer, and neither has lost
+    any. Nothing is played after the last one that was needed.
+    """
+    now = (state.home, state.away) if state else (0, 0)
+    if not (whole(home) and whole(away)) or home < now[0] or away < now[1]:
+        return False
+    if max(now) >= need:
+        return (home, away) == now
+    return max(home, away) == need and min(home, away) < need
+
+
+def first_result(need: int, state, result, home=None, away=None) -> bool:
+    """What such a sport says of a result: the side with more has won, and a win stays won."""
+    if result not in (-1, 1):
+        return False
+    now = (state.home, state.away) if state else (0, 0)
+    if max(now) >= need and result != (1 if now[0] > now[1] else -1):
+        return False
+    if home is None or away is None:
+        return True
+    return result == (home > away) - (home < away)
+
+
 class Moment(NamedTuple):
     """The scoreboard at a named moment, when it could first be used, and how that is known.
 

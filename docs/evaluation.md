@@ -45,6 +45,8 @@ python -m statseye.engine.evaluate --area data --manifest manifests/archives.jso
 
 [`manifests/archives.json`](../manifests/archives.json) pins the finished archives the tests read: NBA tables and plays, two NFL seasons, soccer events and tennis points. It holds names, sizes and digests, and none of the data. An archive that is not on this machine is reported as not here, which is not a failure. A file that is missing from one, added to it or changed is.
 
+The source has published the five NBA `team_game_logs` files again. `nba-import` takes them, as [the package lists them](engine.md). This check still says they have changed, and so it fails on an archive downloaded since: older results were worked out from the first files, and whether the new ones give the same was not looked at.
+
 Files a collector still adds to are left out. `python -m tools.archive_manifest --write` pins the archives again.
 
 ## From a possession to the champion

@@ -158,6 +158,15 @@ def say_both(told, home, away):
     print(f"   together {told.total.mean:.1f} (80%: {max(0, low):.0f} to {high:.0f}), {home} {max(0, ours):.1f} and {away} {max(0, theirs):.1f}")
 
 
+def look_at(wrong):
+    """Print what looks wrong in a file, the first twenty of it."""
+    for d in wrong[:20]:
+        whole = {"line": "the closing lines", "time": "the dates", "fact": "what was known beforehand"}
+        print("Look at", whole.get(d.what) or " and ".join(x.removeprefix("team:") for x in d.about), end=f": {d.why}\n")
+    if len(wrong) > 20:
+        print(f"and {len(wrong) - 20} more, see statseye.check.doubts")
+
+
 def main(path=None, home="", away="", about="", on=""):
     if path:
         with open(path, encoding="utf8", newline="") as f:
@@ -169,11 +178,7 @@ def main(path=None, home="", away="", about="", on=""):
     past, ahead = [g for g in past if g.margin is not None], [g.contest for g in past if g.margin is None]
     if not home and not ahead:
         raise SystemExit("name two sides, or put games without a score in the file")
-    for d in (wrong := doubts(past))[:20]:
-        whole = {"line": "the closing lines", "time": "the dates", "fact": "what was known beforehand"}
-        print("Look at", whole.get(d.what) or " and ".join(x.removeprefix("team:") for x in d.about), end=f": {d.why}\n")
-    if len(wrong) > 20:
-        print(f"and {len(wrong) - 20} more, see statseye.check.doubts")
+    look_at(doubts(past))
     # With one competition of several, or where a file tells only who won, there is no total to learn.
     both = None
     if not about and len({t for t, *_ in sums}) > 2 and min(t for t, *_ in sums) >= 0 and len(past) >= 20:

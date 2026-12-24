@@ -174,7 +174,11 @@ future.provenance.warnings                          # says so in words
   known rules go unchecked. Event rules must be of the registered
   sport's format: the same periods, clock, draws and level. Rules for
   five sets are refused for a competition of three, at registration
-  and in a table.
+  and in a table. For a sport that is over once one side has won so
+  many, such as volleyball or snooker, there is
+  `FirstTo(sport, need)`. It says which final scores can happen and
+  reads no actions, so it goes to `Contests(..., rules=)` and not to
+  the registration.
 - **What is removed.** Rows of a block that holds both sides' scores,
   the result, or both. A block that shares a quantity with it follows,
   as in
@@ -455,8 +459,34 @@ are refused. `Listed(contest=...)` takes what else was known beforehand
 One table of every score answers for the winner, the margin, the total
 and each side. Where the points of a side cannot be read off the results,
 as when a file tells only who won, it answers for the result alone and
-says so. `future.explain()` gives what each part adds to the margin. The
-model is the one tested in [the filter's guide](skill.md), unchanged, and
+says so. `future.explain()` gives what each part adds to the margin.
+These drivers sum to the filter's own margin, `future.raw.winner.mean`.
+`future.expected(margin)` is read off the table of every score, which is
+fitted to past scores by itself, so the two can differ: on 270 games of
+an invented league by .3 points (root mean square) and .7 at most, where
+the drivers summed to 12.4 and the table said 13.1.
+
+The filter does not know which final scores a sport allows. In matches
+of best of five sets it leaves some chance on finals such as 2-1 and 2-0:
+3% to 8% between middling sides of six invented leagues, and 4% to 23%
+between the best and the worst. Say how such a sport ends, and they are
+taken out:
+
+```python
+from statseye.engine.rules import FirstTo
+
+VOLLEYBALL = Sport("volleyball", "sets", draws=False, periods=(1,) * 5, period_code="S",
+                   clock=False, level=False)
+Contests(VOLLEYBALL, games, rules=FirstTo(VOLLEYBALL, 3))
+```
+
+Without it the forecast says so in its `provenance.assumptions`. It says
+there too when no game that was out joins the two sides, straight or
+through others, as with two divisions that never meet or a newcomer. How
+the two compare is then not known, and the chance told is no more than
+what each did in its own company.
+
+The model is the one tested in [the filter's guide](skill.md), unchanged, and
 its limits hold here too. Making the adapter replays every game, so build
 the [compiled loop](skill.md) first for thousands of them.
 
@@ -2586,8 +2616,8 @@ replication and adds no evidence about any model.
 - Two statements about one thing received at the very same time are
   put in order by their text, which is arbitrary but the same on every
   run.
-- The event grammar has rules for basketball, American football and
-  tennis only.
+- The event grammar has rules for basketball, American football, soccer
+  and tennis only.
 - No tennis points are in the repository. The check against real
   matches needs a checkout of the public archive and is skipped
   without one. That archive has no retirements, no receipt times and no
@@ -2740,8 +2770,10 @@ replication and adds no evidence about any model.
   learned model, which the E1 freeze holds back.
 - Pregame soccer is result-only. The team-specific goal models remain in
   [research](../research/teamplay/README.md).
-- In-play forecasts ignore team strength and lineups after the score is
-  known, as `Finish` does.
+- By itself `FinishLive` ignores team strength and lineups after the
+  score is known, as `Finish` does. With `before` it uses what that
+  adapter expected of the two sides before the start, and no news of them
+  since.
 - Without event rules, `FinishLive` takes games and release times from
   the caller. Only a game learned with its event can be corrected.
 - A scoreboard correction after a moment's decision does not reissue

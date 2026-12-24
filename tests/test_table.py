@@ -94,6 +94,58 @@ def test_what_is_no_season_is_refused(played):
         play_out(past, [past[-1].contest], found)
 
 
+def written(path, rows):
+    path.write_text(
+        "\n".join([",".join(rows[0]), *(",".join(str(v) for v in r.values()) for r in rows)])
+    )
+    return str(path)
+
+
+def two_groups(joined=False):
+    """Two groups of three that never met so far. ``joined`` has them meet in a game to come."""
+    rng, rows = random.Random(8), []
+    for n in range(120):
+        a, b = rng.sample(["Reds", "Blues", "Golds"], 2)
+        for home, away in ((a, b), ("South " + a, "South " + b)):
+            home_score, away_score = (90 + rng.randint(-9, 9), 90.5) if n < 100 else ("", "")
+            rows.append(
+                {
+                    "date": f"2025-{1 + n // 28:02}-{1 + n % 28:02}",
+                    "home": home,
+                    "away": away,
+                    "home_score": home_score,
+                    "away_score": away_score,
+                }
+            )
+    if joined:
+        rows[-1]["home"] = "Reds"
+    return rows
+
+
+def test_the_command_tells_of_groups_that_never_meet_in_the_season(tmp_path, capsys):
+    from statseye.any_season import main
+
+    main(written(tmp_path / "apart.csv", two_groups()))
+    said = capsys.readouterr().out
+    assert "2 groups that never meet this season, of 3 and 3 sides" in said
+    assert "One of each: Blues, South Blues" in said
+    # They have not met yet, and will.
+    main(written(tmp_path / "joined.csv", two_groups(joined=True)))
+    assert "Look at" not in capsys.readouterr().out
+
+
+def test_the_command_tells_what_looks_wrong_in_the_file(tmp_path, capsys):
+    from statseye.any_season import invented, main
+
+    rows = [dict(r) for r in list(invented())[-400:]]
+    main(written(tmp_path / "clean.csv", rows))
+    assert "Look at" not in capsys.readouterr().out
+    rows[100]["home_score"] = 9999
+    main(written(tmp_path / "typo.csv", rows))
+    said = capsys.readouterr().out
+    assert said.count("Look at") == 1 and f"Look at {rows[100]['date']}-100: won by" in said
+
+
 def test_the_command_reads_a_file(tmp_path, capsys):
     from statseye.any_season import invented
     from statseye.cli import main

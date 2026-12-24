@@ -41,6 +41,7 @@ from statseye.engine.rules import (
     BASKETBALL_RULES,
     FOOTBALL_RULES,
     TENNIS_RULES,
+    FirstTo,
     default_rules,
     tennis,
 )
@@ -155,6 +156,33 @@ def test_rules_say_which_final_scores_can_happen():
     assert {s for s in product(range(4), repeat=2) if three(down, *s)} == {(0, 2), (1, 2), (2, 1)}
     over = GameState(2.0, 2, 0)
     assert {s for s in product(range(4), repeat=2) if three(over, *s)} == {(2, 0)}
+
+
+def test_first_to_a_number_allows_what_play_can_reach():
+    snooker = replace(TENNIS, key="snooker", unit="frames", periods=(1,) * 7)
+    rules, start = FirstTo(snooker, 4), None
+    legal = {s for s in product(range(7), repeat=2) if rules.valid_final(start, *s)}
+    assert legal == {(4, n) for n in range(4)} | {(n, 4) for n in range(4)}
+    assert not rules.valid_final(start, 4, 1.5)
+    # From three frames to two it goes on from there, and what is won stays won.
+    at, over = GameState(5.0, 3, 2), GameState(6.0, 4, 2)
+    assert {s for s in product(range(7), repeat=2) if rules.valid_final(at, *s)} == {
+        (4, 2),
+        (4, 3),
+        (3, 4),
+    }
+    assert rules.valid_final(over, 4, 2) and not rules.valid_final(over, 4, 3)
+    assert rules.valid_result(at, -1) and not rules.valid_result(over, -1)
+    assert rules.valid_result(start, 1, 4, 3) and not rules.valid_result(start, -1, 4, 3)
+    assert not rules.valid_result(start, 0)
+    assert final_rule(snooker, rules) is rules
+    with pytest.raises(ValueError, match="clock or draws"):
+        FirstTo(BASKETBALL, 4)
+    with pytest.raises(ValueError, match="nobody wins 8 of 7"):
+        FirstTo(snooker, 8)
+    for wrong in (0, True, 2.0):
+        with pytest.raises(ValueError, match="whole number"):
+            FirstTo(snooker, wrong)
 
 
 @given(st.sampled_from([3, 5]), st.data())

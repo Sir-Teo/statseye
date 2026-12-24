@@ -252,7 +252,7 @@ Each kind of part (`team`, `player`) needs a `Kind` in the settings: how far apa
 
 **Write a season in one way.** A season begins with a label that was not met before, and then part of every strength is forgotten. Competitions whose labels take turns, such as `2025` and `2025-26`, no longer forget at every turn, but two styles still count as two seasons a year. Give all of them the same label if they share sides.
 
-**Sides that never meet cannot be compared.** Two leagues without a game between them are each centred on their own middle, so a forecast between them takes both for equals, and tells its doubt far too small. `statseye.check.doubts` tells of such groups. Name the league of each side, as above, and add games that join them, or leave such forecasts out.
+**Sides that never meet cannot be compared.** Two leagues without a game between them are each centred on their own middle, so a forecast between them takes both for equals, and tells its doubt far too small. `statseye.check.doubts` tells of such groups from four sides up. Fewer are taken for newcomers, so three that meet only each other are not told of. Name the league of each side, as above, and add games that join them, or leave such forecasts out.
 
 ## Forecast again when news comes
 
@@ -452,6 +452,17 @@ score.chance(lambda home, away: (home > away) & (home + away > 47))   # wins, an
 
 Every chance comes from the same table, so they agree with each other, and who wins keeps the chances it had. From past games it learns that scores do not land evenly: 7 and 10 in American football, wins by one after extra time. It changes nothing where they do. On sixteen histories never asked for this, the log loss of the exact score was .107 lower than from the margin and the total multiplied, and beating a margin was told a little better too. It also learns how far each side scores by itself, one point at a time, as in football. What it starts from was then made better by another .024 on eleven histories never used for it. **In football it is ahead of a Dixon and Coles model given the same expected scores, or level with it.** Volleyball and cricket are refused, as margins there are not of the same points as totals.
 
+**It does not know which final scores a sport allows.** Where a match is over once one side has three sets, finals such as 2-1 and 2-0 cannot happen, and some chance is left on them: 3% to 8% between middling sides of six invented leagues, and 4% to 23% between the best and the worst. Divide by what is left:
+
+```python
+import numpy as np
+
+ends = lambda home, away: (np.maximum(home, away) == 3) & (np.minimum(home, away) < 3)
+score.chance(lambda home, away: ends(home, away) & (home + away == 5)) / score.chance(ends)   # all five sets are played
+```
+
+In the engine, `Contests(..., rules=FirstTo(sport, 3))` [does this](unified.md#any-sport-from-its-scores).
+
 ## A whole season
 
 ```python
@@ -497,6 +508,8 @@ end.points("Reds", 0.8), end.first["Reds"], end.top(4)["Reds"]
 ```
 
 Strengths are drawn once a season, with the doubt put right as above, and then drift as the filter says they do. The table goes by points, then by the sum of the margins, then by lot. Other rules, groups and play-offs are for [the season engine](seasons.md).
+
+The command looks the file over first, as `statseye sport` does, and tells of a margin that cannot be true or one side under two names. It also tells when some sides never meet the others in the season, neither in its past games nor in those to come. All are still in one table. For a table each, name the group of every game in a column `competition` and ask for one: `statseye season games.csv 3-1-0 South`.
 
 On invented leagues of 16 teams, 24 of each kind, ranges said to hold 80% of the final points did hold:
 

@@ -9,14 +9,18 @@ The file is that of ``statseye sport``, see there. Its games without a score are
 many times. Seasons before this one in the file help. The season is told by the column season, or else by the year
 of the date: give that column where a season runs over New Year.
 
-The table goes by points, then by the sum of the margins, then by lot.
+The table goes by points, then by the sum of the margins, then by lot. It is one table of all who play in the
+season. Where some of them never meet the others in it, neither in its past games nor in those to come, that is
+told first: such groups mostly have a table each. What else looks wrong in the file is told as by ``statseye
+sport``. Nothing is changed.
 """
 
 import csv
 
 from .adapt import fit
 from .any_sport import invented as games
-from .any_sport import read
+from .any_sport import look_at, read
+from .check import doubts
 from .table import play_out
 
 
@@ -27,6 +31,21 @@ def invented():
     left = [i for i, r in enumerate(rows) if r["date"].startswith(year)]
     for i, r in enumerate(rows):
         yield r | {"home_score": "", "away_score": ""} if i in left[len(left) // 2 :] else r
+
+
+def groups(contests):
+    """The sides, by who meets whom, straight or through others. The largest group comes first."""
+    found = []
+    for c in contests:
+        one = {p.removeprefix("team:") for side in (c.home, c.away) for p in side if p.startswith("team:")}
+        apart = []
+        for some in found:
+            if one.isdisjoint(some):
+                apart.append(some)
+            else:
+                one |= some
+        found = [*apart, one]
+    return sorted(map(sorted, found), key=lambda some: (-len(some), some))
 
 
 def main(path=None, points="1-0-0", about=""):
@@ -52,6 +71,14 @@ def main(path=None, points="1-0-0", about=""):
         raise SystemExit("the games to come are of more than one season. Say which in a column season")
     if not about and len({g.contest.where for g in past}) > 1:
         about = coming[0].where
+    # Who never met so far may do so yet, so that is judged by the whole season below.
+    look_at([d for d in doubts(past) if d.what != "apart"])
+    this = (coming[0].season, coming[0].where)
+    apart = groups([*(g.contest for g in past if (g.contest.season, g.contest.where) == this), *coming])
+    if len(apart) > 1:
+        print(f"Look at who meets whom: the sides are {len(apart)} groups that never meet this season, of "
+              f"{' and '.join(str(len(some)) for some in apart)} sides. One of each: {', '.join(some[0] for some in apart)}. "
+              "All are in one table below. For a table each, name the group of every game in the column competition")
     end = play_out(past, coming, fit(past, about=about), points=worth)
     first, last = end.first, end.last
     print(f"{len(past):,} games past, {len(coming):,} to come")

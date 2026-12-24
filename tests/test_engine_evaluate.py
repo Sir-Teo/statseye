@@ -1,5 +1,6 @@
 """One run that checks the engine, pins of what it read, and a run from a possession to the title."""
 
+import hashlib
 import importlib.util
 import json
 from dataclasses import replace
@@ -218,7 +219,18 @@ def test_the_committed_manifest_is_whole_and_names_no_data_of_its_own():
 
 @pytest.mark.skipif(not (ROOT / ".data" / "nba").is_dir(), reason="local NBA archive")
 def test_the_local_nba_archive_is_the_one_that_was_pinned():
-    assert load(ROOT / "manifests" / "archives.json")["nba"].verify(ROOT) == []
+    held = load(ROOT / "manifests" / "archives.json")["nba"]
+    # The source has published some files again. An import takes those the package lists, and
+    # nothing else may differ. The manifest goes on telling them from the ones it pinned.
+    listed = (ROOT / "src" / "statseye" / "nba-reissued.sha256").read_text().splitlines()
+    again = {tuple(line.split()) for line in listed}
+    files = {p.path: ROOT / p.path for p in held.pins}
+    reissued = {
+        f"{path} has changed"
+        for path, file in files.items()
+        if file.is_file() and (hashlib.sha256(file.read_bytes()).hexdigest(), file.name) in again
+    }
+    assert set(held.verify(ROOT)) == reissued
 
 
 def _tour():

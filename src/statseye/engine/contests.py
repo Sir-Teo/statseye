@@ -21,7 +21,7 @@ import numpy as np
 
 from .. import adapt, exact, scores
 from ..core import canonical, digest, instant
-from ..skill import Contest
+from ..skill import Contest, apiece
 from .adapters import AWAY, HOME, _allow, _index, _pick, final_rule, lawful, result_block
 from .future import Block, Branch, EventKey, Future, Provenance, Unsupported
 from .protocols import INTERFACE
@@ -90,13 +90,45 @@ class _Issued:
     learned: int
     settings: str
     digest: str
+    joined: bool
+    """Whether games that were out join the two sides, straight or through others."""
+
+
+class _Met:
+    """Who can be compared: all whom games join, straight or through others.
+
+    What sides share, such as a league they are both of, joins them too.
+    """
+
+    def __init__(self, each: bool):
+        self._each = each
+        self._leads: dict[str, str] = {}
+
+    def _lead(self, part: str) -> str:
+        leads = self._leads
+        while (above := leads.setdefault(part, part)) != part:
+            leads[part] = part = leads[above]
+        return part
+
+    def _sides(self, contest: Contest) -> tuple[set[str], set[str]]:
+        contest = apiece(contest) if self._each else contest
+        return tuple({self._lead(p) for p in side} for side in (contest.home, contest.away))
+
+    def learn(self, contest: Contest) -> None:
+        home, away = self._sides(contest)
+        self._leads.update(dict.fromkeys(home | away, min(home)))
+
+    def joins(self, contest: Contest) -> bool:
+        home, away = self._sides(contest)
+        return not home.isdisjoint(away)
 
 
 class Contests:
     """Forecasts of games to come, or gone by, in any sport of two sides that keeps score.
 
     ``home=False`` is for sports where nobody is at home. ``rules`` are the sport's event rules, if it
-    has any, and leave only the final scores they allow.
+    has any, and leave only the final scores they allow. Where a contest is over once one side has won
+    so many, as in volleyball or snooker, give ``statseye.engine.rules.FirstTo``.
     """
 
     interface = INTERFACE
@@ -124,9 +156,9 @@ class Contests:
         asked = sorted(self.games.values(), key=lambda g: (g.at, str(g.event)))
         done = sorted((g for g in asked if g.score), key=lambda g: (g.ready, str(g.event)))
         ready = [g.ready for g in done]
-        model = lands = None
+        model = lands = met = None
         name = settings = ""
-        looked = learned = 0
+        looked = learned = joined = 0
         for g in asked:
             out = bisect_right(ready, g.at)
             if out < LEAST:
@@ -136,11 +168,18 @@ class Contests:
                 model, lands, settings = _found(past, home)
                 name = digest(canonical(settings))
                 looked = learned = out
+                # Partners who change are parts of their own, where the settings say so.
+                skill = model.winner if isinstance(model, scores.Scores) else model
+                met, joined = _Met(skill.settings.each), 0
             for d in done[learned:out]:
                 _learn(model, d.played())
             learned = out
+            for d in done[joined:out]:
+                met.learn(d.asked())
+            joined = out
             told = model.forecast(g.asked())
-            self._issued[g.event] = _Issued(g, told, lands, out, name, digest(repr(told)))
+            joins = met.joins(g.asked())
+            self._issued[g.event] = _Issued(g, told, lands, out, name, digest(repr(told)), joins)
 
     def supports(self, checkpoint: Checkpoint) -> bool:
         return checkpoint.pregame
@@ -188,6 +227,12 @@ class Contests:
             "what is not known of the strengths is told too small by the filter, though who wins is "
             "told about as surely as it should be (see statseye.doubt)",
         ]
+        if not issued.joined:
+            assumptions.append(
+                "no game that was out joins the two sides, not even through others, so how they "
+                "compare is not known: both are taken to come from equal company, and the doubt "
+                "about that is not told"
+            )
         if issued.lands is not None:
             table = issued.lands.of(told)
             some = table.chances > 0
@@ -196,7 +241,8 @@ class Contests:
                           f"{self.name} score")  # fmt: skip
             if not self.sport.clock and getattr(self._legal, "valid_final", None) is None:
                 assumptions.append("nobody said which final scores this sport allows, so some that "
-                                   "cannot happen have a small chance")  # fmt: skip
+                                   "cannot happen have a chance too. Where one side has to win so "
+                                   "many, pass rules=FirstTo(sport, so many)")  # fmt: skip
         else:
             chances = winner.chances
             signs = (-1, 0, 1) if len(chances) == 3 else (-1, 1)

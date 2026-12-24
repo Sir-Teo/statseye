@@ -179,6 +179,17 @@ An [edition](tomorrow.md#kept-editions) made with the option says so in `forecas
 
 Whatever is passed is kept in `future.provenance()["assumptions"]`.
 
+### Formats that cannot be declared
+
+Each of these is refused with a reason. None gives a wrong number.
+
+| Format | What happens |
+|---|---|
+| A tie over two legs, decided on aggregate or away goals | A `Tie` is best of an odd number of games. Two games are refused |
+| Points for losing after overtime, as in ice hockey | `points` are for a win, a draw and a loss, and no provider says whether a game went to overtime |
+| The best third-placed teams go through | A bracket takes a place of one group. Nothing ranks the same place across groups |
+| Soccer groups and then a knockout, with `Goals` | A level game in the knockout is refused, as nothing here plays extra time or kicks. `Matrix` plays it where `decided` says who goes through, and `Strengths` plays every game to a winner, the group games too |
+
 ### The same draw every time
 
 A random number is addressed by the seed, competition, game or bracket slot, purpose and draw.
