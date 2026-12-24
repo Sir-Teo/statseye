@@ -108,3 +108,51 @@ class Finish:
         )
         direct = (self._ties[ix] + self.prior * tie) / (self._counts.sum((1, 2))[ix] + self.prior)
         return delta, total, direct
+
+
+def tilted(table, first, second):
+    """A joint table for sides who score ``first`` and ``second`` times as much as those it is from.
+
+    Each average becomes that many times what it was, and the table is changed no more than
+    that takes: cells are weighed by a power of what each side adds. Where points come one by
+    one this is what faster scoring does. The little that unseen cells hold stays as it is, so
+    it does not grow with the powers. A side is taken to score a third to three times as much.
+    """
+    table = np.asarray(table, dtype=float)
+    ways = np.array([first, second], dtype=float)
+    if not np.isfinite(ways).all() or (ways <= 0).any():
+        raise ValueError("a side scores some positive number of times as much")
+    ways = np.clip(ways, 1 / 3, 3)
+    unseen = table.min()
+    seen = (table - unseen).ravel()
+    held = seen.sum()
+    if held <= 0 or (ways == 1).all():
+        return table.copy()
+    seen = seen / held
+    points = np.indices(table.shape).reshape(2, -1).astype(float)
+    # Never past what the table can hold.
+    goal = np.minimum((points @ seen) * ways, 0.95 * (np.array(table.shape) - 1))
+    power = np.zeros(2)
+
+    def law(power):
+        up = power @ points
+        w = seen * np.exp(up - up[seen > 0].max())
+        return w / w.sum()
+
+    def short(power):
+        up = power @ points
+        top = up[seen > 0].max()
+        return np.log((seen * np.exp(up - top)).sum()) + top - power @ goal
+
+    for _ in range(50):
+        w = law(power)
+        off = goal - points @ w
+        if (np.abs(off) < 1e-10 * (1 + goal)).all():
+            break
+        apart = points - (points @ w)[:, None]
+        step = np.linalg.solve((apart * w) @ apart.T + 1e-12 * np.eye(2), off)
+        now, size = short(power), 1.0
+        while short(power + size * step) > now and size > 1e-6:
+            size /= 2
+        power = power + size * step
+    return (law(power) * held).reshape(table.shape) + unseen

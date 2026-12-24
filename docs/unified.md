@@ -469,6 +469,41 @@ home edge, margin weight and draw band chosen on the earlier games had
 the filter was developed on internationals among others. In ordinary
 leagues, where every side plays often, such an Elo is about as good.
 
+### Who plays, after the start
+
+By itself `FinishLive` knows the score and the moment, and not who plays.
+Give it the adapter that told the game before the start:
+
+```python
+before = Contests(SOCCER, games)
+live = FinishLive(SOCCER, {"halftime": Finish(12, 3, reflect=False)}, before=before)
+for g in past:  # each with its event
+    live.learn("halftime", lead, home_after, away_after, released=g.ready, event=g.event)
+engine.register("league", SOCCER, [before, live])
+```
+
+What was expected of the two sides is set against what was expected of
+the sides in the games the table is from, and each is taken to score that
+many times as much in what is left. Nothing is fitted for it. Where a
+table goes by the lead, it is set against the sides that had such a lead,
+so a lead does not tell twice who is better. The two factors are in the
+forecast's assumptions.
+
+Over the last 150 games of invented leagues whose true chances are known,
+the loss of the result was:
+
+| League | Moment | Leagues | Table alone | With strength | True chances |
+|---|---|---|---|---|---|
+| Few points, 900 games | Halftime | 8 | .777 | .742 | .737 |
+| Few points, 300 games | Halftime | 8 | .769 | .729 | .709 |
+| Many points, 900 games | Halftime | 3 | .545 | .476 | .462 |
+| Many points, 900 games | After three quarters | 3 | .413 | .382 | .375 |
+
+These are tables pooled over leads. By the lead both were a little worse.
+In these leagues strength works alike all game, which real games need not
+do, and no real game was counted. What the first half says of the two
+sides is not used. Without `before` every forecast is as it was.
+
 `NBAPregame.from_frames` uses stored feature frames.
 `NBAPregame.from_ledger` rebuilds them from a pinned ledger.
 `OnlineOutcome.from_ledger` replays seasons with the [shared rating

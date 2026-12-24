@@ -17,10 +17,11 @@ from typing import NamedTuple
 import numpy as np
 
 from ..core import canonical, digest, identifier, instant, stamp
+from ..finish import tilted
 from .future import Ambiguous, Block, Branch, EventKey, Future, Provenance, Unsupported
 from .grammar import remainder, scoreboard, timed_final, timed_result, timeline
 from .protocols import INTERFACE
-from .query import RESULT, Key
+from .query import RESULT, Key, Quantity
 from .rules import default_rules
 from .sports import PREGAME, Checkpoint, GameState, Known, Sport
 
@@ -610,6 +611,15 @@ class FinishLive:
     this one. So every forecast keeps only the final scores the sport's
     rules allow from its own score, rescaled. Pass the event ``rules``
     for a format other than the sport's registered one.
+
+    By itself a table knows the score and not who plays. ``before`` is an
+    adapter that forecasts scores before the game, such as ``Contests``.
+    What it expected of the two sides is set against what it expected of
+    those the table is from, and each side is taken to score that many
+    times as much in what is left. Nothing is fitted for it. Where a table
+    goes by the lead, the games that count are those it weighs, so a lead
+    does not tell twice who is better. Past games have to be learned with
+    their events for this.
     """
 
     interface = INTERFACE
@@ -625,7 +635,10 @@ class FinishLive:
         name: str = "finish-v1",
         track: Mapping[str, Mapping] | None = None,
         rules=None,
+        before=None,
     ):
+        self.before = before
+        self._expected: dict[EventKey, tuple[float, float] | None] = {}
         if rules is not None and rules.sport.structure != sport.structure:
             raise ValueError(f"expected event rules for {sport.key} as this adapter plays it")
         self._legal = final_rule(sport, rules)
@@ -750,6 +763,41 @@ class FinishLive:
             raise ValueError(reason)
         return learned
 
+    def _times(self, event, lead, table, kept, cutoff) -> tuple[float, float]:
+        """How many times as much as in the games the table weighs each side is expected to score."""
+        try:
+            own = _expects(self.before, event, self.sport, cutoff)
+        except Unsupported as error:
+            raise Unsupported(f"{self.name} goes by strength before play: {error}") from None
+        rows = []
+        for entry in kept:
+            if entry.event is None:
+                continue
+            if entry.event not in self._expected:
+                try:
+                    told = _expects(self.before, entry.event, self.sport, None)
+                except Unsupported:
+                    told = None  # Too early for it, or not one of its games.
+                self._expected[entry.event] = told
+            if (told := self._expected[entry.event]) is not None:
+                rows.append((int(entry.rows[0][0]), *told))
+        if not rows:
+            raise Unsupported(
+                f"{self.name} goes by strength, and {self.before.name} told none of the games learned"
+            )
+        leads, home, away = np.array(rows, dtype=float).T
+        if table.reflect:  # Each game is in the table both ways round.
+            leads = np.concatenate([leads, -leads])
+            home, away = np.concatenate([home, away]), np.concatenate([away, home])
+        weights = np.ones(len(leads))
+        if self.conditional:
+            alike = np.clip(leads, -table.cap, table.cap) == np.clip(lead, -table.cap, table.cap)
+            weights = alike * (0.5 if table.reflect else 1.0) + table.prior / len(leads)
+        usual = [float(weights @ x / weights.sum()) for x in (home, away)]
+        if min(*own, *usual) <= 0:
+            raise Unsupported(f"{self.before.name} expects a side to score nothing")
+        return own[0] / usual[0], own[1] / usual[1]
+
     def forecast(self, event, *, checkpoint, known=None, state=None, scenario=None, at=None):
         _allow(self, scenario)
         if state is None:
@@ -768,6 +816,10 @@ class FinishLive:
         if not (kept or history.seeded):
             raise Unsupported(f"{self.name} had no released games at {checkpoint} by that time")
         table = learned.joint([state.lead], conditional=self.conditional)[0]
+        times = None
+        if self.before is not None:
+            times = self._times(event, state.lead, learned, kept, cutoff)
+            table = tilted(table, *times)
         added_home, added_away = np.nonzero(table)
         mass = table[added_home, added_away]
         home, away = state.home + added_home, state.away + added_away
@@ -775,7 +827,11 @@ class FinishLive:
         assumptions = [
             f"remaining scoring from earlier games at {checkpoint}, "
             + ("grouped by the current lead" if self.conditional else "pooled across leads"),
-            "team strength and current lineups do not enter after the score is known",
+            "team strength and current lineups do not enter after the score is known"
+            if times is None
+            else f"the sides score {times[0]:.3f} and {times[1]:.3f} times as much in what is left "
+            f"as those in the earlier games, as {self.before.name} expected before play. How this "
+            "game went tells nothing new of them, and lineups do not enter",
         ]
         absent = {}
         level = home == away
@@ -811,6 +867,8 @@ class FinishLive:
             "released_games": sum(entry.size for entry in kept),
             "released_through": stamp(kept[-1].released) if kept else None,
         }
+        if times is not None:
+            references["strength"] = self.before.name
         if known:
             references["snapshot_id"] = known.snapshot_id
         if "basis" in state.extras:
@@ -835,6 +893,17 @@ class FinishLive:
         block = Block(columns, mass, f"{self.name} score")
         future = Future([Branch(1.0, (block,))], provenance, absent=absent, track=self.track)
         return lawful(future, self._legal, state)
+
+
+def _expects(adapter, event, sport: Sport, at) -> tuple[float, float]:
+    """What a pregame adapter expected both sides to score, home first."""
+    if (quick := getattr(adapter, "expects", None)) is not None:
+        return quick(event, at)
+    pregame = sport.checkpoint("pregame")
+    future = adapter.forecast(
+        event, checkpoint=pregame, known=None, state=None, scenario=None, at=at
+    )
+    return tuple(future.expected(Quantity.column(k)) for k in (HOME, AWAY))
 
 
 LEGAL = "the sport's rules allow as a final score and result"

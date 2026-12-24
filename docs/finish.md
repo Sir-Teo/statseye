@@ -43,6 +43,10 @@ print(ahead, tied, behind)
   distribution for consistency. The direct estimate can differ after
   pooling large leads.
 
+`tilted(table, first, second)` gives the table of sides that score that many
+times as much. The engine uses it to let [strength count after the
+start](unified.md#who-plays-after-the-start).
+
 The caller owns result release times and deduplication. Replay from
 the last clean state after corrections. Training on earlier completed
 games, then issuing forecasts before the next updates, reproduces the

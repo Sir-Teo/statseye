@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from statseye.finish import Finish
+from statseye.finish import Finish, tilted
 
 
 def test_finish_reflects_leads_and_scores_and_preserves_laws():
@@ -66,3 +66,25 @@ def test_bad_training_batch_is_atomic(args):
 def test_invalid_hyperparameters(limit, cap, prior):
     with pytest.raises(ValueError):
         Finish(limit, cap, prior=prior)
+
+
+def test_a_table_is_tilted_to_faster_and_slower_sides():
+    model = Finish(9, 2, reflect=False)
+    rng = np.random.default_rng(3)
+    model.update(np.zeros(400, int), rng.poisson(1.2, 400), rng.poisson(0.9, 400))
+    table = model.joint([0], conditional=False)[0]
+    a, b = np.indices(table.shape)
+    told = tilted(table, 1.5, 0.7)
+    assert told.sum() == pytest.approx(1) and (told > 0).all()
+    assert (told * a).sum() == pytest.approx(1.5 * (table * a).sum(), rel=0.02)
+    assert (told * b).sum() == pytest.approx(0.7 * (table * b).sum(), rel=0.02)
+    # What was never seen stays as unlikely as it was.
+    assert told[9, 9] == pytest.approx(table[9, 9], rel=1e-9)
+    assert np.array_equal(tilted(table, 1, 1), table)
+    assert np.allclose(tilted(table, 50, 1), tilted(table, 3, 1))
+    empty = np.zeros((4, 4))
+    empty[0, 0] = 1  # Nobody ever scored, so there is nothing to score more of.
+    assert np.allclose(tilted(empty, 2, 2), empty)
+    for bad in (0, -1, float("nan")):
+        with pytest.raises(ValueError, match="positive"):
+            tilted(table, bad, 1)

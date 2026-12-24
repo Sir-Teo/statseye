@@ -168,6 +168,13 @@ class Contests:
         one, two = g.score
         return {HOME: one, AWAY: two, RESULT: int(np.sign(one - two))}
 
+    def expects(self, event: EventKey | str, at: datetime | None = None) -> tuple[float, float]:
+        """What each side was expected to score, home first, without the table of every score."""
+        told = self._one(event, at).told
+        if not isinstance(told, scores.Told):
+            raise Unsupported("these games tell who won and not what was scored")
+        return tuple(max(0.0, x) for x in told.score)
+
     def forecast(self, event, *, checkpoint, known=None, state=None, scenario=None, at=None):
         _allow(self, scenario)
         if not checkpoint.pregame:

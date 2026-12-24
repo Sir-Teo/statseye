@@ -8,11 +8,15 @@ import pytest
 
 pytest.importorskip("numpy")
 
+import numpy as np
+
 from statseye.engine import (
     SOCCER,
     Contests,
     Engine,
     EventKey,
+    FinishLive,
+    GameState,
     Listed,
     Sport,
     Unsupported,
@@ -22,6 +26,7 @@ from statseye.engine import (
     margin,
     total,
 )
+from statseye.finish import Finish
 
 T = datetime(2025, 1, 1, tzinfo=UTC)
 HANDBALL = Sport("handball", "goals", draws=True, periods=(1800, 1800), period_code="H")
@@ -154,3 +159,91 @@ def test_moments_of_sports_with_other_numbers_of_periods():
     with pytest.raises(ValueError, match="end 10E"):
         CURLING.checkpoint("end 11E")
     assert str(HANDBALL.checkpoint("end 1H")) == "halftime"
+
+
+def halves(many=260, seed=5):
+    """Matches of sides that differ, with what each side scored in each half."""
+    rng = np.random.default_rng(seed)
+    good = rng.normal(0, 0.35, 10)
+    listed, first = [], []
+    for n in range(many):
+        a, b = rng.choice(10, 2, replace=False)
+        rates = np.array([0.8 * np.exp(good[a] - good[b]), 0.6 * np.exp(good[b] - good[a])])
+        one, two = rng.poisson(rates), rng.poisson(rates)
+        at = T + timedelta(days=n)
+        event = EventKey("soccer", "league", "2025", f"g{n}")
+        score = tuple(int(v) for v in one + two)
+        listed.append(Listed(event, at, f"t{a}", f"t{b}", score, at + timedelta(hours=3)))
+        first.append(one)
+    return listed, first, good
+
+
+def second_half(listed, first, *, before=None, conditional=False, reflect=False, upto=None):
+    table = Finish(12, 3, reflect=reflect)
+    model = FinishLive(SOCCER, {"halftime": table}, before=before, conditional=conditional)
+    for g, half in list(zip(listed, first, strict=True))[:upto]:
+        rest = [s - int(h) for s, h in zip(g.score, half, strict=True)]
+        model.learn("halftime", int(half[0] - half[1]), *rest, released=g.ready, event=g.event)
+    return model
+
+
+@pytest.mark.parametrize("conditional", [False, True])
+@pytest.mark.parametrize("reflect", [False, True])
+def test_who_plays_is_known_after_the_start_too(conditional, reflect):
+    listed, first, good = halves()
+    before = Contests(SOCCER, listed)
+    how = dict(conditional=conditional, reflect=reflect)
+    plain, strong = (second_half(listed, first, before=b, **how) for b in (None, before))
+    half = SOCCER.checkpoint("halftime")
+    level = GameState(half.elapsed, 0, 0)
+
+    def told(model, g):
+        return model.forecast(g.event, checkpoint=half, state=level, at=g.at + timedelta(hours=1))
+
+    ahead = max(listed[200:], key=lambda g: good[int(g.home[1:])] - good[int(g.away[1:])])
+    behind = min(listed[200:], key=lambda g: good[int(g.home[1:])] - good[int(g.away[1:])])
+    one, two = (told(strong, g).probability(home.wins()) for g in (ahead, behind))
+    same = [told(plain, g).probability(home.wins()) for g in (ahead, behind)]
+    assert (
+        one > same[0] + 0.05
+        and two < same[1] - 0.05
+        and same[0] == pytest.approx(same[1], abs=0.05)
+    )
+    future = told(strong, ahead)
+    assert future.provenance.references["strength"] == before.name
+    assert "as contests-v1 expected before play" in " ".join(future.provenance.assumptions)
+    assert "strength" not in told(plain, ahead).provenance.references
+
+
+def test_strength_after_the_start_learns_nothing_from_later_games():
+    listed, first, _ = halves(120)
+    half = SOCCER.checkpoint("halftime")
+    g = listed[80]
+    state = GameState(half.elapsed, 1, 0)
+    told = []
+    for upto in (None, 80):
+        model = second_half(
+            listed, first, before=Contests(SOCCER, listed[: (upto or 119) + 1]), upto=upto
+        )
+        told.append(
+            model.forecast(g.event, checkpoint=half, state=state, at=g.at + timedelta(hours=1))
+        )
+    assert told[0].forecast_id == told[1].forecast_id
+
+
+def test_strength_that_is_not_known_is_refused_and_said():
+    listed, first, _ = halves(60)
+    half = SOCCER.checkpoint("halftime")
+    state = GameState(half.elapsed, 1, 0)
+    before = Contests(SOCCER, listed)
+    model = second_half(listed, first, before=before)
+    with pytest.raises(Unsupported, match="strength before play"):
+        model.forecast("g5", checkpoint=half, state=state, at=listed[5].at + timedelta(hours=1))
+    # The first game told before play has none like it behind it.
+    with pytest.raises(Unsupported, match="none of the games learned"):
+        model.forecast("g20", checkpoint=half, state=state, at=listed[20].at + timedelta(hours=1))
+    engine = Engine()
+    engine.register("league", SOCCER, [before, model])
+    game = engine.event("league", "g50")
+    future = game.forecast("halftime", state=state, at=listed[50].at + timedelta(hours=1))
+    assert future.probability(home.score >= 1) == pytest.approx(1)
