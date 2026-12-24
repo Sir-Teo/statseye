@@ -193,3 +193,17 @@ def test_a_season_begins_with_a_new_label_and_not_when_an_old_one_returns():
         told.append(max(abs(mean) for mean, _ in model.strengths().values()))
     # Some is forgotten once, for the one label that is new, and not at every turn.
     assert told[1] == pytest.approx(told[0] * 0.7, rel=0.02)
+
+
+def test_a_fit_tells_each_race_from_those_that_were_out():
+    past = season(40)[0]
+    # All that matters is what was out in time, and not when before that.
+    sooner = [r._replace(ready=r.race.at + 60) for r in past]
+    assert fit(sooner).pace == fit(past).pace and fit(sooner).drop == fit(past).drop
+    late = [r._replace(ready=r.race.at + 100 * DAY) for r in past]
+    assert fit(late).pace != fit(past).pace
+    assert race._due(past)[:3] == [[0], [1], [2]] and race._due(past)[-1] == []
+    assert race._due(late)[:14] == [[]] * 14 and race._due(late)[14] == [0]
+    # Where nothing comes out in time every race is told alike, whatever its results were.
+    never = [r._replace(ready=1e12) for r in past]
+    assert fit(never).pace.kinds.keys() == fit(past).pace.kinds.keys()

@@ -535,10 +535,21 @@ class Fitted:
         return model
 
 
+def _due(races: Sequence[Ran]) -> list[list[int]]:
+    """For each race, those that come out after it is asked of and before the next one is, in that order."""
+    order, first, out = sorted(range(len(races)), key=lambda i: (races[i].ready, races[i].race.event)), 0, []
+    for after in races[1:]:
+        begun = first
+        while first < len(order) and races[order[first]].ready <= after.race.at:
+            first += 1
+        out.append(order[begun:first])
+    return [*out, []]
+
+
 def fit(races: Iterable[Ran]) -> Fitted:
     """How a sport's races go, found from past ones in any order. The same races always give the same.
 
-    What is shared, and every number known before, must have been known before the race. See :func:`doubts`."""
+    Each race is told from those that were out before it. What is shared, and every number known before, must have been known before the race. See :func:`doubts`."""
     races = tuple(sorted(races, key=lambda r: (r.race.at, r.race.event)))
     if len(races) < LEAST:
         raise ValueError(f"give at least {LEAST} races")
@@ -550,7 +561,13 @@ def fit(races: Iterable[Ran]) -> Fitted:
         apart = [np.var(list(r.race.facts[k].values())) for r in races if len(r.race.facts.get(k, ())) > 1]
         if apart and (size := sqrt(float(np.mean(apart)))) > 0:
             facts[k] = FACTS, size
-    orders = [_order(r) for r in races]
+    orders, due = [_order(r) for r in races], _due(races)
+
+    def take(held, i, first, looked, slope):
+        """Learn from what comes out next. ``looked`` still holds where that is this race and no other."""
+        for j in due[i]:
+            if j >= first and (way := slope(j)) is not None:
+                held.learn(races[j].race, way, looked if due[i] == [i] else None)
 
     def pace(x):
         return _settings(x, kinds, known=KNOWN, facts=facts)
@@ -562,14 +579,19 @@ def fit(races: Iterable[Ran]) -> Fitted:
         s = pace(x)
         held, lost = _Strengths(s, kept[0]), 0.0
         skip = first + int(WARM * (len(races) - first))
+
+        def slope(j):
+            way, many = slopes(j, s.front)
+            return way if many else None
+
         for i, r in enumerate(races[first:], first):
-            slope, many = slopes(i, s.front)
-            if many:
+            looked = None
+            if slope(i) is not None:
                 held.tick(r.race.at, r.race.season)
                 looked = held.look(r.race)
                 if i >= skip:
                     lost += _told(orders[i], *looked[:2])
-                held.learn(r.race, slope, looked)
+            take(held, i, first, looked, slope)
         return lost
 
     dropped = [n not in r.places for r in races for n in r.race.entries]
@@ -594,7 +616,7 @@ def fit(races: Iterable[Ran]) -> Fitted:
                     chance = np.clip(_logistic(looked[0], np.diag(looked[1])), 1e-6, 1 - 1e-6)
                     is_out = np.array([n not in r.places for n in r.race.entries])
                     all_ -= float(np.log(np.where(is_out, chance, 1 - chance)).sum())
-                held.learn(r.race, _dropped(r), looked)
+                take(held, i, first, looked, lambda j: _dropped(races[j]))
             return all_
 
         drop = out(_least(lost, asked(DROP)))

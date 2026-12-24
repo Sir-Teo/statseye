@@ -34,10 +34,13 @@ to it, for six such days at most, and the seasons of the file between them after
 OTHER = re.compile(r"i{2,3}|b|\d|u\d\d|women|ladies|w|res|reserves|youth|jr")
 """A word that tells a second side of a club from the first."""
 
+GROUP = 4
+"""How many sides that never met the others are told of. Fewer are newcomers."""
+
 
 class Doubt(NamedTuple):
     what: str
-    """``margin``, ``name``, ``line``, ``fact`` or ``time``."""
+    """``margin``, ``name``, ``line``, ``fact``, ``time`` or ``apart``."""
     about: tuple[str, ...]
     """The event, or the two names, the one with more games first. For a fact, all the events.
     Nothing for lines and times, which are looked at together."""
@@ -183,6 +186,27 @@ def _times(games: list[Played], kind: str) -> list[Doubt]:
                   many / sum(at.values()))]
 
 
+def _apart(games: list[Played], kind: str) -> list[Doubt]:
+    """Groups of sides that never met, nor met others who did. Nothing tells which of them is stronger."""
+    leads: dict[str, str] = {}
+
+    def lead(p):
+        while leads.setdefault(p, p) != p:
+            leads[p] = p = leads[leads[p]]
+        return p
+
+    for g in games:
+        sides = [p for side in (g.contest.home, g.contest.away) for p in side if p.startswith(kind)]
+        for p in sides:
+            leads[lead(p)] = lead(sides[0])
+    groups: dict[str, list[str]] = {}
+    for p in sorted(leads):
+        groups.setdefault(lead(p), []).append(p)
+    most, *others = sorted(groups.values(), key=lambda x: (-len(x), x)) or [[]]
+    return [Doubt("apart", (most[0], some[0]), f"{len(some)} sides, this last one among them, never met the {len(most)} of the first, "
+                  "so how they compare is not known", len(some) / len(leads)) for some in others if len(some) >= GROUP]
+
+
 def doubts(games: Iterable[Played], *, kind: str = "team") -> list[Doubt]:
     """What looks wrong in past games, the likeliest of each sort first."""
     games = list(games)
@@ -190,7 +214,7 @@ def doubts(games: Iterable[Played], *, kind: str = "team") -> list[Doubt]:
     usual = median(wide) if wide else 0.0
     out = [Doubt("margin", (g.contest.event,), f"won by {abs(g.margin):g}, where {usual:g} is usual", abs(g.margin) / usual)
            for g in games if abs(g.margin) > FREAK * usual]
-    return _lines(games) + _facts(games) + _times(games, kind + ":") + sorted(out, key=_order) + _names(games, kind + ":")
+    return _lines(games) + _facts(games) + _times(games, kind + ":") + sorted(out, key=_order) + _names(games, kind + ":") + _apart(games, kind + ":")
 
 
 def rename(games: Iterable[Played], names: Mapping[str, str]) -> list[Played]:

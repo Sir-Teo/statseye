@@ -242,6 +242,8 @@ Each kind of part (`team`, `player`) needs a `Kind` in the settings: how far apa
 
 **Write a season in one way.** A season begins with a label that was not met before, and then part of every strength is forgotten. Competitions whose labels take turns, such as `2025` and `2025-26`, no longer forget at every turn, but two styles still count as two seasons a year. Give all of them the same label if they share sides.
 
+**Sides that never meet cannot be compared.** Two leagues without a game between them are each centred on their own middle, so a forecast between them takes both for equals, and tells its doubt far too small. `statseye.check.doubts` tells of such groups. Name the league of each side, as above, and add games that join them, or leave such forecasts out.
+
 ## Forecast again when news comes
 
 A forecast is cheap, so ask again when a line-up or an injury report comes out. Late news was worth more in the NBA than any tuning: on 824 development games the same settings had a log loss of .5580 with reports up to 10 minutes before the start, and .5659 with reports up to 30. Pass each player's chance to take part to `Squad.expected`, and the new shares as the parts of the side. See [the study](../research/climb/README.md) for what is settled and what is not.

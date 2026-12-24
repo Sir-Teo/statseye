@@ -50,8 +50,10 @@ def test_sides_that_met_or_played_on_one_day_are_two():
 
 def test_the_second_side_of_a_club_and_sides_known_by_number_are_let_be():
     past = season(1, CLUBS) + season(2, [c + " II" for c in CLUBS]) + season(3, [c + " U21" for c in CLUBS])
-    assert not doubts(past)
-    assert not doubts(season(1, ["111946", "111926", "2737", "273"]) + season(2, ["111947", "111927", "2736", "274"]))
+    # They are three groups that never met, and no names that may be one.
+    assert [d.what for d in doubts(past)] == ["apart", "apart"]
+    numbers = season(1, ["111946", "111926", "2737", "273"]) + season(2, ["111947", "111927", "2736", "274"])
+    assert [d.what for d in doubts(numbers)] == ["apart"]
 
 
 def test_names_said_to_be_one_can_all_be_one():
@@ -93,3 +95,16 @@ def test_an_event_whose_games_all_carry_its_first_day_is_told():
     first = [g._replace(contest=replace(g.contest, at=int(g.contest.season) * 365 * DAY)) for g in past]
     said, = doubts(first)
     assert said.what == "time" and "100%" in said.why
+
+
+def test_groups_that_never_met_are_told():
+    one, two = ([f"{x}{i}" for i in range(5)] for x in ("Aa", "Zz"))
+    some = [
+        Played(Contest(f"{n}-{i}{j}", (n * 40 + i * 5 + j) * 86400.0, "1", {f"team:{names[i]}": 1.0}, {f"team:{names[j]}": 1.0}), 1.0 + i, (n * 40 + i * 5 + j) * 86400.0 + 9)
+        for n, names in enumerate((one, two)) for i in range(5) for j in range(5) if i != j
+    ]
+    (told,) = [d for d in doubts(some) if d.what == "apart"]
+    assert told.about == ("team:Aa0", "team:Zz0") and told.size == 0.5 and "5 sides" in told.why
+    bridge = Played(Contest("b", 9e6, "1", {"team:Aa1": 1.0}, {"team:Zz3": 1.0}), 1.0, 9e6 + 9)
+    assert not [d for d in doubts([*some, bridge]) if d.what == "apart"]
+    assert not [d for d in doubts([]) if d.what == "apart"]
