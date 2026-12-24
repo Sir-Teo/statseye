@@ -388,6 +388,14 @@ def prepare(folder, follower, *, data, year: int | None = None, provider=None) -
     )  # fmt: skip
 
 
+def started_at(follower: str | Path) -> Path:
+    """The follower's own ledger, which is there once it has been started."""
+    plays = Path(follower) / "follow.sqlite"
+    if not plays.is_file():
+        raise Unsupported(f"{follower} has no follow.sqlite yet. Start the follower first")
+    return plays
+
+
 def make(folder, follower, archive: Season, *, team, stage, provider) -> Night:
     """The service's own ledger and registry, with the archive's season written in once.
 
@@ -398,9 +406,7 @@ def make(folder, follower, archive: Season, *, team, stage, provider) -> Night:
     refused, since the season would then rest on two archives.
     """
     folder, follower = Path(folder), Path(follower)
-    plays = follower / "follow.sqlite"
-    if not plays.is_file():
-        raise Unsupported(f"{follower} has no follow.sqlite yet. Start the follower first")
+    plays = started_at(follower)
     c = archive.competition
     scope = Scope(c.sport, c.key, c.season)
     pin = {"season": archive.id, "cutoff": stamp(archive.cutoff), "scope": scope.key,

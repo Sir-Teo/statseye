@@ -1525,6 +1525,7 @@ def _live(args) -> int:
         return 0
     from .places import keep
 
+    live.started_at(args.follower)  # Said before the archive is read, as it is quicker to put right.
     keep(args.cache)
     night = live.prepare(args.folder, args.follower, data=args.data, year=args.year)
     live.started(args.folder, datetime.now(UTC), **{k: str(v) if isinstance(v, Path) else v

@@ -3,8 +3,8 @@
 `statseye.race` forecasts contests of three or more at once: races, golf tournaments, ski runs. Two alone work as well, but for two sides with a score [the strength filter](skill.md) knows more. It needs NumPy and nothing else.
 
 ```sh
-python examples/any_race.py                 # an invented season
-python examples/any_race.py results.csv     # yours: date, race, name, place, and what is shared
+statseye race                               # an invented season
+statseye race results.csv                   # yours: date, race, name, place, and what is shared
 ```
 
 ## A forecast

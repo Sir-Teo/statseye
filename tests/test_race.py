@@ -1,6 +1,7 @@
 """Contests of many at once."""
 
 import random
+from dataclasses import replace
 from math import exp, log
 
 import pytest
@@ -177,3 +178,18 @@ def test_strengths_are_ranked():
     told = fit(some).model().strengths()
     own = [n for n in told if ":" not in n]
     assert np.corrcoef(range(len(own)), [fast[n] for n in own])[0, 1] < -0.8 and all(doubt > 0 for _, doubt in told.values())
+
+
+def test_a_season_begins_with_a_new_label_and_not_when_an_old_one_returns():
+    """Tours write their seasons in other ways, and may take turns."""
+    past = season(40)[0]
+    settings, told = replace(fit(past).pace, keep=0.7), []
+    for other in (("2025", "2025"), ("2025", "2025-26")):
+        model = race.Races(settings)
+        for r in past[:20]:
+            model.learn(r._replace(race=replace(r.race, season="2025")))
+        for i in range(8):
+            model.forecast(replace(past[20].race, season=other[i % 2]))
+        told.append(max(abs(mean) for mean, _ in model.strengths().values()))
+    # Some is forgotten once, for the one label that is new, and not at every turn.
+    assert told[1] == pytest.approx(told[0] * 0.7, rel=0.02)

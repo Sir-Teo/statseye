@@ -263,3 +263,20 @@ def test_any_race_needs_no_file(monkeypatch, capsys):
 
     main()
     assert "chance to win" in capsys.readouterr().out
+
+
+def test_results_in_a_file_are_forecast_by_command(tmp_path, capsys):
+    from statseye.any_sport import invented
+    from statseye.cli import main
+
+    path = tmp_path / "games.csv"
+    rows = [r for _, r in zip(range(90), invented(), strict=False)]
+    path.write_text("date,home,away,home_score,away_score\n" + "".join(
+        ",".join(str(v) for v in r.values()) + "\n" for r in rows), encoding="utf8")
+    assert main(["sport", str(path), "Reds", "Blues"]) == 0
+    assert "Reds beat Blues" in capsys.readouterr().out
+    assert main(["race"]) == 0 and "chance to win" in capsys.readouterr().out
+    assert main(["sport", "--help"]) == 0 and "statseye sport games.csv" in capsys.readouterr().out
+    assert main(["sport", str(tmp_path / "none.csv"), "A", "B"]) == 1
+    path.write_text("day,home\n1,2\n")
+    assert main(["sport", str(path), "A", "B"]) == 1 and "no column" in capsys.readouterr().err

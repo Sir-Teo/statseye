@@ -162,3 +162,17 @@ def test_nothing_is_built_or_read_unless_asked_for(tmp_path, monkeypatch, built)
     assert _fast.load(tmp_path) is None
     monkeypatch.setenv("STATSEYE_PLAIN", "1")
     assert _fast.load(_fast.SOURCE.parent) is None
+
+
+def test_seasons_that_take_turns_are_told_alike(built, parts, monkeypatch):
+    """Two competitions that write one season in two ways, in the filter and in the quick loops."""
+    past = [g._replace(contest=replace(g.contest, season=g.contest.season + ("-x" if i % 3 else "")))
+            for i, g in enumerate(games(12))]
+    s = begin(past)
+    slow = [surprise(g, f) for g, f in replay(past, s)[0]]
+    for one, other in ((None, None), (built, parts)):
+        monkeypatch.setattr(_fast, "kernel", one)
+        monkeypatch.setattr(_fast, "parts", other)
+        assert plan(past).loss(s, 0) == pytest.approx(sum(slow), rel=1e-11)
+        if other:  # There is no loop in numpy for any parts.
+            assert Parts(past, "").told(s).tolist() == pytest.approx(slow, abs=1e-10)

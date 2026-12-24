@@ -1,0 +1,98 @@
+"""Any race from a file of its results: who wins the next one, and who comes in the first three.
+
+    statseye race                 # an invented season
+    statseye race results.csv     # yours
+
+One row for each who took part, with the columns date (2026-12-22), race and name, and place, which is a number.
+Leave place empty, or write DNF, for who did not finish. A race where nobody has a place is one to come.
+
+It may have the columns season and on, which tells the kind of race, such as slalom or an oval. Any other column
+of words is shared by those who have the same there, such as team, car or nation. Numbers known before a race go in
+columns such as known_grid. Of those from 1 to a high number, such as places on a grid, the log is taken.
+
+Give nothing that was known only afterwards. A column that is blank for some, where that goes with how they did,
+is told of first.
+"""
+
+import csv
+import random
+from datetime import UTC, date, datetime, timedelta
+from math import log
+
+from statseye.race import Race, Ran, doubts, fit
+
+DAY = 86400
+OWN = ("date", "race", "name", "place", "season", "on")
+
+
+def invented():
+    rng, day = random.Random(4), date(2023, 1, 1)
+    team = {name: "Reds Blues Greens Golds".split()[i // 3] for i, name in enumerate("Ann Bo Cy Di Ed Flo Gus Hal Ida Jo Kim Lou".split())}
+    fast = {name: rng.gauss(0, 1) for name in (*team, *team.values())}
+    for i in range(81):
+        run = {n: fast[n] + fast[t] + rng.gauss(0, 1.3) for n, t in team.items()}
+        done = [n for n in sorted(run, key=run.get, reverse=True) if rng.random() < 0.9]
+        for n, t in team.items():
+            place = "" if i == 80 else done.index(n) + 1 if n in done else "DNF"
+            yield dict(date=str(day + timedelta(days=9 * i)), race=f"Race {i + 1}", name=n, place=place, team=t)
+
+
+def number(text):
+    try:
+        x = float(text or "")
+    except ValueError:
+        return None  # A blank, or a word.
+    return x if x == x else None
+
+
+def read(rows):
+    """Every race of the file, with the places of who finished."""
+    by, rows = {}, list(rows)
+    for r in rows:
+        by.setdefault((r["date"], r["race"]), []).append(r)
+    known = [k for k in rows[0] if k and k.startswith("known_")]
+    logs = {k for k in known if (some := [x for r in rows if (x := number(r[k])) is not None]) and min(some) >= 1 and max(some) >= 8}
+    for (day, race), entries in by.items():
+        if len(names := {r["name"] for r in entries}) < len(entries):
+            raise SystemExit(f"someone is in {race} of {day} twice")
+        if len(names) < 2:
+            continue
+        at, first = datetime.fromisoformat(day).replace(tzinfo=UTC).timestamp(), entries[0]
+        shared = {r["name"]: [f"{k}:{v}" for k, v in r.items() if k and v and k not in OWN and k not in known] for r in entries}
+        facts = {k.removeprefix("known_"): {r["name"]: log(max(x, 1)) if k in logs else x for r in entries if (x := number(r[k])) is not None} for k in known}
+        yield (Race(f"{day} {race}", at, first.get("season") or day[:4], shared, facts, first.get("on") or ""),
+               {r["name"]: x for r in entries if (x := number(r["place"])) is not None})
+
+
+def say(told, race):
+    three, places = told.top(3), told.places
+    print(f"\n{race.event}: {'chance to win':>20}{'first three':>13}{'out':>7}{'place':>7}")
+    for n in sorted(told.win, key=told.win.get, reverse=True)[:12]:
+        print(f"  {n:24}{told.win[n]:>10.0%}{three[n]:>13.0%}{told.out[n]:>7.0%}{places[n]:>7.1f}")
+
+
+def main(path=None):
+    if path:
+        with open(path, encoding="utf8", newline="") as f:
+            races = list(read(csv.DictReader(f)))
+    else:
+        races = list(read(invented()))
+    # Only the day is known, so a result teaches from the next day on.
+    past = [Ran(race, places, race.at + DAY) for race, places in races if places]
+    ahead = [race for race, places in races if not places]
+    if len(past) < 10:
+        raise SystemExit("give at least 10 races that are over")
+    for d in doubts(past):
+        print(f"Look at {d.what}: in {d.races} races some lack it, and who has it is ahead {d.ahead:.0%} of the time. If it was "
+              "written down after the race it gives the result away, and has to go")
+    found = fit(past)
+    print(f"{len(past):,} races of {len({n for r in past for n in r.race.entries}):,} who took part")
+    apart = {k: v for k, v in found.pace.kinds.items() if k != "on"}
+    print("How much of how they differ goes by each: " + ", ".join(f"{'themselves' if k == 'own' else k} {v**2 / sum(x**2 for x in apart.values()):.0%}" for k, v in apart.items()))
+    model = found.model()
+    if not ahead:  # The last race once more.
+        last = max(past, key=lambda r: r.race.at).race
+        ahead = [Race("The same again", last.at + 7 * DAY, last.season, last.entries, on=last.on)]
+    for race in sorted(ahead, key=lambda r: r.at):
+        say(model.forecast(race), race)
+

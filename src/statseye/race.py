@@ -146,7 +146,7 @@ class _Strengths:
         self.kept, self.learned, self.room = kept, 0, np.zeros((0, 0))
         self.settings, self.at, self.names, self.away = settings, {}, [], {}
         self.mean, self.cov, self.usual, self.fixed, self.met = np.zeros(0), np.zeros((0, 0)), np.zeros(0), np.zeros(0, bool), np.zeros(0)
-        self.when, self.season, self.seen, self.count = None, None, {}, 0
+        self.when, self.seasons, self.seen, self.count = None, set(), {}, 0  # A season begins with a label not met before.
 
     def _sd(self, kind: str, name: str) -> float:
         s = self.settings
@@ -155,14 +155,15 @@ class _Strengths:
         return {SEEN: s.known, LEVEL: s.level}.get(kind, s.kinds.get(kind, 0.0))
 
     def tick(self, at: float, season: str) -> None:
-        if self.when is not None and (at > self.when or season != self.season):
+        if self.when is not None and (at > self.when or season not in self.seasons):
             years, keep = max(0.0, at - self.when) / YEAR, 1.0
-            if season != self.season:
+            if season not in self.seasons:
                 keep = np.where(self.fixed, 1.0, self.settings.keep)
                 self.mean = self.mean * keep
                 self.cov *= np.multiply.outer(keep, keep)
             self.cov.flat[::len(self.mean) + 1] += np.where(self.fixed, 0.0, (1 - keep**2) * self.usual + self.settings.drift**2 * years * self.usual)
-        self.when, self.season = at if self.when is None else max(at, self.when), season
+        self.when = at if self.when is None else max(at, self.when)
+        self.seasons.add(season)
 
     def _hold(self, keys: list[tuple[str, str]]) -> None:
         """Make room for those not held. One who was let go comes back as last known, with the time since."""
@@ -174,7 +175,7 @@ class _Strengths:
             order = [i for i in np.argsort(self.met, kind="stable") if i not in stay and not self.fixed[i]]
             go = set(order[:max(0, len(self.at) + len(new) - MOST + MOST // 5)])
             for i in go:
-                self.away[self.names[i]] = self.mean[i], self.cov[i, i], self.when, self.season
+                self.away[self.names[i]] = self.mean[i], self.cov[i, i], self.when, len(self.seasons)
             left = [i for i in range(len(self.names)) if i not in go]
             self.names = [self.names[i] for i in left]
             self.mean, self.cov, self.usual, self.fixed, self.met = self.mean[left], self.cov[np.ix_(left, left)], self.usual[left], self.fixed[left], self.met[left]
@@ -186,7 +187,7 @@ class _Strengths:
         for i, k in enumerate(new):
             if k in self.away:
                 m, v, when, season = self.away.pop(k)
-                keep, years = self.settings.keep if season != self.season else 1.0, (self.when - when) / YEAR
+                keep, years = self.settings.keep if season != len(self.seasons) else 1.0, (self.when - when) / YEAR
                 mean[i], var[i] = m * keep, v * keep**2 + ((1 - keep**2) * usual[i] + self.settings.drift**2 * years * usual[i])
         if old + many > len(self.room):
             room = np.zeros((2 * (old + many),) * 2)

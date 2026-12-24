@@ -85,17 +85,19 @@ class Rerun:
         done = sorted(asked, key=lambda g: (g.ready, g.contest.event))
         self.games, self.steps, index = len(asked), [], {}
         self.asked, self.flat, self.what, place = asked, None, Shown(asked), {id(g): i for i, g in enumerate(asked)}
-        now = season = first = began = None
+        now = season = began = None
+        seasons = set()
         days, cursor = 0.0, 0
 
         def move(to, year):
-            nonlocal now, season, first, began, days
+            nonlocal now, season, began, days
             if season is None:
-                first, began = year, to
-            elif year != season:
+                began = to
+            elif year not in seasons:
                 self.steps.append((TURN, days))
                 days, now = 0.0, to
             season = year
+            seasons.add(year)
             if now is not None and to > now:
                 days += (to - now) / DAY
             now = to if now is None else max(now, to)
@@ -103,7 +105,7 @@ class Rerun:
         def step(what, g):
             nonlocal days
             h, a = (next(iter(side)) for side in (g.contest.home, g.contest.away))
-            late = season != first or now - began > 90 * DAY
+            late = len(seasons) > 1 or now - began > 90 * DAY
             i, j = index.get(h, -1), index.get(a, -1)
             if what == LEARN:
                 for name in (h, a):
@@ -324,14 +326,15 @@ class Parts:
             nonlocal days, known
             if model.season is None:
                 model.first, model.began = season, at
-            elif season != model.season:
+            elif season not in model.seasons:
                 steps.append((TURN, days, 0, len(parts), 0))
                 days, model.at = 0.0, at
             model.season = season
+            model.seasons.add(season)
             if model.at is not None and at > model.at:
                 days += (at - model.at) / DAY
             model.at = at if model.at is None else max(model.at, at)
-            known = season != model.first or model.at - model.began > 90 * DAY
+            known = len(model.seasons) > 1 or model.at - model.began > 90 * DAY
 
         def step(what, g):
             nonlocal days

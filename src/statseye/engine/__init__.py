@@ -8,6 +8,7 @@ from .adapters import AWAY, HOME, FinishLive, NBAPregame, OnlineOutcome, Scenari
 from .analytics import History, Summary
 from .api import Engine, Game
 from .audit import Audit, Coverage
+from .contests import Contests, Listed
 from .future import (
     Ambiguous,
     Block,
@@ -73,6 +74,7 @@ __all__ = [
     "Checkpoint",
     "Coverage",
     "Comparison",
+    "Contests",
     "Distribution",
     "Engine",
     "Event",
@@ -84,6 +86,7 @@ __all__ = [
     "Game",
     "GameState",
     "Known",
+    "Listed",
     "MeanEstimate",
     "Merged",
     "NBAPaths",

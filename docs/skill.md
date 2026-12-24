@@ -4,7 +4,7 @@
 
 ```sh
 python examples/skill_tour.py    # invented teams, no data
-python examples/any_sport.py     # a sport that finds its own settings
+statseye sport                   # a sport that finds its own settings
 ```
 
 For races, golf and whatever else has many at once, see [contests of many](race.md).
@@ -147,7 +147,7 @@ Name them in past games as well, one name to one person. `fit(past)` does the re
 
 The gain was as large from 2,500 past games as from 400. A game without names is forecast without them, so ask again when the line-ups are out.
 
-**Where partners change, as in doubles, name the two of each pair in the same way.** `fit(past)` sees that a side is nothing but its people, as every pair seen again had the same two. Each player then has a strength of their own, and a new pair of two who have played before is no stranger. On men's tennis doubles and on badminton, never used before, this lowered the loss of who wins by .0085 [.0067, .0102] against only counting how often each had played, and by .0181 [.0152, .0209] against no names. How much is scored is told a little worse after 100 matches and better after 1,000. `found.settings.each` says that it is so, and `strengths()` of the filter then ranks players. Name them in every match, past and to come. In a file for `examples/any_sport.py`, write a side as `Ann Lee / Bo Diaz`.
+**Where partners change, as in doubles, name the two of each pair in the same way.** `fit(past)` sees that a side is nothing but its people, as every pair seen again had the same two. Each player then has a strength of their own, and a new pair of two who have played before is no stranger. On men's tennis doubles and on badminton, never used before, this lowered the loss of who wins by .0085 [.0067, .0102] against only counting how often each had played, and by .0181 [.0152, .0209] against no names. How much is scored is told a little worse after 100 matches and better after 1,000. `found.settings.each` says that it is so, and `strengths()` of the filter then ranks players. Name them in every match, past and to come. In a file for `statseye sport`, write a side as `Ann Lee / Bo Diaz`.
 
 **Say what they did, too, if you have it.** Give any numbers, under any names, for each person in a past game:
 
@@ -228,7 +228,7 @@ game = Contest("1", at, "2026", {"team:Reds": 1}, {"team:Blues": 1}, factors=fac
 
 `fit` uses a number only if it would have told past games clearly better, and `settings.factors` names those it uses. What each is worth is then learned with every result. It is most where little is known: after 100 past matches the ranks lowered the loss by .017 to .020 in tennis, and from 1,000 on by nothing that is sure. The value of the starting eleven lowered it by .0013 in fourteen football leagues, at every size. Days of rest told nothing that is sure in the NBA, and five numbers drawn by lot were never used. **Give nothing that is known only afterwards.** `doubts` tells of numbers that contradict each other in a few games, as in one tennis file where two columns were swapped for a week, and of files that give a whole event one date.
 
-If your sides have other parts, or you want to set how facts are used yourself, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, a column `line` or the odds in `home_odds` and `away_odds`, a column `on`, a column `long`, and pairs such as `home_known_rank` and `away_known_rank`. Sides written as `Ann Lee / Bo Diaz` are pairs. Games in it without a score are forecast.
+If your sides have other parts, or you want to set how facts are used yourself, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `statseye sport games.csv`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, a column `line` or the odds in `home_odds` and `away_odds`, a column `on`, a column `long`, and pairs such as `home_known_rank` and `away_known_rank`. Sides written as `Ann Lee / Bo Diaz` are pairs. Games in it without a score are forecast.
 
 ## Sides are made of parts
 
@@ -239,6 +239,8 @@ home = {"team:Reds": 1, "player:star": 36 / 48, "player:sixth": 20 / 48}
 ```
 
 Each kind of part (`team`, `player`) needs a `Kind` in the settings: how far apart they are, how fast they move, and how much carries over between seasons. `statseye.squad.Squad` works out who is expected to play, and for how long, from past line-ups and who is ruled out.
+
+**Write a season in one way.** A season begins with a label that was not met before, and then part of every strength is forgotten. Competitions whose labels take turns, such as `2025` and `2025-26`, no longer forget at every turn, but two styles still count as two seasons a year. Give all of them the same label if they share sides.
 
 ## Forecast again when news comes
 
@@ -387,7 +389,7 @@ model.learn(Scored(Played(contest, 3, ready), 51))
 
 It finds how fast totals move, how they spread and how much more is scored where the sides are uneven, and learns which places push totals up. Give who starts (`Contest(people=...)`) and what each did (`Played(did=...)`), as for who wins, and it learns from what the starters did before. That helps in basketball and baseball. Give what else was counted in past games, both sides together (`Scored(..., counted={"shots": 31})`), and from 500 games on it learns from that too where it clearly helps: in college basketball, cricket and Australian football it did, in football and baseball it did not, and with 5,000 games little is left of the gain. Some sides always score more than their numbers say, or less, and that is learned too and left out. A side whose last games had more points than expected has a few more in its next, for about a week. How many is found for each sport. In basketball it helps, in most others it is next to nothing.
 
-The forecast of who wins that comes with a total knows of it too: where more is expected to be scored, margins are wider and fewer games end level. A sport whose past margins speak against that leaves it out. In cricket margins are told a little worse by it. Who wins is also learned from what the margin is of all that was scored, where that told past games better: in volleyball a side that wins as many sets in fewer points is the better one. On beach volleyball, never used before, the loss of who wins was .0075 lower for it after 1,000 games. In most sports it is left out. On twenty histories, from the NBA to handball, it told over from under better than the average so far in every one. The gain grows with the past: after 1,000 games it takes off 21% of the squared error in women's college basketball, 13% in the NBA, 4% in the NFL and about 1% in baseball and the NHL, where totals are nearly all luck. Past closing totals help in the NBA, the NFL and baseball. **It does not beat the closing total**: that is clearly better in those three, and no different that can be told in the NHL. `examples/any_sport.py` does all this from a file.
+The forecast of who wins that comes with a total knows of it too: where more is expected to be scored, margins are wider and fewer games end level. A sport whose past margins speak against that leaves it out. In cricket margins are told a little worse by it. Who wins is also learned from what the margin is of all that was scored, where that told past games better: in volleyball a side that wins as many sets in fewer points is the better one. On beach volleyball, never used before, the loss of who wins was .0075 lower for it after 1,000 games. In most sports it is left out. On twenty histories, from the NBA to handball, it told over from under better than the average so far in every one. The gain grows with the past: after 1,000 games it takes off 21% of the squared error in women's college basketball, 13% in the NBA, 4% in the NFL and about 1% in baseball and the NHL, where totals are nearly all luck. Past closing totals help in the NBA, the NFL and baseball. **It does not beat the closing total**: that is clearly better in those three, and no different that can be told in the NHL. `statseye sport games.csv` does all this from a file.
 
 With settings tuned by hand, for football and the NFL:
 

@@ -147,6 +147,13 @@ def test_pinned_download(tmp_path, monkeypatch):
     monkeypatch.setattr(nba, "urlopen", lambda *a, **kw: io.BytesIO(b"changed upstream"))
     with pytest.raises(ValueError, match="upstream"):
         nba.archive_files(tmp_path / "other", 2026, download=True)
+    # Published again and looked over: taken beside the first, and told by its own hash.
+    new = hashlib.sha256(b"changed upstream").hexdigest()
+    (tmp_path / "nba-reissued.sha256").write_text(f"{new}  schedule-2026.parquet\n")
+    bad.write_bytes(payload)
+    assert nba.archive_files(tmp_path, 2026)["schedule"]["sha256"] == h
+    bad.write_bytes(b"changed upstream")
+    assert nba.archive_files(tmp_path, 2026)["schedule"]["sha256"] == new
 
 
 def test_form_uses_only_available_results_with_corrections(ledger):

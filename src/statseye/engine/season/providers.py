@@ -485,7 +485,7 @@ class Strengths(Provider):
         spread = np.sqrt(np.maximum(0.0, np.diag(beside @ cov @ beside)))
         return cls(
             dict(zip(teams, map(float, mean - mean.mean()), strict=True)),
-            home=model.home[0], sd=model.settings.out * model.settings.scale,
+            home=model.home[0], sd=model.luck,
             error=dict(zip(teams, map(float, spread), strict=True)) if doubt else None,
             note=note or f"statseye.skill, {model.games:,} results",
             **more,

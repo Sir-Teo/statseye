@@ -4,6 +4,19 @@ StatsEye replays sports data as it became available and forecasts NBA outcomes, 
 
 [One interface for every forecast](docs/unified.md) · [Cross-sport forecasting guide](docs/online.md) · [One strength filter for any sport](docs/skill.md) · [Races and any contest of many](docs/race.md) · [Four-sport replay and NBA prop audit](research/universal/README.md) · [Live collector and evaluation](docs/live.md) · [Player distributions, outages and matched exchange prices](research/frontier/README.md) · [Starting lineup trial](research/lineup-report.md) · [Architecture comparison and late injury tests](research/arena/README.md) · [Forecast and injury scenarios](docs/forecast.md) · [Backtest and market results](research/engine.md) · [Data and replay contract](docs/engine.md)
 
+## Start with any sport
+
+A file of past scores is enough. With Python 3.11 or newer:
+
+```sh
+python -m pip install '.[fit]'
+statseye sport                                    # an invented league
+statseye sport games.csv "Home side" "Away side"  # yours: date, home, away, home_score, away_score
+statseye race results.csv                         # races and other contests of many
+```
+
+It finds the settings of the sport from the file, then tells who wins, by how much and how much is scored. `statseye sport --help` lists the other columns it reads. It needs 20 games to begin. On held-out games it is about as good as a well-tuned Elo where only scores are known, and [stays behind the closing price](docs/skill.md). From code, the [`Contests` adapter](docs/unified.md#any-sport-from-its-scores) puts the same forecasts behind the engine's questions, replay and scorecard.
+
 ## Start with the NBA
 
 Use Python 3.11 or newer. From a fresh checkout, run `uv sync --locked --extra nba --extra fit --extra live` for the development environment. Alternatively, create and activate a virtual environment and run `python -m pip install '.[nba,fit]'` for the CLI. For a nonstandard NBA schedule, pass `--expected-games N` to `nba-import`. The importer records this in the batch so training can enforce the same count. The generic engine also works with `python -m pip install .`.

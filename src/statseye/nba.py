@@ -47,6 +47,13 @@ def archive_files(
         if name in pins:
             raise ValueError(f"duplicate manifest entry for {name}")
         pins[name] = sha
+    # Files the source has published again since, each looked over by hand. The first stay good.
+    held = {name: {sha} for name, sha in pins.items()}
+    again = files("statseye").joinpath("nba-reissued.sha256")
+    if manifest is None and again.is_file():
+        for line in again.read_text().splitlines():
+            sha, name = line.split()
+            held[name].add(sha)
     metadata = {}
     for table in TABLES:
         name = f"{table}-{year}.parquet"
@@ -66,7 +73,7 @@ def archive_files(
                         out.write(chunk)
                         if out.tell() > 128 << 20:
                             raise ValueError("NBA file exceeds 128 MiB")
-                if _sha(candidate) != pins[name]:
+                if _sha(candidate) not in held[name]:
                     raise ValueError(f"upstream checksum changed for {name}")
                 try:
                     path.hardlink_to(candidate)
@@ -74,9 +81,9 @@ def archive_files(
                     pass
         if not path.is_file():
             raise ValueError(f"missing {path}, provide archive files or use --download")
-        if _sha(path) != pins[name]:
+        if (sha := _sha(path)) not in held[name]:
             raise ValueError(f"checksum failed for {name}")
-        metadata[table] = {"name": name, "sha256": pins[name], "url": url}
+        metadata[table] = {"name": name, "sha256": sha, "url": url}
     return metadata
 
 

@@ -85,9 +85,9 @@ class Sport:
     draws: bool
     periods: tuple[int, ...]
     period_code: str
-    lead_matters: bool
-    symmetric: bool
-    concepts: Mapping[str, str]
+    lead_matters: bool = False
+    symmetric: bool = False
+    concepts: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     clock: bool = True
     level: bool = True
 
@@ -122,7 +122,7 @@ class Sport:
             raise ValueError(f"{self.key} has no game clock. Only 'pregame' is defined")
         if not self.clock:
             code = re.escape(self.period_code.lower())
-            ended = re.fullmatch(rf"(?:end(?: of)?|after) (?:set (\d)|{code}(\d)|(\d){code})", raw)
+            ended = re.fullmatch(rf"(?:end(?: of)?|after) (?:set (\d+)|{code}(\d+)|(\d+){code})", raw)
             n = int(ended[1] or ended[2] or ended[3]) if ended else 0
             if not 1 <= n <= len(self.periods):
                 raise ValueError(
@@ -131,16 +131,17 @@ class Sport:
                     f"'end {len(self.periods)}{self.period_code}', not {text!r}"
                 )
             return self._at(float(n))
-        half = len(self.periods) // 2
         if raw in ("halftime", "half-time", "ht"):
-            return Checkpoint("halftime", float(sum(self.periods[:half])))
+            if len(self.periods) % 2:
+                raise ValueError(f"{self.key} has {len(self.periods)} periods and no halftime")
+            return Checkpoint("halftime", float(sum(self.periods[: len(self.periods) // 2])))
         code = re.escape(self.period_code.lower())
-        if m := re.fullmatch(rf"end(?: of)? (?:{code}(\d)|(\d){code})", raw):
+        if m := re.fullmatch(rf"end(?: of)? (?:{code}(\d+)|(\d+){code})", raw):
             n = int(m[1] or m[2])
             if not 1 <= n <= len(self.periods):
                 raise ValueError(f"{self.key} has no period {n}")
             return self._at(float(sum(self.periods[:n])))
-        if m := re.fullmatch(rf"(?:{code}(\d)|(\d){code}) (\d{{1,2}}):(\d\d)", raw):
+        if m := re.fullmatch(rf"(?:{code}(\d+)|(\d+){code}) (\d{{1,2}}):(\d\d)", raw):
             n = int(m[1] or m[2])
             left = 60 * int(m[3]) + int(m[4])
             if not 1 <= n <= len(self.periods) or left > self.periods[n - 1] or int(m[4]) > 59:
@@ -157,7 +158,7 @@ class Sport:
         if not self.clock:
             return Checkpoint(f"end {int(elapsed)}{self.period_code}", elapsed)
         half = len(self.periods) // 2
-        if elapsed == sum(self.periods[:half]):
+        if not len(self.periods) % 2 and elapsed == sum(self.periods[:half]):
             return Checkpoint("halftime", elapsed)
         start = 0
         for n, length in enumerate(self.periods, 1):

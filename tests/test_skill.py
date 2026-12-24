@@ -328,3 +328,30 @@ def test_another_competition_tells_of_sides_but_not_of_how_its_contests_end():
     assert not {"about", "apart"} & base.to_dict().keys()  # Settings from before keep their digest.
     with pytest.raises(ValueError):
         replace(base, apart=0.5)
+
+
+def test_a_season_begins_with_a_new_label_and_not_when_an_old_one_returns():
+    """Competitions write their seasons in other ways, and may take turns."""
+    model = Skill(rules())
+    for n in range(24):
+        cup = n % 2
+        model.learn(game(n, *("cd" if cup else "ab"), season="2025-26" if cup else "2025"), 3 if cup else 15)
+    assert model.seasons == {"2025", "2025-26"}
+    told = model.forecast(game(24, season="2025"))
+    for n in range(6):
+        model.forecast(game(24, "c", "d", season=("2025-26", "2025")[n % 2]))
+    assert model.forecast(game(24, season="2025")) == told and told.home > 0.6
+    assert model.forecast(game(24, season="2026")).home < told.home
+
+
+@pytest.mark.parametrize("draws", [False, True])
+@pytest.mark.parametrize("number", [np.float64, np.int64, np.float32])
+def test_margins_may_be_numpy_numbers(draws, number):
+    s = replace(untuned(12, draws=0.2 if draws else 0.0), ends=(0.3, 0.3, 0.01, 0.01))
+    plain, other = Skill(s), Skill(s)
+    for n in range(8):
+        margin = (7, -3, 12, 1)[n % 4]
+        plain.learn(game(n), margin)
+        other.learn(game(n), number(margin))
+    assert other.forecast(game(9)) == plain.forecast(game(9))
+    assert other.luck == pytest.approx(s.out * s.scale, rel=0.6) and other.luck != s.out * s.scale

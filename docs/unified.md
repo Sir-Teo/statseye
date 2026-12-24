@@ -419,8 +419,55 @@ never overwrites a file.
 |---|---|---|---|---|
 | `NBAPregame` | NBA | Pregame at the trained lead | Winner, appearance, five player count distributions, point estimates including minutes | Forced or uncertain appearances |
 | `OnlineOutcome` | Any two-sided contest | Pregame | Result, with draws where the rules allow | None |
+| `Contests` | Any two-sided sport, from its past scores | Pregame | Every final score, and so the winner, margin, total and each side | None |
 | `FinishLive` | Any sport with integer scores | Each moment with a fitted [Finish](finish.md) table | Both regulation scores and everything derived from them | None |
 | `NBAPaths` | NBA | Pregame, 15 minutes before tip | Whole simulated games: result, scores, overtime, team totals and each listed player's box score | Forced or uncertain appearances |
+
+### Any sport from its scores
+
+`Contests` puts the [strength filter](skill.md) behind the engine. Name the
+sport, list its games, and ask:
+
+```python
+from statseye.engine import Contests, Engine, EventKey, Listed, Sport, home, total
+
+HANDBALL = Sport("handball", "goals", draws=True, periods=(1800, 1800), period_code="H")
+games = [
+    Listed(EventKey("handball", "league", "2026", "g1"), at, "Reds", "Blues", (31, 28), ready),
+    ...,  # a game to come has no score and no ready time
+]
+engine = Engine()
+engine.register("handball", HANDBALL, [Contests(HANDBALL, games)])
+future = engine.event("handball", "g812").forecast("pregame")
+future.probability(home.wins() & (total > 55))
+engine.score("handball", [home.wins(), total > 55])
+```
+
+`at` is when a game is forecast and `ready` when its score was out. A
+game is told from the scores out by its own `at`, and so are the settings
+of the sport: they are found from the first 20 results and again each
+time a quarter more are out. Games with fewer than 20 results before them
+are refused. `Listed(contest=...)` takes what else was known beforehand
+(`people`, `factors`, `on`, `long`), and `line`, `total_line`,
+`measures` and `did` are learned from afterwards.
+
+One table of every score answers for the winner, the margin, the total
+and each side. Where the points of a side cannot be read off the results,
+as when a file tells only who won, it answers for the result alone and
+says so. `future.explain()` gives what each part adds to the margin. The
+model is the one tested in [the filter's guide](skill.md), unchanged, and
+its limits hold here too. Making the adapter replays every game, so build
+the [compiled loop](skill.md) first for thousands of them.
+
+As a check of the whole path, the scores of 12,547 [men's
+internationals](https://github.com/martj42/international_results) since
+2014 went through the engine in two minutes with the compiled loop. On
+the last 3,000 the loss of the result was .8449. An Elo with its step,
+home edge, margin weight and draw band chosen on the earlier games had
+.8724, a difference of .0274 [.0179, .0370]. Over 2.5 goals was told with
+.6608, against .6941 for the rate so far. This is no held-out test, since
+the filter was developed on internationals among others. In ordinary
+leagues, where every side plays often, such an Elo is about as good.
 
 `NBAPregame.from_frames` uses stored feature frames.
 `NBAPregame.from_ledger` rebuilds them from a pinned ledger.
@@ -2635,5 +2682,5 @@ replication and adds no evidence about any model.
 - Reliability history is attached by the caller. The engine does not
   compute it at forecast time.
 - Basketball, soccer, American football and tennis are defined. Another
-  two-sided sport needs its own `Sport` before `OnlineOutcome` or
-  `FinishLive` can serve it.
+  two-sided sport needs its own `Sport` before `OnlineOutcome`,
+  `Contests` or `FinishLive` can serve it.

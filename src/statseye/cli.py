@@ -18,7 +18,12 @@ from .replay import Deadline, timeline
 
 
 def _parser():
-    root = argparse.ArgumentParser(prog="statseye", description=__doc__)
+    root = argparse.ArgumentParser(
+        prog="statseye", description=__doc__,
+        epilog="Without a ledger: 'statseye sport games.csv HOME AWAY' forecasts any sport of two "
+               "sides from a file of its scores, and 'statseye race results.csv' any contest of "
+               "many. Give --help after either.",
+    )  # fmt: skip
     root.add_argument("--db", type=Path, required=True, help="local SQLite ledger")
     cmds = root.add_subparsers(dest="action", required=True)
     cmds.add_parser("init", help="create an empty ledger")
@@ -195,7 +200,38 @@ def _write(records: Iterable[dict], output: Path | None):
         output.hardlink_to(tmp)
 
 
+FILES = {"sport": "any_sport", "race": "any_race"}
+"""Commands that read a file of results and need no ledger."""
+
+
+def _file(what: str, asked: list[str]) -> int:
+    """Any sport of two sides, or any contest of many, from a file of its results."""
+    from importlib import import_module
+    from inspect import signature
+
+    try:
+        module = import_module(f".{FILES[what]}", __package__)
+    except ModuleNotFoundError as exc:
+        if exc.name != "numpy":
+            raise
+        print(f"statseye: {what} needs NumPy. Install statseye[fit]", file=sys.stderr)
+        return 1
+    if {"-h", "--help"} & set(asked) or len(asked) > len(signature(module.main).parameters):
+        print(module.__doc__)
+        return 0 if {"-h", "--help"} & set(asked) else 2
+    try:
+        module.main(*asked)
+    except (ValueError, OSError, KeyError) as exc:
+        said = f"the file has no column {exc}" if isinstance(exc, KeyError) else exc
+        print(f"statseye: {said}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv=None) -> int:
+    given = sys.argv[1:] if argv is None else list(argv)
+    if given and given[0] in FILES:
+        return _file(given[0], given[1:])
     args = _parser().parse_args(argv)
     try:
         if args.action not in ("ingest", "init", "nba-import") and not args.db.is_file():

@@ -434,6 +434,7 @@ class Skill:
         self.index: dict[str, int] = {}
         self._live: dict[str, bool] = {}
         self.at = self.season = self.first = self.began = None
+        self.seasons: set[str] = set()  # Every label met. Strengths fall back when a new one comes, not when an old one returns.
         self.games = 0
         size = 64
         self._mean = np.zeros(size)
@@ -523,17 +524,21 @@ class Skill:
             return Kind(self.settings.factor(name[len(FACTOR):])), 0.0
         kind = self.settings.kind(name)
         known = self.first is not None and (
-            self.season != self.first or self.at - self.began > 90 * DAY
+            len(self.seasons) > 1 or self.at - self.began > 90 * DAY
         )
         return kind, kind.new if known else 0.0
 
     def move(self, at: float, season: str) -> None:
-        """Let time pass. Strengths drift by the day and fall back between seasons."""
+        """Let time pass. Strengths drift by the day and fall back between seasons.
+
+        A season begins with a label not met before. Competitions that write theirs in other ways, such as
+        ``2025`` and ``2025-26``, may take turns, and nothing is forgotten for that.
+        """
         n = len(self.names)
         i = np.arange(n)
         if self.season is None:
             self.first, self.began = season, at
-        elif season != self.season:
+        elif season not in self.seasons:
             self._flush()
             sd, _, carry = self._kind[:n].T
             self._mean[:n] *= carry
@@ -542,6 +547,7 @@ class Skill:
             self.at = at
             self._turn += 1
         self.season = season
+        self.seasons.add(season)
         if self.at is not None and at > self.at:
             self._cov[i, i] += self._kind[:n, 1] ** 2 * (at - self.at) / DAY
         self.at = at if self.at is None else max(self.at, at)
@@ -657,6 +663,12 @@ class Skill:
         )
 
     @property
+    def luck(self) -> float:
+        """How far one game strays from what the two strengths say, in points, as learned so far. It is the
+        spread that tells who wins, and holds no doubt about the sides."""
+        return self.settings.out * exp(self._ends[1]) * self.settings.scale
+
+    @property
     def level(self) -> float:
         """Half the width of the margins that end level, in points, as learned so far."""
         return self.settings.band * exp(self._ends[0]) * self.settings.scale
@@ -679,7 +691,7 @@ class Skill:
             up = self._told("", mean, var, {}, (x[0], x[1] + step)).chances
             slope = [(log(p) - log(q)) / step for p, q in zip(up, now, strict=True)]
             c = 1 / (1 / c + sum(q * v * v for q, v in zip(now, slope, strict=True)))
-            self._ends = x[0], min(1.0, max(-1.0, x[1] + c * slope[margin > 0]))
+            self._ends = x[0], min(1.0, max(-1.0, x[1] + c * slope[int(margin > 0)]))
             self._unsure = a, b, c + self.settings.ends[3] ** 2
             return
         now = self._three(mean, var, x)
@@ -788,6 +800,7 @@ class Skill:
         s = self.settings
         if not isfinite(margin) or (line is not None and not isfinite(line)):
             raise ValueError("a margin and a line are finite")
+        margin = float(margin)
         if s.each:
             game = apiece(game)
         other = bool(s.about) and game.where != s.about

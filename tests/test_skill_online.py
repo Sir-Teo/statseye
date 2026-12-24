@@ -1,6 +1,7 @@
 """The strength filter behind the ledger protocol, the command and a season's simulation."""
 
 import json
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -133,3 +134,16 @@ def test_scores_alone_are_enough_for_a_season():
     assert sum(fitted.error.values()) < sum(start.error.values())
     again = Strengths.fitted(league(done), untuned(12), before=[league()], pace=0.5)
     assert again.pace == 0.5
+
+
+def test_a_season_is_simulated_with_the_luck_the_filter_has_learned():
+    """A game is told the same by the filter and by the seasons made from it."""
+    model = Skill(replace(untuned(12, odds=False), ends=(0.4, 0.4, 0.02, 0.02)))
+    for n in range(60):
+        h, a = TEAMS[n % 4], TEAMS[(n + 1) % 4]
+        model.learn(Contest(f"g{n}", n * 86400, "1", {f"team:{h}": 1.0}, {f"team:{a}": 1.0}), 9 - n % 4)
+    whole = {t: {f"team:{t}": 1.0} for t in TEAMS}
+    made = Strengths.skilled(model, whole, doubt=False)
+    assert made.sd == model.luck != model.settings.out * model.settings.scale
+    told = model.forecast(Contest("x", 60 * 86400, "1", whole[TEAMS[0]], whole[TEAMS[1]]))
+    assert made.sd**2 == pytest.approx(told.close**2 - told.doubt**2)
