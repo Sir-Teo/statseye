@@ -10,6 +10,7 @@ A game is a hierarchy. Each level is worked out from the same versioned actions 
 | Football | Half, drive | Seconds |
 | Soccer | Period, sequence | Seconds |
 | Tennis | Set, game, point | Points |
+| [Any other with a clock](#another-sport) | Period, and what you name | Seconds |
 
 ```python
 told = engine.event("nba", event_id).units(as_of=timestamp)
@@ -47,6 +48,23 @@ What an action does not show is None. Readings are never stored, and no forecast
 The last unit of a game in progress stays open, even after a basket, because a free throw can still belong to it.
 
 `acted` is False when the source lists nothing a side did with the ball, such as the last seconds of a quarter. `rates` counts those in basketball, as the league does, and leaves them out elsewhere.
+
+## Another sport
+
+Give its event rules once, and the same hierarchy follows control of the ball in it:
+
+```python
+from statseye.engine import Sport
+from statseye.engine.rules import ClockRules
+from statseye.engine.units import define, units
+
+HOCKEY = Sport("ice-hockey", "goals", draws=False, periods=(1200, 1200, 1200), period_code="P")
+RULES = ClockRules(HOCKEY, frozenset({1}), overtime=1200)
+define(RULES, "spell")
+units(RULES, actions).rates()["home"]["points per 100"]
+```
+
+It goes by the kinds of action every sport shares. A `score`, an `attempt` or a `turnover` shows which side had the ball. A `foul` names the side that gave it away. A `play` shows it only where its detail has `control`. A score gives the ball to the other side unless its detail has `keeps`. For a sport's own words, pass `read=`, a function of the action and the state before and after it that returns fields of a reading. The four sports above keep their own meanings. Sports without a clock are refused, as only their rules can say where a unit ends. This was tried on worked games only.
 
 ## Checked on real games
 

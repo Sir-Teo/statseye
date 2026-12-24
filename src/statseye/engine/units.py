@@ -10,6 +10,7 @@ arrived by it.
 | football | half, drive |
 | soccer | period, sequence |
 | tennis | set, game, point |
+| any other with a clock | period, and what ``define`` names |
 
     told = units(BASKETBALL_RULES, actions)
     told.level("possession")[0].side, told.level("possession")[0].ended
@@ -23,13 +24,13 @@ went, that is kept in ``faults`` and not explained away.
 """
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from .future import EventKey
 from .grammar import SIDES, Action, SportRules, State
-from .semantics import LOOSE, OTHER, Reading, measure, readings
+from .semantics import LOOSE, OTHER, READERS, Reading, general, measure, readings
 
 LEVELS = {
     "basketball": ("period", "possession"),
@@ -37,8 +38,26 @@ LEVELS = {
     "soccer": ("period", "sequence"),
     "tennis": ("set", "game", "point"),
 }
-RESTARTS = ("american-football", "soccer")
-"""Sports in which a side can have the ball again after its own unit ended: a kick, a throw-in."""
+OWN = frozenset(LEVELS)
+"""The sports that have meanings of their own here, which nothing defines anew."""
+
+
+def define(rules: SportRules, unit: str = "spell", *, read: Callable = general) -> None:
+    """Follow control of the ball in another sport of timed periods, by its event rules.
+
+    ``unit`` is what one side's time with the ball is called. ``read`` says what an action means:
+    it is given the action and the state before and after it, and returns fields of ``Reading``. The
+    general one goes by the shared kinds of action alone. After this ``units``, ``readings`` and
+    ``Game.units`` work for the sport, in this process.
+    """
+    key = rules.sport.key
+    if key in OWN:
+        raise ValueError(f"{key} has units of its own")
+    if not rules.sport.clock:
+        raise ValueError(f"{key} has no clock, and its units would have to come from its rules")
+    if not unit or unit in ("game", "period", "point"):
+        raise ValueError(f"{unit!r} does not name a side's time with the ball")
+    READERS[key], LEVELS[key] = read, ("period", unit)
 
 
 @dataclass(frozen=True, slots=True)
@@ -335,7 +354,8 @@ class _Follow:
             if side == unit.side and how == "free throw":
                 unit.over = None  # The foul gave them the ball back as well.
             else:
-                if side == unit.side and self.sport not in RESTARTS:
+                # Elsewhere a side can have the ball again after its own unit ended: a kick, a throw-in.
+                if side == unit.side and self.sport == "basketball":
                     self._doubt(r, f"{side} had the ball again with nothing from the other side")
                 self._change(how, reach, side)
         elif side != unit.side:
@@ -373,7 +393,7 @@ class _Follow:
             over = {"lost": "turnover"}.get(r.outcome, r.outcome)
             if self.sport == "basketball" and r.continues:
                 over = "free throw"
-        elif self.sport == "soccer" and r.outcome is not None:
+        elif self.sport not in ("basketball", "american-football") and r.outcome is not None:
             over = r.outcome
         elif self.sport == "american-football" and not r.continues:
             type_ = r.action.detail.get("type")
@@ -427,7 +447,7 @@ def units(rules: SportRules, actions: Iterable[Action], *, cutoff: datetime | No
     """
     key = rules.sport.key
     if key not in LEVELS:
-        raise ValueError(f"no hierarchy for {key}. Defined: {sorted(LEVELS)}")
+        raise ValueError(f"no hierarchy for {key}. Defined: {sorted(LEVELS)}. See define")
     actions = list(actions)
     if not actions:
         raise ValueError("no actions to follow")
@@ -501,4 +521,4 @@ def _tennis(found: list[Reading]) -> Unit:
     return replace(whole, level="game", ended=how)
 
 
-__all__ = ["LEVELS", "Unit", "Units", "units"]
+__all__ = ["LEVELS", "Unit", "Units", "define", "units"]

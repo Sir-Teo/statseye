@@ -203,6 +203,31 @@ def tennis(action: Action, before: State, after: State) -> dict:
     )
 
 
+def general(action: Action, before: State, after: State) -> dict:
+    """Any other sport of a ball, by the kinds of action every sport shares.
+
+    A side that scores or tries had the ball. A score gives it to the other side, unless the detail
+    says ``keeps``, and a try that failed leaves it with nobody. A turnover, or a foul, names the
+    side that gave it away. A ``play`` with ``control`` in its detail shows that its side has it.
+    """
+    side = action.side
+    if action.kind == "score":
+        keeps = bool(action.detail.get("keeps"))
+        return dict(attempt=True, converted=True, control=side, outcome="scored",
+                    after=side if keeps else OTHER[side], by_rule=True)  # fmt: skip
+    if action.kind == "attempt" and side:
+        return dict(attempt=True, converted=False, control=side, outcome="missed", after=LOOSE)
+    if action.kind == "turnover" and side:
+        return dict(control=side, after=OTHER[side], outcome="lost")
+    if action.kind == "foul" and side:
+        return dict(after=OTHER[side], outcome="stopped")
+    if action.kind == "stoppage":
+        return dict(after=LOOSE, outcome="stopped")
+    if action.kind == "play" and side and action.detail.get("control"):
+        return dict(control=side)
+    return {}
+
+
 READERS: dict[str, Callable[[Action, State, State], dict]] = {
     "basketball": basketball,
     "american-football": football,
@@ -253,7 +278,9 @@ def readings(
     """
     key = rules.sport.key
     if key not in READERS:
-        raise ValueError(f"no reader for {key}. Defined: {sorted(READERS)}")
+        raise ValueError(
+            f"no reader for {key}. Defined: {sorted(READERS)}. Name one with units.define"
+        )
     reader, before, clock = READERS[key], rules.initial(), _Clock(rules)
     for action, state, accepted in _walk(rules, actions, cutoff, False):
         if not accepted:
@@ -263,4 +290,4 @@ def readings(
         before = state
 
 
-__all__ = ["LOOSE", "OUTCOMES", "READERS", "Reading", "measure", "readings"]
+__all__ = ["LOOSE", "OUTCOMES", "READERS", "Reading", "general", "measure", "readings"]
