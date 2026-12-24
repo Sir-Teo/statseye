@@ -390,6 +390,7 @@ class SeasonFuture:
             self.plan, self.draws, draws - self.draws, batch=self._batch, workers=self._workers
         )
         held = merge([self._held, more])
+        check(self.plan, held)
         return SeasonFuture(self.plan, held, draws=draws, batch=self._batch, workers=self._workers)
 
     @property

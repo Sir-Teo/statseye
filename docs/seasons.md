@@ -189,9 +189,9 @@ So a result put into game 3 is game 3's. Games 1 and 2 are still played, and a s
 
 | Refused | Why |
 |---|---|
-| A result in a game that may be before or after another of its series | One of the two is postponed, or both have no date or the same one. `move` gives a postponed game a new date |
+| A result in a game that may be before or after another of its series | The one listed first is postponed, or both have no date or the same one. `move` gives a postponed game a new date. Where one side wins both, either may be first |
 | A result in a game its series is sure not to reach, or between two who cannot meet | No season has a place for it |
-| Games of two teams that meet twice in one stage | Which tie each is of cannot be told. Give each tie its own `stage` |
+| Games of two teams who, in some season drawn, meet twice in one stage | Which tie each is of cannot be told. Give each tie its own `stage` |
 
 Only listed games are counted. Where an earlier game of the series is missing from the list, the numbers are too low, and nothing shows it.
 

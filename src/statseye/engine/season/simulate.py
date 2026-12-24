@@ -294,8 +294,12 @@ class Plan:
         begun = [f.status in ("settled", "in_progress") and not self._turn(f)[0] for f in games]
         if all(begun) or (any(begun) and "unresolved" not in (one.status, two.status)):
             return ""
-        for f in games:
+        for f, other in (games, games[::-1]):
             if f.status == "postponed":
+                # Put off means later, so what was to come before it still does.
+                dated = f.starts is not None and other.starts is not None
+                if dated and other.status != "postponed" and other.starts < f.starts:
+                    return ""
                 return f"{f.id} is postponed"
             if f.starts is None and f.status not in ("upcoming", "conditional"):
                 return f"{f.id} has no time"
@@ -326,6 +330,10 @@ class Plan:
             if self.games:
                 raise Unsupported(
                     f"{f.id} of a later round has begun while the table still has games to come"
+                )
+            if None in f.sides:
+                raise Unsupported(
+                    f"{f.id} of a later round has begun, and it does not say between whom"
                 )
             if put is not None:
                 won = 1.0 if put.winner > 0 else 0.0

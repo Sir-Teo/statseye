@@ -285,3 +285,56 @@ def test_a_story_tells_each_listed_game_as_its_own_number(game, way):
             assert (f.home if f.result.winner == 1 else f.away) == winner
         lengths.add(series.length)
     assert len(lengths) > 1
+
+
+def test_a_game_put_off_is_still_after_those_that_were_to_come_before_it():
+    made = season(g3={"status": "postponed"})
+    for known in ({1: 0}, {2: 1}, {1: 0, 2: 1}, {1: 1, 3: 0}):
+        force = {f"g{g}": A if way else B for g, way in known.items()}
+        agrees(made.scenario(force=force).simulate(exact=True, provider=GIVEN), "ABA", known)
+    # Two put off may change places.
+    made = season(g2={"status": "postponed"}, g3={"status": "postponed"})
+    agrees(made.scenario(force={"g1": B}).simulate(exact=True, provider=GIVEN), "ABA", {1: 0})
+    with pytest.raises(Unsupported, match="game of its series g3 is"):
+        made.scenario(force={"g3": B}).simulate(10, provider=GIVEN)
+
+
+@pytest.mark.parametrize("sides", [(A, None), (None, B)])
+def test_a_game_over_that_does_not_say_between_whom_is_not_passed_over(sides):
+    made = season(over=1, g1=won("home"))
+    stray = Fixture("x1", "playoffs", *sides, "settled", starts=START + DAY, result=Result(1))
+    with pytest.raises(Unsupported, match="x1 of a later round .* does not say between whom"):
+        replace(made, fixtures=(*made.fixtures, stray)).simulate(10, provider=GIVEN)
+
+
+def test_the_score_so_far_leaves_out_a_game_that_may_not_be_played():
+    def told(future):
+        (tie,) = (t for t in future.pairings("semifinals", 5) if t["tie"] == "1-4")
+        return _so_far(future, tie)["so_far"]
+
+    made = season(over=1, g1=won("home"))
+    third = made.scenario(force={"g3": B})
+    assert told(third.simulate(200, provider=GIVEN)) == {"a": 1, "b": 0, "under_way": 0}
+    # With the second put in as well there is sure to be a third.
+    third = made.scenario(force={"g2": B, "g3": B})
+    assert told(third.simulate(200, provider=GIVEN)) == {"a": 1, "b": 2, "under_way": 0}
+
+
+def test_more_seasons_of_a_sample_are_refused_as_the_whole_would_be():
+    """A few may not come to the second meeting that makes a result unclear."""
+    ties = Bracket((
+        Tie("top", "first", Entrant(A), Entrant(B), stage="late"),
+        Tie("low", "second", Loser("top"), Entrant("corran"), stage="late"),
+        Tie("last", "last", Winner("top"), Winner("low"), stage="late"),
+    ), ("first", "second", "last"), "first")  # fmt: skip
+    held = synthetic.draw()
+    teams = tuple(t for t in synthetic.four().competition.teams if t.id != "brinmouth")
+    one = Fixture("m1", "late", A, B, "settled", starts=START, result=Result(1))
+    made = replace(
+        held, competition=replace(held.competition, teams=teams, bracket=ties), fixtures=(one,),
+        cutoff=START + DAY, provider=None, rosters={})  # fmt: skip
+    few = made.simulate(1, seed=0, provider=GIVEN)
+    assert few.path(0).series[1].winner == "corran"
+    for ask_more in (lambda: made.simulate(200, provider=GIVEN), lambda: few.extend(200)):
+        with pytest.raises(Unsupported, match="the two can meet twice"):
+            ask_more()

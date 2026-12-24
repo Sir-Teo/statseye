@@ -222,14 +222,17 @@ def _so_far(future, tie: dict) -> dict:
     if tie["bye"] or len(pairs) != 1 or pairs[0]["chance"] < 1:
         return tie
     a, b = pairs[0]["a"], pairs[0]["b"]
-    stage = future.bracket.tie(tie["tie"]).stage
+    rule = future.bracket.tie(tie["tie"])
     at = future.plan.at
     won = {a: 0, b: 0}
     under = 0
-    for id, home, way in future.plan.played.get((stage, frozenset((a, b))), {}).values():
-        if future.season.fixture(id).status == "in_progress" and id not in future.plan.forced:
+    for g, (id, home, way) in future.plan.played.get((rule.stage, frozenset((a, b))), {}).items():
+        status = future.season.fixture(id).status
+        if status == "in_progress" and id not in future.plan.forced:
             under += 1
             continue
+        if status not in ("settled", "in_progress") and g - min(won.values()) >= rule.needed:
+            continue  # Put in, and one side may have won the tie in the games before it.
         winner = home if way == 1.0 else (at[a] if home == at[b] else at[b])
         won[a if winner == at[a] else b] += 1
     return tie | {"so_far": {"a": won[a], "b": won[b], "under_way": under}}
