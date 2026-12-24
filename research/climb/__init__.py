@@ -49,7 +49,9 @@ if asked() not in ("", "pairs", "races", "rough"):
 if asked() == "races":
     from statseye import race as _race
 
-    _race.ROUGH = 10**9  # Before W673 all races were looked at in both rounds.
+    from .stepwise import least as _least
+
+    _race._least = _least  # Before W674 the settings of races were looked for one by one.
 
 
 def longer(on=True):

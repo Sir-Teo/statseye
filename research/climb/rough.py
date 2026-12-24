@@ -9,7 +9,7 @@ import json
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from time import perf_counter
 
@@ -19,6 +19,7 @@ from statseye import race
 
 from .races import AFTER, DAY, KINDS, _horses, misses, whole
 from .relations import resampled, told
+from .stepwise import least
 
 HERE = Path(__file__).parent
 FROZEN, RESULT = HERE / "frozen70.json", HERE / "results78.json"
@@ -48,8 +49,8 @@ def one(job):
     past = [r for r in some[:PAST] if r.ready <= begun]
     late = sorted((r for r in some if r.ready > begun), key=lambda r: (r.ready, r.race.event))
     out, took = [], []
-    for rough in (10**9, 300):
-        race.ROUGH = rough
+    for rough in (PAST, 300):
+        race._least = partial(least, beginning=max(0, len(past) - rough))
         start = perf_counter()
         found = race.fit(past)
         took.append(perf_counter() - start)

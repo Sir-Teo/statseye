@@ -46,9 +46,8 @@ DROP = {"own": (0.4, 0.6), "with": (0.4, 0.6), "drift": (0.6, 0.6), "lost": (0.2
 """The same for who drops out."""
 KNOWN, FACTS = 0.7, 0.5
 """How unsure the worth is of having been seen before, and of each number known before a race at its usual size."""
-ROUNDS = 2
-ROUGH = 300
-"""How many of the last races the first round looks at. Settings found on them alone are worse, and found there first they are as good."""
+TRIES, ENOUGH = 20, 0.1
+"""How often settings are tried after the first look around, and by how much log chance another try must promise to be worth it."""
 LUCK = pi / sqrt(6)
 """How wide the luck of one race is, as a normal. The order is learned from as if great days were more common
 than bad ones, as that is quick, but told so, long shots would win too often."""
@@ -459,29 +458,50 @@ def _settings(x: Mapping[str, float], kinds: Sequence[str], **more) -> Settings:
     return Settings({k: x["with " + k] for k in kinds} | {OWN: x["own"]} | ({ON: x["on"]} if "on" in x else {}), x["drift"], 1 / (1 + x["lost"]), x.get("front", 0.0), **more)
 
 
-def _least(lost: Callable, start: Mapping[str, tuple[float, float]], many: int) -> dict[str, float]:
-    """Each number is moved by itself, both ways, by less each time. ``front`` is moved as it is and the others in logs.
-    The first round looks at the last of the ``many`` races alone, from where ``lost`` is told to begin, and the second at all."""
+def _bowl(at: np.ndarray, lost: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The slope at nought and the bend of the quadratic that goes through all that was tried and bends least."""
+    n, k = at.shape
+    line = np.hstack([np.ones((n, 1)), at])
+    all_ = np.block([[(at @ at.T) ** 2 / 2, line], [line.T, np.zeros((k + 1, k + 1))]])
+    found = np.linalg.lstsq(all_, np.append(lost, np.zeros(k + 1)), rcond=1e-12)[0]
+    return found[n + 1:], (at.T * found[:n]) @ at
+
+
+def _least(lost: Callable, start: Mapping[str, tuple[float, float]]) -> dict[str, float]:
+    """Each number is tried twice by itself. Then a bowl is laid through all that was tried, and its lowest point near the best one
+    is tried next, until it promises less than ``ENOUGH``. ``front`` is moved as it is and the others in logs."""
     def made(z):
-        return {k: max(0.0, at + z[k] * wide) if k == "front" else at * exp(z[k] * wide) for k, (at, wide) in start.items()}
+        return {k: max(0.0, at + v * wide) if k == "front" else at * exp(v * wide) for (k, (at, wide)), v in zip(start.items(), z, strict=True)}
+
+    tried, losses, many = [], [], len(start)
 
     def count(z):
-        return lost(made(z), first) + sum(v * v for v in z.values()) / 2
+        tried.append(z)
+        losses.append(lost(made(z)) + float(z @ z) / 2)
+        return losses[-1]
 
-    z, step, first = dict.fromkeys(start, 0.0), 1.0, max(0, many - ROUGH)
-    best = count(z)
-    for i in range(ROUNDS):
-        if i and first:
-            first = 0
-            best = count(z)
-        for k in start:
-            for way in (1, -1):
-                other = z | {k: z[k] + way * step}
-                if (now := count(other)) < best - 1e-9:
-                    z, best = other, now
-                    break
-        step *= 0.6
-    return made(z)
+    count(np.zeros(many))
+    for one in np.eye(many):
+        best = int(np.argmin(losses))
+        at, least = tried[best], losses[best]
+        count(at + 2 * one if count(at + one) < least else at - one)
+    reach = 1.5
+    for _ in range(TRIES):
+        best = int(np.argmin(losses))
+        at, least = tried[best], losses[best]
+        apart = np.array(tried) - at
+        near = np.argsort((apart**2).sum(1), kind="stable")[:max(2 * many + 1, (many + 1) * (many + 2) // 2)]
+        slope, bend = _bowl(apart[near], np.array(losses)[near] - least)
+        bends, ways = np.linalg.eigh(bend)
+        slope, more = ways.T @ slope, max(0.0, 0.3 - bends[0])
+        while np.linalg.norm(step := -slope / (bends + more)) > reach:
+            more = 1.5 * more + 0.1
+        promised = -float(slope @ step + (bends * step**2).sum() / 2)
+        if promised < ENOUGH:
+            break
+        won, far = least - count(at + ways @ step), float(np.linalg.norm(step))
+        reach = min(3.0, max(reach, 2 * far)) if won > 0.7 * promised else reach if won > 0.2 * promised else far / 2
+    return made(tried[int(np.argmin(losses))])
 
 
 def _told(order: list[list[int]], mean: np.ndarray, cov: np.ndarray) -> float:
@@ -537,7 +557,7 @@ def fit(races: Iterable[Ran]) -> Fitted:
     kept: tuple[dict, dict] = {}, {}
     slopes = lru_cache(2 * len(races))(lambda i, front: _chosen(orders[i], len(races[i].race.entries), front))
 
-    def slower(x, first):
+    def slower(x, first=0):
         s = pace(x)
         held, lost = _Strengths(s, kept[0]), 0.0
         skip = first + int(WARM * (len(races) - first))
@@ -557,13 +577,13 @@ def fit(races: Iterable[Ran]) -> Fitted:
     def asked(at):
         return {n: v for k, v in at.items() if k != "on" or several for n in ([f"with {x}" for x in kinds] if k == "with" else [k])}
 
-    found, drop = pace(_least(slower, asked(PACE), len(races))), None
+    found, drop = pace(_least(slower, asked(PACE))), None
     if any(dropped):
 
         def out(x):
             return _settings(x, kinds, level=2.0)
 
-        def lost(x, first):
+        def lost(x, first=0):
             held, all_ = _Strengths(out(x), kept[1]), 0.0
             skip = first + int(WARM * (len(races) - first))
             for i, r in enumerate(races[first:], first):
@@ -576,6 +596,6 @@ def fit(races: Iterable[Ran]) -> Fitted:
                 held.learn(r.race, _dropped(r), looked)
             return all_
 
-        drop = out(_least(lost, asked(DROP), len(races)))
+        drop = out(_least(lost, asked(DROP)))
     return Fitted(found, drop, races)
 
