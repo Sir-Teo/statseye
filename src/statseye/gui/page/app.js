@@ -1,0 +1,706 @@
+/* The page of "statseye gui". It holds no number of its own: every one comes from the program, or from
+   a recording of what the program said (window.STATSEYE_RECORDED, see tools/record_demo.py). Whatever
+   comes from a file is put in as text and never as markup. */
+(function () {
+  "use strict";
+  const recorded = window.STATSEYE_RECORDED || null;
+  const main = document.getElementById("main"), where = document.getElementById("where");
+  const status = document.getElementById("said");
+
+  /* Building and saying ------------------------------------------------------------------ */
+
+  function el(name, attrs, ...inside) {
+    const node = document.createElement(name);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else if (k === "class") node.className = v;
+      else if (k in node && typeof v !== "string") node[k] = v;
+      else node.setAttribute(k, v);
+    }
+    node.append(...inside.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false));
+    return node;
+  }
+  const MONTHS = "January February March April May June July August September October November December".split(" ");
+  const day = (iso) => { const [y, m, d] = iso.split("-"); return `${+d} ${MONTHS[m - 1]} ${y}`; };
+  const brief = (iso) => { const [y, m, d] = iso.split("-"); return `${+d} ${MONTHS[m - 1].slice(0, 3)} ${y}`; };
+  const pct = (p) => (p > 0 && p < 0.005 ? "under 1%" : p < 1 && p >= 0.995 ? "over 99%" : `${Math.round(p * 100)}%`);
+  const many = (n, one, more) => `${n.toLocaleString("en")} ${n === 1 ? one : more || one + "s"}`;
+  const num = (x, places = 1) => { const s = Math.abs(x).toFixed(places); return x < 0 && +s ? "\u2212" + s : s; };
+  const points = (x) => { const s = num(x); return x > 0 && +s ? "+" + s : s; };
+  const listed = (some, word = "and") => (some.length < 2 ? some.join("") : `${some.slice(0, -1).join(", ")} ${word} ${some[some.length - 1]}`);
+  const whole = (x) => { const s = Math.abs(x).toFixed(0); return x < 0 && +s ? "\u2212" + s : s; };
+  const ordinal = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  const plain = (text) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const announce = (text) => { status.textContent = text; };
+  const pause = (ms) => new Promise((go) => setTimeout(go, ms));
+
+  /* The program, or the recording of it ---------------------------------------------------- */
+
+  class Refused extends Error {
+    constructor(told) { super(told.refused); this.told = told; }
+  }
+  const keyOf = (what, asked) => {
+    const told = Object.keys(asked).sort().filter((k) => asked[k]).map((k) => `${k}=${asked[k]}`).join("&");
+    return told ? `${what}?${told}` : what;
+  };
+  const query = (asked) => new URLSearchParams(Object.entries(asked).filter(([, v]) => v !== "" && v !== undefined)).toString();
+
+  async function call(method, path, asked = {}, body) {
+    let back;
+    try {
+      back = await fetch(`api/${path}?${query(asked)}`, { method, body, headers: method === "POST" ? { "X-StatsEye": "1" } : {} });
+    } catch {
+      throw new Refused({ refused: "StatsEye does not answer. If it was stopped, start it again with: statseye gui" });
+    }
+    const told = await back.json();
+    if (back.status >= 400) throw new Refused(told);
+    return told;
+  }
+
+  const live = {
+    start: () => call("GET", "start"),
+    open: (file) => call("POST", "open", { name: encodeURIComponent(file.name) }, file),
+    again: (held, names, way) => call("POST", "again", { held, names: JSON.stringify(names), way }),
+    sample: (name) => call("POST", "sample", { name }),
+    file: (file) => call("GET", "file", { file }),
+    work: (file) => call("GET", "work", { file }),
+    learn: (file, what, about) => call("POST", "learn", { file, what, about }),
+    stop: (file, job) => call("POST", "stop", { file, job }),
+    ask: (file, what, asked) => call("GET", `ask/${what}`, { ...asked, file }),
+    explore: (method) => call(method, "explore"),
+  };
+  const kept = recorded && {
+    start: async () => ({ ...recorded.start, first: null }),
+    sample: async (name) => recorded.files[name].file,
+    work: async (file) => recorded.files[file].work,
+    learn: async () => ({}),
+    stop: async (file) => recorded.files[file].work,
+    ask: async (file, what, asked) => {
+      const told = recorded.files[file].answers[keyOf(what, asked)];
+      if (!told) throw new Refused({ refused: "This was not recorded. The installed program answers it." });
+      return told.refused ? Promise.reject(new Refused(told)) : told;
+    },
+  };
+  const program = recorded ? kept : live;
+
+  /* What is open ---------------------------------------------------------------------------- */
+
+  let begin = null, open = null, turn = 0;
+  const saved = (name, text, kind) => {
+    const link = el("a", { href: URL.createObjectURL(new Blob([text], { type: kind })), download: name });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  const cell = (x) => {
+    let s = x === null || x === undefined ? "" : String(x);
+    if (typeof x === "string" && /^[=+\-@\t\r]/.test(s)) s = "'" + s;   /* Or a spreadsheet would run it. */
+    return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  };
+  const csv = (rows) => rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+
+  function share(name, text, rows) {
+    const done = el("span", { role: "status" });
+    const from = `From ${open.found.name}, ${many(open.found.over, open.found.kind === "races" ? "race" : "game")} to ${day(open.found.to)}. Told by StatsEye.`;
+    return el("div", { class: "share" },
+      el("button", { type: "button", onclick: async () => {
+        const whole = `${text}\n${from}\n`;
+        try { await navigator.clipboard.writeText(whole); done.textContent = "Copied."; }
+        catch {
+          const box = el("textarea", { class: "hidden" });
+          box.value = whole; document.body.append(box); box.select();
+          done.textContent = document.execCommand("copy") ? "Copied." : "The browser does not allow copying. Download the CSV instead.";
+          box.remove();
+        }
+      } }, "Copy as text"),
+      el("button", { type: "button", onclick: () => { saved(`${name}.csv`, "\ufeff" + csv(rows), "text/csv"); done.textContent = "Saved."; } }, "Download CSV"),
+      done);
+  }
+
+  function refusal(why, again) {
+    if (!(why instanceof Refused)) { console.error(why); why = new Refused({ refused: `This went wrong on the page: ${why.message}` }); }
+    announce(why.message);
+    return el("div", { class: "refused" }, el("p", {}, why.message), again && el("p", { class: "gap" }, again));
+  }
+
+  const scroll = (label, ...inside) => el("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": label }, ...inside);
+  const head = (...names) => el("thead", {}, el("tr", {}, names.flat().filter(Boolean).map((n) => (typeof n === "string" ? el("th", { scope: "col" }, n) : n))));
+  const left = (text) => el("th", { scope: "col", class: "name" }, text);
+
+  /* The start ------------------------------------------------------------------------------- */
+
+  function showStart(why) {
+    open = null; turn++;
+    address("");
+    document.title = "StatsEye";
+    where.textContent = recorded ? "Recorded answers of invented files" : "Runs on this computer alone";
+    const top = el("div", { class: "start" },
+      el("h1", {}, "Who wins, by how much, and how sure that is"),
+      el("p", { class: "lead" }, recorded
+        ? "This is a recording of the page that opens with the command statseye gui. It answers what can be asked of three invented files."
+        : "Open a file of past scores from any sport. StatsEye finds from the file itself how that sport goes, and tells what may happen next."));
+    const note = el("div", {});
+    if (why) note.append(mapping(why));
+    const input = el("input", { type: "file", accept: ".csv,.txt,.tsv,text/csv", onchange: () => input.files[0] && openFile(input.files[0], note) });
+    const drop = el("div", { class: "drop" },
+      el("h2", {}, recorded ? "Opening your own file" : "Drop a CSV file here"),
+      recorded ? el("p", {}, "That works in the installed program, not in this recording. Install it, then run ", el("code", {}, "statseye gui"), ".")
+        : el("label", { class: "file" }, "Choose a file", input),
+      el("p", { class: "small" }, recorded ? "There, the file is read in memory. It is not written anywhere and does not leave your computer."
+        : "The file is read in memory. It is not written anywhere and does not leave this computer."));
+    if (!recorded) {
+      drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+      drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+      drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0], note); });
+    }
+    const picks = el("div", {}, el("h2", {}, recorded ? "Try an invented file" : "Or try an invented one"),
+      el("ul", { class: "picks" }, begin.samples.map((s) => el("li", {}, el("button", { type: "button", onclick: () => openSample(s.id, note) },
+        el("b", {}, s.title), el("span", {}, s.what), el("i", { "aria-hidden": "true" }, "\u2192"))))));
+    main.replaceChildren(top, note, el("div", { class: "ways" }, recorded ? [picks, drop] : [drop, picks]), columns(), explorer());
+    scrollTo(0, 0);
+  }
+
+  function columns() {
+    const box = el("div", { class: "scroll cols" });
+    const buttons = [["games", "Games of two sides", "season.csv"], ["races", "Races", "races.csv"]].map(([kind, title, example]) =>
+      el("button", { type: "button", role: "tab", "aria-selected": "false", onclick: (e) => put(kind, example, e.currentTarget) }, title));
+    const link = el("a", { download: "" }, "Download an example file");
+    function put(kind, example, button) {
+      buttons.forEach((b) => b.setAttribute("aria-selected", String(b === button)));
+      link.href = example;
+      box.replaceChildren(el("table", {}, head(left("Column"), left("Needed"), left("What goes in it")),
+        el("tbody", {}, begin.columns[kind].map((c) => el("tr", {}, el("td", { class: "left" }, el("code", {}, c.name)), el("td", {}, c.needed ? "yes" : "no"), el("td", {}, c.what))))));
+    }
+    put("games", "season.csv", buttons[0]);
+    return el("section", { class: "section" }, el("h2", {}, "What the file holds"),
+      el("p", { class: "gap" }, "One line for each game, or for each who took part in a race, under a line of column names. ", link),
+      el("div", { class: "tabs", role: "tablist", "aria-label": "Kind of file" }, buttons), box);
+  }
+
+  function explorer() {
+    const box = el("div", { class: "beside" });
+    const text = el("div", {}, el("h2", {}, "Explore a whole season"),
+      el("p", { class: "gap" }, "Another application, with four invented competitions: change a result and see the table, the bracket and the title chances that follow. It does not read your own file."));
+    const side = el("div", { class: "busy" });
+    side.style.flex = "0 1 auto"; side.style.padding = "0";
+    box.append(text, side);
+    if (recorded) side.append(el("p", {}, "It opens from the installed program."));
+    else {
+      const button = el("button", { type: "button", onclick: async () => {
+        /* A window has to be opened by the click itself, or the browser holds it back. */
+        const view = window.open("", "_blank");
+        if (view) { view.document.title = "StatsEye"; view.document.body.textContent = "Starting the season application. This takes some seconds."; }
+        side.replaceChildren(el("p", { role: "status" }, "Starting. This takes some seconds."));
+        try {
+          let told = await program.explore("POST");
+          while (told.state === "starting") { await pause(300); told = await program.explore("GET"); }
+          if (told.state !== "open") throw new Refused({ refused: "The season application did not start. The window where StatsEye runs says why." });
+          if (view && !view.closed) { view.opener = null; view.location.replace(told.address); }
+          side.replaceChildren(el("p", { role: "status" }, "It is running, and ends with this program. ", el("a", { href: told.address, target: "_blank", rel: "noopener" }, "Open it")));
+        } catch (why) { if (view) view.close(); side.replaceChildren(refusal(why)); }
+      } }, "Start and open it");
+      side.append(button);
+    }
+    return el("section", { class: "section" }, box);
+  }
+
+  /* A file whose columns are not known: say which is which. */
+  function mapping(why) {
+    const t = why.told || {}, box = refusal(why);
+    if (!t.held) return box;
+    const picks = {};
+    const choose = (name, some, now) => {
+      const id = `map-${name}`, list = el("select", { id }, some.map(([v, said]) => el("option", { value: v, selected: v === now }, said)));
+      picks[name] = list;
+      return list;
+    };
+    box.append(el("div", { class: "map" },
+      t.needed.map((c) => el("div", { class: "field" }, el("label", { for: `map-${c}` }, c),
+        choose(c, [["", "Choose a column"], ...t.columns.map((x) => [x, x])], t.near[c] || ""))),
+      el("div", { class: "field" }, el("label", { for: "map-way" }, "Dates are written as"), choose("way", Object.entries(t.ways), t.way || ""))),
+      el("div", { class: "share" }, el("button", { type: "button", class: "main", onclick: async () => {
+        const names = Object.fromEntries(t.needed.filter((c) => picks[c].value && picks[c].value !== c).map((c) => [c, picks[c].value]));
+        try { show(await program.again(t.held, names, picks.way.value)); }
+        catch (next) { box.replaceWith(mapping(next)); }
+      } }, "Read it so")));
+    return box;
+  }
+
+  async function openFile(file, note) {
+    const mine = ++turn;
+    if (file.size > begin.largest) return note.replaceChildren(refusal(new Refused({ refused: `The file is larger than ${begin.largest / 2 ** 20} MB. Leave out older seasons, or columns that are not in the table below.` })));
+    note.replaceChildren(el("p", { class: "gap" }, `Reading ${file.name}`));
+    try { const told = await program.open(file); if (mine === turn) show(told); }
+    catch (why) { if (mine === turn) note.replaceChildren(mapping(why)); }
+  }
+  async function openSample(name, note) {
+    const mine = ++turn;
+    try { const told = await program.sample(name); if (mine === turn) show(told); }
+    catch (why) { note.replaceChildren(refusal(why)); }
+  }
+
+  /* The file that is open is in the address, so that it is there again when the page is loaded again. */
+  function address(file) {
+    try { history.replaceState(null, "", file ? `#${file}` : location.pathname + location.search); } catch { /* It is kept as it was. */ }
+  }
+
+  /* An open file ------------------------------------------------------------------------------ */
+
+  const TABS = { game: "Two sides", coming: "Games to come", sides: "Strengths", season: "Rest of the season" };
+
+  function show(told) {
+    turn++;
+    const f = told.found, own = begin.samples.find((s) => s.id === told.sample);
+    open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, n: null,
+             points: f.kind === "games" && told.sample === "season" ? "3-1-0" : "", tab: "game" };
+    address(told.file);
+    document.title = `${f.name}, StatsEye`;
+    where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => showStart() }, recorded ? "Try another file" : "Open another file"));
+    const top = el("div", { class: "head" }, el("h1", {}, own ? own.title : f.name),
+      own ? el("p", {}, `Invented for trying this out. The file is `, el("a", { href: f.name, download: "" }, f.name), ".") : null,
+      el("p", { class: "ink" }, found(f)), also(f));
+    const look = el("div", {}), view = el("div", { class: "view", tabindex: "-1" }), notes = el("div", {});
+    open.view = view; open.notes = notes;
+    if (f.kind === "races") {
+      main.replaceChildren(top, look, view, notes, explorer());
+      open.tab = "races";
+    } else {
+      const tabs = Object.keys(TABS).filter((t) => f.ahead || (t !== "coming" && t !== "season"));
+      const bar = el("div", { class: "tabs", role: "tablist", "aria-label": "What to ask" });
+      const pick = (t, focus) => {
+        open.tab = t;
+        for (const b of bar.children) { const on = b.dataset.tab === t; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; if (on) { bar.scrollLeft = b.offsetLeft - bar.offsetLeft - 60; if (focus) b.focus(); } }
+        view.setAttribute("aria-labelledby", `tab-${t}`);
+        render();
+      };
+      open.pick = pick;
+      bar.append(...tabs.map((t) => el("button", { type: "button", role: "tab", id: `tab-${t}`, "data-tab": t, onclick: () => pick(t) }, TABS[t], t === "coming" ? [" ", el("small", {}, String(f.ahead))] : null)));
+      bar.addEventListener("keydown", (e) => {
+        const at = tabs.indexOf(open.tab), last = tabs.length - 1;
+        const to = { ArrowLeft: at ? at - 1 : last, ArrowRight: at < last ? at + 1 : 0, Home: 0, End: last }[e.key];
+        if (to !== undefined) { e.preventDefault(); pick(tabs[to], true); }
+      });
+      view.setAttribute("role", "tabpanel");
+      main.replaceChildren(top, look, bar, view, notes, explorer());
+      pick(told.sample === "season" ? "season" : "game");
+    }
+    if (f.kind === "races") render();
+    doubts(look);
+    scrollTo(0, 0);
+    announce(`${f.name} is open. ${found(f)}`);
+  }
+
+  function found(f) {
+    const when = f.from === f.to ? `on ${day(f.from)}` : `from ${day(f.from)} to ${day(f.to)}`;
+    if (f.kind === "races")
+      return `${many(f.over, "race")} of ${many(f.sides, "name")}, ${when}. ${f.ahead ? `${many(f.ahead, "race")} still to come.` : "No race is still to come."}`;
+    return `${many(f.over, "game")} with a score between ${many(f.sides, "side")}, ${when}. ${f.ahead ? `${many(f.ahead, "game")} still to come.` : "No game is still to come."}`;
+  }
+  function also(f) {
+    const said = [];
+    if (f.competitions && f.competitions.length) said.push(`${many(f.competitions.length, "competition")}: ${few(f.competitions)}.`);
+    if (f.on.length) said.push(`${f.kind === "races" ? "Kinds of race" : "Played on"}: ${few(f.on)}.`);
+    if (f.extra.length) said.push(`Also read: ${few(f.extra)}.`);
+    if (f.late) said.push(`${many(f.late, "game")} without a score ${f.late === 1 ? "has" : "have"} a date before the last score, and ${f.late === 1 ? "counts" : "count"} as still to come.`);
+    said.push(...f.also);
+    return said.length ? el("p", { class: "small" }, said.join(" ")) : null;
+  }
+  const few = (some, n = 8) => (some.length > n ? `${some.slice(0, n).join(", ")} and ${some.length - n} more` : listed(some));
+
+  async function doubts(box) {
+    const mine = open;
+    const put = (some) => {
+      if (!some.length) return;
+      const line = (d) => el("li", {}, d.said, d.lines.length ? el("span", {}, ` ${d.lines.length === 1 && !d.more ? "Line" : "Lines"} ${d.more ? d.lines.join(", ") + ` and ${d.more} more` : listed(d.lines)}.`) : null);
+      const rest = some.slice(4);
+      box.replaceChildren(el("section", { class: "look" }, el("h2", {}, "What looks wrong in the file"), el("ul", {}, some.slice(0, 4).map(line)),
+        rest.length ? el("details", {}, el("summary", {}, `${rest.length} more`), el("ul", {}, rest.map(line))) : null,
+        el("p", { class: "small gap" }, "Nothing of this was put right. Mend the file and open it again where it is a slip.")));
+    };
+    put(mine.found.told);
+    for (;;) {
+      let told;
+      try { told = await program.work(mine.file); } catch { return; }
+      if (open !== mine) return;
+      if (told.doubts) return put([...mine.found.told, ...told.doubts]);
+      if (told.jobs.look.state !== "running") return;
+      await pause(300);
+    }
+  }
+
+  /* One question at a time: what is asked last is what is shown. Work that it needs is begun, watched and
+     may be stopped. */
+  async function answer(box, what, asked, put) {
+    const mine = open, now = ++turn, about = asked.about || "";
+    const work = what === "season" ? "rest" : what === "races" ? "race" : "who";
+    const still = () => open === mine && now === turn;
+    box.classList.add("asked");
+    try {
+      for (;;) {
+        const told = await program.ask(mine.file, what, asked);
+        if (!still()) return;
+        if (!told.needs) {
+          put(told);
+          return notes(told, work, about);
+        }
+        const job = told.job;
+        if (job && (job.state === "stopped" || job.state === "refused") && mine.tried !== told.needs) {
+          const again = el("button", { type: "button", onclick: () => { mine.tried = told.needs; render(); } }, "Start again");
+          announce(job.state === "stopped" ? "Stopped." : job.said);
+          mine.notes.replaceChildren();
+          return box.replaceChildren(job.state === "stopped" ? el("div", { class: "busy" }, el("b", {}, `Stopped after ${job.seconds} s`), again) : refusal(new Refused({ refused: job.said })));
+        }
+        mine.tried = null;
+        if (!job || job.state !== "running") await program.learn(mine.file, work, about);
+        if (!(await watch(box, told.needs, still))) return;
+      }
+    } catch (why) { if (still()) { box.replaceChildren(refusal(why)); } }
+  }
+
+  async function watch(box, key, still) {
+    const stage = el("b", {}), time = el("output", {});
+    const stop = el("button", { type: "button", onclick: () => program.stop(open.file, key) }, "Stop");
+    box.replaceChildren(el("div", { class: "busy" }, stage, el("p", {}, time), stop));
+    open.notes.replaceChildren();
+    let said = "";
+    for (;;) {
+      const job = (await program.work(open.file)).jobs[key];
+      if (!still()) return false;
+      if (!job || job.state !== "running") return true;
+      if (job.stage !== said) { said = stage.textContent = job.stage; announce(said); }
+      time.textContent = `${Math.floor(job.seconds)} s gone. A few hundred games take seconds, many thousands can take minutes. The rest of the page can be used meanwhile.`;
+      await pause(250);
+    }
+  }
+
+  async function notes(told, work, about) {
+    const mine = open, all = (await program.work(mine.file)).notes[about ? `${work}|${about}` : work];
+    if (open !== mine) return;
+    mine.notes.replaceChildren(all ? el("details", { class: "alone" }, el("summary", {}, "How the settings were found"), el("ul", { class: "notes" }, all.map((n) => el("li", {}, n)),
+      el("li", {}, "Log loss is how far the chances were from what came, and lower is better. The settings were chosen on these games, so new ones will gain less."))) : "");
+  }
+
+  function render() {
+    const tab = open.tab;
+    open.view.replaceChildren();
+    open.notes.replaceChildren();
+    ({ game: viewGame, coming: viewComing, sides: viewSides, season: viewSeason, races: viewRaces })[tab]();
+  }
+
+  /* Two sides ----------------------------------------------------------------------------------- */
+
+  let ids = 0;
+  /* A field that finds a name while it is typed. */
+  function finder(label, value, names, taken, right) {
+    const id = `find-${++ids}`;
+    const input = el("input", { type: "text", id, role: "combobox", autocomplete: "off", spellcheck: "false", "aria-expanded": "false", "aria-controls": `${id}-list`, "aria-autocomplete": "list" });
+    input.value = value;
+    const list = el("ul", { id: `${id}-list`, role: "listbox", "aria-label": label, hidden: true });
+    let some = [], at = -1, before = value;
+    const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); at = -1; };
+    const mark = (k) => {
+      at = k;
+      [...list.children].forEach((x, i) => x.setAttribute("aria-selected", String(i === k)));
+      if (k >= 0 && list.children[k]) { input.setAttribute("aria-activedescendant", list.children[k].id); list.children[k].scrollIntoView({ block: "nearest" }); }
+    };
+    const fill = (all) => {
+      const text = all ? "" : plain(input.value.trim());
+      some = names.filter((n) => plain(n).includes(text)).sort((p, q) => plain(q).startsWith(text) - plain(p).startsWith(text)).slice(0, 60);
+      list.replaceChildren(...(some.length ? some.map((n, i) => el("li", { id: `${id}-${i}`, role: "option", "aria-selected": "false", onpointerdown: (e) => { e.preventDefault(); take(n); } }, n))
+        : [el("li", { class: "none", role: "option", "aria-disabled": "true" }, "No such name in the file")]));
+      list.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      mark(all ? some.indexOf(input.value) : some.length && text ? 0 : -1);
+    };
+    const take = (n) => { input.value = n; close(); if (n !== before) { before = n; taken(n); } };
+    input.addEventListener("focus", () => input.select());
+    input.addEventListener("click", () => list.hidden && fill(true));
+    input.addEventListener("input", () => fill(false));
+    input.addEventListener("blur", () => {
+      const text = input.value.trim(), same = names.find((n) => plain(n) === plain(text));
+      take(same || text);
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (list.hidden) return fill(true);
+        if (some.length) mark((at + (e.key === "ArrowDown" ? 1 : -1) + some.length) % some.length);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        take(!list.hidden && at >= 0 ? some[at] : input.value.trim());
+      } else if (e.key === "Escape" && !list.hidden) { e.stopPropagation(); close(); }
+    });
+    return el("div", { class: `field${right ? " right" : ""}` }, el("label", { for: id }, label), el("div", { class: "find" }, input, list));
+  }
+
+  function chooser(label, some, value, taken) {
+    const id = `pick-${++ids}`;
+    return el("div", { class: "field" }, el("label", { for: id }, label),
+      el("select", { id, onchange: (e) => taken(e.target.value) }, some.map(([v, said]) => el("option", { value: v, selected: v === value }, said))));
+  }
+  function ticked(label, value, taken) {
+    return el("label", { class: "check" }, el("input", { type: "checkbox", checked: value, onchange: (e) => taken(e.target.checked) }), label);
+  }
+  const together = "All, learned from alike";
+  function competition(ask) {
+    const some = open.found.competitions;
+    return some.length > 1 ? chooser("Competition", [["", together], ...some.map((c) => [c, c])], open.about, (v) => { open.about = v; ask(); }) : null;
+  }
+
+  function viewGame() {
+    const view = open.view, mine = open, f = open.found, box = el("div", { class: "answer" });
+    if (open.n !== null) {
+      const back = () => { open.n = null; render(); };
+      view.append(el("p", {}, "This game is in the file, and is asked of with all the file tells of it. ", el("button", { type: "button", class: "plain", onclick: back }, "Ask of any two sides")), box);
+      return answer(box, "one", { about: open.about, n: String(open.n) }, (t) => putGame(box, t));
+    }
+    const form = el("div", {});
+    const build = () => form.replaceChildren(
+      el("div", { class: "ask" },
+        finder(open.neutral ? "One side" : "At home", open.home, open.names, (n) => { open.home = n; ask(); }),
+        el("button", { type: "button", class: "swap", "aria-label": "Swap the two sides", title: "Swap the two sides", onclick: () => { [open.home, open.away] = [open.away, open.home]; build(); ask(); form.querySelector(".swap").focus(); } }, "\u21c4"),
+        finder(open.neutral ? "The other side" : "Away", open.away, open.names, (n) => { open.away = n; ask(); }, true)),
+      el("div", { class: "also" }, competition(ask),
+        f.on.length ? chooser("Played on", [["", "Not told"], ...f.on.map((o) => [o, o])], open.on, (v) => { open.on = v; ask(); }) : null,
+        ticked("Neutral ground", open.neutral, (v) => { open.neutral = v; build(); ask(); }),
+        f.long ? ticked("A longer contest", open.long, (v) => { open.long = v; ask(); }) : null));
+    async function ask() {
+      if (open !== mine) return;
+      if (!open.home || !open.away) {
+        /* Nobody was named yet, so begin with the two strongest once they are known. */
+        return answer(box, "sides", { about: open.about }, (t) => {
+          if (!open.home && !open.away) [open.home, open.away] = t.pair;
+          if (!open.home || !open.away) return box.replaceChildren(el("p", {}, "Name the other side too."));
+          build(); ask();
+        });
+      }
+      box.style.opacity = box.querySelector(".plot") ? ".6" : "";
+      await answer(box, "game", { about: open.about, home: open.home, away: open.away, on: open.on, neutral: open.neutral ? "1" : "", long: open.long ? "1" : "" }, (t) => putGame(box, t));
+      box.style.opacity = "";
+    }
+    build();
+    view.append(form, box);
+    ask();
+  }
+
+  function putGame(box, t) {
+    const by = (x) => (t.level !== null && Math.abs(x) <= t.edge ? "level" : `${x > 0 ? t.home : t.away} by ${ended(x, t)}`);
+    const big = (p) => { const s = pct(p), m = s.match(/^(under|over) (.*)$/); return el("b", {}, m ? [el("span", { class: "more" }, m[1] + " "), m[2]] : s); };
+    /* The same drawing goes on, so that every dot moves from where it was to where it is. */
+    const plot = (box.querySelector(".plot") || el("div", { class: "plot" }, el("div", {}))), read = el("p", { class: "read" });
+    const resting = t.margin
+      ? [`Each dot is one of 100 ways it may end, all as likely. The filled ones are the middle 80: from ${by(t.low)} to ${by(t.high)}.`]
+      : ["Each dot is one of 100 ways it may end, all as likely. The file tells only who won, so there is no margin to show."];
+    read.append(...resting);
+    const where = [t.about || null, t.on ? `on ${t.on}` : null, t.neutral ? "on neutral ground" : `${t.home} at home`, t.long ? "a longer contest" : null].filter(Boolean).join(", ");
+    const facts = [];
+    if (t.margin) facts.push(["Margin to expect", +num(Math.abs(t.mean)) === 0 ? "About level" : `${t.mean > 0 ? t.home : t.away} by ${num(Math.abs(t.mean))}`, "On average over all the ways"]);
+    if (t.total) {
+      facts.push(["Score to expect", `${num(t.total.home)} to ${num(t.total.away)}`, `${t.home} and ${t.away}, on average`]);
+      facts.push(["Scored together", num(t.total.mean), `Middle 80%: ${whole(t.total.low)} to ${whole(t.total.high)}`]);
+    }
+    box.style.opacity = "";
+    box.replaceChildren(
+      el("p", { class: "small" }, `${t.n === undefined ? "As if played on" : "On"} ${day(t.date)}, ${where}.`),
+      el("div", { class: "three gap" },
+        el("div", {}, big(t.win), el("span", {}, el("i", { class: "key-dot home" }), `${t.home} win`)),
+        el("div", { class: "mid" }, t.level === null ? null : [big(t.level), el("span", {}, "level")]),
+        el("div", { class: "right" }, big(t.lose), el("span", {}, `${t.away} win`, el("i", { class: "key-dot away" })))),
+      plot, read,
+      facts.length ? el("dl", { class: "facts" }, facts.map(([a, b, c]) => el("div", {}, el("dt", {}, a), el("dd", {}, b), el("dd", {}, c)))) : "",
+      t.margin ? el("div", { class: "pair" }, partsOf(t), stepsOf(t)) : "",
+      share(`${t.home}-${t.away}`.replace(/[^\p{L}\p{N}]+/gu, "-"), t.text, gameRows(t)));
+    window.StatsEye.spread(plot.firstChild, t, { read: (said) => { if (said) { const [a, b] = said.split(/: (?=\d+ of 100$)/); read.replaceChildren(el("b", {}, b), ` ${a}`); } else read.replaceChildren(...resting); } });
+    announce(`${t.home} win ${pct(t.win)}${t.level === null ? "" : `, level ${pct(t.level)}`}, ${t.away} win ${pct(t.lose)}.`);
+  }
+  const ended = (x, t) => (t.whole ? String(Math.max(1, Math.round(Math.abs(x)))) : num(Math.abs(x)));
+
+  function partsOf(t) {
+    const far = Math.max(...t.parts.map((p) => Math.abs(p.points)), 1e-9);
+    return el("section", {}, el("h2", {}, "What it adds up from"),
+      el("p", { class: "small gap" }, "Points for one side or the other. Together they are the margin to expect. They come out somewhat too small, as routs are counted for less than they were."),
+      el("ul", { class: "parts" }, t.parts.map((p) => {
+        const to = p.points >= 0 ? "home" : "away", bar = el("i", { class: to });
+        bar.style.width = `${(Math.abs(p.points) / far) * 49}%`;
+        return el("li", {}, el("span", {}, p.said), el("span", { class: "to" }, +num(Math.abs(p.points)) === 0 ? "next to nothing" : `${num(Math.abs(p.points))} for ${p.points >= 0 ? t.home : t.away}`), el("span", { class: "rail" }, bar));
+      })));
+  }
+  function stepsOf(t) {
+    return el("section", {}, el("h2", {}, t.whole ? "To win by so many or more" : "To win by more than"),
+      el("div", { class: "scroll gap", tabindex: "0", role: "region", "aria-label": "Chances to win by so many" }, el("table", {}, head(left("By"), t.home, t.away),
+        el("tbody", {}, t.steps.map((s) => el("tr", {}, el("th", { scope: "row", class: "name" }, String(s.by)), el("td", {}, pct(s.home)), el("td", {}, pct(s.away))))))));
+  }
+  const four = (x) => (x === null ? "" : +x.toFixed(4));
+  function gameRows(t) {
+    const rows = [["what", "side", "value"], ["date", "", t.date], ["chance to win", t.home, four(t.win)]];
+    if (t.level !== null) rows.push(["chance to end level", "", four(t.level)]);
+    rows.push(["chance to win", t.away, four(t.lose)]);
+    if (t.margin) {
+      rows.push([`margin to expect, ${t.home} less ${t.away}`, "", four(t.mean)], ["middle 80% of margins, from", "", four(t.low)], ["middle 80% of margins, to", "", four(t.high)]);
+      for (const s of t.steps) rows.push([`chance to win by ${t.whole ? `${s.by} or more` : `more than ${s.by}`}`, t.home, four(s.home)], [`chance to win by ${t.whole ? `${s.by} or more` : `more than ${s.by}`}`, t.away, four(s.away)]);
+    }
+    if (t.total) rows.push(["score to expect", t.home, four(t.total.home)], ["score to expect", t.away, four(t.total.away)], ["scored together, to expect", "", four(t.total.mean)], ["scored together, middle 80% from", "", four(t.total.low)], ["scored together, middle 80% to", "", four(t.total.high)]);
+    return rows;
+  }
+
+  /* Games to come --------------------------------------------------------------------------------- */
+
+  function searched(label, draw) {
+    const id = `seek-${++ids}`;
+    return el("div", { class: "field" }, el("label", { for: id }, label), el("input", { type: "text", id, autocomplete: "off", oninput: (e) => draw(plain(e.target.value.trim())) }));
+  }
+  /* The first so many rows, and the rest when asked for. */
+  function long(body, rows, more, first = 60) {
+    body.replaceChildren(...rows.slice(0, first));
+    more.replaceChildren(rows.length > first ? el("button", { type: "button", onclick: () => long(body, rows, more, rows.length) }, `Show all ${rows.length}`) : "");
+  }
+
+  function viewComing() {
+    const box = el("div", {}), tools = el("div", { class: "tools" }, competition(() => ask()));
+    const ask = () => answer(box, "coming", { about: open.about }, (t) => {
+      const level = t.games.some((g) => g.level !== null), two = t.games.some((g) => g.about), body = el("tbody", { class: "rows" }), more = el("div", { class: "gap" });
+      const draw = (text) => long(body, t.games.filter((g) => !text || plain(g.home).includes(text) || plain(g.away).includes(text)).map((g) => {
+        const bar = el("div", { class: "bar3", "aria-hidden": "true" }, ["home", "even", "away"].map((k, i) => { const p = [g.win, g.level, g.lose][i]; if (!p) return null; const x = el("i", { class: k }); x.style.flex = `${p} 0 0`; return x; }));
+        return el("tr", {}, el("td", { class: "soft left" }, brief(g.date).slice(0, -5), el("span", { class: "year" }, g.date.slice(0, 4).padStart(5))),
+          el("td", { class: "name" }, el("button", { type: "button", class: "plain", onclick: () => { open.n = g.n; open.pick("game", true); } }, `${g.home} \u2013 ${g.away}`)),
+          two ? el("td", { class: "soft left" }, g.about) : null,
+          el("td", {}, pct(g.win)), level ? el("td", { class: "soft" }, pct(g.level)) : null, el("td", {}, pct(g.lose)), el("td", {}, bar));
+      }), more);
+      draw("");
+      box.replaceChildren(
+        t.games.length > 12 ? el("div", { class: "tools" }, searched("Find a side", draw)) : "",
+        scroll("Games to come", el("table", { class: "meet" }, head(left("Date"), left("At home and away"), two ? left("Competition") : null, "Home wins", level ? "Level" : null, "Away wins", el("th", { scope: "col" }, el("span", { class: "hidden" }, "The same as a bar"))), body)), more,
+        el("p", { class: "small gap" }, "Choose a game to see how it may end. All are told from what is known now, so a later one does not know of those before it."),
+        share("games-to-come", t.text, [["date", "competition", "home", "away", "home wins", "level", "away wins", "margin to expect"], ...t.games.map((g) => [g.date, g.about, g.home, g.away, four(g.win), four(g.level), four(g.lose), t.margin ? four(g.mean) : ""])]));
+    });
+    open.view.append(tools.children.length ? tools : "", box);
+    ask();
+  }
+
+  /* Strengths -------------------------------------------------------------------------------------- */
+
+  function viewSides() {
+    const box = el("div", {}), tools = el("div", { class: "tools" }, competition(() => ask()));
+    const ask = () => answer(box, "sides", { about: open.about }, (t) => {
+      const HELD = 1.2816, ends = t.sides.flatMap((s) => [s.strength - HELD * s.doubt, s.strength + HELD * s.doubt]);
+      const low = Math.min(0, ...ends), high = Math.max(0, ...ends), at = (x) => `${((x - low) / (high - low || 1)) * 100}%`;
+      const level = t.sides.some((s) => s.level), body = el("tbody", {}), more = el("div", { class: "gap" });
+      const places = Math.max(...t.sides.map((s) => Math.abs(s.strength))) < 3 ? 2 : 1, sign = (x) => { const s = num(x, places); return x > 0 && +s ? "+" + s : s; };
+      const draw = (text) => long(body, t.sides.map((s, k) => {
+        if (text && !plain(s.name).includes(text)) return null;
+        const line = el("i", { class: "line" }), dot = el("i", { class: "dot" }), axis = el("i", { class: "axis" });
+        axis.style.left = at(0); dot.style.left = at(s.strength); line.style.left = at(s.strength - HELD * s.doubt); line.style.right = `calc(100% - ${at(s.strength + HELD * s.doubt)})`;
+        return el("tr", {}, el("td", { class: "soft left" }, String(k + 1)), el("td", { class: "name" }, s.name), el("td", {}, sign(s.strength)), el("td", { class: "soft" }, `\u00b1${num(HELD * s.doubt, places)}`),
+          el("td", {}, el("div", { class: "reach", "aria-hidden": "true" }, axis, line, dot)), el("td", { class: "soft" }, String(s.games)), el("td", { class: "soft" }, level ? `${s.won}\u2013${s.level}\u2013${s.lost}` : `${s.won}\u2013${s.lost}`), el("td", { class: "soft" }, brief(s.last)));
+      }).filter(Boolean), more);
+      draw("");
+      box.replaceChildren(
+        el("p", { class: "ink" }, `${t.people ? "Players" : "Sides"} by strength after the last game, ${day(t.date)}. The line around each dot is where the strength lies with a chance of 80%.`),
+        t.sides.length > 12 ? el("div", { class: "tools gap" }, searched("Find a name", draw)) : "",
+        scroll("Strengths", el("table", { class: "gap" }, head(left("#"), left(t.people ? "Player" : "Side"), "Strength", "Doubt", el("th", { scope: "col" }, el("span", { class: "hidden" }, "The same as a drawing")), "Games", level ? "Won\u2013level\u2013lost" : "Won\u2013lost", "Last game"), body)), more,
+        el("ul", { class: "notes gap" },
+          el("li", {}, t.margin ? "Strength is in points of margin. Only the gap between two means something: it is about the margin to expect on neutral ground." : "The file tells only who won, so strength is on a scale of its own. Only the order and the gaps mean something."),
+          el("li", {}, "Where the lines of two reach far into each other, the file does not settle which is the stronger."),
+          t.margin ? el("li", {}, "Gaps come out somewhat too small, as routs are counted for less than they were.") : null),
+        share("strengths", t.sides.map((s, k) => `${k + 1}. ${s.name} ${sign(s.strength)} (\u00b1${num(HELD * s.doubt, places)})`).join("\n"),
+          [["rank", "name", "strength", "80% range from", "80% range to", "games", "won", "level", "lost", "last game"], ...t.sides.map((s, k) => [k + 1, s.name, four(s.strength), four(s.strength - HELD * s.doubt), four(s.strength + HELD * s.doubt), s.games, s.won, s.level, s.lost, s.last])]));
+    });
+    open.view.append(tools.children.length ? tools : "", box);
+    ask();
+  }
+
+  /* The rest of the season --------------------------------------------------------------------------- */
+
+  const RULES = [["1-0-0", "1 for a win"], ["2-1-0", "2 for a win, 1 level"], ["3-1-0", "3 for a win, 1 level"]];
+
+  function viewSeason() {
+    const f = open.found, box = el("div", {}), some = f.to_come;
+    if (!open.points) open.points = f.level ? "3-1-0" : "1-0-0";
+    if (some.length > 1 && !some.includes(open.league)) open.league = some[0];
+    const own = el("div", { class: "field" });
+    const typed = () => {
+      const id = `own-${++ids}`;
+      own.replaceChildren(el("label", { for: id }, "Win, level, loss"), el("input", { type: "text", id, value: open.points, placeholder: "3-1-0", inputmode: "text", onchange: (e) => { open.points = e.target.value.trim(); ask(); } }));
+      own.querySelector("input").value = open.points;
+    };
+    const known = RULES.some(([v]) => v === open.points);
+    const tools = el("div", { class: "tools" },
+      chooser("Points", recorded ? RULES : [...RULES, ["own", "Another rule"]], known ? open.points : "own", (v) => { if (v === "own") { typed(); own.hidden = false; own.querySelector("input").focus(); } else { own.hidden = true; open.points = v; ask(); } }),
+      own, some.length > 1 ? chooser("Competition", some.map((c) => [c, c]), open.league, (v) => { open.league = v; ask(); }) : null);
+    own.hidden = known;
+    if (!known) typed();
+    const ask = () => answer(box, "season", { about: open.league || "", points: open.points }, (t) => {
+      const best = t.teams.slice().sort((p, q) => q.places[0] - p.places[0]).filter((s) => s.places[0] >= 0.005);
+      const lead = best.length === 1 || best[0].places[0] === 1 ? `${best[0].name} finish first in ${best[0].places[0] === 1 ? "all" : "nearly all"} of the seasons played out.`
+        : `${best[0].name} finish first in ${pct(best[0].places[0])} of the seasons played out, ${best[1].name} in ${pct(best[1].places[0])}${best.length > 2 ? `, somebody else in ${pct(1 - best[0].places[0] - best[1].places[0] > 0 ? 1 - best[0].places[0] - best[1].places[0] : 0)}` : ""}.`;
+      const n = t.teams.length, heat = n <= 40;
+      const shade = (p) => (p >= 0.5 ? "h6" : p >= 0.35 ? "h5" : p >= 0.2 ? "h4" : p >= 0.1 ? "h3" : p >= 0.05 ? "h2" : p >= 0.005 ? "h1" : "none");
+      const places = [...Array(n).keys()].map((k) => k + 1), shown = heat ? places : [1, n];
+      const cells = (k, s) => { const p = s.places[k - 1]; return el("td", { class: `cell ${shade(p)}`, title: `${s.name} ${ordinal(k)}: ${(p * 100).toFixed(1)}%` }, p === 0 ? "\u00b7" : p < 0.005 ? "<1" : p > 0.995 && p < 1 ? ">99" : String(Math.round(p * 100))); };
+      const cols = [["Now", (s) => el("td", { class: "soft" }, short(s.now))], ["Left", (s) => el("td", { class: "soft" }, String(s.left))],
+        ["At the end", (s) => el("td", {}, num(s.mean))], ["Middle 80%", (s) => el("td", { class: "soft" }, `${short(s.low)} to ${short(s.high)}`)]];
+      const chances = shown.map((k) => [el("th", { scope: "col", class: "cell" }, heat ? ordinal(k) : k === 1 ? "First" : "Last"), (s) => cells(k, s)]);
+      /* On a narrow page the chances come before what fits beside them no more. */
+      const order = matchMedia("(max-width:860px)").matches ? [cols[2], ...chances, cols[0], cols[1], cols[3]] : [...cols, ...chances];
+      box.replaceChildren(
+        el("h2", {}, lead),
+        el("p", { class: "gap" }, `${t.season}${t.about ? `, ${t.about}` : ""}: ${many(t.coming, "game")} to come, played out ${t.played.toLocaleString("en")} times.`),
+        el("div", { class: "gap" }),
+        scroll("The table at the end, with the chance of each place in percent", el("table", { class: "heat" },
+          head(left("Side"), order.map(([title]) => title)),
+          el("tbody", {}, t.teams.map((s) => el("tr", {}, el("th", { scope: "row", class: "name" }, s.name), order.map(([, put]) => put(s))))))),
+        el("p", { class: "small gap" }, `The coloured cells are the chance of each place in percent. A dot means that it came in none of the ${t.played.toLocaleString("en")}, not that it cannot.`),
+        el("section", { class: "alone" }, el("h2", {}, "Where this may not hold"), el("ul", { class: "notes" },
+          t.apart ? el("li", { class: "ink" }, `${t.apart}.`) : null,
+          el("li", {}, "It is one table, by points, then by the sum of the margins, then by lot. Rules of the competition itself, such as games between those who are level, groups or play-offs, are not in it."),
+          el("li", {}, "Only the games to come that are in the file are played."),
+          el("li", {}, t.wider > 1.05 ? `Strengths are taken to be ${num(t.wider)} times as unsure as the filter tells, as its past forecasts were too sure.` : "Strengths are taken to be as unsure as the filter tells. Past games of the file gave no reason to widen that."),
+          el("li", {}, "Injuries, transfers and whatever else the file does not tell are not known."))),
+        share("season", t.text, [["side", "points now", "games left", "points at the end", "80% range from", "80% range to", ...places.map((k) => `chance of place ${k}`)], ...t.teams.map((s) => [s.name, s.now, s.left, four(s.mean), s.low, s.high, ...s.places.map(four)])]));
+      announce(lead);
+    });
+    open.view.append(tools, box);
+    ask();
+  }
+  const short = (x) => String(+x.toFixed(2));
+
+  /* Races ----------------------------------------------------------------------------------------------- */
+
+  function viewRaces() {
+    const box = el("div", {});
+    open.view.append(box);
+    answer(box, "races", {}, (t) => {
+      const more = el("div", { class: "gap" }), all = t.races.map((r) => {
+        const body = el("tbody", {}), rest = el("div", { class: "gap" }), title = r.event.replace(/^\d{4}-\S+ /, "");
+        long(body, r.field.map((x) => el("tr", {}, el("td", { class: "name" }, x.name, x.shared.length ? el("span", { class: "small" }, x.shared.join(", ")) : null),
+          el("td", {}, el("div", { class: "hundred", "aria-hidden": "true" }, Array.from({ length: x.dots }, () => el("i", {})))),
+          el("td", {}, pct(x.win)), el("td", {}, pct(x.three)), el("td", { class: "soft" }, pct(x.out)), el("td", { class: "soft" }, num(x.place)))), rest, 40);
+        return el("section", { class: "race" }, el("h2", {}, t.again ? "The last race once more" : title),
+          el("p", { class: "gap" }, [t.again ? "No race in the file is still to come, so this asks what the last field would do again" : day(r.date), r.on || null].filter(Boolean).join(", ") + "."),
+          scroll(title, el("table", {}, head(left("Name"), left("Wins, of 100 races"), "To win", "First three", "Out", "Place to expect"), body)), rest,
+          share(title.replace(/[^\p{L}\p{N}]+/gu, "-"), r.text, [["name", "chance to win", "chance of the first three", "chance to be out", "place to expect"], ...r.field.map((x) => [x.name, four(x.win), four(x.three), four(x.out), four(x.place)])]));
+      });
+      box.replaceChildren(el("p", {}, "Each dot is one of 100 ways the race may be won, all as likely, beside the name of who wins it. Out is not to finish, and who is out counts as last."));
+      const list = el("div", { class: "gap" });
+      long(list, all, more, 6);
+      box.append(list, more);
+    });
+  }
+
+  /* ----------------------------------------------------------------------------------------------------- */
+
+  document.getElementById("home").addEventListener("click", () => showStart());
+  addEventListener("dragover", (e) => e.preventDefault());
+  addEventListener("drop", (e) => e.preventDefault());   /* Beside the box, a file is not opened in place of the page. */
+
+  (async () => {
+    try { begin = await program.start(); } catch (why) { return main.replaceChildren(refusal(why)); }
+    const wish = location.hash.slice(1);
+    if (begin.samples.some((s) => s.id === wish)) return openSample(wish, main);
+    const first = /^[0-9a-f]{16}$/.test(wish) ? wish : begin.first && begin.first.file;
+    if (first && !recorded) {
+      try { return show(await program.file(first)); } catch { /* It was let go since. */ }
+    }
+    showStart(begin.first && begin.first.refused ? new Refused(begin.first) : null);
+  })();
+})();

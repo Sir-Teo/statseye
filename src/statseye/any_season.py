@@ -48,28 +48,32 @@ def groups(contests):
     return sorted(map(sorted, found), key=lambda some: (-len(some), some))
 
 
-def tell_apart(some):
+def apart(some):
     """Say that these groups never meet, with a side of each. Of more than five, the first five."""
     more = " and so on" if len(some) > 5 else ""
     sizes, ones = " and ".join(str(len(g)) for g in some[:5]), ", ".join(g[0] for g in some[:5])
-    print(f"Look at who meets whom: the sides are {len(some)} groups that never meet this season, of {sizes}{more} sides. "
-          f"One of each: {ones}{more}. All are in one table below. For a table each, name the group of every game in "
-          "the column competition")
+    return (f"Look at who meets whom: the sides are {len(some)} groups that never meet this season, of {sizes}{more} sides. "
+            f"One of each: {ones}{more}. All are in one table below. For a table each, name the group of every game in "
+            "the column competition")
 
 
-def main(path=None, points="1-0-0", about=""):
+def tell_apart(some):
+    print(apart(some))
+
+
+def worth(points):
+    """What a win, a level game and a loss give, from 3-1-0."""
     try:
-        worth = [float(x) for x in points.split("-")]
-        if len(worth) != 3:
+        found = [float(x) for x in points.split("-")]
+        if len(found) != 3:
             raise ValueError
     except ValueError:
         raise SystemExit("write points as 3-1-0, for a win, a level game and a loss") from None
-    if path:
-        with open(path, encoding="utf8", newline="") as f:
-            rows = list(csv.DictReader(f))
-    else:
-        rows = list(invented())
-    every = list(read(rows))
+    return found
+
+
+def split(every, about=""):
+    """The past games, those to come of one season and competition, and which competition is asked about."""
     past = [g for g in every if g.margin is not None]
     coming = [g.contest for g in every if g.margin is None and (not about or g.contest.where == about)]
     if not coming:
@@ -80,18 +84,39 @@ def main(path=None, points="1-0-0", about=""):
         raise SystemExit("the games to come are of more than one season. Say which in a column season")
     if not about and len({g.contest.where for g in past}) > 1:
         about = coming[0].where
-    # Who never met so far may do so yet, so that is judged by the whole season below.
-    look_at([d for d in doubts(past) if d.what != "apart"])
+    return past, coming, about
+
+
+def meet(past, coming):
+    """The groups of sides that meet in the season of these games to come."""
     this = (coming[0].season, coming[0].where)
-    apart = groups([*(g.contest for g in past if (g.contest.season, g.contest.where) == this), *coming])
-    if len(apart) > 1:
-        tell_apart(apart)
-    end = play_out(past, coming, fit(past, about=about), points=worth)
+    return groups([*(g.contest for g in past if (g.contest.season, g.contest.where) == this), *coming])
+
+
+def table(past, coming, end):
+    """The end of the season, line by line."""
     first, last = end.first, end.last
-    print(f"{len(past):,} games past, {len(coming):,} to come")
-    print(f"Strengths are taken to be {end.wider.times:.1f} times as unsure as the filter tells")
+    yield f"{len(past):,} games past, {len(coming):,} to come"
+    yield f"Strengths are taken to be {end.wider.times:.1f} times as unsure as the filter tells"
     wide = max(4, *map(len, end.teams))
-    print(f"{'':{wide}}   now  left  at the end  80% range   first    last")
+    yield f"{'':{wide}}   now  left  at the end  80% range   first    last"
     for t in sorted(end.teams, key=lambda t: -end.points(t)[0]):
         mean, low, high = end.points(t)
-        print(f"{t:{wide}}  {end.now[t]:4g}  {end.left[t]:4}  {mean:10.1f}  {f'{low:g} to {high:g}':>9}  {first[t]:6.1%}  {last[t]:6.1%}")
+        yield f"{t:{wide}}  {end.now[t]:4g}  {end.left[t]:4}  {mean:10.1f}  {f'{low:g} to {high:g}':>9}  {first[t]:6.1%}  {last[t]:6.1%}"
+
+
+def main(path=None, points="1-0-0", about=""):
+    each = worth(points)
+    if path:
+        with open(path, encoding="utf8", newline="") as f:
+            rows = list(csv.DictReader(f))
+    else:
+        rows = list(invented())
+    past, coming, about = split(list(read(rows)), about)
+    # Who never met so far may do so yet, so that is judged by the whole season below.
+    look_at([d for d in doubts(past) if d.what != "apart"])
+    if len(some := meet(past, coming)) > 1:
+        tell_apart(some)
+    end = play_out(past, coming, fit(past, about=about), points=each)
+    for line in table(past, coming, end):
+        print(line)

@@ -1,0 +1,63 @@
+# StatsEye in a browser
+
+`statseye gui` opens a page on your own computer. Drop a file of past scores on it and it tells who wins, by how much, and how sure that is. It needs NumPy and nothing else.
+
+```sh
+python -m pip install '.[fit]'    # from a checkout
+statseye gui                     # drop a file on the page, or try an invented one
+statseye gui games.csv           # with a file open
+statseye gui --port 9000         # on this port. Without it, 8766 or any that is free
+statseye gui --no-browser        # only print the address
+```
+
+Ctrl-C stops it, and whatever it was working on. **The file is read in memory, is not written anywhere and does not leave your computer.** Nothing is kept once the program ends.
+
+[Module](../src/statseye/gui/__init__.py) · [Tests](../tests/test_gui.py) · [The strength filter](skill.md) · [Contests of many](race.md)
+
+## What it answers
+
+| | What is told | The same as a command |
+|---|---|---|
+| **Two sides** | who wins, level where games end so, the margin, how much is scored, and what the margin adds up from | `statseye sport games.csv Reds Blues` |
+| **Games to come** | every game of the file without a score | `statseye sport games.csv` |
+| **Strengths** | all sides from the best down, with the doubt about each | none, see `strengths()` in [the filter](skill.md) |
+| **Rest of the season** | points at the end, and the chance of every place | `statseye season games.csv 3-1-0` |
+| **Races** | to win, the first three, to drop out, and the place to expect | `statseye race results.csv` |
+
+The page asks the same functions as the commands, and [the tests](../tests/test_gui.py) compare the two on invented files. How good such forecasts were on real games is in [the study of the filter](../research/climb/README.md) and [contests of many](race.md#how-good-it-is). The page itself adds no knowledge.
+
+**The hundred dots** are a hundred ways the game may end, all as likely, set along the margin. Blue is the home side, orange the away side and grey is level. The middle 80 are filled. Point at a margin, or move there with the arrow keys, to read how many of the hundred go that far. Chances of single percents are drawn as whole dots, so the numbers above are the exact ones.
+
+**A game that is not in the file** is asked of as if played the day after the last score. Choose neutral ground, the competition, and what is played on, where the file has them. With no competition chosen, all are learned from alike. With one chosen it is learned apart, as `statseye sport` does when one is named, and that takes a fit of its own.
+
+**Where every game of the file is on neutral ground, neutral ground is chosen from the start.** `statseye sport games.csv A B` has no such choice and asks as if A were at home, so there it tells a little more for A than the page does. Take the choice away and both say the same.
+
+**An answer can be copied as text or saved as CSV.** A name that begins with `=`, `+`, `-` or `@` is saved with a `'` before it, so that a spreadsheet does not take it for a formula.
+
+## The file
+
+The columns are those of the commands, and the page lists them with an example to download. It finds out by itself whether they are games or races. Beyond the commands it also:
+
+- **reads other headings and dates.** Where a column it needs has another name, it says which of yours it takes for it and asks before it goes on. Dates written as 22/12/2026 are asked about too. Files parted by semicolons or tabs are read.
+- **leaves out a row it cannot read**, such as one with a date that does not exist, and says so with its line. The commands stop at the first such row. Where every row can be read, both read the same rows.
+- **says first what looks wrong**: a margin that cannot be true, one side under two names, a column of races that gives the result away. Nothing of it is put right for you.
+
+A file can have 16 MB. Four are held at once, and the one opened first is let go.
+
+## While it works
+
+Learning from a file takes from a second to minutes. It runs in a process of its own, so the page can still be used. What is told meanwhile is what it is doing and how long it has been at it. How long it still takes is not known, so nothing is said of that. It can be stopped and begun again. A file is learned from once for all questions about two sides, once more for the rest of the season, and once for each competition you choose.
+
+**Explore a whole season** starts [another application](application.md) beside the page, with four invented competitions. It does not read your file, and it ends with the page.
+
+## Who can reach it
+
+Only this computer. It listens on 127.0.0.1, answers no other name than that and `localhost`, and refuses requests that a page from elsewhere sends. It opens no path that is asked for, and the page loads nothing from outside. Another user of the same computer could open the address while it runs.
+
+## Without a program
+
+[`tools/record_demo.py`](../tools/record_demo.py) writes the same page with its answers of the three invented files into a folder. It then opens from any web server or by a double click, and cannot open files of your own.
+
+```sh
+python -m tools.record_demo --into FOLDER
+```

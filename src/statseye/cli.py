@@ -1,4 +1,8 @@
-"""Command-line entry point. Machine-readable JSON Lines on stdout, diagnostics on stderr."""
+"""Command-line entry point. Machine-readable JSON Lines on stdout, diagnostics on stderr.
+
+The commands ``sport``, ``season`` and ``race`` tell of a file of scores in plain text, and ``gui``
+answers the same in a browser on this computer.
+"""
 
 import argparse
 import hashlib
@@ -8,6 +12,7 @@ import sys
 from collections.abc import Iterable
 from dataclasses import asdict
 from datetime import timedelta
+from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -22,7 +27,8 @@ def _parser():
         prog="statseye", description=__doc__,
         epilog="Without a ledger: 'statseye sport games.csv HOME AWAY' forecasts any sport of two "
                "sides from a file of its scores, 'statseye season games.csv' the rest of its season, "
-               "and 'statseye race results.csv' any contest of many. Give --help after each.",
+               "and 'statseye race results.csv' any contest of many. 'statseye gui' answers the "
+               "same in a browser on this computer. Give --help after each.",
     )  # fmt: skip
     root.add_argument("--db", type=Path, required=True, help="local SQLite ledger")
     cmds = root.add_subparsers(dest="action", required=True)
@@ -204,6 +210,20 @@ FILES = {"sport": "any_sport", "season": "any_season", "race": "any_race"}
 """Commands that read a file of results and need no ledger."""
 
 
+def _gui(asked: list[str]) -> int:
+    """The same in a browser on this computer."""
+    if not {"-h", "--help"} & set(asked) and find_spec("numpy") is None:
+        print("statseye: gui needs NumPy. Install statseye[fit]", file=sys.stderr)
+        return 1
+    from .gui import main as gui
+
+    try:
+        return gui(asked)
+    except (ValueError, OSError) as exc:
+        print(f"statseye: {exc}", file=sys.stderr)
+        return 1
+
+
 def _file(what: str, asked: list[str]) -> int:
     """Any sport of two sides, or any contest of many, from a file of its results."""
     from importlib import import_module
@@ -230,6 +250,8 @@ def _file(what: str, asked: list[str]) -> int:
 
 def main(argv=None) -> int:
     given = sys.argv[1:] if argv is None else list(argv)
+    if given and given[0] == "gui":
+        return _gui(given[1:])
     if given and given[0] in FILES:
         return _file(given[0], given[1:])
     args = _parser().parse_args(argv)

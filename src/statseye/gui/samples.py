@@ -1,0 +1,123 @@
+"""Invented files to try the page with. Every side, name and score is made up here.
+
+    csv_of("league")          # the text of the file, as it can be downloaded
+
+They are drawn from fixed seeds, so they are the same everywhere and always. The page opens them as
+it opens any other file, and what it says of them is what the commands say of the same file.
+"""
+
+import csv
+import io
+import random
+from collections.abc import Iterator
+from datetime import date, timedelta
+from math import exp
+
+TOWNS = ("Aldermoor", "Brackwell", "Cindervale", "Dunmarrow", "Eastquay", "Fennick",
+         "Gullhaven", "Hollowmere")  # fmt: skip
+CLUBS = ("Amberley Vale", "Birchmoor", "Coldwater", "Dray Bridge", "Elmsworth", "Foxholt",
+         "Greywick", "Harbourne End", "Inkpen Road", "Juniper Hill")  # fmt: skip
+RIDERS = ("Ada Finch", "Bram Holt", "Cleo Marsh", "Dov Lark", "Esme Thorn", "Finn Rook",
+          "Greta Vale", "Hugo Pike", "Iris Wren", "Jonah Sedge", "Kit Alder", "Lena Moss",
+          "Milo Crane", "Nell Briar")  # fmt: skip
+CREWS = ("Copper", "Slate", "Fern", "Dusk", "Chalk", "Moor", "Tide")
+
+
+def league() -> Iterator[dict]:
+    """Three seasons of eight sides with high scores, where nothing ends level."""
+    rng, first = random.Random(11), date(2023, 10, 3)
+    good = {name: rng.gauss(0, 9) for name in TOWNS}
+    pairs = [(a, b) for a in TOWNS for b in TOWNS if a != b]
+    for year in range(3):
+        good = {name: 0.8 * x + rng.gauss(0, 3) for name, x in good.items()}
+        day = first + timedelta(days=364 * year)
+        for _ in range(3):
+            rng.shuffle(pairs)
+            for i in range(0, len(pairs), 2):
+                for home, away in pairs[i : i + 2]:
+                    pace, gap = rng.gauss(158, 11), good[home] - good[away] + 2.5
+                    gap = round(gap + rng.gauss(0, 10.5)) or rng.choice((-1, 1))
+                    ours = round((pace + gap) / 2)
+                    yield dict(date=str(day),
+                               season=f"{first.year + year}-{first.year + year - 1999}",
+                               home=home, away=away, home_score=ours,
+                               away_score=ours - gap)  # fmt: skip
+                day += timedelta(days=2)
+
+
+def _count(rng: random.Random, mean: float) -> int:
+    """How many goals, where so many are to be expected."""
+    n, left = 0, rng.random()
+    while left > exp(-mean):
+        n, left = n + 1, left * rng.random()
+    return n
+
+
+def season() -> Iterator[dict]:
+    """Two seasons of ten clubs with few goals and many draws, and half of a third."""
+    rng = random.Random(23)
+    good = {name: rng.gauss(0, 0.32) for name in CLUBS}
+    for year in range(3):
+        good = {name: 0.85 * x + rng.gauss(0, 0.12) for name, x in good.items()}
+        for i, (home, away) in enumerate(_rounds(rng)):
+            day, over = date(2023 + year, 8, 19) + timedelta(days=7 * (i // 5)), year < 2 or i < 50
+            gap = good[home] - good[away]
+            goals = _count(rng, 1.5 * exp(gap)), _count(rng, 1.15 * exp(-gap))
+            yield dict(date=str(day), season=f"{2023 + year}-{24 + year}", home=home, away=away,
+                       home_score=goals[0] if over else "",
+                       away_score=goals[1] if over else "")  # fmt: skip
+
+
+def _rounds(rng: random.Random) -> Iterator[tuple[str, str]]:
+    """Everybody at home to everybody once, in rounds in which each plays once."""
+    clubs = list(CLUBS)
+    rng.shuffle(clubs)
+    fixed, others, n = clubs[0], clubs[1:], len(clubs)
+    for back in range(2):
+        for r in range(n - 1):
+            row = [fixed, *others[r:], *others[:r]]
+            for i in range(n // 2):
+                pair = row[i], row[n - 1 - i]
+                yield pair if (r + i + back) % 2 else pair[::-1]
+
+
+def races() -> Iterator[dict]:
+    """Sixty races of fourteen in seven crews, on ovals and roads, and two to come."""
+    rng, first = random.Random(37), date(2024, 3, 2)
+    crew = {name: CREWS[i // 2] for i, name in enumerate(RIDERS)}
+    fast = {name: rng.gauss(0, 0.9) for name in (*RIDERS, *CREWS)}
+    kind = {(name, on): rng.gauss(0, 0.35) for name in RIDERS for on in ("oval", "road")}
+    for i in range(62):
+        on = ("oval", "road", "road")[i % 3]
+        run = {n: fast[n] + 0.6 * fast[crew[n]] + kind[n, on] + rng.gauss(0, 1.3) for n in RIDERS}
+        done = [n for n in sorted(run, key=run.get, reverse=True) if rng.random() < 0.9]
+        for n in RIDERS:
+            place = "" if i >= 60 else done.index(n) + 1 if n in done else "DNF"
+            yield dict(date=str(first + timedelta(days=9 * i)), race=f"Race {i + 1}", name=n,
+                       place=place, crew=crew[n], on=on)  # fmt: skip
+
+
+SAMPLES = {
+    "league": ("A league", "Three seasons of eight invented sides. Any two of them can meet.",
+               league),
+    "season": ("Half a season", "Ten invented clubs with draws, and 40 games still to play.",
+               season),
+    "races": ("Races", "Sixty invented races of fourteen riders, and two to come.", races),
+}  # fmt: skip
+"""Each with its name and what it holds."""
+
+
+def written(rows) -> str:
+    """Rows as the text of a file."""
+    rows, out = list(rows), io.StringIO()
+    file = csv.DictWriter(out, list(rows[0]), lineterminator="\r\n")
+    file.writeheader()
+    file.writerows(rows)
+    return out.getvalue()
+
+
+def csv_of(name: str) -> str:
+    return written(SAMPLES[name][2]())
+
+
+__all__ = ["SAMPLES", "csv_of", "league", "races", "season", "written"]

@@ -44,6 +44,7 @@ import random
 from datetime import UTC, date, datetime, timedelta
 from math import log, sqrt
 from statistics import NormalDist
+from typing import NamedTuple
 
 from statseye.adapt import Played, fit
 from statseye.check import doubts
@@ -146,73 +147,93 @@ def read(rows):
         yield Played(game, score(r), at + DAY, line, counted(r))
 
 
-def say(told, home, away):
+def line(told, home, away):
+    """Who wins, in a line."""
     low, high = told.range(0.8)
     level = f", level {told.draw:.0%}" if told.level else ""
-    print(f"{home} beat {away}: {told.home:.0%}{level}, by {told.mean:+.1f} (80%: {low:+.0f} to {high:+.0f})")
+    return f"{home} beat {away}: {told.home:.0%}{level}, by {told.mean:+.1f} (80%: {low:+.0f} to {high:+.0f})"
 
 
-def say_both(told, home, away):
-    say(told.winner, home, away)
+def line_both(told, home, away):
+    """The same, and a line of how much is scored."""
     (low, high), (ours, theirs) = told.total.range(0.8), told.score
-    print(f"   together {told.total.mean:.1f} (80%: {max(0, low):.0f} to {high:.0f}), {home} {max(0, ours):.1f} and {away} {max(0, theirs):.1f}")
+    return (f"{line(told.winner, home, away)}\n"
+            f"   together {told.total.mean:.1f} (80%: {max(0, low):.0f} to {high:.0f}), {home} {max(0, ours):.1f} and {away} {max(0, theirs):.1f}")
+
+
+def look(d):
+    """What looks wrong, in a line."""
+    whole = {"line": "the closing lines", "time": "the dates", "fact": "what was known beforehand"}
+    return f"Look at {whole.get(d.what) or ' and '.join(x.removeprefix('team:') for x in d.about)}: {d.why}"
 
 
 def look_at(wrong):
     """Print what looks wrong in a file, the first twenty of it."""
     for d in wrong[:20]:
-        whole = {"line": "the closing lines", "time": "the dates", "fact": "what was known beforehand"}
-        print("Look at", whole.get(d.what) or " and ".join(x.removeprefix("team:") for x in d.about), end=f": {d.why}\n")
+        print(look(d))
     if len(wrong) > 20:
         print(f"and {len(wrong) - 20} more, see statseye.check.doubts")
 
 
-def main(path=None, home="", away="", about="", on=""):
-    if path:
-        with open(path, encoding="utf8", newline="") as f:
-            rows = list(csv.DictReader(f))
-    else:
-        rows, home, away = list(invented()), home or "Reds", away or "Blues"
-    past = list(read(rows))
-    sums = [t for g, r in zip(past, rows, strict=True) if g.margin is not None and (t := together(r))]
-    past, ahead = [g for g in past if g.margin is not None], [g.contest for g in past if g.margin is None]
-    if not home and not ahead:
-        raise SystemExit("name two sides, or put games without a score in the file")
-    look_at(doubts(past))
+class File(NamedTuple):
+    """The games of a file."""
+
+    past: list[Played]
+    ahead: list[Contest]
+    """Those that have no score yet, as the file has them."""
+    sums: list[tuple]
+    """What both sides scored in each past game, see :func:`together`."""
+
+
+def split(rows):
+    rows = list(rows)
+    every = list(read(rows))
+    sums = [t for g, r in zip(every, rows, strict=True) if g.margin is not None and (t := together(r))]
+    return File([g for g in every if g.margin is not None], [g.contest for g in every if g.margin is None], sums)
+
+
+def learned(file, about=""):
+    """The settings of a sport as found from its past games: of who wins and how much is scored, or None, and of who wins."""
     # With one competition of several, or where a file tells only who won, there is no total to learn.
-    both = None
+    both, (past, _, sums) = None, file
     if not about and len({t for t, *_ in sums}) > 2 and min(t for t, *_ in sums) >= 0 and len(past) >= 20:
         both = fit_scores(Scored(g, *t) for g, t in zip(past, sums, strict=True))
-    found = both.winner if both else fit(past, about=about)
-    print(f"{len(past):,} games, {found.tries} settings tried")
-    print(f"Log loss of who won: {found.before:.4f} at the start, {found.after:.4f} with its own settings")
+    return both, both.winner if both else fit(past, about=about)
+
+
+def notes(past, both, found, about="", on=""):
+    """What was found of the sport, line by line."""
+    yield f"{len(past):,} games, {found.tries} settings tried"
+    yield f"Log loss of who won: {found.before:.4f} at the start, {found.after:.4f} with its own settings"
     if not about and any(g.measures for g in past):
-        print("Strength is learned from the margin and " + ", ".join(found.settings.box.worth) if found.settings.box else
-              "What else was counted did not clearly help, and is left out")
+        yield ("Strength is learned from the margin and " + ", ".join(found.settings.box.worth) if found.settings.box else
+               "What else was counted did not clearly help, and is left out")
     if both and both.sport.usual:
-        print("How much is scored is learned from the scores and " + ", ".join(both.sport.usual))
+        yield "How much is scored is learned from the scores and " + ", ".join(both.sport.usual)
     if about:
-        print("The other competitions are learned from" if found.settings.apart else
-              "The other competitions did not help, and are left out")
+        yield ("The other competitions are learned from" if found.settings.apart else
+               "The other competitions did not help, and are left out")
     if any(on in g.contest.on for g in past) and "on" in found.settings.kinds:
         own, all_over = (found.settings.kinds[k].sd for k in ("on", "team"))
-        print(f"{own**2 / (own**2 + all_over**2):.0%} of how sides differ goes by what they play on")
+        yield f"{own**2 / (own**2 + all_over**2):.0%} of how sides differ goes by what they play on"
     elif on:
-        print(f"What they play on is left out: {'it did not help' if any(on in g.contest.on for g in past) else 'no game was on ' + on}")
+        yield f"What they play on is left out: {'it did not help' if any(on in g.contest.on for g in past) else 'no game was on ' + on}"
     if any(g.contest.long for g in past):
-        print(f"A longer contest widens the gap {found.settings.long:g} times")
+        yield f"A longer contest widens the gap {found.settings.long:g} times"
     if found.settings.each:
-        print("Each player has a strength of their own, and a side is those who play in it")
+        yield "Each player has a strength of their own, and a side is those who play in it"
     if any(g.contest.factors for g in past):
-        print("Of what was known beforehand, used: " + (", ".join(n for n in found.settings.factors if not n.endswith("*")) or "nothing"))
-    model, tell, last = (both or found).model(), say_both if both else say, max(past, key=lambda g: g.contest.at).contest
-    if not home:
-        for c in sorted(ahead, key=lambda c: c.at):
-            if c.where == about or not about:
-                tell(model.forecast(c), *(next(iter(side)).removeprefix("team:") for side in (c.home, c.away)))
-        return
-    # Each side as it was last seen, with its league if the file tells it.
-    seen = {next(p for p in s if p.startswith("team:")): s for g in past for s in (g.contest.home, g.contest.away)}
+        yield "Of what was known beforehand, used: " + (", ".join(n for n in found.settings.factors if not n.endswith("*")) or "nothing")
+
+
+def last_seen(past):
+    """Each side as it was last seen, with its league if the file tells it."""
+    return {next(p for p in s if p.startswith("team:")): s for g in past for s in (g.contest.home, g.contest.away)}
+
+
+def ask(past, found, home, away, about="", on="", **more):
+    """A game of two sides of the file on the day after its last one."""
+    seen, last = last_seen(past), max(past, key=lambda g: g.contest.at).contest
     sides = [seen.get("team:" + x, side(x)) for x in (home, away)]
     if found.settings.each:
         known = {p for g in past for some in g.contest.people for p in some}
@@ -221,5 +242,33 @@ def main(path=None, home="", away="", about="", on=""):
         missing = [s for s in (home, away) if "team:" + s not in seen]
     if missing:
         raise SystemExit(f"not in the file: {', '.join(missing)}")
-    tell(model.forecast(Contest("next", last.at + DAY, last.season, *sides, where=about, on=(on,) if on else (), people=people(home, away) if any(past[0].contest.people) else ((), ()))), home, away)
+    return Contest("next", last.at + DAY, last.season, *sides, where=about, on=(on,) if on else (),
+                   people=people(home, away) if any(past[0].contest.people) else ((), ()), **more)
 
+
+def names(contest):
+    """The two sides of a game."""
+    return tuple(next(iter(side)).removeprefix("team:") for side in (contest.home, contest.away))
+
+
+def main(path=None, home="", away="", about="", on=""):
+    if path:
+        with open(path, encoding="utf8", newline="") as f:
+            rows = list(csv.DictReader(f))
+    else:
+        rows, home, away = list(invented()), home or "Reds", away or "Blues"
+    file = split(rows)
+    past, ahead, _ = file
+    if not home and not ahead:
+        raise SystemExit("name two sides, or put games without a score in the file")
+    look_at(doubts(past))
+    both, found = learned(file, about)
+    for said in notes(past, both, found, about, on):
+        print(said)
+    model, tell = (both or found).model(), line_both if both else line
+    if not home:
+        for c in sorted(ahead, key=lambda c: c.at):
+            if c.where == about or not about:
+                print(tell(model.forecast(c), *names(c)))
+        return
+    print(tell(model.forecast(ask(past, found, home, away, about, on)), home, away))

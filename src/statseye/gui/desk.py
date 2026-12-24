@@ -1,0 +1,200 @@
+"""The files that are open, the work on them, and what is asked of each.
+
+    desk = Desk()
+    file = desk.open(raw, "games.csv")
+    file.learn("who")
+    file.ask("game", {"home": "Reds", "away": "Blues"})
+
+All of it is in memory and gone when the program ends. The long work on a file is done once for each
+question it takes, and kept as long as the file is open.
+"""
+
+import secrets
+from collections import OrderedDict
+from collections.abc import Callable, Mapping
+from threading import Lock
+
+from . import answer
+from .read import File, Refused, everybody, read, summary
+from .samples import SAMPLES, csv_of
+from .work import Job, sentence
+
+OPEN = 4
+"""How many files are held at once. The one opened first is let go."""
+ASKS = {
+    "game": ("who", ("about", "home", "away", "on", "neutral", "long")),
+    "coming": ("who", ("about",)),
+    "one": ("who", ("about", "n")),
+    "sides": ("who", ("about",)),
+    "season": ("rest", ("about", "points")),
+    "races": ("race", ()),
+}
+"""What can be asked, the work it needs first, and what may be told with it."""
+
+
+class Needed(Exception):
+    """An answer needs work that is not done yet."""
+
+    def __init__(self, key: str, job: dict | None):
+        super().__init__(key)
+        self.key, self.job = key, job
+
+
+def key_of(what: str, asked: Mapping[str, str]) -> str:
+    """How a question is written, and where a recording has its answer. The page does it so too."""
+    told = "&".join(f"{k}={v}" for k, v in sorted(asked.items()) if v)
+    return f"{what}?{told}" if told else what
+
+
+class Opened:
+    """One file. ``run`` starts a piece of work and gives something like a :class:`Job`."""
+
+    def __init__(self, file: File, sample: str = "", run: Callable = Job):
+        self.id, self.file, self.sample, self._run = secrets.token_hex(8), file, sample, run
+        self.found = summary(file)
+        self.jobs: dict[str, Job] = {}
+        self._kept: dict[str, dict] = {}
+        self._one = Lock()
+        self.look()
+
+    def look(self) -> None:
+        with self._one:
+            self.jobs["look"] = self._run("look", self.file.kind, self.file.rows, self.file.lines)
+
+    def learn(self, what: str, about: str = "") -> str:
+        """Begin the work that a question needs, unless it is under way or done."""
+        if what not in ("who", "rest", "race") or (what == "race") != (self.file.kind == "races"):
+            raise Refused("There is nothing of that kind to learn from this file.")
+        if about and about not in self.found.get("competitions", ()):
+            raise Refused(f"The file has no competition called {about}.")
+        key = what if not about else f"{what}|{about}"
+        given = (self.file.rows,) if what == "race" else (self.file.rows, about)
+        with self._one:
+            if key not in self.jobs or self.jobs[key].state in ("stopped", "refused"):
+                self.jobs[key] = self._run(what, *given)
+        return key
+
+    def stop(self, key: str) -> None:
+        if key in self.jobs:
+            self.jobs[key].stop()
+
+    def close(self) -> None:
+        for job in list(self.jobs.values()):
+            job.stop()
+
+    def ask(self, what: str, asked: Mapping[str, str]) -> dict:
+        """An answer as numbers and names. See :mod:`statseye.gui.answer` for each."""
+        if what not in ASKS:
+            raise Refused("There is no such question.")
+        work, takes = ASKS[what]
+        if strange := sorted(set(asked) - set(takes)):
+            raise Refused(f"This question takes no {strange[0]}.")
+        about = asked.get("about", "")
+        job = self.jobs.get(key := f"{work}|{about}" if about else work)
+        if job is None or job.state != "done":
+            raise Needed(key, job and job.told())
+        with self._one:
+            kept = self._kept.get(name := key_of(what, asked))
+        if kept is None:
+            try:
+                kept = self._answer(job.value, what, asked)
+            except (SystemExit, ValueError) as why:
+                raise Refused(sentence(why)) from None
+            with self._one:
+                self._kept[name] = kept
+                while len(self._kept) > 200:
+                    del self._kept[next(iter(self._kept))]
+        return kept
+
+    def _answer(self, held, what: str, asked: Mapping[str, str]) -> dict:
+        match what:
+            case "game":
+                return held.game(asked.get("home", ""), asked.get("away", ""), asked.get("on", ""),
+                                 asked.get("neutral") == "1", asked.get("long") == "1")  # fmt: skip
+            case "coming":
+                return held.coming()
+            case "one":
+                n = asked.get("n", "")
+                return held.one(int(n) if n.isdecimal() and len(n) < 9 else -1)
+            case "sides":
+                return held.ranked()
+            case "season":
+                return held.end(asked.get("points") or "1-0-0")
+            case _:
+                return held.told()
+
+    def told(self) -> dict:
+        """What the file is, once and for all."""
+        races = self.file.kind == "races"
+        return dict(file=self.id, sample=self.sample, found=self.found,
+                    names=[] if races else everybody(self.file))  # fmt: skip
+
+    def working(self) -> dict:
+        """How far the work is, with what was found so far."""
+        look = self.jobs["look"]
+        return dict(
+            jobs={k: j.told() for k, j in list(self.jobs.items())},
+            doubts=look.value if look.state == "done" else None,
+            notes={k: [sentence(n) for n in j.value.notes] for k, j in list(self.jobs.items())
+                   if j.state == "done" and hasattr(j.value, "notes")},
+        )  # fmt: skip
+
+
+class Desk:
+    def __init__(self):
+        self.files: OrderedDict[str, Opened] = OrderedDict()
+        self.first: dict | None = None
+        """What the program was started with: a file, or why it was refused."""
+        self._held: OrderedDict[str, tuple[bytes, str]] = OrderedDict()
+        self._one = Lock()
+
+    def open(self, raw: bytes, name: str, names: Mapping[str, str] | None = None,
+             way: str = "") -> Opened:  # fmt: skip
+        """Open a file. One whose columns are not known is held, so that they can be told."""
+        try:
+            return self._keep(Opened(read(raw, name, names, way)))
+        except Refused as why:
+            if "needed" in why.more:
+                with self._one:
+                    self._held[held := secrets.token_hex(8)] = raw, name
+                    while len(self._held) > 2:
+                        self._held.popitem(last=False)
+                why.more["held"] = held
+            why.more["name"] = name
+            raise
+
+    def again(self, held: str, names: Mapping[str, str], way: str) -> Opened:
+        """The file that was held, now with what its columns are."""
+        if held not in self._held:
+            raise Refused("That file is no longer held. Open it once more.")
+        raw, name = self._held[held]
+        opened = self.open(raw, name, names, way)
+        self._held.pop(held, None)
+        return opened
+
+    def sample(self, name: str) -> Opened:
+        if name not in SAMPLES:
+            raise Refused("There is no such sample.")
+        return self._keep(Opened(read(csv_of(name).encode(), f"{name}.csv"), name))
+
+    def _keep(self, opened: Opened) -> Opened:
+        gone = []
+        with self._one:
+            self.files[opened.id] = opened
+            while len(self.files) > OPEN:
+                gone.append(self.files.popitem(last=False)[1])
+        for old in gone:
+            old.close()
+        return opened
+
+    def of(self, id: str) -> Opened:
+        if id not in self.files:
+            raise Refused("That file is no longer open. Open it once more.")
+        return self.files[id]
+
+    def close(self) -> None:
+        for opened in list(self.files.values()):
+            opened.close()
+
+
+__all__ = ["ASKS", "Desk", "Needed", "Opened", "answer", "key_of"]

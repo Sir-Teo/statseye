@@ -1,0 +1,146 @@
+"""Record what "statseye gui" answers of its three invented files, for a page that needs no program.
+
+    python -m tools.record_demo --into FOLDER
+
+The folder then holds the same page as the program shows, and opens from any web server, below any
+path, or by a double click on its ``index.html``. All links in it are relative and nothing is loaded
+from elsewhere. The same version of StatsEye and numpy always write the same bytes. ``FOLDER`` is
+made if it is not there; files of these names in it are written over, and no other is touched. It
+takes some fifteen seconds and well under 1.5 MB.
+
+    index.html style.css spread.css spread.js app.js    the page, from src/statseye/gui/page
+    kit.css                                             the colours, from src/statseye/engine/season
+    league.csv season.csv races.csv                     the invented files
+    recorded.js                                         window.STATSEYE_RECORDED = {...};
+
+``index.html#league``, ``#season`` and ``#races`` open with that file. In the program
+``recorded.js`` is served empty; here it is one line of JSON between ``window.STATSEYE_RECORDED = ``
+and ``;``. :func:`load` reads it back and :func:`record` makes it, in this layout:
+
+    {"start": {"columns": {...}, "samples": [{"id", "title", "what"}], "largest": n},
+     "files": {"league" | "season" | "races": {
+         "file": {"file", "sample", "found": {what the file holds}, "names": [every side]},
+         "work": {"jobs": {...}, "doubts": [...], "notes": {"who": [how the settings were found]}},
+         "answers": {KEY: answer}}}}
+
+A KEY is the question and what is told with it, sorted by name, with nothing for what is empty, not
+escaped:
+
+    game?away=Fennick&home=Cindervale              two sides of league or season, both ways round
+    game?away=Fennick&home=Cindervale&neutral=1    the same on neutral ground
+    sides                                          strengths
+    coming, one?n=0                                the games to come of season, and each of them
+    season?points=3-1-0                            its table at the end, for 1-0-0, 2-1-0 and 3-1-0
+    races                                          the two races to come
+
+A ``game`` or ``one`` has the chances ``win``, ``level`` (null where nothing ends level) and
+``lose`` of the home side, ``dots`` (100 margins, home less away, from the lowest, each as likely),
+``mean``, ``low`` and ``high`` (the middle 80%), ``edge`` (margins up to this end level), ``whole``,
+``margin``, ``total`` (``mean``, ``low``, ``high``, ``home``, ``away``), ``parts``, ``steps`` and
+``text``, the lines that ``statseye sport`` prints. All of them are described in
+:mod:`statseye.gui.answer`. To draw the dots elsewhere, load ``kit.css``, ``spread.css`` and
+``spread.js`` and call ``StatsEye.spread(element, answer)`` below an element of the class
+``viz-root``.
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+from statseye.gui.desk import Opened, key_of
+from statseye.gui.read import read
+from statseye.gui.samples import SAMPLES, csv_of
+from statseye.gui.server import page_files, start
+from statseye.gui.work import WORK
+
+BEFORE, AFTER = "window.STATSEYE_RECORDED = ", ";\n"
+POINTS = "1-0-0", "2-1-0", "3-1-0"
+
+
+class _Done:
+    """Work done here and now, in place of a process of its own. Its time is not recorded."""
+
+    state, stage, said = "done", "", None
+
+    def __init__(self, what: str, *given):
+        self.value = WORK[what](*given)
+
+    def stop(self) -> None:
+        pass
+
+    def told(self) -> dict:
+        return dict(state="done", stage="", seconds=0.0, said=None)
+
+
+def _questions(file: Opened):
+    """Everything that the page can ask of a file."""
+    if file.file.kind == "races":
+        file.learn("race")
+        yield "races", {}
+        return
+    file.learn("who")
+    yield "sides", {}
+    names = file.told()["names"]
+    for home in names:
+        for away in names:
+            if home != away:
+                for neutral in ("", "1"):
+                    yield "game", {"home": home, "away": away, "neutral": neutral}
+    if file.found["ahead"]:
+        yield "coming", {}
+        yield from (("one", {"n": str(n)}) for n in range(file.found["ahead"]))
+        file.learn("rest")
+        yield from (("season", {"points": points}) for points in POINTS)
+
+
+def _short(x):
+    """Numbers with six digits after the point: more than any that is shown, and fewer bytes."""
+    if isinstance(x, float):
+        return round(x, 6)
+    if isinstance(x, dict):
+        return {k: _short(v) for k, v in x.items()}
+    return [_short(v) for v in x] if isinstance(x, list | tuple) else x
+
+
+def record() -> dict:
+    """The recording as an object, without writing anything."""
+    out = {}
+    for name in SAMPLES:
+        file = Opened(read(csv_of(name).encode(), f"{name}.csv"), name, run=_Done)
+        file.id = name
+        answers = {key_of(what, asked): file.ask(what, asked) for what, asked in _questions(file)}
+        out[name] = dict(file=file.told(), work=file.working(), answers=answers)
+    return _short(dict(start=start(), files=out))
+
+
+def load(folder: Path) -> dict:
+    """Read a recording back."""
+    text = (Path(folder) / "recorded.js").read_text("utf-8")
+    return json.loads(text.removeprefix(BEFORE).removesuffix(AFTER))
+
+
+def write(folder: Path) -> dict[str, int]:
+    """Write the page and its recording. Gives each file with its size."""
+    folder = Path(folder)
+    told = json.dumps(record(), ensure_ascii=True, separators=(",", ":"), allow_nan=False)
+    files = {**page_files(), **{f"{name}.csv": csv_of(name) for name in SAMPLES},
+             "recorded.js": f"{BEFORE}{told}{AFTER}"}  # fmt: skip
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        (folder / name).write_bytes(text.encode())
+    return {name: len(text.encode()) for name, text in files.items()}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--into", type=Path, required=True, metavar="FOLDER")
+    sizes = write(parser.parse_args(argv).into)
+    for name, size in sizes.items():
+        print(f"{size:>9,}  {name}")
+    print(f"{sum(sizes.values()):>9,}  in all")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

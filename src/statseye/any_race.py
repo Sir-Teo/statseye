@@ -64,11 +64,48 @@ def read(rows):
                {r["name"]: x for r in entries if (x := number(r["place"])) is not None})
 
 
-def say(told, race):
+def table(told, race):
+    """The twelve likeliest to win, line by line under a heading."""
     three, places = told.top(3), told.places
-    print(f"\n{race.event}: {'chance to win':>20}{'first three':>13}{'out':>7}{'place':>7}")
+    yield f"{race.event}: {'chance to win':>20}{'first three':>13}{'out':>7}{'place':>7}"
     for n in sorted(told.win, key=told.win.get, reverse=True)[:12]:
-        print(f"  {n:24}{told.win[n]:>10.0%}{three[n]:>13.0%}{told.out[n]:>7.0%}{places[n]:>7.1f}")
+        yield f"  {n:24}{told.win[n]:>10.0%}{three[n]:>13.0%}{told.out[n]:>7.0%}{places[n]:>7.1f}"
+
+
+def say(told, race):
+    print()
+    for line in table(told, race):
+        print(line)
+
+
+def split(races):
+    """The races that are over, and those to come. Only the day is known, so a result teaches from the next day on."""
+    races = list(races)
+    past = [Ran(race, places, race.at + DAY) for race, places in races if places]
+    if len(past) < 10:
+        raise SystemExit("give at least 10 races that are over")
+    return past, [race for race, places in races if not places]
+
+
+def look(d):
+    """What may give the result away, in a line."""
+    return (f"Look at {d.what}: in {d.races} races some lack it, and who has it is ahead {d.ahead:.0%} of the time. If it was "
+            "written down after the race it gives the result away, and has to go")
+
+
+def notes(past, found):
+    """What was found of the sport, line by line."""
+    yield f"{len(past):,} races of {len({n for r in past for n in r.race.entries}):,} who took part"
+    apart = {k: v for k, v in found.pace.kinds.items() if k != "on"}
+    yield "How much of how they differ goes by each: " + ", ".join(f"{'themselves' if k == 'own' else k} {v**2 / sum(x**2 for x in apart.values()):.0%}" for k, v in apart.items())
+
+
+def coming(past, ahead):
+    """The races to come in order of time, or the last one once more where there are none."""
+    if not ahead:
+        last = max(past, key=lambda r: r.race.at).race
+        ahead = [Race("The same again", last.at + 7 * DAY, last.season, last.entries, on=last.on)]
+    return sorted(ahead, key=lambda r: r.at)
 
 
 def main(path=None):
@@ -77,22 +114,12 @@ def main(path=None):
             races = list(read(csv.DictReader(f)))
     else:
         races = list(read(invented()))
-    # Only the day is known, so a result teaches from the next day on.
-    past = [Ran(race, places, race.at + DAY) for race, places in races if places]
-    ahead = [race for race, places in races if not places]
-    if len(past) < 10:
-        raise SystemExit("give at least 10 races that are over")
+    past, ahead = split(races)
     for d in doubts(past):
-        print(f"Look at {d.what}: in {d.races} races some lack it, and who has it is ahead {d.ahead:.0%} of the time. If it was "
-              "written down after the race it gives the result away, and has to go")
+        print(look(d))
     found = fit(past)
-    print(f"{len(past):,} races of {len({n for r in past for n in r.race.entries}):,} who took part")
-    apart = {k: v for k, v in found.pace.kinds.items() if k != "on"}
-    print("How much of how they differ goes by each: " + ", ".join(f"{'themselves' if k == 'own' else k} {v**2 / sum(x**2 for x in apart.values()):.0%}" for k, v in apart.items()))
+    for said in notes(past, found):
+        print(said)
     model = found.model()
-    if not ahead:  # The last race once more.
-        last = max(past, key=lambda r: r.race.at).race
-        ahead = [Race("The same again", last.at + 7 * DAY, last.season, last.entries, on=last.on)]
-    for race in sorted(ahead, key=lambda r: r.at):
+    for race in coming(past, ahead):
         say(model.forecast(race), race)
-

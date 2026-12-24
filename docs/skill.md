@@ -7,7 +7,7 @@ python examples/skill_tour.py    # invented teams, no data
 statseye sport                   # a sport that finds its own settings
 ```
 
-For races, golf and whatever else has many at once, see [contests of many](race.md).
+For races, golf and whatever else has many at once, see [contests of many](race.md). To see your own file in a browser, see [the page](gui.md).
 
 ## A forecast
 
