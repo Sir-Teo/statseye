@@ -431,6 +431,38 @@ def test_a_replay_that_is_not_one_whole_run_is_refused_by_all_who_count_it(
             take()
 
 
+def test_what_is_kept_is_counted_as_the_forecast_it_was_made_with(kept, tmp_path, monkeypatch):
+    """And not as the one that its competition has by now, which for the NBA is another."""
+    (exact,), folder = places.invented(tmp_path / "own", ["basketball"]), tmp_path / "copies"
+    (doubt,) = places.doubting([exact])
+    at, to = yardstick.moments(exact)[0]
+    folder.mkdir()
+    for place, provider in ((exact, places.learned), (doubt, places.unsure)):
+        one = replays.moment(place, at, to, draws=50, seed=42, folder=folder)
+        for now in (exact, doubt):
+            assert replays.as_kept(now, [one]).provider is provider
+    (soccer,) = places.invented(tmp_path / "soccer", ["soccer"])
+    assert replays.as_kept(soccer, [one]) is soccer
+    # A season kept before its competition was forecast otherwise.
+    opened = yardstick.opened
+    monkeypatch.setattr(yardstick, "opened", lambda *a: places.doubting([opened(*a)])[0])
+    (told,) = trust.count([LEAGUE], kept, draws=DRAWS)["competitions"]
+    assert told["forecast"]["made"] == "learned"
+    assert module.intake(LEAGUE, kept, draws=DRAWS)[0]
+    # And one kept since: it is not the forecast that this sets the others beside.
+    copy = Path(shutil.copytree(kept, tmp_path / "copy"))
+    for path in copy.rglob("*.json.gz"):
+        body = replays.read(path)
+        for h in body["issued"]["horizons"]:
+            h["rests"] = h["rests"].replace("chances attacks gives", "chances doubted gives")
+        body["id"] = digest(canonical(body["issued"]))
+        replays.write(path, body | {"scoring_id": replays._scoring_id(body)})
+    (told,) = trust.count([LEAGUE], copy, draws=DRAWS)["competitions"]
+    assert told["forecast"]["made"] == "unsure"
+    with pytest.raises(ValueError, match="is not the frozen forecast"):
+        module.intake(LEAGUE, copy, draws=DRAWS)
+
+
 def test_every_moment_and_every_range_of_a_season_is_accounted_for(kept):
     place = places.league(kept / "again.sqlite")
     frozen, told = module.intake(LEAGUE, kept, draws=DRAWS)

@@ -1,4 +1,4 @@
-"""How far ahead the frozen forecast sees, by what it said over whole seasons gone by.
+"""How far ahead the forecast sees, by what it said over whole seasons gone by.
 
     python -m statseye.engine.season reach --nba 2023 2024 2025 2026 --from FOLDER --into FOLDER
 

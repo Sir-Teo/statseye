@@ -47,7 +47,7 @@ Where each season draws its own strengths, a result chosen in the seasons is als
 
 ## An example
 
-The NBA season of 2025–26, rebuilt after the season from the archive, with 4,000 seasons and seed 42. Between 16:00 UTC on 19 March and the same time on 20 March, Orlando's chance of a direct place in the playoffs, the East's top six, fell from 42.3% to 32.0%, and Miami's from 33.0% to 23.7%.
+The NBA season of 2025–26, rebuilt after the season from the archive, with 4,000 seasons and seed 42, by [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team), which `--exact` tells. Between 16:00 UTC on 19 March and the same time on 20 March, Orlando's chance of a direct place in the playoffs, the East's top six, fell from 42.3% to 32.0%, and Miami's from 33.0% to 23.7%.
 
 `f.takes("direct(ORL)", back=1)` finds one result:
 

@@ -25,8 +25,9 @@ nothing else:
     Anything else asked of it, each answered from the same seasons.
 
 One made with the doubt about each team kept says so in ``forecast``, as
-``"doubted"``. The NBA's are made so, unless ``--exact`` is given. Any other
-says nothing there. An edition is compared only with ones of the same forecast.
+``"doubted"``. The NBA's say it since December 24, 2026, unless made with
+``--exact``, and an invented league's with ``--doubt``. No other has the key.
+An edition is compared only with editions of the same forecast.
 
 Every game known to start on the day is in it, as one of ``KINDS``, with
 a reason wherever there is no forecast. Nothing here is graded against

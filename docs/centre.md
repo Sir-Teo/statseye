@@ -95,7 +95,7 @@ Every question but `why` took 0.15 seconds or less once the season was simulated
 
 ## The NBA archive
 
-The local archive's 2025–26 season was asked all eight at noon Eastern on 1 March 2026, at 2,000 draws, about Cleveland as `CLE`. The season took 7.8 seconds to simulate.
+The local archive's 2025–26 season was asked all eight at noon Eastern on 1 March 2026, at 2,000 draws, about Cleveland as `CLE`. That was with [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team). The season took 7.8 seconds to simulate.
 
 | Question | Status | Seconds |
 |---|---|---|

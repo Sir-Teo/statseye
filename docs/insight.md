@@ -46,7 +46,7 @@ In a later round only winners are simulated, and the chances are learned from ma
 
 No usual move is told, and `why` says so, where a game in between was not among those the earlier seasons play, or where the earlier chances did not come from the season's results alone.
 
-**Tried on the archive.** The 2025–26 season was put together again as it stood on eight days, six of the table and two of the playoffs, and each was set against the day before, with 4,000 seasons. Of 480 chances one was called unusual: Cleveland's of the title on 5 February, up 4.5 points where such games usually move it 1.5, most of it from its strength worked out again. By the root of the mean square of each day's, moves were 0.2 to 1.1 times the usual, so the usual is about right or a little large. This checks the rule against its own simulation. It is no measure of how good the forecasts were.
+**Tried on the archive,** by [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team). The 2025–26 season was put together again as it stood on eight days, six of the table and two of the playoffs, and each was set against the day before, with 4,000 seasons. Of 480 chances one was called unusual: Cleveland's of the title on 5 February, up 4.5 points where such games usually move it 1.5, most of it from its strength worked out again. By the root of the mean square of each day's, moves were 0.2 to 1.1 times the usual, so the usual is about right or a little large. This checks the rule against its own simulation. It is no measure of how good the forecasts were.
 
 ## Why it moved
 
@@ -82,7 +82,7 @@ Any chance or average [Ask](ask.md) can answer of a season to come, asked of bot
 
 With 4,000 seasons of the NBA, on a laptop that was doing other things too: 20 to 35 seconds for what moved, most of it the 40 replays, and 3 to 11 more for why. The rest took under a second. It is worked out once for each pair of predictions and then kept while the application runs.
 
-The replays use game chances that are nearly the right ones: two games whose sides are as far apart, to about a tenth of a point, share one law. Both sides of every replay do, and no chance is published from them. On 15 January, over eight ways, the usual moves of 32 chances came to 99.5% of those from the exact laws on average, the furthest off being small ones, in about a seventh of the time.
+That was with [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team). Its replays, and those of an invented league, use game chances that are nearly the right ones: two games whose sides are as far apart, to about a tenth of a point, share one law. Both sides of every replay do, and no chance is published from them. On 15 January, over eight ways, the usual moves of 32 chances came to 99.5% of those from the exact laws on average, the furthest off being small ones, in about a seventh of the time. With the doubt about each team kept, the replays use the exact chances.
 
 ## Tested
 

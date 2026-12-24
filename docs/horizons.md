@@ -109,7 +109,7 @@ Measured on the NBA season of 2025–26 as known on 15 January 2026 at 17:00 UTC
 | Project and simulate the selection | 7.9 s | 0.48 s |
 | Every horizon, the day and the week, on top | 0.029 s | 0.009 s |
 
-The start-up cache is the folder `--cache` names. It keeps the law of every pairing, so the simulation itself is quick once those are worked out.
+The start-up cache is the folder `--cache` names. These times are of [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team). The folder keeps the law of every pairing of it, so the simulation itself is quick once those are worked out. The forecast since then [has no such laws to keep](startup.md#what-is-kept).
 
 ## What is not claimed
 

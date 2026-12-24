@@ -96,7 +96,7 @@ What is missing is said where the answer would have been.
 
 ## How long it takes
 
-On an Apple M6, with 4,000 seasons. A page that takes longer says how far it is.
+On an Apple M6, with 4,000 seasons. The two of the NBA are of [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team). A page that takes longer says how far it is.
 
 | | Invented league | NBA night | NBA season |
 |---|---:|---:|---:|

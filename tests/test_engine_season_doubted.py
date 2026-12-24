@@ -4,6 +4,7 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from importlib import import_module
 from types import SimpleNamespace
 
 import pytest
@@ -333,3 +334,98 @@ def test_an_invented_league_has_it_only_where_it_is_asked_for(tmp_path, capsys):
     assert "give one of --doubt and --exact" in capsys.readouterr().err
     assert main(["app", "--sport", "soccer", "--view", "simulate", "--doubt"]) == 2
     assert "--doubt is for seasons" in capsys.readouterr().err
+
+
+class Seen(Exception):
+    """What a command was about to work with, told in place of doing it."""
+
+
+@pytest.fixture
+def seen(tmp_path, monkeypatch):
+    """Runs a command as far as the places it has made, with an invented league for the NBA."""
+    from statseye.engine.season import application, predict, published, recorded, travel
+
+    for module in ("issue", "server"):  # They take the application as it is when first read.
+        import_module(f"statseye.engine.season.{module}")
+    (four,) = places.invented(tmp_path / "four", ["basketball"])
+    nba = replace(four, provider=places.unsure)
+
+    def told(made, *_, **__):
+        raise Seen(made)
+
+    for module, name in ((application, "Application"), (travel, "Traveller"), (predict, "Desk")):
+        monkeypatch.setattr(module, name, told)
+    monkeypatch.setattr(places, "archived", lambda *_, **__: nba)
+    monkeypatch.setattr(published, "latest", lambda folder, into: into)
+    monkeypatch.setattr(recorded, "nba", lambda into, data, forecast="doubted": replace(
+        four, provider=places.named(forecast)))  # fmt: skip
+
+    def run(*asked):
+        with pytest.raises(Seen) as made:
+            main([*map(str, asked)])
+        ((place,),) = made.value.args
+        return place.provider
+
+    return run
+
+
+def test_each_command_tells_the_forecast_that_is_asked_for(seen, tmp_path):
+    editions = "--editions", tmp_path / "e"
+    for asked in (("app", "--nba", 2026), ("issue", "--nba", 2026, *editions),
+                  ("app", "--recorded", tmp_path), ("travel", "--nba", 2026),
+                  ("issue", "--recorded", tmp_path, "--at", "2026-12-20T00:00:00Z", *editions),
+                  ("travel", "--recorded", tmp_path)):  # fmt: skip
+        assert seen(*asked) is places.unsure, asked
+        assert seen(*asked, "--exact") is places.learned, asked
+    assert seen("predict", "--nba", 2026) is places.unsure
+    assert seen("app", "--sport", "basketball") is places.learned
+    assert seen("app", "--sport", "basketball", "--doubt") is places.unsure
+    assert seen("issue", "--sport", "basketball", *editions, "--doubt") is places.unsure
+
+
+def test_a_watch_is_opened_with_the_forecast_that_its_folder_names(seen, tmp_path):
+    from statseye.engine.season.current import READS
+
+    for name, provider in ((None, places.learned), ("doubted", places.unsure)):
+        folder = tmp_path / str(name)
+        folder.mkdir()
+        held = {"format": READS[-1]} | ({} if name is None else {"forecast": name})
+        (folder / "watch.json").write_text(json.dumps(held))
+        for command in ("app", "predict"):
+            assert seen(command, "--watch", folder) is provider, (command, name)
+
+
+def test_the_commands_that_begin_a_folder_name_its_forecast_and_go_on_with_it(
+    tmp_path, monkeypatch, capsys
+):
+    from statseye.engine.season import current, live, recorded
+
+    def watched(*_, forecast, opener, **__):
+        raise Seen(forecast, opener("pin"))
+
+    def prepared(*_, exact, **__):
+        raise Seen(exact)
+
+    monkeypatch.setattr(current, "Watch", watched)
+    monkeypatch.setattr(recorded, "nba", lambda into, data, forecast: forecast)
+    monkeypatch.setattr(live, "started_at", lambda follower: None)
+    monkeypatch.setattr(live, "prepare", prepared)
+
+    def told(*asked):
+        with pytest.raises(Seen) as made:
+            main([*map(str, asked)])
+        return made.value.args
+
+    new, old, begun = (tmp_path / x for x in ("new", "old", "begun"))
+    tick = "current", "tick", "service", "follower", "--into"
+    assert told(*tick, new) == ("doubted", "doubted")
+    assert told(*tick, new, "--exact") == (None, None)
+    for folder, held in ((old, {}), (begun, {"forecast": "doubted"})):
+        folder.mkdir()
+        (folder / "watch.json").write_text(json.dumps({"format": current.READS[-1]} | held))
+    assert told(*tick, old) == told(*tick, old, "--exact") == (None, None)
+    assert told(*tick, begun) == ("doubted", "doubted")
+    assert main([*map(str, (*tick, begun, "--exact"))]) == 2
+    assert "was begun with the doubt about each team kept" in capsys.readouterr().err
+    run = "live", "run", tmp_path / "live", "--follower", "follower"
+    assert (told(*run), told(*run, "--exact")) == ((False,), (True,))

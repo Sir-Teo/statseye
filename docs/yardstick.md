@@ -8,7 +8,7 @@ A league with playoffs, a league with draws and a knockout have little in common
 python -m statseye.engine.season yardstick --nba 2026 --soccer .archives/soccer-match-event-dataset --tennis .archives/tennis_pointbypoint --cache .archives/app-cache --into .archives/yardstick
 ```
 
-The three seasons take about ten minutes together the first time, with four processes at once (`--workers`), and nearly all of that is the NBA. `--cache` keeps the chances of every pairing for another run of the same code. It asks no network for anything. `--sport basketball` and `--sport soccer` are made-up seasons and need no data.
+The three seasons take about ten minutes together the first time, with four processes at once (`--workers`), and nearly all of that is the NBA. That was with [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team). `--cache` keeps the chances of every pairing for another run of the same code, where the forecast [has any to keep](startup.md#what-is-kept). It asks no network for anything. `--sport basketball` and `--sport soccer` are made-up seasons and need no data.
 
 ## What is asked
 
@@ -49,7 +49,7 @@ The tennis archive has who met whom on which day. The draw is put together from 
 
 ## What came of it
 
-On December 19, 2026, 4,000 seasons at each moment, seed 42. Lower is better.
+On December 19, 2026, 4,000 seasons at each moment, seed 42. Lower is better. The NBA's are of [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team).
 
 | | Scored | Forecast | `alike` | `even` | Nearer than `alike` by |
 |---|---|---|---|---|---|
@@ -65,7 +65,7 @@ On December 19, 2026, 4,000 seasons at each moment, seed 42. Lower is better.
 Two things stand out:
 
 - **Who wins a game is told better by the forecast** than by taking everybody to be alike, in both leagues.
-- **How a season ends is not.** In both leagues the forecast did no better than the same table and schedule with every team alike. It was one season of each, so that may be luck. It is also what one would see from chances that are too sure over months. They take each team's strength to be known exactly and to stay as it is, which every forecast here says of itself. The ranges for how many games a team will have won [held less than they said](replays.md#what-came-of-it), too. Whether that is the reason is a question for a study with its terms set down first. Nothing was changed for it.
+- **How a season ends is not.** In both leagues the forecast did no better than the same table and schedule with every team alike. It was one season of each, so that may be luck. It is also what one would see from chances that are too sure over months. They took each team's strength to be known exactly and to stay as it is, which every forecast counted here said of itself. The ranges for how many games a team will have won [held less than they said](replays.md#what-came-of-it), too. Whether that is the reason is a question for a study with its terms set down first. Nothing was changed for it then.
 
 ## Somebody else's answers
 

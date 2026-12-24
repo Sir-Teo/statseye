@@ -44,7 +44,7 @@ The checks would be worth nothing if they could not fail, so the tests break eac
 
 ## An example
 
-The NBA season of 2025–26, as known on 15 January 2026 at 17:00 UTC, with 4,000 seasons and seed 42, rebuilt after the season from the archive:
+The NBA season of 2025–26, as known on 15 January 2026 at 17:00 UTC, with 4,000 seasons and seed 42, rebuilt after the season from the archive, by [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team), which `--exact` tells:
 
 | Check | Here | What was looked at |
 |---|---|---|

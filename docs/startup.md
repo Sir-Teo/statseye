@@ -30,6 +30,8 @@ Forty made-up pairings of teams, all timed in one new process, twice for each ve
 | `law` | the policy, its rules, its try times and both sides' chances | how the game can end, by margin |
 | `people` | the season, and the SHA-256 of every file of that season and every play list read | who played, with whom, and how much |
 
+The NBA's forecast that [keeps the doubt about each team](seasons.md#keeping-the-doubt-about-each-team) keeps no `law` there, since it works out one table for all pairings, anew in each process. As known on 15 January 2026, simulating the season of 2025–26 once left 872 laws in the folder with `--exact`, and none without it. The season's players are kept either way.
+
 Every entry is also found by a digest of the engine's code, every Python file of it by its bytes. A change to any of them misses rather than returns something made another way. Each entry carries the SHA-256 of its bytes. One that is not what it says is removed and worked out again, and so is one that cannot be read. A folder that cannot be written holds nothing up: the work is done and not kept.
 
 The entries, counted by the bytes their files take, never come to more than 512 MB. Room is made before an entry is written, the entries used longest ago going first, and an entry larger than the whole folder is not kept. That holds for one program. Several programs sharing a folder each keep to it as far as they have looked, and between looks it may hold what the others wrote since.
@@ -38,7 +40,7 @@ What is kept is Python's pickle, which runs code when it is read. Keep the folde
 
 ## How long it takes
 
-The saved NBA night of 12 April 2026 from the files here, each in a new process, one after another: the night opened, its first page, a finished game, what it was worth, and a second game and its worth. Twice each, but the folder filling once, on 17 December 2026, with the follower and the live service running beside it.
+The saved NBA night of 12 April 2026 from the files here, by [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team), each in a new process, one after another: the night opened, its first page, a finished game, what it was worth, and a second game and its worth. Twice each, but the folder filling once, on 17 December 2026, with the follower and the live service running beside it.
 
 | | v2.21 | Now, no folder | Now, folder filling | Now, folder filled |
 |---|---:|---:|---:|---:|
@@ -55,7 +57,7 @@ The two v2.21 runs differ by 14 seconds with nothing changed, so these say how m
 
 ## Recomputation from one result to the next
 
-A running process already keeps every law it worked out, so a new result costs the laws of the teams whose ratings it changed. Ratings are learned from every result, so most change a little with each, and their laws are worked out again. The folder carries this from one process to the next. It does not make a season's simulation itself incremental: every projection still plays every remaining game in every season, from the seed.
+A running process already keeps every law it worked out, so without the doubt about each team a new result costs the laws of the teams whose ratings it changed. Ratings are learned from every result, so most change a little with each, and their laws are worked out again. The folder carries this from one process to the next. It does not make a season's simulation itself incremental: every projection still plays every remaining game in every season, from the seed.
 
 ## What is not claimed
 

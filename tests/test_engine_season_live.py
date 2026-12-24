@@ -75,6 +75,9 @@ def write(keep, lists=LISTS):
         assert follow.ask_day(keep, day, fetch=told, clock=now) is answer
 
 
+ARCHIVED = synthetic.four()
+
+
 def provider():
     ids = synthetic.four().competition.ids
     return Attacks({t: Attack(0.39 - 0.01 * i, 0.12, 0.13) for i, t in enumerate(ids)}, home=0.015)
@@ -208,6 +211,27 @@ def test_a_list_that_cannot_be_had_and_one_another_game_shares(tmp_path):
     with pytest.raises(Unsupported, match="not the one .* was made from"):
         live.make(tmp_path / "live", tmp_path / "follower", other, team=NAMES.get,
                   stage=None, provider=None)  # fmt: skip
+
+
+def test_a_folder_names_the_forecast_it_was_made_with_and_is_opened_again(tmp_path):
+    follower = tmp_path / "follower"
+    (follower / "kept").mkdir(parents=True)
+    Ledger(follower / "follow.sqlite").close()
+
+    def opened(name, archive=ARCHIVED, **more):
+        live.make(tmp_path / name, follower, archive, team=NAMES.get, provider=provider(),
+                  stage=lambda id, value: (REGULAR, True), **more).close()  # fmt: skip
+        return (tmp_path / name / "archive.json").read_text()
+
+    new, old = opened("new", forecast="doubted"), opened("old")
+    assert json.loads(new) == json.loads(old) | {"forecast": "doubted"}
+    assert "forecast" not in json.loads(old)
+    # Opened again it is as it was, and still tied to the archive it was made from.
+    assert opened("new", forecast="doubted") == new and opened("old") == old
+    later = replace(ARCHIVED, cutoff=ARCHIVED.cutoff + HOUR)
+    for name in ("new", "old"):
+        with pytest.raises(Unsupported, match="not the one .* was made from"):
+            opened(name, later)
 
 
 def test_a_recorded_night_is_run_by_the_service_and_told_by_the_report(night, tmp_path):

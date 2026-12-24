@@ -74,7 +74,7 @@ looks every 30 minutes whether the code or the files have changed, until it is s
 
 ## What came of it
 
-On December 19, 2026, 4,000 seasons at each moment, seed 42. Lower is better. The kinds that [the yardstick](yardstick.md#what-came-of-it) has too came out the same here.
+On December 19, 2026, 4,000 seasons at each moment, seed 42. Lower is better. The NBA's are of [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team). The kinds that [the yardstick](yardstick.md#what-came-of-it) has too came out the same here.
 
 | | | Scored | Forecast | Beside it | Nearer by |
 |---|---|---|---|---|---|
@@ -126,7 +126,7 @@ What can be seen:
 - **Two things together.** In the league with draws and in the draw of tennis, taking them from the same seasons was nearer than multiplying. In the NBA it made no difference.
 - **Being told a result** was worth much in the draw of tennis, where a match that is lost is the end, and little in the leagues, where one game of many moves a season by little.
 - **How much a team will win is told far better than by taking all to be alike, and where it ends is not.** With everybody alike, the order at the end is the order now and a wide margin around it, which is not a bad guess.
-- **The ranges for a whole season are too narrow.** The NBA's had 87% of the chances for a team's wins, and held 63% of what came. The Premier League's were a little narrow. The ranges for the margin of one game held about what they said. It fits what the yardstick found, and what every forecast here says of itself: each team's strength is taken to be known exactly and to stay as it is. It is one season, so it proves nothing, and nothing was changed for it. It is worth looking into when research opens again.
+- **The ranges for a whole season are too narrow.** The NBA's had 87% of the chances for a team's wins, and held 63% of what came. The Premier League's were a little narrow. The ranges for the margin of one game held about what they said. It fits what the yardstick found, and what every forecast counted here said of itself: each team's strength is taken to be known exactly and to stay as it is. It is one season, so it proves nothing, and nothing was changed for it then. Since December 24, 2026 the NBA's forecast [keeps the doubt about each team](seasons.md#keeping-the-doubt-about-each-team), after a [count of its own](../research/doubted/README.md).
 
 ## What it has found in the code
 

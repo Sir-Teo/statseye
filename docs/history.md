@@ -82,7 +82,7 @@ The rest is what those results alone do not account for. Partly that is how stro
 
 ## An example
 
-The NBA season of 2025–26, rebuilt after the season from the archive. Seven editions were made from what was known at 16:00 UTC on each day from 14 to 20 March 2026, with 4,000 seasons and seed 42. Each edition is for the next day. They are reconstructions kept later, not forecasts issued then.
+The NBA season of 2025–26, rebuilt after the season from the archive. Seven editions were made from what was known at 16:00 UTC on each day from 14 to 20 March 2026, with 4,000 seasons and seed 42, by [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team), which `--exact` tells. Each edition is for the next day. They are reconstructions kept later, not forecasts issued then.
 
 San Antonio's chance of the title, as each said it:
 

@@ -61,7 +61,7 @@ What you were told of a team here, knowing who it was, counts as known in [your 
 - That this measures how good you are at the sport. It is of games and seasons drawn from a few archives.
 - That the questions are separate trials. Two teams of one season, or two games of one night, share what happened to both. The limits that are shown are those of separate ones.
 - That what is told helps in the order it is told in. What the third thing is worth is what it is worth after the first two.
-- That the forecast is as sure as it should be. Over four NBA seasons it was [far too sure](reach.md) of where a team would end while many games were left, and it was not changed for that. Where [what was counted](trust.md) gives reason to be wary of a question, the page says so under its forecast.
+- That the forecast is as sure as it should be. Over four NBA seasons it was [far too sure](reach.md) of where a team would end while many games were left. That was [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team). The ranges of wins of the one since then are wider. Over the same seasons they [held 81% where they said 85%](../research/doubted/README.md), so it is a little too sure still. Where [what was counted](trust.md) gives reason to be wary of a question, the page says so under its forecast.
 - That the forecast is right where it differs from you. Its score stands beside yours for each question, and the two are never added up and compared.
 - That the forecast was issued then. It is worked out again now from what was known on that day. When each result of an archive could be read is an estimate.
 

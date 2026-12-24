@@ -455,7 +455,7 @@ def _parser() -> argparse.ArgumentParser:
     rehearsal.add_argument("--score", action="store_true", help="score once after the result lock")
     moving = commands.add_parser(
         "dynamics", help="in development: strengths that are not sure and that move, beside the "
-        "forecast as it is, over seasons whose replays are kept"
+        "forecast that leaves the doubt out, over seasons whose replays are kept"
     )  # fmt: skip
     moving.add_argument("--nba", metavar="YEAR", nargs="+", default=[],
                         help="two or more seasons of the local NBA archive")  # fmt: skip
@@ -1368,8 +1368,8 @@ def _trust(args) -> int:
 
 
 def _dynamics(args) -> int:
-    """Count ranges of wins with strengths that move, beside the forecast as it is. Development:
-    it changes no forecast, and fetches nothing."""
+    """Count ranges of wins with strengths that move, beside the forecast that takes them to be
+    known. Development: it changes no forecast, and fetches nothing."""
     from . import dynamics
 
     asked = _years(args)

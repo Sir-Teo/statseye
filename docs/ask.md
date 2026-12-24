@@ -142,7 +142,7 @@ future.count(corran.champion, future.wins_fixture("game-07-2", "corran"))
 
 ## An example
 
-The NBA season of 2025–26 as known on 15 January 2026 at 17:00 UTC, with 4,000 seasons and seed 42, rebuilt after the season from the archive. Denver were 28–13. Of their games left, 14 were played by 15 February.
+The NBA season of 2025–26 as known on 15 January 2026 at 17:00 UTC, with 4,000 seasons and seed 42, rebuilt after the season from the archive. Denver were 28–13. Of their games left, 14 were played by 15 February. All of it is by [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team), which the application tells with `--exact`.
 
 | Question | Answer |
 |---|---|

@@ -27,7 +27,7 @@ The seasons are what counts, and not the answers in them. Thousands of answers o
 
 Ten seasons, with 4,000 seasons drawn at each of 328 moments: the NBA from 2022–23 to 2025–26, the Premier League, La Liga, the Bundesliga, Serie A and Ligue 1 of 2017–18, and the women's singles of the 2014 Australian Open. Each league is counted by itself, so the word for one of them rests on its one season.
 
-**Of the NBA**, with four seasons:
+**Of the NBA**, with four seasons, by [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team):
 
 | | Word |
 |---|---|
@@ -66,7 +66,7 @@ python -m statseye.engine.season trust --nba 2023 2024 2025 2026 \
 python -m statseye.engine.season app --nba 2026 --measured my-count.json
 ```
 
-`--soccer FOLDER --league all` adds the five leagues of the soccer archive, and `--code NAME` counts what other code kept. `--from` takes several folders and `--code` can be given again, for seasons that were replayed at different times. A season is counted only if it is kept as one whole run: every moment once, of one version of the code, of the same files, draws and seed, and holding what was issued to the letter. The count that comes with the package was made of [ten seasons](coverage.md): the six of before as they were kept then, and four leagues replayed since.
+`--soccer FOLDER --league all` adds the five leagues of the soccer archive, and `--code NAME` counts what other code kept. The count names the forecast that the kept seasons were made with, which for the NBA may be the one of before. `--from` takes several folders and `--code` can be given again, for seasons that were replayed at different times. A season is counted only if it is kept as one whole run: every moment once, of one version of the code, of the same files, draws and seed, and holding what was issued to the letter. The count that comes with the package was made of [ten seasons](coverage.md): the six of before as they were kept then, and four leagues replayed since.
 
 The first makes the forecasts and the second counts them. `--measured` shows another count in place of [the one that comes with the package](../src/statseye/engine/season/trust.json), also in `travel`. That file has counts and no team, game or player. Neither command asks a network for anything.
 
@@ -78,4 +78,4 @@ The first makes the forecasts and the second counts them. `--measured` shows ano
 - That "reliable" is the same as good. It is nearer than knowing nothing of who is good. Whether it is nearer than a bookmaker, or anybody else, was not looked at.
 - That "no better than a plain guess" means worthless. The plain answer knows the table and the schedule, which is most of what there is to know late in a season.
 - That a word is of one answer. It is of many like it. One that was reliable over four seasons can be far off tomorrow.
-- That anything was learned, chosen or changed by this. The forecast is the one that it was.
+- That anything was learned, chosen or changed by this. The NBA's forecast was changed on December 24, 2026, by a [decision](../research/decisions.md) on [another count](../research/doubted/README.md).

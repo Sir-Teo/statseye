@@ -327,7 +327,8 @@ def _season(job: tuple) -> dict:
         issued = next(r["issued"] for r in records if r["issued"]["at"] == first)
         found = list(rows(records, place, end, over))
         return {
-            "sport": place.sport, "competition": place.competition, "forecast": forecast(place),
+            "sport": place.sport, "competition": place.competition,
+            "forecast": forecast(replays.as_kept(place, records)),
             "whole": rules.games, "code": sorted({r["code"] for r in records}),
             "lacks": _lacks(records, over, {r["question"] for r in found}), "rows": found,
             "season": {"season": rules.season, "title": place.title, "moments": len(records),

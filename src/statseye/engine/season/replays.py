@@ -23,7 +23,7 @@ hold together as one world (``together``), and a day's games have the chances
 that were scored. ``benchmark.audit`` then looks over all of it.
 
 As with ``yardstick`` this is of seasons long over, put together afterwards. It is
-development evidence of one frozen forecast. No model is fitted or chosen by it.
+development evidence of one forecast. No model is fitted or chosen by it.
 """
 
 from __future__ import annotations
@@ -1015,6 +1015,23 @@ def taken(place, where: str | Path, made_of: str, *, draws: int, seed: int,
                          f"{where}{f', the first {gone[0]}' if gone else ''}. Make them with "
                          "replays first")  # fmt: skip
     return [held[at] for at in sorted(held, key=instant)]
+
+
+def as_kept(place, records: Iterable[Mapping]):
+    """The place with the forecast that its kept moments were made with.
+
+    The NBA was forecast with the doubt about each team left out until December 24, 2026, so what
+    is kept of a season may be of another forecast than the one it has now. A moment names its own
+    where it says what its answers rest on.
+    """
+    from .places import learned, unsure
+    from .story import Doubted
+
+    if place.provider not in (learned, unsure):
+        return place
+    doubted = any(f"the chances {Doubted.name} gives" in h["rests"]
+                  for r in records for h in r["issued"].get("horizons", ()))  # fmt: skip
+    return replace(place, provider=unsure if doubted else learned)
 
 
 # Against what other code said.

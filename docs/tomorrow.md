@@ -134,7 +134,7 @@ What changed is not part of an edition's `id`. Comparing with another edition ch
 
 ## An example
 
-The NBA season of 2025–26 as known on 15 January 2026 at 17:00 UTC, which is noon in New York, with 4,000 draws and seed 42. The edition is for the 16th.
+The NBA season of 2025–26 as known on 15 January 2026 at 17:00 UTC, which is noon in New York, with 4,000 draws and seed 42, by [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team), which `--exact` tells. The edition is for the 16th.
 
 | Game | Home side wins | Home margin, middle and 80% range |
 |---|---:|---|
@@ -163,7 +163,7 @@ None of this is a claim that these chances are right. They are the supplied chan
 
 ## How long it takes
 
-On the same archive, cutoff and draws, with the full test suite running on the same machine:
+On the same archive, cutoff, draws and forecast, with the full test suite running on the same machine:
 
 | Step | Seconds |
 |---|---:|

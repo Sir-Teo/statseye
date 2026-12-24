@@ -62,7 +62,7 @@ python -m statseye.engine.season travel --nba 2023 2024 2025 2026 --cases .archi
 
 ## What came of it: four seasons of the NBA
 
-Every week of 2022–23 to 2025–26, 128 moments, 4,000 seasons drawn at each with seed 42, by the code `1d0801ec8f2b`. Each season has the one before it as its history. Nothing was changed after the numbers were seen. The split by distance is there to look around with, not to prove anything.
+Every week of 2022–23 to 2025–26, 128 moments, 4,000 seasons drawn at each with seed 42, by the code `1d0801ec8f2b`. That is [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team), without the doubt about each team. Each season has the one before it as its history. Nothing was changed after the numbers were seen. The split by distance is there to look around with, not to prove anything.
 
 **How far ahead can it see?** That depends on what is asked.
 

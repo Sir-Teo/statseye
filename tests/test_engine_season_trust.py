@@ -430,6 +430,9 @@ def test_a_competition_counted_with_two_forecasts_is_told_by_its_own(four, body)
         assert [c["by"] for c in shown["competitions"] if c["here"]] == [
             "with each team's strength taken as known"]  # fmt: skip
         assert len({c["by"] for c in shown["competitions"]}) == 2
+        heads = [x for x in module.words(app.measured).splitlines() if x.startswith("## ")][:2]
+        ends = ["with the doubt about each team", "with each team's strength taken as known"]
+        assert [x.split(", ")[-1] for x in heads] == ends[:: 1 if order is counts else -1]
 
 
 def test_a_distance_has_one_group_and_ends_are_in_the_nearer_one():

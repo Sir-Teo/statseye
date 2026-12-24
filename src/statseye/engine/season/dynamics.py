@@ -1,7 +1,8 @@
 """Strengths that are not known for sure and that move during a season. In development.
 
-The forecast that is frozen takes each team to be exactly as good as its results so far say,
-for the rest of the season. Its ranges for how many games a team wins hold less often than it
+The forecast that is called frozen here takes each team to be exactly as good as its results so
+far say, for the rest of the season. It was the application's for the NBA until December 24, 2026,
+and is ``places.learned``. Its ranges for how many games a team wins hold less often than it
 says. Here the same ratings are played out otherwise: each simulated season draws every team's
 strength from what the rating filter knows of it, and lets it move from each of the team's
 games to its next.
@@ -39,7 +40,7 @@ OWN = 1.0
 """The multiple that is the filter's own pace. It needs nothing fitted."""
 FROZEN, DOUBT, MOVING, LEARNED = "frozen", "doubt", "moving", "learned"
 WAYS = {
-    FROZEN: "the forecast as it is: every strength exactly as rated, and staying there",
+    FROZEN: "the NBA's until December 24, 2026: every strength exactly as rated, and staying there",
     DOUBT: "each season draws the strengths from what is known of them, and they stay there",
     MOVING: "they are drawn, and move at the pace the rating filter itself reckons with",
     LEARNED: "they are drawn, and move at the pace that did best in the other seasons",
@@ -176,6 +177,8 @@ def intake(recipe: Sequence, folder: str | Path, *, draws: int = 4_000, seed: in
     of the season is accounted for: it has a range for each team with games left, or the forecast
     was refused then, or the regular season was over.
     """
+    from .places import unsure
+
     if recipe[0] == "nba" and str(recipe[1]) not in STUDIED:
         raise ValueError(f"the NBA season {recipe[1]} was not looked at before the plan, and this "
                          f"counts only those that were: {', '.join(STUDIED)}")  # fmt: skip
@@ -185,6 +188,9 @@ def intake(recipe: Sequence, folder: str | Path, *, draws: int = 4_000, seed: in
         where = reach.kept(folder, f"{place.sport}-{place.competition}-{rules.season}-{files[:12]}",
                            draws=draws, seed=seed, code=code)  # fmt: skip
         records = replays.taken(place, where, files, draws=draws, seed=seed)
+        if replays.as_kept(place, records).provider is unsure:
+            raise ValueError(f"{place.title}: what is kept in {where} was forecast with the doubt "
+                             "about each team, and is not the frozen forecast")  # fmt: skip
         wins = [r for r in reach.lines(records, place, replays.end_of(place)) if r["aim"] == "wins"]
         there: dict[str, set] = {}
         for r in wins:

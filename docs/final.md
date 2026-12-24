@@ -76,7 +76,7 @@ The table, the postseason, the day, the week and every chance on every page are 
 
 ## An example
 
-The NBA season of 2025–26, as known on 1 April 2026 at 17:00 UTC, with 4,000 seasons and seed 42. Every result here is an estimate made after the season, from the archive as it stood then. The West:
+The NBA season of 2025–26, as known on 1 April 2026 at 17:00 UTC, with 4,000 seasons and seed 42, by [the forecast the NBA had until December 24, 2026](seasons.md#keeping-the-doubt-about-each-team), which `--exact` tells. Every result here is an estimate made after the season, from the archive as it stood then. The West:
 
 | Team | Now | Left | Final wins, middle 90% | First place | Places 1 to 6 | Places 1 to 10 |
 |---|---|---:|---|---|---|---|
@@ -118,7 +118,7 @@ The proofs are kept for each season as known, whatever the draws or the seed.
 
 ## What is not claimed
 
-- No chance here is graded against what happened, and none is a claim about how good the seasons are. The provider's chances for each game are what they always were.
+- No chance here is graded against what happened, and none is a claim about how good the seasons are. This page changes none of the provider's chances for a game.
 - A proof is about the table as the rules declared here order it. Where a tie-break alone would decide, nothing is proved. A rule the engine does not hold, such as a coin toss or a play-off for a place, is not counted.
 - `open` does not mean the seasons are unsure. A team can be at 100% in every season and still be open, as Denver was.
 - The pairs listed for a tie are the likeliest four. The rest are counted together in `other`, never left out.

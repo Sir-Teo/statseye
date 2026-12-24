@@ -24,7 +24,7 @@ from statseye.engine.season import recorded
 from statseye.engine.season.current import Watch
 
 watch = Watch(service, follower, "work/current", opener=lambda into: recorded.nba(into),
-              forecast="doubted")
+              forecast="doubted")  # The one recorded.nba has. The folder is begun with it.
 watch.tick()
 watch.status()     # each answer, now: when, from what, whether current, why not
 watch.coverage()   # every game watched: what was there for it before it started
