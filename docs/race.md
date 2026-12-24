@@ -39,7 +39,7 @@ model.strengths()                      # who is fast, from the best down
 
 Two things to know of the chances:
 
-- **`ahead` and `win` are told in two forms.** In a race of two they ask the same and differ by about 1 point on average, and by 2.2 at most. `ahead` has the form the order is learned in. Told in the form of `win` it was a little worse on invented races, of two and of twelve, so it stays. What the [engine](unified.md#races) draws goes with `win`.
+- **`ahead` and `win` are told in two forms.** In a race of two they ask the same and differ by about 1 point on average, and by 2.3 at most unless the doubt about the two is over four times the luck of a race, where `win` is worked out roughly. `ahead` has the form the order is learned in. Told in the form of `win` it was a little worse on invented races, of two and of twelve, so it stays. What the [engine](unified.md#races) draws goes with `win`.
 - **`out` is drawn a little towards one half.** On invented races where 15% drop out it was told 1.0 point too high on average. Where a third do it was right, and where 86% do it was 1.5 points too low. Mending that lowered the log loss by .001 at most, and was not tried on real races, so nothing was changed.
 
 ## Look out for files that give the result away

@@ -117,6 +117,15 @@ def test_ties_the_order_given_and_races_told_twice_the_same():
     assert one.model().forecast(ask).win == two.model().forecast(ask).win
 
 
+def test_to_win_and_to_be_ahead_are_nearly_one_thing_for_two():
+    most = 0.0
+    for doubt in (0.0, 1.0, 4.0, 16.0):
+        for gap in np.linspace(0.1, 12, 60):
+            told = race.Field("r", ("a", "b"), np.array([gap, 0.0]), np.eye(2) * doubt / 2, np.zeros(2))
+            most = max(most, abs(told.win["a"] - told.ahead("a", "b")))
+    assert 0.021 < most < 0.023  # As the docs say.
+
+
 def test_a_forecast_learns_nothing_and_two_are_enough():
     some, _, _, car = season(30)
     model = fit(some).model()

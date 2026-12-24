@@ -413,8 +413,9 @@ class Field:
 
         It is told in the form the order is learned in, where great days are commoner than bad ones, and ``win`` and
         ``top`` with luck that is as often good as bad. So in a race of two it is not quite the chance to win: the two
-        differ by about 1 point on average and by 2.2 at most, and so does what the engine draws. On invented races
-        this one was the nearer to the truth."""
+        differ by about 1 point on average and by 2.3 at most, and so does what the engine draws. On invented races
+        this one was the nearer to the truth. Where the doubt about the two is over four times the luck of a race they
+        may differ by more, as ``win`` is worked out roughly there."""
         return float(self.pairs[self.names.index(one), self.names.index(other)])
 
     @property

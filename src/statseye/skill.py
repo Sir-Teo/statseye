@@ -340,7 +340,7 @@ class Forecast:
 
     event: str
     mean: float
-    """The margin to expect. It is told too small by what :meth:`why` says of points."""
+    """The margin to expect. Where past margins are bent it is told too small, see :meth:`why`."""
     spread: float
     """The standard deviation of the margin, luck and doubt together."""
     close: float
@@ -413,8 +413,8 @@ class Forecast:
         These points, and ``mean`` with them, are told too small. Past margins are bent to ``Settings.cap`` before
         strengths are learned from them, and that is not put back. On invented leagues the true gap was 1.06 to 1.19
         times the one told with settings found by :func:`statseye.adapt.fit`, 1.18 to 1.25 times with untuned ones,
-        and 1.01 to 1.03 times with no bend. The order of the parts and who wins do not suffer, as ``out`` makes up
-        for it. ``Skill.strengths`` and ``Skill.home`` are read from the same numbers.
+        and 1.01 to 1.03 times with no bend. Who wins hardly suffers, as ``out`` makes up for it, nor does the
+        order of the parts. ``Skill.strengths`` and ``Skill.home`` are read from the same numbers.
         """
         held = sorted(self.parts.items(), key=lambda kv: (-abs(kv[1]), kv[0]))
         if most is None or len(held) <= most:

@@ -136,6 +136,15 @@ def test_no_clean_game_of_any_sport_is_taken_for_a_slip():
     assert routs > 10  # Their margins alone would have left out some true routs.
 
 
+def test_a_true_rout_of_a_low_sport_is_no_slip_even_where_the_middle_total_falls_between_two():
+    """Half of these have two goals or more and half fewer, so the middle is 1.5 and nearly all are next to it."""
+    total = scores.np.array([0, 1, 1, 1, 1, 2, 2, 2, 2, 3] * 40, float)
+    beyond = scores._beyond(total, scores.np.where(total % 2, 1.0, 0.0))
+    for true in (24.0, 31.0, 36.0):
+        assert not scores._slip(true, true, beyond)
+    assert scores._slip(101.0, 99.0, beyond)
+
+
 def test_a_history_without_a_slip_is_fitted_as_if_none_were_looked_for(monkeypatch):
     for some in (league(300, lines=True)[0], goals(300), in_form(0.3, 300)):
         found, ask = fit(some), next_game(some, 1, 2)

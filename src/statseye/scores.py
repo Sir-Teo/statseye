@@ -84,13 +84,14 @@ TRUST, PARTS = (*(12.5 * 2**k for k in range(11)), 1e6), 10
 games tell which, by how evenly they fall in this many parts that are equally likely if it is right. Found in W669."""
 FAR, BEYOND = 15.0, (2.0, 100, 1.5)
 """When a total is taken for a slip of the pen. Its root must be over ``FAR`` times as far from the middle one as is
-usual. It must also be over twice the largest other total, or over four times where that is read off 100 games, and
+usual, and by chance alone half of all counts stray by a third: so no total of 36 or less is ever one where the middle
+one is 1 or more. It must also be over twice the largest other total, or over four times where that is read off 100 games, and
 more where there are fewer: the first of ``BEYOND`` times one and the ratio of games to the power given last. And the
 margin must be over ``adapt.FREAK`` times the usual one, or the total as many times the middle one. Set on invented
-leagues of 19 sports. On new ones no clean game was left out in 32.7 million questions, nor one of 39,773 real games
-in 16 leagues. Of 270 million about sports with sides far apart 30 were, all in four leagues and with margins over 30
-times the usual one. One score times 100 is mostly found, and one times 10 where many points are scored. A smaller
-slip is believed."""
+leagues of 19 sports. On new ones 2 clean games were left out in 49 million questions, and none of 39,773 real games
+in 16 leagues. On 18 sports it was not set on 311 were in 16 million, most of them ties of 47 goals and more between
+sides of an even league and far weaker ones. That did the forecast of totals no harm. One score times 100 is mostly
+found, and one times 10 where many points are scored and there are 100 past games. A smaller slip is believed."""
 ROUNDS, WARM, LEAST = 3, 0.2, 20
 """How often each number is looked at, the share of the first games that only teach, and the games it takes."""
 GRID = np.linspace(-6, 8, 281)
@@ -141,7 +142,7 @@ class Told(NamedTuple):
     def score(self) -> tuple[float, float]:
         """What the home and the away side are expected to score: the pair that sums to the total and is as far apart
         as the margin told. So where a margin is told larger than the total, one side comes out below zero. Read that
-        as none. It happens only where little is scored and sides are far apart."""
+        as none. It happens where little is scored and sides are far apart."""
         return (self.total.mean + self.winner.mean) / 2, (self.total.mean - self.winner.mean) / 2
 
 
@@ -286,7 +287,8 @@ def _beyond(totals: np.ndarray, margins: np.ndarray) -> tuple[float, float, floa
     """What a game must pass to be a slip of the pen, see ``FAR``."""
     middle, wide = float(np.median(totals)), adapt.FREAK * float(np.median(np.abs(margins[margins != 0])))
     off, much = np.abs(np.sqrt(totals) - np.sqrt(middle)), adapt.FREAK * middle
-    far, more = float((np.sqrt(middle) + FAR * np.median(off[off > 0])) ** 2), BEYOND[0] * (1 + (BEYOND[1] / len(totals)) ** BEYOND[2])
+    # A middle of 1.5 is next to most totals of a low sport, and they would seem to stray by less than chance has it.
+    far, more = float((np.sqrt(middle) + FAR * max(1 / 3, np.median(off[off > 0]))) ** 2), BEYOND[0] * (1 + (BEYOND[1] / len(totals)) ** BEYOND[2])
     odd = _slip(totals, margins, (far, wide, much))
     top = float(totals[~odd].max())
     for x in np.sort(totals[odd]).tolist():  # The largest that is not alone up there is a true one.
