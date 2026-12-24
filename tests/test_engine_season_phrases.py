@@ -10,12 +10,14 @@ from statseye.engine.season.ask import LONGEST, Mistake, Question, ask, demo, re
 from statseye.engine.season.phrases import (
     FORMS,
     NBA,
+    PAST,
     SENTENCES,
     TARGETS,
     Unknown,
     compose,
     event,
     examples,
+    past,
     targets,
 )
 from statseye.engine.season.phrases import read as said_
@@ -79,6 +81,28 @@ FOUR = synthetic.four().competition
     ("P(Minnesota wins exactly 41 games)", "chance of wins(MIN) = 41"),
     ("P(Minnesota wins fewer than 41 games)", "chance of wins(MIN) < 41"),
     ("P(Minnesota wins at most 41 games)", "chance of wins(MIN) <= 41"),
+    # As people ask them.
+    ("Who's going to win it all?", "chance of champion(team) for each team"),
+    ("What are the chances Boston wins the title?", "chance of champion(BOS)"),
+    ("How likely are the Lakers to miss the playoffs?", "chance of not playoffs(LAL)"),
+    ("Is Boston going to beat Denver?", "chance of beats(BOS, DEN)"),
+    ("Will Boston beat Denver in their next game?", "chance of beats(BOS, DEN)"),
+    ("Will Boston beat Denver the next time they meet?", "chance of beats(BOS, DEN)"),
+    ("What is Boston's expected number of wins?", "average of wins(BOS)"),
+    ("Which team is most likely to finish last?", "chance of seed(team) = 15 for each team top 3"),
+    ("Who will not make the playoffs?", "chance of not playoffs(team) for each team"),
+    ("Who finishes first given Utah wins its next game?",
+     "chance of first(team) for each team given beats(UTA, next)"),
+    ("Will Boston finish in the top six?", "chance of seed(BOS) <= 6"),
+    ("Will Boston finish in the bottom three?", "chance of seed(BOS) >= 13"),
+    ("Where will Boston finish given Boston loses its next game?",
+     "distribution of seed(BOS) given loses(BOS, next)"),
+    ("What are Boston's chances of winning the title given Boston loses its next game?",
+     "chance of champion(BOS) given loses(BOS, next)"),
+    ("Will Boston and Denver meet in the finals?", "chance of meets(BOS, DEN, finals)"),
+    ("Will Boston and Denver both make the playoffs?",
+     "chance of playoffs(BOS) and playoffs(DEN)"),
+    ("Will Boston win more games than Denver?", "chance of wins(BOS) > wins(DEN)"),
 ])  # fmt: skip
 def test_a_sentence_is_one_question_of_the_language(sentence, question):
     got = said_(NBA_RULES, sentence)
@@ -109,6 +133,19 @@ def test_a_sentence_is_one_question_of_the_language(sentence, question):
     ("expected rebounds for Boston", "this is not something counted of a team"),
     ("expected wins for Boston in spring", "this is not a time: 'in spring'"),
     ("which games most affect Denver's happiness probability", "this is not a chance known here"),
+    ("Who finishes first if Boston loses its next game?", "'if' can mean two things here"),
+    ("What happens to Boston's title chances if they lose to Denver?", "'if' can mean two things"),
+    ("Will Boston and Denver meet?", "Say in which round"),
+    ("Will Boston and Denver win the title?", "this is not something a team does"),
+    ("Will Boston beat Denver in its next two games?", "no team is called"),
+    ("Will Boston win more games than last year?", "no team is called 'last year'"),
+    ("Will Boston finish last in its division?", "this is not something a team does"),
+    ("Will Boston finish in the bottom 15?", "is all of them"),
+    ("Who will win the title next year?", "this is not something each team can be asked of"),
+    ("Who won the championship?", "this is not something each team can be asked of"),
+    ("Who will beat Denver?", "this is not something each team can be asked of"),
+    ("Which team is least likely to win the title?", "this is not something each team can be"),
+    ("What are Boston's chances?", "this is not a chance known here"),
 ])  # fmt: skip
 def test_what_could_be_read_two_ways_or_none_is_refused_with_the_reason(sentence, why):
     with pytest.raises(Mistake) as told:
@@ -206,6 +243,29 @@ def test_the_command_takes_sentences_too_and_prints_all_or_none(capsys):
     # One wrong in the language's own words is refused before anything is loaded.
     assert main(["ask", "chance of champion(corran", "--nba", "1900", "--as-of", "x"]) == 2
     assert "expected ')'" in capsys.readouterr().err
+
+
+def test_games_that_are_over_are_asked_of_in_words_with_no_season():
+    from statseye.engine.season.ask import World, early
+
+    whole = demo(draws=200)
+    for sentence, (_, question) in PAST.items():
+        assert past(f"{sentence.capitalize()}?") == str(read(question)) == str(early(sentence))
+        told = ask(World(history=whole.history), sentence)
+        assert told.said == sentence and told.rows == ask(whole, question).rows
+    assert past("What was the average margin of victory in past games?") is not None
+    for other in ("how often does Boston win", "how often does the home team win by 10",
+                  "how often does the home team win if it trails at halftime",
+                  "how often does the team that trails at halftime lose"):  # fmt: skip
+        assert past(other) is None
+
+
+def test_the_last_place_is_told_only_where_every_group_has_as_many():
+    uneven = [replace(t, groups={"half": "a" if i else "b"}) for i, t in enumerate(FOUR.teams)]
+    rules = replace(FOUR, teams=tuple(uneven), bracket=None,
+                    ranking=replace(FOUR.ranking, level="half"))  # fmt: skip
+    with pytest.raises(Mistake, match="not of one size"):
+        event(rules, "Corran finishes last")
 
 
 def test_no_text_takes_long_to_refuse():

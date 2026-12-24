@@ -65,7 +65,8 @@ FORMS = (
     "misses the playoffs", "reaches the conference finals", "beats TEAM", "loses to TEAM",
     "beats TEAM on 2026-12-25", "wins its next game", "loses its next three games",
     "wins at least 7 of its next 10 games", "wins at least 50 games",
-    "wins at least 3 more games", "meets TEAM",
+    "wins at least 3 more games", "wins more games than TEAM", "meets TEAM", "finishes last",
+    "finishes in the top 3",
 )  # fmt: skip
 """What can be said of a team, each by an example."""
 SENTENCES = (
@@ -78,8 +79,30 @@ SENTENCES = (
     "how many more games will Memphis win",
     "which three remaining games most affect San Antonio's championship probability",
     "who wins the championship",
+    "how likely is Denver to win the championship",
+    "what are Boston's chances of making the playoffs given Boston loses its next game",
+    "which team is most likely to finish last",
+    "where will Memphis finish",
 )  # fmt: skip
 """Whole sentences, each by an example of the NBA."""
+_WINS = r"how often (?:does|do|did) the {} (?:team|side)s? win"
+PAST = {
+    "how often does the home team win": (_WINS.format("home"), "past share of home_win"),
+    "how often does the away team win": (
+        _WINS.format("(?:away|visiting|road)"), "past share of away_win"),
+    "how often do games go to overtime": (
+        r"how often (?:do|did) games go (?:in)?to overtime", "past share of overtime"),
+    "how often do games end in a draw": (
+        r"how often (?:do|did) games end (?:in a draw|level)", "past share of drawn"),
+    "how often does a team that trails at halftime come back to win": (
+        r"how often (?:does|do|did) (?:a |the )?(?:teams?|sides?) (?:(?:that|which|who) )?"
+        r"(?:trails?|trailed|trailing|(?:is|are|was|were) behind|behind) at half-?time "
+        r"(?:come back (?:to|and) )?win", 'past share of came_back("halftime")'),
+    "what was the average margin of victory": (
+        r"what (?:is|was) the (?:average|mean|usual) (?:margin of victory|winning margin)",
+        "past average of winning_margin"),
+}  # fmt: skip
+"""Sentences about games that are over: each with its form, and the question it is."""
 
 
 class Unknown(Mistake):
@@ -218,8 +241,12 @@ class _Reader:
         if m := is_(r"(?:(?:does|do|will|can) ?not|(?:do|does|wo)n['’]t|never) (.+)"):
             said = self._does(team, m[1])
             return said and f"not ({said})"
-        rest = re.sub(r"^(?:will|to|does|do|can) ", "", rest)
-        if is_(rf"wins? {TITLE}") or is_(r"(?:is|are|be|becomes?) (?:the )?champions?"):
+        rest = re.sub(r"^(?:(?:is|are) going to|will|to|does|do|can) ", "", rest)
+        if m := is_(r"and (.+?) both (.+)"):
+            two = self._does(self.teams.called(self.teams.one(m[1])), m[2])
+            one = two and self._does(team, m[2])
+            return one and f"(({one}) and ({two}))"
+        if is_(rf"wins? (?:{TITLE}|it all)") or is_(r"(?:is|are|be|becomes?) (?:the )?champions?"):
             return f"champion({team})"
         if self.last and is_(rf"wins? (?:the )?{re.escape(_plain(self.last))}"):
             return f"champion({team})"
@@ -231,6 +258,21 @@ class _Reader:
                 return None
             place = ORDINALS.get(m[1]) or int(re.match(r"\d+", m[1])[0])
             return f"seed({team}) = {place}"
+        if m := is_(rf"(?:finish(?:es)?|ends?|comes?)(?: up)? (?:(?:in )?(last)|in the "
+                    rf"(top|bottom) ({N}))(?: place)?"):  # fmt: skip
+            if m[2] == "top":
+                return f"seed({team}) <= {_number(m[3])}"
+            level = self.rules.ranking.level if self.rules.ranking is not None else None
+            sizes = {len(g) for g in self.rules.groups(level).values()}
+            if len(sizes) > 1:
+                raise Mistake(f"{rest!r} is another place in each group, as they are not of one "
+                              "size. Say which place, as in finishes 5th")  # fmt: skip
+            (size,) = sizes
+            if m[1]:
+                return f"seed({team}) = {size}"
+            if _number(m[3]) >= size:
+                raise Mistake(f"{rest!r} is all of them, as each group has {size}")
+            return f"seed({team}) >= {size + 1 - _number(m[3])}"
         held = self.rules.bracket is not None
         if held and is_(r"(?:makes?|reach(?:es)?|qualif(?:y|ies) for|gets? (?:in)?to) "
                         r"(?:the )?playoffs"):  # fmt: skip
@@ -240,17 +282,23 @@ class _Reader:
         if m := is_(r"(?:reach(?:es)?|makes?|plays? in|gets? to) (?:the )?(.+)"):
             round_ = self.rounds.get(_plain(m[1]))
             return round_ and f"reaches({team}, {Name(round_)})"
-        if m := is_(r"meets? (.+?)(?: in (?:the )?(.+))?"):
-            round_ = self.rounds.get(_plain(m[2])) if m[2] else None
-            if m[2] and round_ is None:
+        if m := is_(r"(?:and (.+?) meet|meets? (.+?))(?: each other)?(?: in (?:the )?(.+))?"):
+            if m[1] and not m[3]:
+                raise Mistake("two teams may meet in the table or after it. Say in which round, "
+                              "as in meet in the finals")  # fmt: skip
+            round_ = self.rounds.get(_plain(m[3])) if m[3] else None
+            if m[3] and round_ is None:
                 return None
-            other = self.teams.called(self.teams.one(m[1]))
+            other = self.teams.called(self.teams.one(m[1] or m[2]))
             return f"meets({team}, {other}" + (f", {Name(round_)})" if round_ else ")")
         if m := is_(r"(wins?|los(?:es?)) (?:its|their|the) next game"):
             return f"{'beats' if m[1][0] == 'w' else 'loses'}({team}, next)"
         if m := is_(rf"(wins?|los(?:es?)) (?:all (?:of )?)?{ITS} next ({N}) games"):
             n = _number(m[2])
             return f"{'wins' if m[1][0] == 'w' else 'losses'}({team}, next({n})) = {n}"
+        if m := is_(r"(wins?|los(?:es?)) more games than (.+)"):
+            what = "wins" if m[1][0] == "w" else "losses"
+            return f"{what}({team}) > {what}({self.teams.called(self.teams.one(m[2]))})"
         many = rf"(at least|at most|exactly|more than|fewer than|less than)? ?({N})( or more| or fewer)?"
         if m := is_(rf"(wins?|los(?:es?)) {many}( more)?(?: games?)?(?: (?:of|in|over) {ITS} next "
                     rf"({N})(?: games)?)?"):  # fmt: skip
@@ -263,7 +311,9 @@ class _Reader:
             what = "wins" if m[1][0] == "w" else "losses"
             time = f", next({_number(m[6])})" if m[6] else ", left" if m[5] else ""
             return f"{what}({team}{time}) {op} {_number(m[3])}"
-        if m := is_(r"(beats?|defeats?|loses? to) (.+?)(?: on (\d{4}-\d\d-\d\d))?"):
+        if m := is_(r"(beats?|defeats?|loses? to) (.+?)(?: on (\d{4}-\d\d-\d\d)|"
+                    r" in (?:their|its|the) next (?:game|match|meeting)| (?:the )?next time they "
+                    r"(?:meet|play))?"):  # fmt: skip
             what = "loses" if m[1].startswith("lose") else "beats"
             other = self.teams.called(self.teams.one(m[2]))
             return f"{what}({team}, {other}" + (f", {m[3]})" if m[3] else ")")
@@ -273,6 +323,7 @@ class _Reader:
 
     def question(self, text: str) -> str:
         said = re.sub(r"\s+", " ", text.replace("’", "'")).strip().rstrip("?.! ")
+        said = re.sub(r"^(who|which team)'s ", r"\1 is ", said, flags=re.IGNORECASE)
         is_ = lambda form: re.fullmatch(form, said, re.IGNORECASE)  # noqa: E731
         if m := is_(r"P ?\((.+)\)"):
             return self._chance(*self._split(m[1]))
@@ -287,15 +338,21 @@ class _Reader:
             one = " top 1" if m[2].lower() == "game" else ""
             top = f" top {_number(m[1].lower())}" if m[1] else one
             return f"stakes of {self._aim(aim)}{self._given(given)}{top}"
-        if is_(rf"who (?:wins?|will win|is (?:likeliest|favou?red) to win) {TITLE}"):
-            return "chance of champion(team) for each team"
-        if is_(r"who (?:finishes|will finish) first"):
-            return "chance of first(team) for each team"
+        if m := is_(r"(?:who|which teams?) (?:(?:is|are) (?:the )?(most likely|likeliest|"
+                    r"favou?red) )?(.+ .+)"):  # fmt: skip
+            what, given = self._split(m[2])
+            return self._who(what) + self._given(given) + (" top 3" if m[1] else "")
+        if m := is_(r"where (?:will|does|do) (.+?) (?:finish|end up)( .+)?"):
+            time, given = self._split(m[2] or "")
+            if not time.strip():
+                team = self.teams.called(self.teams.one(m[1]))
+                return f"distribution of seed({team})" + self._given(given)
         if m := is_(r"(?:what(?:'s| is| are) )?(?:the )?(?:expected|average|mean) "
                     r"(?:number of )?(.+)"):  # fmt: skip
             what, given = self._split(m[1])
             return f"average of {self._figure(what)}" + self._given(given)
-        if m := is_(r"(.+?)(?:'s|(?<=s)') (?:expected|average) (wins|losses|draws|points)(.*)"):
+        if m := is_(r"(?:what(?:'s| is| are) )?(.+?)(?:'s|(?<=s)') (?:expected|average) "
+                    r"(?:number of )?(wins|losses|draws|points)(.*)"):  # fmt: skip
             time, given = self._split(m[3])
             return f"average of {self._figure(f'{m[2]} for {m[1]}{time}')}" + self._given(given)
         if m := is_(r"how many (more )?(?:games )?(?:will|does|do|should) (.+) (win|lose)(.*)"):
@@ -304,11 +361,25 @@ class _Reader:
             return (f"average of {what}({self.teams.called(self.teams.one(m[2]))}"
                     f"{self._time(time, more=bool(m[1]))})" + self._given(given))  # fmt: skip
         if m := is_(r"(?:what(?:'s| is| are) )?(?:the )?(?:chances?|probability|odds|likelihood) "
-                    r"(?:that|of) (.+)") or is_(r"how likely is it (?:that )?(.+)"):  # fmt: skip
+                    r"(?:(?:that|of) (.+)|([^(]+))") or is_(r"how likely is it (?:that )?(.+)"):  # fmt: skip
+            return self._chance(*self._split(m[m.lastindex]))
+        if m := is_(r"(?:will|how likely (?:is|are)) (.+)"):
             return self._chance(*self._split(m[1]))
-        if m := is_(r"will (.+)"):
-            return self._chance(*self._split(m[1]))
+        if m := is_(r"(?:(?:is|are) )(.+?) going to (.+)"):
+            return self._chance(*self._split(f"{m[1]} will {m[2]}"))
+        if m := is_(r"(?:what(?:'s| is| are| happens to) )?(.+?(?:'s|(?<=s)') (?:.+ )?"
+                    r"(?:probability|chances?|odds|hopes)\b.*)"):  # fmt: skip
+            aim, given = self._split(m[1])
+            return f"chance of {self._aim(aim)}" + self._given(given)
         raise Unknown("no sentence known here reads so")
+
+    def _who(self, text: str) -> str:
+        """The chance of each team to do what is said."""
+        does = self._does("team", re.sub(r"\s+", " ", text.casefold()).strip())
+        if does is None or re.search(r"\b(?:beats|loses|meets)\(team, (?!next\b)", does):
+            raise Mistake(f"this is not something each team can be asked of: {text!r}. Say one of: "
+                          f"{'; '.join(x for x in FORMS if 'TEAM' not in x)}")  # fmt: skip
+        return f"chance of {'first(team)' if does == 'seed(team) = 1' else does} for each team"
 
     def _split(self, text: str) -> tuple[str, str | None]:
         """What is asked, and what is given."""
@@ -405,6 +476,17 @@ def read(rules, text: str) -> str:
         raise type(why)(why.why, None) from None
 
 
+def past(text: str) -> str | None:
+    """A sentence about games that are over as a question of the language. None where it is none
+    of ``PAST``. It names no team, so it needs no season."""
+    said = re.sub(r"\s+", " ", text).strip().rstrip("?.! ")
+    said = re.sub(r" in (?:the )?past(?: games)?$", "", said, flags=re.IGNORECASE)
+    for form, question in PAST.values():
+        if re.fullmatch(form, said, re.IGNORECASE):
+            return str(_question(question))
+    return None
+
+
 def event(rules, text: str) -> str:
     """Something that happens, said in words or in the language, as the language says it."""
     return _Reader(rules).event(text)
@@ -485,5 +567,5 @@ def compose(rules, team: str, target: str, time: str | None = None, *,
     return str(_question(text + (f" top {int(top)}" if top else "")))
 
 
-__all__ = ["FORMS", "SENTENCES", "TARGETS", "Unknown", "compose", "event", "examples", "read",
+__all__ = ["FORMS", "PAST", "SENTENCES", "TARGETS", "Unknown", "compose", "event", "examples", "past", "read",
            "targets"]  # fmt: skip

@@ -80,6 +80,15 @@ A text that is not in the language is read as a sentence, where it is one of a f
 | `How many games will Memphis win?` | `average of wins(MEM)` |
 | `How many more games will Memphis win?` | `average of wins(MEM, left)` |
 | `Will Memphis win at least 3 more games?` | `chance of wins(MEM, left) >= 3` |
+| `How likely is Denver to win the championship?` | `chance of champion(DEN)` |
+| `Which team is most likely to finish last?` | `chance of seed(team) = 15 for each team top 3` |
+| `Where will Memphis finish?` | `distribution of seed(MEM)` |
+| `Will Boston and Denver meet in the finals?` | `chance of meets(BOS, DEN, finals)` |
+| `Will Boston win more games than Denver?` | `chance of wins(BOS) > wins(DEN)` |
+| `How often does the home team win?` | `past share of home_win` |
+| `How often does a team that trails at halftime come back to win?` | `past share of came_back(halftime)` |
+
+A sentence about past games is one of the few in `PAST` of `phrases.py`. It tells how often a thing happened, and forecasts nothing.
 
 "More" is of games still to come, one under way among them, and of the table alone: a round of the playoffs is asked of with `games_won`. Once the table is over, "how many more" is refused and says so. So is "how many more by 31 January", since a count by a day has those so far in it.
 

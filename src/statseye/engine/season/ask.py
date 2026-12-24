@@ -1449,7 +1449,10 @@ def early(text: str) -> Question | None:
     except Mistake as why:
         if not text.strip() or len(text) > LONGEST or _OWN.match(text):
             raise why.within(text) from None
-        return None
+        from .phrases import past
+
+        held = past(text)
+        return None if held is None else read(held)
 
 
 def _understood(world: World, text: str) -> tuple[Question, str | None]:
@@ -1459,10 +1462,14 @@ def _understood(world: World, text: str) -> tuple[Question, str | None]:
         return read(text), None
     except Mistake as why:
         first = why
-    if world.future is None or len(text) > LONGEST or not text.strip():
+    if len(text) > LONGEST or not text.strip():
         raise first
     from . import phrases
 
+    if held := phrases.past(text):
+        return read(held), text
+    if world.future is None:
+        raise first
     try:
         return read(phrases.read(world.future.competition, text)), text
     except phrases.Unknown:
