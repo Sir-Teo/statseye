@@ -24,7 +24,7 @@ The caller owns the clock: learn from a race only once it is out, and ask for fo
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from functools import cached_property
+from functools import cached_property, lru_cache
 from math import exp, log, pi, sqrt
 from typing import NamedTuple
 
@@ -47,6 +47,8 @@ DROP = {"own": (0.4, 0.6), "with": (0.4, 0.6), "drift": (0.6, 0.6), "lost": (0.2
 KNOWN, FACTS = 0.7, 0.5
 """How unsure the worth is of having been seen before, and of each number known before a race at its usual size."""
 ROUNDS = 2
+ROUGH = 300
+"""How many of the last races the first round looks at. Settings found on them alone are worse, and found there first they are as good."""
 LUCK = pi / sqrt(6)
 """How wide the luck of one race is, as a normal. The order is learned from as if great days were more common
 than bad ones, as that is quick, but told so, long shots would win too often."""
@@ -142,7 +144,7 @@ class _Strengths:
 
     def __init__(self, settings: Settings, kept: dict | None = None):
         """``kept`` holds who is weighed how in each race, for looking at the same races again with other settings of the same kinds."""
-        self.kept, self.learned = kept, 0
+        self.kept, self.learned, self.room = kept, 0, np.zeros((0, 0))
         self.settings, self.at, self.names, self.away = settings, {}, [], {}
         self.mean, self.cov, self.usual, self.fixed, self.met = np.zeros(0), np.zeros((0, 0)), np.zeros(0), np.zeros(0, bool), np.zeros(0)
         self.when, self.season, self.seen, self.count = None, None, {}, 0
@@ -187,9 +189,15 @@ class _Strengths:
                 m, v, when, season = self.away.pop(k)
                 keep, years = self.settings.keep if season != self.season else 1.0, (self.when - when) / YEAR
                 mean[i], var[i] = m * keep, v * keep**2 + ((1 - keep**2) * usual[i] + self.settings.drift**2 * years * usual[i])
-        cov = np.zeros((old + many, old + many))
-        cov[:old, :old] = self.cov
-        cov[range(old, old + many), range(old, old + many)] = var
+        if old + many > len(self.room):
+            room = np.zeros((2 * (old + many),) * 2)
+            room[:old, :old] = self.cov
+            self.room = room
+        elif self.cov.base is not self.room:  # Some were let go.
+            self.room[:old, :old] = self.cov
+        cov = self.room[:old + many, :old + many]
+        cov[old:], cov[:, old:] = 0.0, 0.0
+        cov.flat[old * (old + many + 1)::old + many + 1] = var
         self.at |= {k: old + i for i, k in enumerate(new)}
         self.names += new
         self.mean, self.cov = np.append(self.mean, mean), cov
@@ -246,7 +254,8 @@ class _Strengths:
             self.tick(race.at, race.season)
             looked = self.look(race)
         mean, cov, reach = looked
-        now, one = mean.copy(), np.eye(len(mean))
+        modes = {} if self.kept is None else self.kept.setdefault("likeliest", {})
+        now, one = modes.get((id(race), self.learned), mean), np.eye(len(mean))  # Other settings found it near by.
         for _ in range(12):
             up, bend = slope(now)
             step = mean + cov @ np.linalg.solve(one + bend @ cov, up + bend @ (now - mean)) - now
@@ -254,6 +263,7 @@ class _Strengths:
             now = now + step * min(1.0, 3 / max(far, 1e-12))
             if far < 1e-6:
                 break
+        modes[id(race), self.learned] = now
         up, bend = slope(now)
         less = np.linalg.solve(one + bend @ cov, bend)
         self.mean = self.mean + reach @ up
@@ -449,17 +459,21 @@ def _settings(x: Mapping[str, float], kinds: Sequence[str], **more) -> Settings:
     return Settings({k: x["with " + k] for k in kinds} | {OWN: x["own"]} | ({ON: x["on"]} if "on" in x else {}), x["drift"], 1 / (1 + x["lost"]), x.get("front", 0.0), **more)
 
 
-def _least(lost: Callable, start: Mapping[str, tuple[float, float]]) -> dict[str, float]:
-    """Each number is moved by itself, both ways, by less each time. ``front`` is moved as it is and the others in logs."""
+def _least(lost: Callable, start: Mapping[str, tuple[float, float]], many: int) -> dict[str, float]:
+    """Each number is moved by itself, both ways, by less each time. ``front`` is moved as it is and the others in logs.
+    The first round looks at the last of the ``many`` races alone, from where ``lost`` is told to begin, and the second at all."""
     def made(z):
         return {k: max(0.0, at + z[k] * wide) if k == "front" else at * exp(z[k] * wide) for k, (at, wide) in start.items()}
 
     def count(z):
-        return lost(made(z)) + sum(v * v for v in z.values()) / 2
+        return lost(made(z), first) + sum(v * v for v in z.values()) / 2
 
-    z, step = dict.fromkeys(start, 0.0), 1.0
+    z, step, first = dict.fromkeys(start, 0.0), 1.0, max(0, many - ROUGH)
     best = count(z)
-    for _ in range(ROUNDS):
+    for i in range(ROUNDS):
+        if i and first:
+            first = 0
+            best = count(z)
         for k in start:
             for way in (1, -1):
                 other = z | {k: z[k] + way * step}
@@ -509,7 +523,6 @@ def fit(races: Iterable[Ran]) -> Fitted:
         raise ValueError(f"give at least {LEAST} races")
     for r in races:
         _checked(r)
-    skip = int(WARM * len(races))
     kinds = sorted({k.split(":", 1)[0] for r in races for with_ in r.race.entries.values() for k in with_})
     facts = {}
     for k in sorted({k for r in races for k in r.race.facts}):
@@ -522,17 +535,19 @@ def fit(races: Iterable[Ran]) -> Fitted:
         return _settings(x, kinds, known=KNOWN, facts=facts)
 
     kept: tuple[dict, dict] = {}, {}
+    slopes = lru_cache(2 * len(races))(lambda i, front: _chosen(orders[i], len(races[i].race.entries), front))
 
-    def slower(x):
+    def slower(x, first):
         s = pace(x)
         held, lost = _Strengths(s, kept[0]), 0.0
-        for i, (r, order) in enumerate(zip(races, orders, strict=True)):
-            slope, many = _chosen(order, len(r.race.entries), s.front)
+        skip = first + int(WARM * (len(races) - first))
+        for i, r in enumerate(races[first:], first):
+            slope, many = slopes(i, s.front)
             if many:
                 held.tick(r.race.at, r.race.season)
                 looked = held.look(r.race)
                 if i >= skip:
-                    lost += _told(order, *looked[:2])
+                    lost += _told(orders[i], *looked[:2])
                 held.learn(r.race, slope, looked)
         return lost
 
@@ -542,15 +557,16 @@ def fit(races: Iterable[Ran]) -> Fitted:
     def asked(at):
         return {n: v for k, v in at.items() if k != "on" or several for n in ([f"with {x}" for x in kinds] if k == "with" else [k])}
 
-    found, drop = pace(_least(slower, asked(PACE))), None
+    found, drop = pace(_least(slower, asked(PACE), len(races))), None
     if any(dropped):
 
         def out(x):
             return _settings(x, kinds, level=2.0)
 
-        def lost(x):
+        def lost(x, first):
             held, all_ = _Strengths(out(x), kept[1]), 0.0
-            for i, r in enumerate(races):
+            skip = first + int(WARM * (len(races) - first))
+            for i, r in enumerate(races[first:], first):
                 held.tick(r.race.at, r.race.season)
                 looked = held.look(r.race)
                 if i >= skip:
@@ -560,6 +576,6 @@ def fit(races: Iterable[Ran]) -> Fitted:
                 held.learn(r.race, _dropped(r), looked)
             return all_
 
-        drop = out(_least(lost, asked(DROP)))
+        drop = out(_least(lost, asked(DROP), len(races)))
     return Fitted(found, drop, races)
 
