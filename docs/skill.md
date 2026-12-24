@@ -145,6 +145,8 @@ Name them in past games as well, one name to one person. `fit(past)` does the re
 
 The gain was as large from 2,500 past games as from 400. A game without names is forecast without them, so ask again when the line-ups are out.
 
+**Where partners change, as in doubles, name the two of each pair in the same way.** `fit(past)` sees that a side is nothing but its people, as every pair seen again had the same two. Each player then has a strength of their own, and a new pair of two who have played before is no stranger. On men's tennis doubles and on badminton, never used before, this lowered the loss of who wins by .0085 [.0067, .0102] against only counting how often each had played, and by .0181 [.0152, .0209] against no names. How much is scored is told a little worse after 100 matches and better after 1,000. `found.settings.each` says that it is so, and `strengths()` of the filter then ranks players. Name them in every match, past and to come. In a file for `examples/any_sport.py`, write a side as `Ann Lee / Bo Diaz`.
+
 **Say what they did, too, if you have it.** Give any numbers, under any names, for each person in a past game:
 
 ```python
@@ -224,7 +226,7 @@ game = Contest("1", at, "2026", {"team:Reds": 1}, {"team:Blues": 1}, factors=fac
 
 `fit` uses a number only if it would have told past games clearly better, and `settings.factors` names those it uses. What each is worth is then learned with every result. It is most where little is known: after 100 past matches the ranks lowered the loss by .017 to .020 in tennis, and from 1,000 on by nothing that is sure. The value of the starting eleven lowered it by .0013 in fourteen football leagues, at every size. Days of rest told nothing that is sure in the NBA, and five numbers drawn by lot were never used. **Give nothing that is known only afterwards.** `doubts` tells of numbers that contradict each other in a few games, as in one tennis file where two columns were swapped for a week, and of files that give a whole event one date.
 
-If your sides have other parts, or you want to set how facts are used yourself, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, a column `line` or the odds in `home_odds` and `away_odds`, a column `on`, a column `long`, and pairs such as `home_known_rank` and `away_known_rank`. Games in it without a score are forecast.
+If your sides have other parts, or you want to set how facts are used yourself, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `examples/any_sport.py`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, a column `line` or the odds in `home_odds` and `away_odds`, a column `on`, a column `long`, and pairs such as `home_known_rank` and `away_known_rank`. Sides written as `Ann Lee / Bo Diaz` are pairs. Games in it without a score are forecast.
 
 ## Sides are made of parts
 

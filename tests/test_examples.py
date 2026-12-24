@@ -212,3 +212,29 @@ def test_any_sport_learns_how_much_is_scored_from_what_else_was_counted(tmp_path
                           *(round(45 + mean + rng.gauss(0, 2)) for _ in range(2))])
     main(str(path), "Reds", "Blues")
     assert "How much is scored is learned from the scores and shots" in capsys.readouterr().out
+
+
+def test_any_sport_knows_the_two_of_a_new_pair(tmp_path, capsys, monkeypatch):
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from any_sport import main
+
+    rng, path = random.Random(2), tmp_path / "doubles.csv"
+    good = {f"P{i} Lee": rng.gauss(0, 5) for i in range(16)}
+    order = sorted(good, key=good.get)
+    with path.open("w") as f:
+        f.write("date,home,away,home_score,away_score,neutral\n")
+        for i in range(500):
+            if i % 50 == 0:  # The best two never play together, nor do the worst.
+                names = sorted(good)
+                rng.shuffle(names)
+                while any({*names[k:k + 2]} in ({*order[-2:]}, {*order[:2]}) for k in range(0, 16, 2)):
+                    rng.shuffle(names)
+                pairs = [names[k:k + 2] for k in range(0, 16, 2)]
+            a, b = rng.sample(pairs, 2)
+            gap = round(sum(good[p] for p in a) - sum(good[p] for p in b) + rng.gauss(0, 6)) or 1
+            f.write(f"{date(2024, 1, 1) + timedelta(days=i)},{' / '.join(a)},{' / '.join(b)},{40 + gap},40,1\n")
+    main(str(path), " / ".join(order[-2:]), " / ".join(order[:2]))
+    said = capsys.readouterr().out
+    assert "Each player has a strength of their own" in said and int(re.search(r"beat .*: (\d+)%", said)[1]) > 80
+    with pytest.raises(SystemExit, match="not in the file: Nobody"):
+        main(str(path), order[0] + " / Nobody", " / ".join(order[1:3]))

@@ -30,6 +30,9 @@ Numbers known before a game go in pairs of columns such as home_known_rank and a
 that would have told past games better are used. Put the games to come in the file as well, with these
 and without a score. Give nothing here that is known only afterwards.
 
+Where partners change, as in doubles, write every side as "Ann Lee / Bo Diaz". Each then has a strength of their
+own, and a new pair of two who have played before is no stranger.
+
 How much both sides score together is forecast too, where the file has real scores. A column total_line may
 give the closing total of past games.
 
@@ -71,6 +74,11 @@ def together(r):
 
 def side(name, league=None):
     return {"team:" + name: 1.0} | ({"league:" + league: 1.0} if league else {})
+
+
+def people(*sides):
+    """The two of each pair, or more, where all sides are written as such."""
+    return tuple(tuple(p.strip() for p in x.split(" / ")) for x in sides) if all(" / " in x for x in sides) else ((), ())
 
 
 def score(r):
@@ -128,12 +136,13 @@ def lines(rows):
 def read(rows):
     """Every game of the file. One that has no score has None for a margin."""
     rows = list(rows)
+    apart = all(any(people(r["home"], r["away"])) for r in rows)
     for i, (r, line, facts) in enumerate(zip(rows, lines(rows), known(rows), strict=True)):
         at = datetime.fromisoformat(r["date"]).replace(tzinfo=UTC).timestamp()
         game = Contest(f"{r['date']}-{i}", at, r.get("season") or r["date"][:4],
                        side(r["home"], r.get("home_league")), side(r["away"], r.get("away_league")),
                        r.get("neutral") in YES, facts, long=r.get("long") in YES, where=r.get("competition") or "",
-                       on=(r["on"],) if r.get("on") else ())
+                       on=(r["on"],) if r.get("on") else (), people=people(r["home"], r["away"]) if apart else ((), ()))
         # Only the day is known, so a result teaches from the next day on.
         yield Played(game, score(r), at + DAY, line, counted(r))
 
@@ -188,6 +197,8 @@ def main(path=None, home="", away="", about="", on=""):
         print(f"What they play on is left out: {'it did not help' if any(on in g.contest.on for g in past) else 'no game was on ' + on}")
     if any(g.contest.long for g in past):
         print(f"A longer contest widens the gap {found.settings.long:g} times")
+    if found.settings.each:
+        print("Each player has a strength of their own, and a side is those who play in it")
     if any(g.contest.factors for g in past):
         print("Of what was known beforehand, used: " + (", ".join(n for n in found.settings.factors if not n.endswith("*")) or "nothing"))
     model, tell, last = (both or found).model(), say_both if both else say, max(past, key=lambda g: g.contest.at).contest
@@ -199,9 +210,14 @@ def main(path=None, home="", away="", about="", on=""):
     # Each side as it was last seen, with its league if the file tells it.
     seen = {next(p for p in s if p.startswith("team:")): s for g in past for s in (g.contest.home, g.contest.away)}
     sides = [seen.get("team:" + x, side(x)) for x in (home, away)]
-    if missing := [s for s in (home, away) if "team:" + s not in (model.winner if both else model).strengths("team")]:
+    if found.settings.each:
+        known = {p for g in past for some in g.contest.people for p in some}
+        missing = [p for some in people(home, away) for p in some if p not in known] if any(people(home, away)) else [home, away]
+    else:
+        missing = [s for s in (home, away) if "team:" + s not in seen]
+    if missing:
         raise SystemExit(f"not in the file: {', '.join(missing)}")
-    tell(model.forecast(Contest("next", last.at + DAY, last.season, *sides, where=about, on=(on,) if on else ())), home, away)
+    tell(model.forecast(Contest("next", last.at + DAY, last.season, *sides, where=about, on=(on,) if on else (), people=people(home, away) if any(past[0].contest.people) else ((), ()))), home, away)
 
 
 if __name__ == "__main__":
