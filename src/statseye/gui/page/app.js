@@ -203,8 +203,8 @@
     const one = `rule-${++ids}`, some = `rule-${++ids}`, two = `rule-${++ids}`;
     const said = { autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-describedby": "rules-said" };
     return [el("div", { class: "field" }, el("label", { for: one }, "If level on points"),
-      el("input", { type: "text", id: one, list: some, placeholder: "each other, margin", ...said, onchange: (e) => { asked.level = e.target.value.trim(); } }),
-      el("datalist", { id: some }, ["each other, margin", "margin, each other", "wins, margin", "wins, each other, margin"].map((v) => el("option", { value: v })))),
+      el("input", { type: "text", id: one, list: some, placeholder: "margin, scored", ...said, onchange: (e) => { asked.level = e.target.value.trim(); } }),
+      el("datalist", { id: some }, ["margin, scored", "each other, margin, scored", "margin, scored, each other", "wins, margin, scored"].map((v) => el("option", { value: v })))),
     el("div", { class: "field" }, el("label", { for: two }, "Points taken or given"),
       el("textarea", { id: two, rows: "2", placeholder: "Everton -8 2024-02-26", ...said, onchange: (e) => { asked.adjust = e.target.value.trim(); } }))];
   }
@@ -233,7 +233,7 @@
         some.length > 1 ? chooser("Competition", some.map((c) => [c, c]), asked.about, (v) => { asked.about = v; }) : "",
         f.seasons.length > 1 ? chooser("Season", [["", "The one with games to come"], ...f.seasons.map((x) => [x, x])], asked.season, (v) => { asked.season = v; }) : "",
         ...rulesFor(asked));
-      text.append(tools, el("p", { class: "small gap", id: "rules-said" }, "The last two may stay empty. Sides that are level on points are parted by the sum of their margins and then by lot, or in the order you give: each other, margin, wins. \"Each other\" is the points a game in the games between them. Points go one side to a line, such as Everton -8 2024-02-26. A minus takes them away and a plus gives them. They count from the end of that day, or from the start where no day is given."),
+      text.append(tools, el("p", { class: "small gap", id: "rules-said" }, "The last two may stay empty. Sides that are level on points are parted by the sum of their margins and then by lot, or in the order you give: each other, margin, scored, wins. \"Each other\" is the points a game in the games between them, and \"scored\" is all the goals or points a side scored. Many soccer leagues use margin, scored. Points go one side to a line, such as Everton -8 2024-02-26. A minus takes them away and a plus gives them. They count from the end of that day, or from the start where no day is given."),
         el("p", { class: "small gap" }, "The file is handed over in memory and written nowhere. How often such chances came true was never counted for it."));
     }
     const button = (label, more, plain) => el("button", { type: "button", class: plain ? "plain" : undefined, onclick: () => begins(more) }, label);

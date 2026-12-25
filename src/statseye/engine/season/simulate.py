@@ -248,7 +248,9 @@ class Plan:
     def goals(self) -> bool:
         """Whether what each side scored is known too."""
         whole = all(f.result.home is not None for f in self.season.settled)
-        return whole and all(isinstance(x, Law) and x.home is not None for x in self.laws)
+        # A provider of its own strengths may draw a score that goes with each margin.
+        drawn = getattr(self.provider, "goals", False)
+        return whole and all(x.home is not None if isinstance(x, Law) else drawn for x in self.laws)
 
     @cached_property
     def base(self) -> tuple:
@@ -612,8 +614,10 @@ class _Run:
         if hasattr(plan.provider, "ended"):
             # Each game has a law of its own around the strengths drawn, and may end level.
             put = plan.forced.get(f.id)
-            gap = plan.provider.ended(self, f, None if put is None else put.winner)
-            return np.sign(gap).astype(np.int8), gap if plan.scores else None, None
+            way = None if put is None else put.winner
+            gap = plan.provider.ended(self, f, way)
+            home = plan.provider.scored(self, f, way, gap) if plan.goals else None
+            return np.sign(gap).astype(np.int8), gap if plan.scores else None, home
         h, a = plan.at[f.home], plan.at[f.away]
         edge = self.strengths[:, h] - self.strengths[:, a] + law
         if plan.pace:
@@ -647,7 +651,7 @@ class _Run:
         if plan.scores:
             held["gap"] = np.zeros((self.rows, len(plan.games)), np.int16)
         if plan.goals:
-            held["goals"] = np.zeros((self.rows, len(plan.games)), np.int16)
+            held["goals"] = np.zeros((self.rows, len(plan.games)), np.int32)
         for k in range(len(plan.games)):
             # Following every outcome makes new rows, so what is held is looked up afterwards.
             for name, value in zip(("outcome", "gap", "goals"), self.game(k), strict=True):

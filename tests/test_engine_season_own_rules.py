@@ -611,7 +611,7 @@ TOMORROW = date.today() + timedelta(days=3)
         ({"adjust": "-8"}, "does not have a side and its points"),
         ({"adjust": "Ash -8\nBirch -1\nAsh -2"}, "Ash has points twice without a day"),
         ({"adjust": ["Ash -8 2024-09-01", "Ash +4 2024-09-01"]}, "twice on 2024-09-01"),
-        ({"level": "goals scored"}, "only the margin is played out and not both scores"),
+        ({"level": "goals"}, "can be read two ways. Write margin"),
         ({"level": "margin, away goals"}, "away goals cannot part sides"),
         ({"level": "fair play"}, "'fair play' is no rule for sides that are level"),
         ({"level": "margin,,wins"}, "'nothing' is no rule"),
@@ -691,7 +691,7 @@ def test_the_page_of_the_browser_hands_both_over_in_memory():
             return status, told
 
         for more, says in (({"adjust": "Ahs -3"}, "Near to it is Ash."),
-                           ({"level": "goals"}, "not both scores")):  # fmt: skip
+                           ({"level": "goals"}, "can be read two ways")):  # fmt: skip
             status, told = opened(**more)
             assert status == 422 and says in told["refused"] and page.mine._process is None
         status, told = opened(level="each other, margin",

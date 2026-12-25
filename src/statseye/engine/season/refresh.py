@@ -93,9 +93,12 @@ def refresh(earlier, season, *, provider=None, live=None, play=(), partial=False
 def _chances(plan: Plan, k: int):
     """Everything a game's outcome hangs on but its random number."""
     law, put = plan.laws[k], plan.forced.get(plan.games[k].id)
+    drawn = not isinstance(law, Law)
     return (
-        law.to_dict() if isinstance(law, Law) else float(law),
+        float(law) if drawn else law.to_dict(),
         None if put is None else put.to_dict(),
+        # How much is scored hangs on the day too.
+        plan.games[k].starts if drawn and plan.goals else None,
     )
 
 

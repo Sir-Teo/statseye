@@ -221,7 +221,7 @@ def _parser() -> argparse.ArgumentParser:
                      help="with --file, what a win, a level game and a loss are worth (1-0-0)")  # fmt: skip
     app.add_argument("--level", metavar="RULES",
                      help="with --file, what parts sides that are level on points, in order, of "
-                     "each other, margin and wins, before a lot does (margin)")  # fmt: skip
+                     "each other, margin, scored and wins, before a lot does (margin)")  # fmt: skip
     app.add_argument("--adjust", action="append", default=[], metavar="'SIDE -8 DAY'",
                      help="with --file, points taken from a side, or given with a +, and the day it "
                      "was decided, such as 'Everton -8 2024-02-26'. Without a day it is known from "
