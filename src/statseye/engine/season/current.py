@@ -931,7 +931,7 @@ def _unread(a: Mapping, name: str, why: str) -> dict:
             for id, g in a["games"].items()}}  # fmt: skip
     none = {"status": UNREAD, "why": why, "due": None, "issued": None, "forecast": None}
     return {day: {**d, "status": UNAVAILABLE, "why": why, "due": None, "model": None,
-                  "games": {id: none for id in d["games"]}} for day, d in a.items()}  # fmt: skip
+                  "games": dict.fromkeys(d["games"], none)} for day, d in a.items()}  # fmt: skip
 
 
 def _players(e: Mapping) -> dict:

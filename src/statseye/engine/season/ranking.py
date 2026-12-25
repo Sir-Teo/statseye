@@ -333,21 +333,21 @@ class _Sheet:
                 found[team] = (lead == team if known else None, lead == team if known else None)
             return found
         if code == "lot":
-            return {team: (None, None) for team in tied}
+            return dict.fromkeys(tied, (None, None))
         if code in ("margin", "scored"):
             held = getattr(self.table, code)
             if held is None:
-                return {team: (None, None) for team in tied}
+                return dict.fromkeys(tied, (None, None))
             return {team: (int(held[self.at[team]]),) * 2 for team in tied}
         if code == "wins":
             return {team: (self.record(team)[0],) * 2 for team in tied}
         if code == "each_other_away":
             if self.table.away is None:
-                return {team: (None, None) for team in tied}
+                return dict.fromkeys(tied, (None, None))
             at = [self.at[t] for t in tied]
             return {team: (int(self.table.away[self.at[team], at].sum()),) * 2 for team in tied}
         if code == "each_other":
-            field = {team: tied for team in tied}
+            field = dict.fromkeys(tied, tied)
         elif code == "division":
             if len({self.division[team] for team in tied}) > 1:
                 return None

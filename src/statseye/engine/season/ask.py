@@ -718,7 +718,7 @@ class World:
                 f.id: f"{f.away} at {f.home}" for f in self.future.season.remaining
             }
             found["changes after 'if'"] = {"game = team": "or draw, or a score, home side first",
-                                           **{v: "" for v in CHANGES.values()}}  # fmt: skip
+                                           **dict.fromkeys(CHANGES.values(), "")}  # fmt: skip
         if self.history is not None:
             found["of past games"] = {
                 k if isinstance(v, Field) else f"{k}(moment)":

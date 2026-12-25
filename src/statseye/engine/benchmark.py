@@ -527,7 +527,7 @@ def _games(rng, games: int, pairs: int = 12, times=None):
 
 
 SIDES = ("home", "away")
-EVEN = {t: 1 / 16 for t in range(7, 23)}
+EVEN = dict.fromkeys(range(7, 23), 1 / 16)
 """Seconds a try takes, spread out enough that an interval for them can be too wide."""
 
 

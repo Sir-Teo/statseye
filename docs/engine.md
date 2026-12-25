@@ -73,7 +73,7 @@ At a shared timestamp, process all updates first, then emit decisions ordered by
 
 ## NBA archive v1
 
-For completed seasons, the adapter reads the [public NBA archive](https://github.com/llimllib/nba_data/blob/main/docs/DATA_DICTIONARY.md) using the [pinned SHA-256 manifest](../src/statseye/nba.sha256). The built-in manifest accepts only seasons ending 2022–2026 and regular-season IDs beginning with `002`. It requires 1,230 games per season. Each successful season is one transaction. The importer checks participant pairings, unique player IDs, scoring arithmetic, team and player point and minute totals, final margin, report statuses, report timing and price sides.
+For completed seasons, the adapter reads the [public NBA archive](https://github.com/llimllib/nba_data/blob/main/docs/DATA_DICTIONARY.md) using the [pinned SHA-256 manifest](../src/statseye/nba.sha256). The built-in manifest accepts only seasons ending 2022–2026 and regular-season IDs beginning with `002`. It requires 1,230 games per season. For a season with another number of games, pass `--expected-games N` to `nba-import`, which records it so that training can hold the season to the same count. Each successful season is one transaction. The importer checks participant pairings, unique player IDs, scoring arithmetic, team and player point and minute totals, final margin, report statuses, report timing and price sides.
 
 | Observation | First usable in historical mode | Interpretation |
 | --- | --- | --- |
@@ -125,3 +125,15 @@ The offline tests include a randomized as-of oracle, schedule changes, source is
 [The NFL example](../examples/football_replay.py) uses the same Fact, Ledger, timeline and EventFold APIs. It reads the [pinned nflverse CSV](https://raw.githubusercontent.com/nflverse/nfldata/02e2990f15c75345801e7640fffc857a3363799b/data/games.csv). Kickoff uses Eastern time per the [nflverse field definitions](https://github.com/nflverse/nfldata/blob/master/DATASETS.md). Local timezone rules handle daylight saving. Schedules and results use the same illustrative −48 h and +12 h assumptions as the NBA experiment. Regular-season ties are preserved. The example starts ratings from zero each season and maps OAK to LV for team identity in the rating.
 
 With the matching file in `.data/nfl.csv`, run `python examples/football_replay.py`. The script checks the SHA-256 digest, verifies the ledger, and compares every decision with a separate chronological calculation from raw CSV. Running twice produced the same result for 1,871 games, six ties and 5,613 deadlines across the 2019–2025 seasons. This tests portability of data handling and state updates. It does not fit an NFL forecasting model.
+
+## Try it offline, with an invented tennis match
+
+```sh
+statseye --db demo.sqlite ingest examples/tennis.jsonl
+statseye --db demo.sqlite replay --scope tennis demo 2026 --source organizer \
+  --until 2026-06-01T16:00:00Z --leads 30 5
+statseye --db demo.sqlite duel-backtest --scope tennis demo 2026 --source organizer \
+  --scale 1 --until 2026-06-01T16:00:00Z --predictions
+```
+
+In this synthetic match, a fitness update published at 12:29 arrives at 12:31 UTC. The 12:30 snapshot still says `uncertain` and the 12:55 snapshot says `cleared`.

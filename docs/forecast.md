@@ -1,6 +1,6 @@
 # From event history to an NBA forecast
 
-Use the [setup and five-season import](../README.md#run-the-forecast-experiment) first. Activate the virtual environment, then run the examples at the repository root. For a single CPU thread, set `OPENBLAS_NUM_THREADS=1` and `VECLIB_MAXIMUM_THREADS=1` before starting Python. The data store is local. No GPU, server, API key or paid feed is required.
+Use the [setup and five-season import](#five-seasons-to-learn-from) first. Activate the virtual environment, then run the examples at the repository root. For a single CPU thread, set `OPENBLAS_NUM_THREADS=1` and `VECLIB_MAXIMUM_THREADS=1` before starting Python. The data store is local. No GPU, server, API key or paid feed is required.
 
 ## Try the saved example
 
@@ -101,3 +101,19 @@ Training standardizes inputs within earlier seasons. Logistic regressions estima
 `nba-audit` requires the full baseline JSONL for the selected decision interval and one model. It rebuilds the features at the original watermark and compares every output. Edited, missing, extra and reordered rows fail. A separate result view, optionally pinned with `--watermark`, grades labels available by `--as-of`. Later corrections can change the grade without rewriting the forecast. Scenarios are excluded from baseline evaluation. The audit can verify reproducibility. Proof of live issuance would also require a trusted external receipt log.
 
 The first deployment is single-host research software. A production feed must supply stable entity IDs, exact receipt and processing times, roster transactions, and consistent box-score definitions. To use the recorded path, pass a distinct `--source` matching a custom adapter's schedule, result, availability and prior price facts and omit `--mode historical`. Fit a model on matching recorded history. A historical model fails the mode check on a recorded frame.
+
+## Five seasons to learn from
+
+After activating the development environment, use the five pinned seasons for a two-season walk-forward comparison.
+
+```sh
+set -e
+mkdir -p .data
+for year in 2022 2023 2024 2025 2026; do
+  statseye --db .data/nba.sqlite nba-import "$year" --download
+done
+statseye --db .data/nba.sqlite nba-backtest 2026 --mode historical \
+  --first 2022 --test-from 2025 --lead 30
+```
+
+The [results](../research/engine.md) include failures against market prices. These are historical development tests.

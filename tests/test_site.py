@@ -231,7 +231,10 @@ def anchors(path: Path) -> set[str]:
     return set(found)
 
 
-@pytest.mark.parametrize("name", ["README.md", "docs/site.md", "docs/gui.md"])
+GUIDES = sorted(f"docs/{p.name}" for p in (ROOT / "docs").glob("*.md"))
+
+
+@pytest.mark.parametrize("name", ["README.md", "research/README.md", *GUIDES])
 def test_links_of_a_document_lead_somewhere(name):
     path = ROOT / name
     text = re.sub(r"^```.*?^```", "", path.read_text("utf-8"), flags=re.S | re.M)
@@ -248,6 +251,14 @@ def test_links_of_a_document_lead_somewhere(name):
         if not goal.exists() or place and place not in anchors(goal):
             wrong.append(link)
     assert wrong == []
+
+
+def test_every_guide_and_study_is_listed():
+    guides = (ROOT / "docs/README.md").read_text("utf-8")
+    assert [g for g in GUIDES if g != "docs/README.md" and f"]({g[5:]})" not in guides] == []
+    studies = (ROOT / "research/README.md").read_text("utf-8")
+    kept = sorted(p.parent.name for p in (ROOT / "research").glob("*/README.md"))
+    assert kept and [name for name in kept if f"]({name}/README.md)" not in studies] == []
 
 
 def test_the_readme_loads_no_picture_from_elsewhere():

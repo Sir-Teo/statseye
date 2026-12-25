@@ -201,8 +201,8 @@ class NBAPregame:
         forced = {}
         chances = {}
         if scenario:
-            forced = {p: "Out" for p in scenario.unavailable}
-            forced |= {p: "Available" for p in scenario.available}
+            forced = dict.fromkeys(scenario.unavailable, "Out")
+            forced |= dict.fromkeys(scenario.available, "Available")
             chances = dict(scenario.play_probability)
         if len(chances) > 4:
             raise Unsupported("at most four uncertain appearances per scenario")
