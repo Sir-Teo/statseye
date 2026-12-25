@@ -13,3 +13,4 @@ dist/
 *.sqlite*
 .archives/
 src/statseye/_rerun-*.so
+.claude/worktrees/

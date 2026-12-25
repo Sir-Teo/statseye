@@ -13,6 +13,7 @@ Run `uv run --locked pytest -q` to collect the engine and research tests togethe
 - [The strength filter, from its first test to its limits](climb/README.md) · [What was tried since for more accuracy, and did not hold](better/log.md)
 - [Naming who played](who/log.md) · [Guide](../docs/skill.md)
 - [Seasons of one's own file, held to 93 real ones](owned/README.md) · [Guide](../docs/own.md)
+- [Goals scored as a rule for level sides](scored/README.md)
 - [Season ranges with a doubt about the strengths](doubted/README.md) · [Ranges, and strength while a game is on](ranges/README.md)
 
 ## Games, scores and margins
