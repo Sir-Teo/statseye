@@ -2,6 +2,8 @@
 
 import csv
 import random
+import time
+import unicodedata
 from datetime import date, timedelta
 
 import pytest
@@ -66,10 +68,51 @@ def test_names_of_a_cell():
     assert who_played.players(None) == who_played.players(" ") == ((), False)
 
 
+def test_minutes_and_seconds_are_a_share():
+    assert who_played.players("Ann:36:12;Bo:36:00;Cy:0:45;Di:00:00;Ed:1:02:03") == (("Ann", "Bo", "Cy", "Ed"), True)
+    assert who_played.players("Ann:36 mins;Bo:12.;Cy:7';Di:50%;Ed:0 min;Fi:3 Minutes") == (("Ann", "Bo", "Cy", "Di", "Fi"), True)
+
+
+def test_a_name_is_one_whatever_its_form():
+    two = [unicodedata.normalize(form, "José Núñez") for form in ("NFC", "NFD")]
+    assert two[0] != two[1]
+    assert who_played.players(f"{two[0]};{two[1]};JOSÉ  NÚÑEZ;\u200bJosé Núñez\ufeff") == ((two[0],), False)
+    rows = [dict(home_players=f"{two[0]};O'Neil", away_players="Bo;Cy"), dict(home_players=f"{two[1]};o\u2019neil", away_players="BO;cy")]
+    one, other = who_played.read(rows).people
+    assert one == other == ((two[0], "O'Neil"), ("Bo", "Cy"))
+    assert who_played.players("Ann;-;N/A;none;?;NA") == (("Ann",), False)
+
+
+def test_an_odd_cell_takes_no_time():
+    begun = time.perf_counter()
+    for odd in ("a:" + " " * 200_000 + "x", "a:" + "1" * 200_000 + "x", "a" + " :" * 100_000 + "x", "a" + " 1" * 100_000 + "x"):
+        who_played.players(odd)
+        who_played.read([dict(home_players=odd, away_players="b;c")] * 2)
+    assert time.perf_counter() - begun < 5
+
+
+def test_names_not_parted_by_a_semicolon():
+    for mark in (", ", "\n", " / ", "|"):
+        rows = [dict(home_players=mark.join("abc"), away_players=mark.join("def"))] * 3 + [dict(home_players="a;b;c", away_players="-")]
+        hands = who_played.read(rows)
+        assert hands.wrong == [(who_played.UNPARTED, [0, 1, 2])] and not any(any(two) for two in hands.people)
+    fine = who_played.read([dict(home_players="Lee, Ann;Diaz, Bo", away_players="Roy, Cy;Fox, Di")])
+    assert not fine.wrong and fine.people[0][0] == ("Lee, Ann", "Diaz, Bo")
+    assert not who_played.read([dict(home_players="Ann Lee", away_players="Bo")]).wrong
+
+
+def test_a_number_inside_a_name_that_changes():
+    for one, other in (("Ann 36", "Ann 12"), ("Ann (36)", "Ann (12)"), ("Ann 36:12", "Ann 30:01")):
+        rows = [dict(home_players=f"{x};Bo", away_players="Cy;Di") for x in (one, other)]
+        assert (who_played.read(rows).wrong == [(who_played.INSIDE, [0, 1])]) == (":" not in one)
+    assert not who_played.read([dict(home_players="Ann 7;Bo", away_players="Reds 1;Reds 2"), dict(home_players="Ann 7", away_players="Reds 3;Reds 4")]).wrong
+
+
 def test_a_count_of_players_is_a_number_as_before():
     rows = [dict(date="2026-01-01", home="A", away="B", home_score="1", away_score="0", home_players="23", away_players="21")]
     assert not who_played.told(rows) and who_played.read(rows) is None
     assert next(any_sport.read(rows)).measures == {"players": 2.0}
+    assert not who_played.told([*rows, rows[0] | {"home_players": "-", "away_players": "n/a"}])
     named = [rows[0] | {"home_players": "Ann;Bo"}]
     assert who_played.told(named) and next(any_sport.read(named)).measures is None
     assert not who_played.told([]) and not who_played.told([{"home_players": "Ann"}])
@@ -132,12 +175,61 @@ def test_a_result_is_never_told_by_its_own_line_up(rows):
     assert answer.who(other).one(0) == answer.who(rows).one(0)
 
 
+def test_names_never_seen_are_told_and_not_trusted(rows, known, tmp_path, capsys):
+    """Another way of writing names is no line-up of strangers."""
+    game = rows[500]
+    usual = answer.who([*rows[:500], game]).one(0)
+    assert usual["new"] == [] and len(usual["players"][0]) == 5
+    lower = game | {c: game[c].lower() for c in who_played.COLUMNS}
+    assert answer.who([*rows[:500], lower]).one(0) == usual
+    without = answer.who(bare([*rows[:500], game])).one(0)
+    short = game | {"home_players": ";".join(f"R. {k}" for k in "abcde")}
+    told = answer.who([*rows[:500], short])
+    one = told.one(0)
+    assert one["win"] == without["win"] and one["players"] == "none"
+    assert "R. a, R. b" in one["new"][0] and "told from the sides alone" in one["new"][1]
+    assert any("R. a, R. b" in n for n in told.notes) and "1 of the games to come has no two line-ups that can be used" in told.notes[-1]
+    typed = known.game(game["home"], game["away"], players=(short["home_players"], short["away_players"]))
+    assert typed["players"] == "none" and typed["new"] == one["new"]
+    any_sport.main(write(tmp_path / "x.csv", [*rows[:500], short]))
+    out = capsys.readouterr().out
+    assert "Not named in any past game, so taken as new: R. a" in out and "More than half of a line-up is new in 1 game." in out
+    two_new = game | {"home_players": ";".join([*game["home_players"].split(";")[:3], "Zed", "Yan"])}
+    few = answer.who([*rows[:500], two_new]).one(0)
+    assert few["new"] == ["Not named in any past game, so taken as new: Zed, Yan. Look at how they are written if they have played before"]
+    assert len(few["players"][0]) == 5
+
+
+def test_the_past_is_judged_by_the_same_rule(rows):
+    """A past game with strangers counts for neither, as it would have been told from the sides alone."""
+    file = any_sport.split([r | {c: ";".join(f"{i} {c} {k}" for k in "abcde") for c in who_played.COLUMNS} if i % 2 else r
+                            for i, r in enumerate(rows[:500])])
+    both, found = any_sport.learned(file)
+    assert any_sport.by_names(file, both, found).judged == 175
+
+
+def test_a_short_line_up_is_left_out_typed_or_in_the_file(rows, known):
+    theirs = ";".join(f"Blues {k}" for k in range(5))
+    asked = rows[500] | dict(home="Reds", away="Blues", home_players="Reds 1", away_players=theirs)
+    file, typed = answer.who([*rows[:500], asked]).one(0), known.game("Reds", "Blues", players=("Reds 1", theirs))
+    alone = known.game("Reds", "Blues")
+    assert file["win"] == typed["win"] == alone["win"] and file["players"] == typed["players"] == "none"
+    assert "fewer than half as many names as is usual in the file, which is 5" in typed["new"][0]
+
+
+def test_commas_are_told_and_not_used(rows, tmp_path, capsys):
+    some = [r | {c: r[c].replace(";", ", ") for c in who_played.COLUMNS} for r in rows[:200]]
+    any_sport.main(write(tmp_path / "c.csv", some), "Reds", "Blues")
+    out = capsys.readouterr().out
+    assert "Look at 200 games with names and no ; between them" in out and "Who played is left out, as no past game has" in out
+
+
 def test_refusals(rows, known):
     for players, said in ((("Reds 1", ""), "name who plays for Blues too"), (("", "Blues 1"), "name who plays for Reds too"),
                           (("Ann", "Bo;Ann"), "on both sides: Ann")):
         with pytest.raises(SystemExit, match=said):
             known.game("Reds", "Blues", players=players)
-    assert "Zed" in known.game("Reds", "Blues", players=("Reds 1;Zed", "Blues 1;Blues 2"))["new"][0]
+    assert "Zed" in known.game("Reds", "Blues", players=("Reds 1;Reds 2;Reds 3;Zed", "Blues 1;Blues 2;Blues 3"))["new"][0]
     without = answer.who(bare(rows[:100]))
     with pytest.raises(SystemExit, match="does not say who played"):
         without.game("Reds", "Blues", players=("Ann", "Bo"))
@@ -216,3 +308,5 @@ def test_a_name_alike_is_told_and_not_taken(rows):
     some = [{k.replace("_players", "_lineup"): v for k, v in r.items()} for r in rows[:30]]
     file = page.read(raw(some), "a.csv")
     assert not page.summary(file)["players"] and "home_lineup and away_lineup are not read as who played" in file.also[-1]
+    count = [r | {"home_lineup": "23", "away_lineup": "21"} for r in bare(rows[:30])]
+    assert not page.read(raw(count), "b.csv").also

@@ -2,7 +2,7 @@
 
 December 25, 2026 · [How it is developed](plan-dev.md) · [the code](study.py) · [the tables](tables.py)
 
-**In short.** Naming who played makes forecasts better in a file of an ordinary league, where the line-up of the game asked about is told: by .0014 [.0010, .0019] in log loss over four sports, behind a gate that shuts where names did not help. Baseball gained .0015, Australian football .0019 and college basketball .0023. In soccer the gate stayed shut, and nothing changed. That is built. A share or minutes beside a name, a line-up guessed from the last games, and a strength for each player did not hold, so none of them is built, and nor is a list of who would be missed most.
+**In short.** Naming who played makes forecasts better in a file of an ordinary league, where the line-up of the game asked about is told: by .0014 [.0008, .0020] in log loss over four sports as built, behind a gate that shuts where names did not help. College basketball gained .0018, Australian football .0016, baseball .0015, and soccer nothing that can be told from chance. Two limits belong to that. In Australian football the whole gain of the confirming seasons is before 1973, and from 1973 to 1995 it is nothing. In college basketball most of it is there without knowing who starts today: it tells how experienced a side is. A share or minutes beside a name, a line-up guessed from the last games, and a strength for each player did not hold, so none of them is built, and nor is a list of who would be missed most.
 
 Differences are in ten-thousandths of log loss, against the same file without the columns, so below nothing is better. Means are over leagues, then sports. Intervals are 95%, from weeks drawn anew within leagues. A star marks a sport whose whole interval lies on one side of zero.
 
@@ -59,6 +59,8 @@ The confirming files of baseball hold all that the source calls major leagues, t
 
 ## The confirming leagues, read once
 
+This is the study's code. What was built differs a little, and [its numbers are below](#as-built-counted-again).
+
 79 files, 55,219 games told: 47 of Australian football, 25 of baseball, 2 of college basketball and 5 of soccer.
 
 | | All four sports | Australian football | Baseball | Basketball | Soccer |
@@ -87,12 +89,46 @@ Looked at, and not chosen: last game's line-up with no gate, which has −10.8 [
 
 The study found settings from margins alone. The command also learns how much is scored, and lets what a margin is of that teach strength. So the whole way from a file to a forecast was run once more on choosing leagues, with the standard error of a game: NBA −71.8 ± 14.1, WNBA −65.7 ± 19.4, and every third season of the AFL −35.4 ± 17.0. The study has −69.2, −64.6 and −40.1 for these. For the confirming leagues this was not repeated.
 
-A gate needs 50 past games with both line-ups after the first 30%. A line-up with fewer than half as many names as usual is not used. Neither was tried by itself.
+Four rules were built that the study did not have, and none was tried by itself before the confirming leagues were read:
+
+- A gate needs 50 past games with both line-ups after the first 30%.
+- A line-up with fewer than half as many names as usual is not used.
+- A game with one name on both sides is not used. The study kept such games.
+- A game is told from the sides alone if more than half of a line-up was never named before, and the gate counts it so too. This came from a review after the confirming leagues had been read: the same people written another way look like strangers, and were told as a near certain defeat with no word about it.
+
+## As built, counted again
+
+After the review, all 79 confirming files went the whole way of the command, scores and all. Nothing was chosen by this.
+
+| | All four sports | Australian football | Baseball | Basketball | Soccer |
+|---|---|---|---|---|---|
+| **As built** | **−13.6 [−19.8, −7.8]** | −16.3 [−26.3, −6.6] | −15.2 [−22.7, −7.7] | −17.6 [−27.6, −8.1] | −5.2 [−23.3, +12.4] |
+| Gate open | | 15 of 47 | 23 of 25 | 2 of 2 | 1 of 5 |
+| without the rule on strangers | −13.5 [−18.1, −9.3] | −15.5 [−25.4, −5.8] | −15.9 [−23.3, −8.4] | −22.7 [−35.7, −10.8] | 0 |
+| Gate open | | 15 of 47 | 24 of 25 | 2 of 2 | 0 of 5 |
+
+**The rule on strangers costs college basketball a fifth of its gain.** There 419 of 9,898 games have a side of strangers, mostly small colleges that seldom meet the others, and names were right to count them as weak. In the other sports it touched 36 games of 45,285. It is kept all the same, as a slip in writing names would do far more harm. Whether it should spare a side that was never in the file was not tried. In soccer it opened one gate, by a gain of 1.00, and that is luck.
+
+**One name on both sides.** 38 of 6,589 games of Australian football have that. Leaving them out moved the mean there from −19.5 to −15.5 and shut the gate in two files of 17, 1954 among them, where the gain fell from 1.06 to 0.97. This and the row order below show how much hangs on a gain close to 1.
+
+**When.** In Australian football 1949 to 1972 has −35.7 [−56.2, −15.3], and 1973 to 1995 has −0.7 [−7.9, +7.5], with the gate open in two seasons of 23. The gain in modern Australian football rests on the choosing seasons alone. In baseball both halves hold: −17.7 [−28.7, −7.6] up to 1958 and −10.6 [−19.8, −1.1] from 1994.
+
+**Who starts, or who belongs to the side?** The shuffled names above are dealt among all sides, so they cannot tell. So each side's line-ups were dealt out, once, among its own games of the same season. A line-up then says who belongs to the side and not who starts today.
+
+| | College basketball | Baseball from 1994 | Australian football |
+|---|---|---|---|
+| True line-ups, no gate | −17.6 | −10.6 | −40.4 |
+| Dealt within the side and season, no gate | −13.0 | −0.1 | −8.6 |
+| True line-ups, as built | −17.6 | −10.6 | −16.3 |
+| Dealt, as built | −13.0 | +2.7 | −0.6 |
+
+So in college basketball most of the gain is how experienced a squad is. In baseball all of it is who starts that day. In Australian football most is. Dealt line-ups hold people of later games of the season, so what they keep is at most this much. Baseball up to 1958 was not dealt.
 
 ## What this rests on, and where it is weak
 
 - **These leagues are not fresh.** Earlier studies read their scores, though never with names. The method itself, counting how often people were seen, comes from W649, which had read other seasons of three of the four sports.
 - **The gate is careful.** With no gate Australian football gained twice as much. After one season in place of three it opened in one file of ten.
+- **A gain close to 1 can go either way.** Games of one day are taken in the order of their rows. With its rows in 12 other orders, the file told 1965 had gains from 0.96 to 1.12, and the gate opened in 8. Files with a gain well away from 1 did not change.
 - **Soccer is five small files,** of one season before and one told. That the gate stays shut there says little of files with many seasons. In the choosing leagues it opened in 5 of 27, and those gained nothing.
 - **Line-ups are those of the record,** not of an announcement. A late change is in them as if it had been known. In Australian football it is all who played, late replacements with them. In a file with everybody who came on in the course of a game, names tell something of the result, and the gate could open wrongly. The page and the command say to write who started.
 - **One competition.** Where a file has several and one is asked about, names were never tried here, so they are left out there.

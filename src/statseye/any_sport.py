@@ -38,7 +38,8 @@ such as "Ann Lee;Bo Diaz". Keep one name to one person. It is used where past ga
 only for a game that has both line-ups. So give them for a game to come once they are known, in the file or here:
     statseye sport games.csv "Home side" "Away side" "" "" "Ann Lee;Bo Diaz" "Cy Roy;Di Fox"
 Do not name everybody who came on in the course of a game, as that tells something of how it went. A game with no
-line-up is told from the sides alone, the same as without these columns.
+line-up, or with one of which more than half was never named before, is told from the sides alone, the same as
+without these columns. So write everybody the same way each time. Capitals and accents may differ.
 
 How much both sides score together is forecast too, where the file has real scores. A column total_line may
 give the closing total of past games.
@@ -194,6 +195,8 @@ class File(NamedTuple):
     """What both sides scored in each past game, see :func:`together`."""
     hands: tuple[list, list] | None = None
     """Who played in each past game and in each of those ahead, or None where the file does not say."""
+    usual: float = 0
+    """How many names a side usually has."""
 
 
 def split(rows):
@@ -202,7 +205,7 @@ def split(rows):
     every = list(read(rows))
     sums = [t for g, r in zip(every, rows, strict=True) if g.margin is not None and (t := together(r))]
     who = hands and tuple([p for g, p in zip(every, hands.people, strict=True) if (g.margin is None) == so] for so in (False, True))
-    return File([g for g in every if g.margin is not None], [g.contest for g in every if g.margin is None], sums, who)
+    return File([g for g in every if g.margin is not None], [g.contest for g in every if g.margin is None], sums, who, hands.usual if hands else 0)
 
 
 def learned(file, about=""):
@@ -216,7 +219,7 @@ def learned(file, about=""):
 
 def by_names(file, both, found):
     """Whether who played helps, and the model that has learned with it. None where the file does not say."""
-    return who_played.judge(file.past, file.hands[0], both, found) if file.hands else None
+    return who_played.judge(file.past, file.hands[0], both, found, file.usual) if file.hands else None
 
 
 def note_names(who, found, about=""):
@@ -287,11 +290,14 @@ def line_ups(home, away, two, names):
         raise SystemExit("the file does not say who played. It needs the columns home_players and away_players")
     if not all(found):
         raise SystemExit(f"name who plays for {away if found[0] else home} too, or give no line-up at all")
+    found = tuple(map(names.called, found))
     if twice := sorted(set(found[0]) & set(found[1])):
         raise SystemExit(f"on both sides: {', '.join(twice)}")
-    new = [p for side in found for p in side if p not in names.seen]
-    said = [f"Not named in any past game, so taken as new: {', '.join(new)}"] if new and names.used else []
-    return found, said
+    if not names.used:
+        return found, []
+    if who_played.few(found, names.usual):
+        return who_played.NOBODY, [f"A side has fewer than half as many names as is usual in the file, which is {names.usual:g}. Who played is not used here"]
+    return found, names.doubts([found])
 
 
 def main(path=None, home="", away="", about="", on="", home_players="", away_players=""):
@@ -301,7 +307,7 @@ def main(path=None, home="", away="", about="", on="", home_players="", away_pla
     else:
         rows, home, away = list(invented()), home or "Reds", away or "Blues"
     file = split(rows)
-    past, ahead, _, hands = file
+    past, ahead, hands = file.past, file.ahead, file.hands
     if (home_players or away_players) and not home:
         raise SystemExit("name the two sides too")
     if not home and not ahead:
@@ -318,18 +324,21 @@ def main(path=None, home="", away="", about="", on="", home_players="", away_pla
     if who:
         print(note_names(who, found, about))
     if not home:
+        if who:
+            for said in who.doubts(two for c, two in zip(ahead, hands[1], strict=True) if c.where == about or not about):
+                print(said)
         none = 0
         for c, two in sorted(zip(ahead, hands[1] if hands else [who_played.NOBODY] * len(ahead), strict=True), key=lambda x: x[0].at):
             if c.where == about or not about:
-                none += not all(two)
+                none += bool(who) and not who.takes(two)
                 print(tell(who.forecast(c, two, model) if who else model.forecast(c), *names(c)))
         if who and who.used and none:
-            print(f"{none:,} of these {'has' if none == 1 else 'have'} no two line-ups, and so {'is' if none == 1 else 'are'} told from the sides alone")
+            print(f"{none:,} of these {'has' if none == 1 else 'have'} no two line-ups that can be used, and so {'is' if none == 1 else 'are'} told from the sides alone")
         return
     asked = ask(past, found, home, away, about, on)
     two, more = line_ups(home, away, (home_players, away_players), who)
     for said in more:
         print(said)
-    if who and who.used and not all(two):
+    if who and who.used and not (home_players or away_players):
         print("No line-ups were given, so this is told from the sides alone")
     print(tell(who.forecast(asked, two, model) if who else model.forecast(asked), home, away))

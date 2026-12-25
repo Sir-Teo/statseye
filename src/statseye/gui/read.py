@@ -348,7 +348,7 @@ def _columns(form: _Form, names: Mapping[str, str], also: list[str]) -> list[str
             tidied.append(c)
         else:
             own.append(c)
-    if (some := [c for c in columns if _tidy(c) in LINE_UPS and c not in told]) and not set(who_played.COLUMNS) & set(own):
+    if (some := [c for c in columns if _tidy(c) in LINE_UPS and c not in told and not who_played.counted(form.cells(c))]) and not set(who_played.COLUMNS) & set(own):
         also.append(f"{_and(some)} {'is' if len(some) == 1 else 'are'} not read as who played. Where that is who started, name by name "
                     "with ; between them, call the columns home_players and away_players.")  # fmt: skip
     if renamed:

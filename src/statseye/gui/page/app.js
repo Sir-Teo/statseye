@@ -613,7 +613,7 @@
       el("p", { class: "small" }, `${t.n === undefined ? "As if played on" : "On"} ${day(t.date)}, ${where}.`,
         t.on && !t.ground ? " What it is played on makes no difference here, as that did not help to tell past games." : "",
         t.players === "left" ? " Who plays makes no difference here, as it could not be shown to help to tell past games."
-          : t.players === "none" ? " No line-ups are told, so this goes by the sides alone."
+          : t.players === "none" ? " No line-ups that can be used are told, so this goes by the sides alone."
           : t.players ? ` It goes by who starts: ${t.players[0].length} for ${t.home} and ${t.players[1].length} for ${t.away}.` : "",
         (t.new || []).map((x) => ` ${x}.`)),
       el("div", { class: "three gap" },

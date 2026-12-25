@@ -182,6 +182,7 @@ class Who:
         contest = any_sport.ask(self.past, self.found, home, away, self.about, on,
                                 neutral=neutral, long=long)  # fmt: skip
         two, said = any_sport.line_ups(home, away, players, self.names)
+        two = self._taken(two)
         # All of these are asked of one day, so the clock of the model moves once and stays.
         with self._one:
             told = self.names.forecast(contest, two, self.model) if self.names else self.model.forecast(contest)
@@ -204,7 +205,13 @@ class Who:
         if not 0 <= n < len(self.ahead):
             raise SystemExit("there is no such game to come in this file")
         c, told = self.ahead[n]
-        return self._told(c, told, *any_sport.names(c), self.hands[n] if self.hands else who_played.NOBODY) | {"n": n}
+        two = self.hands[n] if self.hands else who_played.NOBODY
+        said = self.names.doubts([two]) if self.names else []
+        return self._told(c, told, *any_sport.names(c), self._taken(two)) | {"n": n, "new": said}
+
+    def _taken(self, two):
+        """These line-ups where a game is told by them."""
+        return two if self.names and self.names.takes(two) else who_played.NOBODY
 
     def ranked(self) -> dict:
         people = self.found.settings.each
@@ -359,8 +366,9 @@ def who(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Who:
                      "is chosen")  # fmt: skip
     if by:
         notes.append(any_sport.note_names(by, found, about))
-        if by.used and ahead and (none := sum(not all(two) for two in hands)):
-            notes.append(f"{none:,} of the games to come {'has' if none == 1 else 'have'} no two line-ups, and so {'is' if none == 1 else 'are'} told from the sides alone")
+        notes += by.doubts(hands)
+        if by.used and ahead and (none := sum(not by.takes(two) for two in hands)):
+            notes.append(f"{none:,} of the games to come {'has' if none == 1 else 'have'} no two line-ups that can be used, and so {'is' if none == 1 else 'are'} told from the sides alone")
     later = _who(file.ahead, found) - _who([g.contest for g in file.past], found)
     return Who(file.past, about, bool(both), found, model, notes, sides, ahead, later, by, hands)
 
