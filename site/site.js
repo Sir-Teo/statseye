@@ -24,8 +24,6 @@
     const usual = `Each dot is one of 100 ways the game may end, all as likely. The filled ones are the middle 80: from ${by(a.low)} to ${by(a.high)}.`;
     at("win").textContent = pct(a.win);
     at("lose").textContent = pct(a.lose);
-    at("printed").textContent = [...told.notes, a.text].join("\n");
-    at("typed").textContent = `${a.home} ${a.away}`;
     read.textContent = usual;
     StatsEye.spread(at("plot"), a, { read: (said) => { read.textContent = said ? `${said}.` : usual; } });
     return a;
@@ -55,11 +53,10 @@
       make("th", { scope: "row" }, s.name), make("td", {}, s.mean.toFixed(1)), ...s.places.map(place))))));
 
   at("race").append(make("table", {},
-    head(["Rider", "Wins, of 100 races", "To win", "First three", "Out"]),
+    head(["Rider", "Wins, of 100 races", "To win"]),
     make("tbody", {}, ...told.race.map((r) => make("tr", {},
       make("th", { scope: "row" }, r.name),
       make("td", { class: "left" }, make("div", { class: "hundred", "aria-hidden": "true" },
         ...Array.from({ length: r.dots }, () => make("i")))),
-      make("td", {}, pct(r.win)),
-      make("td", {}, pct(r.three)), make("td", { class: "soft" }, pct(r.out)))))));
+      make("td", {}, pct(r.win)))))));
 })();

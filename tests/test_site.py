@@ -1,5 +1,6 @@
 """The project site and the README: every link leads somewhere, and nothing private is in them."""
 
+import json
 import re
 import shutil
 from pathlib import Path
@@ -115,7 +116,7 @@ def test_the_first_page_draws_what_the_command_says(site, recording, capsys):
 
 
 def test_the_counts_on_the_page_are_those_of_the_documents():
-    page = re.sub(r"<[^>]+>", " ", (ROOT / "site/index.html").read_text("utf-8"))
+    page = re.sub(r"<[^>]+>", " ", (ROOT / "site/evidence.html").read_text("utf-8"))
     page = re.sub(r"\s+", " ", page.replace("&nbsp;", " "))
     climb = (ROOT / "research/climb/README.md").read_text("utf-8")
     for games, way in (
@@ -165,6 +166,41 @@ def test_the_counts_on_the_page_are_those_of_the_documents():
     assert re.search(r"\| 85% \| \*\*81%\*\* \|", ranges) and "said 85% and held 81%" in page
     assert re.search(r"\| 2026 \|.*\| 76% \|", ranges) and "held 76%" in page
     assert "28,100 forecasts" in (ROOT / "docs/race.md").read_text("utf-8") and "28,100" in page
+
+
+def rows(name):
+    """The rows of the tables of a page: the heading of each, and what stands in its cells."""
+    text = (ROOT / "site" / name).read_text("utf-8")
+    plain = lambda x: re.sub(r"<small>.*?</small>|<[^>]+>", "", x).replace("&rsquo;", "\u2019")  # noqa: E731
+    return [
+        (plain(head), [plain(c) for c in re.findall(r"<td.*?>(.*?)</td>", rest)], rest)
+        for head, rest in re.findall(r'<tr><th scope="row">(.*?)</th>(.*?)</tr>', text)
+    ]
+
+
+def test_the_first_page_has_the_numbers_of_the_evidence():
+    alone, tuned = {}, {}
+    for name, cells, _ in rows("evidence.html"):
+        if len(cells) == 3 and cells[1].endswith("%"):
+            name = "Women\u2019s tennis" if name == "Tennis" else name
+            (tuned if re.fullmatch(r"\d,\d{3}", cells[0]) else alone)[name] = cells[1]
+    shown = rows("index.html")
+    assert {n: c[0] for n, c, _ in shown if c[0] != "&ndash;"} == alone and len(alone) == 7
+    assert {n: c[1] for n, c, _ in shown if c[1] != "&ndash;"} == tuned and len(tuned) == 4
+    for _, cells, rest in shown:  # Each dot stands where its number says.
+        assert re.findall(r"--at:(\d+%)", rest) == re.findall(r"\d+%", " ".join(cells[:2]))
+
+
+def test_the_seasons_on_the_page_are_those_counted():
+    told = json.loads((ROOT / "src/statseye/engine/season/others.json").read_text("utf-8"))
+    found = [cells for _, cells, _ in rows("evidence.html") if re.fullmatch(r"\d+ of \d+", cells[0])]
+    assert found == [
+        [f"{x['nearer']} of {x['seasons']}" for x in told["lines"]
+         if x["what"] == what and x["share"] in (0.1, 0.5, 0.9)]
+        for what in ("points", "top", "games", "first", "last")
+    ]  # fmt: skip
+    page = (ROOT / "site/index.html").read_text("utf-8")
+    assert f"<b>{told['seasons']} seasons</b>" in page and f"of {told['leagues']} leagues" in page
 
 
 def test_the_images_are_as_drawn():

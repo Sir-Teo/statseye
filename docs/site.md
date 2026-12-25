@@ -38,14 +38,15 @@ While the repository is public, the workflow gives the builder `--source`, and t
 
 | | |
 |---|---|
-| `site/index.html`, `site.css`, `site.js` | the first page, written by hand |
+| `site/index.html`, `site.css`, `site.js` | the first page, written by hand and kept short |
+| `site/evidence.html` | how good it is, in full, also what went badly |
 | `site/404.html` | shown at any address that does not exist. Its links are the only ones that name `/statseye/`, so change them if the repository is renamed |
 | `site/preview.png`, `icon.svg` | the picture for shared links, and the icon |
 | `site/pictures/` | the season application with an invented league |
 | `demo/` | written by the builder, from [`tools/record_demo.py`](../tools/record_demo.py) |
 | `invented.js` | written by the builder: the answers that the first page draws, taken from the demo |
 
-Colours and the drawing of dots are the files of the program itself, taken from the demo's folder. Every team, rider and league is invented. The counts under "How good it is" are written by hand from [the study](../research/climb/README.md), [races](race.md), [reliability](trust.md), [the count of season ranges](../research/doubted/README.md) and [the player lines](../research/engine.md). When one of those changes, change the page too. The tests hold the main ones against these files.
+Colours and the drawing of dots are the files of the program itself, taken from the demo's folder. Every team, rider and league is invented. The counts on `evidence.html` are written by hand from [the study](../research/climb/README.md), [the count of 93 seasons](../research/owned/README.md), [races](race.md), [reliability](trust.md), [the count of season ranges](../research/doubted/README.md) and [the player lines](../research/engine.md). When one of those changes, change the page too. The first page repeats some of them. The tests hold the main ones against these files, and the first page against the other.
 
 A shared link shows the picture only where its whole address is known. The workflow gives it with `--address`.
 
@@ -62,6 +63,5 @@ The screenshots were taken with Chromium through Playwright, at two pixels to a 
 
 - `docs/images/gui-*.png`: `statseye gui`, the sample "Half a season", "Two sides", 1060 points wide, the upper 930
 - `site/pictures/chance-*.png`: `python -m statseye.engine.season app`, Explore, "What made a chance", 1120 points wide, and 400 for narrow screens
-- `site/pictures/possession-*.png`: the same application, Replay, the game Brinmouth at Dunmere, possession 70. Its table is wider than a phone, so on narrow screens the page has the numbers of it in a table written by hand
 
 They do not change by themselves. Take them again when the pages look different.

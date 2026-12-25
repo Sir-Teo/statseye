@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>StatsEye: the evidence</title>
+<meta name="description" content="How good the forecasts of StatsEye are, on real games: against closing prices, Elo ratings and simple guesses, with what went badly.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="demo/kit.css">
+<link rel="stylesheet" href="demo/spread.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="viz-root evidence">
+<a class="skip" href="#main">Go to the content</a>
+<header class="mast">
+<a class="word" href="index.html">StatsEye</a>
+<nav aria-label="Pages">
+<a href="demo/index.html">Demo</a>
+<a href="index.html#begin">Install</a>
+</nav>
+</header>
+
+<main id="main" tabindex="-1">
+<section class="hero" id="good">
+<h1 class="second">How good it is</h1>
+<p class="lead">From past scores alone it gets half to five sixths of the way from knowing nothing to the closing price. In no sport has it been shown to beat that price, so it gives no edge over one.</p>
+<p class="gap wide-text">The closing price is the last one that bookmakers or betting markets offered before the start. It is the usual thing to hold a forecast against, as it is hard to beat.</p>
+
+<h3 id="alone">From past scores alone, as with a file of yours</h3>
+<p>0% is knowing nobody&rsquo;s strength. 100% is the closing price. All of it is by who wins, on games that came after those it learned from. It found the settings itself, was told no names of players, and saw no price.</p>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="alone">
+<table class="way">
+<thead><tr><th scope="col">Sport</th><th scope="col">Past games</th><th scope="col">Of the way</th><th class="railed" scope="col"><span>0%</span><span>closing price</span></th></tr></thead>
+<tbody>
+<tr><th scope="row">NBA<small>2017 to 2021, and 2011 to 2017</small></th><td>100 to 2,500</td><td>72%, 84%</td><td class="railed"><i style="--at:72%"></i><i style="--at:84%"></i></td></tr>
+<tr><th scope="row">Ice hockey<small>NHL, 2013 to 2022</small></th><td>up to 6,000</td><td>81%</td><td class="railed"><i style="--at:81%"></i></td></tr>
+<tr><th scope="row">College football<small>2015 to 2019</small></th><td>100 to 2,500</td><td>77%</td><td class="railed"><i style="--at:77%"></i></td></tr>
+<tr><th scope="row">NFL<small>2017 to 2026</small></th><td>up to 6,000</td><td>68%</td><td class="railed"><i style="--at:68%"></i></td></tr>
+<tr><th scope="row">Men&rsquo;s tennis<small>2001 to 2024</small></th><td>100 to 2,500</td><td>58%</td><td class="railed"><i style="--at:58%"></i></td></tr>
+<tr><th scope="row">Women&rsquo;s tennis<small>2025 and 2026, and 2007 to 2024</small></th><td>100 to 2,500</td><td>50%, 61%</td><td class="railed"><i style="--at:50%"></i><i style="--at:61%"></i></td></tr>
+<tr><th scope="row">Baseball<small>MLB, 2014 to 2021</small></th><td>up to 6,000</td><td>53%</td><td class="railed"><i style="--at:53%"></i></td></tr>
+</tbody>
+</table>
+</div>
+<p class="small gap">&ldquo;100 to 2,500&rdquo; is the average over learning from 100, 400, 1,000 and 2,500. Naming who starts, and what they did before, brought baseball to 78%, the NHL to 86% and the NFL to 77%.</p>
+
+<h3 id="way">Tuned for one sport, and learning from past prices</h3>
+<p>This is as far as it has come. The settings were tuned for each sport, and it learned from the closing prices of earlier games, which a file of scores does not have. These games were held out from the tuning and counted once, 30 minutes before the start.</p>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="way">
+<table class="way">
+<thead><tr><th scope="col">Sport</th><th scope="col">Games</th><th scope="col">Of the way</th><th class="railed" scope="col"><span>0%</span><span>closing price</span></th></tr></thead>
+<tbody>
+<tr><th scope="row">Soccer<small>Italy and Spain</small></th><td>3,800</td><td>94%</td><td class="railed"><i style="--at:94%"></i></td></tr>
+<tr><th scope="row">NBA<small>2017&ndash;18 to 2020&ndash;21, and part of 2026&ndash;27</small></th><td>4,954</td><td>93%</td><td class="railed"><i style="--at:93%"></i></td></tr>
+<tr><th scope="row">NFL<small>2001 to 2011, and part of 2026</small></th><td>3,002</td><td>91%</td><td class="railed"><i style="--at:91%"></i></td></tr>
+<tr><th scope="row">Tennis<small>women&rsquo;s tour</small></th><td>3,800</td><td>78%</td><td class="railed"><i style="--at:78%"></i></td></tr>
+</tbody>
+</table>
+</div>
+<p class="small gap">On 1,806 other tennis matches, counted later, it got 68% of the way. The prices of soccer and the NFL were themselves a little too timid. Against prices put right for that, soccer is 1 point lower and the NFL 2 to 3.</p>
+
+<h3 id="seasons">How 93 real seasons ended</h3>
+<p>The same way of telling that a file of your own gets, on 13 leagues in seven sports, asked at five moments of each season with every later score taken out. The plan was written first, and it was counted once. In how many seasons it was closer than both of two simple guesses, that all sides are alike and that each goes on as it did:</p>
+<div class="scroll" tabindex="0" role="region" aria-labelledby="seasons">
+<table class="counted">
+<thead><tr><th scope="col">With this much of the season gone</th><th scope="col">A tenth</th><th scope="col">Half</th><th scope="col">Nine tenths</th></tr></thead>
+<tbody>
+<tr><th scope="row">Points at the end</th><td>87 of 91</td><td>82 of 91</td><td>67 of 91</td></tr>
+<tr><th scope="row">Top quarter of the table</th><td>74 of 91</td><td>46 of 91</td><td>48 of 86</td></tr>
+<tr><th scope="row">Winners of the next games</th><td>76 of 91</td><td>77 of 91</td><td>65 of 91</td></tr>
+<tr><th scope="row">First place</th><td>34 of 91</td><td>34 of 91</td><td>31 of 76</td></tr>
+<tr><th scope="row">Last place</th><td>36 of 91</td><td>25 of 91</td><td>27 of 77</td></tr>
+</tbody>
+</table>
+</div>
+<p class="small gap">On average it was closer than both at every one of these, but not clearly for last place from half of the season on, or for first place late in it. To be called reliable it would have to be closer in every season, and it was not. The chances to end last were too sure. So were those of basketball sides to end in the top quarter. The table is of the 91 seasons in six sports, as handball had only two.</p>
+
+<h3>What else was asked</h3>
+<dl class="asked">
+<div>
+<dt>Does it know anything the closing price does not?</dt>
+<dd><b>No sign of it, in seven sports.</b> Moving the price toward the forecast did not make it better.</dd>
+<dd class="on">Games: tennis 37,865, soccer 15,023, baseball 12,072, NBA 7,412, hockey 5,153, NFL 4,266, college football&nbsp;4,061</dd>
+</div>
+<div>
+<dt>In a sport it has never met, from scores alone, is it better than an Elo rating, the usual way to rate sides from results?</dt>
+<dd><b>Mostly.</b> Against an Elo tuned on the same games, it was in seven groups of games out of eight. In the eighth, college ice hockey, one score typed wrong made it worse. That is mended. In an earlier count, on men&rsquo;s T20 cricket where only the winner was known, the two were alike. Against FiveThirtyEight&rsquo;s own published NBA Elo there was no clear difference.</dd>
+<dd class="on">105,380 forecasts in the eight groups, 2,615 in T20 cricket, 26,000 in the NBA. None had prices</dd>
+</div>
+<div>
+<dt>And in races?</dt>
+<dd><b>Better than Elo at who wins,</b> in alpine skiing, stock cars and horse racing. In French horse racing as well, but only with the riders and trainers named. Without them it was no better.</dd>
+<dd class="on">28,100 forecasts in the first three, and 12,000 in French racing with the names. None had prices</dd>
+</div>
+<div>
+<dt>Do its ranges hold as much as they say?</dt>
+<dd><b>Not quite, for a season of the NBA.</b> The ranges of how many games a team wins said 85% and held 81%. In the worst of the four seasons they held 76%.</dd>
+<dd class="on">2,760 ranges, 2022&ndash;23 to 2025&ndash;26. These seasons had been looked at before, so it is no test</dd>
+</div>
+<div>
+<dt>Is it any good at what NBA players will do?</dt>
+<dd><b>Behind the market.</b> On the same lines its chances were further off than those of the prices, .256 against .247 in Brier score, where lower is better.</dd>
+<dd class="on">2,270 prices from 57 games</dd>
+</div>
+</dl>
+
+<h3>What it says of its own answers</h3>
+<p>In the season application the reliability of a kind of question is told beside its answer, in one of five words. For the NBA they were counted over four seasons. The forecast had been changed after a look at those same seasons, so this is no test of it.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Five words and what they were given to">
+<table class="words">
+<thead><tr><th scope="col">The word</th><th scope="col">Given to</th></tr></thead>
+<tbody>
+<tr><th scope="row"><i class="sign" aria-hidden="true">&#10003;</i>Reliable so far</th><td>Who wins a game, from tomorrow to more than three months ahead, and by how much the home side does. How many games a team has won at the end, with 61 or more left, or 20 or fewer</td></tr>
+<tr><th scope="row"><i class="sign" aria-hidden="true">~</i>Useful, but too sure</th><td>How many games a team has won at the end, with 21 to 60 left</td></tr>
+<tr><th scope="row"><i class="sign" aria-hidden="true">&times;</i>No better than a plain guess</th><td>Whether a team gets into the playoffs, and in which place it ends, with 60 games left or fewer. Who meets whom in a round</td></tr>
+<tr><th scope="row"><i class="sign" aria-hidden="true">?</i>Cannot be told yet</th><td>Who wins the title, as four seasons are four champions</td></tr>
+<tr><th scope="row"><i class="sign" aria-hidden="true">&ndash;</i>Never measured</th><td>A player put out or back in, a game moved or called off, and anything of a single player</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+
+<footer class="foot">
+<p>Every league, team and rider shown here is invented. The counts are of real games.</p>
+<p>These pages load nothing from any other address, set no cookies and have no analytics.</p>
+</footer>
+</body>
+</html>
