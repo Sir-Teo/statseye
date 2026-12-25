@@ -193,7 +193,9 @@ def test_the_first_page_has_the_numbers_of_the_evidence():
 
 def test_the_seasons_on_the_page_are_those_counted():
     told = json.loads((ROOT / "src/statseye/engine/season/others.json").read_text("utf-8"))
-    found = [cells for _, cells, _ in rows("evidence.html") if re.fullmatch(r"\d+ of \d+", cells[0])]
+    found = [
+        cells for _, cells, _ in rows("evidence.html") if re.fullmatch(r"\d+ of \d+", cells[0])
+    ]
     assert found == [
         [f"{x['nearer']} of {x['seasons']}" for x in told["lines"]
          if x["what"] == what and x["share"] in (0.1, 0.5, 0.9)]
