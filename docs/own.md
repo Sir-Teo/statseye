@@ -99,12 +99,14 @@ With 4,000 seasons, on four cores of a rented computer that had other work, in C
 | From the press to the first page | 5 to 7 s | 10 s |
 | What made a chance, 7 days | 5 s | 11 to 14 s |
 
-While it opens it says what it is doing and for how long. The whole season day by day needs a fit for each day with a result, and took half a minute for the first file. It says how far it is. It keeps what it worked out while the program runs, so this is the wait of the first time. In seconds, for files of 3 seasons, the last of them two thirds over:
+While it opens it says what it is doing and for how long. The whole season day by day needs a fit for each day with a result, and took half a minute for the first file. It says how far it is. It keeps what it worked out while the program runs, so this is the wait of the first time.
 
-| | "What moved" under Insight | "Season in full" |
-|---|---:|---:|
-| 8 sides, 240 games | 60 | 57 |
-| 10 sides, 270 games | 45 | 82 |
-| The same 10 sides, with the compiled loop | 7 | 61 |
+These are seconds from a later version, on the same kind of computer but without the browser, for invented files of 3 seasons of which the last is two thirds over. The version before ran on the same files right before it, told the same numbers, and stands in brackets.
 
-They were taken on a busy shared computer with 4 cores, so read them as an order of size. The version before, run beside this one on the same files, took 69, 66 and 10 seconds for the first and 112, 145 and 119 for the second, and told the same numbers. With a C compiler on the computer, `python -m statseye._fast` builds [the compiled loop](skill.md) once, and has to be run again after an update that changes it. Nothing is built unless you ask.
+| | First page | "What moved" under Insight | "Season in full" |
+|---|---:|---:|---:|
+| 8 sides, 240 games | 2 (2) | 23 (33) | 38 (72) |
+| 10 sides, 270 games | 2 (3) | 31 (43) | 56 (112) |
+| The same 10 sides, with the compiled loop | 1 (1) | 9 (11) | 56 (110) |
+
+With a C compiler on the computer, `python -m statseye._fast` builds [the compiled loop](skill.md) once. Run it again after an update that changes the loop. Nothing is built unless you ask.
