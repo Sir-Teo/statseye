@@ -16,7 +16,9 @@ sport``. Nothing is changed.
 """
 
 import csv
+import sys
 
+from . import _fast
 from .adapt import fit
 from .any_sport import invented as games
 from .any_sport import look_at, read
@@ -118,5 +120,7 @@ def main(path=None, points="1-0-0", about=""):
     if len(some := meet(past, coming)) > 1:
         tell_apart(some)
     end = play_out(past, coming, fit(past, about=about), points=each)
+    if quicker := _fast.missing(len(past)):
+        print(quicker, file=sys.stderr)
     for line in table(past, coming, end):
         print(line)

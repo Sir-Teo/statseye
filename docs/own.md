@@ -146,4 +146,4 @@ These are seconds from a later version, on the same kind of computer but without
 | 10 sides, 270 games | 2 (3) | 31 (43) | 56 (112) |
 | The same 10 sides, with the compiled loop | 1 (1) | 9 (11) | 56 (110) |
 
-With a C compiler on the computer, `python -m statseye._fast` builds [the compiled loop](skill.md) once. Run it again after an update that changes the loop. Nothing is built unless you ask.
+With a C compiler on the computer, `python -m statseye._fast` builds [the compiled loop](skill.md) once. Run it again after an update that changes the loop. Nothing is built unless you ask. From 1,000 games on, `statseye sport`, `statseye season` and the page say so where the loop is missing and could be built.

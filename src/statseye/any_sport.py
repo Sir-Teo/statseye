@@ -49,12 +49,13 @@ What looks wrong in the file, such as one side under two names, is told first. N
 
 import csv
 import random
+import sys
 from datetime import UTC, date, datetime, timedelta
 from math import log, sqrt
 from statistics import NormalDist
 from typing import NamedTuple
 
-from statseye import who_played
+from statseye import _fast, who_played
 from statseye.adapt import Played, fit
 from statseye.check import doubts
 from statseye.scores import Scored
@@ -317,6 +318,8 @@ def main(path=None, home="", away="", about="", on="", home_players="", away_pla
         for what, some in who_played.read(rows).wrong:
             print(f"Look at {len(some):,} game{'s'[len(some) == 1:]} {what}")
     both, found = learned(file, about)
+    if quicker := _fast.missing(len(past)):
+        print(quicker, file=sys.stderr)
     for said in notes(past, both, found, about, on):
         print(said)
     model, tell = (both or found).model(), line_both if both else line

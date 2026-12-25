@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from math import floor, isfinite, log10
 from threading import Lock
 
-from .. import any_race, any_season, any_sport, who_played
+from .. import _fast, any_race, any_season, any_sport, who_played
 from ..adapt import Fitted, Played, fit
 from ..check import doubts
 from ..doubt import Wider
@@ -369,6 +369,8 @@ def who(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Who:
         notes += by.doubts(hands)
         if by.used and ahead and (none := sum(not by.takes(two) for two in hands)):
             notes.append(f"{none:,} of the games to come {'has' if none == 1 else 'have'} no two line-ups that can be used, and so {'is' if none == 1 else 'are'} told from the sides alone")
+    if quicker := _fast.missing(len(file.past)):
+        notes.append(f"{quicker}, and start this program again")
     later = _who(file.ahead, found) - _who([g.contest for g in file.past], found)
     return Who(file.past, about, bool(both), found, model, notes, sides, ahead, later, by, hands)
 

@@ -226,3 +226,27 @@ def test_the_two_chances_of_a_game_nobody_draws_are_those_of_its_forecast():
     model = Skill(replace(begin(games(8, level=False)), ends=ENDS))
     for mean, var, ends in ((0.3, 0.1, (0.0, 0.2)), (-1.0, 0.0, (0.0, -0.4)), (90.0, 0.2, (0.0, 0.0))):
         assert model._two(mean, var, ends) == model._told("", mean, var, {}, ends).chances
+
+
+def test_a_missing_loop_is_told_only_where_it_can_be_built_and_would_help(monkeypatch, tmp_path):
+    cc = tmp_path / "cc"
+    cc.write_text("#!/bin/sh\n")
+    cc.chmod(0o755)
+    monkeypatch.setenv("CC", str(cc))
+    monkeypatch.delenv("STATSEYE_PLAIN", raising=False)
+    monkeypatch.setattr(_fast.os, "access", lambda *_: True)
+    monkeypatch.setattr(_fast, "kernel", None)
+    assert "python -m statseye._fast" in _fast.missing(_fast.MANY)
+    assert _fast.missing(_fast.MANY - 1) is None
+    with monkeypatch.context() as m:
+        m.setattr(_fast.os, "access", lambda *_: False)
+        assert _fast.missing(5000) is None
+    with monkeypatch.context() as m:
+        m.setenv("STATSEYE_PLAIN", "1")
+        assert _fast.missing(5000) is None
+    with monkeypatch.context() as m:
+        m.setenv("CC", str(tmp_path / "none"))
+        assert _fast.missing(5000) is None
+    monkeypatch.setattr(_fast, "kernel", print)
+    monkeypatch.setattr(_fast, "parts", print)
+    assert _fast.missing(5000) is None
