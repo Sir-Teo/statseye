@@ -81,6 +81,14 @@ By the rule written down beforehand:
 
 Looked at, and not chosen: last game's line-up with no gate, which has −10.8 [−18.3, −4.1], clear in Australian football and basketball. It was not what had been chosen, and on the choosing leagues it was worth nothing in Australian football. Asked with nobody named, a model taught with names was worse again, by +22.3 [+12.7, +32.3].
 
+## What was built
+
+[`statseye.who_played`](../../src/statseye/who_played.py), the columns in `statseye sport` and `statseye gui`, and nothing else. It keeps two filters: one that never saw a name, and one with names that is asked only of games with both line-ups.
+
+The study found settings from margins alone. The command also learns how much is scored, and lets what a margin is of that teach strength. So the whole way from a file to a forecast was run once more on choosing leagues, with the standard error of a game: NBA −71.8 ± 14.1, WNBA −65.7 ± 19.4, and every third season of the AFL −35.4 ± 17.0. The study has −69.2, −64.6 and −40.1 for these. For the confirming leagues this was not repeated.
+
+A gate needs 50 past games with both line-ups after the first 30%. A line-up with fewer than half as many names as usual is not used. Neither was tried by itself.
+
 ## What this rests on, and where it is weak
 
 - **These leagues are not fresh.** Earlier studies read their scores, though never with names. The method itself, counting how often people were seen, comes from W649, which had read other seasons of three of the four sports.

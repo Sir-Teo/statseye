@@ -30,6 +30,8 @@ The page asks the same functions as the commands, and [the tests](../tests/test_
 
 **A game that is not in the file** is asked of as if played the day after the last score. Choose neutral ground, the competition, and what is played on, where the file has them. With no competition chosen, all are learned from alike. With one chosen it is learned apart, as `statseye sport` does when one is named, and that takes a fit of its own.
 
+**Who starts can be told too**, where the file has [the columns `home_players` and `away_players`](skill.md#who-played-in-a-file). Write the names of both sides with `;` between them. A line above the answer says whether it goes by them. Without them, or with those of one side only, it goes by the sides alone. A game to come takes its line-ups from the file. The rest of the season never uses them.
+
 **Where every game of the file is on neutral ground, neutral ground is chosen from the start.** `statseye sport games.csv A B` has no such choice and asks as if A were at home, so there it tells a little more for A than the page does. Take the choice away and both say the same.
 
 **An answer can be copied as text or saved as CSV.** A name that begins with `=`, `+`, `-` or `@` is saved with a `'` before it, so that a spreadsheet does not take it for a formula.
@@ -43,7 +45,7 @@ The columns are those of the commands, and the page lists them with an example t
 - **reads other dates.** It asks whether 03/04/2026 is in March or in April, unless the file itself shows it. A month may be a word, as in 10 Jan 2026. A year of two digits is taken for the latest that is not more than a year ahead, so 99 is 1999, and the page says which years it read.
 - **leaves out a row it cannot read**, such as one with a date that does not exist, and says so with its line. The commands stop at the first such row. Where every row can be read, both read the same rows. A quotation mark that is never closed would swallow all rows after it, so there it stops and names the line.
 - **says which columns it does not use.** `home_league` and `away_league` are used only where one competition of several is chosen. The command `statseye sport` cannot be asked about a file that has them and no competition.
-- **says first what looks wrong**: a margin that cannot be true, one side under two names, a column of races that gives the result away. Nothing of it is put right for you. Names are kept as they stand, so with a space or a capital more it is another side.
+- **says first what looks wrong**: a margin that cannot be true, one side under two names, a column of races that gives the result away. So does a line-up for one side only. A column such as `home_lineup` is not taken for `home_players`, and the page says what to call it. Nothing of it is put right for you. Names are kept as they stand, so with a space or a capital more it is another side.
 
 **Under 20 games nothing can be fitted to the sport.** The page still answers, from a start that is the same for all sports, and says above every answer that it is rough.
 

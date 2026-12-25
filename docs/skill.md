@@ -240,6 +240,38 @@ game = Contest("1", at, "2026", {"team:Reds": 1}, {"team:Blues": 1}, factors=fac
 
 If your sides have other parts, or you want to set how facts are used yourself, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `statseye sport games.csv`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, a column `line` or the odds in `home_odds` and `away_odds`, a column `on`, a column `long`, and pairs such as `home_known_rank` and `away_known_rank`. Sides written as `Ann Lee / Bo Diaz` are pairs. Games in it without a score are forecast.
 
+### Who played, in a file
+
+A pair of columns `home_players` and `away_players` may tell who started, parted by `;`, in any sport of sides:
+
+```csv
+date,home,away,home_score,away_score,home_players,away_players
+2026-12-20,Reds,Blues,81,74,Ann Lee;Bo Diaz;Cy Roy,Di Ngo;Ed Fox;Flo Bay
+2026-12-27,Blues,Reds,,,Di Ngo;Ed Fox;Gus Orr,Ann Lee;Bo Diaz;Cy Roy
+```
+
+```sh
+statseye sport games.csv                                                  # the games to come, with their line-ups
+statseye sport games.csv Reds Blues "" "" "Ann Lee;Bo Diaz" "Di Ngo;Ed Fox"   # one of your own
+```
+
+It counts how often each side's people were seen before, and learns from results what that is worth. **It is used only where it helped.** The past games of the file, after the first 30%, are forecast with names and without, each from those before it. Names are used if they lowered the log loss by more than 1 in all. The command says which it is.
+
+**A game with no line-up is told from the sides alone**, to the last bit as if the columns were not there. The same goes for `statseye season` and [your own season](own.md), which never use them. No line-up is guessed.
+
+On 79 files of leagues whose names were never used before, this lowered the loss of who wins by .0014 [.0010, .0019] on average over four sports: by .0023 in college basketball, .0019 in Australian football, .0015 in baseball and nothing in soccer, where the names stayed unused. Earlier studies had read the scores of these leagues, so they are not fresh. With shuffled names it was used in 3% of the files and cost .00002. [The study](../research/who/log.md) has the rest. Nothing is said of beating a price.
+
+- **Write who started, not who came on.** A list of all who took part tells something of how the game went, and that would seem to help more than it can.
+- **One name to one person**, also over the years. Two people of one name are read as one.
+- **It takes some history.** At least 50 games with both line-ups are needed after the first 30%. With one season it is mostly left out.
+- **A game is left without names** if only one side has them, if a name is on both sides, or if a side has fewer than half as many as is usual. The command counts such games.
+- **A number beside a name, as in `Ann Lee:36`, is read past**, as it did not help beside the names. Who has a 0 there did not play.
+- **It does not say who is good**, or who would be missed most. A strength for each player did not hold.
+- Where one competition of several is asked about, or sides are written as pairs, the columns are left out.
+- Columns with nothing but one number in each cell are a count of players, and are read like any other number.
+
+It takes about a tenth longer. On one core without the compiled loop, 400 games of basketball took 1.3 seconds in all, 2,000 took 8 and 10,000 took 36. With 22 names a side it was 1.5, 10 and 49 seconds for 400, 2,000 and 9,500 games of Australian football. With the compiled loop, the largest took 7.
+
 ## Sides are made of parts
 
 A side is a set of named weights, so the same model does teams, line-ups, a quarterback, or a player on clay. A contest can add numeric `factors`, such as rest.
