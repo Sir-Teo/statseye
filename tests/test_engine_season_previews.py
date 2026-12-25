@@ -517,7 +517,7 @@ def javascript(source: str, folder) -> str:
 
 STUBS = """
 const el=(tag,options,...children)=>children.flat(9).filter(x=>x!=null&&x!==false);
-const same=x=>x,gameLink=same,md=same,hm=same,pct=x=>x,cells=same,cap=same,name=same,what_=same;
+const same=x=>x,gameLink=same,md=same,hm=same,pct=x=>x,likely=same,cells=same,cap=same,name=same,what_=same;
 const teamPick=same,card=same,gamePick=same,match=g=>g.id,button=same,link=same,moved=same,way=same;
 const num=same,person=same,worth_=s=>s.worth,quiet=same,note=same,bad=same,chance=same,full_=same;
 const section=(title,text,...more)=>more,force=same,plural=same,levels=()=>false;
