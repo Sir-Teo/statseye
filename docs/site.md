@@ -32,7 +32,7 @@ It finds what it was told to look for. Look at the pages yourself before you put
 
 Do step 3 again after a change that should be seen. To take the site down, open Settings, then Pages, and choose "Unpublish site" in the menu beside the address.
 
-The workflow has not been run yet.
+While the repository is public, the workflow gives the builder `--source`, and the page links to it and shows how to clone it. In a private one, or built by hand without `--source`, the page says that a copy of the source is needed. That link is the only address elsewhere that the builder lets through.
 
 ## What is in it
 

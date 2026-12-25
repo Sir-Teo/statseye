@@ -12,6 +12,7 @@ would load something from another address, where the demo lacks an answer, or wh
 it that the public should not see: see :func:`faults`. The same version of StatsEye and numpy always
 write the same bytes.
 
+``--source`` is where the public source is. Without it the page says that a copy is needed.
 ``--address`` is where the site will stand. Services that show a preview of a link only take a
 picture with its whole address, so it is put before the picture's name. Without it the name stays as
 it is, and nothing else changes. ``FOLDER`` has to be new or empty.
@@ -105,6 +106,11 @@ class _Page(HTMLParser):
             self.links.append(attrs["content"])
 
 
+# What the first page says of the source where nobody told where it is, and the first command.
+COPY = "Nothing is offered for download here: you need a copy of the source."
+STEP = "<code>python -m pip install"
+
+
 def _private() -> list[str]:
     """What tells of the owner or of this computer, as far as git and the system know it."""
     found = [str(ROOT), str(Path.home())]
@@ -118,17 +124,20 @@ def _private() -> list[str]:
     return [x for x in (*found, owner and owner[1]) if x and len(x) > 4]
 
 
-def faults(folder: Path, address: str = "", private: list[str] | None = None) -> list[str]:
+def faults(
+    folder: Path, address: str = "", private: list[str] | None = None, source: str = ""
+) -> list[str]:
     """What is wrong with a site that was built, in sentences. None if nothing is.
 
-    ``private`` are words that must not be in it, by default those that git and the system know."""
+    ``private`` are words that must not be in it, by default those that git and the system know.
+    ``source`` is the one address elsewhere that the first page may link to."""
     folder, out = Path(folder).resolve(), []
     files = {p.relative_to(folder).as_posix(): p for p in sorted(folder.rglob("*")) if p.is_file()}
     pages = {name: _Page(p.read_text("utf-8")) for name, p in files.items() if p.suffix == ".html"}
 
     for name, page in pages.items():
         for link in page.links:
-            if link.startswith("data:"):
+            if link.startswith("data:") or source and (name, link) == ("index.html", source):
                 continue
             here = link.removeprefix(address) if address else link
             if name == "404.html" and here.startswith(SERVED):
@@ -155,6 +164,8 @@ def faults(folder: Path, address: str = "", private: list[str] | None = None) ->
             out.append(f"{name}: a file of this kind does not belong on the site")
         text = path.read_bytes().decode("utf-8", "replace")
         text = text.replace(address, "") if address else text
+        if source and name == "index.html":
+            text = text.replace(f'<a href="{source}">', "").replace(f"git clone {source}\n", "")
         out += [f"{name}: has {word!r} in it" for word in words if word.lower() in text.lower()]
         if path.suffix == ".png":
             continue
@@ -202,7 +213,7 @@ def faults(folder: Path, address: str = "", private: list[str] | None = None) ->
     return out
 
 
-def build(folder: Path, address: str = "") -> dict[str, int]:
+def build(folder: Path, address: str = "", source: str = "") -> dict[str, int]:
     """Write the site. Gives each file with its size."""
     folder = Path(folder)
     if folder.exists() and any(folder.iterdir()):
@@ -215,6 +226,20 @@ def build(folder: Path, address: str = "") -> dict[str, int]:
     )
     demo = folder / "demo/index.html"
     demo.write_text(demo.read_text("utf-8").replace("</main>", "</main>\n" + BACK, 1), "utf-8")
+    if source:
+        page = folder / "index.html"
+        text = page.read_text("utf-8")
+        for old, new in (
+            (COPY, f'The <a href="{source}">source is on GitHub</a>.'),
+            (
+                STEP,
+                f"<code>git clone {source}\ncd {source.rsplit('/', 1)[1]}\npython -m pip install",
+            ),
+        ):
+            if text.count(old) != 1:
+                raise SystemExit(f"index.html no longer has {old!r} once")
+            text = text.replace(old, new)
+        page.write_text(text, "utf-8")
     if address:
         page = folder / "index.html"
         text = page.read_text("utf-8")
@@ -231,13 +256,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--into", type=Path, required=True, metavar="FOLDER")
     parser.add_argument("--address", default="", help="where it will stand, for link previews")
+    parser.add_argument("--source", default="", help="where the public source is, to link to it")
     asked = parser.parse_args(argv)
+    source = asked.source.rstrip("/")
+    if source and not re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+", source):
+        parser.error("--source is the address of a repository on GitHub")
     address = asked.address.rstrip("/") + "/" if asked.address else ""
-    sizes = build(asked.into, address)
+    sizes = build(asked.into, address, source)
     for name, size in sizes.items():
         print(f"{size:>9,}  {name}")
     print(f"{sum(sizes.values()):>9,}  in all")
-    wrong = faults(asked.into, address)
+    wrong = faults(asked.into, address, source=source)
     for fault in wrong:
         print(fault, file=sys.stderr)
     return 1 if wrong else 0

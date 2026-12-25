@@ -5,6 +5,7 @@ import inspect
 import json
 import os
 import random
+import shutil
 import subprocess
 import sys
 from datetime import date, timedelta
@@ -277,6 +278,24 @@ def test_a_season_that_is_over_opens_on_a_day_with_chances():
     app = Application([place])
     assert asked(app, "/api/simulate", team="Ash")[0] == 200
     assert place.opening < place.end
+
+
+def test_every_simulated_season_is_no_proof_until_the_season_is_over():
+    """The page writes 0% and 100% only where the shell says that nothing is left to play."""
+    for left, over in ((0.4, None), (0, True)):
+        app = Application([own.place(league(left=left), points="3-1-0")])
+        last = asked(app, "/api/shell")[1]["data"]["end"]
+        code, body = asked(app, "/api/shell", {"cutoff": last})
+        assert code == 200 and body["data"].get("over") is over
+    page = (Path(server.__file__).parent / "application.html").read_text("utf-8")
+    line = next(x for x in page.splitlines() if x.startswith("const likely="))
+    if not (node := shutil.which("node")):
+        pytest.skip("nothing here runs JavaScript")
+    code = ("const pct=p=>p===0?'0%':p===1?'100%':'some';let SHELL={};" + line
+            + "const of=()=>[0,1,.5].map(likely);const a=of();SHELL={over:true};"
+            "process.stdout.write(JSON.stringify([a,of()]))")  # fmt: skip
+    told = subprocess.run([node, "-e", code], capture_output=True, text=True, check=True).stdout
+    assert json.loads(told) == [["<0.1%", ">99.9%", "some"], ["0%", "100%", "some"]]
 
 
 def test_a_result_is_known_when_its_day_is_over(opened):

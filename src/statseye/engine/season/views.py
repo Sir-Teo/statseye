@@ -82,6 +82,11 @@ def frame(app: Application, s: Selection, season=None, before=None) -> dict:
              "teams": {t.id: {"name": place.names.get(t.id, t.name)} for t in rules.teams},
              "draws": rules.draws,
              "field": None if rules.bracket is None else rules.bracket.field}  # fmt: skip
+    played = {f.stage for f in season.fixtures if f.status == "settled"}
+    if not any(f.remaining for f in season.fixtures) and (
+        rules.bracket is None or rules.bracket.rounds[-1] in played
+    ):
+        body["over"] = True  # Nothing is left to play, so what every season has is what happened.
     if not place.hours:  # Said only where it is so, and with it how the records were read.
         body |= {"hours": False, "told": list(place.told)}
     if before is not None:

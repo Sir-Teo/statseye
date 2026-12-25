@@ -44,6 +44,22 @@ def test_the_address_is_told_to_those_who_preview_a_link(tmp_path, recording, mo
     assert build_site.faults(tmp_path / "site", private=[])  # nobody said whose address that is
 
 
+def test_the_source_is_linked_only_where_it_was_told(tmp_path, recording, monkeypatch):
+    monkeypatch.setattr(record_demo, "write", lambda to: shutil.copytree(recording, to))
+    source = "https://github.com/someone/statseye"
+    build_site.build(tmp_path / "site", source=source)
+    text = (tmp_path / "site/index.html").read_text("utf-8")
+    assert f'<a href="{source}">' in text and f"git clone {source}\ncd statseye\n" in text
+    assert build_site.COPY not in text
+    assert build_site.faults(tmp_path / "site", private=["someone"], source=source) == []
+    assert build_site.faults(tmp_path / "site", private=["someone"])  # nobody said it may be named
+    with (tmp_path / "site/site.js").open("a", encoding="utf-8") as file:
+        file.write(f"\nfetch('{source}')\n")
+    assert build_site.faults(tmp_path / "site", private=["someone"], source=source)
+    with pytest.raises(SystemExit):
+        build_site.main(["--into", str(tmp_path / "x"), "--source", "https://example.org/a/b"])
+
+
 def test_a_folder_with_something_in_it_is_left_alone(tmp_path):
     (tmp_path / "mine.txt").write_text("keep")
     with pytest.raises(SystemExit, match="not empty"):

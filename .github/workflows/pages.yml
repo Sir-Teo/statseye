@@ -35,9 +35,14 @@ jobs:
       # It ends with an error, and nothing is put up, where a link leads nowhere, a page would load
       # something from elsewhere, or something private is in it.
       - name: Build the site and look it over
-        run: python -m tools.build_site --into _site --address "$ADDRESS"
+        # The source is named only while everybody can read it. Previews want https, which Pages serves.
+        run: |
+          if [ "$PRIVATE" = "false" ]; then set -- --source "$SOURCE"; fi
+          python -m tools.build_site --into _site --address "https://${ADDRESS#*://}" "$@"
         env:
           ADDRESS: ${{ steps.pages.outputs.base_url }}
+          PRIVATE: ${{ github.event.repository.private }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
