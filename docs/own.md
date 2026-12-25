@@ -78,9 +78,9 @@ A single game gone by without a score is taken to be put off and still to be pla
 | | On average, beside both guesses | By the rule of [the five words](trust.md) |
 |---|---|---|
 | How many points each side ends with | nearer at every moment, by 20% at half of the season. Its 80% ranges held what they stated within 2 points | Cannot be told yet: nearer in 67 to 87 of 91 seasons, and the rule asks for all |
-| Who ends in the top quarter | nearer at every moment, by less the later it is | Cannot be told yet |
-| Who wins the next games | nearer at every moment, by 3 to 7% | Cannot be told yet |
-| Who ends first, or last | nearer until half of the season is gone for first, and a quarter for last. After that no gain that can be shown | No better than a plain guess |
+| Who ends in the top quarter | nearer at every moment, by less the later it is | Cannot be told yet: nearer in 74 of 91 seasons at first, and in about half of them from the middle of the season |
+| Who wins the next games | nearer at every moment, by 3 to 7% | Cannot be told yet: nearer in 65 to 77 of 91 |
+| Who ends first, or last | nearer until half of the season is gone for first, and a quarter for last. After that no gain that can be shown. The chances to end last were too sure | No better than a plain guess: nearer in 16 to 36 of 76 to 91 |
 
 **None of them was your league.** Most are top divisions of professional sport, with two whole seasons before the one asked about, and most were read by earlier studies here.
 

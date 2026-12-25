@@ -56,7 +56,7 @@ What got better is how sure it says it is, and mostly early in a season. Eight o
 
 **Of a file of your own** the word is always "Never measured". How the same way of telling did on 93 past seasons of 13 leagues was [counted apart](../research/owned/README.md), with leagues of one sport put together. It is not in the count that comes with the package, and the application does not show it.
 
-**Never measured**, in any sport: a result put in that did not come about, a player put out or back in, a game moved or called off, a team withdrawn, a possession that went another way, which results matter most, points or draws over a season, games of a postseason, most things asked together, and anything of a player. Those of players belong to [a trial that is still on](../research/decisions.md).
+**Never measured** in the count that comes with the package, in any sport: a result put in that did not come about, a player put out or back in, a game moved or called off, a team withdrawn, a possession that went another way, which results matter most, points or draws over a season, games of a postseason, most things asked together, and anything of a player. Those of players belong to [a trial that is still on](../research/decisions.md).
 
 ## How an answer gets its word
 

@@ -2,13 +2,13 @@
 
 December 25, 2026 · [Plan](plan.md) · [Results](results.json) · [Code](evaluate.py) · [Hashes of the files](sources.sha256) · [Your own league](../../docs/own.md) · [Decision](../decisions.md)
 
-**By the rule set beforehand no question got the word "reliable" over all sports. On average the forecasts were nearer to what came than both plain guesses at every question and every moment asked, clearly so for points, the top quarter and single games.** The plan, the code and the hashes of the data were pushed at `4629c3f` before any season was scored. The count was made once, no season was refused, and nothing was repaired and counted again.
+**By the rule set beforehand no question got the word "reliable" over all sports. Over the six sports with enough seasons, the forecasts were on average nearer to what came than both plain guesses at every question and every moment asked, clearly so for points, the top quarter and single games.** The plan, the code and the hashes of the data were pushed at `4629c3f` before any season was scored. The count was made once, no season was refused, and nothing was repaired and counted again.
 
 This is of 13 leagues in seven sports. **For your own league it was never measured.**
 
 ## What was asked
 
-Each season went through [the season application](../../docs/own.md) as somebody's own file would, when a tenth, a quarter, half, three quarters and nine tenths of its games had been played, with every later score taken out. Beside it stand two plain guesses that begin at the same table: **alike**, every side is as good as every other, and **carried**, every side goes on as it did.
+Each season went through [the season application](../../docs/own.md) as somebody's own file would, when a tenth, a quarter, half, three quarters and nine tenths of its games had been played, with every later score taken out. Beside it stand two plain guesses that begin at the same table: **alike**, every side is as good as every other, and **carried**, every side goes on as it did. On neutral ground "alike" gives both sides the same chance, which the plan did not say. That makes it the harder guess to beat. For single games the squared differences over home win, level and away win are added and halved, so a game that cannot end level scores as a plain yes or no.
 
 ## Over six sports, 91 seasons
 
@@ -66,9 +66,9 @@ The rule asks for "nearer in every season", and that is a great deal of 91. The 
 
 Taken together:
 
-- **Points, the top quarter and single games:** nearer on average than both guesses at every moment, each time with the whole interval on one side. The gain is large early in the season, and small once most of the table is settled.
+- **Points, the top quarter and single games:** nearer on average than both guesses at every moment, each time with the whole interval on one side. For points and the top quarter the gain is large early in the season, and small once most of the table is settled. From half of the season on the top quarter was nearer than both guesses in only about half of the seasons. For single games the gain is small all along, 3 to 7% nearer than the better guess.
 - **First and last:** clearly nearer on average until half of the season is gone for first, and until a quarter for last. After that no gain over both guesses can be shown.
-- **Sureness:** over all sports the ranges held what they stated, within 2 points. The chance to end in the top quarter was not too sure at any moment past the first.
+- **Sureness:** over all sports the ranges held what they stated, within 2 points. The chances for the top quarter and for single games were nowhere too sure by more than the 5% the rule allows. **The chances to end last were too sure** at a tenth, half and nine tenths of the season: 6%, 13% and 30% further off than if each had been right. The word they got does not say so.
 
 ## Sport by sport
 
@@ -84,11 +84,13 @@ How many points each side ends with, at half of the season:
 | Soccer | 34 | 31 | −.0128 [−.0152, −.0104] | −.0078 [−.0107, −.0049] | 83%, 83% |
 | Handball | 2 | 2 | −.0331 | −.0065 | 84%, 89% |
 
-- **Nine lines of a sport were reliable by the rule,** all of them of points: basketball at 10% and 90%, ice hockey at 25% and 75%, baseball at 25% and 50%, Australian football at 10% and 25%, American football at 75%. With this many lines some are so by luck, and the lines beside them were not.
+- **Nine lines of a sport were reliable by the rule,** all of them of points: basketball at 10% and 90%, ice hockey at 25% and 75%, baseball at 25% and 50%, Australian football at 10% and 25%, American football at 75%. With this many lines some may be so by luck.
 - **The ranges were somewhat too sure in American football early in the season** (86% stated, 79% held at a tenth) **and in basketball at half of it** (85% and 80%). In baseball they were too wide early on (82% and 94%).
-- **One line was clearly worse than a plain guess:** who ends first in American football with a tenth of the season gone, .0315 beside .0295 for all sides alike. There are 174 lines of sports, so one such is no surprise.
+- **One line was clearly worse than a plain guess:** who ends first in American football with a tenth of the season gone, .0315 beside .0295 for all sides alike. There are 150 lines of sports with an interval, so one such is no surprise.
+- **In 25 of all 174 lines the forecast was on average further off than one of the guesses.** 18 of them are of first and last, one is of the top quarter in Australian football, and six are of handball. For the top quarter handball was further off at four of five moments. It has two seasons, so that tells little either way. With it as a seventh sport the forecast would not have been nearer on average at every question and moment.
+- **In basketball the chances for the top quarter were too sure at every moment,** by 5 to 24%.
 - **No sport was on average further off** than either guess for points or for single games, at any moment.
-- **The one league nobody here had read before,** the NHL to 1999, says the same: nearer on average for points and single games at all five moments. It is one league.
+- **The one league nobody here had read before,** the NHL to 1999, agrees for points and single games: nearer on average than both guesses at all five moments. For the top quarter a gain over both is clear only at a tenth of the season, and at half it was nearer in 2 of 10 seasons. For first and last it was on average further off than a guess in 5 of 10 lines, none of them clearly. It is one league.
 
 `python -m research.owned.evaluate show --leagues` prints every line, those of each league too.
 
