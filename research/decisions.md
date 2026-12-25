@@ -252,3 +252,5 @@ The owner follows the NBA and asked for it as the first real example. They were 
 - **Nothing is ever tuned on that season,** chosen by it or compared on it before it is over. How the kept forecasts do is told as they come, and no word of reliability is given for it until a count with a plan of its own.
 
 This is for the page alone. It opens the season to no other study. E1, its journals, timing and review are not touched, and none of its files is read for this. What is put on the public site has to be something that its source allows to be shown.
+
+**Withdrawn the same day, before anything was read.** Asked whether a daily job should keep the forecasts and put the site up by itself, the owner answered "Nonono don't do it just improve the core of statseye". So there is no such page and no such job. No result of the season of 2026–27 was read for it, and the season is again kept unread for every purpose but E1, as before.
