@@ -8,17 +8,53 @@ python -m statseye.engine.season app --file games.csv --points 3-1-0
 
 Or open the file in [the page](gui.md) and press **Open this season** under "Explore a whole season". Both need NumPy (`statseye[fit]`).
 
-[Module](../src/statseye/engine/season/own.py) · [Tests](../tests/test_engine_season_own.py) · [One application](application.md) · [The page](gui.md) · [The strength filter](skill.md)
+[Module](../src/statseye/engine/season/own.py) · [Tests](../tests/test_engine_season_own.py), [of the rules](../tests/test_engine_season_own_rules.py) · [One application](application.md) · [The page](gui.md) · [The strength filter](skill.md)
 
 The file is that of `statseye season`: `date`, `home`, `away`, `home_score` and `away_score`, with a row without scores for each game to come. `season`, `competition`, `neutral` and [the other columns](skill.md#any-league-from-a-file) are read as there.
 
 | Option | What it chooses |
 |---|---|
 | `--points 3-1-0` | what a win, a level game and a loss are worth, in whole numbers. Without it a win is 1 |
+| `--level "each other, margin"` | [what parts sides that are level on points](#sides-that-are-level), in that order. Without it the margins of all games, and then a lot |
+| `--adjust "Everton -8 2024-02-26"` | [points that no game gave](#points-taken-or-given), taken with `-` or given with `+`, and the day it was decided. It can be given again |
 | `--competition NAME` | one of several. Without it, the only one that has games to come |
 | `--season NAME` | one of several. Without it, the one with games to come, or the last |
 
 `--view`, `--select`, `--with`, `--keep` and `--port` work as for the other places. `--doubt` and `--exact` do not go with it, since its chances always keep the doubt about each side. A season that is over opens where a third of its results were still to come, or later where fewer than 20 results were known by then.
+
+The page has a field for each of these. `statseye season` takes the points and not the other rules.
+
+### Sides that are level
+
+| Word | What counts, the most first |
+|---|---|
+| `each other` | the points a game each side took in its games against the others it is level with |
+| `margin` | the sum of its margins in all games, such as goal difference |
+| `wins` | the games it won |
+| `lot` | nothing: a lot, drawn anew in each season that is played out |
+
+Name them in the order of your league, with commas between them. `head to head` and `goal difference` are understood too. **A lot always comes last**, so that every season that is played out has a whole order. In the table of today a tie that only a lot could part is left standing.
+
+`each other` is exact about four things:
+
+- **It is points for each game, not their sum**, so a side that has met the others more often gains nothing by that. Once all have met equally often, both come to the same.
+- **Where one of the level sides has played none of the others yet, the rule is passed over** for all of them, and the next one decides.
+- **Among three or more it is one table of the games between them all.** Once a rule parts some of them, the rules begin again from the first for those still level, and only the games among those count then. Some leagues go on to the next rule instead, and that cannot be chosen.
+- **The margins in the games between them are no rule here**, nor is anything else of those games.
+
+**Goals or points scored cannot part sides here, and it is refused.** Of a game to come only the margin is played out, not both scores, so nothing honest could be said of who will have scored more. The same goes for goals scored away. `margin` is refused where the file has only who won. Fair play, a play-off and other rules are not there.
+
+### Points taken or given
+
+Write the side as in the file, then the points with their sign, then the day: `Everton -8 2024-02-26`. It is read from the right, so a name can have spaces, commas and numbers in it. A comma after the side or after the points does no harm. `+` is for points a side brings along, such as those of an earlier stage. On the page each goes on a line of its own. A side can have several on different days, so a deduction that was made smaller later is two of them: `Everton -10 2023-11-17` and `Everton +4 2024-02-26`.
+
+**They count wherever a total or a place is told**: in the table of today, in every season that is played out, in a what-if, in what is already settled, and in questions about points. Under "What made a chance" they have a line of their own. They are in no game between two sides, so `each other` does not see them, and they change nobody's strength.
+
+**They are known from the midnight that ends their day, as a result is.** An earlier day does not know them, and a test changes a later one and finds every earlier day as it was. **Without a day they are taken to be known from the start**, and "How the file was read" says so. Then an earlier day knows of a deduction nobody had decided yet. If the day is after the last result, the season goes on until then.
+
+Refused are sides that do not play in that season, with the names near to it, points without a sign, in fractions, none at all or over 1,000, a day that cannot be read or is after tomorrow, and the same side twice on one day.
+
+Tried once on eight real seasons with points taken away, from the files of [the count below](#how-it-did-on-real-leagues): in all eight the last table had the published points of every side, and in six the whole published order. One of the six is the Premier League of 2023-24, with the days put in by hand: 10 taken from Everton, 4 given back and 2 taken, and 4 taken from Nottingham Forest. In League One 2012-13 and Ligue 1 2023-24 two sides were level on points and on goal difference, and here such a tie stands.
 
 ## The same chances as the commands
 
@@ -53,6 +89,7 @@ Each with a sentence that says what to do:
 - a side that seems to have withdrawn: three or more games gone by without a score, and no result since
 - pairs of people who change partners
 - points in fractions, and more than 1,000 for a win. 2-1-0 gives the same table as 1-0.5-0
+- a rule for sides that are level that is not one of [these](#sides-that-are-level), and [points taken or given](#points-taken-or-given) that cannot be read
 - a score such as `nan` or `inf`, and a score dated after tomorrow
 - two names that differ only by spaces
 - a file without a column `season` whose games run over New Year, as the year of the date would cut one season in two. Give its games one word in that column, or choose the year by name if it is a season of its own
@@ -64,7 +101,7 @@ A single game gone by without a score is taken to be put off and still to be pla
 ## What is not there
 
 - **How reliable it is for your league is not known.** Every answer says "Never measured". The counts under Reliability are of other competitions. Beside it stands how the same way of telling did on 93 past seasons of other leagues, as [below](#how-it-did-on-real-leagues).
-- **The table goes by points, then by the sum of the margins, then by lot.** Games between those who are level, points taken away and every other rule of your league are left out.
+- **The table knows only the rules you give it.** Without `--level` and `--adjust` it goes by points, then by the sum of the margins, then by lot. Goals scored, the margins between those who are level, and every other rule of your league are left out.
 - **No play-offs.** What comes after the table is not played.
 - **No players, no line-ups and no course of a game.** Those parts say so. A side cannot be withdrawn there either, and nobody can be put out.
 - **No hours, so no night to follow.** Under Replay "A day" has the chances before the games of a day and after all of them, and nothing in between. "Next games" has the next day with a game, not tomorrow.

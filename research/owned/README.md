@@ -2,7 +2,7 @@
 
 December 25, 2026 · [Plan](plan.md) · [Results](results.json) · [Code](evaluate.py) · [Hashes of the files](sources.sha256) · [Your own league](../../docs/own.md) · [Decision](../decisions.md)
 
-**By the rule set beforehand no question got the word "reliable" over all sports. Over the six sports with enough seasons, the forecasts were on average nearer to what came than both plain guesses at every question and every moment asked, clearly so for points, the top quarter and single games.** The plan, the code and the hashes of the data were pushed at `4629c3f` before any season was scored. The count was made once, no season was refused, and nothing was repaired and counted again.
+**By the rule set beforehand no question got the word "reliable" over all sports. Over the six sports with enough seasons, the forecasts were on average nearer to what came than both plain guesses at every question and every moment asked, clearly so for points, the top quarter and single games.** The plan, the code and the hashes of the data were pushed at `4629c3f` before any season was scored. The count was made once, no season was refused, and nothing was repaired and counted again. It belongs to the package as it was at `4629c3f`, and counting again needs that commit.
 
 This is of 13 leagues in seven sports. **For your own league it was never measured.**
 

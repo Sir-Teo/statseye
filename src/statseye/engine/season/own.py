@@ -11,7 +11,8 @@ season that is shown. Every other game of the file is learned from.
 
 The chances are those of ``statseye sport``. The sport's own settings are found from the file, and
 the chance told of a game is the one that command tells. The table goes by points, then by the sum
-of the margins, then by lot, as in ``statseye season``.
+of the margins, then by lot, as in ``statseye season``. ``level`` gives other rules for sides that
+are level, and ``adjust`` points that no game gave.
 
 Only what was known at the moment that is looked at has a part in anything. The scores of all later
 games are taken out of the file before anything is learned from it, and that goes for the settings
@@ -24,6 +25,7 @@ written to a disk here. Each thread has its records in memory.
 """
 
 import csv
+import re
 import threading
 from collections import Counter, OrderedDict
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -31,6 +33,7 @@ from concurrent.futures import Future
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
+from difflib import get_close_matches
 from math import isfinite, sqrt
 from pathlib import PurePath
 
@@ -50,6 +53,7 @@ from .application import Place
 from .competition import Competition, Team
 from .providers import MOST, Law, Matchup, Provider, phi
 from .ranking import Ranking
+from .snapshot import Given
 from .streams import normal
 from .timeline import Records, Source
 
@@ -72,6 +76,20 @@ BREAK = 45
 PLAIN = ("date", "season", "home", "away", "neutral", "long", "on", "competition", "home_league",
          "away_league")  # fmt: skip
 """Columns told before a game. Those that begin with home_known_ or away_known_ are too."""
+PARTS = {
+    "each_other": ("each other", "head to head"),
+    "margin": ("margin", "margins", "goal difference", "point difference"),
+    "wins": ("wins", "games won"),
+    "lot": ("lot", "lots"),
+}
+"""What can part sides that are level on points, by the names of ``ranking`` and in the words for
+each. The first word is the one that is told."""
+SCORED = ("scored", "goals", "goals scored", "points scored", "away goals", "scored away",
+          "each other away")  # fmt: skip
+"""Rules that need both scores of every game."""
+SAID = {"each_other": "by the points a game in the games between those who are level",
+        "margin": "by the sum of the margins", "wins": "by the games won"}  # fmt: skip
+SIGNED = re.compile(r"[+\-−–]\d[\d.,]*")
 GONE = 3
 """Games gone by without a score, and none with one since, that make a side look withdrawn."""
 
@@ -140,6 +158,29 @@ def _worth(points: str) -> tuple[int, int, int]:
     return tuple(int(p) for p in found)
 
 
+def _parting(level: str) -> tuple[str, ...]:
+    """What parts sides that are level, in order. It always ends in a lot, and is empty where
+    nothing was said."""
+    found: list[str] = []
+    for said in level.split(",") if level.strip() else ():
+        word = " ".join(said.casefold().replace("_", " ").replace("-", " ").split())
+        if word in SCORED:
+            raise Refused(f"{word} cannot part sides that are level here. Of a game to come only "
+                          "the margin is played out and not both scores, so nobody could say who "
+                          "will have scored more")  # fmt: skip
+        code = next((k for k, words in PARTS.items() if word in words), None)
+        if code is None:
+            raise Refused(f"{said.strip()[:40] or 'nothing'!r} is no rule for sides that are level. "
+                          "Choose from each other, margin and wins, in their order and with commas "
+                          "between them, such as: each other, margin")  # fmt: skip
+        if code in found:
+            raise Refused(f"{PARTS[code][0]} is there twice among the rules for sides that are level")
+        if "lot" in found:
+            raise Refused("a lot parts any two sides, so no rule can come after it")
+        found.append(code)
+    return tuple(found if not found or "lot" in found else [*found, "lot"])
+
+
 def _readable(rows: Sequence[Mapping], lines: Sequence[int]) -> None:
     """Refuse what nothing can be read from, with the row."""
     # Somewhere on earth it is already tomorrow.
@@ -206,7 +247,8 @@ class League:
 
     def __init__(self, rows: Iterable[Mapping], *, points: str = "1-0-0", competition: str = "",
                  season: str = "", lines: Sequence[int] | None = None,
-                 tell: Callable[[str], None] | None = None):  # fmt: skip
+                 tell: Callable[[str], None] | None = None, level: str = "",
+                 adjust: str | Iterable[str] = ()):  # fmt: skip
         rows = [dict(r) for r in rows]
         self.lines = list(lines or range(2, len(rows) + 2))
         _readable(rows, self.lines)
@@ -249,6 +291,11 @@ class League:
                 self.parts[self.names[next(p for p in side if p.startswith("team:"))[5:]]] = side
         self.level = any(g.margin == 0 for g in self.games)
         self.scores = self._whole()
+        self.parting = _parting(level)
+        """What parts sides that are level, where somebody said so."""
+        if "margin" in self.parting and not self.scores:
+            raise Refused(f"margins cannot part sides that are level. {self.why}")
+        self.given = self._adjusted(adjust.splitlines() if isinstance(adjust, str) else adjust)
         self._held: OrderedDict[tuple, Future] = OrderedDict()
         self._lock = threading.Lock()
         # What is told only once a game is over has no part in what an earlier day is called.
@@ -386,6 +433,72 @@ class League:
             sizes.add(abs(g.margin))
         self.why = "The file tells only who won and not by how much"
         return len(sizes - {0}) > 1
+
+    def _adjusted(self, lines: Iterable[str]) -> tuple[Given, ...]:
+        """Points that no game gave, each written as ``Everton -8 2024-02-26``. It is read from the
+        right, so a name may have spaces, commas and numbers in it. Those with a day are known at
+        the midnight that ends it, as a result is, and those without one from the start."""
+        found: dict[tuple, Given] = {}
+        names = {" ".join(x.split()): x for x in self.names}
+        for line in lines:
+            if not (words := line.rstrip().rstrip(",").split()):
+                continue
+            said = f"{' '.join(words)!r:.100}"
+            how = "Write the side, the points with their sign and the day it was decided, such as " \
+                  f"{next(iter(names)):.40} -3 2024-02-26"  # fmt: skip
+            day, last = None, words[-1]
+            if not SIGNED.fullmatch(last):
+                try:
+                    day = datetime.strptime(last, "%Y-%m-%d").replace(tzinfo=UTC)
+                    words.pop()
+                except ValueError:
+                    signs = [n for n, w in enumerate(words) if n and SIGNED.fullmatch(w)]
+                    if signs and " ".join(words[:-1]) not in names:
+                        wrong = " ".join(words[signs[-1] + 1:])
+                        raise Refused(f"{said} has the date {wrong:.40}, which cannot be read. "
+                                      "Write dates as 2024-02-26") from None  # fmt: skip
+            if words:  # A comma may stand after the points, and after the side.
+                words[-1] = words[-1].rstrip(",")
+            if len(words) < 2 or not re.fullmatch(r"[+\-−–]?\d[\d.,]*", words[-1]):
+                raise Refused(f"{said} does not have a side and its points. {how}")
+            number = words.pop().replace("−", "-").replace("–", "-")
+            if number[0] not in "+-":
+                raise Refused(f"{said} does not say whether the points were taken away or given. "
+                              f"Write -{number} or +{number}")  # fmt: skip
+            if not re.fullmatch(r"[+-]\d+", number):
+                raise Refused(f"points are taken and given in whole numbers, and {said} has others")
+            # So many digits are too many for int to read.
+            points = int(number) if len(number.lstrip("+-0")) < 9 else 0
+            if not 0 < abs(points) <= RICH:
+                raise Refused(f"{said}: between 1 and {RICH} points can be taken or given")
+            name = " ".join(words)
+            if name not in names:
+                name = name.rstrip(" ,")
+            if name not in names:
+                plain = {x.casefold(): x for x in names}
+                near = [plain[x] for x in get_close_matches(name.casefold(), plain, 3, 0.5)]
+                raise Refused(f"{name[:80]!r} takes no part in the season {self.season:.40}. "
+                              + (f"Near to it {'is' if len(near) == 1 else 'are'} " if near else
+                                 "The sides are ")
+                              + _some(n[:80] for n in near or names))  # fmt: skip
+            # Somewhere on earth it is already tomorrow.
+            if day is not None and day > datetime.now(UTC) + timedelta(days=1):
+                raise Refused(f"{said} has a day that is still to come. Points count from the day it "
+                              "was decided")  # fmt: skip
+            key = name, day
+            if key in found:
+                raise Refused(f"{name:.80} has points twice {f'on {last}' if day else 'without a day'}"
+                              ". Write them as one number")  # fmt: skip
+            found[key] = Given(self.names[names[name]], points, day and day + timedelta(days=1))
+        beginning = datetime.min.replace(tzinfo=UTC)
+        return tuple(sorted(found.values(), key=lambda g: (g.known_at or beginning, g.team)))
+
+    def told(self) -> list[datetime]:
+        """Every midnight at which something of the season became known, the earliest first: its
+        results, and after the last of them points that were taken or given."""
+        done = sorted({self.ready(i) for i in self.mine if self.games[i].margin is not None})
+        late = {g.known_at for g in self.given if g.known_at and (not done or g.known_at > done[-1])}
+        return done + sorted(late)
 
     # What was known, and what was learned from it.
 
@@ -701,7 +814,7 @@ class Finder:
 def _facts(league: League, begins: datetime, scope: Scope) -> list[Fact]:
     """The schedule and the results as a source would have told them."""
     said, found = dict(scope=scope, source="file", basis="estimated"), []
-    done = sorted({league.ready(i) for i in league.mine if league.games[i].margin is not None})
+    done = league.told()
     for i in league.mine:
         g, id = league.games[i], league.ids[i]
         home, away = (league.names[x] for x in any_sport.names(g.contest))
@@ -724,7 +837,8 @@ def _facts(league: League, begins: datetime, scope: Scope) -> list[Fact]:
     return found
 
 
-def _opens(rules: Competition, facts: Sequence[Fact], scope: Scope) -> Callable[[], Records]:
+def _opens(rules: Competition, facts: Sequence[Fact], scope: Scope,
+           given: tuple[Given, ...] = ()) -> Callable[[], Records]:  # fmt: skip
     """Opens the records in memory. Each thread gets a copy of its own, and none is on a disk."""
     with Ledger(":memory:") as ledger:
         ledger._db.execute("PRAGMA temp_store=MEMORY")
@@ -735,7 +849,7 @@ def _opens(rules: Competition, facts: Sequence[Fact], scope: Scope) -> Callable[
         mine = Ledger(":memory:")
         mine._db.execute("PRAGMA temp_store=MEMORY")
         mine._db.deserialize(held)
-        return Records(rules, [Source(mine, scope, "file", mode="historical")])
+        return Records(rules, [Source(mine, scope, "file", mode="historical")], given=given)
 
     return made
 
@@ -747,9 +861,31 @@ def _told(league: League, points: tuple) -> Iterable[str]:
            "midnight that ends its day, on a clock that has the file's own dates and is shown as UTC")  # fmt: skip
     yield ("At every moment what this sport is like is found again from the results known by then "
            "alone. No later score has a part in it")  # fmt: skip
+    order = league.parting or (("margin", "lot") if league.scores else ("lot",))
+    left = [*(["games between those who are level"] if "each_other" not in order else []),
+            *(["points taken away"] if not league.given else []), "play-offs"]  # fmt: skip
+    left = f"{', '.join(left[:-1])} and {left[-1]}" if len(left) > 1 else left[0]
     yield ("The table goes by points, "
-           f"{'then by the sum of the margins, ' if league.scores else ''}then by lot. Games between "
-           "those who are level, points taken away and play-offs are not in it")  # fmt: skip
+           f"{''.join(f'then {SAID[c]}, ' for c in order[:-1])}then by lot. "
+           f"{left[0].upper()}{left[1:]} are not in it")  # fmt: skip
+    if "each_other" in order:
+        yield ("Where sides are level, what counts is the points each took a game in its games "
+               "against the others of them. Where one of them has played none of the others yet, that "
+               "rule is passed over. Once a rule parts some of them, the rules begin again for those "
+               "still level, among them alone")  # fmt: skip
+    if len(order) > 1 and "margin" not in order and league.scores:
+        yield "Margins part nobody here, as they are not among the rules that were given"
+    called = {id: " ".join(x.split()) for x, id in league.names.items()}
+    for g in league.given:
+        n = abs(g.points)
+        yield (f"{n} {'point' if n == 1 else 'points'} {'is' if n == 1 else 'are'} "
+               f"{'taken from' if g.points < 0 else 'given to'} {called[g.team]:.80}, "
+               + (f"known from the midnight that ends {g.known_at - timedelta(days=1):%Y-%m-%d}. "
+                  "Earlier days do not know it" if g.known_at else
+                  "taken to be known from the start of the season, as no day was given"))  # fmt: skip
+    if league.given:
+        yield ("Points taken or given count in the table alone. They are in no game between two "
+               "sides and change nobody's strength")  # fmt: skip
     yield (f"A win is worth {points[0]}, "
            f"{f'a level game {points[1]}, ' if league.level else ''}a loss {points[2]}")  # fmt: skip
     if not league.scores:
@@ -771,7 +907,7 @@ def _told(league: League, points: tuple) -> Iterable[str]:
         yield ("Nobody plays at home in this file. A at B only says that B stands in the column home, "
                "and a home win is a win of B")  # fmt: skip
     done = [i for i in league.mine if league.games[i].margin is not None]
-    last = max((league.days[i] for i in done), default=None)
+    last = max((t - timedelta(days=1) for t in league.told()), default=None)
     late = [i for i in league.mine
             if last and league.games[i].margin is None and league.days[i] < last]  # fmt: skip
     if late:
@@ -807,16 +943,20 @@ def _told(league: League, points: tuple) -> Iterable[str]:
 
 def place(rows: Iterable[Mapping], *, points: str = "1-0-0", competition: str = "",
           season: str = "", name: str = "", lines: Sequence[int] | None = None,
-          tell: Callable[[str], None] | None = None) -> Place:  # fmt: skip
+          tell: Callable[[str], None] | None = None, level: str = "",
+          adjust: str | Iterable[str] = ()) -> Place:  # fmt: skip
     """The competition a file of scores is of, ready for the application.
 
     ``points`` are for a win, a level game and a loss, as in ``statseye season``. ``competition``
     and ``season`` are needed where the file has several. ``name`` is what the file is called.
     ``lines`` are the lines the rows stand on in the file, for refusals to name. ``tell`` is told
-    what takes long. Raises ``Refused`` with a sentence that says what to do.
+    what takes long. ``level`` is what parts sides that are level on points, such as
+    ``each other, margin``, and ends in a lot also where that is not said. ``adjust`` has the points
+    that were taken away or given, each such as ``Everton -8 2024-02-26``. Raises
+    ``Refused`` with a sentence that says what to do.
     """
     league = League(rows, points=points, competition=competition, season=season, lines=lines,
-                    tell=tell)  # fmt: skip
+                    tell=tell, level=level, adjust=adjust)  # fmt: skip
     ids = sorted(league.names.values())
     called = {id: x for x, id in league.names.items()}
     held = " ".join((league.where or PurePath(name).stem or "Your league").split())
@@ -826,10 +966,12 @@ def place(rows: Iterable[Mapping], *, points: str = "1-0-0", competition: str = 
         sport=SPORT, key=key, season=label, version="file-1",
         teams=tuple(Team(t, " ".join(called[t].split()) or t) for t in ids),
         draws=league.level, points=league.points,
-        ranking=Ranking(order="points", two=(how := ("margin", "lot") if league.scores else ("lot",)),
-                        many=how),
+        ranking=Ranking(order="points", two=(how := league.parting or (
+            ("margin", "lot") if league.scores else ("lot",))), many=how),
         places={"champion": (1,), "last": (len(ids),)},
-        notes=("the rules are those of statseye season: points, "
+        # Points that were taken away are not named here: a day before them has these rules too.
+        notes=(f"the rules are as they were given: {', '.join(('points', *(PARTS[c][0] for c in how)))}"
+               if league.parting else "the rules are those of statseye season: points, "
                f"{'margins, ' if league.scores else ''}lot",),
     )  # fmt: skip
     done = sorted(league.ready(i) for i in league.mine if league.games[i].margin is not None)
@@ -837,7 +979,7 @@ def place(rows: Iterable[Mapping], *, points: str = "1-0-0", competition: str = 
     over = sorted(league.ready(i) for i, g in enumerate(league.games) if g.margin is not None)
     left = [i for i in league.mine if league.games[i].margin is None]
     start = first if done else min(first, max((t for t in over if t <= first), default=first))
-    end = done[-1] if done else start
+    end = max([start, *league.told()])
     scope = Scope(rules.sport, rules.key, rules.season)
     if len(ids) < 2:
         raise Refused("a season has at least two sides")
@@ -848,7 +990,7 @@ def place(rows: Iterable[Mapping], *, points: str = "1-0-0", competition: str = 
         f"Your own file: {len(league.mine)} games of {len(ids)} sides{ahead}. The chances are those "
         "of statseye sport, with settings found on the file. How often such chances came true was "
         "never counted for it.",
-        Unknown(sport), open=_opens(rules, _facts(league, start, scope), scope),
+        Unknown(sport), open=_opens(rules, _facts(league, start, scope), scope, league.given),
         provider=Finder(league), start=start, end=end,
         # A season that is over is certain at its end, so it opens with a third of it to come, or
         # later where there are no chances yet.

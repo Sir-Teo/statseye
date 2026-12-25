@@ -423,7 +423,7 @@ def pared(place, at: datetime, path: Path):
         mine = place.open()
         return Records(mine.competition, [
             replace(s, ledger=Ledger(a), plays=None if b is None else Ledger(b))
-            for s, (a, b) in zip(mine.sources, ledgers, strict=True)])  # fmt: skip
+            for s, (a, b) in zip(mine.sources, ledgers, strict=True)], given=mine.given)  # fmt: skip
 
     return replace(place, open=opens)
 

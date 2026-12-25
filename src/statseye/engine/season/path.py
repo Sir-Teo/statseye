@@ -190,7 +190,7 @@ class Path:
 
     @property
     def _table(self) -> Table:
-        return Table.of(self.future.competition, self.season.settled)
+        return Table.of(self.future.competition, self.season.settled, self.season.given)
 
     def to_dict(self) -> dict:
         called = {t.id: t.name for t in self.future.competition.teams}

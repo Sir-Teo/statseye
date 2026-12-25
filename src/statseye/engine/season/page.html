@@ -262,17 +262,22 @@ function tiles(){const L=look(),id=state.team,r=L.standings.find(r=>r.team===id)
   ...zones.map(([e,t])=>tile("Finishes "+t.toLowerCase(),e))),
   certain(id))}
 function certain(id){const held=look().certain[id];if(!held||!held.length)return null;
+ const unit=held[0].unit;
  return el("ul",{},held.map(c=>el("li",{},`First ${c.place>1?c.place+" ":""}in ${c.group}: `+
   (c.status==="clinched"?"certain already.":c.status==="eliminated"?"no longer possible.":
-   c.guarantee==null?"no number of its own wins makes it certain.":
-   `certain with ${c.guarantee} wins, ${c.number} more.`))),
+   c.guarantee==null?`no number of its own ${unit} makes it certain.`:
+   `certain with ${c.guarantee} ${unit}, ${c.number} more.`))),
   el("li",{},"These follow from every way the games left can go, not from simulation."))}
 
+// Points a side has that no game gave it, beside its total.
+const takenAway=n=>n?el("div",{class:"small"},`${Math.abs(n)} ${Math.abs(n)===1?"point":"points"} ${
+  n<0?"taken away":"given"}`):null;
 function standings(){const L=look(),drawn=L.standings.some(r=>r.drew);
  const order=L.now?Object.fromEntries(Object.values(L.now.orders).flat(1).map((t,i)=>[t[0],i])):{};
  const cols=[...C.rounds.map(r=>["in:"+r,title(r)]),...(titled?[["champion","Title"]]:[]),...zones];
  const scored=L.standings.some(r=>r.points!=null),by=r=>scored?r.points:C.ranked?r.wins:r.champion;
- const own=r=>[r.won,...(drawn?[r.drew]:[]),r.lost,...(scored?[r.points.toFixed(1)]:[]),
+ const own=r=>[r.won,...(drawn?[r.drew]:[]),r.lost,...(scored?[r.given?[r.points.toFixed(1),
+  takenAway(r.given)]:r.points.toFixed(1)]:[]),
   r.wins.toFixed(1),`${r.wins_low} to ${r.wins_high}`];
  return el("section",{},el("h2",{},C.ranked?"Standings, now and at the end":"How far each goes"),
   el("p",{},(C.ranked?"Won and lost are results. Everything to their right is simulated. ":"")+
@@ -356,7 +361,7 @@ function season(){const L=look(),p=L.paths[state.draw];if(!p)return null;
      ...(s.points?["Points"]:[])],
      tiers.flatMap(t=>{const n=at+1;at+=t.length;return t.map(id=>row([t.length>1?n+"=":n,
       name(id),s.records[id][0],...(s.points?[s.records[id][1]]:[]),s.records[id][2],
-      ...(s.points?[s.points[id]]:[])],id===state.team))}),{class:"places"}))})),
+      ...(s.points?[[s.points[id],takenAway((look().standings.find(r=>r.team===id)||{}).given)]]:[])],id===state.team))}),{class:"places"}))})),
    ties.length?el("details",{},el("summary",{},`How ${ties.length} steps separated level teams`),
     el("ul",{},ties.map(t=>el("li",{},note(t))))):null):null)}
 

@@ -217,6 +217,7 @@ def usual(was, now, learn, asks: Mapping, results: list[dict], tell=lambda text:
 KINDS = {
     "revisions": "a result that was corrected or withdrawn",
     "results": "the results themselves",
+    "points": "points that were taken away or given",
     "schedule": "changes to the schedule",
     "rosters": "changes to the rosters",
     "live": "games that are under way",

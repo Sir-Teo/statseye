@@ -19,6 +19,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from functools import cached_property
+from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
 from ...core import canonical, digest, identifier, instant, stamp
@@ -182,6 +183,20 @@ class Fixture:
         }
 
 
+class Given(NamedTuple):
+    """Points of the table that no game gave: taken from a team, or brought into the season."""
+
+    team: str
+    points: int
+    """Below nothing where they were taken away."""
+    known_at: datetime | None = None
+    """From when it is known. None for what was known before the season began."""
+
+    def to_dict(self) -> dict:
+        return {"team": self.team, "points": self.points,
+                "known_at": self.known_at and stamp(self.known_at)}  # fmt: skip
+
+
 @dataclass(frozen=True, slots=True)
 class Row:
     """One team's settled record in the regular stage."""
@@ -193,6 +208,8 @@ class Row:
     scored: int | None = 0
     conceded: int | None = 0
     """None once a result without a score is counted."""
+    given: int = 0
+    """Points that no game gave, which count with those of the games. See ``Given``."""
 
     @property
     def played(self) -> int:
@@ -203,7 +220,7 @@ class Row:
         return None if self.scored is None else self.scored - self.conceded
 
     def points(self, worth: Sequence[int]) -> int:
-        return self.won * worth[0] + self.drew * worth[1] + self.lost * worth[2]
+        return self.won * worth[0] + self.drew * worth[1] + self.lost * worth[2] + self.given
 
     def to_dict(self) -> dict:
         return {
@@ -213,6 +230,7 @@ class Row:
             "lost": self.lost,
             "scored": self.scored,
             "conceded": self.conceded,
+            **({"given": self.given} if self.given else {}),
         }
 
 
@@ -533,6 +551,9 @@ class Season:
     """The matchup provider ``simulate`` uses when it is given none."""
     changes: tuple[Mapping, ...] = ()
     """What a scenario altered, in order. Empty for the season as it was."""
+    given: tuple[Given, ...] = ()
+    """Points taken or given that were known by the cutoff. They count in the table alone, so
+    never between two teams, and say nothing of who is good."""
 
     def __post_init__(self):
         object.__setattr__(self, "cutoff", instant(self.cutoff))
@@ -540,6 +561,12 @@ class Season:
         if len({f.id for f in fixtures}) != len(fixtures):
             raise ValueError("two fixtures have one ID")
         teams = set(self.competition.ids)
+        given = tuple(Given(*g) for g in self.given)
+        object.__setattr__(self, "given", given)
+        if any(g.team not in teams for g in given):
+            raise ValueError("points were given to somebody who is not one of the teams")
+        if any(g.known_at is not None and g.known_at > self.cutoff for g in given):
+            raise ValueError("points were given only after the cutoff")
         for f in fixtures:
             if f.status not in STATUSES:
                 raise ValueError(f"unknown status {f.status!r}")
@@ -563,8 +590,13 @@ class Season:
             "fixtures": [f.to_dict() for f in self.fixtures],
             "rosters": {t: sorted(r) for t, r in sorted(self.rosters.items())},
             "changes": [dict(c) for c in self.changes],
+            **self._told_given(),
         }
         return digest(canonical(body))
+
+    def _told_given(self) -> dict:
+        """For what is kept of a season. One where there are none is told as it always was."""
+        return {"given": [g.to_dict() for g in self.given]} if self.given else {}
 
     def __repr__(self):
         c = self.competition
@@ -642,8 +674,11 @@ class Season:
                 else:
                     row[3] += f.result.home if way > 0 else f.result.away
                     row[4] += f.result.away if way > 0 else f.result.home
+        given = Counter()
+        for g in self.given:
+            given[g.team] += g.points
         return {
-            team: Row(team, *row[:3], *(row[3:5] if row[5] else (None, None)))
+            team: Row(team, *row[:3], *(row[3:5] if row[5] else (None, None)), given[team])
             for team, row in held.items()
         }
 
@@ -653,7 +688,7 @@ class Season:
 
         if self.competition.ranking is None:
             raise Unsupported(self.competition.capabilities()["ranking"]["why"])
-        return rank(self.competition, Table.of(self.competition, self.settled))
+        return rank(self.competition, Table.of(self.competition, self.settled, self.given))
 
     def simulate(
         self,
@@ -945,6 +980,7 @@ class Season:
             "fixtures": [f.to_dict() for f in self.fixtures],
             "rosters": {t: sorted(r) for t, r in sorted(self.rosters.items())},
             "changes": [dict(c) for c in self.changes],
+            **self._told_given(),
             "origin": dict(self.origin),
         }
 

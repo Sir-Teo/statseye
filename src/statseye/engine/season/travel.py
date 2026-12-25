@@ -119,7 +119,8 @@ class Timed(Records):
     """
 
     def __init__(self, records: Records, clock: Clock, unset: Callable | None = None):
-        super().__init__(records.competition, records.sources, identity=records.identity)
+        super().__init__(records.competition, records.sources, identity=records.identity,
+                         given=records.given)  # fmt: skip
         self.clock, self.unset = clock, unset
 
     def read(self, cutoff, watermarks=None):

@@ -68,7 +68,7 @@ def table(f) -> dict:
             told[name] = said | proved[team][name]
         groups.setdefault(group, []).append({
             "team": team, "name": row["name"],
-            "now": {"won": row["won"], "drew": row["drew"], "lost": row["lost"]},
+            "now": {k: row[k] for k in ("won", "drew", "lost", "given") if k in row},
             "left": left[team],
             "final": {"mean": mean.value, "error": mean.standard_error, "low": low,
                       "high": high},

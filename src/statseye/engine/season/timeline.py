@@ -45,7 +45,7 @@ from .feeds import Feed, Told, read_season
 from .providers import Matchup
 from .refresh import Reuse, refresh
 from .simulate import Plan
-from .snapshot import Fixture, Result, Season
+from .snapshot import Fixture, Given, Result, Season
 
 FORMAT = 2
 MARK = "statseye simulated projections"
@@ -136,9 +136,12 @@ class Reading:
 class Records:
     """Where a season is read from: its rules, its ledgers and who is who in them."""
 
-    def __init__(self, competition: Competition, sources: Iterable[Source], *, identity=None):
+    def __init__(self, competition: Competition, sources: Iterable[Source], *, identity=None,
+                 given: Iterable[Given] = ()):  # fmt: skip
         self.competition, self.sources = competition, tuple(sources)
         self.identity = identity
+        self.given = tuple(given)
+        """Points no game gave, each told in a reading only from when it was known."""
         if not self.sources:
             raise ValueError("name at least one source")
 
@@ -162,6 +165,8 @@ class Records:
         """Whether any record there is now became available in this time, after the one and by the
         other. A ledger can hold what a cutoff does not reach yet: its watermark is no sign of it.
         """
+        if self._given(after, until):
+            return True
         feeds, _ = self._feeds(None)
         views = [v for f in feeds for v in (f.view, f.plays) if v is not None]
         asked = [(v.ledger, v.scope.key) for v in views]
@@ -176,6 +181,11 @@ class Records:
             ).fetchone()
             for ledger, scope in asked
         )
+
+    def _given(self, after, until) -> list[Given]:
+        """The points no game gave that became known after the one time and by the other."""
+        return [g for g in self.given if g.known_at is not None
+                and (after is None or g.known_at > _time(after)) and g.known_at <= _time(until)]  # fmt: skip
 
     def untold(self, cutoff) -> frozenset[str]:
         """The games that are on record by a time and are not told of then. None are, here."""
@@ -199,13 +209,19 @@ class Records:
                 (scope, stamp(_time(until[0])), new, since, old),
             )
         untold = self.untold(until[0])
-        return sorted((instant(a), k, n) for a, k, n, event in found if event not in untold)
+        points = [(g.known_at, "points", 1)
+                  for g in self._given(None if after is None else after[0], until[0])]  # fmt: skip
+        return sorted([(instant(a), k, n) for a, k, n, event in found if event not in untold]
+                      + points)  # fmt: skip
 
     def read(self, cutoff, watermarks=None) -> Reading:
         """The season at a cutoff. With earlier watermarks, as it would have been read then."""
         marks = self.watermarks(watermarks)
         feeds, who = self._feeds(marks)
         season = read_season(self.competition, feeds, cutoff, identity=self.identity, mark=who)
+        if self.given:
+            known = tuple(g for g in self.given if g.known_at is None or g.known_at <= season.cutoff)
+            season = replace(season, given=known)
         return Reading(season, feeds, marks)
 
     def results(self, before: Season, after: Season, watermarks=None, *,
@@ -912,6 +928,12 @@ class Projector:
                 news.append({"kind": "begun", "fixture": id})
             elif game["seen"] != was[id]["seen"]:
                 news.append({"kind": "actions", "fixture": id})
+        since = None if before is None else instant(before["at"])
+        news += [
+            {"kind": "points", "fixture": None, "team": g.team, "points": g.points}
+            for g in reading.season.given
+            if g.known_at is not None and (since is None or g.known_at > since)
+        ]
         now = None if provider is None else provider.id
         if before is not None and before["provider"] != now:
             news.append({"kind": "provider", "fixture": None})

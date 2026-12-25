@@ -258,6 +258,13 @@ class Plan:
         return table.wins, table.draws, table.margin, table.scored, table.away
 
     @cached_property
+    def given(self) -> np.ndarray | None:
+        """Each team's points that no game gave. See ``Table``."""
+        from .ranking import Table
+
+        return Table.of(self.season.competition, (), self.season.given).given
+
+    @cached_property
     def bracket(self):
         return self.season.competition.bracket
 
@@ -706,6 +713,7 @@ class _Run:
                 totals["scored"],
                 visits,
                 lots,
+                plan.given,
             )
             held["seed"] = self.places.seed.astype(np.int8 if n < 128 else np.int16)
             held["tied"] = self.places.tied

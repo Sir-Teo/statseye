@@ -219,6 +219,13 @@ def _parser() -> argparse.ArgumentParser:
                      help="your own file of scores instead, as statseye season reads it")  # fmt: skip
     app.add_argument("--points", metavar="WIN-LEVEL-LOSS",
                      help="with --file, what a win, a level game and a loss are worth (1-0-0)")  # fmt: skip
+    app.add_argument("--level", metavar="RULES",
+                     help="with --file, what parts sides that are level on points, in order, of "
+                     "each other, margin and wins, before a lot does (margin)")  # fmt: skip
+    app.add_argument("--adjust", action="append", default=[], metavar="'SIDE -8 DAY'",
+                     help="with --file, points taken from a side, or given with a +, and the day it "
+                     "was decided, such as 'Everton -8 2024-02-26'. Without a day it is known from "
+                     "the start. May be given again")  # fmt: skip
     app.add_argument("--competition", metavar="NAME", help="with --file, one of several")
     app.add_argument("--season", metavar="NAME",
                      help="with --file, one of several (that with games to come, or the last)")  # fmt: skip
@@ -1059,6 +1066,8 @@ def _app(args) -> int:
                          "again with another")  # fmt: skip
     if (args.points or args.competition or args.season) and not args.file:
         raise ValueError("--points, --competition and --season go with --file")
+    if (args.level or args.adjust) and not args.file:
+        raise ValueError("--level and --adjust go with --file")
     if args.file and (args.doubt or args.exact):
         raise ValueError("--doubt and --exact do not go with --file: its forecast always keeps the "
                          "doubt about each side")  # fmt: skip
@@ -1074,7 +1083,7 @@ def _app(args) -> int:
             rows, lines = own.read(args.file)
             places = [own.place(rows, lines=lines, points=args.points or "1-0-0",
                                 competition=args.competition or "", season=args.season or "",
-                                name=args.file.name,
+                                name=args.file.name, level=args.level or "", adjust=args.adjust,
                                 tell=lambda said: print(said, file=sys.stderr))]  # fmt: skip
         elif args.watch:
             from . import recorded

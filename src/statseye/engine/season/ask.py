@@ -872,8 +872,10 @@ class _Season:
                  self.future.season.settled if id in f.sides and f.counts]  # fmt: skip
         worth = {"wins": (1, 0, 0), "draws": (0, 1, 0), "losses": (0, 0, 1),
                  "points": self.rules.points or (0, 0, 0)}[what]  # fmt: skip
-        self.counts[says] = {"says": says, "so_far": sum(worth[1 - x] for x in sides),
-                             "left": len(self.future.team(id).games_left())}  # fmt: skip
+        given = self.future._now[id].given if what == "points" else 0
+        self.counts[says] = {"says": says, "so_far": sum(worth[1 - x] for x in sides) + given,
+                             "left": len(self.future.team(id).games_left()),
+                             **({"given": given} if given else {})}  # fmt: skip
 
     def _read(self, said: Call, games, left: int | None = None) -> None:
         """Keeps which games a part was read as, for the answer to name."""
@@ -1376,8 +1378,10 @@ def _beside(row: Mapping) -> list[str]:
         found.append(f"{read['says']}: {games or 'no game, as none is left'}")
     for count in row.get("counts", ()):
         left = "1 game" if count["left"] == 1 else f"{count['left']} games"
-        found.append(f"{count['says']} is over the whole table: {count['so_far']} so far, and "
-                     f"{left} left")  # fmt: skip
+        found.append(f"{count['says']} is over the whole table: {count['so_far']} so far"
+                     + (f", {abs(given)} {'taken away' if given < 0 else 'given'} among them"
+                        if (given := count.get("given")) else "")
+                     + f", and {left} left")  # fmt: skip
     if given := support.get("given"):
         found.append(f"{given['says']} in {given['seasons']:,} of {support['seasons']:,} seasons"
                      if given["seasons"] is not None else

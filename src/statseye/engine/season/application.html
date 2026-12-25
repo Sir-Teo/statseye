@@ -230,7 +230,10 @@ const word=x=>x.listed===false?"taken off the schedule":x.kind==="revisions"?x.w
 // A game no source lists any more has no page of its own.
 const matchOf=x=>match(SHELL.games[x.fixture]||{home:x.sides[0],away:x.sides[1]});
 const gameOf=(x,change)=>SHELL.games[x.fixture]?gameLink(x.fixture,change):matchOf(x);
-const cause=x=>x.fixture?[gameOf(x),` (${word(x)})`]:x.kind==="elsewhere"?"Results of other competitions":x.news&&x.news.settings?"What this sport is like, found again, and time gone by":"Everything else that changed";
+// Points that no game gave: whose, and how many.
+const givenTo=(t,n)=>`${plural(Math.abs(n),"point")} ${n<0?"taken from":"given to"} ${name(t)}`;
+const ofPoints=x=>x.news.points.map(([t,n])=>givenTo(t,n)).join(", ");
+const cause=x=>x.fixture?[gameOf(x),` (${word(x)})`]:x.kind==="points"?ofPoints(x):x.kind==="elsewhere"?"Results of other competitions":x.news&&x.news.settings?"What this sport is like, found again, and time gone by":"Everything else that changed";
 function ofMove(r){return ()=>[el("p",{},`${name(r.team)} ${what_(r.what)}`),el("p",{class:"big"},moved(r.change)),el("p",{},`From ${likely(r.was)} to ${likely(r.now)} since the day began.`),
  r.by.length?table(["What","Change","Give or take"],r.by.map(x=>cells([el("td",{class:"wrapit"},cause(x)),moved(x.change),x.error==null?"":(200*x.error).toFixed(2)]))):el("p",{},"No single piece of news did it."),
  note("Results are put in one at a time, then each game under way as far as it has gone. The parts add up to the whole.")]}
@@ -303,7 +306,7 @@ function standings(d){if(d.table[0].now)return standing(d);
 // The table as it is and where it is heading, of a league that is known by its results alone.
 function standing(d){const cols=d.asked.filter(w=>!w.startsWith("place:")||d.asked.length<6).slice(0,6),by=d.table.some(r=>r.now.margin!=null);
  return section("The table, and where it is heading","As it stands by the results known, then the points at the end on average and the chances. A number that is underlined opens what it rests on.",card(table(["Team","Played",DRAWS()?"Won–drawn–lost":"Won–lost",...(by?["Margin"]:[]),"Points now","Points at the end",...cols.map(c=>cap(what_(c)))],
-  d.table.map(({now:n,...r})=>cells([el("td",{},link(name(r.team),{part:"explore",inner:"team",team:r.team})),String(n.played),recordOf(n),...(by?[n.margin==null?"":(n.margin>0?"+":n.margin<0?"−":"")+Math.abs(n.margin)]:[]),String(n.points),r.points==null?"none":num(r.points,1),
+  d.table.map(({now:n,...r})=>cells([el("td",{},link(name(r.team),{part:"explore",inner:"team",team:r.team})),String(n.played),recordOf(n),...(by?[n.margin==null?"":(n.margin>0?"+":n.margin<0?"−":"")+Math.abs(n.margin)]:[]),n.given?el("td",{},String(n.points),takenAway(n.given)):String(n.points),r.points==null?"none":num(r.points,1),
    ...cols.map(c=>el("td",{},link(likely(r.chances[c]),{part:"explore",inner:c==="champion"?"trace":"team",team:r.team,what:c}),r.was&&Math.abs((r.chances[c]??0)-(r.was[c]??0))>=5e-5&&el("small",{class:"small"},`was ${likely(r.was[c])}`)))]))))) }
 const recordOf=n=>[n.won,...(DRAWS()?[n.drew]:[]),n.lost].join("–");
 async function team(){const d=await view("team",{team:here.team});
@@ -333,7 +336,7 @@ async function trace(){const d=await view("trace",{team:here.team,what:here.what
  return [el("div",{class:"filters"},teamPick(d.team),pick("Question",d.what,ws.map(w=>[w,cap(what_(w))]),w=>go({what:w})),pick("Followed back",d.start?0:d.back,[...new Set([3,7,14,30,...(d.back&&!d.start?[d.back]:[])])].sort((a,b)=>a-b).map(n=>[n,`${n} days`]).concat([[0,"To the start"]]),b=>go({back:b}))),
   section(`${name(d.team)} ${what_(d.what)}`,null,card(el("p",{class:"big",style:"font-size:34px;font-weight:600;color:var(--ink)"},chance(d.now)),
    d.opening&&el("p",{},`It was ${likely(d.opening.chance)} on ${md(d.opening.at)}${d.start?", where the record begins":""}. ${d.now.was!=null?`Without what was put in it is ${likely(d.now.was)}. `:""}${plural(by.length,"piece")} of news moved it since.`),chart,chart&&note("Press a day to go there. The season is then shown as it was known at that time."))),
-  section("The games that moved it",SHELL.hours===false?"What each result moved, and what the other would have.":"Open one to see which possessions decided it.",card(by.length?table(["Game","When","Change","By the table","By strength learned","Had it gone the other way"],by.slice(0,20).map(x=>cells([el("td",{class:"c"},x.fixture?gameOf(x,{team:d.team,what:d.what}):cause(x),x.kind!=="results"&&x.fixture?` (${word(x)})`:""),md(x.at),el("td",{},button(moved(x.change),()=>[el("p",{},x.fixture?matchOf(x):x.kind==="elsewhere"?"Results of other competitions":"Everything else"),el("p",{class:"big"},moved(x.change)),rows([["Between",`${full_(x.from)} and ${full_(x.at)}`],...(x.told?[["Told",full_(x.told)+(x.score?`, as ${x.score[1]}–${x.score[0]}`:"")]]:[]),["By the table",moved(x.table)],["By strength learned",moved(x.strength)],["Give or take",x.error==null?"not worked out":(200*x.error).toFixed(2)+" pts"],["Had it gone the other way",x.other==null?"not asked":moved(x.other)]]),el("p",{},"The season was played again from the same random numbers with this put in and nothing after it.")],{class:"num "+way(x.change)})),moved(x.table),moved(x.strength),x.other==null?"":moved(x.other)]))):el("p",{},"No game has moved it yet."),
+  section("The games that moved it",SHELL.hours===false?"What each result moved, and what the other would have.":"Open one to see which possessions decided it.",card(by.length?table(["Game","When","Change","By the table","By strength learned","Had it gone the other way"],by.slice(0,20).map(x=>cells([el("td",{class:"c"},x.fixture?gameOf(x,{team:d.team,what:d.what}):cause(x),x.kind!=="results"&&x.fixture?` (${word(x)})`:""),md(x.at),el("td",{},button(moved(x.change),()=>[el("p",{},x.fixture?matchOf(x):x.kind==="points"?ofPoints(x):x.kind==="elsewhere"?"Results of other competitions":"Everything else"),el("p",{class:"big"},moved(x.change)),rows([["Between",`${full_(x.from)} and ${full_(x.at)}`],...(x.told?[["Told",full_(x.told)+(x.score?`, as ${x.score[1]}–${x.score[0]}`:"")]]:[]),["By the table",moved(x.table)],["By strength learned",moved(x.strength)],["Give or take",x.error==null?"not worked out":(200*x.error).toFixed(2)+" pts"],["Had it gone the other way",x.other==null?"not asked":moved(x.other)]]),el("p",{},"The season was played again from the same random numbers with this put in and nothing after it.")],{class:"num "+way(x.change)})),moved(x.table),moved(x.strength),x.other==null?"":moved(x.other)]))):el("p",{},"No game has moved it yet."),
    d.left!=null&&note(Math.abs(d.left)<5e-5?`The chance on ${md(d.opening.at)} and ${by.length===1?"this change":`these ${by.length} changes`} add up to ${likely(d.before)}.`:`${moved(d.left)} is not accounted for, because a tie left the question open on the way.`)))]}
 
 // A game.
@@ -548,7 +551,7 @@ function told(a){const one=a.rows.length===1&&a.rows[0].value!=null?a.rows[0]:nu
  out.push(el("details",{open:out.length===1},el("summary",{},"As text"),el("pre",{},a.text)));
  return out}
 // What a total is made of, so that one over the season is not taken for one from here on.
-const countsOf=(list,when="")=>(list||[]).map(c=>note([when,code(c.says),` is over the whole table: ${c.so_far} so far, and ${plural(c.left,"game")} left`]));
+const countsOf=(list,when="")=>(list||[]).map(c=>note([when,code(c.says),` is over the whole table: ${c.so_far} so far${c.given?`, ${Math.abs(c.given)} ${c.given<0?"taken away":"given"} among them`:""}, and ${plural(c.left,"game")} left`]));
 // The games a part was read as, with any that has begun.
 const readAs=x=>[SHELL.games[x.game]?gameLink(x.game):x.label,x.under_way?", under way":""];
 const readsOf=(list,when="")=>(list||[]).map(r=>note([when,code(r.says)," is ",r.games.length?r.games.map((x,k)=>[k?"; ":"",...readAs(x)]):"no game, as none is left",r.left>1?`, the next of their ${r.left} games left`:""]));
@@ -874,11 +877,12 @@ function ending(e){const T=e.table,P=e.postseason,out=[],u=T.unit;
   // What holds of every cell is said once, under the table.
   const cells_=T.groups.flatMap(g=>g.teams.flatMap(r=>T.outcomes[g.group].map(o=>r.outcomes[o.name]))),same=cells_.length>1&&cells_[0].proof_why&&cells_.every(o=>o.proof==null&&o.proof_why===cells_[0].proof_why)&&cells_[0].proof_why;
   const level_=T.groups.some(g=>g.teams.some(r=>r.now.drew))||!!(SHELL&&SHELL.draws),rec=n=>[n.won,...(level_?[n.drew||0]:[]),n.lost].join("–");
+  const range=r=>`${num(r.final.mean,1)} (${r.final.low} to ${r.final.high})`,final_=r=>r.now.given?el("td",{},range(r),takenAway(r.now.given)):range(r);
   for(const g of T.groups){const named=T.outcomes[g.group];
    out.push(section(T.groups.length>1?`Where the ${g.group} ends`:"Where the season ends",
     "Each team's chance of each run of places, from the same simulated seasons as the games above. Proved means in every way the games left can go, with no chance in it. Where only a tie-break would settle it, it stays open.",
     card(table(["Team",level_?"Won–drawn–lost":"Won–lost","Left",`Final ${u}, middle 90%`,...named.map(o=>cap(o.label))],g.teams.map(r=>cells([link(name(r.team),{part:"explore",inner:"team",team:r.team}),rec(r.now),String(r.left),
-     `${num(r.final.mean,1)} (${r.final.low} to ${r.final.high})`,...named.map(o=>said(r.outcomes[o.name]))]))),
+     final_(r),...named.map(o=>said(r.outcomes[o.name]))]))),
      same&&note(`Nothing is proved: ${same}.`),
      T.unresolved>0&&note(`${pct(T.unresolved)} of the seasons end with teams level that no rule parts. They are left out of the places.`))))}}
  if(P.status!=="supported"){if(T.status==="supported")out.push(section("The postseason","",note(cap(P.why)+".")));return out}

@@ -26,6 +26,8 @@ const clock=new Intl.DateTimeFormat("en-US",{timeZone:D.zone||"UTC",hour:"numeri
 const at=t=>clock.format(t),sharp=t=>exact.format(t);
 const cap=w=>w[0].toUpperCase()+w.slice(1);
 const plural=(n,one,many)=>`${n} ${n===1?one:many||one+"s"}`;
+// Points a side has that no game gave it, as a small line under its total. Nothing where there are none.
+const takenAway=n=>n?el("small",{class:"small"},plural(Math.abs(n),"point")+(n<0?" taken away":" given")):null;
 function last(list,t){let a=0,b=list.length;while(a<b){const m=a+b>>1;list[m].t<=t?a=m+1:b=m}return a-1}
 
 // What a piece of news said, from its actions.

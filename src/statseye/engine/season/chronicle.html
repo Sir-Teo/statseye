@@ -72,9 +72,9 @@ function stake(id,team,what){for(const s of D.steps)for(const x of s.steps)if(x.
   if(!r)return {v:0,n:s.projection};if(r[3]==null)return null;
   const d=M6(r[1]-r[3]);return {v:x.winner*d,e:M6(r[5]),n:s.projection}}return null}
 const marks=(n,t=S.t)=>D.found.filter(f=>f.t<=t&&f.projections.includes(n));
-const gameOf=x=>x.id?match(D.games[x.id]):x.kind==="elsewhere"?"results of other competitions":"everything else";
+const gameOf=x=>x.id?match(D.games[x.id]):x.kind==="points"?x.news.points.map(([t,n])=>`${plural(Math.abs(n),"point")} ${n<0?"taken from":"given to"} ${name(t)}`).join(", "):x.kind==="elsewhere"?"results of other competitions":"everything else";
 // As it was told then. A later correction is a piece of its own.
-const said=x=>{if(x.kind==="elsewhere")return "what they said of the sides";if(x.kind==="other")return "dates, listings and what else changed";if(x.listed===false)return "taken off the schedule";const r=x.told&&`${x.told[1]}–${x.told[0]}`;return x.kind==="results"?r||"":x.won==null?"taken back":r?`corrected to ${r}`:"corrected"};
+const said=x=>{if(x.kind==="elsewhere")return "what they said of the sides";if(x.kind==="points")return "counted in the table alone";if(x.kind==="other")return "dates, listings and what else changed";if(x.listed===false)return "taken off the schedule";const r=x.told&&`${x.told[1]}–${x.told[0]}`;return x.kind==="results"?r||"":x.won==null?"taken back":r?`corrected to ${r}`:"corrected"};
 
 // Where a number comes from.
 function behind(n){const p=P[n];return [["Projection",code(p.id)],["Made from",`what was known by ${on(p.t)}, ${at(p.t)}`],
@@ -98,7 +98,7 @@ function ofMove(x,team,what){return ()=>[el("p",{},`${gameOf(x)}, and the chance
   :el("p",{},"What changed without any one result being the cause."),
  x.other!=null&&el("p",{},`Had the other side won by the same score, the table alone would have made it ${pts(x.other)}.`),
  el("p",{class:"small"},"The news of a day is put in one piece at a time, in the order it was told. Put in another order the parts could differ a little. Their sum could not."),
- rows([["News",said(x)],["Between",`${on(P[good(x.n-1)].t)} and ${on(P[x.n].t)}`],x.news&&["What changed",Object.entries(x.news).map(([k,v])=>`${k}: ${[].concat(v).map(i=>D.games[i]?match(D.games[i]):i).join(", ")}`).join("; ")],...behind(x.n).slice(0,3)]),
+ rows([["News",said(x)],["Between",`${on(P[good(x.n-1)].t)} and ${on(P[x.n].t)}`],x.news&&x.kind!=="points"&&["What changed",Object.entries(x.news).map(([k,v])=>`${k}: ${[].concat(v).map(i=>D.games[i]?match(D.games[i]):i).join(", ")}`).join("; ")],...behind(x.n).slice(0,3)]),
  x.id&&el("div",{class:"row",style:"margin-top:12px"},button("How the game went",ofGame(x.id,P[x.n].t)))]}
 function ofGame(id,t){return ()=>{const g=D.games[id],r=result(id,t),k=g.told;
  if(!r)return [el("p",{},match(g)),el("p",{class:"big"},"No result known"),rows([["On the calendar for",when(starts(id,t))],["Game",code(id)]])];
@@ -133,7 +133,7 @@ draw.table=()=>{const n=good(frame()),w=back(n),m=D.looks[look(n)],one=value(S.t
    tile("Won and lost",rec[S.team].join("–"),`heading for ${num(wins(S.team))} wins`,()=>[el("p",{},name(S.team)),el("p",{class:"big"},`${num(wins(S.team))} wins on average`),el("p",{},`Among the simulated seasons. It had ${rec[S.team].join("–")} by then.`),rows(behind(n))])),
   section("Where everyone is heading",`Average final wins and the chances, as projected on ${on(P[n].t)}. The small numbers are the change since ${brief(P[w].t)}.`,
    Object.entries(C.groups).map(([g,list])=>card(el("h3",{},g),table([el("th",{},"Team"),"Won–lost","Final wins","",...D.main.flatMap(q=>[cap(short(q)),""])].map(h=>h.nodeType?h:el("th",{},h)),
-    list.slice().sort((a,b)=>(seed(a)??99)-(seed(b)??99)||wins(b)-wins(a)).map(t=>cells([el("td",{},pickTeam(t)),rec[t].join("–"),num(wins(t)),el("td",{class:"small",style:"display:table-cell"},n>w?signed(wins(t)-D.table[t].wins[w]):""),
+    list.slice().sort((a,b)=>(seed(a)??99)-(seed(b)??99)||wins(b)-wins(a)).map(t=>cells([el("td",{},pickTeam(t)),rec[t].join("–"),el("td",{},num(wins(t)),D.table[t].given&&takenAway(D.table[t].given[n])),el("td",{class:"small",style:"display:table-cell"},n>w?signed(wins(t)-D.table[t].wins[w]):""),
      ...D.main.flatMap(q=>[el("td",{},chance(t,q,n)),el("td",{class:"small",style:"display:table-cell"},n>w?pts(p0(t,q,n)-p0(t,q,w)):"")])],{class:t===S.team?"focus":null})))))),
   section("The chance of each place",`${asked(look(n))}. Each cell is a chance in hundredths, darker for likelier. A dot is less than one half.`,
    Object.entries(C.groups).map(([g,list])=>card(el("h3",{},g),table([el("th",{},"Team"),...Array.from({length:places},(_,i)=>el("th",{class:"cell"},i+1))],
@@ -237,12 +237,12 @@ draw.trace=()=>{const n=good(frame()),k=look(n),m=D.looks[k],v=value(S.team,S.wh
    g.told.swings.map(w=>{const q=stake(most.id,S.team,S.what);return cells([el("td",{class:"left"},button(says(g,w),ofSwing(most.id,w),{class:"num link"})),`${turn(w.period)} ${left(w.clock)||"0 s"}`,`${w.away}–${w.home}`,pts(w.by),q?pts(w.by*q.v):"",el("td",{class:"left"},w.items.map((i,j)=>[j?", ":"",code(i.key)]))])})),
    el("div",{class:"row",style:"margin-top:12px"},button("The whole game",ofGame(most.id,S.t)),el("span",{class:"small"},"Any other game can be opened from the step above.")))))]};
 
-draw.known=()=>{const n=frame(),p=P[n],g=good(n),t=p.t,m=D.looks[look(g)],gs=Object.entries(D.games),heard=gs.filter(([id])=>result(id,t)),fresh=p.news.filter(x=>x.fixture),found=D.found.filter(f=>f.t<=S.t),later=D.found.filter(f=>f.t>S.t),refused=P.slice(0,n+1).filter(x=>x.refused);
+draw.known=()=>{const n=frame(),p=P[n],g=good(n),t=p.t,m=D.looks[look(g)],gs=Object.entries(D.games),heard=gs.filter(([id])=>result(id,t)),fresh=p.news.filter(x=>x.fixture||x.kind==="points"),found=D.found.filter(f=>f.t<=S.t),later=D.found.filter(f=>f.t>S.t),refused=P.slice(0,n+1).filter(x=>x.refused);
  const lacking=gs.filter(([id])=>!D.games[id].gone&&starts(id,t)<t-864e5/4&&!result(id,t)&&P[n].t>starts(id,t));
  const tells=f=>cells([on(f.t),el("td",{class:"left"},button(match(D.games[f.fixture]),ofGame(f.fixture,Math.max(f.t,S.t)),{class:"num link"})),el("td",{class:"wrapit"},f.matters?named(f.why):"something was told another way, and it stood as it had"),f.projections.length]);
  const changed=Object.entries(D.now).filter(([i])=>+i<=n),one=changed.map(([i,x])=>({i:+i,x,f:D.found.find(f=>f.matters&&f.projections.includes(+i))}));
  return [stopped(g),el("div",{class:"tiles"},tile("Results known",heard.length,"since the season began",()=>[el("p",{},"Results known by then"),el("p",{class:"big"},heard.length),rows(behind(n))]),
-   tile("New on this day",fresh.length,fresh.length?"pieces of news":"nothing came in",()=>[el("p",{},`What came in by ${on(t)}`),fresh.length?fresh.map(x=>el("div",{class:"row"},button(D.games[x.fixture]?match(D.games[x.fixture]):x.fixture,D.games[x.fixture]?ofGame(x.fixture,t):()=>[el("p",{},x.fixture)]),el("span",{class:"small"},`${x.kind}${x.result&&x.result.home!=null?` ${x.result.away}–${x.result.home}`:""}`))):el("p",{},"Nothing.")]),
+   tile("New on this day",fresh.length,fresh.length?"pieces of news":"nothing came in",()=>[el("p",{},`What came in by ${on(t)}`),fresh.length?fresh.map(x=>x.kind==="points"?el("p",{},gameOf({kind:"points",news:{points:[[x.team,x.points]]}})):el("div",{class:"row"},button(D.games[x.fixture]?match(D.games[x.fixture]):x.fixture,D.games[x.fixture]?ofGame(x.fixture,t):()=>[el("p",{},x.fixture)]),el("span",{class:"small"},`${x.kind}${x.result&&x.result.home!=null?` ${x.result.away}–${x.result.home}`:""}`))):el("p",{},"Nothing.")]),
    tile("Begun, and not heard of",lacking.length,lacking.length?"without a result":"none missing",()=>[el("p",{},"Games that should have been over by then, with no result known"),lacking.map(([id])=>el("div",{class:"row"},button(match(D.games[id]),ofGame(id,t)),el("span",{class:"small"},when(starts(id,t)))))]),
    tile("Days without a projection",refused.length,`of ${n+1} so far`,()=>[el("p",{},"Days nothing could be projected"),refused.length?refused.map(x=>rows([[on(x.t),named(x.refused)]])):el("p",{},"None so far.")])),
   p.flags.length>0&&section("To be wary of on this day",null,card(p.flags.map(f=>el("p",{},el("span",{class:"mark "+(f[0]==="blocked"?"bad":"warn"),"data-sign":"!"},named(f[2])))))),

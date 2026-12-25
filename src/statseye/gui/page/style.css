@@ -19,10 +19,11 @@ p{max-width:66ch;text-wrap:pretty}
 p,h1,h2,dt,dd,li,summary{overflow-wrap:anywhere}
 a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--axis)}
 a:hover{text-decoration-color:currentColor}
-button,select,input[type=text],.file{font:inherit;font-size:16px;min-height:44px;border-radius:6px}
+button,select,input[type=text],textarea,.file{font:inherit;font-size:16px;min-height:44px;border-radius:6px}
 button,.file{padding:0 16px}
-input[type=text],select{width:100%;padding:0 12px;border:1px solid var(--axis);background:var(--surface);
+input[type=text],textarea,select{width:100%;padding:0 12px;border:1px solid var(--axis);background:var(--surface);
 color:var(--ink)}
+textarea{padding:10px 12px;line-height:1.4;resize:vertical;display:block}
 input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--ink);flex:none}
 label{font-size:14px;color:var(--ink-2)}
 .main{background:var(--ink);color:var(--plane);border-color:var(--ink);font-weight:600}

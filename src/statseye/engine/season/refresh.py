@@ -111,6 +111,8 @@ def _unlike(old: Plan, new: Plan) -> str:
             "strengths move from game to game, and the games left are not the same or not in the "
             "order they were"
         )
+    if old.season.given != new.season.given:
+        return "points were taken away or given"
     if (old.scores, old.goals) != (new.scores, new.goals):
         return "margins or scores are known of other games"
     if old.out != new.out or old.played != new.played:
