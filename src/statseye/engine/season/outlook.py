@@ -437,7 +437,8 @@ class SeasonFuture:
                 if self.competition.points is None:
                     raise Unsupported("this competition's table is not ordered by points")
                 worth = self.competition.points
-                return wins * worth[0] + drew * worth[1] + lost * worth[2]
+                found = wins * worth[0] + drew * worth[1] + lost * worth[2]
+                return found + self._now[team].given
             if what == "margin":
                 if "margin" not in held:
                     raise Unsupported(f"{self.provider.name} and the results give no margins")
@@ -515,7 +516,7 @@ class SeasonFuture:
             won, drew, lost = won + (out == 1), drew + (out == 0), lost + (out == -1)
         if what == "points":
             worth = self.competition.points
-            return won * worth[0] + drew * worth[1] + lost * worth[2]
+            return won * worth[0] + drew * worth[1] + lost * worth[2] + now.given
         return {"wins": won, "draws": drew, "losses": lost}[what]
 
     @cached_property

@@ -347,7 +347,7 @@ class SeasonComparison:
         return body
 
 
-CAUSES = ("revisions", "results", "schedule", "rosters", "live", "provider")
+CAUSES = ("revisions", "results", "points", "schedule", "rosters", "live", "provider")
 
 
 @dataclass(frozen=True)
@@ -427,6 +427,7 @@ def _news(before: Season, after: Season, changed: bool) -> dict[str, dict]:
     found["rosters"] = {
         t: after.rosters.get(t) for t in teams if before.rosters.get(t) != after.rosters.get(t)
     }
+    found["points"] = {n: g for n, g in enumerate(after.given) if g not in before.given}
     found["provider"] = {"provider": True} if changed else {}
     return found
 
@@ -509,6 +510,7 @@ def explain_changes(before, after, targets: Mapping, *, by: str = "kind") -> dic
                 cutoff=after.season.cutoff,
                 fixtures=tuple(f for f in fixtures.values() if f is not None),
                 rosters={t: r for t, r in rosters.items() if r is not None},
+                given=after.season.given if held["points"] else season.given,
             )
             status = {f.id: f.status for f in season.fixtures}
             live = {

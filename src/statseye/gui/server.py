@@ -144,7 +144,8 @@ class _Handler(BaseHTTPRequestHandler):
             raise Refused("A file of races has no season of two sides to explore.")
         given = dict(rows=file.file.rows, lines=file.file.lines, name=file.file.name,
                      points=asked.get("points") or "1-0-0", competition=asked.get("about", ""),
-                     season=asked.get("season", ""))  # fmt: skip
+                     season=asked.get("season", ""), level=asked.get("level", ""),
+                     adjust=asked.get("adjust", ""))  # fmt: skip
         try:
             check(given)
         except ValueError as why:

@@ -34,7 +34,7 @@ from .change import SeasonComparison, replay
 from .explore import _round, _targets
 from .page import render
 from .simulate import SAMPLER
-from .snapshot import Fixture, Result, Season
+from .snapshot import Fixture, Given, Result, Season
 
 FORMAT = 1
 CLOSE = 1e-9
@@ -363,6 +363,8 @@ def restore(record: Mapping, competition) -> Season:
     season = Season(
         competition, instant(record["cutoff"]), tuple(fixtures), origin=record["origin"],
         rosters=record["rosters"], changes=tuple(record["changes"]),
+        given=tuple(Given(g["team"], g["points"], g["known_at"] and instant(g["known_at"]))
+                    for g in record.get("given", ())),
     )  # fmt: skip
     if season.id != record["snapshot_id"]:
         raise ValueError("the season on record is not the one it was saved as")

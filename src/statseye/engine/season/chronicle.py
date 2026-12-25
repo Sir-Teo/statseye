@@ -481,7 +481,7 @@ def _words(before, after, news, told) -> tuple[list, dict]:
     found, last = list(told), {}
     for n, w in enumerate(found):
         last[w.fixture.id] = n
-    others: dict[str, set] = {k: set(v) for k, v in news.items() if k not in ("revisions", "results")}  # fmt: skip
+    others: dict[str, set] = {k: set(v) for k, v in news.items() if k not in ("revisions", "results", "points")}  # fmt: skip
     for f in (x for kind in ("revisions", "results") for x in news[kind].values() if x is not None):
         n = last.get(f.id)
         was = before.season._by_id.get(f.id)
@@ -509,7 +509,8 @@ def _steps(before, after, provider, main: Sequence[str], told: Iterable[Word] = 
     provider that finds its own settings (``keeping``) holds those of
     ``before`` until then, so what other settings did is told apart from
     any result. So is what it learned from results of other competitions
-    (``elsewhere``), which is a step after all results of this one.
+    (``elsewhere``), which is a step after all results of this one. Points taken away or given
+    since are pieces too, after the results, and move the table alone.
     """
     teams, made = after.competition.ids, provider if callable(provider) else None
     if hasattr(provider, "keeping"):
@@ -571,6 +572,18 @@ def _steps(before, after, provider, main: Sequence[str], told: Iterable[Word] = 
             last = played(table, now, chances)
             end = shares_of(last)
         found.append({**step, **_effects(was, mid, end, flipped)})
+        was = end
+    for given in news["points"].values():
+        now = replace(season(now), given=(*now.given, given))
+        step = {"fixture": None, "kind": "points", "at": given.known_at and stamp(given.known_at),
+                "news": {"points": [[given.team, given.points]]}}  # fmt: skip
+        try:
+            last = played(last, now, chances)
+        except (Unsupported, ValueError) as why:
+            found.append({**step, **_effects(was, was, was, None), "why": str(why)})
+            continue
+        end = shares_of(last)
+        found.append({**step, **_effects(was, end, end, None)})
         was = end
     if hasattr(provider, "elsewhere"):
         chances = provider.elsewhere(before.provider, after.season)

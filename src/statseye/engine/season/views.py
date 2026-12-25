@@ -368,6 +368,9 @@ def _stands(season) -> dict[str, dict]:
     win, level, loss = rules.points or (1, 0, 0)
     now = {t: dict.fromkeys(("played", "won", "drew", "lost", "points", "margin"), 0)
            for t in rules.ids}  # fmt: skip
+    for g in season.given:
+        now[g.team]["points"] += g.points
+        now[g.team]["given"] = now[g.team].get("given", 0) + g.points
     for f in season.fixtures:
         if f.result is None or f.stage != REGULAR:
             continue

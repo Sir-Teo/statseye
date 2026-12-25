@@ -198,6 +198,17 @@
 
   const RULES = [["1-0-0", "1 for a win"], ["2-1-0", "2 for a win, 1 level"], ["3-1-0", "3 for a win, 1 level"]];
 
+  /* What parts sides that are level, and points that no game gave. Both are read by the program. */
+  function rulesFor(asked) {
+    const one = `rule-${++ids}`, some = `rule-${++ids}`, two = `rule-${++ids}`;
+    const said = { autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-describedby": "rules-said" };
+    return [el("div", { class: "field" }, el("label", { for: one }, "If level on points"),
+      el("input", { type: "text", id: one, list: some, placeholder: "each other, margin", ...said, onchange: (e) => { asked.level = e.target.value.trim(); } }),
+      el("datalist", { id: some }, ["each other, margin", "margin, each other", "wins, margin", "wins, each other, margin"].map((v) => el("option", { value: v })))),
+    el("div", { class: "field" }, el("label", { for: two }, "Points taken or given"),
+      el("textarea", { id: two, rows: "2", placeholder: "Everton -8 2024-02-26", ...said, onchange: (e) => { asked.adjust = e.target.value.trim(); } }))];
+  }
+
   /* The other application. With a file of games open it opens that file's own season, and the invented
      competitions stay one press away. */
   function explorer() {
@@ -213,15 +224,17 @@
     const asked = {}, tools = el("div", { class: "tools gap" });
     if (mine) {
       const file = open.file, some = f.competitions, own = el("div", { class: "field", hidden: true });
-      Object.assign(asked, { file, points: open.points || (f.level ? "3-1-0" : "1-0-0"), about: "", season: "" });
+      Object.assign(asked, { file, points: open.points || (f.level ? "3-1-0" : "1-0-0"), about: "", season: "", level: "", adjust: "" });
       const known = RULES.some(([v]) => v === asked.points), id = `own-${++ids}`;
       own.append(el("label", { for: id }, "Win, level, loss"), el("input", { type: "text", id, value: asked.points, placeholder: "3-1-0", onchange: (e) => { asked.points = e.target.value.trim(); } }));
       own.hidden = known;
       if (some.length > 1) asked.about = f.to_come.includes(open.league) ? open.league : f.to_come[0] || some[0];
       tools.append(chooser("Points", [...RULES, ["own", "Another rule"]], known ? asked.points : "own", (v) => { own.hidden = v !== "own"; if (v === "own") own.querySelector("input").focus(); else { asked.points = v; own.querySelector("input").value = v; } }), own,
         some.length > 1 ? chooser("Competition", some.map((c) => [c, c]), asked.about, (v) => { asked.about = v; }) : "",
-        f.seasons.length > 1 ? chooser("Season", [["", "The one with games to come"], ...f.seasons.map((x) => [x, x])], asked.season, (v) => { asked.season = v; }) : "");
-      text.append(tools, el("p", { class: "small gap" }, "The file is handed over in memory and written nowhere. How often such chances came true was never counted for it."));
+        f.seasons.length > 1 ? chooser("Season", [["", "The one with games to come"], ...f.seasons.map((x) => [x, x])], asked.season, (v) => { asked.season = v; }) : "",
+        ...rulesFor(asked));
+      text.append(tools, el("p", { class: "small gap", id: "rules-said" }, "The last two may stay empty. Sides that are level on points are parted by the sum of their margins and then by lot, or in the order you give: each other, margin, wins. \"Each other\" is the points a game in the games between them. Points go one side to a line, such as Everton -8 2024-02-26. A minus takes them away and a plus gives them. They count from the end of that day, or from the start where no day is given."),
+        el("p", { class: "small gap" }, "The file is handed over in memory and written nowhere. How often such chances came true was never counted for it."));
     }
     const button = (label, more, plain) => el("button", { type: "button", class: plain ? "plain" : undefined, onclick: () => begins(more) }, label);
     const ready = () => side.replaceChildren(...(mine ? [button("Open this season", asked), button("Try four invented competitions", {}, true)] : [button("Start and open it", {})]));

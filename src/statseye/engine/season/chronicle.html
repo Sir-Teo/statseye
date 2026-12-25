@@ -65,16 +65,16 @@ function moves(team,what,a,b){const i=ids.indexOf(team),out=[];
 // All the news of a stretch, with how much of the chance changed hands.
 function stirs(what,a,b){const out=[];for(const s of D.steps)if(s.projection>a&&s.projection<=b)for(const x of s.steps){
   const rows=(x.by[what]||[]).map(r=>({team:ids[r[0]],sum:M6(r[1]+r[2]),table:M6(r[1]),learned:M6(r[2]),other:M6(r[3]),error:M6(r[4])})).sort((p,q)=>q.sum-p.sum);
-  if(rows.length)out.push({id:x.fixture,kind:x.kind,told:x.score,won:x.winner,n:s.projection,rows,size:rows.reduce((v,r)=>v+Math.abs(r.sum),0)/2})}return out}
+  if(rows.length)out.push({id:x.fixture,kind:x.kind,told:x.score,won:x.winner,news:x.news,n:s.projection,rows,size:rows.reduce((v,r)=>v+Math.abs(r.sum),0)/2})}return out}
 // What the home side winning rather than losing did for a team, by the table alone.
 function stake(id,team,what){for(const s of D.steps)for(const x of s.steps)if(x.fixture===id&&x.kind==="results"){
   const r=(x.by[what]||[]).find(r=>r[0]===ids.indexOf(team));
   if(!r)return {v:0,n:s.projection};if(r[3]==null)return null;
   const d=M6(r[1]-r[3]);return {v:x.winner*d,e:M6(r[5]),n:s.projection}}return null}
 const marks=(n,t=S.t)=>D.found.filter(f=>f.t<=t&&f.projections.includes(n));
-const gameOf=x=>x.id?match(D.games[x.id]):x.kind==="elsewhere"?"results of other competitions":"everything else";
+const gameOf=x=>x.id?match(D.games[x.id]):x.kind==="points"?x.news.points.map(([t,n])=>`${plural(Math.abs(n),"point")} ${n<0?"taken from":"given to"} ${name(t)}`).join(", "):x.kind==="elsewhere"?"results of other competitions":"everything else";
 // As it was told then. A later correction is a piece of its own.
-const said=x=>{if(x.kind==="elsewhere")return "what they said of the sides";if(x.kind==="other")return "dates, listings and what else changed";if(x.listed===false)return "taken off the schedule";const r=x.told&&`${x.told[1]}–${x.told[0]}`;return x.kind==="results"?r||"":x.won==null?"taken back":r?`corrected to ${r}`:"corrected"};
+const said=x=>{if(x.kind==="elsewhere")return "what they said of the sides";if(x.kind==="points")return "counted in the table alone";if(x.kind==="other")return "dates, listings and what else changed";if(x.listed===false)return "taken off the schedule";const r=x.told&&`${x.told[1]}–${x.told[0]}`;return x.kind==="results"?r||"":x.won==null?"taken back":r?`corrected to ${r}`:"corrected"};
 
 // Where a number comes from.
 function behind(n){const p=P[n];return [["Projection",code(p.id)],["Made from",`what was known by ${on(p.t)}, ${at(p.t)}`],
@@ -98,7 +98,7 @@ function ofMove(x,team,what){return ()=>[el("p",{},`${gameOf(x)}, and the chance
   :el("p",{},"What changed without any one result being the cause."),
  x.other!=null&&el("p",{},`Had the other side won by the same score, the table alone would have made it ${pts(x.other)}.`),
  el("p",{class:"small"},"The news of a day is put in one piece at a time, in the order it was told. Put in another order the parts could differ a little. Their sum could not."),
- rows([["News",said(x)],["Between",`${on(P[good(x.n-1)].t)} and ${on(P[x.n].t)}`],x.news&&["What changed",Object.entries(x.news).map(([k,v])=>`${k}: ${[].concat(v).map(i=>D.games[i]?match(D.games[i]):i).join(", ")}`).join("; ")],...behind(x.n).slice(0,3)]),
+ rows([["News",said(x)],["Between",`${on(P[good(x.n-1)].t)} and ${on(P[x.n].t)}`],x.news&&x.kind!=="points"&&["What changed",Object.entries(x.news).map(([k,v])=>`${k}: ${[].concat(v).map(i=>D.games[i]?match(D.games[i]):i).join(", ")}`).join("; ")],...behind(x.n).slice(0,3)]),
  x.id&&el("div",{class:"row",style:"margin-top:12px"},button("How the game went",ofGame(x.id,P[x.n].t)))]}
 function ofGame(id,t){return ()=>{const g=D.games[id],r=result(id,t),k=g.told;
  if(!r)return [el("p",{},match(g)),el("p",{class:"big"},"No result known"),rows([["On the calendar for",when(starts(id,t))],["Game",code(id)]])];

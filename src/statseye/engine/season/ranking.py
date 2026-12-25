@@ -18,7 +18,7 @@ from fractions import Fraction
 import numpy as np
 
 from .competition import Competition
-from .snapshot import Fixture
+from .snapshot import Fixture, Given
 
 CRITERIA = {
     "each_other": "record in the games among the tied teams",
@@ -106,9 +106,13 @@ class Table:
     scored: np.ndarray | None = None
     away: np.ndarray | None = None
     """``away[a, b]`` is what a scored in its games away to b."""
+    given: np.ndarray | None = None
+    """Each team's points that no game gave, below nothing where they were taken away. They count
+    in a table ordered by points and in no criterion."""
 
     @classmethod
-    def of(cls, competition: Competition, settled: Iterable[Fixture]) -> "Table":
+    def of(cls, competition: Competition, settled: Iterable[Fixture],
+           given: Iterable[Given] = ()) -> "Table":  # fmt: skip
         index = {team: i for i, team in enumerate(competition.ids)}
         n = len(index)
         wins, draws = np.zeros((n, n), np.int64), np.zeros((n, n), np.int64)
@@ -130,7 +134,10 @@ class Table:
                 scored[a] += result.home
                 scored[b] += result.away
                 away[b, a] += result.away
-        return cls(wins, draws, *((margin, scored, away) if whole else (None, None, None)))
+        extra = np.zeros(n, np.int64) if given else None
+        for team, points, *_ in given:
+            extra[index[team]] += points
+        return cls(wins, draws, *((margin, scored, away) if whole else (None, None, None)), extra)
 
     @property
     def games(self) -> np.ndarray:
@@ -293,7 +300,12 @@ class _Sheet:
         won, played = self.against(team, self.ids)
         if self.rules.order == "pct":
             return won / played if played else Fraction(0)
-        return Fraction(self.points(team, self.ids))
+        return Fraction(self.total(team))
+
+    def total(self, team: str) -> int:
+        """All its points in the table, also those that no game gave."""
+        given = self.table.given
+        return self.points(team, self.ids) + (0 if given is None else int(given[self.at[team]]))
 
     def points(self, team: str, others) -> int:
         i = self.at[team]
@@ -418,7 +430,7 @@ def rank(competition: Competition, table: Table) -> Standings:
         if table.margin is None
         else {t: int(table.margin[i]) for t, i in sheet.at.items()},
         names={t.id: t.name for t in competition.teams if t.name != t.id},
-        points={t: sheet.points(t, sheet.ids) for t in sheet.ids}
+        points={t: sheet.total(t) for t in sheet.ids}
         if sheet.rules.order == "points"
         else None,
     )
@@ -463,13 +475,15 @@ def rank_many(
     scored: np.ndarray | None = None,
     away: np.ndarray | None = None,
     lot: np.ndarray | None = None,
+    given: np.ndarray | None = None,
 ) -> Places:
     """The places ``rank`` would give in each of many tables, worked out together.
 
     ``wins`` and ``draws`` have one table per row, as ``Table`` holds
     them. No steps are kept. Ask ``rank`` about one table for those.
     ``lot`` has a number for each team in each table, the highest first,
-    for rules that end in one. Without it such a tie stands.
+    for rules that end in one. Without it such a tie stands. ``given`` is that of ``Table``, the
+    same in every table.
     """
     rules: Ranking = competition.ranking
     ids = competition.ids
@@ -485,6 +499,8 @@ def rank_many(
         primary = np.divide(half.sum(2), 2 * played, out=np.zeros((rows, n)), where=played > 0)
     else:
         primary = _points(competition.points, wins, level, games).sum(2).astype(float)
+        if given is not None:
+            primary += given
     groups = [np.array([at[t] for t in held]) for held in competition.groups(rules.level).values()]
     group, divisions = np.zeros(n, int), np.zeros(n, int)
     for g, held in enumerate(groups):
