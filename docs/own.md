@@ -10,7 +10,7 @@ Or open the file in [the page](gui.md) and press **Open this season** under "Exp
 
 [Module](../src/statseye/engine/season/own.py) · [Tests](../tests/test_engine_season_own.py), [of the rules](../tests/test_engine_season_own_rules.py) · [One application](application.md) · [The page](gui.md) · [The strength filter](skill.md)
 
-The file is that of `statseye season`: `date`, `home`, `away`, `home_score` and `away_score`, with a row without scores for each game to come. `season`, `competition`, `neutral` and [the other columns](skill.md#any-league-from-a-file) are read as there.
+The file is that of `statseye season`: `date`, `home`, `away`, `home_score` and `away_score`, with a row without scores for each game to come. `season`, `competition`, `neutral` and [the other columns](skill.md#any-league-from-a-file) are read as there. [Who played](skill.md#who-played-in-a-file) is not used here, as games to come have no line-ups yet.
 
 | Option | What it chooses |
 |---|---|

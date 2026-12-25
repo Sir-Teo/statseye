@@ -17,6 +17,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from math import isfinite
 
+from .. import who_played
 from ..any_sport import YES
 
 LARGEST = 16 * 1024 * 1024
@@ -41,6 +42,8 @@ COLUMNS = {
          "Anything else that was counted, in pairs of such columns."),
         ("home_known_rank, away_known_rank", False,
          "Any number known before the game, in pairs that begin like this."),
+        ("home_players, away_players", False,
+         "Who started, as Ann Lee;Bo Diaz. Not who came on later. Used where that helped before."),
         ("line", False, "The closing line of a past game: the margin expected for the home side."),
         ("home_odds, draw_odds, away_odds", False, "Or its closing odds, as decimals."),
         ("total_line", False, "The closing total of a past game."),
@@ -73,6 +76,9 @@ ALSO = {
     "place": "position pos rank finish result finishing_position",
 }  # fmt: skip
 """Other names these columns are often given. They are offered, never taken without asking."""
+LINE_UPS = {f"{side}_{name}" for side in ("home", "away") for name in
+            ("lineup", "line_up", "lineups", "starters", "starting", "starting_lineup", "xi", "team_sheet", "player", "roster", "squad")}  # fmt: skip
+"""Names under which who played may stand. Whether it is who started only its owner knows, so it is told and not taken."""
 SCORES = {"score", "scores", "result", "goals", "points", "pts", "runs", "ft", "full_time", "final",
           "final_score", "ft_score", "ft_result"}  # fmt: skip
 """What a column is called that has both scores in it, as 2-1, or that is there once for each."""
@@ -328,7 +334,7 @@ def _columns(form: _Form, names: Mapping[str, str], also: list[str]) -> list[str
             raise form.ask(f"{c} was chosen for {_and(wants)}. Choose another column for "
                            f"{'one' if len(wants) == 2 else 'all but one'} of them.",
                            kind, names, None)  # fmt: skip
-    known = every | {"season", "neutral", "competition", "on", "long", "line", "total_line"}
+    known = every | {"season", "neutral", "competition", "on", "long", "line", "total_line", *who_played.COLUMNS}
     for c in columns:
         if c in told:
             own.append(told[c])
@@ -342,6 +348,9 @@ def _columns(form: _Form, names: Mapping[str, str], also: list[str]) -> list[str
             tidied.append(c)
         else:
             own.append(c)
+    if (some := [c for c in columns if _tidy(c) in LINE_UPS and c not in told and not who_played.counted(form.cells(c))]) and not set(who_played.COLUMNS) & set(own):
+        also.append(f"{_and(some)} {'is' if len(some) == 1 else 'are'} not read as who played. Where that is who started, name by name "
+                    "with ; between them, call the columns home_players and away_players.")  # fmt: skip
     if renamed:
         also.append(f"{_and(renamed)} {'is' if len(renamed) == 1 else 'are'} read as "
                     f"{_and([told[c] for c in renamed])}.")  # fmt: skip
@@ -375,6 +384,8 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
     needed = ("race", "name") if races else ("home", "away")
     numbers = [c for c in _used(own, file.kind) if c not in ("home_league", "away_league")]
     numbers = [c for c in numbers if not races or c.startswith("known_")]
+    if who_played.told([dict(zip(own, cells, strict=False)) for _, cells in table]):
+        numbers = [c for c in numbers if c not in who_played.COLUMNS]
     seen, rows, lines, dates, short, words = set(), [], [], [], [], []
 
     def tell(what, line):
@@ -453,6 +464,8 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
         if on := wrong.get(f"bare {c}"):
             told.append(dict(said=f"{_many(len(on), 'row')} with no ordinary number in {c}. "
                              "That cell is read as empty.", lines=on))  # fmt: skip
+    if hands := None if races else who_played.read(rows):
+        told += [dict(said=f"{_many(len(on), 'row')} {what}.", lines=[lines[i] for i in on]) for what, on in hands.wrong]
     return replace(file, rows=rows, lines=lines, told=[
         {**t, "lines": t["lines"][:MOST], "more": max(0, len(t["lines"]) - MOST)} 
         for t in told])  # fmt: skip
@@ -525,7 +538,9 @@ def summary(file: File) -> dict:
     competitions = sorted({r["competition"] for r in rows if r.get("competition")})
     if len(competitions) < 2:  # There is none to choose, and leagues take one that is chosen.
         out["extra"] = [c for c in out["extra"] if c not in ("home_league", "away_league")]
-    known = {*GAMES, "season", "neutral", "competition", "on", "long", *out["extra"]}
+    if players := who_played.told(rows):
+        out["extra"] = [c for c in out["extra"] if c not in who_played.COLUMNS]
+    known = {*GAMES, "season", "neutral", "competition", "on", "long", *out["extra"], *(who_played.COLUMNS if players else ())}
     return out | {
         "games": len(rows), "over": sum(over), "ahead": len(ahead),
         "sides": len({r[c] for r in rows for c in ("home", "away")}),
@@ -534,7 +549,7 @@ def summary(file: File) -> dict:
         "level": any(float(r["home_score"]) == float(r["away_score"])
                      for r, o in zip(rows, over, strict=True) if o),
         "neutral": all(r.get("neutral") in YES for r in rows),
-        "long": any(r.get("long") in YES for r in rows),
+        "long": any(r.get("long") in YES for r in rows), "players": players,
         "late": sum(_on(r["date"]) < out["to"] for r in ahead),
         "to_come": sorted({r["competition"] for r in ahead if r.get("competition")}),
         "unnamed": sum(not r.get("competition") for r in ahead) if competitions else 0,

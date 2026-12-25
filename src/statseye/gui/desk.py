@@ -23,7 +23,7 @@ from .work import Job, sentence
 OPEN = 4
 """How many files are held at once. The one opened first is let go."""
 ASKS = {
-    "game": ("who", ("about", "home", "away", "on", "neutral", "long")),
+    "game": ("who", ("about", "home", "away", "on", "neutral", "long", "home_players", "away_players")),
     "coming": ("who", ("about",)),
     "one": ("who", ("about", "n")),
     "sides": ("who", ("about",)),
@@ -111,7 +111,8 @@ class Opened:
         match what:
             case "game":
                 return held.game(asked.get("home", ""), asked.get("away", ""), asked.get("on", ""),
-                                 asked.get("neutral") == "1", asked.get("long") == "1")  # fmt: skip
+                                 asked.get("neutral") == "1", asked.get("long") == "1",
+                                 (asked.get("home_players", ""), asked.get("away_players", "")))  # fmt: skip
             case "coming":
                 return held.coming()
             case "one":

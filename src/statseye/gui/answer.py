@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from math import floor, isfinite, log10
 from threading import Lock
 
-from .. import any_race, any_season, any_sport
+from .. import any_race, any_season, any_sport, who_played
 from ..adapt import Fitted, Played, fit
 from ..check import doubts
 from ..doubt import Wider
@@ -144,6 +144,10 @@ class Who:
     """Each game to come of the file in order of time, with what is told of it."""
     later: set[str] = field(default_factory=set)
     """Who has games to come and none with a score, so that nothing is known of them."""
+    names: who_played.Names | None = None
+    """Whether who played helps, where the file tells of it."""
+    hands: list = field(default_factory=list)
+    """The two line-ups of each game ``ahead``."""
 
     def __post_init__(self):
         self.whole = all(float(g.margin).is_integer() for g in self.past)
@@ -161,8 +165,8 @@ class Who:
         self._one = Lock()
 
     def game(self, home: str, away: str, on: str = "", neutral: bool = False,
-             long: bool = False) -> dict:  # fmt: skip
-        """Two sides on the day after the last game, as ``statseye sport`` asks it."""
+             long: bool = False, players: tuple[str, str] = ("", "")) -> dict:  # fmt: skip
+        """Two sides on the day after the last game, as ``statseye sport`` asks it, with their ``players`` if told."""
         if not home or not away:
             raise SystemExit("name two sides")
         if home == away:
@@ -177,10 +181,12 @@ class Who:
                                  "to come is under Games to come")  # fmt: skip
         contest = any_sport.ask(self.past, self.found, home, away, self.about, on,
                                 neutral=neutral, long=long)  # fmt: skip
+        two, said = any_sport.line_ups(home, away, players, self.names)
+        two = self._taken(two)
         # All of these are asked of one day, so the clock of the model moves once and stays.
         with self._one:
-            told = self.model.forecast(contest)
-        return self._told(contest, told, home, away)
+            told = self.names.forecast(contest, two, self.model) if self.names else self.model.forecast(contest)
+        return self._told(contest, told, home, away, two) | {"new": said}
 
     def coming(self) -> dict:
         games = []
@@ -199,7 +205,13 @@ class Who:
         if not 0 <= n < len(self.ahead):
             raise SystemExit("there is no such game to come in this file")
         c, told = self.ahead[n]
-        return self._told(c, told, *any_sport.names(c)) | {"n": n}
+        two = self.hands[n] if self.hands else who_played.NOBODY
+        said = self.names.doubts([two]) if self.names else []
+        return self._told(c, told, *any_sport.names(c), self._taken(two)) | {"n": n, "new": said}
+
+    def _taken(self, two):
+        """These line-ups where a game is told by them."""
+        return two if self.names and self.names.takes(two) else who_played.NOBODY
 
     def ranked(self) -> dict:
         people = self.found.settings.each
@@ -212,7 +224,7 @@ class Who:
     def _line(self, told, home: str, away: str) -> str:
         return (any_sport.line_both if self.both else any_sport.line)(told, home, away)
 
-    def _told(self, c: Contest, told, home: str, away: str) -> dict:
+    def _told(self, c: Contest, told, home: str, away: str, two=who_played.NOBODY) -> dict:
         w: Forecast = told.winner if self.both else told
         low, high = w.range(0.8)
         wide = high - low
@@ -225,6 +237,8 @@ class Who:
             dots=[_short(w.quantile((i + 0.5) / DOTS), wide, w.level) for i in range(DOTS)],
             steps=self._steps(w) if self.apart else [], parts=_parts(w, c, home, away),
             total=None, text=self._line(told, home, away),
+            # What became of who plays: the names used, "none" given, "left" out, or nothing where the file has none.
+            players=self.names and ("left" if not self.names.used else [*map(list, two)] if all(two) else "none"),
         )  # fmt: skip
         if self.both:
             least, most = told.total.range(0.8)
@@ -332,19 +346,31 @@ def who(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Who:
     tell("Learning from every game with the settings found")
     model = (both or found).model()
     # A question moves the clock of a model on, so the games to come have one of their own.
-    sides, ahead = _sides(file.past, found, model.winner if both else model), []
+    sides, ahead, hands = _sides(file.past, found, model.winner if both else model), [], []
+    if file.hands:
+        tell("Looking at whether it helps to know who played")
+    by = any_sport.by_names(file, both, found)
     if some := [c for c in file.ahead if c.where == about or not about]:
         tell(f"Forecasting {len(some):,} games to come")
         other = deepcopy(model)
-        ahead = [(c, other.forecast(c)) for c in sorted(some, key=lambda c: c.at)]
+        held = file.hands[1] if file.hands else [who_played.NOBODY] * len(file.ahead)
+        pairs = sorted(((c, two) for c, two in zip(file.ahead, held, strict=True) if c.where == about or not about), key=lambda x: x[0].at)
+        apart = deepcopy(by)
+        ahead = [(c, apart.forecast(c, two, other) if apart else other.forecast(c)) for c, two in pairs]
+        hands = [two for _, two in pairs]
     ground = next((on for g in file.past for on in g.contest.on), "")
     notes = [n.replace(", 1 settings tried", ", 1 setting tried")
              for n in any_sport.notes(file.past, both, found, about, ground)]  # fmt: skip
     if leagues and not about:
         notes.append("Which league a side comes from is used only where one competition of several "
                      "is chosen")  # fmt: skip
+    if by:
+        notes.append(any_sport.note_names(by, found, about))
+        notes += by.doubts(hands)
+        if by.used and ahead and (none := sum(not by.takes(two) for two in hands)):
+            notes.append(f"{none:,} of the games to come {'has' if none == 1 else 'have'} no two line-ups that can be used, and so {'is' if none == 1 else 'are'} told from the sides alone")
     later = _who(file.ahead, found) - _who([g.contest for g in file.past], found)
-    return Who(file.past, about, bool(both), found, model, notes, sides, ahead, later)
+    return Who(file.past, about, bool(both), found, model, notes, sides, ahead, later, by, hands)
 
 
 def _who(contests: Sequence[Contest], found: Fitted) -> set[str]:

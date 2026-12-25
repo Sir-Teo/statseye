@@ -326,7 +326,7 @@
   function show(told, first) {
     turn++;
     const f = told.found, own = begin.samples.find((s) => s.id === told.sample);
-    open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, chosen: null, rough: 0,
+    open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, home_players: "", away_players: "", chosen: null, rough: 0,
              points: f.kind === "games" && told.sample === "season" ? "3-1-0" : "", tab: "game" };
     address(told.file);
     document.title = `${f.name}, StatsEye`;
@@ -547,22 +547,31 @@
       view.append(el("p", {}, "This game is in the file, and is asked of with all the file tells of it. ", el("button", { type: "button", class: "plain", onclick: back }, "Ask of any two sides")), box);
       return answer(box, "one", open.chosen, (t) => putGame(box, t));
     }
-    const form = el("div", {}), fields = {};
+    const form = el("div", {}), fields = {}, hands = {};
+    /* Who plays, where the file tells it of past games. Another side has other players. */
+    const plays = (which, label) => {
+      const id = `plays-${++ids}`;
+      hands[which] = el("input", { type: "text", id, value: open[`${which}_players`], placeholder: "Ann Lee; Bo Diaz", autocomplete: "off", autocapitalize: "off", spellcheck: "false", onchange: (e) => { open[`${which}_players`] = e.target.value.trim(); ask(); } });
+      return el("div", { class: "field" }, el("label", { for: id }, label), hands[which]);
+    };
+    const others = (which) => { if (hands[which]) hands[which].value = open[`${which}_players`] = ""; };
     /* A side cannot meet itself: who is named twice takes the place of the other. */
     const name = (which, other, label, right) => (fields[which] = finder(label, open[which], open.names, (n) => {
-      if (n && n === open[other] && open[which]) fields[other].put((open[other] = open[which]));
+      if (n && n === open[other] && open[which]) { fields[other].put((open[other] = open[which])); others(other); }
       open[which] = n;
+      others(which);
       ask();
     }, right));
     const build = () => form.replaceChildren(
       el("div", { class: "ask" },
         name("home", "away", open.neutral ? "One side" : "At home"),
-        el("button", { type: "button", class: "swap", "aria-label": "Swap the two sides", title: "Swap the two sides", onclick: () => { [open.home, open.away] = [open.away, open.home]; build(); ask(); form.querySelector(".swap").focus(); } }, "\u21c4"),
+        el("button", { type: "button", class: "swap", "aria-label": "Swap the two sides", title: "Swap the two sides", onclick: () => { [open.home, open.away] = [open.away, open.home]; [open.home_players, open.away_players] = [open.away_players, open.home_players]; build(); ask(); form.querySelector(".swap").focus(); } }, "\u21c4"),
         name("away", "home", open.neutral ? "The other side" : "Away", true)),
       el("div", { class: "also" }, competition(ask),
         f.on.length ? chooser("Played on", [["", "Not told"], ...f.on.map((o) => [o, o])], open.on, (v) => { open.on = v; ask(); }) : null,
         ticked("Neutral ground", open.neutral, (v) => { open.neutral = v; build(); ask(); }),
-        f.long ? ticked("A longer contest", open.long, (v) => { open.long = v; ask(); }) : null));
+        f.long ? ticked("A longer contest", open.long, (v) => { open.long = v; ask(); }) : null),
+      f.players ? el("div", { class: "plays" }, plays("home", `Who starts for ${open.neutral ? "the one side" : "the home side"}, if known`), plays("away", `Who starts for ${open.neutral ? "the other side" : "the away side"}, too`)) : "");
     async function ask() {
       if (open !== mine) return;
       if (!open.home || !open.away) {
@@ -573,8 +582,9 @@
           build(); ask();
         });
       }
+      const both = open.home_players && open.away_players; // One alone is not enough, and the other may be on its way.
       box.style.opacity = box.querySelector(".plot") ? ".6" : "";
-      await answer(box, "game", { about: open.about, home: open.home, away: open.away, on: open.on, neutral: open.neutral ? "1" : "", long: open.long ? "1" : "" }, (t) => putGame(box, t));
+      await answer(box, "game", { about: open.about, home: open.home, away: open.away, on: open.on, neutral: open.neutral ? "1" : "", long: open.long ? "1" : "", home_players: both ? open.home_players : "", away_players: both ? open.away_players : "" }, (t) => putGame(box, t));
       box.style.opacity = "";
     }
     build();
@@ -601,7 +611,11 @@
     box.style.opacity = "";
     box.replaceChildren(
       el("p", { class: "small" }, `${t.n === undefined ? "As if played on" : "On"} ${day(t.date)}, ${where}.`,
-        t.on && !t.ground ? " What it is played on makes no difference here, as that did not help to tell past games." : ""),
+        t.on && !t.ground ? " What it is played on makes no difference here, as that did not help to tell past games." : "",
+        t.players === "left" ? " Who plays makes no difference here, as it could not be shown to help to tell past games."
+          : t.players === "none" ? " No line-ups that can be used are told, so this goes by the sides alone."
+          : t.players ? ` It goes by who starts: ${t.players[0].length} for ${t.home} and ${t.players[1].length} for ${t.away}.` : "",
+        (t.new || []).map((x) => ` ${x}.`)),
       el("div", { class: "three gap" },
         el("div", {}, big(t.win), el("span", {}, el("i", { class: "key-dot home" }), `${t.home} win`)),
         el("div", { class: "mid" }, t.level === null ? null : [big(t.level), el("span", {}, "level")]),
