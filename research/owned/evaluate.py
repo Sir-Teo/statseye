@@ -1,7 +1,9 @@
 """Count how often what the application tells of somebody's own season came true. See ``plan.md``.
 
     python -m research.owned.evaluate run       # the whole count. Goes on where it was stopped
+    python -m research.owned.evaluate show      # the tables again. --leagues: each league too
     python -m research.owned.evaluate freeze    # before the count: what it is made from, by hash
+    python -m research.owned.evaluate freeze --after-mistake "what was wrong"    # see plan.md
 
 Every moment goes the way a user's file goes: ``own.place``, ``Application``, its own selection and
 world, from rows without any later score. ``run`` tells no result before all of them are there.
@@ -11,12 +13,14 @@ from __future__ import annotations
 
 import os
 
-os.environ["OPENBLAS_NUM_THREADS"] = "1"
-os.environ["STATSEYE_PLAIN"] = "1"  # As it is for whoever has not built the compiled loop.
+if __name__ == "__main__":  # Not where it is only imported. The workers have it from the run.
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    os.environ["STATSEYE_PLAIN"] = "1"  # As it is for whoever has not built the compiled loop.
 
 import argparse  # noqa: E402
 import hashlib  # noqa: E402
 import json  # noqa: E402
+import threading  # noqa: E402
 import time  # noqa: E402
 from collections import Counter, defaultdict  # noqa: E402
 from collections.abc import Callable, Iterable, Mapping, Sequence  # noqa: E402
@@ -29,7 +33,7 @@ from pathlib import Path  # noqa: E402
 import numpy as np  # noqa: E402
 
 from research.owned import data  # noqa: E402
-from statseye import any_sport  # noqa: E402
+from statseye import _fast, any_sport  # noqa: E402
 from statseye.engine.season import own, replays, trust, yardstick  # noqa: E402
 from statseye.engine.season.application import DRAWS, SEED, Application  # noqa: E402
 
@@ -52,6 +56,8 @@ ENOUGH = 4
 """Seasons a sport needs to have a part in what is told of all sports. It is shown by itself."""
 AGAIN = 4_000
 """How many times the seasons are drawn again for an interval."""
+FEW = 5
+"""Seasons without which no interval is given."""
 
 
 # What is said at one moment. Nothing here is given a later score.
@@ -312,18 +318,23 @@ def line(cells: Mapping[tuple[str, int], dict], what: str, draws: int, sport=Non
                     "nearer": sum(map(trust.nearer, cells.values()))}  # fmt: skip
 
 
-def _apart(cells: Mapping, sport) -> dict[str, list[float]]:
+def _apart(cells: Mapping, sport) -> dict[str, list[float | None]]:
     """How much nearer the forecast is than each plain guess, below nothing where it is, with 95%
-    intervals from whole seasons drawn again within each league."""
+    intervals from whole seasons drawn again within each league. A mean of n seasons drawn again
+    varies too little by n - 1 in n, and that is put right. Fewer than ``FEW`` have no interval."""
     rng, leagues = np.random.default_rng(SEED), defaultdict(list)
     for (key, _), c in sorted(cells.items()):
         leagues[key].append([c["score"] - c["beside"][w] for w in (ALIKE, CARRIED)])
     sports = defaultdict(list)
     for key, some in leagues.items():
         x = np.array(some)
-        again = x[rng.integers(len(x), size=(AGAIN, len(x)))].mean(1)
+        n = len(x)
+        again = x[rng.integers(n, size=(AGAIN, n))].mean(1)
+        again = x.mean(0) + (again - x.mean(0)) * (n / max(n - 1, 1)) ** 0.5
         sports[sport(key)].append(np.vstack([x.mean(0), again]))
     every = np.mean([np.mean(x, axis=0) for x in sports.values()], axis=0)
+    if len(cells) < FEW:
+        return {w: [float(every[0, k]), None, None] for k, w in enumerate((ALIKE, CARRIED))}
     low, high = np.percentile(every[1:], (2.5, 97.5), axis=0)
     return {w: [float(every[0, k]), float(low[k]), float(high[k])]
             for k, w in enumerate((ALIKE, CARRIED))}  # fmt: skip
@@ -405,34 +416,81 @@ SAYS = {
 }  # fmt: skip
 """What the application could say after each outcome, after ``HEAD`` and before ``TAIL``."""
 HEAD = "{asks}, with about {gone} of the season gone. Counted over past seasons of {where}: "
+MEAN = {
+    "nearer": " On average they were nearer than {guess}",
+    "further": " On average they were further off than {guess}",
+    "open": " On average they were not clearly nearer or further off than {guess}",
+}
+"""What is said beside every word of each plain guess, by the interval of the average difference."""
+RANGE = " ({a:+.4f}, 95% from {b:+.4f} to {c:+.4f}, and below nothing is nearer)."
+BARE = " ({a:+.4f}, and too few seasons for an interval)."
+GUESS = {ALIKE: "the guess that all sides are alike",
+         CARRIED: "the guess that each goes on as it did"}  # fmt: skip
 TAIL = " Your league was not among them, so for it this was never measured."
+
+
+def average(x: Mapping) -> dict[str, str]:
+    """Whether the forecast was nearer on average than each plain guess, by the interval alone."""
+    return {w: "open" if b is None or b <= 0 <= c else "nearer" if c < 0 else "further"
+            for w, (_, b, c) in x["apart"].items()}  # fmt: skip
 
 
 def sentence(x: Mapping, where: str) -> str:
     """What the application could say of one line, and no more than that."""
-    return (HEAD.format(asks=QUESTIONS[x["what"]][0], gone=GONE[x["share"]], where=where)
-            + SAYS[x["word"]].format(n=len(x["seasons"]), near=x["nearer"]) + TAIL)  # fmt: skip
+    said = HEAD.format(asks=QUESTIONS[x["what"]][0], gone=GONE[x["share"]], where=where)
+    said += SAYS[x["word"]].format(n=len(x["seasons"]), near=x["nearer"])
+    for w, how in average(x).items():
+        a, b, c = x["apart"][w]
+        said += MEAN[how].format(guess=GUESS[w])
+        said += BARE.format(a=a) if b is None else RANGE.format(a=a, b=b, c=c)
+    return said + TAIL
 
 
-def page(body: Mapping) -> str:
-    """The lines as tables to read, without those of each league."""
+def page(body: Mapping, leagues: bool = False) -> str:
+    """The lines as tables to read: all sports, each sport and the fresh ones, and each league too
+    if asked. Those that have the very seasons of others before them are only named."""
     out = [f"{body['seasons']} seasons, {body['draws']:,} drawn at each moment.", ""]
-    scopes = dict.fromkeys(x["scope"] for x in body["lines"])
-    for scope in scopes:
+    out += [f"Counted anew after a mistake: {x['why']} What was counted before is in {x['kept']}."
+            for x in body.get("mistakes", ())]  # fmt: skip
+    odd = [f"{id} at {share:.0%}: {why}" for id, x in body["refused"].items() for share, why in x]
+    out += [f"Refused by the application, and in no line: {'; '.join(odd) or 'none'}.", ""]
+    seen: dict[tuple, str] = {}
+    for scope in dict.fromkeys(x["scope"] for x in body["lines"]):
+        if scope.startswith("league ") and not leagues:
+            continue
+        lines = [x for x in body["lines"] if x["scope"] == scope]
+        same = seen.setdefault(tuple((x["what"], x["share"], *x["seasons"]) for x in lines), scope)
+        if same != scope:
+            out += [f"## {scope}", "", f"The same seasons as {same}.", ""]
+            continue
         out += [f"## {scope}", "", "| | Gone | Word | Nearer in | Forecast | Less alike, 95% | "
-                "Less carried, 95% | Sureness | Answers |", "|---|---|---|---|---:|---|---|---|---:|"]  # fmt: skip
-        for x in (x for x in body["lines"] if x["scope"] == scope):
+                "Less carried, 95% | Sureness | Log loss: forecast, alike, carried | Answers |",
+                "|---|---|---|---|---:|---|---|---|---|---:|"]  # fmt: skip
+        for x in lines:
+            loss = ", ".join(f"{x['loss'][w]:.3f}" for w in WAYS) if "loss" in x else ""
             if x["what"] == "points":
-                sure = f"said {x['said']:.0%}, held {x['held'] / x['answers']:.0%}"
+                sure = (f"said {x['said']:.0%}, held {x['held'] / x['answers']:.0%}, "
+                        f"{x['width']:.1%} wide")  # fmt: skip
             else:
                 sure = f"{x['score'] / x['right'] - 1:+.0%} off" if x["right"] else "none open"
                 sure += "" if x["slope"] is None else f", slope {x['slope']:.2f}"
-            far = {w: f"{a:+.4f} [{b:+.4f}, {c:+.4f}]" for w, (a, b, c) in x["apart"].items()}
+            far = {w: f"{a:+.4f} " + ("too few seasons" if b is None else f"[{b:+.4f}, {c:+.4f}]")
+                   for w, (a, b, c) in x["apart"].items()}  # fmt: skip
             out.append(f"| {x['what']} | {x['share']:.0%} | {trust.WORDS[x['word']]} | "
                        f"{x['nearer']} of {len(x['seasons'])} | {x['score']:.4f} | "
-                       f"{far[ALIKE]} | {far[CARRIED]} | {sure} | "
+                       f"{far[ALIKE]} | {far[CARRIED]} | {sure} | {loss} | "
                        f"{x['answers']:,} |")  # fmt: skip
         out.append("")
+        if scope == "all":
+            out += ["What was said beside how often it came, all sports:", "",
+                    "| | Gone | " + " | ".join(f"{k / trust.BINS:.0%} on" for k in range(trust.BINS))
+                    + " |", "|---|---|" + "---|" * trust.BINS]  # fmt: skip
+            for x in (x for x in lines if "bins" in x):
+                held = {round(b["from"] * trust.BINS): f"{b['said']:.0%}, came {b['came']:.0%}"
+                        for b in x["bins"]}  # fmt: skip
+                out.append(f"| {x['what']} | {x['share']:.0%} | "
+                           + " | ".join(held.get(k, "") for k in range(trust.BINS)) + " |")  # fmt: skip
+            out.append("")
     return "\n".join(out)
 
 
@@ -454,7 +512,7 @@ def differs(frozen: Path = FROZEN) -> list[str]:
     if not frozen.exists():
         return ["nothing is frozen yet"]
     was, now = json.loads(frozen.read_text("utf-8")), made_of()
-    return [k for k in {**was, **now} if was.get(k) != now.get(k)]
+    return [k for k in {**was, **now} if k != "mistakes" and was.get(k) != now.get(k)]
 
 
 def _write(path: Path, body) -> None:
@@ -465,11 +523,24 @@ def _write(path: Path, body) -> None:
     part.replace(path)
 
 
+def _with(parent: int) -> None:
+    """End this worker once the run that began it is gone, however that ended."""
+
+    def watch() -> None:
+        while os.getppid() == parent:
+            time.sleep(1)
+        os._exit(1)
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
 def _one(key: str, year: int, path: Path, frozen: str) -> tuple[str, int, float]:
+    if _fast.kernel or _fast.parts:
+        raise RuntimeError("the compiled loop is on, and the count goes without it")
     began = time.monotonic()
     body = season(data.file(key, year), str(year), data.LEAGUES[key].points)
-    if differs():
-        raise RuntimeError("something was changed while this ran")
+    if odd := differs() + data.changed(data.behind(key, year)):
+        raise RuntimeError(f"changed while this ran: {', '.join(odd)}")
     took = time.monotonic() - began
     _write(path, body | {"league": key, "season": year, "frozen": frozen, "seconds": took})
     return key, year, took
@@ -494,7 +565,8 @@ def run(workers: int, folder: Path | None = None) -> None:
     whole = sum(len(data.file(*id)) for id in left)
     print(f"{len(paths) - len(left)} of {len(paths)} seasons were there", flush=True)
     began, over, failed = time.monotonic(), 0, []
-    with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
+    with ProcessPoolExecutor(workers, mp_context=get_context("spawn"), initializer=_with,
+                             initargs=(os.getpid(),)) as pool:  # fmt: skip
         jobs = {pool.submit(_one, *id, paths[id], frozen): id for id in left}
         for n, job in enumerate(as_completed(jobs), 1):
             id = jobs[job]
@@ -508,27 +580,66 @@ def run(workers: int, folder: Path | None = None) -> None:
                   f"About {gone / over * (whole - over) / 60:.0f} minutes left", flush=True)  # fmt: skip
     if failed:
         raise SystemExit(f"{len(failed)} seasons failed. Nothing is told before all are there")
+    if odd := differs() + data.changed():
+        raise SystemExit(f"changed while this ran, so nothing is told: {', '.join(odd)}")
     body = judged({id: json.loads(p.read_text("utf-8")) for id, p in paths.items()})
-    _write(RESULTS, body | {"frozen": frozen})
+    body |= {"frozen": frozen, "mistakes": json.loads(FROZEN.read_text("utf-8")).get("mistakes", [])}
+    _write(RESULTS, body)
     print(page(body))
 
 
-def freeze() -> None:
-    """Record what the count is made from. Not once a season has been counted."""
-    if RESULTS.exists() or any((data.root() / "results").glob("*.json")):
-        raise SystemExit("seasons were counted already, so nothing can be frozen anew")
+def show(leagues: bool = False) -> None:
+    """The tables of a count that is over."""
+    if not RESULTS.exists():
+        raise SystemExit("nothing was counted yet")
+    print(page(json.loads(RESULTS.read_text("utf-8")), leagues))
+
+
+def freeze(mistake: str = "") -> None:
+    """Record what the count is made from. Once a season has been counted, only after a mistake in
+    the code: what was counted is put aside, and the mistake is kept with what is frozen."""
+    folder = data.root() / "results"
+    many = len(list(folder.glob("*.json")))
+    if (many or RESULTS.exists()) and not mistake:
+        raise SystemExit("seasons were counted already, so nothing can be frozen anew. If the code "
+                         "had a mistake, see plan.md and --after-mistake")  # fmt: skip
+    if mistake and not (many or RESULTS.exists()):
+        raise SystemExit("no season was counted yet, so there is nothing to put aside")
     if odd := data.changed():
         raise SystemExit(f"not the files that were recorded: {', '.join(odd)}")
-    FROZEN.write_text(json.dumps(made_of(), indent=1, sort_keys=True) + "\n", "utf-8")
+    told = json.loads(FROZEN.read_text("utf-8")).get("mistakes", []) if FROZEN.exists() else []
+    if mistake:
+        kept = folder.with_name(f"results-before-{len(told) + 1}")
+        if kept.exists():
+            raise SystemExit(f"{kept.name} is there already")
+        told.append({"why": mistake, "seasons": many, "kept": kept.name,
+                     "was": hashlib.sha256(FROZEN.read_bytes()).hexdigest()})  # fmt: skip
+        folder.mkdir(exist_ok=True)
+        folder.rename(kept)
+        if RESULTS.exists():
+            (kept / "all").mkdir()
+            (kept / "all" / RESULTS.name).write_bytes(RESULTS.read_bytes())
+            RESULTS.unlink()
+    body = made_of() | ({"mistakes": told} if told else {})
+    FROZEN.write_text(json.dumps(body, indent=1, sort_keys=True) + "\n", "utf-8")
     print("frozen", hashlib.sha256(FROZEN.read_bytes()).hexdigest())
 
 
 def main() -> None:
-    ask = argparse.ArgumentParser(description=__doc__)
-    ask.add_argument("what", choices=("run", "freeze"))
+    ask = argparse.ArgumentParser(description=__doc__,
+                                  formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
+    ask.add_argument("what", choices=("run", "show", "freeze"))
     ask.add_argument("--workers", type=int, default=4)
+    ask.add_argument("--leagues", action="store_true", help="show: each league too")
+    ask.add_argument("--after-mistake", default="", metavar="WHY",
+                     help="freeze: what was wrong. Puts aside what was counted")  # fmt: skip
     given = ask.parse_args()
-    freeze() if given.what == "freeze" else run(given.workers)
+    if given.what == "freeze":
+        freeze(given.after_mistake)
+    elif given.what == "show":
+        show(given.leagues)
+    else:
+        run(given.workers)
 
 
 if __name__ == "__main__":

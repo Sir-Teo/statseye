@@ -3,7 +3,11 @@
 Every league here is invented. No season of the count is forecast."""
 
 import json
+import os
 import random
+import subprocess
+import sys
+import time
 from datetime import date, timedelta
 
 import pytest
@@ -216,18 +220,49 @@ def test_a_season_goes_through_to_a_sentence(made):
     for x in said["lines"]:
         text = evaluate.sentence(x, "invented games")
         assert text.endswith("never measured.") and "{" not in text
-    assert "Nearer in" in evaluate.page(said)
+    text = evaluate.page(said)
+    assert "Nearer in" in text and "too few seasons" in text and "in no line: none." in text
+    assert "came" in text and "## league a" not in text
+    assert "The same seasons as y." in evaluate.page(said, leagues=True)
+    said["refused"] = {"a 0": [[0.1, "too small"]]}
+    assert "a 0 at 10%: too small" in evaluate.page(said)
     one = made["moments"][0]["points"][0]
     assert set(one["score"]) == set(evaluate.WAYS) and one["said"][2] >= replays.SHARE - 1e-9
 
 
 def test_the_plan_has_the_sentences_and_the_rules():
     plan = " ".join((evaluate.HERE / "plan.md").read_text("utf-8").split())
-    for text in (*evaluate.SAYS.values(), evaluate.HEAD.strip(), evaluate.TAIL.strip()):
+    for text in (*evaluate.SAYS.values(), evaluate.HEAD.strip(), evaluate.TAIL.strip(),
+                 *evaluate.GUESS.values(), *(x.strip() for x in evaluate.MEAN.values()),
+                 evaluate.RANGE.strip(), evaluate.BARE.strip()):  # fmt: skip
         assert text in plan
     for key, x in data.LEAGUES.items():
         assert x.name in plan, key
         assert all(why in plan for why in x.out.values())
+
+
+def test_the_average_is_told_beside_every_word():
+    def x(differences, others=0.3):
+        cells = {("a", k): _cell(others + d, others, others) for k, d in enumerate(differences)}
+        return evaluate.line(cells, "games", 400, SPORT) | {"what": "games", "share": 0.5}
+
+    few = x([-0.10, -0.09])
+    assert few["apart"]["alike"][0] == pytest.approx(-0.095) and few["apart"]["alike"][1:] == [None, None]
+    assert "too few seasons for an interval" in evaluate.sentence(few, "x")
+    # One season that is much nearer and many a little further off: plain by the rule.
+    luck = x([-0.2] * 4 + [0.01] * 6)
+    assert luck["word"] == "plain" and evaluate.average(luck)["alike"] == "nearer"
+    assert "On average they were nearer than the guess that all sides" in evaluate.sentence(luck, "x")
+    assert set(evaluate.average(x([0.1] * 6)).values()) == {"further"}
+    assert set(evaluate.average(x([0.1, -0.1] * 3)).values()) == {"open"}
+
+
+def test_an_interval_is_as_wide_as_its_seasons_ask():
+    rng = np.random.default_rng(1)
+    d = rng.normal(0, 0.05, 6)
+    _, low, high = evaluate.line({("a", k): _cell(0.3 + x, 0.3, 0.3) for k, x in enumerate(d)},
+                                 "games", 400, SPORT)["apart"]["alike"]  # fmt: skip
+    assert high - low == pytest.approx(2 * 1.96 * d.std(ddof=1) / 6**0.5, rel=0.08)
 
 
 # The run.
@@ -286,7 +321,10 @@ def test_a_run_goes_on_where_it_was_and_tells_nothing_before_the_end(
     monkeypatch.setattr(data, "LEAGUES", {"a": lay})
     monkeypatch.setattr(data, "every", lambda: [("a", 2001), ("a", 2002)])
     monkeypatch.setattr(data, "file", lambda key, year: [{}] * 10)
-    monkeypatch.setattr(data, "changed", lambda: [])
+    monkeypatch.setattr(data, "changed", lambda names=None: [])
+    monkeypatch.setattr(data, "behind", lambda key, year: [])
+    monkeypatch.setattr(evaluate._fast, "kernel", None)
+    monkeypatch.setattr(evaluate._fast, "parts", None)
     monkeypatch.setattr(evaluate, "season", season)
     monkeypatch.setattr(evaluate, "differs", lambda: [])
     monkeypatch.setattr(evaluate, "ProcessPoolExecutor", _Here)
@@ -300,6 +338,98 @@ def test_a_run_goes_on_where_it_was_and_tells_nothing_before_the_end(
     assert asked == ["2001", "2002", "2002"]
     assert "1 of 2 seasons were there" in (out := capsys.readouterr().out) and "Nearer" in out
     assert json.loads((tmp_path / "results.json").read_text())["seasons"] == 2
+    evaluate.show()
+    assert "Nearer" in capsys.readouterr().out
+
+
+def test_a_season_is_not_kept_if_its_data_changed_or_the_loop_is_on(tmp_path, monkeypatch, made):
+    lay = data.League("Invented", "invented", "3-1-0", (2001,), lambda y: {f"{y}.csv": ""}, None)
+    monkeypatch.setattr(data, "LEAGUES", {"a": lay})
+    monkeypatch.setattr(data, "file", lambda key, year: [])
+    monkeypatch.setattr(data, "root", lambda: tmp_path)
+    monkeypatch.setattr(evaluate, "season", lambda *_: made)
+    monkeypatch.setattr(evaluate, "differs", lambda: [])
+    monkeypatch.setattr(evaluate._fast, "kernel", None)
+    monkeypatch.setattr(evaluate._fast, "parts", None)
+    for y in (1999, 2000, 2001):
+        (tmp_path / f"{y}.csv").write_text("same")
+    known = dict.fromkeys(("1999.csv", "2000.csv", "2001.csv"), data._sha(tmp_path / "2001.csv"))
+    monkeypatch.setattr(data, "recorded", lambda: known)
+    path = tmp_path / "kept" / "a.json"
+    evaluate._one("a", 2001, path, "f")
+    assert path.exists()
+    path.unlink()
+    (tmp_path / "2000.csv").write_text("other")
+    with pytest.raises(RuntimeError, match="2000.csv"):
+        evaluate._one("a", 2001, path, "f")
+    monkeypatch.setattr(evaluate._fast, "kernel", len)
+    with pytest.raises(RuntimeError, match="compiled"):
+        evaluate._one("a", 2001, path, "f")
+    assert not path.exists()
+
+
+def test_after_a_mistake_what_was_counted_is_put_aside(tmp_path, monkeypatch):
+    monkeypatch.setattr(data, "root", lambda: tmp_path)
+    monkeypatch.setattr(data, "changed", lambda names=None: [])
+    monkeypatch.setattr(evaluate, "FROZEN", tmp_path / "frozen.json")
+    monkeypatch.setattr(evaluate, "RESULTS", tmp_path / "all.json")
+    evaluate.freeze()
+    with pytest.raises(SystemExit, match="nothing to put aside"):
+        evaluate.freeze("x")
+    for n in (1, 2):
+        (tmp_path / "results").mkdir()
+        (tmp_path / "results" / "a-1.json").write_text(str(n))
+        (tmp_path / "all.json").write_text("{}")
+        with pytest.raises(SystemExit, match="after-mistake"):
+            evaluate.freeze()
+        evaluate.freeze(f"wrong {n}")
+        assert (tmp_path / f"results-before-{n}" / "a-1.json").read_text() == str(n)
+        assert not (tmp_path / "results").exists() and not (tmp_path / "all.json").exists()
+    evaluate.freeze()
+    told = json.loads((tmp_path / "frozen.json").read_text())["mistakes"]
+    assert [(x["why"], x["seasons"]) for x in told] == [("wrong 1", 1), ("wrong 2", 1)]
+    assert evaluate.differs(tmp_path / "frozen.json") == []
+
+
+def test_importing_it_changes_nothing_for_others():
+    code = "import os; was = dict(os.environ); import research.owned.evaluate; assert was == dict(os.environ)"
+    subprocess.run([sys.executable, "-c", code], check=True, cwd=evaluate.HERE.parents[1],
+                   env=os.environ | {"PYTHONPATH": os.pathsep.join(filter(None, sys.path))})  # fmt: skip
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a parent is told otherwise there")
+def test_a_worker_ends_with_the_run_that_began_it(tmp_path):
+    child = ("import os, sys, time; from research.owned import evaluate; "
+             "evaluate._with(int(sys.argv[1])); open(sys.argv[2], 'w').write(str(os.getpid())); "
+             "time.sleep(60)")  # fmt: skip
+    parent = ("import os, subprocess, sys, time; "
+              "subprocess.Popen([sys.executable, '-c', sys.argv[1], str(os.getpid()), sys.argv[2]]); "
+              "time.sleep(60)")  # fmt: skip
+    note = tmp_path / "pid"
+    run = subprocess.Popen([sys.executable, "-c", parent, child, str(note)],
+                           cwd=evaluate.HERE.parents[1],
+                           env=os.environ | {"PYTHONPATH": os.pathsep.join(filter(None, sys.path))})  # fmt: skip
+    until = time.monotonic() + 30
+    while not (note.exists() and note.read_text()) and time.monotonic() < until:
+        time.sleep(0.1)
+    pid = int(note.read_text())
+    os.kill(pid, 0)
+    run.kill()
+    run.wait()
+    until = time.monotonic() + 15
+    while _lives(pid) and time.monotonic() < until:
+        time.sleep(0.1)
+    assert not _lives(pid)
+
+
+def _lives(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    # One that ended and that nobody asked after is still listed.
+    told = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True)
+    return not told.stdout.strip().startswith("Z") and bool(told.stdout.strip())
 
 
 # The data.
@@ -326,15 +456,54 @@ def test_the_nba_season_that_is_on_is_not_read():
     assert set(data.recorded()) == set(data.files())
 
 
-def test_a_second_game_of_a_day_gets_the_next_free_day(monkeypatch):
-    def line(day, n, away="AAA"):
-        return ",".join([day, n, "Tue", away, "NL", "1", "BBB", "NL", "1", "3", "4"])
+def _line(day, n, away="AAA", home="BBB", ended="", given=""):
+    return ",".join([day, n, "Tue", away, "NL", "1", home, "NL", "1", "3", "4", "54", "D",
+                     f'"{ended}"', given])  # fmt: skip
 
-    told = [line("20230501", "1"), line("20230501", "2"), line("20230502", "0"),
-            line("20230501", "0", "CCC")]  # fmt: skip
+
+def test_a_second_game_of_a_day_gets_the_next_free_day(monkeypatch):
+    told = [_line("20230501", "1"), _line("20230501", "2"), _line("20230502", "0"),
+            _line("20230501", "0", "CCC")]  # fmt: skip
     monkeypatch.setattr(data, "_unzipped", lambda name: "\n".join(told))
     assert sorted((r["date"], r["away"]) for r in data._mlb(2023)) == [
         ("2023-05-01", "AAA"), ("2023-05-01", "CCC"), ("2023-05-02", "AAA"), ("2023-05-03", "AAA")]  # fmt: skip
+
+
+def test_a_game_that_was_broken_off_is_not_known_before_it_ended(monkeypatch):
+    told = [_line("20230501", "0", ended="20230901,,2,2,35"), _line("20230901", "0"),
+            _line("20230502", "0"), _line("20230501", "0", "CCC", ended="20230610,X,1,1,30")]  # fmt: skip
+    monkeypatch.setattr(data, "_unzipped", lambda name: "\n".join(told))
+    rows = data._mlb(2023)
+    assert sorted((r["date"], r["away"]) for r in rows) == [
+        ("2023-05-02", "AAA"), ("2023-06-10", "CCC"), ("2023-09-01", "AAA"), ("2023-09-02", "AAA")]  # fmt: skip
+    held = data.then(rows, date(2023, 6, 1))
+    assert [r["date"] for r in held if r["home_score"]] == ["2023-05-02"]
+
+
+def test_a_franchise_has_one_name(monkeypatch):
+    told = [_line("20230501", "0", "OAK", "MIA"), _line("20230502", "0", "ATH", "FLO"),
+            _line("20230503", "0", "MON", "WAS")]  # fmt: skip
+    monkeypatch.setattr(data, "_unzipped", lambda name: "\n".join(told))
+    assert set(data.each(data._mlb(2023))) == {"OAK", "MIA", "WAS"}
+    assert data._wnba_name("3", "Tulsa Shock") == data._wnba_name("3", "Dallas Wings")
+    assert data._wnba_name("17", "San Antonio Silver Stars") == data._wnba_name("17.0", "Las Vegas Aces")
+    assert data._wnba_name("5", "Indiana Fever") == "Indiana Fever"
+
+
+@pytest.mark.skipif(not (data.root() / "mlb-2025.zip").exists(), reason="the data are not here")
+def test_the_same_sides_play_in_baseball_every_year():
+    assert len({frozenset(data.each(data.games("mlb", y))) for y in data.LEAGUES["mlb"].seasons}) == 1
+    assert all(r["neutral"] for r in data.games("wnba", 2020))
+
+
+def test_a_season_with_a_game_given_to_one_side_is_left_out(monkeypatch):
+    game = {"team1": "A", "team2": "B", "date": "2020-01-01", "score": {"ft": [0, 2]}}
+    monkeypatch.setattr(data, "_text", lambda name: json.dumps(
+        {"matches": [game, game | {"date": "2020-01-02", "status": "awarded"}]}))  # fmt: skip
+    assert data.LEAGUES["en.1"].given(2020) == ["A v B, 2020-01-02"]
+    assert data.why_not("en.1", 2020) == "given to one side and not decided by play: A v B, 2020-01-02"
+    monkeypatch.setattr(data, "_unzipped", lambda name: _line("20230501", "0", given="V"))
+    assert data.LEAGUES["mlb"].given(2023) == ["AAA at BBB, 20230501"]
 
 
 def test_a_table_that_r_saved_is_read():

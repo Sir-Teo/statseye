@@ -66,6 +66,8 @@ class League(NamedTuple):
     """Seasons left out by name, with why. Others are left out by what ``why_not`` finds."""
     used: str = ""
     """What earlier studies here did with these seasons."""
+    given: Callable[[int], list[str]] = lambda year: []
+    """Games that the source itself marks as given to one side and not decided by play."""
 
 
 # Reading.
@@ -87,8 +89,8 @@ def _unzipped(name: str) -> str:
         return z.read(only).decode("latin-1")
 
 
-MOVED = {"OAK": "LV", "SD": "LAC", "STL": "LA", "MON": "WAS", "FLO": "MIA"}
-"""Sides that moved or were renamed, under the name the source has for them now."""
+MOVED = {"OAK": "LV", "SD": "LAC", "STL": "LA"}
+"""Sides of the NFL that moved, under the name the source has for them now."""
 
 
 @cache
@@ -137,30 +139,46 @@ def _wnba(year: int) -> list[dict]:
         day = datetime.fromisoformat(r["date"].replace("Z", "+00:00")).astimezone(east).date()
         found.append(_row(day, year, _wnba_name(r["home_id"], r["home_display_name"]),
                           _wnba_name(r["away_id"], r["away_display_name"]), r["home_score"],
-                          r["away_score"], r["neutral_site"].upper() == "TRUE"))  # fmt: skip
+                          r["away_score"], r["neutral_site"].upper() == "TRUE"
+                          or r["venue_full_name"] == BUBBLE))  # fmt: skip
     return found
 
 
+BUBBLE = "IMG Academy"
+"""Where all games of 2020 were played. The source has the ground, and calls none of them neutral."""
+FRANCHISES = {"3": "Dallas Wings", "17": "Las Vegas Aces"}
+"""Those that moved, by the number the source has for them: from Tulsa, and from San Antonio."""
+
+
 def _wnba_name(id: str, name: str) -> str:
-    return {"San Antonio Silver Stars": "San Antonio Stars"}.get(name, name)
+    return FRANCHISES.get(id.removesuffix(".0"), name)
+
+
+def _mlb_all(year: int) -> list[list[str]]:
+    return list(csv.reader(io.StringIO(_unzipped(f"mlb-{year}.zip"))))
 
 
 def _mlb(year: int) -> list[dict]:
-    """Two games of the same sides on a day cannot be in a user's file, and he is told to give one of
-    them another day. So the second is put on the next day on which the two do not meet."""
-    told = list(csv.reader(io.StringIO(_unzipped(f"mlb-{year}.zip"))))
-    told.sort(key=lambda r: (r[0], r[1]))
-    name = lambda x: {"ATH": "OAK", **MOVED}.get(x, x)  # noqa: E731
-    met = {(r[0], frozenset((r[3], r[6]))) for r in told if r[1] in "01"}
+    """A game that was broken off and ended on a later day stands on that day, as its score was not
+    known before. Two games of the same sides on a day cannot be in a user's file, and he is told to
+    give one of them another day. So the second is put on the next day on which the two do not meet."""
+    told = [(r[13].split(",")[0] or r[0], bool(r[13]), r) for r in _mlb_all(year)]
+    told.sort(key=lambda x: (x[0], x[1], x[2][1]))
+    name = lambda x: {"ATH": "OAK", "FLO": "MIA", "MON": "WAS"}.get(x, x)  # noqa: E731
+    met = {(on, frozenset((r[3], r[6]))) for on, late, r in told if not late and r[1] in "01"}
     found = []
-    for r in told:
-        day, pair = datetime.strptime(r[0], "%Y%m%d").date(), frozenset((r[3], r[6]))
-        if r[1] not in "01":
+    for on, late, r in told:
+        day, pair = datetime.strptime(on, "%Y%m%d").date(), frozenset((r[3], r[6]))
+        if late or r[1] not in "01":
             while (f"{day:%Y%m%d}", pair) in met:
                 day += timedelta(days=1)
             met.add((f"{day:%Y%m%d}", pair))
         found.append(_row(day, year, name(r[6]), name(r[3]), r[10], r[9]))
     return found
+
+
+def _mlb_given(year: int) -> list[str]:
+    return [f"{r[3]} at {r[6]}, {r[0]}" for r in _mlb_all(year) if r[14]]
 
 
 def _afl(year: int) -> list[dict]:
@@ -199,6 +217,12 @@ def _football(code: str) -> Callable[[int], list[dict]]:
         return found
 
     return read
+
+
+def _football_given(code: str) -> Callable[[int], list[str]]:
+    return lambda year: [f"{m['team1']} v {m['team2']}, {m['date']}"
+                         for m in json.loads(_text(f"{code}-{year}.json"))["matches"]
+                         if m.get("status") == "awarded"]  # fmt: skip
 
 
 CLUBS = {
@@ -304,7 +328,7 @@ def _open(code: str) -> Callable[[int], dict[str, str]]:
 
 def _soccer(name: str, code: str, seasons: Sequence[int], out=None, used="") -> League:
     return League(name, "soccer", "3-1-0", tuple(seasons), _open(code), _football(code),
-                  out or {}, used)  # fmt: skip
+                  out or {}, used, _football_given(code))  # fmt: skip
 
 
 HANDBALL = {2010: "hbl1011"}
@@ -326,7 +350,7 @@ LEAGUES = {
                              "NHLData_1.0.0.tar.gz"}, _nhl),
     "mlb": League("MLB", "baseball", "1-0-0", _years(2004, 2025),
                   lambda y: {f"mlb-{y}.zip": f"https://www.retrosheet.org/gamelogs/gl{y}.zip"},
-                  _mlb),
+                  _mlb, given=_mlb_given),
     "afl": League("AFL", "Australian football", "4-2-0", _years(2008, 2024),
                   lambda y: {f"afl-{y}.csv": RAW + "akareen/AFL-Data-Analysis/main/data/matches/"
                              f"matches_{y}.csv"}, _afl,
@@ -338,11 +362,15 @@ LEAGUES = {
                    2015: "HSV Hamburg withdrew, and its results were struck off"}),
     "en.1": _soccer("Premier League", "en.1", _years(2010, 2024),
                     {2023: "Everton and Nottingham Forest had points taken away"}),
-    "de.1": _soccer("Bundesliga", "de.1", _years(2010, 2024)),
+    "de.1": _soccer("Bundesliga", "de.1", _years(2010, 2024),
+                    {2021: "Bochum against Mönchengladbach was broken off and given to one side",
+                     2024: "Union Berlin against Bochum ended level and was given to one side"}),
     "fr.1": _soccer("Ligue 1", "fr.1", _years(2014, 2024),
                     {2016: "a game was broken off and given to one side",
                      2021: "Lyon and Nice had a point taken away",
-                     2023: "Montpellier had a point taken away"}),
+                     2023: "Montpellier had a point taken away",
+                     2024: "Montpellier against Saint-Étienne was broken off and given to one "
+                           "side"}),
     "nl.1": _soccer("Eredivisie", "nl.1", _years(2018, 2024),
                     {2023: "Vitesse had points taken away"}),
     "en.3": _soccer("League One", "en.3", (*_years(2010, 2015), *_years(2018, 2020)),
@@ -373,10 +401,15 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def changed() -> list[str]:
-    """Files that are not there, or not those that were recorded."""
+def behind(key: str, year: int) -> list[str]:
+    """The files that the season asked about and the two before it are read from."""
+    return list({n: 0 for y in (year - 2, year - 1, year) for n in LEAGUES[key].files(y)})
+
+
+def changed(names: Iterable[str] | None = None) -> list[str]:
+    """Files that are not there, or not those that were recorded: of all, or of those named."""
     known = recorded()
-    return [n for n in files()
+    return [n for n in (files() if names is None else names)
             if n not in known or not (root() / n).exists() or _sha(root() / n) != known[n]]  # fmt: skip
 
 
@@ -425,6 +458,8 @@ def why_not(key: str, year: int) -> str:
     league = LEAGUES[key]
     if year in league.out:
         return league.out[year]
+    if given := league.given(year):
+        return f"given to one side and not decided by play: {'; '.join(given)}"
     if not {year - 1, year - 2} <= set(league.seasons):
         return "the two seasons before it are not in the source"
     played = each(games(key, year))
@@ -505,11 +540,14 @@ def check() -> None:
             why = why_not(key, year)
             if not why and year not in counted(key):
                 why = f"not among the latest {MOST}"
-            new = set(each(rows)) - set(each(games(key, year - 1))) if (
-                year - 1 in league.seasons) else ()  # fmt: skip
+            now = set(each(rows))
+            was = set(each(games(key, year - 1))) if year - 1 in league.seasons else now
             level = sum(r["home_score"] == r["away_score"] for r in rows)
             told = (f"  {year}: {len(each(rows))} sides, {len(rows)} games, {level} level, "
-                    f"{len(new)} new")  # fmt: skip
+                    f"{len(now - was)} new")  # fmt: skip
+            # Where nobody goes up or down, a side that is new or gone may be one under two names.
+            if now != was and league.sport not in ("soccer", "handball"):
+                told += f" (new: {sorted(now - was)}, gone: {sorted(was - now)})"
             if not why:
                 whole = file(key, year)
                 for _, day in moments(whole, str(year)):
@@ -560,7 +598,8 @@ def _rows(page: str) -> list[list[str]]:
 
 def published(key: str, year: int) -> tuple[int, int, list[str]]:
     """How many sides have the very record that a published table gives some side, of how many, and
-    the rows whose points are not what their games come to. Goals are compared where told."""
+    the rows whose points are not what their games come to. Goals are compared where told. The names
+    are not compared, as each source spells them in its own way."""
     league, rows = LEAGUES[key], _rows(_page(key, year))
     held, goals = record(games(key, year)), league.sport in ("soccer", "handball")
     worth, right, odd = [int(x) for x in league.points.split("-")], 0, []
