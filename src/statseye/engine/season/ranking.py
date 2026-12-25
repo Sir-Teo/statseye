@@ -516,7 +516,7 @@ def rank_many(
     seeds, ties = np.zeros((rows, n), np.int16), np.zeros((rows, n), bool)
     for held in groups:
         mine = primary[:, held]
-        above = (mine[:, None, :] > mine[:, :, None]).sum(2)
+        above = _many(mine[:, None, :] > mine[:, :, None])
         seed, tied = ask.separate(held, above, np.ones_like(above, bool), "leader")
         seeds[:, held], ties[:, held] = seed + 1, tied
     return Places(seeds, ties, ask, primary)
@@ -529,6 +529,16 @@ FINE = frozenset({"margin", "scored", "each_other_away"})
 def _points(worth, wins, draws, games):
     lost = games - wins - draws
     return worth[0] * wins + worth[1] * draws + worth[2] * lost
+
+
+def _many(x: np.ndarray) -> np.ndarray:
+    """``x.sum(2)`` of truths, several times sooner where the last side is short."""
+    return np.einsum("ijk->ij", x.astype(np.int16))
+
+
+def _some(x: np.ndarray) -> np.ndarray:
+    """``x.any(2)`` of truths, likewise."""
+    return np.einsum("ijk->ij", x)
 
 
 class _Asking:
@@ -573,9 +583,10 @@ class _Asking:
             tuple(c for c in (*codes, *self.last) if lead or c != "leader")
             for codes in (self.rules.two, self.rules.many)
         ]
+        both = among[:, :, None] & among[:, None, :]
+        same = (seed[:, :, None] == seed[:, None, :]) & both
+        size = _many(same)
         while True:
-            same = (seed[:, :, None] == seed[:, None, :]) & among[:, :, None] & among[:, None, :]
-            size = same.sum(2)
             open_ = (size > 1) & ~stuck
             live = np.flatnonzero(open_.any(1))
             if not len(live):
@@ -596,12 +607,15 @@ class _Asking:
                     figure, doubt = self.figure(code, live[lines], held, mates[lines])
                     value[lines] = np.where(mine[lines], figure, value[lines])
                     unknown[lines] |= mine[lines] & doubt
-            more = ((value[:, None, :] > value[:, :, None]) & mates).sum(2)
+            more = _many((value[:, None, :] > value[:, :, None]) & mates)
             more[~busy | unknown] = 0
-            split = ((more > 0)[:, None, :] & mates).any(2)
+            split = _some((more > 0)[:, None, :] & mates)
             seed[live] += more
             stuck[live] |= unknown
             step[live] = np.where(split, 0, where + busy)
+            now = seed[live]
+            same[live] = (now[:, :, None] == now[:, None, :]) & both[live]
+            size[live] = _many(same[live])
         return seed, (size > 1) & among
 
     def between(self, rows, first, second):
@@ -629,7 +643,7 @@ class _Asking:
         sure = np.zeros(shape, bool)
         if code == "leader":
             lead = self.leader[rows][:, held]
-            return lead.astype(float), ((lead < 0)[:, None, :] & mates).any(2)
+            return lead.astype(float), _some((lead < 0)[:, None, :] & mates)
         if code in ("margin", "scored", "lot"):
             total = getattr(self, code)
             if total is None:
@@ -670,10 +684,10 @@ class _Asking:
             won = (self.half[rows][whole] * field).sum(2)
             played = (self.games[rows][whole] * field).sum(2)
         figure = np.divide(won, played, out=np.zeros(shape), where=played > 0)
-        none = ((played == 0)[:, None, :] & mates).any(2)
+        none = _some((played == 0)[:, None, :] & mates)
         if code == "division":
             mine = self.divisions[held]
-            none |= ((mine[:, None] != mine[None, :])[None] & mates).any(2)
+            none |= _some((mine[:, None] != mine[None, :])[None] & mates)
         return np.where(none, 0.0, figure), sure
 
 

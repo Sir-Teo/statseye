@@ -9,6 +9,7 @@ scenarios with one seed give every game the same luck.
 
 import hashlib
 from collections import OrderedDict
+from collections.abc import Callable
 
 import numpy as np
 
@@ -109,23 +110,38 @@ def normal(u):
 KEPT = 2**27
 """Bytes of standard normal values kept to be read again. One scenario after another asks for
 the same ones, since every game keeps its luck."""
-_kept: OrderedDict[tuple, np.ndarray] = OrderedDict()
+
+
+class Lately:
+    """What was worked out lately, by all that it hangs on, and up to so many bytes of it. Not to be changed."""
+
+    def __init__(self, most: int):
+        self.most, self._held = most, OrderedDict()
+
+    def get(self, key: tuple, make: Callable[[], np.ndarray] | None = None) -> np.ndarray | None:
+        """What stands under the key, or else what ``make`` gives, which then stands there."""
+        found = self._held.pop(key, None)
+        if found is None:
+            if make is None:
+                return None
+            found = make()
+            found.setflags(write=False)
+        self._held[key] = found
+        for _ in range(max(0, len(self._held) - self.most // max(1, found.nbytes))):
+            try:
+                self._held.popitem(last=False)
+            except KeyError:
+                break  # Another thread has let go of it.
+        return found
+
+
+_kept = Lately(KEPT)
 
 
 def normals(seed: int, competition, slot: str, purpose: str, start: int, count: int):
     """``normal`` of ``uniforms``, read again where it was asked for lately. Not to be changed."""
     key = seed, tuple(competition), slot, purpose, start, count
-    found = _kept.pop(key, None)
-    if found is None:
-        found = normal(uniforms(seed, competition, slot, purpose, start, count))
-        found.setflags(write=False)
-    _kept[key] = found
-    for _ in range(max(0, len(_kept) - KEPT // max(1, found.nbytes))):
-        try:
-            _kept.popitem(last=False)
-        except KeyError:
-            break  # Another thread has let go of it.
-    return found
+    return _kept.get(key, lambda: normal(uniforms(*key)))
 
 
-__all__ = ["SAMPLER", "normal", "normals", "uniforms"]
+__all__ = ["SAMPLER", "Lately", "normal", "normals", "uniforms"]

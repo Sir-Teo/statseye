@@ -7,7 +7,8 @@ games of one named part a side, with a score and at most a ``Box``, can be told 
 the compiled loop of :mod:`statseye._fast`, which is used where somebody has built it.
 
 ``Parts`` does it for sides of several parts, competitions beside each other and all that is known of
-people. Who was seen how often, and what they did, is alike whatever the settings, too.
+people. Who was seen how often, and what they did, is alike whatever the settings, too. It tells the forecasts
+themselves as well, and not only how good they were.
 """
 
 from collections.abc import Sequence
@@ -77,6 +78,24 @@ class Shown:
             full = np.isfinite(both)
             alone, noise = np.where(full, both, alone), np.where(full, noise, s.box.alone * own)
         return _with(s, alone, noise**2, self.lines)
+
+
+def _lost(teller: Skill, gap: float, var: float, margin: float, q) -> float:
+    """The loss of who won where this gap was expected, and ``var`` is how unsure that was, squared. ``q`` has the chances of a
+    loss, a level end and a win to be told instead of what came, if there are any."""
+    if teller.settings.band:
+        p = teller._three(gap, var, teller._ends)
+        if q is not None:
+            return -sum(float(x) * log(y) for x, y in zip(q, p, strict=True))
+        return -log(p[2 if margin > 0 else 0 if margin < 0 else 1])
+    out = teller.settings.out * exp(teller._ends[1])
+    up = 0.5 * (1 + erf(gap / sqrt(out**2 + var) * HALF))
+    up, down = max(1e-9, up), max(1e-9, 1 - up)
+    if q is not None:
+        return -(float(q[0] + q[1] / 2) * log(down / (up + down)) + float(q[2] + q[1] / 2) * log(up / (up + down)))
+    if margin:
+        return -log((up if margin > 0 else down) / (up + down))
+    return -(log(up / (up + down)) + log(down / (up + down))) / 2
 
 
 class Rerun:
@@ -243,22 +262,7 @@ class Rerun:
                 if gaps is not None:
                     gaps.append(gap)
                 q = price[game] if price is not None and price[game][0] >= 0 else None
-                if s.band:
-                    p = teller._three(gap, max(var, 0.0), teller._ends)
-                    if q is not None:
-                        total -= sum(float(x) * log(y) for x, y in zip(q, p, strict=True))
-                        continue
-                    total -= log(p[2 if margin > 0 else 0 if margin < 0 else 1])
-                    continue
-                out = s.out * exp(teller._ends[1])
-                up = 0.5 * (1 + erf(gap / sqrt(out**2 + max(var, 0.0)) * HALF))
-                up, down = max(1e-9, up), max(1e-9, 1 - up)
-                if q is not None:
-                    total -= float(q[0] + q[1] / 2) * log(down / (up + down)) + float(q[2] + q[1] / 2) * log(up / (up + down))
-                elif margin:
-                    total -= log((up if margin > 0 else down) / (up + down))
-                else:
-                    total -= (log(up / (up + down)) + log(down / (up + down))) / 2
+                total += _lost(teller, gap, max(var, 0.0), margin, q)
                 continue
             if s.ends and mine and (s.band or margin):
                 teller._learn_ends(gap, max(var, 0.0), margin)
@@ -282,13 +286,16 @@ class Rerun:
 
 
 class Parts:
-    """Replays of the same games with ``statseye_parts``, for settings that are ``about`` one competition."""
+    """Replays of the same games, for settings that are ``about`` one competition: with ``statseye_parts`` or with numpy."""
 
     def __init__(self, games: Sequence, about: str):
         self.about, self.held, self.one = about, {}, Lock()
         self.games = sorted(games, key=lambda g: (g.contest.at, g.contest.event))
         self.asked = [g for g in self.games if not about or g.contest.where == about]
         self.what, self.place = Shown(self.games), {id(g): i for i, g in enumerate(self.games)}
+        self.other = np.array([bool(about) and g.contest.where != about for g in self.games])
+        self.sound = all(g.ready > g.contest.at and all(w > 0 for side in (g.contest.home, g.contest.away) for w in side.values())
+                         for g in self.games)
 
     def moved(self, margins: np.ndarray) -> "Parts":
         """The same games with other margins, in order of time. All that was worked out of them is kept."""
@@ -299,8 +306,7 @@ class Parts:
 
     def can(self, s: Settings) -> bool:
         """Whether this way counts all there is to count."""
-        return bool(_fast.parts) and s.about == self.about and not s.measures and not s.each and all(
-            g.ready > g.contest.at and all(w > 0 for side in (g.contest.home, g.contest.away) for w in side.values()) for g in self.games)
+        return self.sound and bool(self.asked) and s.about == self.about and not s.measures and not s.each
 
     @property
     def size(self) -> int:
@@ -309,7 +315,7 @@ class Parts:
 
     def loss(self, s: Settings, skip: int = 0, gaps: list[float] | None = None, price: np.ndarray | None = None) -> float:
         """As :meth:`Rerun.loss`."""
-        seen = None if gaps is None else np.empty((len(self.asked), 2))
+        seen = None if gaps is None else np.empty((len(self.asked), 4))
         told = self.told(s, price, seen)
         if gaps is not None:
             gaps += seen[skip:, 0].tolist()
@@ -375,8 +381,8 @@ class Parts:
 
     def told(self, s: Settings, price: np.ndarray | None = None, seen: np.ndarray | None = None) -> np.ndarray:
         """The loss of who won in every game that is asked about, in order of time, or with ``price`` as in
-        :meth:`Rerun.loss` that to be expected. What each was expected to be, and how unsure that was, squared,
-        is put into ``seen``, two numbers a game, in units of the scale."""
+        :meth:`Rerun.loss` that to be expected. Into ``seen`` go four numbers a game: what it was expected to be, how
+        unsure that was, squared, both in units of the scale, and the logs by which the width of a draw and the luck had moved."""
         key = (bool(s.apart), s.long, s.together, *(bool(k.sd or k.drift) for k in s.kinds.values()), tuple(sorted((k, bool(v)) for k, v in s.factors.items())),
                bool(s.people), bool(s.elsewhere), bool(s.sides), tuple((n, *v[:3], bool(v[3])) for n, v in s.did.items()))
         with self.one:  # Several settings may be counted at once, and the steps are the same for many.
@@ -393,15 +399,103 @@ class Parts:
                 table.append([k.sd, k.drift, k.carry, 0.0, k.new, k.meet])
         table = np.array(table, float)
         numbers = np.array([*[0.0] * 8, s.out, s.band, *(s.ends or (0.0,) * 4)], float)
-        own = np.array([1.0 if not self.about or g.contest.where == self.about else s.apart for g in self.games], float)
+        own = np.where(self.other, s.apart, 1.0)
         margins, shown, noise = (np.where(came < 0, 0.0, x[came]) for x in (self.what.margins, *self.what.read(s, own)))
         out = np.empty(len(self.asked))
+        if not _fast.parts:
+            self._plain(s, self.held[key], table, margins, shown, noise, out, price, seen)
+            return out
         held = [x.ctypes.data for x in (what, days, late, begins, ids, sorts, weights, margins, shown, noise, mine)]
         bad = _fast.parts(len(what), *held, size, len(table), table.ctypes.data, numbers.ctypes.data, out.ctypes.data,
                           None if price is None else price.ctypes.data, None if seen is None else seen.ctypes.data)
         if bad:
             raise MemoryError("no room for so many parts") if bad == 1 else ValueError("no filter can have these settings")
         return out
+
+    def _plain(self, s: Settings, rows: tuple, table: np.ndarray, margins, shown, noise, out: np.ndarray, price, seen) -> None:
+        """:meth:`told` with numpy."""
+        what, days, late, begins, ids, sorts, weights, mine, _, size, _ = rows
+        steps = zip(what.tolist(), days.tolist(), late.tolist(), begins[:-1].tolist(), begins[1:].tolist(), mine.tolist(),
+                    margins.tolist(), shown.tolist(), noise.tolist(), strict=True)
+        id, sort, weight, kinds = ids.tolist(), sorts.tolist(), weights.tolist(), table.tolist()
+        mean, cov, of = np.zeros(size), np.zeros((size, size)), np.zeros(size, int)
+        held, most, m, n, asked = np.zeros((BATCH, size)), 1 if size < 64 else BATCH, 0, 1, 0
+        # What days have added to the variance of every part of a kind, and not yet put in.
+        grown, moving = np.zeros(len(table)), table[:, 1] ** 2
+        mean[0], cov[0, 0] = s.home, s.home_sd**2
+        teller = Skill(s)  # It only tells chances, and learns how wide a draw is.
+        for sort_of, passed, known, a, b, own, margin, showed, stray in steps:
+            if passed:
+                grown += moving * passed
+            if sort_of == TURN:
+                cov[:n, :n] -= held[:m, :n].T @ held[:m, :n]
+                sd, _, carry = table[of[:n], :3].T
+                cov[:n, :n] *= np.outer(carry, carry)
+                at = np.arange(n)
+                cov[at, at] += carry**2 * grown[of[:n]] + (1 - carry**2) * sd**2
+                mean[:n] *= carry
+                grown[:], m = 0.0, 0
+                continue
+            gap = var = 0.0
+            if new := [e for e in range(a, b) if not 0 <= id[e] < n]:
+                there = [e for e in range(a, b) if 0 <= id[e] < n]
+                starts = []  # All before any is set, as two that are both new say nothing of each other.
+                for e in new:
+                    _, _, _, usual, late_, meet = kinds[sort[e]]
+                    faced = [(abs(weight[f]), mean.item(id[f])) for f in there if meet and sort[f] == sort[e] and weight[f] * weight[e] < 0]
+                    level = sum(w * x for w, x in faced) / sum(w for w, _ in faced) if faced else 0.0
+                    starts.append(usual + (late_ if known else 0.0) + meet * level)
+                for e, start in zip(new, starts, strict=True):
+                    wide = kinds[sort[e]][0] ** 2
+                    if sort_of == ASK:
+                        gap += weight[e] * start
+                        var += weight[e] ** 2 * wide
+                    else:
+                        i = id[e]
+                        mean[i], of[i], cov[i, i] = start, sort[e], wide - grown.item(sort[e])
+                        n += 1
+                there = there if sort_of == ASK else list(range(a, b))
+                ix, w, k = (np.array([x[e] for e in there], t) for x, t in ((id, int), (weight, float), (sort, int)))
+            else:
+                ix, w, k = ids[a:b], weights[a:b], sorts[a:b]
+            gap += float(mean[ix] @ w)
+            way = held[:m, ix] @ w if m else None
+            if sort_of == ASK:
+                var += float(w @ cov[ix[:, None], ix] @ w) + float(w * w @ grown[k])
+                if m:
+                    var -= float(way @ way)
+                var = max(var, 0.0)
+                q = None if price is None or price[asked][0] < 0 else price[asked]
+                out[asked] = _lost(teller, gap, var, margin, q)
+                if seen is not None:
+                    seen[asked] = gap, var, *teller._ends
+                asked += 1
+                continue
+            col = w @ cov[ix, :n]
+            col[ix] += w * grown[k]
+            if m:
+                col -= way @ held[:m, :n]
+            var = float(col[ix] @ w)
+            if s.ends and own and (s.band or margin):
+                teller._learn_ends(gap, max(var, 0.0), margin)
+            all_of_it = var + stray
+            if not all_of_it > 0:
+                raise ValueError("no filter can have these settings")
+            mean[:n] += col * ((showed - gap) / all_of_it)
+            held[m, :n], held[m, n:] = col / sqrt(all_of_it), 0.0
+            m += 1
+            if m == most:
+                cov[:n, :n] -= held[:m, :n].T @ held[:m, :n]
+                m = 0
+
+    def forecasts(self, s: Settings) -> np.ndarray:
+        """What :func:`statseye.adapt.replay` forecasts of every game that is asked about, in order of time and in points: a
+        row each of ``mean``, ``spread``, ``close``, ``doubt`` and ``level``, as :class:`statseye.skill.Forecast` has them."""
+        seen = np.empty((len(self.asked), 4))
+        self.told(s, None, seen)
+        gap, var, band, out = seen.T
+        spread, close = (np.sqrt((x * np.exp(out)) ** 2 + var) for x in (s.stray, s.out))
+        return np.stack([gap, spread, close, np.sqrt(var), s.band * np.exp(band)]) * s.scale
 
 
 __all__ = ["Parts", "Rerun", "plan"]

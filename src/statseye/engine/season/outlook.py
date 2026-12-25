@@ -481,8 +481,18 @@ class SeasonFuture:
             return held[key[2]][:, t]
         raise KeyError(key)
 
+    @cached_property
+    def _zones(self) -> dict[tuple[str, str], tuple[np.ndarray, np.ndarray]]:
+        return {}
+
     def _zone(self, team: str, name: str) -> tuple[np.ndarray, np.ndarray]:
-        """Whether a team ends in some places, and where a tie leaves that open.
+        """Whether a team ends in some places, and where a tie leaves that open. Worked out once."""
+        if (team, name) not in self._zones:
+            self._zones[team, name] = self._within(team, name)
+        return self._zones[team, name]
+
+    def _within(self, team: str, name: str) -> tuple[np.ndarray, np.ndarray]:
+        """What :meth:`_zone` tells.
 
         Level teams share all the places of their tie. Where every one of
         those means the same, the tie does not matter.
@@ -593,6 +603,11 @@ class SeasonFuture:
         weight = weight if self._kept is None else weight * self._kept
         return weight / weight.sum()
 
+    @cached_property
+    def _counted(self) -> np.ndarray:
+        """The rows that count at all."""
+        return self._share > 0
+
     @property
     def effective_draws(self) -> float | None:
         return None if self.exact else 1 / float((self._share**2).sum())
@@ -633,17 +648,17 @@ class SeasonFuture:
         if not isinstance(event, Event):
             raise TypeError("ask about an event, such as a team's wins being at least 50")
         holds, open_ = event.holds(self.columns), self._unknown(event.needs)
-        share = self._share
         if not self.exact:
             # Counted in whole seasons, so that a certainty is exactly one.
-            kept = share > 0
-            whole, n = int(kept.sum()), int((kept & ~open_).sum())
+            clear = self._counted & ~open_
+            whole, n = (int(np.count_nonzero(x)) for x in (self._counted, clear))
             if not n:
                 raise Unsupported(f"a tie leaves {event.label} open in every season")
-            yes = int((holds & kept & ~open_).sum())
+            yes = int(np.count_nonzero(holds & clear))
             p, left = yes / n, (whole - n) / whole
             error = sqrt(p * (1 - p) / n)
             return Chance(p, error, yes, n, left, yes / whole, (yes + whole - n) / whole, False)
+        share = self._share
         known = float(share[~open_].sum())
         if known <= 0:
             raise Unsupported(f"a tie leaves {event.label} open in every season")
@@ -684,9 +699,9 @@ class SeasonFuture:
             values = asked.holds(self.columns).astype(float)
         else:
             values = np.asarray(asked.values(self.columns), float)
-        clear = (self._share > 0) & ~self._unknown(asked.needs)
-        values = np.where(clear, values, 0.0)
-        return np.where(clear, values - values.sum() / clear.sum(), 0.0) / clear.sum()
+        clear = self._counted & ~self._unknown(asked.needs)
+        values, many = np.where(clear, values, 0.0), np.count_nonzero(clear)
+        return np.where(clear, values - values.sum() / many, 0.0) / many
 
     def mean(self, quantity: Quantity) -> Mean:
         values, share, left = self._values(quantity)

@@ -7,7 +7,7 @@ from math import cosh, exp, log
 import pytest
 
 pytest.importorskip("numpy")
-from statseye import scores
+from statseye import _fast, scores
 from statseye.adapt import Played
 from statseye.scores import Scored, fit
 from statseye.skill import DAY, Contest
@@ -51,7 +51,7 @@ def test_the_order_of_the_games_and_the_compiled_loop_change_nothing(monkeypatch
     some, *_ = league(300, lines=True)
     first = fit(some)
     assert fit(random.Random(3).sample(some, len(some))).sport == first.sport
-    monkeypatch.setattr(scores._fast, "parts", None)
+    monkeypatch.setattr(_fast, "parts", None)
     plain = fit(some).sport
     assert plain.settings == first.sport.settings and plain.shape == pytest.approx(first.sport.shape, abs=1e-9)
 
@@ -244,7 +244,7 @@ def test_the_place_and_who_starts_are_learned(monkeypatch):
     c = replace(next_game(some, 1, 2), neutral=False)
     assert "place:1" in model.forecast(c).total.parts and "place:1" not in model.forecast(replace(c, neutral=True)).total.parts
     assert "place" not in fit(some[:200], home=False).sport.settings.kinds
-    monkeypatch.setattr(scores._fast, "parts", None)
+    monkeypatch.setattr(_fast, "parts", None)
     plain = fit(some).sport
     assert plain.settings == found.sport.settings and plain.shape == pytest.approx(found.sport.shape, abs=1e-9)
 
@@ -282,7 +282,7 @@ def test_what_else_was_counted_is_learned_from_where_it_tells(monkeypatch):
     assert after["60"] < after["90"] < after["120"] and after["None"] == after["nan"]
     none, _ = lucky(telling=False)
     assert fit(none).sport == fit([g._replace(counted=None) for g in none]).sport
-    monkeypatch.setattr(scores._fast, "parts", None)
+    monkeypatch.setattr(_fast, "parts", None)
     plain = fit(some).sport
     assert replace(plain.settings, box=None) == replace(with_it.sport.settings, box=None)
     assert plain.settings.box.margin == pytest.approx(with_it.sport.settings.box.margin) and plain.shape == pytest.approx(with_it.sport.shape, abs=1e-9)
@@ -450,11 +450,11 @@ def test_margins_come_as_wide_as_past_ones_did_and_who_wins_stays(monkeypatch):
     assert new.spread == pytest.approx(old.spread * found.sport.strays)
     # The same told of every game, and margins that came tighter than that, as wide, or wider. A few of them say little.
     monkeypatch.setattr(scores, "STRAYS", 0.07)
-    rng, told = random.Random(4), [replace(old, mean=0.0, spread=10.0, close=10.0, level=0.0)] * 2000
+    rng, told = random.Random(4), scores.np.tile([[0.0], [10.0], [10.0], [0.0], [0.0]], 2000)
     for wide in (8.0, 10.0, 12.0):
-        margins = scores.np.array([rng.gauss(0, wide) for _ in told])
+        margins = scores.np.array([rng.gauss(0, wide) for _ in range(2000)])
         assert scores._strays(told, margins) == pytest.approx(wide / 10, abs=0.06)
-        assert abs(log(scores._strays(told[:20], margins[:20]))) < 0.1
+        assert abs(log(scores._strays(told[:, :20], margins[:20]))) < 0.1
 
 
 def test_many_margins_are_told_as_one_is():
