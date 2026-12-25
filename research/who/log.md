@@ -2,6 +2,8 @@
 
 December 25, 2026 · [How it is developed](plan-dev.md) · [the code](study.py) · [the tables](tables.py)
 
+**In short.** Naming who played makes forecasts better in a file of an ordinary league, where the line-up of the game asked about is told: by .0014 [.0010, .0019] in log loss over four sports, behind a gate that shuts where names did not help. Baseball gained .0015, Australian football .0019 and college basketball .0023. In soccer the gate stayed shut, and nothing changed. That is built. A share or minutes beside a name, a line-up guessed from the last games, and a strength for each player did not hold, so none of them is built, and nor is a list of who would be missed most.
+
 Differences are in ten-thousandths of log loss, against the same file without the columns, so below nothing is better. Means are over leagues, then sports. Intervals are 95%, from weeks drawn anew within leagues. A star marks a sport whose whole interval lies on one side of zero.
 
 ## The choosing leagues: 79 files
@@ -54,3 +56,42 @@ Also looked at: a mean of the two forecasts, weighed by how much better the past
 4. Strengths: a share of .3, the drift of the side, carried over whole, beside the counts, with the same need, against names with it.
 
 The confirming files of baseball hold all that the source calls major leagues, the Negro leagues among them. Minutes are there only for the college games, so the second question rests on one league.
+
+## The confirming leagues, read once
+
+79 files, 55,219 games told: 47 of Australian football, 25 of baseball, 2 of college basketball and 5 of soccer.
+
+| | All four sports | Australian football | Baseball | Basketball | Soccer |
+|---|---|---|---|---|---|
+| **Names, need 1** | **−14.3 [−18.6, −10.3]** | −19.4* | −15.3* | −22.7* | 0 |
+| the same with shuffled names | +0.2 [0.0, +0.5] | +0.5* | +0.1 | 0.0 | +0.4 |
+| Names, no gate | −18.5 [−26.5, −10.1] | −39.4* | −15.6* | −22.7* | +3.7 |
+| Shares, need 1, less names | −0.1 [−2.4, +2.1] | | | −0.1 | |
+| Last five, need 1, no line-up told | +0.8 [−0.8, +2.3] | 0 | +4.9* | −1.7 | 0 |
+| Strengths, need 1, less names | +5.6 [−0.6, +12.5] | −1.3 | −2.2* | +22.7* | +3.4 |
+
+The gate for names opened in 17 of 47 files of Australian football, 24 of 25 of baseball, both of basketball and none of 5 of soccer, and in 3% of the files with shuffled names.
+
+By the rule written down beforehand:
+
+1. **Names are built.** The whole interval is below zero, three sports of four are better, none is worse, and shuffled names cost next to nothing.
+2. **Shares are not.** They were worth nothing beside names. That rests on one league. A number beside a name is read past, and the user is told.
+3. **A line-up that is not told is not guessed.** In baseball that made forecasts clearly worse, .0005 with the gate at work: who pitches changes from day to day. Such games are told from the sides alone.
+4. **Strengths of players are not built, and so nothing tells who would be missed most.** In college basketball they were so much worse on the past that their gate stayed shut, where names alone had helped.
+
+Looked at, and not chosen: last game's line-up with no gate, which has −10.8 [−18.3, −4.1], clear in Australian football and basketball. It was not what had been chosen, and on the choosing leagues it was worth nothing in Australian football. Asked with nobody named, a model taught with names was worse again, by +22.3 [+12.7, +32.3].
+
+## What this rests on, and where it is weak
+
+- **These leagues are not fresh.** Earlier studies read their scores, though never with names. The method itself, counting how often people were seen, comes from W649, which had read other seasons of three of the four sports.
+- **The gate is careful.** With no gate Australian football gained twice as much. After one season in place of three it opened in one file of ten.
+- **Soccer is five small files,** of one season before and one told. That the gate stays shut there says little of files with many seasons. In the choosing leagues it opened in 5 of 27, and those gained nothing.
+- **Line-ups are those of the record,** not of an announcement. A late change is in them as if it had been known. In Australian football it is all who played, late replacements with them. In a file with everybody who came on in the course of a game, names tell something of the result, and the gate could open wrongly. The page and the command say to write who started.
+- **One competition.** Where a file has several and one is asked about, names were never tried here, so they are left out there.
+- The baseball files hold the Negro leagues as well, as the source does. 4,338 of its line-ups are not complete, and those games were not asked.
+- The first run over baseball was cut off by a time limit before its last file. Nothing was kept or seen of it, and the same code ran again.
+- The choosing leagues had a file in which three finals stand without sides or score. They are skipped.
+
+## Sources
+
+[AFL-Data-Analysis](https://github.com/akareen/AFL-Data-Analysis) (MIT, taken from AFL Tables, whose own terms apply apart). [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data) for basketball and ice hockey (compilation CC BY 4.0, whose providers' own terms apply apart). [volleystat](https://cran.r-project.org/package=volleystat) (CC0). [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets) (CC0). For baseball: the information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at www.retrosheet.org. None of it is kept in this repository.

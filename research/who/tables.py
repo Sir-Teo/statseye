@@ -79,3 +79,44 @@ def show(name, t):
 
 def gated(name, **how):
     return lambda f: asked(f, name if name in f["kept"] and opened(f, name, **how) else None)
+
+
+def mixed(name, seeds):
+    """The mean over deals of shuffled names, behind the gate."""
+    def pick(f):
+        some = [(*name, s) for s in range(seeds) if (*name, s) in f["kept"]]
+        return np.mean([asked(f, k if opened(f, k) else None) for k in some], 0) if some else None
+    return pick
+
+
+def main(which):
+    """What was chosen, with a need of 1."""
+    every, men = files(which), ("men", 0.3, 1.0, "all")
+    has = [f for f in every if "share" in f["kept"]]
+    drift = 0.5 if which == "choose" else 1.0
+    deals = 5 if which == "choose" else 20
+    print(len(every), "files,", sum(len(asked(f, None)) for f in every), "games told")
+    show("names", table(every, gated("names"), of=True))
+    show("names, no gate", table(every, lambda f: asked(f, "names"), of=True))
+    show("names shuffled", table(every, mixed(("mixed",), deals), of=True))
+    show("strengths", table(every, gated(men), of=True))
+    show("strengths less names", table(every, lambda f: gated(men)(f) - gated("names")(f), of=True))
+    show("strengths shuffled", table(every, mixed(("mixed men", 0.3, drift, "all"), 5), of=True))
+    show("last five", table(every, gated("names five"), of=True))
+    show("last five, no gate", table(every, lambda f: asked(f, "names five"), of=True))
+    show("last game's, no gate", table(every, lambda f: asked(f, "names last"), of=True))
+    show("nobody named, no gate", table(every, lambda f: asked(f, "names none"), of=True))
+    show("shares", table(has, gated("share"), of=True))
+    show("shares less names", table(has, lambda f: gated("share")(f) - gated("names")(f), of=True))
+    show("shares, no gate", table(has, lambda f: asked(f, "share"), of=True))
+    for name in ("names", men, "names five", "share"):
+        by = defaultdict(list)
+        for f in every:
+            if name in f["kept"]:
+                by[f["league"]].append(opened(f, name))
+        print("gate open for", name, {k: f"{sum(v)} of {len(v)}" for k, v in by.items()})
+    print("gate open for shuffled names", np.mean([opened(f, k) for f in every for s in range(deals) if (k := ("mixed", s)) in f["kept"]]).round(3))
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])
