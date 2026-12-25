@@ -1,0 +1,56 @@
+# Who played: everything tried
+
+December 25, 2026 · [How it is developed](plan-dev.md) · [the code](study.py) · [the tables](tables.py)
+
+Differences are in ten-thousandths of log loss, against the same file without the columns, so below nothing is better. Means are over leagues, then sports. Intervals are 95%, from weeks drawn anew within leagues. A star marks a sport whose whole interval lies on one side of zero.
+
+## The choosing leagues: 79 files
+
+Three seasons before, two in volleyball. AF is Australian football, IH ice hockey, VB volleyball.
+
+| Line-up told | All five sports | AF | Basketball | IH | Soccer | VB |
+|---|---|---|---|---|---|---|
+| Counts, no gate | −30.9 [−42.6, −19.2] | −51.5* | −68.6* | −5.2* | −3.3 | −25.6 |
+| Counts, need 0 | −23.2 [−33.2, −13.8] | −49.5* | −68.6* | −2.8 | +1.8 | +3.3 |
+| **Counts, need 1** | **−21.5 [−30.4, −12.6]** | −40.1* | −66.9* | −1.9 | +0.9 | +0.5 |
+| Counts, need 2 | −15.9 [−22.6, −9.3] | −25.5* | −49.6* | 0 | 0 | −4.5 |
+| Counts, need 3 | −11.0 [−14.9, −7.2] | −20.6* | −34.6* | 0 | 0 | 0 |
+| Counts, one standard error | −20.8 [−30.2, −11.9] | −41.0* | −66.9* | −1.9 | −1.1 | +6.7 |
+| Counts, 1.64 standard errors | −11.1 [−15.7, −6.5] | −27.0* | −27.6* | −0.8 | 0 | 0 |
+| Counts, need 1 and one standard error | −21.4 [−30.4, −12.5] | −37.6* | −66.9* | −1.9 | −1.1 | +0.5 |
+| Strengths .3 and counts, no gate | −37.6 [−52.2, −23.4] | −55.7* | −87.0* | −4.7 | −6.7 | −33.6 |
+| Strengths .5 and counts, no gate | −35.9 [−55.9, −16.3] | −57.2* | −94.4* | −2.8 | −5.8 | −19.5 |
+| **Strengths .3 and counts, need 1** | −26.0 [−36.4, −15.7] | −41.8* | −82.4* | −2.3 | 0.0 | −3.6 |
+| the same less counts, need 1 | −4.6 [−8.5, −0.6] | −1.7 | −15.6* | −0.4 | −1.0 | −4.1 |
+
+Shares, in the four sports whose source has one: with no gate −33.7 [−57.9, −6.4], where names alone have −25.7. Behind the same gate they are better than names by −5.0 [−22.6, +15.7]: basketball −7.1, ice hockey −3.3, soccer −1.8, volleyball −7.8. So that is open.
+
+Strengths, all looked at with no gate: shares of .3, .5, .7, .85 and the best of them on the past, drift none, half or all of the side's, carried over whole or as a side is, with the counts and without, 60 in all. Without the counts none came near them, at best −21.0 [−43.7, +0.8]. Drift and carry-over changed the mean by 2 at most. A share of .85 with the counts was worth nothing (+5.1 to −0.9), as soccer and volleyball were worse. A share found from the file was no better than .3 fixed (−34.3 against −37.6), so it is fixed.
+
+**No line-up told.**
+
+| | All five sports | AF | Basketball | IH | Soccer | VB |
+|---|---|---|---|---|---|---|
+| Counts, asked with nobody named | +41.8 [+28.7, +54.9] | +40.0* | +85.4* | +7.7* | +9.8 | +66.2* |
+| Shares, asked with nobody named | +78.3 [+55.5, +100.5] | | +111.8* | +13.9* | +10.9 | +176.4* |
+| Last game's line-up, no gate | −12.5 [−24.6, −0.4] | +0.2 | −36.6* | −5.6* | +2.2 | −22.9 |
+| Seen most in the last five, no gate | −13.1 [−22.7, −3.7] | −6.9 | −31.4* | −5.3* | −1.9 | −20.0 |
+| Last game's, need 1 | −3.9 [−8.5, +0.8] | 0 | −17.5 | −3.9 | −0.7 | +2.5 |
+| **Last five, need 1** | −4.1 [−7.8, −0.3] | −0.1 | −13.9 | −4.7* | −0.6 | −1.0 |
+
+A model taught with names must never be asked without them. That is the first two rows.
+
+**Harm, with shuffled names.** Counts with no gate cost +2.0, with need 0 +0.6 and the gate opened in 22% of the files, with need 1 +0.3 and 3%, with need 2 nothing and 0%. Strengths of .3 with drift half cost +36.5 with no gate and +1.2 with need 1.
+
+**One season before in place of three,** as with a small file, 407 games on average. Need 1 opened in 11% of the files: −5.4 [−8.9, −2.0], basketball −27.3, soccer +1.6, shuffled +0.3. The last five: −0.8 [−1.8, +0.3].
+
+Also looked at: a mean of the two forecasts, weighed by how much better the past was told, in place of an open or shut gate. −27.1 for counts at best. It was not in the plan, asks for two filters at once and gives no plain answer to whether names are used, so it is not taken.
+
+## The choice, before the confirming leagues are read
+
+1. **To decide on names:** counts as `Contest.people` has them, used where they told the past better by more than 1.
+2. Shares: counts and shares with the same need, against names with it.
+3. No line-up told: those seen most in the last five games, as many as last time, where that told the past better by more than 1. Else the side alone.
+4. Strengths: a share of .3, the drift of the side, carried over whole, beside the counts, with the same need, against names with it.
+
+The confirming files of baseball hold all that the source calls major leagues, the Negro leagues among them. Minutes are there only for the college games, so the second question rests on one league.
