@@ -152,7 +152,7 @@ const RELY={reliable:["good","✓","Reliable so far"],sure:["warn","~","Useful, 
 const rely=(w,text)=>el("span",{class:"mark "+RELY[w][0],"data-sign":RELY[w][1]},text||RELY[w][2]);
 const farOf=x=>x.far?` (${x.far})`:"";
 const reliedOn=list=>el("ul",{class:"rely"},list.map(x=>el("li",{},rely(x.word),` ${cap(x.asks)}${farOf(x)}. ${x.why}`)));
-const relied=x=>x&&el("details",{},el("summary",{},"Can this be relied on? ",rely(x.word)),reliedOn(x.parts.length?x.parts:[x]),!SHELL.hidden&&el("p",{},link("Every question, and how it was counted",{part:"trust",inner:null})));
+const relied=x=>x&&el("details",{},el("summary",{},"Can this be relied on? ",rely(x.word)),reliedOn(x.parts.length?x.parts:[x]),!SHELL.hidden&&el("p",{},link(ownFile()?"How this way of telling did on other leagues":"Every question, and how it was counted",{part:"trust",inner:null})));
 // What is drawn of each part.
 
 // All of the simulated seasons, or none, is no proof while there is something left to play.
@@ -246,6 +246,19 @@ function health(h){return [h.refused?bad(`Nothing is projected: ${h.refused}`):h
  rows([["Last record",h.last?full_(h.last):"none"],["New in a day",String(h.new)],["Corrections in a day",String(h.corrections)],["Seasons a tie leaves open",h.open?`up to ${pct(h.open)}`:"none"],["Sources",h.sources.map(s=>`${s.name} (${s.mode})`).join(", ")]])]}
 
 // Explore.
+// How the way a file is told did on past seasons of other leagues. It is no word for the file's own.
+function otherLeagues(o){const of=k=>o.lines.filter(x=>x.what===k),clear=x=>x.alike[2]<0&&x.carried[2]<0;
+ const far=([a,b,c])=>{const n=v=>`${v<0?"−":"+"}${Math.abs(v).toFixed(4)}`;return `${c<0?"clearly nearer":b>0?"clearly further off":"not clearly nearer or further off"} (${n(a)}, 95% from ${n(b)} to ${n(c)})`};
+ const more=(x,gone)=>[el("p",{},`${cap(o.asks[x.what])}, with ${gone} of the season gone.`),el("p",{},rely(x.word)),
+  el("ul",{},[`Nearer to what came than both plain guesses in ${x.nearer} of ${x.seasons} seasons`,`On average, beside the guess that all sides are alike: ${far(x.alike)}`,`On average, beside the guess that each side goes on as it did: ${far(x.carried)}`,...(x.said==null?[]:[`Its 80% ranges were said to hold ${pct0(x.said)}, and held ${pct0(x.held)}`])].map(t=>el("li",{class:"wrapit"},t+"."))),
+  note("Below nothing is nearer. Your league was not among them, so for it this was never measured.")];
+ return section("How this way of telling did on other leagues",`${o.seasons} past seasons of ${o.leagues} leagues in ${o.sports} sports were read as files of scores, each asked at five moments with every later score taken out. Your league was not among them.`,card(
+  el("p",{},"In how many seasons it was nearer to what came than both of two plain guesses, by how much of the season was gone:"),
+  table(["",...o.gone.map(([,w])=>cap(w))],Object.keys(o.asks).map(k=>cells([el("td",{class:"c wrapit"},el("div",{},cap(o.asks[k])),el("div",{class:"small"},rely(of(k)[0].word))),...of(k).map((x,i)=>el("td",{},button(`${x.nearer} of ${x.seasons}`,()=>more(x,o.gone[i][1])),!clear(x)&&" *"))]))),
+  note("Choose one to see its numbers. On average it was clearly nearer than both guesses everywhere but at *, where no clear gain was found. The guesses are that all sides are alike, and that each side goes on as it did."),
+  el("p",{},"The words ask much: to be called reliable it has to be nearer in every season. On invented seasons even somebody who knew how good every side is got “No better than a plain guess” for who ends first and last."),
+  el("details",{},el("summary",{},"What went less well, and what this does not show"),el("ul",{},o.less.map(t=>el("li",{class:"wrapit"},t+"."))),
+   note(`Seasons in the table: ${Object.entries(o.over).map(([s,n])=>`${s} ${n}`).join(", ")}. A sport with fewer than four is not in it.`))))}
 // Every kind of question, and how far it could be relied on.
 async function trust(){const d=await view("trust"),C_=d.competitions,own=C_.findIndex(c=>c.here),at=C_[here.rc]?+here.rc:Math.max(own,0),c=C_[at],Q=d.questions;
  const called=c=>`${cap(c.sport)}, ${plural(c.seasons,"season")}${c.by?`, ${c.by}`:""}`,by={};for(const x of c.lines)(by[x.question]??=[]).push(x);
@@ -273,7 +286,7 @@ async function trust(){const d=await view("trust"),C_=d.competitions,own=C_.find
    el("p",{},`Plain is what needs to know nothing of who is good: ${["alike","even","apart"].map(k=>d.beside[k]).join("; ")}. The rule was written after these seasons had been looked at once, and nothing of the forecast was changed by it. So this is what was found, and no test of it.`),
    note(`${d.made.draws.toLocaleString("en-US")} seasons were played out at each moment, by the code ${d.made.code.join(", ")}.`))));
  // Of a file of somebody's own nothing was counted. What came of other competitions stands folded below that.
- return SHELL&&SHELL.hours===false&&own<0?[section("Can this be relied on?",null,card(el("p",{},rely("never"),` ${cap(d.why)}.`))),el("details",{},el("summary",{},"How forecasts of other competitions did"),...out.flat(9).filter(Boolean))]:out}
+ return SHELL&&SHELL.hours===false&&own<0?[section("Can this be relied on?",null,card(el("p",{},rely("never"),` ${cap(d.why)}.`))),d.others&&otherLeagues(d.others),el("details",{},el("summary",{},"How forecasts of other competitions did"),...out.flat(9).filter(Boolean))]:out}
 const MARK={supported:["good","✓"],conditional:["warn","~"],unavailable:["bad","×"]};
 async function sports(){const d=await view("explore");
  const qs=d.sports[0].supports.map(q=>q.question);

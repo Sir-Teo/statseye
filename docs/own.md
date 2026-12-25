@@ -63,7 +63,7 @@ A single game gone by without a score is taken to be put off and still to be pla
 
 ## What is not there
 
-- **How reliable it is for your league is not known.** Every answer says "Never measured". The counts under Reliability are of other competitions. How the same way of telling did on 93 past seasons of other leagues is [below](#how-it-did-on-real-leagues).
+- **How reliable it is for your league is not known.** Every answer says "Never measured". The counts under Reliability are of other competitions. Beside it stands how the same way of telling did on 93 past seasons of other leagues, as [below](#how-it-did-on-real-leagues).
 - **The table goes by points, then by the sum of the margins, then by lot.** Games between those who are level, points taken away and every other rule of your league are left out.
 - **No play-offs.** What comes after the table is not played.
 - **No players, no line-ups and no course of a game.** Those parts say so. A side cannot be withdrawn there either, and nobody can be put out.
@@ -82,7 +82,7 @@ A single game gone by without a score is taken to be put off and still to be pla
 | Who wins the next games | nearer at every moment, by 3 to 7% | Cannot be told yet: nearer in 65 to 77 of 91 |
 | Who ends first, or last | nearer until half of the season is gone for first, and a quarter for last. After that no gain that can be shown. The chances to end last were too sure | No better than a plain guess: nearer in 16 to 36 of 76 to 91 |
 
-**None of them was your league.** Most are top divisions of professional sport, with two whole seasons before the one asked about, and most were read by earlier studies here.
+**None of them was your league.** Most are top divisions of professional sport, with two whole seasons before the one asked about, and most were read by earlier studies here. The Reliability part shows this table with its numbers, and what went less well.
 
 ## Your file stays in memory
 

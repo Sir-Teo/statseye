@@ -105,4 +105,4 @@ How many points each side ends with, at half of the season:
 
 ## What follows
 
-No forecast changes, and nothing the application shows. It goes on to say "Never measured" of a file of your own, since that is still true of your league. The plan has sentences that the application could say beside it. Whether it does is the owner's decision.
+No forecast changes. The application goes on to say "Never measured" of a file of your own, since that is still true of your league. By the owner's decision the Reliability part now shows the lines over all sports beside it, good and bad, from [others.py](others.py). It puts them in a table and not in the sentences of the plan, with the same words and numbers.

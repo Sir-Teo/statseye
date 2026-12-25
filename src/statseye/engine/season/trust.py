@@ -42,7 +42,7 @@ from math import fsum, inf
 from pathlib import Path
 
 from ...core import instant
-from . import replays, yardstick
+from . import others, replays, yardstick
 from .ask import read as question
 from .competition import REGULAR
 from .reach import DAYS, LEFT, called, kept, right
@@ -551,6 +551,8 @@ def board(app, s=None) -> dict:
         "rule": {"seasons": LEAST, "answers": ROWS, "once": ONCE, "slack": SLACK},
         "made": {"code": [c[:12] for c in body["code"]], "draws": body["draws"],
                  "seed": body["seed"]},
+        # Of a file of somebody's own: how the same way did on other leagues.
+        **({"others": others.told()} if place is not None and not place.hours else {}),
     }  # fmt: skip
 
 
