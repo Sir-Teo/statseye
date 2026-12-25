@@ -242,3 +242,13 @@ The owner was told that no such count existed and that one was being prepared, t
 Counted once on December 25, 2026 ([results](owned/README.md)): 93 seasons of 13 leagues in seven sports. **By the rule no question was reliable over all sports.** Points at the end, the top quarter of the table and single games came out as "cannot be told yet", and who ends first or last as "no better than a plain guess". Over the six sports with at least four seasons, 91 seasons without the two of handball, the forecast was on average nearer than both plain guesses at all 25 questions and moments, with the whole interval on one side for all 15 of points, the top quarter and single games, and for 5 of the 10 of first and last. Ranges for points held what they stated within 2 points. The chances to end last were too sure. A recount from the raw files by other code found the same numbers. No forecast changes. Whether the application tells any of this beside "Never measured" was left to the owner.
 
 The owner was asked on the same day: "Do you want me to add that note to the app, and merge the finished count into `main`?", the note being "a short summary of the count's results, good and bad", beside "Never measured", which stays. The answer was "And yes". So the Reliability part shows the lines over all sports for a file of somebody's own, and what went less well. No word of any answer changes.
+
+## December 25, 2026 · The NBA season of 2026–27 may be shown, and stays a fair test
+
+The owner follows the NBA and asked for it as the first real example. They were told that the season of 2026–27 is kept unread so that it can be a fair last test of the season forecast, and that showing it means making forecasts from its results. They were asked: "Can I use the current 2026–27 NBA season for your page under those conditions?" and answered "All allow". The conditions:
+
+- **The way of forecasting is frozen first.** The code and settings are named by commit before any result of the season is read for this. A later repair gets a new name, and what was said before stays beside it.
+- **Each forecast is kept before its games begin,** with the time it was made and what was known then. None is changed or taken away afterwards.
+- **Nothing is ever tuned on that season,** chosen by it or compared on it before it is over. How the kept forecasts do is told as they come, and no word of reliability is given for it until a count with a plan of its own.
+
+This is for the page alone. It opens the season to no other study. E1, its journals, timing and review are not touched, and none of its files is read for this. What is put on the public site has to be something that its source allows to be shown.
