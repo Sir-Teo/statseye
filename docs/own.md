@@ -8,14 +8,14 @@ python -m statseye.engine.season app --file games.csv --points 3-1-0
 
 Or open the file in [the page](gui.md) and press **Open this season** under "Explore a whole season". Both need NumPy (`statseye[fit]`).
 
-[Module](../src/statseye/engine/season/own.py) · [Tests](../tests/test_engine_season_own.py), [of the rules](../tests/test_engine_season_own_rules.py) · [One application](application.md) · [The page](gui.md) · [The strength filter](skill.md)
+[Module](../src/statseye/engine/season/own.py) · [Tests](../tests/test_engine_season_own.py), [of the rules](../tests/test_engine_season_own_rules.py) and [of what is scored](../tests/test_engine_season_own_scored.py) · [One application](application.md) · [The page](gui.md) · [The strength filter](skill.md)
 
 The file is that of `statseye season`: `date`, `home`, `away`, `home_score` and `away_score`, with a row without scores for each game to come. `season`, `competition`, `neutral` and [the other columns](skill.md#any-league-from-a-file) are read as there. [Who played](skill.md#who-played-in-a-file) is not used here, as games to come have no line-ups yet.
 
 | Option | What it chooses |
 |---|---|
 | `--points 3-1-0` | what a win, a level game and a loss are worth, in whole numbers. Without it a win is 1 |
-| `--level "each other, margin"` | [what parts sides that are level on points](#sides-that-are-level), in that order. Without it the margins of all games, and then a lot |
+| `--level "margin, scored"` | [what parts sides that are level on points](#sides-that-are-level), in that order. Without it the margins of all games, and then a lot |
 | `--adjust "Everton -8 2024-02-26"` | [points that no game gave](#points-taken-or-given), taken with `-` or given with `+`, and the day it was decided. It can be given again |
 | `--competition NAME` | one of several. Without it, the only one that has games to come |
 | `--season NAME` | one of several. Without it, the one with games to come, or the last |
@@ -30,10 +30,11 @@ The page has a field for each of these. `statseye season` takes the points and n
 |---|---|
 | `each other` | the points a game each side took in its games against the others it is level with |
 | `margin` | the sum of its margins in all games, such as goal difference |
+| `scored` | all the goals or points it scored itself, in all games |
 | `wins` | the games it won |
 | `lot` | nothing: a lot, drawn anew in each season that is played out |
 
-Name them in the order of your league, with commas between them. `head to head` and `goal difference` are understood too. **A lot always comes last**, so that every season that is played out has a whole order. In the table of today a tie that only a lot could part is left standing.
+Name them in the order of your league, with commas between them. `head to head`, `goal difference`, `goals scored` and `goals for` are understood too. Many soccer leagues go by `margin, scored`. **A lot always comes last**, so that every season that is played out has a whole order. In the table of today a tie that only a lot could part is left standing.
 
 `each other` is exact about four things:
 
@@ -42,7 +43,29 @@ Name them in the order of your league, with commas between them. `head to head` 
 - **Among three or more it is one table of the games between them all.** Once a rule parts some of them, the rules begin again from the first for those still level, and only the games among those count then. Some leagues go on to the next rule instead, and that cannot be chosen.
 - **The margins in the games between them are no rule here**, nor is anything else of those games.
 
-**Goals or points scored cannot part sides here, and it is refused.** Of a game to come only the margin is played out, not both scores, so nothing honest could be said of who will have scored more. The same goes for goals scored away. `margin` is refused where the file has only who won. Fair play, a play-off and other rules are not there.
+`margin` and `scored` are refused where the file has only who won. A file where every win is by the same margin is taken for one of those. So are goals scored away, fair play, a play-off and other rules, since they are not there. `goals` alone is refused too, as it could mean either `margin` or `scored`.
+
+### What is scored in a game to come
+
+**With `scored` each game to come still gets its margin first, and then a score that goes with it.** With the same seed every winner and every margin is the one it was without the word. Only the order of sides level on all rules before it can change. Scores are whole numbers, never below nothing, and home less away is always the margin.
+
+How likely each score is with a margin comes from [what is told of exact scores](skill.md#how-many-points): how much both sides score, and which scores this sport lands on. In sports with very high scores, such as basketball, the total is drawn without that last part, as the table of all scores would take too long. Where past games all had the same total, or the winner always had the same score, that is kept.
+
+- **The doubt about how much a side scores is shared by all its games** in a season that is played out. A side that turns out to score more does so in all of them. The doubt is not widened by how much sides' scoring may still drift. That drift counts as luck of each game, so the sums vary a little less than they should.
+- **What was scored already counts as the file has it**, and the table shows it in a column of its own.
+- **Nothing is called settled by goals scored while games are left**, since a side can still score any number. Only points settle a place until then.
+- **A what-if can give the score or only the winner.** With only the winner, a game to come gets a margin and a score. If a game that is over is changed to a winner and no score, margins and scores are unknown, and ties that need them are left open, as with `margin`.
+- **It takes longer.** Playing out 8,000 seasons took 0.40 s and not 0.37 for a soccer league, 1.5 and not 0.7 for the NFL and 4.0 and not 1.1 for the NBA, on one core of a rented computer. Without the word nothing changes and nothing is slower.
+- **Parts that play out many days take two to three times as long.** Each day has chances of its own, so what may be scored is worked out again for every game. The table below has it for `margin, scored` beside `margin`, with 4,000 seasons.
+- **Ask has no question about goals scored.** `scored(...)` is refused there. The table shows what was scored so far, and places in all answers go by it.
+
+| Seconds, once each | Half of Ligue 1 left, `margin` | `margin, scored` | A quarter of the NBA left, `margin` | `margin, scored` |
+|---|---:|---:|---:|---:|
+| Replay, the season | 39 | 84 | not tried | not tried |
+| What made a chance | 5 | 14 | 76 | 199 |
+| Insight | 31 | 64 | 87 | 166 |
+
+**Do such scores look like real ones?** As a check of sense, past seasons that earlier studies here had read already were played out from the middle, and [put beside what came](../research/scored/README.md). It is no count of how good the chances are. In soccer a game had 2.6 to 3.0 goals, and 2.3 to 3.0 in truth. Big wins are played out too seldom there, as they were before this word, so goals can come out a little low. In the NFL it was 46.2 points and 45.3 in truth. The sums of the sides were inside their 80% ranges for 75 to 83% of sides in soccer, but only for 66 to 70% in the NFL, WNBA and handball. There the ranges are too narrow.
 
 ### Points taken or given
 
@@ -54,7 +77,9 @@ Write the side as in the file, then the points with their sign, then the day: `E
 
 Refused are sides that do not play in that season, with the names near to it, points without a sign, in fractions, none at all or over 1,000, a day that cannot be read or is after tomorrow, and the same side twice on one day.
 
-Tried once on eight real seasons with points taken away, from the files of [the count below](#how-it-did-on-real-leagues): in all eight the last table had the published points of every side, and in six the whole published order. One of the six is the Premier League of 2023-24, with the days put in by hand: 10 taken from Everton, 4 given back and 2 taken, and 4 taken from Nottingham Forest. In League One 2012-13 and Ligue 1 2023-24 two sides were level on points and on goal difference, and here such a tie stands.
+Tried once on eight real seasons with points taken away, from the files of [the count below](#how-it-did-on-real-leagues): in all eight the last table had the published points of every side, and with margins alone in six the whole published order. One of the six is the Premier League of 2023-24, with the days put in by hand: 10 taken from Everton, 4 given back and 2 taken, and 4 taken from Nottingham Forest. In League One 2012-13 and Ligue 1 2023-24 two sides were level on points and on goal difference. With `margin, scored` the first is as published. **The second is not:** Ligue 1 put Metz before Lorient by the goals scored away in the two games between them, a rule that is not there. `margin, scored` puts Lorient first, and `margin, each other` leaves the tie.
+
+With `margin, scored`, 44 of 45 finished soccer tables were the published ones from first to last, and that of Ligue 1 is the one that was not. In eight of them that word parted two sides. [Which ones](../research/scored/README.md).
 
 ## The same chances as the commands
 
@@ -101,7 +126,7 @@ A single game gone by without a score is taken to be put off and still to be pla
 ## What is not there
 
 - **How reliable it is for your league is not known.** Every answer says "Never measured". The counts under Reliability are of other competitions. Beside it stands how the same way of telling did on 93 past seasons of other leagues, as [below](#how-it-did-on-real-leagues).
-- **The table knows only the rules you give it.** Without `--level` and `--adjust` it goes by points, then by the sum of the margins, then by lot. Goals scored, the margins between those who are level, and every other rule of your league are left out.
+- **The table knows only the rules you give it.** Without `--level` and `--adjust` it goes by points, then by the sum of the margins, then by lot. Goals scored away, the margins between those who are level, and every other rule of your league are left out.
 - **No play-offs.** What comes after the table is not played.
 - **No players, no line-ups and no course of a game.** Those parts say so. A side cannot be withdrawn there either, and nobody can be put out.
 - **No hours, so no night to follow.** Under Replay "A day" has the chances before the games of a day and after all of them, and nothing in between. "Next games" has the next day with a game, not tomorrow.

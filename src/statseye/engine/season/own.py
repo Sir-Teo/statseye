@@ -45,7 +45,8 @@ from ...check import doubts
 from ...core import Fact, Scope, canonical, digest, stamp
 from ...doubt import LUCK, Wider, learn
 from ...ledger import Ledger
-from ...scores import Found, Scored, Scores
+from ...scores import Found, Scored, Scores, Told
+from ...scores import fit as fit_scores
 from ...skill import Contest
 from ..future import Unsupported
 from ..sports import Sport
@@ -53,6 +54,7 @@ from .application import Place
 from .competition import Competition, Team
 from .providers import MOST, Law, Matchup, Provider, phi
 from .ranking import Ranking
+from .scored import Scoring, nodes
 from .snapshot import Given
 from .streams import Lately, normal
 from .timeline import Records, Source
@@ -67,6 +69,8 @@ KEPT = 96
 """Sets of results whose chances are kept."""
 ENDS = 2**27
 """Bytes of margins of played out games that are kept."""
+WAYS = 2**26
+"""Bytes kept of what games may end by, given their margins."""
 MODELS = 8
 """Sets of settings for which the last model is kept, so that it only has to learn what is new."""
 SPORT = "your file"
@@ -83,16 +87,17 @@ PLAIN = ("date", "season", "home", "away", "neutral", "long", "on", "competition
 PARTS = {
     "each_other": ("each other", "head to head"),
     "margin": ("margin", "margins", "goal difference", "point difference"),
+    "scored": ("scored", "goals scored", "goals for", "points scored", "points for"),
     "wins": ("wins", "games won"),
     "lot": ("lot", "lots"),
 }
 """What can part sides that are level on points, by the names of ``ranking`` and in the words for
 each. The first word is the one that is told."""
-SCORED = ("scored", "goals", "goals scored", "points scored", "away goals", "scored away",
-          "each other away")  # fmt: skip
-"""Rules that need both scores of every game."""
+AWAY = ("away goals", "goals away", "scored away", "each other away")
+"""Rules of other tables that are not here."""
 SAID = {"each_other": "by the points a game in the games between those who are level",
-        "margin": "by the sum of the margins", "wins": "by the games won"}  # fmt: skip
+        "margin": "by the sum of the margins", "scored": "by what each scored in all games",
+        "wins": "by the games won"}  # fmt: skip
 SIGNED = re.compile(r"[+\-−–]\d[\d.,]*")
 GONE = 3
 """Games gone by without a score, and none with one since, that make a side look withdrawn."""
@@ -168,15 +173,17 @@ def _parting(level: str) -> tuple[str, ...]:
     found: list[str] = []
     for said in level.split(",") if level.strip() else ():
         word = " ".join(said.casefold().replace("_", " ").replace("-", " ").split())
-        if word in SCORED:
-            raise Refused(f"{word} cannot part sides that are level here. Of a game to come only "
-                          "the margin is played out and not both scores, so nobody could say who "
-                          "will have scored more")  # fmt: skip
+        if word in AWAY:
+            raise Refused(f"{word} cannot part sides that are level here. What is scored counts in "
+                          "all games alike, at home and away: write scored")  # fmt: skip
+        if word in ("goals", "points"):
+            raise Refused(f"{word} can be read two ways. Write margin for those scored less those "
+                          "let in, or scored for all that were scored")  # fmt: skip
         code = next((k for k, words in PARTS.items() if word in words), None)
         if code is None:
             raise Refused(f"{said.strip()[:40] or 'nothing'!r} is no rule for sides that are level. "
-                          "Choose from each other, margin and wins, in their order and with commas "
-                          "between them, such as: each other, margin")  # fmt: skip
+                          "Choose from each other, margin, scored and wins, in their order and with "
+                          "commas between them, such as: margin, scored")  # fmt: skip
         if code in found:
             raise Refused(f"{PARTS[code][0]} is there twice among the rules for sides that are level")
         if "lot" in found:
@@ -244,6 +251,8 @@ class Learned:
     found: Fitted
     wider: Wider
     results: int
+    counts: Found | tuple[tuple[float, float], ...] | None = None
+    """What ``scored.Scoring`` is made from, where a table goes by what is scored."""
 
 
 class League:
@@ -298,10 +307,17 @@ class League:
         self.parting = _parting(level)
         """What parts sides that are level, where somebody said so."""
         if "margin" in self.parting and not self.scores:
-            raise Refused(f"margins cannot part sides that are level. {self.why}")
+            raise Refused(f"margins cannot part sides that are level. {self._unscored()}")
+        self.scored = "scored" in self.parting
+        """Whether the table goes by what each side scored, so that scores are played out too."""
+        if self.scored and not self.scores:
+            raise Refused(f"what was scored cannot part sides that are level. {self._unscored()}")
         self.given = self._adjusted(adjust.splitlines() if isinstance(adjust, str) else adjust)
         self._held: OrderedDict[tuple, Future] = OrderedDict()
         self.ends = Lately(ENDS)
+        self.ways: OrderedDict[tuple, object] = OrderedDict()
+        self.room = 0
+        """The bytes that ``ways`` holds, counted as they come and go. A sum over all would be slow."""
         self._models: OrderedDict[int, tuple[Learned, list[Scored], Scores]] = OrderedDict()
         self._lock = threading.Lock()
         # What is told only once a game is over has no part in what an earlier day is called.
@@ -426,6 +442,16 @@ class League:
                     "games were put off, give them their new dates"
                 )
 
+    def keep(self, key: tuple, found) -> None:
+        """Keeps what one game may end by, given its margin, and lets go of the oldest past ``WAYS``."""
+        with self._lock:
+            if (old := self.ways.pop(key, None)) is not None:
+                self.room -= old.below.nbytes
+            self.ways[key] = found
+            self.room += found.below.nbytes
+            while self.room > WAYS and len(self.ways) > 1:
+                self.room -= self.ways.popitem(last=False)[1].below.nbytes
+
     def _whole(self) -> bool:
         """Whether the scores can be shown as such, and margins part sides that are level."""
         sizes = set()
@@ -439,6 +465,14 @@ class League:
             sizes.add(abs(g.margin))
         self.why = "The file tells only who won and not by how much"
         return len(sizes - {0}) > 1
+
+    def _unscored(self) -> str:
+        """Why scores cannot part sides that are level, also where they are there but all wins alike."""
+        won = {frozenset(any_sport.number(self.rows[i], f"{s}_score") for s in ("home", "away"))
+               for i, g in enumerate(self.games) if g.margin}  # fmt: skip
+        if len(won) > 1 and "whole" not in self.why:
+            return "Every win in the file is by the same margin, so it is taken to tell only who won"
+        return self.why
 
     def _adjusted(self, lines: Iterable[str]) -> tuple[Given, ...]:
         """Points that no game gave, each written as ``Everton -8 2024-02-26``. It is read from the
@@ -586,12 +620,40 @@ class League:
             self.tell(f"finding what this sport is like from {len(known):,} results")
             try:
                 both, found = any_sport.learned(file, self.about)
-                return Learned(both, found, learn(file.past, found.settings), len(known))
+                counts = (both or self._counts(file)) if self.scored else None
+                return Learned(both, found, learn(file.past, found.settings), len(known), counts)
             except ValueError as why:
                 raise Unsupported(f"nothing could be learned from the {len(known):,} results that "
                                   f"were known then: {why}") from why  # fmt: skip
 
         return self._once(("learned", known), make)
+
+    def alone(self, file: any_sport.File) -> list[Scored]:
+        """The games of this competition alone, and of their sides nothing but who they are. Where a file has
+        several, how much is scored is learned from these, as leagues differ in it."""
+        return [Scored(g._replace(contest=self.bare(g.contest)), *t)
+                for g, t in zip(file.past, file.sums, strict=True) if g.contest.where == self.where]  # fmt: skip
+
+    @staticmethod
+    def only(side: Mapping[str, float]) -> dict[str, float]:
+        """Of a side who it is, without its league."""
+        return {k: w for k, w in side.items() if k.startswith("team:")}
+
+    def bare(self, c: Contest) -> Contest:
+        return replace(c, home=self.only(c.home), away=self.only(c.away))
+
+    def _counts(self, file: any_sport.File) -> Found | tuple[tuple[float, float], ...]:
+        """How much is scored, where it was not learned with who wins, or past margins and totals as they are."""
+        games = self.alone(file)
+        if len(games) >= FEWEST and len({g.total for g in games}) > 2:
+            return fit_scores(games)
+        some = games if len(games) >= FEWEST else [
+            Scored(g, *t) for g, t in zip(file.past, file.sums, strict=True)]  # fmt: skip
+        return tuple((g.game.margin, g.total) for g in some)
+
+    def scoring(self, held: Learned) -> Scoring:
+        """Where scores land, by the settings of ``held``."""
+        return self._once(("scoring", id(held)), lambda: (held, Scoring(held.counts)))[1]
 
     def model(self, held: Learned, games: Sequence[Scored]) -> Scores:
         """What has learned from these games with settings that tell of scores too, as ``Found.model`` gives it. Not to be changed.
@@ -669,12 +731,18 @@ class Own(Provider):
         self._ahead, self._told = deepcopy(self.model), {}
         for id, c in self.coming.items():  # In order of time, as asking moves the clock on.
             self._told[id] = self._ask(self._ahead, c)
+        self.goals = league.scored
+        """Whether both sides' scores are drawn beside the margins."""
+        if self.goals:
+            self._scoring(file)
         self.assumptions = (
             "each game's chance is what statseye sport tells of it from the results known",
             "each season draws all strengths once, from what is known of them, and lets them drift",
             "each game's luck is its own",
             "no result of these seasons teaches anything about a side",
-        )
+            *(("each margin that is drawn gets a score that goes with it. How much a side scores is as "
+               "much in doubt in all its games",) if self.goals else ()),
+        )  # fmt: skip
 
     @property
     def _skill(self):
@@ -711,6 +779,50 @@ class Own(Provider):
             c = Contest("next", self.last.at + any_sport.DAY, self.league.season, home, away,
                         matchup.neutral, where=self.league.about)  # fmt: skip
         return self._ask(deepcopy(self.model), c)
+
+    def _scoring(self, file: any_sport.File) -> None:
+        """Gets ready what is told of how much is scored, of every game to come."""
+        league, held = self.league, self.held
+        self._lands, self._sums = league.scoring(held), {}
+        if not isinstance(held.counts, Found):
+            self._counts = None
+            return
+        self._counts = self.model if held.both is not None else (
+            replace(held.counts, games=tuple(league.alone(file))).model())  # fmt: skip
+        ahead, total = deepcopy(self._counts), deepcopy(self._counts.total)
+        for id, c in self.coming.items():
+            self._sums[id, c.at] = self._summed(ahead, id, c)
+        total.move(self.begins, league.season)
+        cov = total.joint([league.only(league.parts[t]) for t in self.teams])[1]
+        # What is not known of how much each side scores, in points a game.
+        self._apart = cov
+        n = len(self.teams)
+        self._sway = np.linalg.cholesky(cov + 1e-9 * np.eye(n) * max(1e-9, np.trace(cov)))
+
+    def _summed(self, model: Scores, id: str, c: Contest, starts=None) -> Told:
+        if self.held.both is not None:
+            return model.forecast(c)
+        return Told(self.forecast(id, starts=starts)[0], model.forecast(self.league.bare(c)).total)
+
+    def _ways(self, id: str, starts):
+        """What both sides may have scored in a game, given its margin, and by how much the doubt that all
+        games of its sides share may shift that."""
+        league, c = self.league, self.league.games[self.league.index[id]].contest
+        if self._counts is None:
+            return self._lands.ways(None, 0.0), 0.0
+        if starts is not None:
+            c = replace(c, at=c.at + (starts - league.days[league.index[id]]).days * any_sport.DAY)
+        a, b = (self.at[t] for t in self._sides(c))
+        doubt = sqrt(max(0.0, self._apart[a, a] + self._apart[b, b] + 2 * self._apart[a, b]))
+        key = self._name, id, c.at
+        with league._lock:
+            found = league.ways.get(key)
+        if found is None:
+            if (told := self._sums.get((id, c.at))) is None:
+                told = self._sums[id, c.at] = self._summed(deepcopy(self._counts), id, c, starts)
+            found = self._lands.ways(told, doubt)
+            league.keep(key, found)
+        return found, doubt
 
     # One game.
 
@@ -811,6 +923,30 @@ class Own(Provider):
         size = np.clip(np.rint(np.abs(gap)), 1, MOST)
         return (way * size).astype(np.int16)
 
+    def scored(self, run, fixture, winner: int | None, gap: np.ndarray) -> np.ndarray:
+        """What the home side scored in one game in each season, where ``ended`` gave these margins. It takes
+        random numbers of its own, so the margins are what they are without it."""
+        c = run.plan.season.competition
+        key = (self._name, "scored", c.sport, c.key, c.season, run.plan.seed, run.start, run.count,
+               fixture.id, fixture.starts, winner)  # fmt: skip
+        some = getattr(run, "index", None)
+        if some is None:
+            return self.league.ends.get(key, lambda: self._scored(run, fixture, gap))
+        whole = self.league.ends.get(key)
+        return self._scored(run, fixture, gap) if whole is None else whole[some]
+
+    def _scored(self, run, fixture, gap: np.ndarray) -> np.ndarray:
+        ways, doubt = self._ways(fixture.id, fixture.starts)
+        z = np.zeros(run.rows)
+        if doubt:
+            if (sway := run.__dict__.get("_sway")) is None:
+                some = [run.normal(f"scoring {t}", "scored") for t in self.teams]
+                sway = run._sway = np.stack(some, axis=1) @ self._sway.T
+            a, b = (self.at[t] for t in fixture.sides)
+            z = (sway[:, a] + sway[:, b]) / doubt
+        home = ways.home(gap, nodes(z), run.uniform(fixture.id, "scored"))
+        return home.astype(np.int32)
+
     def to_dict(self) -> dict:
         s, rows = self.held, self.league.stands(self.known)
         told = [sorted(self.known.games), s.found.settings.to_dict(), repr(s.both and s.both.sport),
@@ -819,6 +955,7 @@ class Own(Provider):
                 [rows[i] for i in sorted(self.known.games)]]  # fmt: skip
         return {"provider": self.name, "file": self.league._bare, "learned": digest(canonical(told)),
                 "results": len(self.known), "margins": self.scores,
+                **({"scored": True} if self.goals else {}),
                 "note": f"settings found from {s.results} results"}  # fmt: skip
 
 
@@ -915,6 +1052,9 @@ def _told(league: League, points: tuple) -> Iterable[str]:
                "against the others of them. Where one of them has played none of the others yet, that "
                "rule is passed over. Once a rule parts some of them, the rules begin again for those "
                "still level, among them alone")  # fmt: skip
+    if "scored" in order:
+        yield ("Each game to come is played out by its margin, and then gets a score that goes with "
+               "it. The chances of who wins are the same as without that")  # fmt: skip
     if len(order) > 1 and "margin" not in order and league.scores:
         yield "Margins part nobody here, as they are not among the rules that were given"
     called = {id: " ".join(x.split()) for x, id in league.names.items()}

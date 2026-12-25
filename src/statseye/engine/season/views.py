@@ -366,7 +366,9 @@ def _stands(season) -> dict[str, dict]:
     """What each side has so far, by the results known: games, points and margin."""
     rules = season.competition
     win, level, loss = rules.points or (1, 0, 0)
-    now = {t: dict.fromkeys(("played", "won", "drew", "lost", "points", "margin"), 0)
+    # What each scored is told only where the table goes by it.
+    more = ("scored",) if rules.ranking is not None and "scored" in rules.ranking.codes else ()
+    now = {t: dict.fromkeys(("played", "won", "drew", "lost", "points", "margin", *more), 0)
            for t in rules.ids}  # fmt: skip
     for g in season.given:
         now[g.team]["points"] += g.points
@@ -382,6 +384,9 @@ def _stands(season) -> dict[str, dict]:
             if row["margin"] is not None:
                 by = f.result.margin
                 row["margin"] = None if by is None else row["margin"] + sign * by
+            if row.get("scored") is not None:
+                own = f.result.home if sign > 0 else f.result.away
+                row["scored"] = None if own is None else row["scored"] + own
     return now
 
 
