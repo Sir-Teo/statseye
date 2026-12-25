@@ -141,7 +141,9 @@ def _learned(app, s, world, team: str, what: str) -> dict:
     place, season = world.place, world.after.season
     if place.provider is None or hasattr(place.provider, "law"):
         return {"refused": "the chances here are given and not learned from results"}
-    if bare := [f.id for f in season.fixtures if f.result is not None and f.result.margin is None]:
+    # A file that tells only who won teaches by that alone.
+    bare = [f.id for f in season.fixtures if f.result is not None and f.result.margin is None]
+    if bare and not getattr(place.provider, "winners", False):
         return {"refused": "a rating is learned from by how much a game was won. Give a score for "
                            + ", ".join(bare), "games": bare}  # fmt: skip
 

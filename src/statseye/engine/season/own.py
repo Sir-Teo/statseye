@@ -31,7 +31,7 @@ from concurrent.futures import Future
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from math import sqrt
+from math import isfinite, sqrt
 from pathlib import PurePath
 
 import numpy as np
@@ -63,6 +63,15 @@ KEPT = 96
 """Sets of results whose chances are kept."""
 SPORT = "your file"
 NEEDED = ("date", "home", "away", "home_score", "away_score")
+RICH = 1000
+"""The most points a win can be worth. The columns of a table hold no more."""
+FAR = 60
+"""Days that a lone last result comes after all others for its date to be asked about."""
+BREAK = 45
+"""Days without a game that part one season from the next, where the file has no column for it."""
+PLAIN = ("date", "season", "home", "away", "neutral", "long", "on", "competition", "home_league",
+         "away_league")  # fmt: skip
+"""Columns told before a game. Those that begin with home_known_ or away_known_ are too."""
 GONE = 3
 """Games gone by without a score, and none with one since, that make a side look withdrawn."""
 
@@ -121,6 +130,9 @@ def _worth(points: str) -> tuple[int, int, int]:
             f"points have to be whole numbers here, and {points} has others"
             + (f". {more} gives the same table" if all(p.is_integer() for p in twice) else "")
         )
+    if max(map(abs, found)) > RICH:
+        raise Refused(f"no more than {RICH} points can be given for a game here, and {points} has "
+                      "more")  # fmt: skip
     if not found[0] > found[2]:
         raise Refused("a win has to be worth more than a loss")
     if not found[0] >= found[1] >= found[2]:
@@ -130,6 +142,8 @@ def _worth(points: str) -> tuple[int, int, int]:
 
 def _readable(rows: Sequence[Mapping], lines: Sequence[int]) -> None:
     """Refuse what nothing can be read from, with the row."""
+    # Somewhere on earth it is already tomorrow.
+    ahead = datetime.now(UTC) + timedelta(days=1)
     if not rows:
         raise Refused("the file has no games")
     if missing := [c for c in NEEDED if not any(c in r for r in rows)]:
@@ -150,6 +164,30 @@ def _readable(rows: Sequence[Mapping], lines: Sequence[int]) -> None:
             ) from None
         if r["home"] == r["away"]:
             raise Refused(f"line {n} has {r['home']:.80} on both sides")
+        for c in ("home_score", "away_score"):
+            score = any_sport.number(r, c)
+            if score is not None and not isfinite(score):
+                raise Refused(f"line {n} has the score {r[c].strip():.40}, which is no number. "
+                              "Leave both scores empty for a game still to come")  # fmt: skip
+        if any_sport.score(r) is not None and _day(r) > ahead:
+            raise Refused(f"line {n} has a score and the date {_day(r):%Y-%m-%d}, which is still "
+                          "to come. Look at its date")  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Known:
+    """The results something rests on: which games of the file, by their place in it, and the scores
+    of those that somebody put in another way than the file has them."""
+
+    games: frozenset[int]
+    put: frozenset[tuple[int, int, int]] = frozenset()
+    """The game, and the scores of its two sides."""
+
+    def __contains__(self, i: int) -> bool:
+        return i in self.games
+
+    def __len__(self) -> int:
+        return len(self.games)
 
 
 @dataclass(frozen=True)
@@ -213,7 +251,11 @@ class League:
         self.scores = self._whole()
         self._held: OrderedDict[tuple, Future] = OrderedDict()
         self._lock = threading.Lock()
-        self._bare = digest(canonical([self.rows[i] | {"n": i} for i in self.mine]))
+        # What is told only once a game is over has no part in what an earlier day is called.
+        self._bare = digest(canonical([
+            {k: v for k, v in self.rows[i].items()
+             if k in PLAIN or k.startswith(("home_known_", "away_known_"))} | {"n": i}
+            for i in self.mine]))  # fmt: skip
 
     def _season(self, asked: str) -> str:
         """The season that is meant: the one asked for, that with games to come, or the last."""
@@ -233,14 +275,51 @@ class League:
                           f"is shown at a time. Name one: {_some(ahead)}. Without a column season "
                           "the year of the date is taken, so give that column where a season runs "
                           "over New Year")  # fmt: skip
-        return ahead[0] if ahead else seasons[-1]
+        found = ahead[0] if ahead else seasons[-1]
+        if (years := self._over(found)) is not None:
+            raise Refused(
+                f"the file has no column season, so the year of the date is taken, and the table "
+                f"of {found} would leave out the games of the same months in {_some(years)}. Where "
+                "a season runs over New Year, give all its games the same word in a column season, "
+                f"such as {years[0]}-{found[2:]}. If {found} is a season of its own, choose it by "
+                "name"
+            )
+        return found
+
+    def _over(self, year: str) -> list[str] | None:
+        """The other years that a season runs into, where only the year of the date tells them
+        apart: games without a long break between them, over New Year and for less than a year."""
+        if any(r.get("season") for r in self.rows):
+            return None
+        days = sorted({self.days[i] for i, g in enumerate(self.games)
+                       if g.contest.where == self.where})  # fmt: skip
+        runs = [[days[0]]]
+        for day in days[1:]:
+            if day - runs[-1][-1] >= timedelta(days=BREAK):
+                runs.append([])
+            runs[-1].append(day)
+        for run in runs:
+            years = sorted({f"{d:%Y}" for d in run})
+            if year in years and len(years) > 1 and run[-1] - run[0] < timedelta(days=350):
+                return [y for y in years if y != year]
+        return None
 
     def _sound(self) -> None:
         """Refuse a season that cannot be shown truly, with what to do about it."""
         games, told = [self.games[i] for i in self.mine], self.season
         if any(g.contest.people[0] for g in games):
-            raise Refused("the sides are pairs of people who change partners, and there is no table "
-                          "of such sides. statseye sport tells who wins a match of them")  # fmt: skip
+            raise Refused('every side is written as two people with " / " between them, and such '
+                          "pairs change partners, so there is no table of them. statseye sport "
+                          "tells who wins a match of them. If these are fixed teams, write them "
+                          "without the spaces")  # fmt: skip
+        first: dict[str, tuple[str, int]] = {}
+        for i in self.mine:
+            for name in any_sport.names(self.games[i].contest):
+                was, n = first.setdefault(" ".join(name.split()), (name, i))
+                if was != name:
+                    raise Refused(f"line {self.lines[i]} has {name[:80]!r} and line "
+                                  f"{self.lines[n]} has {was[:80]!r}. Write one side "
+                                  "one way")  # fmt: skip
         met: dict[tuple, int] = {}
         for i in self.mine:
             key = self.days[i], frozenset(any_sport.names(self.games[i].contest))
@@ -275,7 +354,8 @@ class League:
         over = [i for i in self.mine if self.games[i].margin is not None]
         if not over:
             return
-        last, held = max(self.days[i] for i in over), {}
+        final = max(over, key=lambda i: self.days[i])
+        last, held = self.days[final], {}
         for i in self.mine:
             if self.games[i].margin is None and self.days[i] < last:
                 for name in any_sport.names(self.games[i].contest):
@@ -286,9 +366,11 @@ class League:
             if len(days) >= GONE and not since:
                 raise Refused(
                     f"{name:.80} has {len(days)} games gone by without a score, the first on "
-                    f"{min(days):%Y-%m-%d}, and no result since. If it has withdrawn, take out its "
-                    "games without a score, and its results too where the competition struck them "
-                    "off. If its games were put off, give them their new dates"
+                    f"{min(days):%Y-%m-%d}, and no result since. Gone by means before the last "
+                    f"result, which is of {last:%Y-%m-%d} on line {self.lines[final]}. If that date "
+                    "is wrong, put it right. If it has withdrawn, take out its games without a score, "
+                    "and its results too where the competition struck them off. If its "
+                    "games were put off, give them their new dates"
                 )
 
     def _whole(self) -> bool:
@@ -311,14 +393,37 @@ class League:
         """When a game's result counts as known: at the midnight that ends its day."""
         return self.days[i] + timedelta(days=1)
 
-    def known(self, season) -> frozenset[int]:
-        """Which results a season as it was read rests on: its own, and those of all other games
-        whose day was over."""
-        mine = {self.index[f.id] for f in season.fixtures
-                if f.result is not None and f.id in self.index}  # fmt: skip
+    def result(self, i: int) -> tuple[int | None, int | None, int | None]:
+        """How a game of the season ended: who won, and by which scores where they can be shown."""
+        g = self.games[i]
+        if g.margin is None:
+            return None, None, None
+        both = None, None
+        if self.scores:
+            both = (int(any_sport.number(self.rows[i], f"{s}_score")) for s in ("home", "away"))
+        return (g.margin > 0) - (g.margin < 0), *both
+
+    def beside(self, at: datetime) -> frozenset[int]:
+        """The games of other seasons and competitions whose results were known by then."""
         own = set(self.mine)
-        return frozenset(mine | {i for i, g in enumerate(self.games) if i not in own
-                                 and g.margin is not None and self.ready(i) <= season.cutoff})  # fmt: skip
+        return frozenset(i for i, g in enumerate(self.games) if i not in own
+                         and g.margin is not None and self.ready(i) <= at)  # fmt: skip
+
+    def known(self, season, beside: frozenset[int] | None = None) -> Known:
+        """Which results a season as it was read rests on: its own, as they stand there, and those
+        of all other games whose day was over, or of ``beside`` alone."""
+        mine, put = set(), set()
+        for f in season.fixtures:
+            if f.result is None or f.id not in self.index:
+                continue
+            i, r = self.index[f.id], f.result
+            mine.add(i)
+            if (r.winner, r.home, r.away) != self.result(i):
+                # Where only who won is told, a win stands in the file as 1 and 0.
+                put.add((i, r.home, r.away) if r.home is not None else
+                        (i, int(r.winner > 0), int(r.winner < 0)))  # fmt: skip
+        beside = self.beside(season.cutoff) if beside is None else beside
+        return Known(frozenset(mine) | beside, frozenset(put))
 
     def _once(self, key: tuple, make: Callable):
         with self._lock:
@@ -340,12 +445,18 @@ class League:
                 held.set_exception(why)
         return held.result()
 
-    def read(self, known: frozenset[int]) -> any_sport.File:
-        """The file as it was when only these results were known: every other score is taken out."""
+    def stands(self, known: Known) -> list[dict]:
+        """The rows as they were when only these results were known: every other score is taken out,
+        and those that somebody put in another way stand as they were put in."""
+        put = {i: {"home_score": str(a), "away_score": str(b)} for i, a, b in known.put}
         blank = {"home_score": "", "away_score": ""}
-        return any_sport.split(r if i in known else r | blank for i, r in enumerate(self.rows))
+        return [r | put.get(i, {}) if i in known else r | blank for i, r in enumerate(self.rows)]
 
-    def learned(self, known: frozenset[int]) -> Learned:
+    def read(self, known: Known) -> any_sport.File:
+        """The file as it was when only these results were known."""
+        return any_sport.split(self.stands(known))
+
+    def learned(self, known: Known) -> Learned:
         """The sport's settings from these results alone, as ``statseye sport`` finds them."""
 
         def make():
@@ -363,7 +474,7 @@ class League:
 
         return self._once(("learned", known), make)
 
-    def provider(self, known: frozenset[int], held: Learned | None = None) -> "Own":
+    def provider(self, known: Known, held: Learned | None = None) -> "Own":
         """The chances from these results, with the settings found from them, or with others."""
         held = held or self.learned(known)
         return self._once(("chances", known, id(held)), lambda: Own(self, known, held))
@@ -380,7 +491,7 @@ class Own(Provider):
 
     name = "your own file"
 
-    def __init__(self, league: League, known: frozenset[int], held: Learned):
+    def __init__(self, league: League, known: Known, held: Learned):
         self.league, self.known, self.held = league, known, held
         file, s = league.read(known), held.found.settings
         if held.both is None:
@@ -547,10 +658,10 @@ class Own(Provider):
         return (way * size).astype(np.int16)
 
     def to_dict(self) -> dict:
-        s = self.held
-        told = [sorted(self.known), s.found.settings.to_dict(), repr(s.both and s.both.sport),
+        s, rows = self.held, self.league.stands(self.known)
+        told = [sorted(self.known.games), s.found.settings.to_dict(), repr(s.both and s.both.sport),
                 [s.wider.times, s.wider.doubt], self.league.about,
-                [self.league.rows[i] for i in sorted(self.known)]]  # fmt: skip
+                [rows[i] for i in sorted(self.known.games)]]  # fmt: skip
         return {"provider": self.name, "file": self.league._bare, "learned": digest(canonical(told)),
                 "results": len(self.known), "margins": self.scores,
                 "note": f"settings found from {s.results} results"}  # fmt: skip
@@ -563,14 +674,25 @@ class Finder:
 
     def __init__(self, league: League):
         self.league = league
+        self.winners = not league.scores
+        """Whether it learns from who won alone, as the file tells no more."""
 
     def __call__(self, season) -> Own:
         return self.league.provider(self.league.known(season))
 
     def keeping(self, before: Own) -> Callable:
         """The same with the settings another provider has, so that what a result taught of the sides
-        is told apart from what it changed in the settings. It also takes no fit."""
-        return lambda season: self.league.provider(self.league.known(season), before.held)
+        is told apart from what it changed in the settings. It also takes no fit. Results of other
+        competitions that came in since are left to ``elsewhere``."""
+        beside = before.known.games - set(self.league.mine)
+        return lambda season: self.league.provider(self.league.known(season, beside), before.held)
+
+    def elsewhere(self, before: Own, season) -> Own | None:
+        """The same with the results of other competitions and seasons that came in since, or None
+        where there are none."""
+        if self.league.beside(season.cutoff) <= before.known.games:
+            return None
+        return self.league.provider(self.league.known(season), before.held)
 
 
 # The records, and the place.
@@ -579,8 +701,7 @@ class Finder:
 def _facts(league: League, begins: datetime, scope: Scope) -> list[Fact]:
     """The schedule and the results as a source would have told them."""
     said, found = dict(scope=scope, source="file", basis="estimated"), []
-    done = [league.days[i] for i in league.mine if league.games[i].margin is not None]
-    last = max(done, default=None)
+    done = sorted({league.ready(i) for i in league.mine if league.games[i].margin is not None})
     for i in league.mine:
         g, id = league.games[i], league.ids[i]
         home, away = (league.names[x] for x in any_sport.names(g.contest))
@@ -589,13 +710,13 @@ def _facts(league: League, begins: datetime, scope: Scope) -> list[Fact]:
         found.append(Fact(event_id=id, kind="schedule", ready_at=begins - KNOWN, value=value,
                           revision=1, **said))  # fmt: skip
         if g.margin is None:
-            if last is not None and league.days[i] < last:
-                found.append(Fact(event_id=id, kind="schedule", ready_at=league.ready(i),
+            # Nobody could tell it was put off before a later day of the season had its results.
+            if (later := next((t for t in done if t > league.ready(i)), None)) is not None:
+                found.append(Fact(event_id=id, kind="schedule", ready_at=later,
                                   value=value | {"status": "postponed"}, revision=2, **said))  # fmt: skip
             continue
         if league.scores:
-            both = (int(any_sport.number(league.rows[i], f"{s}_score")) for s in ("home", "away"))
-            result = {"score": dict(zip((home, away), both, strict=True))}
+            result = {"score": dict(zip((home, away), league.result(i)[1:], strict=True))}
         else:
             result = {"winner": home if g.margin > 0 else away if g.margin < 0 else None}
         found.append(Fact(event_id=id, kind="result", ready_at=league.ready(i), value=result,
@@ -633,8 +754,19 @@ def _told(league: League, points: tuple) -> Iterable[str]:
            f"{f'a level game {points[1]}, ' if league.level else ''}a loss {points[2]}")  # fmt: skip
     if not league.scores:
         yield f"{league.why}, so no margin is told and none parts sides that are level on points"
-    if not any((league.rows[i].get("season") or "") for i in league.mine):
+    if not any(r.get("season") for r in league.rows):
         yield "The season is the year of the date, as the file has no column season"
+    else:
+        bare: dict[str, list[int]] = {}
+        for i, r in enumerate(league.rows):
+            if not r.get("season"):
+                bare.setdefault(league.games[i].contest.season, []).append(league.lines[i])
+        for year, lines in list(bare.items())[:5]:
+            one = len(lines) == 1
+            yield (f"{len(lines)} {'game has' if one else 'games have'} no season, the first on "
+                   f"line {lines[0]}, and {'was' if one else 'were'} taken to be of {year}, the year "
+                   f"of {'its' if one else 'their'} date. {'It is' if one else 'They are'} "
+                   f"{'' if year == league.season else 'not '}in this table")  # fmt: skip
     if all(g.contest.neutral for g in games):
         yield ("Nobody plays at home in this file. A at B only says that B stands in the column home, "
                "and a home win is a win of B")  # fmt: skip
@@ -645,6 +777,12 @@ def _told(league: League, points: tuple) -> Iterable[str]:
     if late:
         yield (f"{len(late)} {'game has' if len(late) == 1 else 'games have'} no score and a date "
                "gone by. They are taken to be put off and still to be played")  # fmt: skip
+    if len(done) > 1:
+        *_, before, final = sorted(done, key=lambda i: league.days[i])
+        if (far := (league.days[final] - league.days[before]).days) >= FAR:
+            yield (f"Line {league.lines[final]} has a score and the date "
+                   f"{league.days[final]:%Y-%m-%d}, {far} days after every other result of the "
+                   "season. Look at its date")  # fmt: skip
     played = Counter(x for i in done for x in any_sport.names(league.games[i].contest))
     new = [x for x in league.names if not played[x] and not any(
         g.margin is not None and x in any_sport.names(g.contest) for g in league.games)]  # fmt: skip
@@ -660,6 +798,8 @@ def _told(league: League, points: tuple) -> Iterable[str]:
     past = [g for g in league.games if g.margin is not None]
     wrong = [d for d in doubts(past) if d.what != "apart"]
     if wrong:
+        yield ("What follows is what looks wrong in the whole file as it is now, whatever day is "
+               "looked at")  # fmt: skip
         yield from (any_sport.look(d) for d in wrong[:5])
         if len(wrong) > 5:
             yield f"{len(wrong) - 5} more things look wrong in the file. statseye season names them"
@@ -689,11 +829,12 @@ def place(rows: Iterable[Mapping], *, points: str = "1-0-0", competition: str = 
         ranking=Ranking(order="points", two=(how := ("margin", "lot") if league.scores else ("lot",)),
                         many=how),
         places={"champion": (1,), "last": (len(ids),)},
-        notes=("the rules are those of statseye season: points, margins, lot",),
+        notes=("the rules are those of statseye season: points, "
+               f"{'margins, ' if league.scores else ''}lot",),
     )  # fmt: skip
     done = sorted(league.ready(i) for i in league.mine if league.games[i].margin is not None)
     first = min(league.days[i] for i in league.mine)
-    over = [league.ready(i) for i, g in enumerate(league.games) if g.margin is not None]
+    over = sorted(league.ready(i) for i, g in enumerate(league.games) if g.margin is not None)
     left = [i for i in league.mine if league.games[i].margin is None]
     start = first if done else min(first, max((t for t in over if t <= first), default=first))
     end = done[-1] if done else start
@@ -709,8 +850,10 @@ def place(rows: Iterable[Mapping], *, points: str = "1-0-0", competition: str = 
         "never counted for it.",
         Unknown(sport), open=_opens(rules, _facts(league, start, scope), scope),
         provider=Finder(league), start=start, end=end,
-        # A season that is over is certain at its end, so it opens with a third of it to come.
-        opening=None if left or not done else done[max(0, 2 * len(done) // 3 - 1)],
+        # A season that is over is certain at its end, so it opens with a third of it to come, or
+        # later where there are no chances yet.
+        opening=None if left or not done else
+        max(done[max(0, 2 * len(done) // 3 - 1)], over[FEWEST - 1]),
         back=BACK, names={t.id: t.name for t in rules.teams},
         told=tuple(_told(league, league.points)),
         hours=False,
@@ -724,14 +867,29 @@ def place(rows: Iterable[Mapping], *, points: str = "1-0-0", competition: str = 
     )  # fmt: skip
 
 
-def read(path) -> list[dict]:
-    """The rows of a CSV file, as the commands read them."""
+def read(path) -> tuple[list[dict], list[int]]:
+    """The rows of a CSV file, as the commands read them, and the line each begins on."""
+    rows, lines, last = [], [], 0
     try:
         with open(path, encoding="utf-8-sig", newline="") as f:
-            return [{k: v or "" for k, v in r.items() if k} for r in csv.DictReader(f)]
+            reader = csv.DictReader(f)
+            try:
+                for r in reader:
+                    last = reader.line_num
+                    cells = [x for v in r.values() for x in (v if isinstance(v, list) else [v])]
+                    lines.append(last - sum((x or "").count("\n") for x in cells))
+                    rows.append({k: v or "" for k, v in r.items() if k})
+            except csv.Error as why:
+                raise Refused(
+                    f"line {last + 1} cannot be read as CSV: "
+                    + ("a quote is opened and not closed. Close it" if "limit" in str(why)
+                       else f"{why}. Put it right")
+                    + ", or open the file with statseye gui"
+                ) from None  # fmt: skip
     except UnicodeDecodeError:
         raise Refused(f"{PurePath(path).name} is not written in UTF-8. Save it as CSV UTF-8, or open "
                       "it with statseye gui, which reads other files too") from None  # fmt: skip
+    return rows, lines
 
 
 __all__ = ["FEWEST", "Finder", "League", "Learned", "Own", "Refused", "place", "read"]

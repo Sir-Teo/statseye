@@ -203,7 +203,7 @@
   function explorer() {
     const box = el("div", { class: "beside" }), f = open && open.found, mine = f && f.kind === "games";
     const text = el("div", {}, el("h2", {}, "Explore a whole season"),
-      el("p", { class: "gap" }, mine ? "Your own season in another application: what moved each chance, what if a game ends otherwise, which game matters most, questions in words, and all of it as it was known on any earlier day."
+      el("p", { class: "gap" }, mine ? "Your own season in another application: what moved each chance, what if a game ends otherwise, which game matters most, and all of it as it was known on any earlier day. It also answers questions in set phrases, such as: chance that Ivy Bridge wins the title."
         : "Another application, with four invented competitions: change a result and see the table, the bracket and the title chances that follow. With a file of games open, it opens the season of that file."));
     const side = el("div", { class: "busy" });
     side.style.flex = "0 1 auto"; side.style.padding = "0";
@@ -213,14 +213,14 @@
     const asked = {}, tools = el("div", { class: "tools gap" });
     if (mine) {
       const file = open.file, some = f.competitions, own = el("div", { class: "field", hidden: true });
-      Object.assign(asked, { file, points: open.points || (f.level ? "3-1-0" : "1-0-0"), about: "", season: f.seasons[0] });
+      Object.assign(asked, { file, points: open.points || (f.level ? "3-1-0" : "1-0-0"), about: "", season: "" });
       const known = RULES.some(([v]) => v === asked.points), id = `own-${++ids}`;
       own.append(el("label", { for: id }, "Win, level, loss"), el("input", { type: "text", id, value: asked.points, placeholder: "3-1-0", onchange: (e) => { asked.points = e.target.value.trim(); } }));
       own.hidden = known;
       if (some.length > 1) asked.about = f.to_come.includes(open.league) ? open.league : f.to_come[0] || some[0];
       tools.append(chooser("Points", [...RULES, ["own", "Another rule"]], known ? asked.points : "own", (v) => { own.hidden = v !== "own"; if (v === "own") own.querySelector("input").focus(); else { asked.points = v; own.querySelector("input").value = v; } }), own,
         some.length > 1 ? chooser("Competition", some.map((c) => [c, c]), asked.about, (v) => { asked.about = v; }) : "",
-        f.seasons.length > 1 ? chooser("Season", f.seasons.map((x) => [x, x]), asked.season, (v) => { asked.season = v; }) : "");
+        f.seasons.length > 1 ? chooser("Season", [["", "The one with games to come"], ...f.seasons.map((x) => [x, x])], asked.season, (v) => { asked.season = v; }) : "");
       text.append(tools, el("p", { class: "small gap" }, "The file is handed over in memory and written nowhere. How often such chances came true was never counted for it."));
     }
     const button = (label, more, plain) => el("button", { type: "button", class: plain ? "plain" : undefined, onclick: () => begins(more) }, label);

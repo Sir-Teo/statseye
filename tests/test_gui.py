@@ -697,6 +697,27 @@ def test_a_file_with_no_season_to_show_says_why_and_nothing_is_begun(server):
     assert server.mine._process is before
 
 
+def test_a_season_over_new_year_without_a_season_column_is_not_cut_in_two(server):
+    rows = [{k: v for k, v in r.items() if k != "season"}
+            | {"date": str(date.fromisoformat(r["date"]) + timedelta(days=70))}
+            for r in soccer(cup=False)]  # fmt: skip
+    file = ask(server, "POST", "/api/open?name=y.csv", written(rows).encode())[1]["file"]
+    status, told = explored(server, file, season="")
+    assert status == 422 and "no column season" in told["refused"], told
+    # The page names no season of its own accord.
+    page = page_files()
+    assert "season: f.seasons[0] }" not in str(page)
+
+
+def test_a_season_whose_page_has_gone_ends_without_a_word(monkeypatch, capsys):
+    from statseye.gui import beside
+
+    for line in ("", '{"rows": ['):
+        monkeypatch.setattr(sys, "stdin", io.StringIO(line))
+        assert beside.main(["own"]) == 0
+    assert capsys.readouterr() == ("", "")
+
+
 # A recording, and the command
 
 

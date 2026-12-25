@@ -56,6 +56,9 @@ def _season(app: Application, s: Selection, team, tell) -> str:
 def _night(app: Application, s: Selection, team, tell) -> str:
     world = app.world(s)
     place, zone = world.place, ZoneInfo(world.season.competition.zone)
+    if not place.hours:
+        raise Unsupported("the file has the day of a game and not its hour, so there is no night "
+                          "to follow")  # fmt: skip
     games = [f for f in world.season.fixtures if f.starts and None not in f.sides
              and f.starts.astimezone(zone).date() == s.date and f.starts < s.cutoff]  # fmt: skip
     if not games:
@@ -92,7 +95,7 @@ def _course(app: Application, s: Selection, team, tell) -> str:
 
     year = chronicle.Year(
         place.records, place.provider, noons[0], noons[-1], place.title, place.note,
-        place.invented, told, lambda provider: provider, place.planned,
+        place.invented, told, lambda provider: provider, place.planned, hours=place.hours,
     )  # fmt: skip
     projector = year.projector(draws=s.draws, seed=s.seed, keep=2, partial=place.partial)
     return render(chronicle.gather(year, projector, focus=team, tell=tell), "chronicle.html")
@@ -303,10 +306,20 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(*self._work(work))
 
     def _ours(self) -> bool:
+        """Whether the request names this computer and comes from no page of another place."""
         port = self.server.server_address[1]
-        if self.headers.get("Host") in (f"127.0.0.1:{port}", f"localhost:{port}"):
+        host, origin = self.headers.get("Host"), self.headers.get("Origin")
+        if host not in (f"127.0.0.1:{port}", f"localhost:{port}"):
+            why = "this is not its name"
+        elif origin is not None and origin != f"http://{host}":
+            why = "not from here"
+        elif self.headers.get("Sec-Fetch-Site", "none") not in ("none", "same-origin") \
+                and urlsplit(self.path).path not in ("/", f"/{PAST}", f"/{PAST}/"):  # fmt: skip
+            why = "not from here"  # Another page may link to the first page, and no further.
+        else:
             return True
-        self._send(403, "application/json", json.dumps({"refused": "this is not its name"}))
+        self.close_connection = True  # What was sent with it is not read.
+        self._send(403, "application/json", json.dumps({"refused": why}))
         return False
 
     def _work(self, make, *args) -> tuple[int, str, str]:

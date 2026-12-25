@@ -28,6 +28,7 @@ from .application import (
 )
 from .change import SeasonComparison
 from .chronicle import _example, _met, shares
+from .competition import REGULAR
 from .dashboard import _asked, _item, _share, standing
 from .explore import describe
 from .questions import exits, routes
@@ -350,9 +351,30 @@ def _exhibit(app: Application, place, s: Selection | None) -> explorer.Exhibit:
                     policy = None
                 games[f.id] = explorer.Played(f.home, f.away, (), place.rules, policy, f.starts)
         return explorer.Exhibit(place.title, place.note, place.rules.sport, games, season,
-                                provider, place.names, place.invented, place.lacks)  # fmt: skip
+                                provider, place.names, place.invented, place.lacks,
+                                ahead=not place.hours)  # fmt: skip
 
     return app._once((place.key, "exhibit", cutoff), made)
+
+
+def _stands(season) -> dict[str, dict]:
+    """What each side has so far, by the results known: games, points and margin."""
+    rules = season.competition
+    win, level, loss = rules.points or (1, 0, 0)
+    now = {t: dict.fromkeys(("played", "won", "drew", "lost", "points", "margin"), 0)
+           for t in rules.ids}  # fmt: skip
+    for f in season.fixtures:
+        if f.result is None or f.stage != REGULAR:
+            continue
+        for t, sign in ((f.home, 1), (f.away, -1)):
+            row, won = now[t], f.result.winner * sign
+            row["played"] += 1
+            row["won" if won > 0 else "lost" if won < 0 else "drew"] += 1
+            row["points"] += win if won > 0 else loss if won < 0 else level
+            if row["margin"] is not None:
+                by = f.result.margin
+                row["margin"] = None if by is None else row["margin"] + sign * by
+    return now
 
 
 def table(app: Application, s: Selection) -> dict:
@@ -373,6 +395,15 @@ def table(app: Application, s: Selection) -> dict:
             "was": {w: _share(world.before, events[w])[0] for w in asked}
             if world.changed else None,
         })  # fmt: skip
+    if not world.place.hours:  # Said only where it is so: a league told by its results alone.
+        now = _stands(world.season)
+        rows = [{**r, "now": now[r["team"]]} for r in rows]
+        # Those as likely to win it stand as they are heading, and not by their names.
+        rows.sort(key=lambda r: (-(r["points"] or 0), -r["now"]["points"],
+                                 -(r["now"]["margin"] or 0), r["team"]))  # fmt: skip
+        first = _main(future)[0]
+        rows.sort(key=lambda r: -(r["chances"][first] or 0))
+        return {"table": rows, "asked": asked, "competition": describe(rules)}
     first = _main(future)[0]
     rows.sort(key=lambda r: (-(r["chances"][first] or 0), r["team"]))
     return {"table": rows, "asked": asked, "competition": describe(rules)}
@@ -387,7 +418,7 @@ def team(app: Application, s: Selection, team: str | None = None) -> dict:
         "team": id,
         "chances": [_told(world, id, w) for w in asked],
         "games": [_placed(world, f.id) for f in world.future.season.fixtures if id in f.sides],
-        "players": None, "why": None,
+        "players": None if world.place.hours else False, "why": None,
     }  # fmt: skip
     try:
         book = app._once(("book", world.place.key, s.cutoff), lambda: world.place.book(season))
@@ -839,7 +870,8 @@ def night(app: Application, s: Selection) -> dict:
     times, at = [], first
     while at < last:
         times.append(at)
-        at += EVERY
+        # Without the hours of the games there is only what was before them and what came after.
+        at = at + EVERY if place.hours else last
     times.append(last)
 
     def make(tell):
@@ -976,6 +1008,8 @@ def edition(app: Application, s: Selection, day: str | None = None, days: int = 
     else:
         # With none kept before it, what it says is what the store, reading it back, gives.
         found["changes"] = changes(found, app.editions.before(found))
+    if not app.place(s).hours:
+        found["next"] = True  # Of the next day with a game, and not of tomorrow.
     return found
 
 
@@ -1155,7 +1189,7 @@ def insight(app: Application, s: Selection, of: str = "moved", at: str | None = 
                 question=question, days=days, size=size, top=top)  # fmt: skip
 
 
-def predictions(app: Application, s: Selection, over: str = "tomorrow", at: str | None = None,
+def predictions(app: Application, s: Selection, over: str | None = None, at: str | None = None,
                 what: str | None = None, top: int | None = None) -> dict:  # fmt: skip
     """Everything predicted of a day, some days, the rest of the table, the playoffs or how the
     season ends, with what would change the picture most. See ``predictions``."""

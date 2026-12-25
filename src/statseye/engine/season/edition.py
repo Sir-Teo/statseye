@@ -103,7 +103,13 @@ def _target(app: Application, s: Selection, day) -> date:
         return date.fromisoformat(day) if isinstance(day, str) else day
     zone = Forecast(app, s).zone
     # What was known by the end of a day is that day's own, and the edition is for the next.
-    return (s.cutoff - timedelta(microseconds=1)).astimezone(zone).date() + timedelta(days=1)
+    next_ = (s.cutoff - timedelta(microseconds=1)).astimezone(zone).date() + timedelta(days=1)
+    world = app.world(s)
+    if world.place.hours:
+        return next_
+    # Many a league that somebody keeps a file of plays once a week: the next day with a game.
+    days = (f.starts.astimezone(zone).date() for f in world.season.fixtures if f.starts is not None)
+    return min((d for d in days if d >= next_), default=next_)
 
 
 def _made(f: Forecast, days: int, questions: list[str], previous: Mapping | None) -> dict:

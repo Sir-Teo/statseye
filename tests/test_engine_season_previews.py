@@ -520,7 +520,7 @@ const el=(tag,options,...children)=>children.flat(9).filter(x=>x!=null&&x!==fals
 const same=x=>x,gameLink=same,md=same,hm=same,pct=x=>x,cells=same,cap=same,name=same,what_=same;
 const teamPick=same,card=same,gamePick=same,match=g=>g.id,button=same,link=same,moved=same,way=same;
 const num=same,person=same,worth_=s=>s.worth,quiet=same,note=same,bad=same,chance=same,full_=same;
-const section=(title,text,...more)=>more,force=same,plural=same;
+const section=(title,text,...more)=>more,force=same,plural=same,levels=()=>false;
 const C={field:null},tables=[],table=(head,rows)=>{tables.push([head,rows]);return rows};
 """
 

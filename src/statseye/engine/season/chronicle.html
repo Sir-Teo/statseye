@@ -32,10 +32,12 @@ for(const g of Object.values(D.games)){g.begin=g.starts?ms(g.starts):null;for(co
 const T0=P[0].t,T1=P[P.length-1].t,FIRST=P.findIndex(p=>!p.refused);
 const VIEWS=[["table","Projected table"],["race","Title race"],["week","The week’s games"],
  ["others","Others’ results"],["routes","Playoff routes"],["whatif","What if"],["trace","Trace a chance"],
- ["known","What was known"]];
+ ["known","What was known"]].filter(([k])=>k!=="routes"||C.rounds&&C.rounds.length);
+// Some records have the day of a game and not the hour, nor how it went.
+const HOURS=D.hours!==false;
 const S={view:"table",t:P[Math.max(0,FIRST)].t,team:D.focus,what:TITLE,playing:false,days:5,from:null,lab:{},now:false};
 const full=new Intl.DateTimeFormat("en-US",{timeZone:D.zone||"UTC",month:"short",day:"numeric",year:"numeric"}),
- on=t=>full.format(t),brief=t=>day.format(t),when=t=>`${brief(t)}, ${at(t)}`;
+ on=t=>full.format(t),brief=t=>day.format(t),when=t=>HOURS?`${brief(t)}, ${at(t)}`:brief(t);
 const COLORS=["var(--s1)","var(--s2)","var(--s3)","var(--s4)"];
 
 // What was known on the day shown. Nothing that came later has a part in it.
@@ -70,9 +72,9 @@ function stake(id,team,what){for(const s of D.steps)for(const x of s.steps)if(x.
   if(!r)return {v:0,n:s.projection};if(r[3]==null)return null;
   const d=M6(r[1]-r[3]);return {v:x.winner*d,e:M6(r[5]),n:s.projection}}return null}
 const marks=(n,t=S.t)=>D.found.filter(f=>f.t<=t&&f.projections.includes(n));
-const gameOf=x=>x.id?match(D.games[x.id]):"everything else";
+const gameOf=x=>x.id?match(D.games[x.id]):x.kind==="elsewhere"?"results of other competitions":"everything else";
 // As it was told then. A later correction is a piece of its own.
-const said=x=>{if(x.kind==="other")return "dates, listings and what else changed";if(x.listed===false)return "taken off the schedule";const r=x.told&&`${x.told[1]}–${x.told[0]}`;return x.kind==="results"?r||"":x.won==null?"taken back":r?`corrected to ${r}`:"corrected"};
+const said=x=>{if(x.kind==="elsewhere")return "what they said of the sides";if(x.kind==="other")return "dates, listings and what else changed";if(x.listed===false)return "taken off the schedule";const r=x.told&&`${x.told[1]}–${x.told[0]}`;return x.kind==="results"?r||"":x.won==null?"taken back":r?`corrected to ${r}`:"corrected"};
 
 // Where a number comes from.
 function behind(n){const p=P[n];return [["Projection",code(p.id)],["Made from",`what was known by ${on(p.t)}, ${at(p.t)}`],
@@ -102,13 +104,13 @@ function ofGame(id,t){return ()=>{const g=D.games[id],r=result(id,t),k=g.told;
  if(!r)return [el("p",{},match(g)),el("p",{class:"big"},"No result known"),rows([["On the calendar for",when(starts(id,t))],["Game",code(id)]])];
  const said=g.results.filter(x=>ms(x[0])<=t),later=g.results.filter(x=>ms(x[0])>t);
  return [el("p",{},`${match(g)}, ${on(starts(id,t))}`),el("p",{class:"big"},ended(g,r)),
-  k?el("p",{},`${name(g.home)} began it with ${pct(k.opened)} to win, by the same strengths turned into possessions.`):el("p",{},g.unreadable?`Its play list cannot be read: ${g.unreadable}`:"There is no play list of this game, so it is traced no further than its result."),
+  k?el("p",{},`${name(g.home)} began it with ${pct(k.opened)} to win, by the same strengths turned into possessions.`):el("p",{},!HOURS?"A file of scores does not say how a game went, only how it ended.":g.unreadable?`Its play list cannot be read: ${g.unreadable}`:"There is no play list of this game, so it is traced no further than its result."),
   k&&r[1]&&!(k.score[0]===r[1][0]&&k.score[1]===r[1][1])&&el("p",{},el("span",{class:"mark warn","data-sign":"!"},`The play list ends ${k.score[1]}–${k.score[0]}, and the result on record here is ${ended(g,r)}. The projections go by the result.`)),
   k&&lines([{name:name(g.home),color:"var(--s1)",smooth:true,points:k.minutes.map(m=>({t:m[0]*1e3,v:m[1]}))}],{height:190,low:0,high:1,from:0,till:k.minutes[k.minutes.length-1][0]*1e3,upto:Infinity,ends:false,head:q=>`${Math.floor(q/6e4)} minutes played`,axis:q=>`${Math.round(q/6e4)} min`}),
   k&&el("p",{class:"small"},`The chance that ${name(g.home)} win, minute by minute.`),
   k&&el("h3",{},`The possessions that moved it most, of ${k.possessions}`),
   k&&k.swings.map(w=>el("div",{class:"row"},button(`${pts(w.by)} ${says(g,w)}`,ofSwing(id,w)),el("span",{class:"small"},`${turn(w.period)} ${left(w.clock)||"0 s"}, ${w.away}–${w.home}`))),
-  rows([["Game",code(id)],["Result heard",said.map(x=>`${ended(g,x)} on ${when(ms(x[0]))}`).join(", then ")],
+  rows([["Game",code(id)],["Result heard",said.map(x=>`${ended(g,x)} ${HOURS?`on ${when(ms(x[0]))}`:`when ${brief(starts(id,t))} was over`}`).join(", then ")],
    g.dates&&["Dates",g.dates.filter(d=>ms(d[0])<=t).map(d=>when(ms(d[1]))).join(", then ")],
    k&&["Play list",[`${k.source}, where it is `,code(k.key),`, ${k.actions} actions, times ${k.basis.join(" and ")}`]]]),
   later.length>0&&el("p",{},el("span",{class:"mark warn","data-sign":"↻"},`Not known on this day: told as ${ended(g,later[later.length-1])} from ${when(ms(later[later.length-1][0]))}`))]}}
@@ -172,7 +174,7 @@ draw.week=()=>{const n=good(frame()),w=back(n),list=stirs(S.what,w,n).filter(x=>
  return [stopped(n),section("The games that mattered most",`By how much of the chance that each ${asks(S.what)} changed hands, over all teams, ${span}.`,
    card(list.length?table([el("th",{},"Game"),"Score","",el("th",{},"Points changed hands"),el("th",{class:"left"},"Gained most"),el("th",{class:"left"},"Lost most")],list.slice(0,12).map(x=>cells([el("td",{class:"left"},gameOf(x)),said(x),
     el("td",{style:"width:16%"},el("div",{class:"span",style:`width:${100*x.size/most}%`})),button((100*x.size).toFixed(2),ofStir(x)),el("td",{class:"left"},best(x).sum>0?`${name(best(x).team)} ${pts(best(x).sum)}`:""),el("td",{class:"left"},worst(x).sum<0?`${name(worst(x).team)} ${pts(worst(x).sum)}`:"")]))):el("p",{},"No result came in."))),
-  section("The possessions that mattered most",`How far each moved its own game, times what that game’s result was worth, ${span}.`,card(plays.length?table([el("th",{},"Possession"),"Clock",el("th",{class:"left"},"Game"),"In its game","Changed hands",el("th",{class:"left"},"Most for")],plays.slice(0,12).map(x=>cells([
+  HOURS&&section("The possessions that mattered most",`How far each moved its own game, times what that game’s result was worth, ${span}.`,card(plays.length?table([el("th",{},"Possession"),"Clock",el("th",{class:"left"},"Game"),"In its game","Changed hands",el("th",{class:"left"},"Most for")],plays.slice(0,12).map(x=>cells([
     el("td",{class:"left"},button(says(x.g,x.k),ofSwing(x.id,x.k),{class:"num link"})),`${turn(x.k.period)} ${left(x.k.clock)||"0 s"}`,el("td",{class:"left"},button(match(x.g),ofGame(x.id,P[n].t),{class:"num link"})),pts(x.k.by),(100*x.size).toFixed(2),el("td",{class:"left"},`${name(x.top.team)} ${pts(x.v)}`)]))):el("p",{},"There are no play lists of these games, or the question no longer turns on them."),
    el("p",{class:"small",style:"margin-top:8px"},"“In its game” is in points of the home side’s chance to win. What the result was worth is by the table alone, with the same score to either side. It leaves out what the possession said of the two sides.")))]};
 
@@ -226,12 +228,12 @@ draw.trace=()=>{const n=good(frame()),k=look(n),m=D.looks[k],v=value(S.team,S.wh
  const g=most&&D.games[most.id];
  return [stopped(n),el("ol",{class:"steps"},
   step("The chance",`That ${name(S.team)} ${asks(S.what)}, on ${on(P[n].t)}.`,card(el("div",{class:"row"},el("b",{style:"font-size:34px;font-weight:600"},pct(v.p)),button("Where it comes from",ofChance(S.team,S.what,n))),el("p",{},`${name(S.team)} do so in ${yes.toLocaleString("en-US")} of ${Math.round(D.draws*(1-v.open)).toLocaleString("en-US")} simulated seasons.`),cautions(n))),
-  step("The simulated seasons behind it",`${asked(k)}.`,card(e?[el("p",{},`The first of them with the title is season ${e.draw.toLocaleString("en-US")}. There they win ${e.wins}${e.seed?`, finish ${e.seed===1?"first":`number ${e.seed}`} in their group`:""}, and then:`),
+  (HOURS||m.example)&&step("The simulated seasons behind it",`${asked(k)}.`,card(e?[el("p",{},`The first of them with the title is season ${e.draw.toLocaleString("en-US")}. There they win ${e.wins}${e.seed?`, finish ${e.seed===1?"first":`number ${e.seed}`} in their group`:""}, and then:`),
     el("div",{class:"route"},el("ol",{},e.series.map(([r,t,a,b,o])=>el("li",{title:roundName(r)},`${name(t)} ${a}–${b}${o?`, ${plural(o,"game")} of it already played`:""}`)))),el("p",{class:"small"},`Any season can be played again by its number: seed ${D.seed}, season ${e.draw} of simulation ${P[m.projection].simulation.slice(0,12)}.`)]:el("p",{},"They win the title in none of the seasons, so there is none to show."))),
-  step("The matchups in them",`${asked(k)}. How often each round brings them whom, and how often they come through.`,card(s&&el("p",{},`Their strength was put at ${signed(s[0])} points against an average side${s[1]!=null?`, give or take ${num(2*s[1])}`:""}, from ${plural(m.played[S.team]||0,"game")} of this season${D.invented?"":" and the season before"}.`),
+  HOURS&&step("The matchups in them",`${asked(k)}. How often each round brings them whom, and how often they come through.`,card(s&&el("p",{},`Their strength was put at ${signed(s[0])} points against an average side${s[1]!=null?`, give or take ${num(2*s[1])}`:""}, from ${plural(m.played[S.team]||0,"game")} of this season${D.invented?"":" and the season before"}.`),
     table([el("th",{},"Round"),"Reached",el("th",{class:"left"},"Likeliest to meet"),"They meet","Through, if so",...(s?["Their strength"]:[])],C.rounds.filter(r=>met[r]&&met[r].reaches).map(r=>{const q=met[r],[t,p,w]=q.by[0];return cells([roundName(r),pct(q.reaches),el("td",{class:"left"},name(t)),pct(p),pct(w),...(s?[signed(m.strength[t][0])]:[])])})))),
   step("The games that brought it here",`It was ${pct(A)} on the first day, ${on(P[FIRST].t)}. Everything since adds up to the rest.`,n>FIRST?parts(S.team,S.what,FIRST,n,10):card(el("p",{},"Nothing has been played yet."))),
-  step("The possessions and actions of one of them",most?`The game with a play list that moved it most: ${match(g)}, ${score(most.id)}, for ${pts(most.sum)} points, with any correction of it.`:"No game so far has a play list and moved it.",most&&card(table([el("th",{},"Possession"),"Clock","Score after","In its game",`For ${name(S.team)}`,el("th",{class:"left"},"Actions on record")],
+  HOURS&&step("The possessions and actions of one of them",most?`The game with a play list that moved it most: ${match(g)}, ${score(most.id)}, for ${pts(most.sum)} points, with any correction of it.`:"No game so far has a play list and moved it.",most&&card(table([el("th",{},"Possession"),"Clock","Score after","In its game",`For ${name(S.team)}`,el("th",{class:"left"},"Actions on record")],
    g.told.swings.map(w=>{const q=stake(most.id,S.team,S.what);return cells([el("td",{class:"left"},button(says(g,w),ofSwing(most.id,w),{class:"num link"})),`${turn(w.period)} ${left(w.clock)||"0 s"}`,`${w.away}–${w.home}`,pts(w.by),q?pts(w.by*q.v):"",el("td",{class:"left"},w.items.map((i,j)=>[j?", ":"",code(i.key)]))])})),
    el("div",{class:"row",style:"margin-top:12px"},button("The whole game",ofGame(most.id,S.t)),el("span",{class:"small"},"Any other game can be opened from the step above.")))))]};
 
@@ -249,7 +251,7 @@ draw.known=()=>{const n=frame(),p=P[n],g=good(n),t=p.t,m=D.looks[look(g)],gs=Obj
    later.length>0&&table([el("th",{},"Found by"),el("th",{class:"left"},"Game"),el("th",{class:"left"},"What"),"Projections resting on it"],later.map(tells)),
    one.length>0&&[el("h3",{style:"margin-top:12px"},`${name(S.team)}: the chance that it ${asks(S.what)}, as told and as corrected`),table([el("th",{},"Made on"),"As told then","As corrected now","Change",el("th",{class:"left"},"Because of")],one.slice().reverse().slice(0,40).map(({i,x,f})=>{const was=p0(S.team,S.what,i),is=x.refused?null:x[S.team][S.what];return cells([on(P[i].t),chance(S.team,S.what,i),is==null?"no answer":pct(is),was==null||is==null?"":pts(is-was),el("td",{class:"left"},f?match(D.games[f.fixture]):"")])}))])),
   section("How far to trust it",null,card(D.main.map(q=>{const z=m.standing[S.team][q];return el("p",{},el("span",{class:"mark "+({enough:"good",thin:"warn",none:"bad"})[z.word],"data-sign":({enough:"✓",thin:"!",none:"×"})[z.word]},`${name(S.team)} ${asks(q)}: ${z.why}`))}),
-   el("h3",{style:"margin-top:16px"},"What the chances take for granted"),D.provider.assumptions.map(a=>el("p",{},cap(a)+".")),el("p",{},`The chance inside a game comes from another reading of the same strengths, possession by possession, and leaves out the doubt about them. So it can differ from the season’s.`),
+   el("h3",{style:"margin-top:16px"},"What the chances take for granted"),D.provider.assumptions.map(a=>el("p",{},cap(a)+".")),HOURS&&el("p",{},`The chance inside a game comes from another reading of the same strengths, possession by possession, and leaves out the doubt about them. So it can differ from the season’s.`),
    D.lacks.length>0&&[el("h3",{style:"margin-top:16px"},"What is not in these records"),D.lacks.map(a=>el("p",{},cap(a)+"."))],
    D.planned.length>0&&[el("h3",{style:"margin-top:16px"},"Made to go wrong in this invented season"),D.planned.map(a=>el("p",{},named(a)+"."))])),
   section("Where it comes from",null,card(rows([...D.sources.map(s=>["Source",`${s.name}, ${s.mode==="historical"?"with estimated times of arrival":"with recorded times of arrival"}`]),["Rules",`${C.key} ${C.version}`],["Chances",`${D.provider.name}. On the first day: ${D.provider.note}`],...behind(n).slice(0,4),["This document",code(D.id)]])))]};

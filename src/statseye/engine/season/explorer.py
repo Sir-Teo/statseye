@@ -70,6 +70,8 @@ class Exhibit:
     """The season as it was played out already, where it was. It is then not played again."""
     put: tuple[str, ...] = ()
     """What was put into that one, in words."""
+    ahead: bool = False
+    """Whether games to come have their chances here though none of the past can be followed."""
 
 
 # What can be asked.
@@ -117,6 +119,8 @@ def supports(one: Exhibit) -> list[dict]:
     if not games:
         found |= dict.fromkeys(("before", "during", "actions", "units", "rates"),
                                ("unavailable", none))  # fmt: skip
+        if one.ahead and one.provider is not None and _ahead(one.season):
+            found["before"] = ("conditional", chances)
     else:
         found["before"] = found["during"] = (
             ("conditional", chances) if all(policies) else ("unavailable", nobody)

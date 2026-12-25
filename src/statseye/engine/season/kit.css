@@ -144,5 +144,5 @@ box-shadow:0 4px 16px rgba(0,0,0,.16);display:none;z-index:5;max-width:320px}
 .hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (max-width:700px){.wrap{padding:16px 14px 48px}.bar{padding-top:8px}
 .transport output{font-size:17px;min-width:84px}.two{grid-template-columns:minmax(0,1fr)}
-.wide{overflow-x:auto}.wide>svg{min-width:640px}
+.wide{overflow-x:auto}
 .track{grid-template-columns:minmax(84px,110px) minmax(40px,1fr) 56px}}

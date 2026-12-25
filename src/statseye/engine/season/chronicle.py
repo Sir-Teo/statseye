@@ -102,6 +102,8 @@ class Year:
     """What was made to go wrong, in an invented season."""
     lacks: tuple[str, ...] = ()
     """What is not in the records, for the reader."""
+    hours: bool = True
+    """Whether the records tell when on its day a game was, and may tell how it went."""
 
     def days(self, every: int = 1) -> list[datetime]:
         """The times to project, this many days apart by the competition's own clock."""
@@ -462,6 +464,8 @@ def gather(
         "now": _now(projector, main),
         "kept": {"swings": SWINGS},
     }
+    if not year.hours:  # Said only where it is so.
+        body["hours"] = False
     body["focus"] = focus or _focus(body, None)
     body = json.loads(json.dumps(_round(body), allow_nan=False))
     return {"id": digest(canonical(body)), **body}
@@ -504,7 +508,8 @@ def _steps(before, after, provider, main: Sequence[str], told: Iterable[Word] = 
     strengths learned from it did. Whatever else changed comes last. A
     provider that finds its own settings (``keeping``) holds those of
     ``before`` until then, so what other settings did is told apart from
-    any result.
+    any result. So is what it learned from results of other competitions
+    (``elsewhere``), which is a step after all results of this one.
     """
     teams, made = after.competition.ids, provider if callable(provider) else None
     if hasattr(provider, "keeping"):
@@ -567,6 +572,18 @@ def _steps(before, after, provider, main: Sequence[str], told: Iterable[Word] = 
             end = shares_of(last)
         found.append({**step, **_effects(was, mid, end, flipped)})
         was = end
+    if hasattr(provider, "elsewhere"):
+        chances = provider.elsewhere(before.provider, after.season)
+        if chances is not None:
+            try:
+                end = shares_of(played(last, season(now), chances))
+                rest = _effects(was, was, end, None)
+                if any(rest["by"].values()):
+                    found.append({"fixture": None, "kind": "elsewhere", **rest,
+                                  "news": {"elsewhere": ["results"]}})  # fmt: skip
+                    was = end
+            except (Unsupported, ValueError):
+                pass  # What they did is in what comes next.
     end = shares_of(after)
     rest = _effects(was, end, end, None)
     if any(rest["by"].values()):

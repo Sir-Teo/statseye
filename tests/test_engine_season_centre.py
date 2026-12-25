@@ -364,6 +364,7 @@ def _page(answer, folder):
     code = html[i : html.index("// Ask.\n", i)]
     stubs = """
 const here={cq:"then"},el=(tag,opts,...kids)=>({kids:kids.flat(9)}),teams=()=>["a"],pct=x=>x;
+const name=t=>t,what_=t=>t;
 const text=n=>n==null||n===false?"":typeof n==="string"?n:n.kids?n.kids.map(text).join(" "):"";
 const section=(t,x,...k)=>({kids:[t,x,...k]}),card=(...k)=>({kids:k}),cells=x=>({kids:x}),code=t=>t;
 const table=(h,r)=>({kids:[...h,...r]}),rows=l=>({kids:l.flat()}),teamPick=()=>"",go=()=>0;

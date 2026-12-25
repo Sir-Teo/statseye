@@ -1,6 +1,6 @@
 # Your own league, as a season to explore
 
-A file of scores is enough to open a season in [the application](application.md): what moved a chance, what if a game ends otherwise, which game matters, questions in words, and all of it as it was known on any earlier day.
+A file of scores is enough to open a season in [the application](application.md): what moved a chance, what if a game ends otherwise, which game matters, and all of it as it was known on any earlier day. It also answers questions in set phrases, such as "chance that Ivy Bridge wins the title". Other wordings are refused with examples of what can be asked.
 
 ```bash
 python -m statseye.engine.season app --file games.csv --points 3-1-0
@@ -18,7 +18,7 @@ The file is that of `statseye season`: `date`, `home`, `away`, `home_score` and 
 | `--competition NAME` | one of several. Without it, the only one that has games to come |
 | `--season NAME` | one of several. Without it, the one with games to come, or the last |
 
-`--view`, `--select`, `--with`, `--keep` and `--port` work as for the other places. `--doubt` and `--exact` do not go with it, since its chances always keep the doubt about each side. A season that is over opens where a third of its results were still to come.
+`--view`, `--select`, `--with`, `--keep` and `--port` work as for the other places. `--doubt` and `--exact` do not go with it, since its chances always keep the doubt about each side. A season that is over opens where a third of its results were still to come, or later where fewer than 20 results were known by then.
 
 ## The same chances as the commands
 
@@ -33,7 +33,7 @@ A season is played out as `statseye season` does it: all strengths are drawn onc
 
 **No later score has a part in an earlier day.** What a sport is like, such as how much home is worth and how fast strengths change, is found from the results themselves. Found once from the whole file it would carry later results into every earlier day. So for each moment asked about, all scores not known by then are taken out and the settings are found again. A test changes every later score and finds the earlier day as it was, to the last digit.
 
-That takes a fit for each set of results. It is kept while the program runs, so no page fits again for the same moment. Under "What made a chance", what a result taught of the sides is told with the settings as they were. What finding them again changed has a line of its own.
+That takes a fit for each set of results. It is kept while the program runs, so no page fits again for the same moment. Under "What made a chance", what a result taught of the sides is told with the settings as they were. What finding them again changed has a line of its own, and so have the results of other competitions in the file. A result that is put in, or put in otherwise, teaches the ratings only where "Learn the ratings from it too" is chosen.
 
 **A result counts as known at the midnight that ends its day.** The file has a day, no hour and no time zone, so its own dates are the clock, shown as UTC. On that clock no result is known before its game, and all games of a day come in together. By the clock on the wall it can be some hours off: a late game in America, under its local date, ends after midnight in UTC. The order of the days is as the file has it. The schedule is taken as known from 30 days before the season. When each part of it was really announced is not in the file.
 
@@ -52,9 +52,14 @@ Each with a sentence that says what to do:
 - a row with no name, one name on both sides, or no date that can be read
 - a side that seems to have withdrawn: three or more games gone by without a score, and no result since
 - pairs of people who change partners
-- points in fractions. 2-1-0 gives the same table as 1-0.5-0
+- points in fractions, and more than 1,000 for a win. 2-1-0 gives the same table as 1-0.5-0
+- a score such as `nan` or `inf`, and a score dated after tomorrow
+- two names that differ only by spaces
+- a file without a column `season` whose games run over New Year, as the year of the date would cut one season in two. Give its games one word in that column, or choose the year by name if it is a season of its own
 
-A single game gone by without a score is taken to be put off and still to be played, and "How the file was read" under Explore says so. So it does for what looks wrong in the file.
+Where a refusal is about one row it names the line of the file.
+
+A single game gone by without a score is taken to be put off and still to be played, and "How the file was read" under Explore says so. So it does for what looks wrong in the file, such as results with an empty season. Those notes are of the whole file as it is now, whatever day is looked at.
 
 ## What is not there
 
@@ -62,7 +67,8 @@ A single game gone by without a score is taken to be put off and still to be pla
 - **The table goes by points, then by the sum of the margins, then by lot.** Games between those who are level, points taken away and every other rule of your league are left out.
 - **No play-offs.** What comes after the table is not played.
 - **No players, no line-ups and no course of a game.** Those parts say so. A side cannot be withdrawn there either, and nobody can be put out.
-- **"Night in full" and "Season in full" under Replay are for games that somebody wins**, so a league with level games has the other pages only.
+- **No hours, so no night to follow.** Under Replay "A day" has the chances before the games of a day and after all of them, and nothing in between. "Next games" has the next day with a game, not tomorrow.
+- **"Season in full" under Replay is for games that somebody wins**, so a league with level games does not have it.
 - Where every game is on neutral ground, "A at B" and "home win" only tell which column a side stands in.
 
 ## Your file stays in memory
@@ -80,4 +86,4 @@ With 4,000 seasons, on four cores of a rented computer that had other work, in C
 | From the press to the first page | 5 to 7 s | 10 s |
 | What made a chance, 7 days | 5 s | 11 to 14 s |
 
-While it opens it says what it is doing and for how long. The whole season day by day needs a fit for each day with a result, and took half a minute for the first file. It says how far it is.
+While it opens it says what it is doing and for how long. The whole season day by day needs a fit for each day with a result, and took half a minute for the first file. It says how far it is. In two files of 8 sides and 3 seasons "What moved" under Insight took 33 and 51 seconds the first time, and "Season in full" 44 seconds where there is one.

@@ -471,18 +471,25 @@ def _numbers(top, days=None) -> None:
             raise ValueError(f"{name} is a whole number, from 1 to {most}")
 
 
-def predictions(app, s, over: str = "tomorrow", *, at: str | None = None, what: str | None = None,
+def _soonest(future) -> str:
+    """The shortest window of days with a game in it, or how the season ends where there is none."""
+    return next((k for k in DAYS if _within(future, k)), "season")
+
+
+def predictions(app, s, over: str | None = None, *, at: str | None = None, what: str | None = None,
                 top: int | None = None) -> dict:  # fmt: skip
     """Everything predicted of one window: every game, what would change the picture of the title
     most, or of ``what`` else, which results together would surprise most, what each team does
     over it, and each round or how the season ends where that is what is looked over."""
     from .trust import window
 
-    if over not in OVER:
+    if over is not None and over not in OVER:
         raise KeyError(f"nothing is looked over as {over!r}. These are: {', '.join(OVER)}")
     _numbers(top)
     side = _side(app, s, at)
     future = side.future
+    if over is None:  # A file of a league that plays once a week has seldom a game tomorrow.
+        over = "tomorrow" if side.app.place(side.selection).hours else _soonest(future)
     what = _event(future, future.competition.ids[0], what)[1]
 
     def make(tell) -> dict:

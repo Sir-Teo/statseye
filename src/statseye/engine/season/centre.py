@@ -46,6 +46,7 @@ from ...core import stamp
 from ..future import Unsupported
 from .application import Application, Selection
 from .horizons import CONDITIONAL, SUPPORTED, UNAVAILABLE
+from .phrases import _Teams
 
 TOP = 5
 """Games, scores or steps given at most, the weightiest first."""
@@ -103,7 +104,8 @@ def catalogue(app: Application, s: Selection) -> dict:
     except Unsupported as why:
         # Nothing can be forecast here at all: every question is listed, and says why not.
         return {"selection": s.id, "cutoff": s.cutoff and stamp(s.cutoff),
-                "questions": [_listed(q, UNAVAILABLE, str(why)) for q in QUESTIONS]}  # fmt: skip
+                "questions": [_listed(q, _words(app, s, q), UNAVAILABLE, str(why))
+                              for q in QUESTIONS]}  # fmt: skip
     try:
         left, refused = app.world(s).future.season.remaining, None
     except Unsupported as why:
@@ -131,12 +133,19 @@ def catalogue(app: Application, s: Selection) -> dict:
                 held.append(horizons["what if"])
             h = min(held, key=lambda h: (UNAVAILABLE, CONDITIONAL, SUPPORTED).index(h["status"]))
             status, why = h["status"], h["rests"] if h["status"] != SUPPORTED else None
-        found.append(_listed(q, status, why))
+        found.append(_listed(q, _words(app, s, q), status, why))
     return {"selection": s.id, "cutoff": s.cutoff and stamp(s.cutoff), "questions": found}
 
 
-def _listed(q: Question, status: str, why: str | None) -> dict:
-    return {"question": q.key, "words": q.words, "kind": q.kind, "needs": list(q.needs),
+def _words(app: Application, s: Selection, q: Question) -> str:
+    """As it is asked. Without the hours of the games the day is the next that has one."""
+    if q.key == "winner" and not app.place(s).hours:
+        return "Who wins the next games?"
+    return q.words
+
+
+def _listed(q: Question, words: str, status: str, why: str | None) -> dict:
+    return {"question": q.key, "words": words, "kind": q.kind, "needs": list(q.needs),
             "takes": list(q.takes), "status": status, "why": why, "view": q.view}  # fmt: skip
 
 
@@ -151,7 +160,7 @@ def ask(app: Application, s: Selection, question: str, **asked) -> dict:
                          + "; ".join([*(f"give {n}" for n in missing),
                                       *(f"{n} is not one of them" for n in unknown)]))  # fmt: skip
     asked = {k: v for k, v in asked.items() if v not in (None, "")}
-    body = {"question": q.key, "words": q.words, "kind": q.kind, "asked": asked,
+    body = {"question": q.key, "words": _words(app, s, q), "kind": q.kind, "asked": asked,
             "status": SUPPORTED, "why": None, "answer": None, "nearest": None,
             "from": {"view": q.view, "selection": s.id,
                      "cutoff": s.cutoff and stamp(s.cutoff), "draws": s.draws, "seed": s.seed,
@@ -357,8 +366,9 @@ def _matters(app: Application, s: Selection, team: str, what: str | None = None,
     return {"answer": answer, **source}
 
 
-def _aim(id: str, what: str) -> str:
+def _aim(rules, id: str, what: str) -> str:
     """A team's chance as the questions in words ask it."""
+    id = _Teams(rules).called(id)
     if what == "champion":
         return f"champion({id})"
     if what.startswith("reaches "):
@@ -369,7 +379,8 @@ def _aim(id: str, what: str) -> str:
 def _path(app: Application, s: Selection, team: str, what: str | None = None,
           level: str = "0.9") -> dict:  # fmt: skip
     world, id, what = _team_of(app, s, team, what)
-    t = app.answer("takes", s, question=_aim(id, what), level=level)["data"]
+    aim = _aim(world.future.competition, id, what)
+    t = app.answer("takes", s, question=aim, level=level)["data"]
     source = {"from": {"view": "takes", "simulation": world.after and world.after.id}}
     if not t["steps"]:
         raise Unsupported(t["why"] or "no result of a game left raises it")

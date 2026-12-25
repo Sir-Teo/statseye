@@ -62,7 +62,7 @@ function ticks(a,b,n=4){const raw=(b-a)/n,mag=10**Math.floor(Math.log10(raw||1))
  for(let v=Math.ceil(a/step)*step;v<=b+step*1e-9;v+=step)out.push(+v.toFixed(10));return out}
 // Lines over the night. Each series is {name,color,points:[{t,v,mark}]}, where v null is a gap.
 function lines(series,{height=260,low,high,onpick,unit=pct,upto=S.t,from=T0,till=T1,head=sharp,ends=true,axis=null}={}){
- const W=1120,H=height,L=52,R=ends?150:12,top=12,bottom=24,w=W-L-R,h=H-top-bottom;
+ const W=narrow()?460:1120,H=height,L=52,R=ends?150:12,top=12,bottom=24,w=W-L-R,h=H-top-bottom;
  const all=series.flatMap(s=>s.points.filter(p=>p.v!=null).map(p=>p.v));
  if(!all.length)return el("p",{},"There is nothing to draw yet.");
  let a=low??Math.min(...all),b=high??Math.max(...all);if(low==null){const pad=Math.max((b-a)*.12,.002*(unit===pct?1:500));a-=pad;b+=pad;if(unit===pct){a=Math.max(0,a);b=Math.min(1,b)}}
@@ -73,7 +73,7 @@ function lines(series,{height=260,low,high,onpick,unit=pct,upto=S.t,from=T0,till
  svg.append(el("line",{class:"base",x1:L,x2:W-R,y1:H-bottom,y2:H-bottom}));
  const hours=axis||till-from>36e5*30?null:till-from>9e6?36e5:18e5;
  if(hours)for(let t=Math.ceil(from/hours)*hours;t<=till;t+=hours)svg.append(el("text",{x:x(t),y:H-6,"text-anchor":"middle"},at(t)));
- else for(let k=0;k<5;k++){const t=from+(till-from)*k/4;svg.append(el("text",{x:x(t),y:H-6,"text-anchor":k?k===4?"end":"middle":"start"},(axis||(t=>day.format(t)))(t)))}
+ else for(let k=0,n=narrow()?2:4;k<=n;k++){const t=from+(till-from)*k/n;svg.append(el("text",{x:x(t),y:H-6,"text-anchor":k?k===n?"end":"middle":"start"},(axis||(t=>day.format(t)))(t)))}
  const tags=[];
  for(const s of series){let d="",on=false,prev=null;
   for(const p of s.points){if(p.v==null){on=false;prev=null;continue}
@@ -99,8 +99,10 @@ function lines(series,{height=260,low,high,onpick,unit=pct,upto=S.t,from=T0,till
  hit.addEventListener("pointerleave",()=>{cross.setAttribute("visibility","hidden");hush()});
  if(onpick){hit.style.cursor="pointer";hit.addEventListener("click",e=>onpick(near(e)))}
  return el("div",{class:"wide"},svg)}
+// A window as narrow as a phone's, where a chart is drawn smaller, so that its words can be read and none of it is cut off.
+function narrow(){return globalThis.innerWidth<=700}
 // Bars to either side of nothing. items: [label,value,error,make]
-function sides(items,head){const W=1120,L=250,R=90,rowH=26,H=items.length*rowH+8,mid=L+(W-L-R)/2,
+function sides(items,head){const W=narrow()?460:1120,L=narrow()?170:250,R=narrow()?52:90,rowH=26,H=items.length*rowH+8,mid=L+(W-L-R)/2,
  most=Math.max(1e-6,...items.map(i=>Math.abs(i[1])+(i[2]||0)));
  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":head});
  items.forEach(([label,v,err,make],k)=>{const y=4+k*rowH,len=(W-L-R)/2*Math.abs(v)/most*.86,x=v<0?mid-len:mid;

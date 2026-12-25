@@ -25,6 +25,7 @@ the season with a result put in and played again (``if GAME = TEAM``).
 a set of conditions, each said in either way.
 """
 
+import json
 import re
 from collections.abc import Callable, Iterable, Mapping
 from functools import lru_cache
@@ -118,12 +119,23 @@ def _plain(text: str) -> str:
     return " ".join(re.findall(r"[^\W_]+", text.casefold()))
 
 
+def _bare(text: str) -> str:
+    """A text without the quotes around all of it."""
+    text = text.strip()
+    if len(text) > 1 and text[0] == text[-1] == '"':
+        try:
+            return str(json.loads(text))
+        except ValueError:
+            return text[1:-1]
+    return text
+
+
 class _Teams:
     """Teams by every way of naming one: its ID, its name, and any part of a name that is of no
     other. A part two teams share names neither."""
 
     def __init__(self, rules):
-        self.rules, self.whole, self.part = rules, {}, {}
+        self.rules, self.whole, self.part, raw = rules, {}, {}, 0
         more = KNOWN.get((rules.sport, rules.key), {})
         for t in rules.teams:
             for name in dict.fromkeys((t.id, t.name, more.get(t.name, t.name))):
@@ -132,13 +144,20 @@ class _Teams:
                 for i in range(len(words)):
                     for j in range(i + 1, len(words) + 1):
                         self.part.setdefault(" ".join(words[i:j]), set()).add(t.id)
-        self.longest = max(len(x.split()) for x in self.whole)
+                raw = max(raw, len(name.split()))
+        # A sign such as & stands among the words of a text and not among those held here.
+        self.longest = max(raw, *(len(x.split()) for x in self.whole))
+        self.exact = {x: t.id for t in rules.teams for x in (t.name, t.id)}
 
     def called(self, id: str) -> str:
         """A team as a question names it: by its ID, or where that is a bare number its name."""
         return str(Name(self.rules.team(id).name if id.isdigit() else id))
 
     def named(self, text: str) -> set[str]:
+        """The teams a text may mean: the one whose ID or name it is to the letter, or else those
+        it could be, whatever its capitals and signs."""
+        if (id := self.exact.get(_bare(text))) is not None:
+            return {id}
         words = _plain(text).removeprefix("the ")
         return self.whole.get(words) or self.part.get(words) or set()
 

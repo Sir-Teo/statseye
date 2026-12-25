@@ -1066,11 +1066,13 @@ def _app(args) -> int:
         files, opener = dict(data=args.data, plays=args.plays), None
         if sum(map(bool, (args.file, args.nba, args.night, args.sport, args.recorded,
                           args.watch))) > 1:  # fmt: skip
-            raise ValueError("give one of --file, --nba, --night, --recorded, --watch and --sport")
+            raise ValueError("give one of --nba, --night, --recorded, --watch and --sport, "
+                             "or --file")  # fmt: skip
         if args.file:
             from . import own
 
-            places = [own.place(own.read(args.file), points=args.points or "1-0-0",
+            rows, lines = own.read(args.file)
+            places = [own.place(rows, lines=lines, points=args.points or "1-0-0",
                                 competition=args.competition or "", season=args.season or "",
                                 name=args.file.name,
                                 tell=lambda said: print(said, file=sys.stderr))]  # fmt: skip
@@ -1664,6 +1666,11 @@ def main(argv=None) -> int:
     args.given = list(sys.argv[1:] if argv is None else argv)
     try:
         return _run(args)
+    except KeyboardInterrupt:
+        if not getattr(args, "file", None):
+            raise
+        print("stopped", file=sys.stderr)  # Learning from a file can take a while.
+        return 130
     except (Unsupported, ValueError, KeyError, OSError) as why:
         # Said on one line: what is missing and what to pass, not where it was noticed.
         text = why.args[0] if isinstance(why, KeyError) else why

@@ -196,14 +196,87 @@ def test_an_earlier_day_does_not_change_with_what_came_after(opened):
     cutoff = place.end - timedelta(days=14)
     later = [r if r["home_score"] == "" or date.fromisoformat(r["date"]) < cutoff.date()
              else {**r, "home_score": "9", "away_score": "0"} for r in rows]  # fmt: skip
+    n = next(i for i, r in enumerate(rows)
+             if r["season"] == "2024" and date.fromisoformat(r["date"]) >= cutoff.date())  # fmt: skip
+    hidden = [{**r, "home_score": "", "away_score": ""} if i == n else {**r, "home_shots": "3"}
+              if date.fromisoformat(r["date"]) >= cutoff.date() else r
+              for i, r in enumerate(later)]  # fmt: skip
     told = []
-    for some in (rows, later):
+    for some in (rows, later, hidden):
         app = Application([own.place(some, points="3-1-0")])
         world = app.world(app.select({"cutoff": cutoff.isoformat(), "draws": 1000}))
         plan = world.future.plan
-        told.append([[plan.ends(f.id).wins() for f in plan.games],
+        told.append([[plan.ends(f.id).wins() for f in plan.games], plan.season.id, world.future.id,
+                     world.projection.id,
                      world.future._held["seed"].tolist(), world.future.provider.held.found.settings])  # fmt: skip
-    assert told[0] == told[1]
+    assert told[0] == told[1] == told[2]
+
+
+def with_a_cup(home, away):
+    """A long league and a cup of the same sides. One game of the league is played on the last day
+    of the cup with a result, and ends so."""
+    r, rows = random.Random(0), []
+    true = {f"Side {i:02}": r.gauss(0, 9) for i in range(24)}
+    for i in range(1500):
+        a, b = r.sample(sorted(true), 2)
+        gap = round(true[a] - true[b] + 3 + r.gauss(0, 10)) or 1
+        rows.append(dict(season=str(i // 700), date=str(date(2023, 1, 1) + timedelta(days=i * 3 // 10)),
+                         home=a, away=b, home_score=str(90 + max(0, gap)),
+                         away_score=str(90 + max(0, -gap)),
+                         competition="League" if i % 10 else "Cup"))  # fmt: skip
+    rows = [x | {"season": "all"} for x in rows]
+    for x in rows[1010:]:
+        x |= {"home_score": "", "away_score": ""}
+    assert rows[1000]["competition"] == "Cup" and rows[1001]["date"] == rows[1000]["date"]
+    rows[1001] |= {"home_score": home, "away_score": away}
+    return rows
+
+
+def test_a_result_of_another_competition_is_told_apart_from_the_games_of_its_day():
+    told = []
+    for score in ("60", "120"):
+        place = own.place(with_a_cup(score, "90"), competition="Cup", points="3-1-0")
+        assert place.chances(place.read(place.end).season).held.found.settings.apart
+        app = Application([place])
+        world = app.world(app.select({"draws": 4000}))
+        told.append(app._since(world, 1)[-1]["steps"])
+        assert [x["kind"] for x in told[-1] if x["fixture"]] == ["results"]
+        at = place.provider.keeping(world.before.provider)(world.season)
+        assert at.known == world.before.provider.known
+    one, two = ([x for x in steps if x["kind"] == "results"] for steps in told)
+    assert one == two and any(one[0]["by"].values())
+    beside = [x for x in told[0] if x["kind"] == "elsewhere"]
+    assert beside[0]["fixture"] is None and beside[0]["news"] == {"elsewhere": ["results"]}
+    assert beside != [x for x in told[1] if x["kind"] == "elsewhere"]
+
+
+@pytest.mark.parametrize("kind", ("level", "won"))
+def test_what_a_changed_result_teaches_is_what_the_file_with_that_score_teaches(opened, kind):
+    rows, place, app = opened(kind)
+    mine = place.provider.league
+    n = max((i for i in mine.mine if rows[i]["home_score"]), key=lambda i: rows[i]["date"])
+    score = ("0", "7") if kind == "level" else (rows[n]["away_score"], rows[n]["home_score"])
+    was = place.read(place.end).season
+    f, chances = was.fixture(mine.ids[n]), place.chances(was)
+    put = {"home": 0, "away": 7} if kind == "level" else {
+        "winner": f.home if score[0] == "1" else f.away}  # fmt: skip
+    s = {"scenario": {"force": {f.id: put | {"rewrite": True}}}, "draws": 1000}
+    made = place.chances(app.world(app.select(s)).future.season)
+    file = own.place(changed(rows, n, home_score=score[0], away_score=score[1]),
+                     points=FILES[kind][1])  # fmt: skip
+    theirs = file.chances(file.read(file.end).season)
+    assert made.rating == theirs.rating != chances.rating and made.id != chances.id
+    assert [x[0].home for x in made._told.values()] == [x[0].home for x in theirs._told.values()]
+    code, told = asked(app, "/api/otherwise", s, learn="1")
+    assert code == 200 and told["data"]["learned"]["simulation"]
+
+
+def test_a_season_that_is_over_opens_on_a_day_with_chances():
+    rows = league(years=1, left=0)[:24]
+    place = own.place(rows, points="3-1-0")
+    app = Application([place])
+    assert asked(app, "/api/simulate", team="Ash")[0] == 200
+    assert place.opening < place.end
 
 
 def test_a_result_is_known_when_its_day_is_over(opened):
@@ -244,6 +317,14 @@ def withdrawn():
             if "Ash" in (r["home"], r["away"]) and r["date"] > last else r for r in rows]  # fmt: skip
 
 
+def over_new_year(played=99):
+    """A league from October to April, in a file with no column for the season."""
+    rows = [{k: v for k, v in r.items() if k != "season"} for r in league(years=1, left=0)]
+    return [{**r, "date": str(date.fromisoformat(r["date"]) + timedelta(days=70)),
+             **({} if i < played else {"home_score": "", "away_score": ""})}
+            for i, r in enumerate(rows)]  # fmt: skip
+
+
 @pytest.mark.parametrize(
     ("rows", "asks", "says"),
     [
@@ -262,6 +343,15 @@ def withdrawn():
         (lambda: league(), {"points": "2-1.5-0"}, "4-3-0 gives the same table"),
         (lambda: league(), {"points": "0-0-1"}, "worth more than a loss"),
         (lambda: league(), {"points": "a win"}, "points"),
+        (lambda: league(), {"points": "100000-1-0"}, "no more than 1000 points"),
+        (lambda: changed(league(), 5, home_score="nan"), {}, "line 7 has the score nan"),
+        (lambda: changed(league(), 5, away_score="inf"), {}, "line 7 has the score inf"),
+        (lambda: changed(league(), 101, date="2204-10-01", home_score="1", away_score="0"),
+         {}, "line 103 has a score and the date 2204-10-01, which is still to come"),
+        (lambda: changed(league(), 101, home="Ash "), {}, "line 103 has 'Ash '"),
+        (lambda: league(tuple(s + " / Bo" for s in SIDES)), {}, "write them without the spaces"),
+        (over_new_year, {}, "Where a season runs over New Year"),
+        (lambda: over_new_year(played=48), {}, "Where a season runs over New Year"),
         (lambda: [], {}, "no games"),
         (lambda: [{"date": "2024-01-01"}], {}, "no column home"),
         (lambda: [{**r, "home_score": "0", "away_score": "0"} for r in league(left=0)], {}, "level"),
@@ -271,6 +361,36 @@ def test_what_cannot_be_shown_is_refused_with_a_way_out(rows, asks, says):
     with pytest.raises(own.Refused) as why:
         own.place(rows(), **asks)
     assert says in str(why.value)
+
+
+def test_a_year_of_a_season_over_new_year_is_shown_where_it_is_asked_for():
+    place = own.place(over_new_year(), season="2023")
+    assert any("year of the date" in x for x in place.told)
+
+
+def test_games_without_a_season_among_others_are_told_of():
+    rows = league()
+    rows = [{**r, "season": ""} if r["season"] == "2023" and i % 9 == 0 else r
+            for i, r in enumerate(rows)]  # fmt: skip
+    place = own.place([{**r, "date": r["date"]} for r in rows], season="2023")
+    assert any("have no season, the first on line 2, and were taken to be of 2023" in x
+               and "They are in this table" in x for x in place.told)  # fmt: skip
+    place = own.place([{**r, "season": r["season"] and r["season"] + "-x"} for r in rows])
+    assert any("They are not in this table" in x for x in place.told)
+
+
+def test_a_lone_result_long_after_the_others_is_asked_about():
+    rows = league(left=0)
+    n = len(rows) - 1
+    place = own.place(changed(rows, n, date="2025-06-01"))
+    assert any(f"Line {n + 2} has a score and the date 2025-06-01" in x for x in place.told)
+    with pytest.raises(own.Refused, match="the last result, which is of 2025-06-01 on line 93"):
+        own.place(changed(league(), 91, date="2025-06-01"))
+
+
+def test_the_rules_name_margins_only_where_they_part_sides(opened):
+    for kind, says in (("won", "points, lot"), ("level", "points, margins, lot")):
+        assert opened(kind)[1].records.competition.notes[0].endswith(f": {says}")
 
 
 def test_one_competition_and_one_season_of_several():
@@ -368,6 +488,39 @@ def test_every_name_can_be_asked_about_in_words(hostile, n):
         assert code == 200, (text, told)
 
 
+PLAIN = ("Brighton & Hove Albion", "Shelter = Home", "Up > Down", "Hull", "St. Mary's (2nd XI)", "1",
+         "-1", "Łódź and Sons", "ash", "Ash", "and", "Ashford Rovers")  # fmt: skip
+
+
+@pytest.fixture(scope="module")
+def ordinary():
+    place = own.place(league(PLAIN), points="3-1-0")
+    return place, Application([place])
+
+
+@pytest.mark.parametrize("name", PLAIN)
+def test_ordinary_names_can_be_asked_about(ordinary, name):
+    place, app = ordinary
+    id = next(k for k, v in place.names.items() if v == name)
+    told = json.dumps(name, ensure_ascii=False)
+    texts = [f"P({told} wins championship)", f"P({told} finishes last)",
+             f"P({told} wins championship | Hull wins its next game)",
+             f"P(Hull wins championship | {told} wins its next game)"]  # fmt: skip
+    if name not in ("and", "1", "-1"):
+        texts += [t.replace(told, name) for t in texts]
+    for text in texts:
+        code, got = asked(app, "/api/ask", question=text)
+        assert code == 200, (text, got)
+        assert (name if name != "1" else "") in json.dumps(got, ensure_ascii=False)
+    says = f"{told} wins its next game"
+    for view, more in (("believe", {"thing": says, "chance": "0.4"}), ("follow", {"given": says})):
+        code, got = asked(app, f"/api/{view}", **more)
+        assert code in (200, 202), (view, name, got)
+    for of in ("path", "matters"):
+        code, got = asked(app, "/api/centre", question=of, team=id)
+        assert code == 200, (of, got)
+
+
 @pytest.fixture(scope="module")
 def hostile():
     place = own.place(league(HOSTILE), points="3-1-0")
@@ -397,11 +550,31 @@ def test_the_command_opens_a_file(file, capsys):
     assert str(file.parent) not in out
 
 
+def test_a_line_is_named_as_it_stands_in_the_file(file, capsys):
+    lines = file.read_text(encoding="utf-8-sig").splitlines()
+    lines[9] = lines[9].replace("2023-", "someday-", 2).replace("someday-", "2023-", 0)
+    file.write_text("\n".join([lines[0], "", "", *lines[1:]]) + "\n", encoding="utf-8")
+    assert command.main(["app", "--file", str(file), "--view", "today"]) == 2
+    assert "line 12 has the date" in capsys.readouterr().err
+    file.write_text("\n".join([*lines[:9], '"' + "x" * 200_000]) + "\n", encoding="utf-8")
+    assert command.main(["app", "--file", str(file), "--view", "today"]) == 2
+    assert "line 10 cannot be read as CSV: a quote is opened" in capsys.readouterr().err
+
+
+def test_it_stops_quietly_while_it_learns(file, capsys, monkeypatch):
+    def stop(*_, **__):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(own.League, "learned", stop)
+    assert command.main(["app", "--file", str(file)]) == 130
+    assert capsys.readouterr().err.endswith("stopped\n")
+
+
 @pytest.mark.parametrize(
     ("given", "says"),
     [
         (["--points", "3-1-0"], "go with --file"),
-        (["--file", "{}", "--sport", "tennis"], "give one of --file"),
+        (["--file", "{}", "--sport", "tennis"], "or --file"),
         (["--file", "{}", "--exact"], "do not go with --file"),
         (["--file", "{}", "--season", "2031"], "no season 2031"),
     ],
@@ -435,3 +608,67 @@ def test_what_is_no_chance_is_not_called_for():
     chances = place.provider(place.read(place.end).season)
     with pytest.raises(Unsupported):
         chances._rated("nobody")
+
+
+# What the page makes of it.
+
+
+def _run(code, folder):
+    """What the application's page makes of ``code``, with its own helpers cut from it."""
+    import shutil
+
+    if not shutil.which("node"):
+        pytest.skip("nothing here runs JavaScript")
+    file = folder / "run.js"
+    file.write_text(code, encoding="utf-8")
+    done = subprocess.run(["node", str(file)], capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+PAGE = (Path(server.__file__).parent / "application.html").read_text(encoding="utf-8")
+
+
+def test_a_side_the_page_writes_into_a_question_can_be_read_there(ordinary, tmp_path):
+    """The page's own questions, in the words the page writes them, asked of the server."""
+    _, app = ordinary
+    i = PAGE.index("const LANGUAGE=")
+    code = PAGE[i : PAGE.index("\nasync function ask(", i)]
+    teams = asked(app, "/api/shell")[1]["data"]["teams"]
+    told = _run(f"const T={json.dumps(teams)},name=id=>T[id].name||T[id];{code}\n"
+                "console.log(JSON.stringify([...Object.keys(T),'BOS','a.b','top','12']"
+                ".map(inAsk)))", tmp_path)  # fmt: skip
+    # One plain word stays as it is, so nothing changes in the leagues whose IDs are such words.
+    assert told[-4:] == ["BOS", "a.b", '"top"', '"12"']
+    assert len(told) == len(PLAIN) + 4
+    for one in told[:-4]:
+        code, answer = asked(app, "/api/ask", question=f"chance of champion({one})")
+        assert code == 200, (one, answer)
+
+
+def test_no_page_tells_an_hour_the_file_does_not_have(opened):
+    rows, _, app = opened("points")
+    code, told = asked(app, "/page/chronicle", {"draws": 1000})
+    assert code == 200 and '"hours":false' in told.replace(" ", "")
+    code, told = asked(app, "/page/night")
+    assert code == 422 and "not its hour" in told
+    code, told = asked(app, "/api/night")
+    assert code == 200 and len(told["data"]["line"]) == 2
+    code, told = asked(app, "/api/edition")
+    ahead = min(r["date"] for r in rows if not r["home_score"])
+    assert code == 200 and told["data"]["for"] == ahead
+
+
+def test_the_table_has_what_is_won_so_far(opened):
+    rows, place, app = opened("level")
+    table = asked(app, "/api/explore")[1]["data"]["table"]
+    names = {t: v["name"] for t, v in asked(app, "/api/shell")[1]["data"]["teams"].items()}
+    last = max(r["season"] for r in rows)
+    for row in table:
+        side, now = names[row["team"]], row["now"]
+        by = [int(r["home_score"]) - int(r["away_score"]) if r["home"] == side
+              else int(r["away_score"]) - int(r["home_score"]) for r in rows
+              if r["season"] == last and r["home_score"] and side in (r["home"], r["away"])]  # fmt: skip
+        won, drew = sum(b > 0 for b in by), sum(b == 0 for b in by)
+        assert (now["played"], now["won"], now["drew"]) == (len(by), won, drew)
+        assert (now["points"], now["margin"]) == (3 * won + drew, sum(by))

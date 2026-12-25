@@ -123,14 +123,17 @@ def main(asked: list[str] | None = None) -> int:
     # A program begun in the background of a script passes on that this is not listened to.
     signal.signal(signal.SIGINT, signal.default_int_handler)
     own = (sys.argv[1:] if asked is None else asked) == ["own"]
-    given = json.loads(sys.stdin.readline()) if own else None
+    line = sys.stdin.readline() if own else ""
+    if own and not line.endswith("\n"):
+        return 0  # Whoever began it has ended before all of it was said.
+    given = json.loads(line) if own else None
     Thread(target=_until_closed, daemon=True).start()
     try:
         if own:
             return _own(given)
         return season(["app", "--port", "0"])
-    except KeyboardInterrupt:
-        return 0
+    except (KeyboardInterrupt, BrokenPipeError):
+        return 0  # Whoever began it may have gone, and then nobody reads that it has stopped.
 
 
 if __name__ == "__main__":
