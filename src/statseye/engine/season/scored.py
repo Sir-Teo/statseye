@@ -53,6 +53,16 @@ class Ways:
         return less + np.maximum(gap, 0)
 
 
+def _reached(below: np.ndarray, row: np.ndarray, size: int, u: np.ndarray) -> np.ndarray:
+    """How many of the ``size`` rising numbers from ``row`` on each ``u`` has reached, by halving."""
+    count, step = np.zeros(len(u), np.int64), 1 << (size.bit_length() - 1)
+    while step:
+        up = count + step
+        count = np.where((up <= size) & (below[row + np.minimum(up, size) - 1] <= u), up, count)
+        step >>= 1
+    return count
+
+
 class Totals:
     """The same where scores are high: the share of totals below each of ``edges``, by the nearest margin."""
 
@@ -62,11 +72,13 @@ class Totals:
     def home(self, gap: np.ndarray, node: np.ndarray, u: np.ndarray) -> np.ndarray:
         gap = gap.astype(np.int64)
         at = np.rint((np.clip(gap, -self.most, self.most) / self.most + 1) * (MARGINS - 1) / 2).astype(int)
-        row, line = self.below[node, at], np.arange(len(gap))
-        k = np.clip((u[:, None] >= row).sum(1), 1, row.shape[1] - 1)
-        low, high, edges = row[line, k - 1], row[line, k], self.edges[node]
+        below, size = self.below.ravel(), self.below.shape[2]
+        row = (node * self.below.shape[1] + at) * size
+        k = np.clip(_reached(below, row, size, u), 1, size - 1)
+        low, high = below[row + k - 1], below[row + k]
         part = np.clip((u - low) / np.maximum(high - low, 1e-12), 0, 1)
-        total = edges[line, k - 1] + part * (edges[line, k] - edges[line, k - 1])
+        one, two = self.edges[node, k - 1], self.edges[node, k]
+        total = one + part * (two - one)
         return np.maximum(np.rint((total - np.abs(gap)) / 2), 0).astype(np.int64) + np.maximum(gap, 0)
 
 

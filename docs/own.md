@@ -43,7 +43,7 @@ Name them in the order of your league, with commas between them. `head to head`,
 - **Among three or more it is one table of the games between them all.** Once a rule parts some of them, the rules begin again from the first for those still level, and only the games among those count then. Some leagues go on to the next rule instead, and that cannot be chosen.
 - **The margins in the games between them are no rule here**, nor is anything else of those games.
 
-`margin` and `scored` are refused where the file has only who won. So are goals scored away, fair play, a play-off and other rules, since they are not there. `goals` alone is refused too, as it could mean either `margin` or `scored`.
+`margin` and `scored` are refused where the file has only who won. A file where every win is by the same margin is taken for one of those. So are goals scored away, fair play, a play-off and other rules, since they are not there. `goals` alone is refused too, as it could mean either `margin` or `scored`.
 
 ### What is scored in a game to come
 
@@ -56,8 +56,16 @@ How likely each score is with a margin comes from [what is told of exact scores]
 - **Nothing is called settled by goals scored while games are left**, since a side can still score any number. Only points settle a place until then.
 - **A what-if can give the score or only the winner.** With only the winner, a game to come gets a margin and a score. If a game that is over is changed to a winner and no score, margins and scores are unknown, and ties that need them are left open, as with `margin`.
 - **It takes longer.** Playing out 8,000 seasons took 0.40 s and not 0.37 for a soccer league, 1.5 and not 0.7 for the NFL and 4.0 and not 1.1 for the NBA, on one core of a rented computer. Without the word nothing changes and nothing is slower.
+- **Parts that play out many days take two to three times as long.** Each day has chances of its own, so what may be scored is worked out again for every game. The table below has it for `margin, scored` beside `margin`, with 4,000 seasons.
+- **Ask has no question about goals scored.** `scored(...)` is refused there. The table shows what was scored so far, and places in all answers go by it.
 
-**Do such scores look like real ones?** As a check of sense, past seasons that earlier studies here had read already were played out from the middle, and [put beside what came](../research/scored/README.md). It is no count of how good the chances are. In soccer a game had 2.6 to 3.0 goals, and 2.3 to 3.0 in truth. In the NFL it was 46.2 points and 45.3 in truth. The sums of the sides were inside their 80% ranges for 75 to 83% of sides in soccer, but only for 66 to 70% in the NFL, WNBA and handball. There the ranges are too narrow.
+| Seconds, once each | Half of Ligue 1 left, `margin` | `margin, scored` | A quarter of the NBA left, `margin` | `margin, scored` |
+|---|---:|---:|---:|---:|
+| Replay, the season | 39 | 84 | not tried | not tried |
+| What made a chance | 5 | 14 | 76 | 199 |
+| Insight | 31 | 64 | 87 | 166 |
+
+**Do such scores look like real ones?** As a check of sense, past seasons that earlier studies here had read already were played out from the middle, and [put beside what came](../research/scored/README.md). It is no count of how good the chances are. In soccer a game had 2.6 to 3.0 goals, and 2.3 to 3.0 in truth. Big wins are played out too seldom there, as they were before this word, so goals can come out a little low. In the NFL it was 46.2 points and 45.3 in truth. The sums of the sides were inside their 80% ranges for 75 to 83% of sides in soccer, but only for 66 to 70% in the NFL, WNBA and handball. There the ranges are too narrow.
 
 ### Points taken or given
 

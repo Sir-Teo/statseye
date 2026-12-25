@@ -154,6 +154,15 @@ def test_where_scores_are_high_the_shorter_way_says_the_same(monkeypatch):
     assert two.std() == pytest.approx(one.std(), rel=0.05)
 
 
+def test_halving_finds_what_counting_does():
+    r = np.random.default_rng(2)
+    for size in (1, 2, 7, 8, 82):
+        below = np.sort(np.round(r.random((30, size)), 1), axis=1)  # With many that are the same.
+        row, u = r.integers(0, 30, 500), np.round(r.random(500), 1)
+        counted = (u[:, None] >= below[row]).sum(1)
+        assert np.array_equal(scored._reached(below.ravel(), row * size, size, u), counted)
+
+
 def test_a_side_that_scores_more_than_it_seems_does_so_in_all_its_games(opened):
     place, season, future = opened("level", "scored")
     plan, (home, away, _) = future.plan, scores(future)
@@ -477,6 +486,42 @@ def test_without_the_word_nothing_is_told_of_it():
     assert "scored" not in row["now"]
 
 
+def test_what_games_may_end_by_is_kept_within_bounds_and_counted_as_it_comes(monkeypatch):
+    place = own.place(league(), points="3-1-0", level="scored")
+    held, asked_for = place.provider.league, []
+
+    class Some:
+        def __init__(self, size):
+            self.size = size
+
+        @property
+        def below(self):
+            asked_for.append(1)
+            return np.zeros(self.size, np.uint8)
+
+    monkeypatch.setattr(own, "WAYS", 1000)
+    for i in range(400):
+        held.keep((i % 150,), Some(5 + i % 7))
+        assert held.room <= 1000
+    # Each is looked at when it comes and when it goes, and not whenever another one comes.
+    assert len(asked_for) <= 800
+    assert held.room == sum(w.size for w in held.ways.values()) and (399 % 150,) in held.ways
+    held.keep(("large",), Some(5000))
+    assert list(held.ways) == [("large",)] and held.room == 5000
+
+    # A season with next to nothing kept is the one with everything kept.
+    some = []
+    for most in (1, 2**26):
+        monkeypatch.setattr(own, "WAYS", most)
+        place = own.place(league(), points="3-1-0", level="scored")
+        season = place.read(place.end).season
+        some.append(scores(season.simulate(300, seed=2, provider=place.chances(season))))
+        kept = place.provider.league
+        assert kept.room == sum(w.below.nbytes for w in kept.ways.values())
+        assert (len(kept.ways) == 1) == (most == 1)
+    assert all(np.array_equal(x, y) for x, y in zip(*some, strict=True))
+
+
 # The words.
 
 
@@ -496,6 +541,15 @@ def test_a_file_that_tells_only_who_won_has_no_scores(word):
     half = [r | {"home_score": r["home_score"] and r["home_score"] + ".5"} for r in league()]
     with pytest.raises(own.Refused, match="no whole numbers"):
         own.place(half, level="scored")
+
+
+@pytest.mark.parametrize("word", ("scored", "margin, scored"))
+def test_a_file_whose_wins_are_all_by_one_is_told_so(word):
+    rows = [r if not r["home_score"] else r | dict(zip(
+        ("home_score", "away_score"), (("3", "2"), ("4", "3"), ("1", "2"))[i % 3], strict=True))
+        for i, r in enumerate(league())]  # fmt: skip
+    with pytest.raises(own.Refused, match="Every win in the file is by the same margin"):
+        own.place(rows, level=word)
 
 
 @pytest.mark.parametrize(("word", "says"), [

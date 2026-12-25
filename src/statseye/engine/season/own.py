@@ -307,15 +307,17 @@ class League:
         self.parting = _parting(level)
         """What parts sides that are level, where somebody said so."""
         if "margin" in self.parting and not self.scores:
-            raise Refused(f"margins cannot part sides that are level. {self.why}")
+            raise Refused(f"margins cannot part sides that are level. {self._unscored()}")
         self.scored = "scored" in self.parting
         """Whether the table goes by what each side scored, so that scores are played out too."""
         if self.scored and not self.scores:
-            raise Refused(f"what was scored cannot part sides that are level. {self.why}")
+            raise Refused(f"what was scored cannot part sides that are level. {self._unscored()}")
         self.given = self._adjusted(adjust.splitlines() if isinstance(adjust, str) else adjust)
         self._held: OrderedDict[tuple, Future] = OrderedDict()
         self.ends = Lately(ENDS)
         self.ways: OrderedDict[tuple, object] = OrderedDict()
+        self.room = 0
+        """The bytes that ``ways`` holds, counted as they come and go. A sum over all would be slow."""
         self._models: OrderedDict[int, tuple[Learned, list[Scored], Scores]] = OrderedDict()
         self._lock = threading.Lock()
         # What is told only once a game is over has no part in what an earlier day is called.
@@ -440,6 +442,16 @@ class League:
                     "games were put off, give them their new dates"
                 )
 
+    def keep(self, key: tuple, found) -> None:
+        """Keeps what one game may end by, given its margin, and lets go of the oldest past ``WAYS``."""
+        with self._lock:
+            if (old := self.ways.pop(key, None)) is not None:
+                self.room -= old.below.nbytes
+            self.ways[key] = found
+            self.room += found.below.nbytes
+            while self.room > WAYS and len(self.ways) > 1:
+                self.room -= self.ways.popitem(last=False)[1].below.nbytes
+
     def _whole(self) -> bool:
         """Whether the scores can be shown as such, and margins part sides that are level."""
         sizes = set()
@@ -453,6 +465,14 @@ class League:
             sizes.add(abs(g.margin))
         self.why = "The file tells only who won and not by how much"
         return len(sizes - {0}) > 1
+
+    def _unscored(self) -> str:
+        """Why scores cannot part sides that are level, also where they are there but all wins alike."""
+        won = {frozenset(any_sport.number(self.rows[i], f"{s}_score") for s in ("home", "away"))
+               for i, g in enumerate(self.games) if g.margin}  # fmt: skip
+        if len(won) > 1 and "whole" not in self.why:
+            return "Every win in the file is by the same margin, so it is taken to tell only who won"
+        return self.why
 
     def _adjusted(self, lines: Iterable[str]) -> tuple[Given, ...]:
         """Points that no game gave, each written as ``Everton -8 2024-02-26``. It is read from the
@@ -801,10 +821,7 @@ class Own(Provider):
             if (told := self._sums.get((id, c.at))) is None:
                 told = self._sums[id, c.at] = self._summed(deepcopy(self._counts), id, c, starts)
             found = self._lands.ways(told, doubt)
-            with league._lock:
-                league.ways[key] = found
-                while sum(w.below.nbytes for w in league.ways.values()) > WAYS and len(league.ways) > 1:
-                    league.ways.popitem(last=False)
+            league.keep(key, found)
         return found, doubt
 
     # One game.

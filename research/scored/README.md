@@ -50,6 +50,6 @@ Each season was played out 1,000 times from the day half of its games were over,
 | WNBA | 1,116 | 165.21 | 164.33 | 18.48 | 18.39 | 66% | 0 | 0.1 |
 | NBA | 5,984 | 199.33 | 197.81 | 20.70 | 21.31 | 78% | 0 | 0.3 |
 
-**What went less well.** In the NFL, the WNBA and handball the ranges are too narrow. League Two was played out with a quarter of a goal a game too many. In soccer the two scores of a real game went a little against each other (correlations of -0.16 to 0.01), and hardly so in the played out ones (-0.06 to 0.08).
+**What went less well.** In the NFL, the WNBA and handball the ranges are too narrow. League Two was played out with a quarter of a goal a game too many. In soccer the two scores of a real game went a little against each other (correlations of -0.16 to 0.01), and hardly so in the played out ones (-0.06 to 0.08). Big wins are played out too seldom in soccer: wins by four or more were 4.3% of games in the last five Premier League seasons counted, and 7.2% in truth. In the Bundesliga it was 5.4%, and 10.1% in truth. That comes from how margins are drawn, which this word leaves as it was. So goals can come out a little low.
 
 Sharing the doubt about a side's scoring over its games helps a little. Without it the share within 80% was 79% for the Premier League, 74% for the Bundesliga, 62% for the NFL and 62% for the WNBA. For League Two it was 75% either way.
