@@ -2,7 +2,7 @@
 
 December 25, 2026 · [Everything tried](log.md)
 
-**This is development on seasons already seen. Nothing here proves a gain.** That is for a test on leagues never opened, written down once this is over.
+**This is development on seasons already seen. Nothing here proves a gain.** That would be for a test on leagues never opened. **It is over: nothing was taken, see [the log](log.md).** What follows is as it was written before the second set was read.
 
 ## What was known before
 
