@@ -63,13 +63,26 @@ A single game gone by without a score is taken to be put off and still to be pla
 
 ## What is not there
 
-- **How reliable it is has not been counted.** Every answer says "Never measured". The counts under Reliability are of other competitions.
+- **How reliable it is for your league is not known.** Every answer says "Never measured". The counts under Reliability are of other competitions. How the same way of telling did on 93 past seasons of other leagues is [below](#how-it-did-on-real-leagues).
 - **The table goes by points, then by the sum of the margins, then by lot.** Games between those who are level, points taken away and every other rule of your league are left out.
 - **No play-offs.** What comes after the table is not played.
 - **No players, no line-ups and no course of a game.** Those parts say so. A side cannot be withdrawn there either, and nobody can be put out.
 - **No hours, so no night to follow.** Under Replay "A day" has the chances before the games of a day and after all of them, and nothing in between. "Next games" has the next day with a game, not tomorrow.
 - **"Season in full" under Replay is for games that somebody wins**, so a league with level games does not have it.
 - Where every game is on neutral ground, "A at B" and "home win" only tell which column a side stands in.
+
+## How it did on real leagues
+
+93 past seasons of 13 leagues in seven sports went through this as files of scores, each asked about at five moments with every later score taken out. The plan was written and pushed first, and it was [counted once](../research/owned/README.md). Two plain guesses stood beside it: all sides are alike, and each side goes on as it did. Over the six sports with enough seasons:
+
+| | On average, beside both guesses | By the rule of [the five words](trust.md) |
+|---|---|---|
+| How many points each side ends with | nearer at every moment, by 20% at half of the season. Its 80% ranges held what they stated within 2 points | Cannot be told yet: nearer in 67 to 87 of 91 seasons, and the rule asks for all |
+| Who ends in the top quarter | nearer at every moment, by less the later it is | Cannot be told yet |
+| Who wins the next games | nearer at every moment, by 3 to 7% | Cannot be told yet |
+| Who ends first, or last | nearer until half of the season is gone for first, and a quarter for last. After that no gain that can be shown | No better than a plain guess |
+
+**None of them was your league.** Most are top divisions of professional sport, with two whole seasons before the one asked about, and most were read by earlier studies here.
 
 ## Your file stays in memory
 
