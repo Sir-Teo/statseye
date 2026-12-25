@@ -401,6 +401,9 @@ def gather(
     days = [t for t in year.days(every) if until is None or t <= until]
     body, before, main, waiting = {}, None, [], []
     table, steps, looks = {t: {"wins": [], "seed": []} for t in rules.ids}, {}, []
+    if projector.records.given:  # Said only where there are any.
+        for held in table.values():
+            held["given"] = []
     with ThreadPoolExecutor(workers) as pool:
         for n, at in enumerate(days):
             p = projector.at(at)
@@ -408,14 +411,16 @@ def gather(
                 tell(f"{stamp(at)[:10]}, day {n + 1} of {len(days)}")
             if p.refused:
                 for held in table.values():
-                    held["wins"].append(None)
-                    held["seed"].append(None)
+                    for told in held.values():
+                        told.append(None)
                 continue
             future = projector.future(p)
             rows = {r["team"]: r for r in future.standings()}
             for t, held in table.items():
                 held["wins"].append(rows[t]["wins"])
                 held["seed"].append(rows[t].get("seed"))
+                if "given" in held:
+                    held["given"].append(rows[t].get("given", 0))
             if before is None:
                 asked = list(_asked(future, rules.ids[0]))
                 main = [a for a in ("champion", _field(rules)) if a in asked] or asked[:1]

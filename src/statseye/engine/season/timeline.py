@@ -928,6 +928,12 @@ class Projector:
                 news.append({"kind": "begun", "fixture": id})
             elif game["seen"] != was[id]["seen"]:
                 news.append({"kind": "actions", "fixture": id})
+        since = None if before is None else instant(before["at"])
+        news += [
+            {"kind": "points", "fixture": None, "team": g.team, "points": g.points}
+            for g in reading.season.given
+            if g.known_at is not None and (since is None or g.known_at > since)
+        ]
         now = None if provider is None else provider.id
         if before is not None and before["provider"] != now:
             news.append({"kind": "provider", "fixture": None})

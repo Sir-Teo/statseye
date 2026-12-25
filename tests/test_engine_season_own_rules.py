@@ -437,6 +437,102 @@ def test_every_view_tells_the_same_points():
     assert "never counted" in place.note
 
 
+def page(app, name):
+    """The data in one of the pages, waiting for as long as it is made in the background."""
+    while True:
+        code, _, text = server.respond(app, f"/page/{name}", {"s": json.dumps({"draws": 300})})
+        if code != 202:
+            assert code == 200, text[:500]
+            held = text.split('id="data">', 1)[1].split("</script>", 1)[0]
+            return json.loads(held)
+        sleep(0.05)
+
+
+@pytest.mark.parametrize("level", ("each other, margin", "wins, each other", "margin"))
+@pytest.mark.parametrize("kind", ("level", "points"))
+def test_every_table_and_its_steps_can_be_sent_to_a_page(level, kind):
+    rows = league(kind=kind)
+    day = played(rows)[-3]
+    place = own.place(rows, points="3-1-0", level=level, adjust=f"Dogwood -8 {day}")
+    season = place.read(place.end).season
+    told = season.standings()
+    assert json.loads(json.dumps(told.to_dict()))["points"] == told.points
+    if level.startswith("each other") and kind == "level":
+        # Sides that have met are level at some time, or this would show nothing.
+        met = [s for n in range(0, 90, 3)
+               for s in place.read(place.end - timedelta(days=n)).season.standings().steps
+               if s.criterion == "each_other" and s.values]  # fmt: skip
+        assert met and all(json.dumps(s.to_dict()) and str(s) for s in met)
+    app = Application([place])
+    (look,) = page(app, "season")["looks"]
+    (sport,) = page(app, "explorer")["sports"].values()
+    (seen,) = sport["season"]["looks"]
+    for held in (look, seen):
+        assert held["now"]["points"] == told.points
+        # The record is not all there is to the points, and the row says so.
+        assert {r["team"]: r["given"] for r in held["standings"] if "given" in r} == {"Dogwood": -8}
+    (group,) = asked(app, "/api/final")[1]["data"]["table"]["groups"]
+    assert {r["team"]: r["now"]["given"] for r in group["teams"] if "given" in r["now"]} == {
+        "Dogwood": -8}  # fmt: skip
+
+
+def test_what_is_certain_is_told_in_points_once_some_were_taken_or_given():
+    app = Application([own.place(small(), points="3-1-0", adjust="Birch +2")])
+    (look,) = page(app, "season")["looks"]
+    held = [c for claims in look["certain"].values() for c in claims]
+    assert {c["unit"] for c in held} == {"points"}
+    birch = next(r for r in look["standings"] if r["team"] == "Birch")
+    claim = look["certain"]["Birch"][0]
+    assert claim["won"] == 3 * birch["won"] + birch["drew"] + 2 and birch["given"] == 2
+    # Points, for so many games cannot be won.
+    assert claim["guarantee"] > birch["won"] + claim["left"]
+    text = (Path(server.__file__).parent / "page.html").read_text(encoding="utf-8")
+    assert "certain with ${c.guarantee} ${unit}" in text
+    assert 'standings.some(r=>r.given)?held[0].unit:"wins"' in text
+
+
+def test_a_season_that_is_over_is_listed_by_the_rule_that_was_chosen():
+    against = 0
+    for seed in range(8, 13):
+        rows = league(kind="level", left=0, seed=seed)
+        place = own.place(rows, points="3-1-0", level="each other, margin")
+        season = place.read(place.end).season
+        rows = asked(Application([place]), "/api/explore",
+                     {"cutoff": place.end.isoformat()})[1]["data"]["table"]  # fmt: skip
+        order = season.standings().orders
+        want = [t for tied in next(iter(order.values())) for t in sorted(tied)]
+        assert [r["team"] for r in rows] == want
+        margin = {r["team"]: (r["now"]["points"], r["now"]["margin"]) for r in rows}
+        against += sorted(want, key=lambda t: margin[t], reverse=True) != want
+    assert against, "the rule and the margins never disagreed"
+
+
+def test_a_day_whose_only_news_is_a_deduction_says_so():
+    from statseye.engine.season.chronicle import _projection
+    from statseye.engine.season.timeline import Projector
+
+    rows = league()
+    days = [date.fromisoformat(d) for d in played(rows)]
+    quiet = next(a + timedelta(days=2) for a, b in zip(days[-20:], days[-19:], strict=False)
+                 if (b - a).days > 3)  # fmt: skip
+    found = {}
+    for adjust in ("", ["Birch +2", f"Gorse -20 {quiet}"]):
+        place = own.place(rows, points="3-1-0", adjust=adjust)
+        projector = Projector(place.records, place.provider, draws=100, seed=1)
+        night = datetime.fromisoformat(f"{quiet}T00:00:00+00:00")
+        found[bool(adjust)] = [projector.at(night + timedelta(days=n)) for n in range(4)]
+    assert [p.record["news"] for p in found[False][1:]] == [[]] * 3
+    first, after, *later = found[True]
+    assert not first.refused and not after.refused
+    assert all(x["kind"] != "points" for x in first.record["news"])
+    item = {"kind": "points", "fixture": None, "team": "Gorse", "points": -20}
+    assert after.record["news"] == [item] and all(p.record["news"] == [] for p in later)
+    # It reaches the page, and has words there.
+    assert _projection(after, {})["news"] == [{k: v for k, v in item.items() if v is not None}]
+    text = (Path(server.__file__).parent / "chronicle.html").read_text(encoding="utf-8")
+    assert 'fresh=p.news.filter(x=>x.fixture||x.kind==="points")' in text
+
+
 # The words for both, and what is refused.
 
 
@@ -470,6 +566,20 @@ def test_names_with_spaces_commas_and_numbers():
     assert place.records.given[3].known_at.isoformat() == "2024-09-02T00:00:00+00:00"
 
 
+def test_a_comma_after_the_side_or_the_points_does_no_harm():
+    names = ("Ash", "Ash,", "Side -3", "Elm")
+    lines = ["Ash -8, 2024-02-26", "Ash, -7, 2024-02-26", "Elm, -8, 2024-02-26,", "Elm, +0001"]
+    place = own.place(league(names), points="3-1-0", adjust=lines)
+    ids = place.provider.league.names
+    assert {(g.team, g.points, g.known_at and g.known_at.date().isoformat())
+            for g in place.records.given} == {
+        (ids["Ash"], -8, "2024-02-27"), (ids["Ash,"], -7, "2024-02-27"),
+        (ids["Elm"], -8, "2024-02-27"), (ids["Elm"], 1, None)}  # fmt: skip
+    # What stands before the points is the side, also where it looks like points itself.
+    with pytest.raises(own.Refused, match=r"Write -8 or \+8"):
+        own.place(league(names), points="3-1-0", adjust="Side -3 8")
+
+
 TOMORROW = date.today() + timedelta(days=3)
 
 
@@ -484,6 +594,9 @@ TOMORROW = date.today() + timedelta(days=3)
         ({"adjust": "Ash -1,5 2024-09-01"}, "in whole numbers"),
         ({"adjust": "Ash -0"}, "between 1 and 1000"),
         ({"adjust": "Ash -5000"}, "between 1 and 1000"),
+        ({"adjust": "Ash -" + "9" * 5000}, "between 1 and 1000"),
+        ({"adjust": "Ash -8 26 Feb 2024"}, "the date 26 Feb 2024, which cannot be read"),
+        ({"adjust": "Ash -8, 26 February"}, "the date 26 February, which cannot be read"),
         ({"adjust": "Ash -8 26/02/2024"}, "the date 26/02/2024, which cannot be read"),
         ({"adjust": "Ash -8 2024-02-30"}, "the date 2024-02-30, which cannot be read"),
         ({"adjust": f"Ash -8 {TOMORROW}"}, "a day that is still to come"),
@@ -599,3 +712,5 @@ def test_the_pages_have_words_for_them():
         assert 'x.kind==="points"' in text and '"taken from":"given to"' in text
     text = (Path(beside.__file__).parent / "page" / "app.js").read_text(encoding="utf-8")
     assert "If level on points" in text and "Points taken or given" in text
+    for name in ("application.html", "chronicle.html", "explorer.html", "page.html"):
+        assert "takenAway(" in (folder / name).read_text(encoding="utf-8")

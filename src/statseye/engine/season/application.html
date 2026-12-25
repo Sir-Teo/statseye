@@ -293,7 +293,7 @@ function standings(d){if(d.table[0].now)return standing(d);
 // The table as it is and where it is heading, of a league that is known by its results alone.
 function standing(d){const cols=d.asked.filter(w=>!w.startsWith("place:")||d.asked.length<6).slice(0,6),by=d.table.some(r=>r.now.margin!=null);
  return section("The table, and where it is heading","As it stands by the results known, then the points at the end on average and the chances. A number that is underlined opens what it rests on.",card(table(["Team","Played",DRAWS()?"Won–drawn–lost":"Won–lost",...(by?["Margin"]:[]),"Points now","Points at the end",...cols.map(c=>cap(what_(c)))],
-  d.table.map(({now:n,...r})=>cells([el("td",{},link(name(r.team),{part:"explore",inner:"team",team:r.team})),String(n.played),recordOf(n),...(by?[n.margin==null?"":(n.margin>0?"+":n.margin<0?"−":"")+Math.abs(n.margin)]:[]),n.given?el("td",{},String(n.points),el("small",{class:"small"},plural(Math.abs(n.given),"point")+(n.given<0?" taken away":" given"))):String(n.points),r.points==null?"none":num(r.points,1),
+  d.table.map(({now:n,...r})=>cells([el("td",{},link(name(r.team),{part:"explore",inner:"team",team:r.team})),String(n.played),recordOf(n),...(by?[n.margin==null?"":(n.margin>0?"+":n.margin<0?"−":"")+Math.abs(n.margin)]:[]),n.given?el("td",{},String(n.points),takenAway(n.given)):String(n.points),r.points==null?"none":num(r.points,1),
    ...cols.map(c=>el("td",{},link(likely(r.chances[c]),{part:"explore",inner:c==="champion"?"trace":"team",team:r.team,what:c}),r.was&&Math.abs((r.chances[c]??0)-(r.was[c]??0))>=5e-5&&el("small",{class:"small"},`was ${likely(r.was[c])}`)))]))))) }
 const recordOf=n=>[n.won,...(DRAWS()?[n.drew]:[]),n.lost].join("–");
 async function team(){const d=await view("team",{team:here.team});
@@ -864,11 +864,12 @@ function ending(e){const T=e.table,P=e.postseason,out=[],u=T.unit;
   // What holds of every cell is said once, under the table.
   const cells_=T.groups.flatMap(g=>g.teams.flatMap(r=>T.outcomes[g.group].map(o=>r.outcomes[o.name]))),same=cells_.length>1&&cells_[0].proof_why&&cells_.every(o=>o.proof==null&&o.proof_why===cells_[0].proof_why)&&cells_[0].proof_why;
   const level_=T.groups.some(g=>g.teams.some(r=>r.now.drew))||!!(SHELL&&SHELL.draws),rec=n=>[n.won,...(level_?[n.drew||0]:[]),n.lost].join("–");
+  const range=r=>`${num(r.final.mean,1)} (${r.final.low} to ${r.final.high})`,final_=r=>r.now.given?el("td",{},range(r),takenAway(r.now.given)):range(r);
   for(const g of T.groups){const named=T.outcomes[g.group];
    out.push(section(T.groups.length>1?`Where the ${g.group} ends`:"Where the season ends",
     "Each team's chance of each run of places, from the same simulated seasons as the games above. Proved means in every way the games left can go, with no chance in it. Where only a tie-break would settle it, it stays open.",
     card(table(["Team",level_?"Won–drawn–lost":"Won–lost","Left",`Final ${u}, middle 90%`,...named.map(o=>cap(o.label))],g.teams.map(r=>cells([link(name(r.team),{part:"explore",inner:"team",team:r.team}),rec(r.now),String(r.left),
-     `${num(r.final.mean,1)} (${r.final.low} to ${r.final.high})`,...named.map(o=>said(r.outcomes[o.name]))]))),
+     final_(r),...named.map(o=>said(r.outcomes[o.name]))]))),
      same&&note(`Nothing is proved: ${same}.`),
      T.unresolved>0&&note(`${pct(T.unresolved)} of the seasons end with teams level that no rule parts. They are left out of the places.`))))}}
  if(P.status!=="supported"){if(T.status==="supported")out.push(section("The postseason","",note(cap(P.why)+".")));return out}

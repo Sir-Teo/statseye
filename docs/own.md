@@ -46,7 +46,7 @@ Name them in the order of your league, with commas between them. `head to head` 
 
 ### Points taken or given
 
-Write the side as in the file, then the points with their sign, then the day: `Everton -8 2024-02-26`. It is read from the right, so a name can have spaces, commas and numbers in it. `+` is for points a side brings along, such as those of an earlier stage. On the page each goes on a line of its own. A side can have several on different days, so a deduction that was made smaller later is two of them: `Everton -10 2023-11-17` and `Everton +4 2024-02-26`.
+Write the side as in the file, then the points with their sign, then the day: `Everton -8 2024-02-26`. It is read from the right, so a name can have spaces, commas and numbers in it. A comma after the side or after the points does no harm. `+` is for points a side brings along, such as those of an earlier stage. On the page each goes on a line of its own. A side can have several on different days, so a deduction that was made smaller later is two of them: `Everton -10 2023-11-17` and `Everton +4 2024-02-26`.
 
 **They count wherever a total or a place is told**: in the table of today, in every season that is played out, in a what-if, in what is already settled, and in questions about points. Under "What made a chance" they have a line of their own. They are in no game between two sides, so `each other` does not see them, and they change nobody's strength.
 

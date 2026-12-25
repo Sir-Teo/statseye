@@ -406,9 +406,11 @@ def table(app: Application, s: Selection) -> dict:
     if not world.place.hours:  # Said only where it is so: a league told by its results alone.
         now = _stands(world.season)
         rows = [{**r, "now": now[r["team"]]} for r in rows]
-        # Those as likely to win it stand as they are heading, and not by their names.
+        # Those as likely to win it stand as they are heading, and then as they do in the table.
+        orders = {} if rules.ranking is None else world.season.standings().orders
+        at = {t: n for order in orders.values() for n, tied in enumerate(order) for t in tied}
         rows.sort(key=lambda r: (-(r["points"] or 0), -r["now"]["points"],
-                                 -(r["now"]["margin"] or 0), r["team"]))  # fmt: skip
+                                 at.get(r["team"], 0), -(r["now"]["margin"] or 0), r["team"]))  # fmt: skip
         first = _main(future)[0]
         rows.sort(key=lambda r: -(r["chances"][first] or 0))
         return {"table": rows, "asked": asked, "competition": describe(rules)}

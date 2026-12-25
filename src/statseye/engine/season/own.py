@@ -441,7 +441,7 @@ class League:
         found: dict[tuple, Given] = {}
         names = {" ".join(x.split()): x for x in self.names}
         for line in lines:
-            if not (words := line.split()):
+            if not (words := line.rstrip().rstrip(",").split()):
                 continue
             said = f"{' '.join(words)!r:.100}"
             how = "Write the side, the points with their sign and the day it was decided, such as " \
@@ -452,9 +452,13 @@ class League:
                     day = datetime.strptime(last, "%Y-%m-%d").replace(tzinfo=UTC)
                     words.pop()
                 except ValueError:
-                    if len(words) > 2 and SIGNED.fullmatch(words[-2]):
-                        raise Refused(f"{said} has the date {last:.40}, which cannot be read. Write "
-                                      "dates as 2024-02-26") from None  # fmt: skip
+                    signs = [n for n, w in enumerate(words) if n and SIGNED.fullmatch(w)]
+                    if signs and " ".join(words[:-1]) not in names:
+                        wrong = " ".join(words[signs[-1] + 1:])
+                        raise Refused(f"{said} has the date {wrong:.40}, which cannot be read. "
+                                      "Write dates as 2024-02-26") from None  # fmt: skip
+            if words:  # A comma may stand after the points, and after the side.
+                words[-1] = words[-1].rstrip(",")
             if len(words) < 2 or not re.fullmatch(r"[+\-−–]?\d[\d.,]*", words[-1]):
                 raise Refused(f"{said} does not have a side and its points. {how}")
             number = words.pop().replace("−", "-").replace("–", "-")
@@ -463,10 +467,13 @@ class League:
                               f"Write -{number} or +{number}")  # fmt: skip
             if not re.fullmatch(r"[+-]\d+", number):
                 raise Refused(f"points are taken and given in whole numbers, and {said} has others")
-            points = int(number)
+            # So many digits are too many for int to read.
+            points = int(number) if len(number.lstrip("+-0")) < 9 else 0
             if not 0 < abs(points) <= RICH:
                 raise Refused(f"{said}: between 1 and {RICH} points can be taken or given")
             name = " ".join(words)
+            if name not in names:
+                name = name.rstrip(" ,")
             if name not in names:
                 plain = {x.casefold(): x for x in names}
                 near = [plain[x] for x in get_close_matches(name.casefold(), plain, 3, 0.5)]
@@ -945,7 +952,8 @@ def place(rows: Iterable[Mapping], *, points: str = "1-0-0", competition: str = 
     ``lines`` are the lines the rows stand on in the file, for refusals to name. ``tell`` is told
     what takes long. ``level`` is what parts sides that are level on points, such as
     ``each other, margin``, and ends in a lot also where that is not said. ``adjust`` has the points
-    that were taken away or given, each such as ``Everton -8 2024-02-26``. Raises ``Refused`` with a sentence that says what to do.
+    that were taken away or given, each such as ``Everton -8 2024-02-26``. Raises
+    ``Refused`` with a sentence that says what to do.
     """
     league = League(rows, points=points, competition=competition, season=season, lines=lines,
                     tell=tell, level=level, adjust=adjust)  # fmt: skip

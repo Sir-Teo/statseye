@@ -73,7 +73,7 @@ function season(){
  const head=["Side",ranked&&(draws?"Won, drew, lost":"Won, lost"),ranked&&"Wins expected",L.standings[0].points!=null&&"Points expected",...asked.map(heading)].filter(Boolean);
  for(const g of groups){const held=L.standings.filter(r=>r.group===g);if(!ranked)held.sort((a,b)=>b.champion-a.champion||(a.team<b.team?-1:1));
   out.push(section(groups.length>1?g:ranked?"The table to come":"The draw to come",g===groups[0]?`As of ${on(L.cutoff)}. Each chance opens to what it was counted from.`:null,
-   card(table(head,held.map(r=>cells([say(r.team),ranked&&(draws?`${r.won}–${r.drew}–${r.lost}`:`${r.won}–${r.lost}`),ranked&&num(r.wins),r.points!=null&&num(r.points),
+   card(table(head,held.map(r=>cells([say(r.team),ranked&&(draws?`${r.won}–${r.drew}–${r.lost}`:`${r.won}–${r.lost}`),ranked&&num(r.wins),r.points!=null&&el("td",{},num(r.points),takenAway(r.given)),
     ...asked.map(w=>{const c=L.chances[r.team][w];return c?button(pct(c.p),ofChance(r.team,w)):"none"})].filter(x=>x!==false&&x!=null)))))))}
  return out}
 

@@ -367,7 +367,8 @@ class _Sheet:
             # Somebody has no such game, so there is no record to compare.
             return None
         if code == "each_other" and self.rules.order == "points":
-            return {t: (shown[t], Fraction(self.points(t, tied), shown[t][1])) for t in tied}
+            worth = {t: Fraction(self.points(t, tied), n) for t, (_, n) in shown.items()}
+            return {t: ((float(w), n), worth[t]) for t, (w, n) in shown.items()}
         return {t: ((float(w), n), w / n) for t, (w, n) in shown.items()}
 
     contested: frozenset = frozenset()

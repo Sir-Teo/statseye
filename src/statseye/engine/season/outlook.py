@@ -757,6 +757,8 @@ class SeasonFuture:
                 }
                 if self.competition.points is not None:
                     row["points"] = self.team(team).points.mean()
+                if now.given:
+                    row["given"] = now.given
                 if ranked:
                     clear = ~held["tied"][:, i] & (share > 0)
                     whole = share[clear].sum()
