@@ -86,4 +86,4 @@ With 4,000 seasons, on four cores of a rented computer that had other work, in C
 | From the press to the first page | 5 to 7 s | 10 s |
 | What made a chance, 7 days | 5 s | 11 to 14 s |
 
-While it opens it says what it is doing and for how long. The whole season day by day needs a fit for each day with a result, and took half a minute for the first file. It says how far it is. In two files of 8 sides and 3 seasons "What moved" under Insight took 33 and 51 seconds the first time, and "Season in full" 44 seconds where there is one.
+While it opens it says what it is doing and for how long. The whole season day by day needs a fit for each day with a result, and took half a minute for the first file. It says how far it is. In two files of 8 sides and 3 seasons "What moved" under Insight took 33 and 51 seconds the first time, and "Season in full" 44 seconds where there is one. In a file of 10 sides and 3 seasons "Season in full" took 99 seconds.
