@@ -54,7 +54,7 @@ from .competition import Competition, Team
 from .providers import MOST, Law, Matchup, Provider, phi
 from .ranking import Ranking
 from .snapshot import Given
-from .streams import normal
+from .streams import Lately, normal
 from .timeline import Records, Source
 
 FEWEST = 20
@@ -65,6 +65,10 @@ BACK = 7
 """Days a chance is followed back if nobody says. Each day with results takes a fit of its own."""
 KEPT = 96
 """Sets of results whose chances are kept."""
+ENDS = 2**27
+"""Bytes of margins of played out games that are kept."""
+MODELS = 8
+"""Sets of settings for which the last model is kept, so that it only has to learn what is new."""
 SPORT = "your file"
 NEEDED = ("date", "home", "away", "home_score", "away_score")
 RICH = 1000
@@ -297,6 +301,8 @@ class League:
             raise Refused(f"margins cannot part sides that are level. {self.why}")
         self.given = self._adjusted(adjust.splitlines() if isinstance(adjust, str) else adjust)
         self._held: OrderedDict[tuple, Future] = OrderedDict()
+        self.ends = Lately(ENDS)
+        self._models: OrderedDict[int, tuple[Learned, list[Scored], Scores]] = OrderedDict()
         self._lock = threading.Lock()
         # What is told only once a game is over has no part in what an earlier day is called.
         self._bare = digest(canonical([
@@ -587,6 +593,27 @@ class League:
 
         return self._once(("learned", known), make)
 
+    def model(self, held: Learned, games: Sequence[Scored]) -> Scores:
+        """What has learned from these games with settings that tell of scores too, as ``Found.model`` gives it. Not to be changed.
+
+        Results mostly come in one by one, with the settings as they were. So where the last model with
+        these settings learned the first of these games and no others, a copy of it learns the rest."""
+        order = sorted(games, key=lambda g: (g.game.ready, g.game.contest.event))
+        with self._lock:
+            _, before, model = self._models.get(id(held), (held, [], None))
+        if model is None or order[: len(before)] != before:
+            model = replace(held.both, games=tuple(order)).model()
+        elif len(order) > len(before):
+            model = deepcopy(model)
+            for g in order[len(before) :]:
+                model.learn(g)
+        with self._lock:  # ``held`` is kept with it, so no other can have its id.
+            self._models[id(held)] = held, order, model
+            self._models.move_to_end(id(held))
+            while len(self._models) > MODELS:
+                self._models.popitem(last=False)
+        return model
+
     def provider(self, known: Known, held: Learned | None = None) -> "Own":
         """The chances from these results, with the settings found from them, or with others."""
         held = held or self.learned(known)
@@ -606,12 +633,13 @@ class Own(Provider):
 
     def __init__(self, league: League, known: Known, held: Learned):
         self.league, self.known, self.held = league, known, held
+        self._name = object()  # Stands for these chances among the margins kept, and does not hold on to them.
         file, s = league.read(known), held.found.settings
         if held.both is None:
             self.model = replace(held.found, _played=tuple(file.past)).model()
         else:
             games = tuple(Scored(g, *t) for g, t in zip(file.past, file.sums, strict=True))
-            self.model = replace(held.both, games=games).model()
+            self.model = league.model(held, games)
         self.last = max(file.past, key=lambda g: g.contest.at).contest
         self.seen = any_sport.last_seen(file.past)
         self.scores, self.wider = league.scores, held.wider
@@ -745,7 +773,19 @@ class Own(Provider):
         return sqrt(max(told.close**2 - times**2 * shared, LUCK * plain))
 
     def ended(self, run, fixture, winner: int | None) -> np.ndarray:
-        """The margin of one game in each season, or that of a result which was put in."""
+        """The margin of one game in each season, or that of a result which was put in. One scenario
+        after another asks for the same ones, so they are kept a while."""
+        c = run.plan.season.competition
+        key = (self._name, c.sport, c.key, c.season, run.plan.seed, run.start, run.count,
+               fixture.id, fixture.starts, winner)  # fmt: skip
+        some = getattr(run, "index", None)
+        if some is None:
+            return self.league.ends.get(key, lambda: self._ended(run, fixture, winner))
+        whole = self.league.ends.get(key)
+        return self._ended(run, fixture, winner) if whole is None else whole[some]
+
+    def _ended(self, run, fixture, winner: int | None) -> np.ndarray:
+        """What :meth:`ended` tells, worked out."""
         id = fixture.id
         told, wide = self.forecast(id, starts=fixture.starts)
         c = self.league.games[self.league.index[id]].contest
@@ -763,7 +803,8 @@ class Own(Provider):
             # The margin as it is once the winner is known, at the same point of its range.
             low = -np.inf if winner < 0 else -level if winner == 0 else level
             high = np.inf if winner > 0 else level if winner == 0 else -level
-            one, two = (np.array([phi((x - e) / luck) for e in edge]) for x in (low, high))
+            one, two = (np.full(len(edge), phi(x)) if np.isinf(x) else
+                        np.array([phi((x - e) / luck) for e in edge]) for x in (low, high))  # fmt: skip
             at = one + run.uniform(id, "outcome") * (two - one)
             gap = edge + luck * normal(np.clip(at, 1e-12, 1 - 1e-12))
             gap, way = np.where(np.sign(gap) == winner, gap, 0.0), np.full(len(edge), winner)
@@ -773,7 +814,8 @@ class Own(Provider):
     def to_dict(self) -> dict:
         s, rows = self.held, self.league.stands(self.known)
         told = [sorted(self.known.games), s.found.settings.to_dict(), repr(s.both and s.both.sport),
-                [s.wider.times, s.wider.doubt], self.league.about,
+                # Told alike with and without the compiled loop, which may differ in the last digits.
+                [float(f"{x:.10g}") for x in (s.wider.times, s.wider.doubt)], self.league.about,
                 [rows[i] for i in sorted(self.known.games)]]  # fmt: skip
         return {"provider": self.name, "file": self.league._bare, "learned": digest(canonical(told)),
                 "results": len(self.known), "margins": self.scores,

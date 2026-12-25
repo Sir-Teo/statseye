@@ -35,7 +35,7 @@ Points at the end with A, at a tenth and a quarter of the season:
 | the gap told alone, by the carry-over | −0.9 [−1.9, +0.1] | 83.0%, 83.4% |
 | the gap and what is not known of it, 600 days | −2.5 [−4.2, −0.9] | 83.2%, 81.3% |
 
-**Chosen for the second set, before it was read:** A with 600 days on the gap told alone, as the ranges hold with that. B with 20%. C with .4. D with 30 days.
+**Chosen for the second set, before anything was scored on it** (the forecasts for it had been prepared by then)**:** A with 600 days on the gap told alone, as the ranges hold with that. B with 20%. C with .4. D with 30 days.
 
 ## The second set: 216 seasons, to confirm on
 
@@ -77,7 +77,9 @@ A look at the 93 seasons had found that this could be chance. Over both sets, 30
 | 75% | 1.04 | .88 to 1.12 | .94 | .89 to 1.12 |
 | 90% | **1.22** | .82 to 1.20 | .90 | .83 to 1.18 |
 
-So chances to end last are a little too sure, by 7% at a tenth of the season, 9% at half and perhaps 22% at nine tenths, and those to end first by 7% at a tenth. Of ten such numbers three lie outside their range and one at its edge, where luck alone would put about one in twenty outside. None of A to D mends it in a way that brings the chances nearer to what came.
+So chances to end last are a little too sure. Their squared error is 7% larger than it should be at a tenth of the season, 9% at half and perhaps 22% at nine tenths, and that of ending first 7% at a tenth. This is not how far a chance is off. The ten numbers share seasons, so they are not ten separate tests. Taken together they are as high by luck in about 1 of 100 draws. First place at a tenth shows it on the second set only, 1.09 beside 1.01 on the first. Last place at nine tenths is inside its range on each set alone, 1.31 and 1.17.
+
+A does not mend it in a way that brings the chances nearer to what came. B was never played out over a season. C and D were, on the first set only and with other numbers than those chosen, and C made last place worse there.
 
 ## Tried before these, on the 93 seasons only, by an earlier look
 
@@ -93,6 +95,7 @@ About 60 changes, each alone, the next game unless said. All are differences in 
 
 - The part of measure 1 for all games left, for A and B, is from what the application itself told at each look. The part for the day before, and all of C and D, use settings found once from the two seasons before, and the filter of who wins without what totals add to it.
 - Seasons were played out again 4,000 times by a quicker copy of what the application does, not by the application. On NBA 2010 its scores were within .0002 of the stored count.
+- **The second set could hardly have shown gains this small.** Had the gains of the first set been true, each change would have passed one time in three to five. So this does not show that they are worth nothing, only that they are not shown and would be tiny.
 - All leagues of both sets were read by earlier studies here. Some seasons of the second set may have helped to find what `fit` starts from. That favours the forecast as shipped a little.
 - The second set is spent too. A new idea needs other leagues to be confirmed on.
 - The code of these trials is not kept here.

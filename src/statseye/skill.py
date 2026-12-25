@@ -696,12 +696,18 @@ class Skill:
         total = sum(raw)
         return raw[0] / total, raw[1] / total, raw[2] / total
 
+    def _two(self, mean: float, var: float, ends) -> tuple[float, float]:
+        """The same of a contest that nobody can end level."""
+        s = self.settings
+        home = _phi(mean * s.scale / (sqrt((s.out * exp(ends[1])) ** 2 + var) * s.scale))
+        raw = max(1e-9, 1 - home), max(1e-9, home)
+        return raw[0] / sum(raw), raw[1] / sum(raw)
+
     def _learn_ends(self, mean: float, var: float, margin: float) -> None:
         """Move the band and the spreads by how the contest ended, as a strength is moved."""
         x, (a, b, c), step = self._ends, self._unsure, 1e-3
         if not self.settings.band:  # One number to learn, and no draw.
-            now = self._told("", mean, var, {}, x).chances
-            up = self._told("", mean, var, {}, (x[0], x[1] + step)).chances
+            now, up = self._two(mean, var, x), self._two(mean, var, (x[0], x[1] + step))
             slope = [(log(p) - log(q)) / step for p, q in zip(up, now, strict=True)]
             c = 1 / (1 / c + sum(q * v * v for q, v in zip(now, slope, strict=True)))
             self._ends = x[0], min(1.0, max(-1.0, x[1] + c * slope[int(margin > 0)]))

@@ -23,6 +23,7 @@ from statseye.engine.season import __main__ as command  # noqa: E402
 from statseye.engine.season import own, server  # noqa: E402
 from statseye.engine.season.application import Application  # noqa: E402
 from statseye.engine.season.ranking import Table, rank, rank_many  # noqa: E402
+from statseye.engine.season.refresh import refresh  # noqa: E402
 from statseye.table import play_out  # noqa: E402
 
 SIDES = ("Ash", "Birch", "Cedar", "Dogwood", "Elm", "Fir", "Gorse", "Hazel")
@@ -270,6 +271,65 @@ def test_what_a_changed_result_teaches_is_what_the_file_with_that_score_teaches(
     assert [x[0].home for x in made._told.values()] == [x[0].home for x in theirs._told.values()]
     code, told = asked(app, "/api/otherwise", s, learn="1")
     assert code == 200 and told["data"]["learned"]["simulation"]
+
+
+def test_what_is_kept_of_a_model_and_of_games_played_out_is_what_would_be_made_anew(opened, monkeypatch):
+    place = own.place(FILES["points"][0]())  # A league of its own, with nothing kept yet.
+    league = place.provider.league
+    first, *_, last = sorted({league.ready(i) for i in league.mine if league.games[i].margin is not None})
+    known = [league.beside(t) | {i for i in league.mine if league.games[i].margin is not None and league.ready(i) <= t}
+             for t in (first, last)]  # fmt: skip
+    some, every = (own.Known(frozenset(x), frozenset()) for x in known)
+    held = league.learned(every)
+
+    def told(model):
+        kept = [model.winner, model.total]
+        return [x for m in kept for x in (m._mean, m._cov, m._gain, m._col, m._ends, m.at, m.games)] + [model.echo.held]
+
+    def same(one, two):
+        return all(np.array_equal(a, b) if isinstance(a, np.ndarray) else a == b for a, b in zip(told(one), told(two), strict=True))
+
+    def anew(known):
+        file = league.read(known)
+        games = tuple(own.Scored(g, *t) for g, t in zip(file.past, file.sums, strict=True))
+        return own.replace(held.both, games=games).model()
+
+    made, was = [], own.Found.model
+    monkeypatch.setattr(own.Found, "model", lambda self: made.append(len(self.games)) or was(self))
+    before = league.provider(some, held)
+    kept = own.deepcopy(before.model)
+    grown = league.provider(every, held)
+    assert made == [len(some)]  # The second only learned what was new, and left the first as it was.
+    assert same(grown.model, anew(every)) and same(before.model, kept) and not same(before.model, grown.model)
+    i = min(league.mine)  # A result that was put right is no more of the same.
+    other = own.Known(every.games, frozenset({(i, 200, 100)}))
+    made.clear()
+    again = league.provider(other, held).model
+    assert made == [len(every)] and same(again, anew(other)) and not same(again, grown.model)
+
+
+def test_margins_that_are_kept_change_no_season(monkeypatch):
+    """One scenario after another, with the margins of its games kept or worked out each time."""
+    told = {}
+    for most in (own.ENDS, 50_000, 0):
+        monkeypatch.setattr(own, "ENDS", most)
+        place, made, was = own.place(FILES["points"][0]()), [], own.Own._ended
+        monkeypatch.setattr(own.Own, "_ended", lambda *a, _was=was, _made=made: _made.append(a) or _was(*a))
+        app = Application([place])
+        future = app.world(app.select({"draws": 1000})).future
+        told[most] = []
+        for f in future.plan.games[:3]:
+            for side in f.sides:
+                after, _ = refresh(future, future.season.scenario(force={f.id: side}), provider=future.provider)
+                told[most].append({k: v.tolist() for k, v in after._held.items() if isinstance(v, np.ndarray)})
+        monkeypatch.setattr(own.Own, "_ended", was)
+        kept = place.provider.league.ends
+        assert sum(x.nbytes for x in kept._held.values()) <= most
+        assert not any(x.flags.writeable for x in kept._held.values())
+        told[most, "made"] = len(made)
+    first, few, none = (told[most] for most in (2**27, 50_000, 0))
+    assert first == few == none and first[0] != first[1]
+    assert told[2**27, "made"] < told[0, "made"]
 
 
 def test_a_season_that_is_over_opens_on_a_day_with_chances():

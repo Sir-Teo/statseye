@@ -24,6 +24,7 @@ from math import sqrt
 
 import numpy as np
 
+from ._rerun import Parts
 from .adapt import Played, replay
 from .skill import DAY, Settings, Skill, apiece
 
@@ -78,10 +79,15 @@ def learn(games: Iterable[Played], settings: Settings) -> Wider:
 
     Give the games the settings were found from, or later ones too. A few hundred are needed to say much."""
     games = list(games)
-    told, _ = replay(games, settings)
-    if not told:
+    quick = Parts(games, settings.about)
+    if quick.can(settings):  # The same numbers, sooner.
+        asked, doubts = quick.asked, quick.forecasts(settings)[3]
+    else:
+        told, _ = replay(games, settings)
+        asked, doubts = [g for g, _ in told], np.array([f.doubt for _, f in told])
+    if not asked:
         raise ValueError("give past games")
-    asked, first = [g for g, _ in told], int(WARM * len(told))
+    first = int(WARM * len(asked))
     done = sorted(games, key=lambda g: (g.ready, g.contest.event))
     sides = len({frozenset(side) for g in asked for side in (g.contest.home, g.contest.away)})
     many = int(min(MOST, max(FEW, EACH * sides / 2)))
@@ -107,7 +113,7 @@ def learn(games: Iterable[Played], settings: Settings) -> Wider:
             stops += 1
     trust = down + UNSURE**-2
     square = max((up + UNSURE**-2) / trust, 1.0)
-    doubt = sqrt(float(np.mean([f.doubt**2 for _, f in told[first:]])))
+    doubt = sqrt(float(np.mean(doubts[first:] ** 2)))
     return Wider(sqrt(square), 1 / sqrt(trust) / 2 / sqrt(square), doubt, stops)
 
 

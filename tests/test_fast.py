@@ -8,10 +8,10 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from statseye import _fast
+from statseye import _fast, doubt, scores
 from statseye._rerun import Parts, Rerun, plan
 from statseye.adapt import ENDS, Played, _near, _prices, begin, fit, replay, surprise
-from statseye.skill import EDGE, Box, Contest, Kind
+from statseye.skill import EDGE, Box, Contest, Kind, Skill
 
 DAY = 86400.0
 
@@ -100,11 +100,30 @@ def several(sides, count=700, level=True, lines=False):
     return out
 
 
+def test_a_name_on_both_sides_is_left_to_the_filter_where_newcomers_go_by_whom_they_meet():
+    # A stand-in written "sub" in every pair, now and then on both sides of a game.
+    past = [g._replace(measures=None, contest=replace(g.contest, home={**g.contest.home, **({"team:sub": 1.0} if i % 9 < 2 else {})},
+                                                      away={**g.contest.away, **({"team:sub": 1.0} if i % 9 in (1, 5) else {})}))
+            for i, g in enumerate(games(12, 200))]
+    s, quick = begin(past), Parts(past, "")
+    team = s.kinds["team"]
+    assert not quick.can(replace(s, kinds={"team": replace(team, meet=0.1)}))
+    bare = replace(s, kinds={"team": replace(team, meet=0.0)})
+    assert quick.can(bare)
+    assert np.abs(quick.forecasts(bare) - as_rows(replay(past, bare)[0])).max() < 1e-10
+
+
+def as_rows(told):
+    """Forecasts as ``Parts.forecasts`` has them."""
+    return np.array([(f.mean, f.spread, f.close, f.doubt, f.level) for _, f in told]).T
+
+
+@pytest.mark.parametrize("compiled", [True, False])
 @pytest.mark.parametrize("lines", [False, True])
 @pytest.mark.parametrize("sides", [8, 150])
 @pytest.mark.parametrize("level", [True, False])
-def test_the_loop_for_any_parts_tells_what_the_filter_tells(parts, monkeypatch, sides, level, lines):
-    monkeypatch.setattr(_fast, "parts", parts)
+def test_the_loop_for_any_parts_tells_what_the_filter_tells(parts, monkeypatch, sides, level, lines, compiled):
+    monkeypatch.setattr(_fast, "parts", parts if compiled else None)
     past = several(sides, level=level, lines=lines)
     s = begin(past)
     team = replace(s.kinds["team"], new=-s.kinds["team"].sd / 3, meet=0.2)
@@ -114,7 +133,13 @@ def test_the_loop_for_any_parts_tells_what_the_filter_tells(parts, monkeypatch, 
     for one in (full, replace(full, apart=0.0, sides=(0.1, 0.2), ends=()), replace(full, kinds={"team": team, "league": Kind(0.0)}, factors={}),
                 replace(full, people=(), elsewhere=(), did={}), full):
         assert quick.can(one)
-        assert quick.told(one).tolist() == pytest.approx([surprise(g, f) for g, f in replay(past, one)[0]], abs=1e-10)
+        slow = replay(past, one)[0]
+        assert quick.told(one).tolist() == pytest.approx([surprise(g, f) for g, f in slow], abs=1e-10)
+        assert np.abs(quick.forecasts(one) - as_rows(slow)).max() < 1e-10
+        if lines:  # Told by the closing lines, as far as there are any.
+            price = _prices(quick.asked, quick.asked)
+            near = [_near(p, f) if p[0] >= 0 else surprise(g, f) for p, (g, f) in zip(price, slow, strict=True)]
+            assert quick.told(one, price).tolist() == pytest.approx(near, abs=1e-10)
     assert not quick.can(replace(full, about="league")) and not quick.can(replace(full, measures={"shots": (0.1, 1.0)}))
     with pytest.raises(ValueError, match="no filter"):
         quick.told(replace(full, noise=1e-200, kinds={"team": Kind(1e-200), "league": Kind(0.0)}, home_sd=0.0, factors={}, people=(), elsewhere=(), did={}))
@@ -130,9 +155,10 @@ def test_a_fit_from_several_competitions_finds_the_same_settings(parts, monkeypa
     assert slow.tries == fast.tries and slow.settings == fast.settings and fast.after == pytest.approx(slow.after, rel=1e-11)
 
 
+@pytest.mark.parametrize("compiled", [True, False])
 @pytest.mark.parametrize("many", [12, 150])
-def test_the_loop_tells_sides_of_several_people_as_the_filter_does(parts, monkeypatch, many):
-    monkeypatch.setattr(_fast, "parts", parts)
+def test_the_loop_tells_sides_of_several_people_as_the_filter_does(parts, monkeypatch, many, compiled):
+    monkeypatch.setattr(_fast, "parts", parts if compiled else None)
     rng, past = random.Random(4), []
     for g in games(many, 500):
         names = rng.sample(range(many), 5)
@@ -174,5 +200,29 @@ def test_seasons_that_take_turns_are_told_alike(built, parts, monkeypatch):
         monkeypatch.setattr(_fast, "kernel", one)
         monkeypatch.setattr(_fast, "parts", other)
         assert plan(past).loss(s, 0) == pytest.approx(sum(slow), rel=1e-11)
-        if other:  # There is no loop in numpy for any parts.
-            assert Parts(past, "").told(s).tolist() == pytest.approx(slow, abs=1e-10)
+        assert Parts(past, "").told(s).tolist() == pytest.approx(slow, abs=1e-10)
+
+
+def test_how_much_is_scored_and_the_doubt_are_found_the_same_however_games_are_replayed(parts, monkeypatch):
+    """With the compiled loop, with numpy and with the filter itself."""
+    past = [scores.Scored(g, 160 + g.margin / 3 + i % 17) for i, g in enumerate(games(12, 420))]
+    found = {}
+    for name, loop in (("compiled", parts), ("numpy", None), ("filter", None)):
+        monkeypatch.setattr(_fast, "parts", loop)
+        with monkeypatch.context() as m:
+            if name == "filter":
+                m.setattr(Parts, "can", lambda self, s: False)
+            both = scores.fit(past)
+            found[name] = both.sport, doubt.learn([g.game for g in past], both.winner.settings)
+    (sport, wider), *others = found.values()
+    for other, doubted in others:
+        assert (other.settings, other.grows, other.strays, other.beyond) == (sport.settings, sport.grows, sport.strays, sport.beyond)
+        assert other.shape == pytest.approx(sport.shape, abs=1e-12) and other.echo == pytest.approx(sport.echo, abs=1e-12)
+        assert (doubted.times, doubted.unsure, doubted.stops) == pytest.approx((wider.times, wider.unsure, wider.stops), rel=1e-9)
+        assert doubted.doubt == pytest.approx(wider.doubt, rel=1e-12)
+
+
+def test_the_two_chances_of_a_game_nobody_draws_are_those_of_its_forecast():
+    model = Skill(replace(begin(games(8, level=False)), ends=ENDS))
+    for mean, var, ends in ((0.3, 0.1, (0.0, 0.2)), (-1.0, 0.0, (0.0, -0.4)), (90.0, 0.2, (0.0, 0.0))):
+        assert model._two(mean, var, ends) == model._told("", mean, var, {}, ends).chances

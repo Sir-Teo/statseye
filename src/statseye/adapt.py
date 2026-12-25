@@ -501,7 +501,7 @@ def _among(games: Iterable[Played], about: str, home: bool, warm: float, rounds:
             "league": Kind(side.sd * LEAGUES * exp(0.7 * far) if leagues else 0.0)})
         return losses(s, lambda c: (c.at, c.event) >= first) + sum(x * x for x in at) / 2, s
 
-    ahead = min(AHEAD, cpu_count() or 1) if can and len(games) >= WORTH[0] and not parent_process() else 1
+    ahead = min(AHEAD, cpu_count() or 1) if can and _fast.parts and len(games) >= WORTH[0] and not parent_process() else 1
     _, (_, both), tries = _search(count, [0.7] * leagues + [0.7, 0.7, 0.5, 1.0], 0.15, 8, ahead)
     # Both are judged by the same past games, after each has had some to learn from.
     since = max(own[int(warm * len(own))].contest.at, games[skip].contest.at)
