@@ -152,7 +152,7 @@ const RELY={reliable:["good","✓","Reliable so far"],sure:["warn","~","Useful, 
 const rely=(w,text)=>el("span",{class:"mark "+RELY[w][0],"data-sign":RELY[w][1]},text||RELY[w][2]);
 const farOf=x=>x.far?` (${x.far})`:"";
 const reliedOn=list=>el("ul",{class:"rely"},list.map(x=>el("li",{},rely(x.word),` ${cap(x.asks)}${farOf(x)}. ${x.why}`)));
-const relied=x=>x&&el("details",{},el("summary",{},"Can this be relied on? ",rely(x.word)),reliedOn(x.parts.length?x.parts:[x]),!SHELL.hidden&&el("p",{},link(ownFile()?"How this way of telling did on other leagues":"Every question, and how it was counted",{part:"trust",inner:null})));
+const relied=x=>x&&el("details",{},el("summary",{},"Can this be relied on? ",rely(x.word)),reliedOn(x.parts.length?x.parts:[x]),!SHELL.hidden&&el("p",{},link(SHELL.hours===false?"How this way of telling did on other leagues":"Every question, and how it was counted",{part:"trust",inner:null})));
 // What is drawn of each part.
 
 // All of the simulated seasons, or none, is no proof while there is something left to play.
