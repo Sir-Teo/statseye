@@ -36,6 +36,10 @@ jobs:
           tests/test_race_competitions.py tests/test_gui_field_competitions.py
           tests/test_duels.py tests/test_gui_duels.py tests/test_field_probabilities.py
           tests/test_engine_fields.py
+          tests/test_sport_cutoffs.py tests/test_field_cutoffs.py
+          tests/test_gui_cutoffs.py tests/test_season_cutoffs.py
+          tests/test_engine_season_own.py::test_a_game_gone_by_without_a_score_is_still_to_be_played
+          tests/test_engine_season_own.py::test_an_earlier_day_does_not_change_with_what_came_after
           tests/test_engine_season_own.py::test_a_later_result_cannot_change_the_units_of_ranks_in_an_earlier_forecast
           tests/test_season_story.py tests/test_site.py
       - run: node --check site/site.js

@@ -238,7 +238,9 @@ game = Contest("1", at, "2026", {"team:Reds": 1}, {"team:Blues": 1}, factors=fac
 
 `fit` uses a number only if it would have told past games clearly better, and `settings.factors` names those it uses. What each is worth is then learned with every result. It is most where little is known: after 100 past matches the ranks lowered the loss by .017 to .020 in tennis, and from 1,000 on by nothing that is sure. The value of the starting eleven lowered it by .0013 in fourteen football leagues, at every size. Days of rest told nothing that is sure in the NBA, and five numbers drawn by lot were never used. **Give nothing that is known only afterwards.** `doubts` tells of numbers that contradict each other in a few games, as in one tennis file where two columns were swapped for a week, and of files that give a whole event one date.
 
-If your sides have other parts, or you want to set how facts are used yourself, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `statseye sport games.csv`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, a column `line` or the odds in `home_odds` and `away_odds`, a column `on`, a column `long`, and pairs such as `home_known_rank` and `away_known_rank`. Sides written as `Ann Lee / Bo Diaz` are pairs. Games in it without a score are forecast.
+If your sides have other parts, or you want to set how facts are used yourself, give a `start` with them: `fit(past, start)` looks for each of its numbers by itself, and keeps your start under 1,000 games. For a file of scores, use `statseye sport games.csv`, which takes a `competition` column as well, pairs of columns such as `home_shots` and `away_shots`, a column `line` or the odds in `home_odds` and `away_odds`, a column `on`, a column `long`, and pairs such as `home_known_rank` and `away_known_rank`. Sides written as `Ann Lee / Bo Diaz` are pairs.
+
+Leave both scores blank to forecast a match from [earlier calendar dates](gui.md#which-results-count) only. Even with start times, no result from that day counts. A match needs two earlier results, including one win, in the chosen competition. Naming two sides with `statseye sport games.csv Reds Blues` asks about a new game the day after the last score.
 
 ### Who played, in a file
 
@@ -538,7 +540,9 @@ Each row is 24 leagues. They were drawn after the method was written, but for on
 
 ### Any league, from a file
 
-`statseye season games.csv 3-1-0` plays out the games that have no score yet, in any sport of two sides, with level games where the sport has them. It tells everybody's points at the end with their range, and the chances to be first and last. From code:
+`statseye season games.csv 3-1-0` plays out the games that have no score yet, in any sport of two sides, with level games where the sport has them. It tells everybody's points at the end with their range, and the chances to be first and last.
+
+The command learns from results through the last date listed for the chosen season and competition. It flags unscored games on or before the last result date and plays them out using those results. To look back at an earlier day, open the [season explorer](own.md#what-was-known-when).
 
 ```python
 from statseye.table import play_out

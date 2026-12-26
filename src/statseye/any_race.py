@@ -10,6 +10,9 @@ strokes or elapsed for fastest time (seconds, M:SS.sss or H:MM:SS.sss).
 Equal results tie. Write DNF for a non-finisher. Leave every result blank for a future event.
 Keep only final results in that column and omit any other data learned after the start.
 
+Each blank field is forecast from results on earlier dates only. At least ten earlier
+events are needed. With no blank fields, the last field is forecast again a week later.
+
 When a file contains several competitions, give every row a competition name
 and put the one to forecast after the file name. Only its results and starters are used.
 
@@ -25,9 +28,10 @@ import csv
 import random
 from datetime import UTC, date, datetime, timedelta
 from math import isfinite, log
+from typing import NamedTuple
 
 from statseye.finishes import field_key, result_column, selected_places
-from statseye.race import LEAST, Race, Ran, doubts, fit
+from statseye.race import LEAST, Field, Race, Ran, doubts, fit
 
 DAY = 86400
 OWN = ("date", "race", "name", "place", "season", "on", "competition")
@@ -70,14 +74,11 @@ def _logs(fields, known):
     return logs
 
 
-def read(rows, about="", *, replay=False):
-    """One competition's races, with the places of who finished."""
-    by, columns = {}, set()
-    for r in selected_places(rows, about):
+def _fields(rows, replay=False):
+    """Group starters and check each field before deciding which results are available."""
+    by = {}
+    for r in rows:
         by.setdefault(field_key(r), []).append(r)
-        columns.update(k for k in r if k and k.startswith("known_"))
-    known = sorted(columns)
-    logs = _logs(by.values(), known)
     for (_, day, race), entries in by.items():
         if len(names := {r["name"] for r in entries}) < len(entries):
             raise SystemExit(f"someone is in {race} of {day} twice")
@@ -87,6 +88,19 @@ def read(rows, about="", *, replay=False):
             if replay:
                 continue  # There is no winner to score.
             raise ValueError(f"Every starter in {race} on {day} has DNF. Remove this event.")
+        yield entries
+
+
+def read(rows, about="", *, replay=False):
+    """One competition's races, with the places of who finished."""
+    yield from _read(list(_fields(selected_places(rows, about), replay)))
+
+
+def _read(fields):
+    known = sorted({k for entries in fields for r in entries for k in r if k and k.startswith("known_")})
+    logs = _logs(fields, known)
+    for entries in fields:
+        _, day, race = field_key(entries[0])
         at, first = datetime.fromisoformat(day).replace(tzinfo=UTC).timestamp(), entries[0]
         shared = {r["name"]: [f"{k}:{v}" for k, v in r.items() if k and v and k not in OWN and k not in known] for r in entries}
         facts = {}
@@ -156,21 +170,91 @@ def coming(past, ahead):
     return sorted(ahead, key=lambda r: r.at)
 
 
+class ForecastBatch(NamedTuple):
+    """Predictions and skipped events sharing the same available results."""
+
+    through: str
+    fields: list[tuple[Race, Field]]
+    again: bool
+    notes: list[str]
+    skipped: list[dict]
+    warnings: list[str]
+
+
+def _day(entries):
+    return datetime.fromisoformat(entries[0]["date"]).date().isoformat()
+
+
+def _finished(entries):
+    return any(number(row["place"]) is not None for row in entries)
+
+
+def _batch(fields, tell):
+    races = list(_read(fields))
+    past = completed(races)
+    ahead = [r for r, places in races if not places]
+    through = max((datetime.fromtimestamp(r.race.at, UTC).date().isoformat() for r in past), default="")
+    if len(past) < LEAST:
+        if not ahead:
+            raise ValueError(f"give at least {LEAST} races that are over")
+        unit = "event" if len(past) == 1 else "events"
+        reason = f"Found {len(past)} earlier {unit}. At least {LEAST} are needed."
+        skipped = [
+            dict(event=r.event, date=datetime.fromtimestamp(r.at, UTC).date().isoformat(), reason=reason)
+            for r in sorted(ahead, key=lambda r: r.at)
+        ]
+        return ForecastBatch(through, [], False, [], skipped, [])
+    upcoming = coming(past, ahead)
+    if tell:
+        tell(f"Learning from {len(past):,} events through {through}")
+    found = fit(past)
+    model = found.model()
+    told = [(r, model.forecast(r)) for r in upcoming]
+    warnings = [look(d) for d in doubts(past)]
+    return ForecastBatch(through, told, not ahead, list(notes(past, found)), [], warnings)
+
+
+def forecasts(rows, about="", tell=None) -> list[ForecastBatch]:
+    """Fit once per overlapping event date, and once for all later events.
+
+    Keep the original order within and between fields. Place conversions are local
+    to one field, but the units of known facts must be chosen after slicing.
+    """
+    fields = [
+        (_day(entries), _finished(entries), entries)
+        for entries in _fields(selected_places(rows, about))
+    ]
+    last = max((day for day, done, _ in fields if done), default="")
+    targets = {day for day, done, _ in fields if not done}
+    batches = []
+    for day in sorted(d for d in targets if d <= last):
+        selected = [
+            entries for when, done, entries in fields if (when < day if done else when == day)
+        ]
+        batches.append(_batch(selected, tell))
+    if not targets or max(targets) > last:
+        latest = [entries for day, done, entries in fields if done or day > last]
+        batches.append(_batch(latest, tell))
+    return batches
+
+
 def main(path=None, about=""):
     if path:
         with open(path, encoding="utf-8-sig", newline="") as f:
             rows = csv.DictReader(f)
             result_column(rows.fieldnames or ())
-            races = list(read(rows, about))
+            batches = forecasts(rows, about)
     else:
-        races = list(read(invented(), about))
-    past, ahead = split(races)
-    upcoming = coming(past, ahead)
-    for d in doubts(past):
-        print(look(d))
-    found = fit(past)
-    for said in notes(past, found):
-        print(said)
-    model = found.model()
-    for race in upcoming:
-        say(model.forecast(race), race)
+        batches = forecasts(invented(), about)
+    if not any(b.fields for b in batches):
+        raise ValueError("\n".join(f"{s['event']} skipped. {s['reason']}" for b in batches for s in b.skipped))
+    for batch in batches:
+        for skip in batch.skipped:
+            print(f"{skip['event']} skipped. {skip['reason']}")
+        if not batch.fields:
+            continue
+        print(f"Using results through {batch.through}.")
+        for said in batch.warnings + batch.notes:
+            print(said)
+        for race, told in batch.fields:
+            say(told, race)

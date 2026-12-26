@@ -12,6 +12,9 @@ Where sides play in more than one competition, add a column competition, put all
 name the one you ask about. The others are learned from where that has helped. Columns home_league
 and away_league may tell which league each side comes from.
 
+Games left blank are forecast from results on earlier dates only, even when the file
+already contains later results. Naming two sides asks about a new game after the last result.
+
 For lower scores use home_low_score and away_low_score in place of the two score columns.
 For faster times use home_elapsed and away_elapsed (seconds, M:SS or H:MM:SS with optional
 fractions). Equal results draw. A single DNF loses. Leave both blank for a future game.
@@ -55,6 +58,7 @@ What looks wrong in the file, such as one side under two names, is told first. N
 import csv
 import random
 import sys
+from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from math import isfinite, log, sqrt
 from statistics import NormalDist
@@ -244,6 +248,62 @@ def split(rows):
     return File([g for g in every if g.margin is not None], [g.contest for g in every if g.margin is None], sums, who, hands.usual if hands else 0)
 
 
+class Window(NamedTuple):
+    """Rows for one fit. An empty day denotes the latest available history."""
+
+    day: str
+    rows: list[dict]
+    through: str
+    problem: str = ""
+
+
+def _schedule(rows, about):
+    """Keep the file order, using calendar dates even when kick-off times are given."""
+    games = []
+    through = ""
+    for row in duels.as_scores(list(rows)):
+        day = datetime.fromisoformat(row["date"]).date().isoformat()
+        margin = score(row)
+        if margin is not None:
+            through = max(through, day)
+        games.append((day, row, margin, not about or row.get("competition") == about))
+    latest = [r for day, r, margin, _ in games if margin is not None or day > through]
+    return games, Window("", latest, through)
+
+
+def windows(rows, about="") -> Iterator[Window]:
+    """Fit once per earlier fixture date, then once for all future fixtures.
+
+    Slice before split() learns units, recognizes pairs and reads line-ups. Earlier
+    results from other competitions may help, but only the requested one counts
+    toward the minimum history for its forecasts.
+    """
+    games, latest = _schedule(rows, about)
+    dates = {
+        day for day, _, margin, own in games if own and margin is None and day <= latest.through
+    }
+    for day in sorted(dates):
+        selected, through, count, decisive = [], "", 0, False
+        for when, row, margin, own in games:
+            if margin is None:
+                if own and when == day:
+                    selected.append(row)
+            elif when < day:
+                selected.append(row)
+                through = max(through, when)
+                if own:
+                    count += 1
+                    decisive |= margin != 0
+        problem = ""
+        where = f" in {about}" if about else ""
+        if count < 2:
+            problem = f"At least two earlier results{where} are needed."
+        elif not decisive:
+            problem = f"Every earlier game{where} ended level."
+        yield Window(day, selected, through, problem)
+    yield latest
+
+
 def learned(file, about=""):
     """The settings of a sport as found from its past games: of who wins and how much is scored, or None, and of who wins."""
     # With one competition of several, or where a file tells only who won, there is no total to learn.
@@ -377,14 +437,44 @@ def main(path=None, home="", away="", about="", on="", home_players="", away_pla
         rows, rule = read_csv(path)
     else:
         rows, home, away = list(invented()), home or "Reds", away or "Blues"
-    file = split(rows)
-    past, ahead, hands = file.past, file.ahead, file.hands
     if (home_players or away_players) and not home:
         raise SystemExit("name the two sides too")
-    if not home and not ahead:
-        raise SystemExit("name two sides, or put games without a score in the file")
     if rule:
         print("Only wins, draws and losses are used. Margins and totals are unavailable.")
+    batches = [_schedule(rows, about)[1]] if home else windows(rows, about)
+    overlap = False
+    skipped = []
+    for batch in batches:
+        if batch.day:
+            overlap = True
+        elif overlap and not any(
+            score(r) is None and (not about or r.get("competition") == about) for r in batch.rows
+        ):
+            # Every selected fixture was historical. There is no latest game to ask about.
+            break
+        if batch.problem:
+            skipped.extend(
+                f"{batch.day} {r['home']} vs {r['away']} skipped. {batch.problem}"
+                for r in batch.rows if score(r) is None
+            )
+            continue
+        if skipped:
+            print(*skipped, sep="\n")
+            skipped.clear()
+        _forecast(
+            batch.rows, home, away, about, on, home_players, away_players,
+            batch.through if overlap else "",
+        )
+    if skipped:
+        # Increasing date cutoffs can only add to the set of usable results.
+        raise ValueError("\n".join(skipped))
+
+
+def _forecast(rows, home, away, about, on, home_players, away_players, through):
+    file = split(rows)
+    past, ahead, hands = file.past, file.ahead, file.hands
+    if not home and not ahead:
+        raise SystemExit("name two sides, or put games without a score in the file")
     look_at(doubts(past))
     if hands:
         for what, some in who_played.read(rows).wrong:
@@ -404,9 +494,14 @@ def main(path=None, home="", away="", about="", on="", home_players="", away_pla
         if who:
             for said in who.doubts(two for c, two in zip(ahead, hands[1], strict=True) if c.where == about or not about):
                 print(said)
-        none = 0
+        none, day = 0, ""
         for c, two in sorted(zip(ahead, hands[1] if hands else [who_played.NOBODY] * len(ahead), strict=True), key=lambda x: x[0].at):
             if c.where == about or not about:
+                if through:
+                    match_day = datetime.fromtimestamp(c.at, UTC).date().isoformat()
+                    if match_day != day:
+                        day = match_day
+                        print(f"Games on {day}. Using results through {through}.")
                 none += bool(who) and not who.takes(two)
                 if warning := pair_warning(found, c):
                     print(f"{warning}.")

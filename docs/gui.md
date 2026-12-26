@@ -55,7 +55,7 @@ If your result column has another heading, choose it under **Result column** and
 | | What is told | The same as a command |
 |---|---|---|
 | **Two sides** | who wins, level where games end so, the margin, how much is scored, and what the margin adds up from | `statseye sport games.csv Reds Blues` |
-| **Games to come** | every game of the file without a score | `statseye sport games.csv` |
+| **Games to come** or **Unscored matches** | every game in the file without a score | `statseye sport games.csv` |
 | **Strengths** | all sides from the best down, with the doubt about each | none, see `strengths()` in [the filter](skill.md) |
 | **Rest of the season** | points at the end, and the chance of every place | `statseye season games.csv 3-1-0` |
 | **Events** or **Races** | to win, the first three, to drop out, and the place to expect | `statseye race results.csv` |
@@ -65,7 +65,19 @@ The page asks the same functions as the commands, and [the tests](../tests/test_
 
 **The hundred dots** are a hundred ways the game may end, all as likely, set along the margin. Blue is the home side, orange the away side and grey is level. The middle 80 are filled. Point at a margin, or move there with the arrow keys, to read how many of the hundred go that far. Chances of single percents are drawn as whole dots, so the numbers above are the exact ones.
 
-**A game that is not in the file** is asked of as if played the day after the last score. Choose neutral ground, the competition, and what is played on, where the file has them. With no competition chosen, all are learned from alike. With one chosen it is learned apart, as `statseye sport` does when one is named, and that takes a fit of its own.
+### Which results count
+
+**A match or event left blank** uses only results from earlier calendar dates in the file. A match at 7 pm on 18 January uses results through 17 January, even if another match ended that morning. If any blank match falls on or before the last result date, **Games to come** becomes **Unscored matches**. Choose a match to see its forecast for that date.
+
+**Too few earlier results** lists fixtures skipped for lack of history. A match needs at least two earlier results, including one win. A field needs ten earlier completed events. If you choose a competition, those results must be in it.
+
+**Two sides** lets you choose a new match for the day after the last score. Choose neutral ground, the competition, and what is played on, where the file has them. With no competition chosen, all are learned from alike. With one chosen it is learned apart, as `statseye sport` does when one is named, and that takes a fit of its own.
+
+**Rest of the season** plays out all blanks as games still to come. It uses results through the last date listed for that season and competition. If the last score was on 22 January, a blank on 18 January counts as postponed and a blank on the 22nd also uses that day's results. The [season explorer](own.md#what-was-known-when) lets you go back to an earlier day.
+
+**CSV downloads** for listed matches, events and season tables give the date of the latest result used under `results through`. The match list also gives the fixture `date`, the number of `prior results` in the chosen competition and the reason for any match `skipped`.
+
+### Match details
 
 **Who starts can be told too**, where the file has [the columns `home_players` and `away_players`](skill.md#who-played-in-a-file). Write the names of both sides with `;` between them. A line above the answer says whether it goes by them. Without them, or with those of one side only, it goes by the sides alone. A game to come takes its line-ups from the file. The rest of the season never uses them.
 
@@ -73,13 +85,13 @@ The page asks the same functions as the commands, and [the tests](../tests/test_
 
 If every game in the file is on neutral ground, the box starts checked. The command `statseye sport games.csv A B` always puts A at home. Uncheck the box to match the command.
 
-**Games to come** can have ranks or line-ups of their own. Completed games determine how to read ranks, how many players usually start and whether to rate doubles partners individually. A future rank of zero or less is left out when the model uses log ratios. A doubles fixture without two named pairs shows a warning because it cannot use the individual ratings.
+**Unscored matches** can have ranks or line-ups of their own. Earlier results determine how to read ranks, how many players usually start and whether to rate doubles partners individually. A future rank of zero or less is left out when the model uses log ratios. A doubles fixture without two named pairs shows a warning because it cannot use the individual ratings.
 
 **An answer can be copied as text or saved as CSV.** A name that begins with `=`, `+`, `-` or `@` is saved with a `'` before it, so that a spreadsheet does not take it for a formula.
 
 ## Check forecasts
 
-Open a file, choose **Check forecasts** and press **Run check**. The page shows how many results it used for training only and how many dates it checked. StatsEye forecasts a whole day before seeing any result from that day, even if the dates include times. It updates ratings after each day and refits the settings when the history has grown by at least 25% since the last fit.
+Leave the results in the file. Choose **Check forecasts** and press **Run check** to replay completed matches or events. The page shows how many results it used for training only and how many dates it checked. StatsEye forecasts a whole day before seeing any result from that day, even if the dates include times. It updates ratings after each day and refits the settings when the history has grown by at least 25% since the last fit.
 
 **Two sides.** Pick a competition if there are several. The [match replay](../src/statseye/gui/history.py) needs at least 20 results in that competition, including one win, and another scored match on a later date. If any completed games name a competition, the check leaves out unlabelled results.
 
@@ -87,7 +99,7 @@ The replay uses scores, side names, dates, season labels and neutral-ground flag
 
 **Events and races.** The [replay](../src/statseye/gui/race_history.py) needs at least 10 completed events and another on a later date, each with at least two entrants and one finisher. It converts scores and times to places within each field. It uses entrant names, event names, dates, seasons and places to check each entrant's chance of winning. Joint winners share one win equally.
 
-Both checks leave out odds, line-ups and extra statistics. Other tabs can use more information and fit the full history. The checks cover individual events only. They say nothing about the chances of winning a title.
+Both checks leave out odds, line-ups and extra statistics. A forecast for a blank fixture can differ because it fits afresh on earlier results and can use more information. The checks cover individual events only. They say nothing about the chances of winning a title.
 
 **Lower is better** for the half Brier score. It measures errors across all outcomes. All three methods answer the same questions, with each event counting equally.
 
@@ -131,7 +143,7 @@ A file can have 16 MB. Four are held at once, and the one opened first is let go
 
 ## While it works
 
-Learning from a file takes from a second to minutes. It runs in a process of its own, so the page can still be used. What is told meanwhile is what it is doing and how long it has been at it. How long it still takes is not known, so nothing is said of that. It can be stopped and begun again. A file is learned from once for all questions about two sides, once more for the rest of the season, and once for each competition you choose.
+Learning from a file takes from a second to minutes. It runs in a process of its own, so the page can still be used. What is told meanwhile is what it is doing and how long it has been at it. How long it still takes is not known, so nothing is said of that. It can be stopped and begun again. Each date with blanks among recorded results needs a separate fit if there is enough history. Fixtures after the last result share a fit. The season table and each competition you choose have their own fits.
 
 **Explore a whole season** opens [your own season](own.md) in [another application](application.md) beside the page: what moved each chance, what if a game ends otherwise, which game matters most, questions in words, and any earlier day as it was known then. Choose the points, the competition and the season there. Two more fields can stay empty: [what parts sides that are level](own.md#sides-that-are-level), such as `margin, scored`, and [points taken or given](own.md#points-taken-or-given), one side to a line, such as `Everton -8 2024-02-26`. It gets the file through a pipe, holds it in memory and writes it nowhere. One such season is open at a time. Without a file of games, or with a press on "Try four invented competitions", it opens invented ones. Both end with the page.
 
@@ -141,10 +153,10 @@ Only this computer. It listens on 127.0.0.1, answers no other name than that and
 
 ## Without a program
 
-[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for six invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
+[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for seven invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
 
 ```sh
 python -m tools.record_demo --into FOLDER
 ```
 
-The [project site](site.md) includes this demo. Open **Check forecasts** in **A league**, **Half a season**, **Singles**, **Races**, **Archery** or **Swimming** to see the recorded results. **Singles** has 112 neutral matches between eight tennis players, with only the winners recorded. **Archery** has eight archers and 30 completed rounds of 72 arrows each. Open **Events** to see their chances in the next round. In **Swimming**, change **Competition** to see the same swimmers in two strokes.
+The [project site](site.md) includes this demo. Open **Check forecasts** in any example to see the recorded results. **Singles** has 112 neutral matches between eight tennis players, with only the winners recorded. **Archery** has eight archers and 30 completed rounds of 72 arrows each. Open **Events** to see their chances in the next round. In **Swimming**, change **Competition** to see the same swimmers in two strokes.

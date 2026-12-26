@@ -39,10 +39,13 @@ The same in a terminal:
 
 ```sh
 statseye sport                                    # an invented league
+statseye sport games.csv                          # matches with both scores blank
 statseye sport games.csv "Home side" "Away side"  # yours: date, home, away, home_score, away_score
 statseye season games.csv 3-1-0                   # the rest of the season: points, title chances
 statseye race results.csv                         # races and other contests of many
 ```
+
+`statseye sport` and `statseye race` forecast each blank fixture from [earlier calendar dates](docs/gui.md#which-results-count), even when the file includes start times. Naming two sides asks about a new game the day after the last score. `statseye season` treats blanks as games still to play.
 
 For sports where less is better, use `home_low_score` and `away_low_score` or `home_elapsed` and `away_elapsed`. These give win and draw probabilities. Ordinary scores can also support forecasts of margins and totals. `statseye sport --help` lists the other columns it reads, such as [who played](docs/skill.md#who-played-in-a-file). Where only scores are known it was mostly better than an Elo rating tuned on the same games, level with the best published one for the NBA, and [behind the closing price](docs/skill.md). From code, the [`Contests` adapter](docs/unified.md#any-sport-from-its-scores) puts the same forecasts behind the engine's questions, replay and scorecard.
 

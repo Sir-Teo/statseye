@@ -762,8 +762,13 @@ class Own(Provider):
     def _sides(self, c: Contest) -> tuple[str, str]:
         return tuple(self.league.names[x] for x in any_sport.names(c))
 
+    def _pending(self, c: Contest) -> Contest:
+        """A postponed first fixture of a new season must not restart drift in the past."""
+        return replace(c, at=self.last.at) if c.at < self.last.at else c
+
     def _ask(self, model, c: Contest) -> tuple:
         """What is told of who wins, and how much wider than the strengths the gap is here."""
+        c = self._pending(c)
         if isinstance(model, Scores):
             plain = model.winner.forecast(c)
             told = model.forecast(c).winner
@@ -811,6 +816,7 @@ class Own(Provider):
         self._sway = np.linalg.cholesky(cov + 1e-9 * np.eye(n) * max(1e-9, np.trace(cov)))
 
     def _summed(self, model: Scores, id: str, c: Contest, starts=None) -> Told:
+        c = self._pending(c)
         if self.held.both is not None:
             return model.forecast(c)
         return Told(self.forecast(id, starts=starts)[0], model.forecast(self.league.bare(c)).total)
@@ -1100,9 +1106,17 @@ def _told(league: League, points: tuple) -> Iterable[str]:
         yield ("Nobody plays at home in this file. A at B only says that B stands in the column home, "
                "and a home win is a win of B")  # fmt: skip
     done = [i for i in league.mine if league.games[i].margin is not None]
+    pending = [g.contest for g in games if g.margin is None]
     last = max((t - timedelta(days=1) for t in league.told()), default=None)
+    known = [i for i, g in enumerate(league.games)
+             if last and g.margin is not None and league.days[i] <= last]  # fmt: skip
+    if warning := any_season.postponed([league.games[i] for i in known], pending):
+        yield "In the latest view, " + warning.removesuffix(".")
+    # A later points adjustment can also leave pending games behind the table date.
+    played_through = max((league.days[i] for i in known), default=None)
     late = [i for i in league.mine
-            if last and league.games[i].margin is None and league.days[i] < last]  # fmt: skip
+            if last and league.games[i].margin is None and league.days[i] < last
+            and (played_through is None or league.days[i] > played_through)]  # fmt: skip
     if late:
         yield (f"{len(late)} {'game has' if len(late) == 1 else 'games have'} no score and a date "
                "gone by. They are taken to be put off and still to be played")  # fmt: skip

@@ -207,10 +207,19 @@ def test_an_earlier_or_same_day_field_cannot_see_later_results(when, tmp_path, c
         row["date"] = when
         row["race"] = "Unfinished"
     raw = written(data).encode()
-    with pytest.raises(ValueError, match="Unfinished.*last day"):
-        answer.race(page.read(raw).rows)
-    path = tmp_path / "bad_order.csv"
+    result = answer.race(page.read(raw).rows).told()
+    path = tmp_path / "mixed.csv"
     path.write_bytes(raw)
-    assert cli.main(["race", str(path)]) == 1
-    out, err = capsys.readouterr()
-    assert "Unfinished" in err and "chance to win" not in out
+    if when == "2025-01-01":
+        assert not result["races"] and not result["again"]
+        assert "0 earlier events" in result["skipped"][0]["reason"]
+        assert cli.main(["race", str(path)]) == 1
+        out, err = capsys.readouterr()
+        assert "Unfinished" in err and "chance to win" not in out
+    else:
+        earlier = written(data[:-6] + data[-3:]).encode()
+        assert result == answer.race(page.read(earlier).rows).told()
+        assert result["races"][0]["through"] == "2025-01-12"
+        assert cli.main(["race", str(path)]) == 0
+        out = capsys.readouterr().out
+        assert "through 2025-01-12" in out and "Unfinished" in out

@@ -26,7 +26,11 @@ Keep scores on one scale. StatsEye compares the values exactly within each field
 
 A `place` can be written as a number, an ordinal such as `1st` or a tied place such as `T1`, `=1` or `1=`. Give the same place to everyone who tied. An unknown abbreviation stops the import so it cannot give the win to another entrant.
 
-Omit anyone who did not start. Write `DNF` for a starter who did not finish. For an upcoming event leave every result in the field blank. Give at least ten completed events to begin. Every upcoming event must be on a later day than the latest completed event in the selected competition. To revisit a past event, remove results from its day onward or use **Check forecasts**.
+Omit anyone who did not start. Write `DNF` for a starter who did not finish. Leave every result in a field blank to forecast it.
+
+`statseye race` and the browser use only results from earlier calendar dates for each blank field. Even a race earlier that morning stays out. They skip a field with fewer than ten earlier completed events in its competition. Each needs at least two starters and one finisher.
+
+With no blank fields, StatsEye forecasts a repeat of the last field a week later. To [check forecasts](gui.md#check-forecasts) against recorded winners, keep the results in the file.
 
 For one row per race between two opponents, use [head-to-head times or scores](gui.md#scoring-a-match). That format models draws explicitly. In a field, tied winners share a win.
 
@@ -50,11 +54,13 @@ In this example Ana wins freestyle and Bella wins backstroke. Try **Swimming** i
 statseye race swimming.csv "100 m freestyle"
 ```
 
-Each competition learns from its own results and needs at least ten completed events with two or more starters. **Check forecasts** also needs a completed event on a later date. Use the exact label, including capitals. Surrounding spaces are ignored. If no labels are given, the file is one competition. If some are given, fill them in on every row.
+Each competition learns from its own results. **Check forecasts** needs a completed event on a later date after the first ten. Use the exact label, including capitals. Surrounding spaces are ignored. If no labels are given, the file is one competition. If some are given, fill them in on every row.
 
 Use `on` for conditions that should share a model within one competition, such as road and oval tracks. Use `competition` to keep the models separate.
 
 ## A forecast
+
+For rows from a CSV file, [`any_race.forecasts(rows)`](../src/statseye/any_race.py) handles the dates for you. When fitting a model yourself, put only earlier results in `past`.
 
 ```python
 from statseye.race import Race, Ran, fit

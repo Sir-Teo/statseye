@@ -83,7 +83,7 @@ With `margin, scored`, 44 of 45 finished soccer tables were the published ones f
 
 ## The same chances as the commands
 
-A game's chance is what `statseye sport` tells of it from the same file. The tests hold the two together on four invented files, on the last day and nine days earlier, to twelve digits. What one page says of a game is what every page says.
+For a future game the explorer and `statseye sport` agree given the same results. The tests hold the two together on four invented files, on the last day and nine days earlier, to twelve digits. What one page says of a game is what every page says.
 
 A season is played out as `statseye season` does it: all strengths are drawn once for each season, as unsure as they are, then drift, and each game has luck of its own. The tests compare the chance to end first and last with the command's, for the same settings, and find no more between them than chance leaves open. `statseye season` run by itself can find slightly other settings than `statseye sport`. Tried once on four invented files with 20,000 seasons, its chances to end first or last were within 0.008 of those here. Two things differ:
 
@@ -96,7 +96,9 @@ A season is played out as `statseye season` does it: all strengths are drawn onc
 
 That takes a fit for each set of results. It is kept while the program runs, so no page fits again for the same moment. Under "What made a chance", what a result taught of the sides is told with the settings as they were. What finding them again changed has a line of its own, and so have the results of other competitions in the file. A result that is put in, or put in otherwise, teaches the ratings only where "Learn the ratings from it too" is chosen.
 
-**A result counts as known at the midnight that ends its day.** The file has a day, no hour and no time zone, so its own dates are the clock, shown as UTC. On that clock no result is known before its game, and all games of a day come in together. By the clock on the wall it can be some hours off: a late game in America, under its local date, ends after midnight in UTC. The order of the days is as the file has it. The schedule is taken as known from 30 days before the season. When each part of it was really announced is not in the file.
+**A result counts as known at the midnight that ends its day.** The calendar dates in the file are the clock, shown as UTC. All results of a day come in together, even if the file gives start times. A late game in America, under its local date, may end after midnight in UTC. The schedule is taken as known from 30 days before the season. When each part of it was really announced is not in the file.
+
+**Games without a score are still to be played.** The latest view uses all results known by then, including any on or after an unscored game's date. Under Explore, "How the file was read" counts postponed games and blanks on the last result date separately. To forecast an unscored game as of its original date, use [Unscored matches](gui.md#which-results-count) or `statseye sport games.csv`.
 
 Three things are read from the file as a whole, whatever day is asked about: that a game may end level, whether scores tell more than who won, and who takes part. So are numbers in columns such as `home_known_rest`, since when they were known is not in the file.
 
@@ -121,7 +123,7 @@ Each with a sentence that says what to do:
 
 Where a refusal is about one row it names the line of the file.
 
-A single game gone by without a score is taken to be put off and still to be played, and "How the file was read" under Explore says so. So it does for what looks wrong in the file, such as results with an empty season. Those notes are of the whole file as it is now, whatever day is looked at.
+"How the file was read" under Explore also tells of what looks wrong in the file, such as results with an empty season. Those notes are of the whole file as it is now, whatever day is looked at.
 
 ## What is not there
 

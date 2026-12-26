@@ -1231,3 +1231,94 @@ def test_all_answers_are_plain_json(league):
     for what, asked in (("sides", {}), ("coming", {}), ("game", {"home": "Ash", "away": "Elm"}),
                         ("season", {"points": "1-0-0"})):  # fmt: skip
         json.dumps(file.ask(what, asked), allow_nan=False)
+
+
+@pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
+def test_unscored_matches_show_prior_results_in_list_detail_and_download(server):
+    from playwright.sync_api import sync_playwright
+
+    rows = list(csv.DictReader(io.StringIO(csv_of("climbing"))))
+    for index in (0, 13, 14, 35, 55):
+        rows[index].update(home_elapsed="", away_elapsed="")
+    with sync_playwright() as playwright:
+        chrome = shutil.which(os.environ["STATSEYE_BROWSER"])
+        assert chrome
+        browser = playwright.chromium.launch(executable_path=chrome)
+        page = browser.new_page(viewport={"width": 320, "height": 850}, reduced_motion="reduce")
+        page.goto(server.address)
+        page.locator("input[type=file]").set_input_files(
+            {"name": "climbs.csv", "mimeType": "text/csv", "buffer": written(rows).encode()}
+        )
+        page.get_by_role("tab", name="Unscored matches").click()
+        panel = page.get_by_role("tabpanel")
+        panel.get_by_text("Too few earlier results").wait_for()
+        assert "Results through 1 Feb 2025" in panel.inner_text()
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+
+        def download():
+            with page.expect_download() as action:
+                panel.get_by_role("button", name="Download CSV").click()
+            with action.value.path().open(encoding="utf-8-sig") as source:
+                return list(csv.DictReader(source))
+
+        games = download()
+        assert len(games) == 8
+        assert "two earlier results" in games[-1]["skipped"] and not games[-1]["home wins"]
+        assert [int(g["prior results"]) for g in games[:-1]] == [11, 11, 30, 50, 52, 52, 52]
+        assert all(g["results through"] < g["date"] for g in games[:-1])
+        panel.locator(".meet tbody button").first.click()
+        panel.get_by_text("Results through 1 February 2025", exact=False).wait_for()
+        assert "rough estimate" in panel.inner_text()
+        detail = {row["what"]: row["value"] for row in download()}
+        assert detail["results through"] == games[0]["results through"] == "2025-02-01"
+        assert detail["prior results"] == "11"
+        page.get_by_role("tab", name="Rest of the season").click()
+        panel.get_by_text("put off", exact=False).wait_for()
+        assert {row["results through"] for row in download()} == {"2025-05-17"}
+
+        # The very first blank still has a reason to download when it is the only one.
+        page.get_by_role("button", name="Open another file").click()
+        early = [rows[0], *(r for r in rows if r["home_elapsed"])]
+        page.locator("input[type=file]").set_input_files(
+            {"name": "early.csv", "mimeType": "text/csv", "buffer": written(early).encode()}
+        )
+        page.get_by_role("tab", name="Unscored matches").click()
+        panel.get_by_text("Too few earlier results").wait_for()
+        assert not panel.locator(".meet").count()
+        (missing,) = download()
+        assert "two earlier results" in missing["skipped"] and not missing["away wins"]
+        browser.close()
+
+
+@pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
+def test_earlier_and_future_ranked_events_report_their_own_dates(server):
+    from playwright.sync_api import sync_playwright
+
+    rows = list(csv.DictReader(io.StringIO(csv_of("archery"))))
+    for row in rows:
+        if row["race"] in ("Round 3", "Round 16"):
+            row["high_score"] = ""
+    with sync_playwright() as playwright:
+        chrome = shutil.which(os.environ["STATSEYE_BROWSER"])
+        assert chrome
+        browser = playwright.chromium.launch(executable_path=chrome)
+        page = browser.new_page(viewport={"width": 320, "height": 850}, reduced_motion="reduce")
+        page.goto(server.address)
+        page.locator("input[type=file]").set_input_files(
+            {"name": "archery.csv", "mimeType": "text/csv", "buffer": written(rows).encode()}
+        )
+        panel = page.get_by_role("tabpanel")
+        panel.get_by_text("Too few earlier results").wait_for()
+        assert "Round 3. Found 2 earlier events" in panel.inner_text()
+        fields = panel.locator("section.race")
+        assert fields.count() == 2
+        for i, number in enumerate((16, 31)):
+            event = fields.nth(i)
+            assert f"Round {number}" in event.inner_text() and "Results through" in event.inner_text()
+            through = next(r["date"] for r in rows if r["race"] == f"Round {number - 1}")
+            with page.expect_download() as action:
+                event.get_by_role("button", name="Download CSV").click()
+            with action.value.path().open(encoding="utf-8-sig") as source:
+                assert {r["results through"] for r in csv.DictReader(source)} == {through}
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        browser.close()

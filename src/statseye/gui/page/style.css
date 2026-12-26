@@ -160,6 +160,7 @@ align-items:start}
 .parts .rail .away{left:50%;background:var(--s2);border-radius:0 3px 3px 0;margin-left:2px}
 .share{display:flex;flex-wrap:wrap;gap:12px;margin-top:40px;align-items:center}
 .share button{font-size:15px}
+.answer > * + .unavailable{margin-top:36px}
 .share span{font-size:14px;color:var(--ink-2)}
 
 /* Earlier forecasts. A ring and a solid dot remain distinct when the two rates coincide. */
@@ -226,7 +227,7 @@ background:var(--plane);z-index:1}
 .race th.drawn{width:384px}
 .under.under{display:none}
 .race{margin-top:40px}
-.race .name .small{display:block;font-weight:400;color:var(--ink-2)}
+.race .name .small,.meet .name .small{display:block;font-weight:400;color:var(--ink-2)}
 .race+.race{margin-top:64px;padding-top:24px;border-top:1px solid var(--grid)}
 .race .scroll{margin-top:16px}
 
@@ -256,6 +257,7 @@ margin:24px 0 0;overflow:visible}
 .ask .right{grid-column:1;grid-row:2}
 .swap{grid-column:2;grid-row:1/3;align-self:center;margin-top:20px;transform:rotate(90deg)}
 .year{display:none}
+.meet .stamp{display:block}
 th{white-space:normal}
 .heat td.cell{min-width:36px}
 .heat tbody th{min-width:0;max-width:130px}

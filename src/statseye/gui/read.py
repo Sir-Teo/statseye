@@ -740,7 +740,7 @@ def summary(file: File) -> dict:
                      for r, o in zip(rows, over, strict=True) if o),
         "neutral": all(r.get("neutral") in YES for r in rows),
         "long": any(r.get("long") in YES for r in rows), "players": players,
-        "late": sum(_on(r["date"]) < out["to"] for r in ahead),
+        "late": sum(_on(r["date"]) <= out["to"] for r in ahead),
         "to_come": sorted({r["competition"] for r in ahead if r.get("competition")}),
         "unnamed": sum(not r.get("competition") for r in ahead) if competitions else 0,
     }  # fmt: skip

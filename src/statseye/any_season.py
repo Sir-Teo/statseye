@@ -7,7 +7,10 @@
 
 The file is that of ``statseye sport``, see there. Its games without a score are those to come, and are played out
 many times. Seasons before this one in the file help. The season is told by the column season, or else by the year
-of the date: give that column where a season runs over New Year.
+of the date. Give that column where a season runs over New Year.
+
+The table uses results through the last date listed for this season and competition.
+Unscored games on or before the last result still count as games to play.
 
 For lower scores use home_low_score and away_low_score. For faster times use home_elapsed
 and away_elapsed. Both formats count wins, draws and losses only, as in a file of 1-0 results.
@@ -19,10 +22,11 @@ sport``. Nothing is changed.
 """
 
 import sys
+from datetime import UTC, datetime
 
 from . import _fast
 from .adapt import fit
-from .any_sport import games_of, look_at, read, read_csv
+from .any_sport import games_of, look_at, read, read_csv, score
 from .any_sport import invented as games
 from .check import doubts
 from .table import play_out
@@ -76,17 +80,41 @@ def worth(points):
     return found
 
 
+def _target(pending):
+    """One competition and one season with games to come."""
+    if not pending:
+        raise SystemExit("no game to come: put those in the file too, with their scores left empty")
+    if len(choices := {where for where, _ in pending}) > 1:
+        raise SystemExit("name one competition: " + ", ".join(sorted(choices)))
+    if len(pending) > 1:
+        raise SystemExit("the games to come are of more than one season. Say which in a column season")
+    return next(iter(pending))
+
+
+def season_rows(rows, about=""):
+    """Keep rows through the last day of the chosen season, including overlapping competitions.
+
+    Choose before reading contests so later results cannot set the units of ranks or
+    decide whether sides are pairs. Keep the original order within each day.
+    """
+    rows = list(rows)
+
+    def key(row):
+        return row.get("competition") or "", row.get("season") or row["date"][:4]
+
+    target = _target(
+        {key(r) for r in rows if (not about or r.get("competition") == about) and score(r) is None}
+    )
+    days = [datetime.fromisoformat(r["date"]).date() for r in rows]
+    last = max(day for r, day in zip(rows, days, strict=True) if key(r) == target)
+    return [r for r, day in zip(rows, days, strict=True) if day <= last]
+
+
 def split(every, about=""):
     """The past games, those to come of one season and competition, and which competition is asked about."""
     past = [g for g in every if g.margin is not None]
     coming = [g.contest for g in every if g.margin is None and (not about or g.contest.where == about)]
-    if not coming:
-        raise SystemExit("no game to come: put those in the file too, with their scores left empty")
-    if not about and len({c.where for c in coming}) > 1:
-        raise SystemExit("name one competition: " + ", ".join(sorted({c.where for c in coming})))
-    if len({c.season for c in coming}) > 1:
-        raise SystemExit("the games to come are of more than one season. Say which in a column season")
-    competition = coming[0].where
+    competition, _ = _target({(c.where, c.season) for c in coming})
     played = {g.contest.where for g in past}
     # The table counts only results under the exact name of the remaining fixtures.
     if not competition and any(played):
@@ -98,6 +126,36 @@ def split(every, about=""):
     if not about and len(played) > 1:
         about = competition
     return past, coming, about
+
+
+def postponed(past, coming):
+    """Explain which unscored fixtures the season still plays after taking in the results."""
+
+    def day(c):
+        return datetime.fromtimestamp(c.at, UTC).date()
+
+    last = max((day(g.contest) for g in past), default=None)
+    if last is None:
+        return ""
+    dates = [day(c) for c in coming]
+    before, same = sum(d < last for d in dates), dates.count(last)
+    if not before and not same:
+        return ""
+    notes = []
+    if before:
+        notes.append(
+            f"{before:,} {'game' if before == 1 else 'games'} before {last} "
+            f"{'has' if before == 1 else 'have'} no score and "
+            f"{'counts' if before == 1 else 'count'} as put off."
+        )
+    if same:
+        notes.append(
+            f"{same:,} {'game' if same == 1 else 'games'} on {last} "
+            f"{'has' if same == 1 else 'have'} no score."
+        )
+    which = "it" if before + same == 1 else "them"
+    notes.append(f"The season plays {which} out using results through {last}.")
+    return " ".join(notes)
 
 
 def meet(past, coming):
@@ -127,7 +185,9 @@ def main(path=None, points="1-0-0", about=""):
                   "with completed wins counting as 1 and losses as -1.")
     else:
         rows = list(invented())
-    past, coming, about = split(list(read(rows)), about)
+    past, coming, about = split(list(read(season_rows(rows, about))), about)
+    if warning := postponed(past, coming):
+        print(warning)
     # Who never met so far may do so yet, so that is judged by the whole season below.
     look_at([d for d in doubts(past) if d.what != "apart"])
     if len(some := meet(past, coming)) > 1:

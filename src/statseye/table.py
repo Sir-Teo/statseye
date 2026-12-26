@@ -16,7 +16,7 @@ such as games between those who are level, groups or play-offs, are for ``statse
 
 from collections.abc import Iterable, Sequence
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -89,6 +89,10 @@ def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *
     begun = [g for g in past if (g.contest.season, g.contest.where) == (season, where)]
     if {g.contest.event for g in past} & {c.event for c in coming}:
         raise ValueError("a game is both over and to come")
+    # A postponed game still counts. Its original date would add drift for days
+    # the model has already learned from, so play it at the latest result.
+    last = max((g.contest.at for g in past), default=coming[0].at)
+    coming = [replace(c, at=last) if c.at < last else c for c in coming]
     held = [(c, tuple(map(_name, (c.home, c.away)))) for c in (*(g.contest for g in begun), *coming)]
     teams = tuple(sorted({t for _, two in held for t in two}))
     place = {t: i for i, t in enumerate(teams)}

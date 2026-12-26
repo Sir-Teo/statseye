@@ -22,7 +22,6 @@ from ..doubt import Wider
 from ..doubt import learn as widen
 from ..race import Field, Race
 from ..race import doubts as race_doubts
-from ..race import fit as fit_race
 from ..skill import HOME, Contest, Forecast
 from ..table import play_out
 
@@ -165,6 +164,10 @@ class Who:
     """Whether who played helps, where the file tells of it."""
     hands: list = field(default_factory=list)
     """The two line-ups of each game ``ahead``."""
+    earlier: list[dict] = field(default_factory=list)
+    """Finished answers for backdated fixtures, without retaining their fitted models."""
+    skipped: list[dict] = field(default_factory=list)
+    """Dated matches that did not yet have enough training results."""
 
     def __post_init__(self):
         # The file sets the forecast date, but the selected results set the display scale.
@@ -172,6 +175,7 @@ class Who:
         self.whole = all(float(g.margin).is_integer() for g in own)
         self.apart = len({abs(g.margin) for g in own if g.margin}) > 1
         self.after = max(g.contest.at for g in self.past)
+        self.prior = len(own)
         self.ground = "on" in self.found.settings.kinds
         self.rough = _rough(own)
         self._one = Lock()
@@ -196,8 +200,8 @@ class Who:
         each = self.found.settings.each
         for name in (p.strip() for x in (home, away) for p in (x.split(" / ") if each else [x])):
             if name in self.later:
-                raise SystemExit(f"{name} has no game with a score yet. What can be told of the games "
-                                 "to come is under Games to come")  # fmt: skip
+                tab = "Unscored matches" if self.earlier or self.skipped else "Games to come"
+                raise SystemExit(f"{name} has no game with a score yet. See {tab} for listed matches")
         contest = any_sport.ask(self.past, self.found, home, away, self.about, on,
                                 neutral=neutral, long=long)  # fmt: skip
         two, said = any_sport.line_ups(home, away, players, self.names)
@@ -208,28 +212,46 @@ class Who:
         return self._told(contest, told, home, away, two) | {"new": said}
 
     def coming(self) -> dict:
-        games = []
-        for n, (c, told) in enumerate(self.ahead):
+        games = [
+            {k: g[k] for k in ("n", "date", "home", "away", "about", "on", "win", "level", "lose",
+                               "mean", "neutral", "warning", "margin", "rough", "through", "prior")}
+            | {"late": True} for g in self.earlier
+        ]
+        lines = [g["text"] for g in self.earlier]
+        for n, (c, told) in enumerate(self.ahead, len(games)):
             w, (home, away) = told.winner if self.both else told, any_sport.names(c)
             games.append(dict(
                 n=n, date=_day(c.at), home=home, away=away, about=c.where, on=", ".join(c.on),
                 win=w.home, level=w.draw if w.level else None, lose=w.away, mean=w.mean,
-                late=c.at <= self.after, neutral=c.neutral,
+                late=False, neutral=c.neutral, through=_day(self.after), prior=self.prior,
+                margin=self.apart, rough=self.rough,
                 warning=any_sport.pair_warning(self.found, c),
             ))  # fmt: skip
+            lines.append(self._line(told, home, away))
+        if self.earlier or self.skipped:
+            lines = [
+                f"{game['date']} (results through {game['through']}) {line}"
+                for game, line in zip(games, lines, strict=True)
+            ]
+            lines.extend(f"{s['date']} {s['home']} v {s['away']} — {s['reason']}" for s in self.skipped)
         return dict(kind="coming", games=games, margin=self.apart, rough=self.rough,
-                    text="\n".join(self._line(told, *any_sport.names(c)) for c, told in self.ahead))
+                    skipped=self.skipped, text="\n".join(lines))
 
     def one(self, n: int) -> dict:
         """One of the games to come, with whatever the file tells of it."""
-        if not 0 <= n < len(self.ahead):
+        if not 0 <= n < len(self.earlier) + len(self.ahead):
             raise SystemExit("there is no such game to come in this file")
-        c, told = self.ahead[n]
-        two = self.hands[n] if self.hands else who_played.NOBODY
+        if n < len(self.earlier):
+            return self.earlier[n]
+        i = n - len(self.earlier)
+        c, told = self.ahead[i]
+        two = self.hands[i] if self.hands else who_played.NOBODY
         said = self.names.doubts([two]) if self.names else []
         if warning := any_sport.pair_warning(self.found, c):
             said.append(warning)
-        return self._told(c, told, *any_sport.names(c), self._taken(two)) | {"n": n, "new": said}
+        return self._told(c, told, *any_sport.names(c), self._taken(two)) | {
+            "n": n, "new": said, "through": _day(self.after), "prior": self.prior, "warning": warning,
+        }
 
     def _taken(self, two):
         """These line-ups where a game is told by them."""
@@ -363,7 +385,36 @@ def _sides(past: list[Played], found: Fitted, model) -> list[dict]:
 
 
 def who(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Who:
-    """Find the settings of a sport of two sides and learn from every game."""
+    """Forecast dated fixtures from earlier days and keep the latest fit for new questions."""
+    earlier, skipped = [], []
+    for batch in any_sport.windows(rows, about):
+        if not batch.day:
+            current = _fit_matches(batch.rows, about, tell)
+            current.earlier, current.skipped = earlier, skipped
+            if earlier or skipped:
+                # The picker includes names seen only in backdated fixtures.
+                names = {g[key] for group in (earlier, skipped) for g in group for key in ("home", "away")}
+                if current.found.settings.each:
+                    names = {p.strip() for side in names for p in side.split(" / ")}
+                known = _who([g.contest for g in current.past], current.found)
+                current.later.update(names - known)
+            return current
+        if batch.problem:
+            skipped.extend(
+                dict(date=batch.day, home=r["home"], away=r["away"],
+                     about=r.get("competition") or "", reason=batch.problem)
+                for r in batch.rows if any_sport.score(r) is None
+            )
+            continue
+        tell(f"Forecasting matches on {batch.day} with results through {batch.through}")
+        prior = _fit_matches(batch.rows, about, _quiet)
+        for i in range(len(prior.ahead)):
+            earlier.append(prior.one(i) | {"n": len(earlier), "notes": prior.notes})
+    raise AssertionError("The latest fit is always last")
+
+
+def _fit_matches(rows: list[dict], about: str, tell: Tell) -> Who:
+    """Fit one history and forecast only the fixtures that use it."""
     leagues = any(r.get("home_league") or r.get("away_league") for r in rows)
     file = any_sport.split(_leagues(rows, about))
     _enough(file.past, about)
@@ -446,6 +497,8 @@ class Rest:
         own = any_sport.games_of(self.past, self.about)
         return dict(
             kind="season", season=self.coming[0].season, about=self.coming[0].where, points=points,
+            postponed=any_season.postponed(self.past, self.coming),
+            through=_day(max(g.contest.at for g in self.past)),
             past=len(own), coming=len(self.coming), wider=self.wider.times, teams=teams,
             played=len(end.places), groups=len(self.groups), rough=_rough(own),
             apart=any_season.apart(self.groups) if len(self.groups) > 1 else None,
@@ -455,6 +508,7 @@ class Rest:
 
 def rest(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Rest:
     """Get the rest of a season ready to be played out, whatever the points are."""
+    rows = any_season.season_rows(rows, about)
     *_, about = any_season.split(list(any_sport.read(rows)), about)
     past, coming, about = any_season.split(list(any_sport.read(_leagues(rows, about))), about)
     _enough(past, about)
@@ -473,23 +527,36 @@ def rest(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Rest:
 
 @dataclass
 class Races:
-    fields: list[tuple[Race, Field]]
-    again: bool
-    """Whether no race is to come, and the last one is asked of once more."""
-    notes: list[str]
+    batches: list["any_race.ForecastBatch"]
+
+    @property
+    def notes(self) -> list[str]:
+        """Make clear which results support each set of settings."""
+        out = []
+        for batch in self.batches:
+            if len(self.batches) > 1 and batch.fields:
+                out.append(f"Results through {batch.through}")
+            out.extend(batch.notes)
+        return out
 
     def told(self) -> dict:
-        out = []
-        for race, told in self.fields:
-            three, places, dots = told.top(3), told.places, _whole(told.win)
-            out.append(dict(
-                event=race.event, date=_day(race.at), on=race.on, field=[
-                    dict(name=n, win=told.win[n], dots=dots[n], three=three[n], out=told.out[n],
-                         place=places[n], shared=[s.partition(":")[2] for s in race.entries[n]])
-                    for n in sorted(told.win, key=told.win.get, reverse=True)],
-                text="\n".join(any_race.table(told, race)),
-            ))  # fmt: skip
-        return dict(kind="races", again=self.again, races=out)
+        return dict(
+            kind="races",
+            again=any(b.again for b in self.batches),
+            races=[_field(r, f, b.through) for b in self.batches for r, f in b.fields],
+            skipped=[entry for b in self.batches for entry in b.skipped],
+        )
+
+
+def _field(race: Race, told: Field, through: str) -> dict:
+    three, places, out, dots = told.top(3), told.places, told.out, _whole(told.win)
+    return dict(
+        event=race.event, date=_day(race.at), through=through, on=race.on, field=[
+            dict(name=n, win=told.win[n], dots=dots[n], three=three[n], out=out[n],
+                 place=places[n], shared=[s.partition(":")[2] for s in race.entries[n]])
+            for n in sorted(told.win, key=told.win.get, reverse=True)],
+        text="\n".join(any_race.table(told, race)),
+    )  # fmt: skip
 
 
 def _whole(chance: Mapping[str, float], many: int = DOTS) -> dict[str, int]:
@@ -501,14 +568,7 @@ def _whole(chance: Mapping[str, float], many: int = DOTS) -> dict[str, int]:
 
 
 def race(rows: list[dict], tell: Tell = _quiet) -> Races:
-    past, ahead = any_race.split(any_race.read(rows))
-    coming = any_race.coming(past, ahead)
-    tell("Trying settings on the past races, one after another")
-    found = fit_race(past)
-    tell("Learning from every race with the settings found")
-    model = found.model()
-    fields = [(r, model.forecast(r)) for r in coming]
-    return Races(fields, not ahead, list(any_race.notes(past, found)))
+    return Races(any_race.forecasts(rows, tell=tell))
 
 
 __all__ = ["Races", "Rest", "Who", "look", "race", "rest", "who"]

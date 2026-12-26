@@ -1,0 +1,121 @@
+"""Point-in-time forecasts of blank fields, including shared dates and raw results."""
+
+from math import log
+
+import pytest
+
+pytest.importorskip("numpy")
+
+from statseye import any_race, cli
+from statseye.gui.samples import written
+
+
+def field(day, times=("", "", ""), *, time="", label="East", grid=(1, 2, 3)):
+    return [
+        dict(
+            date=f"2024-02-{day:02d}{time}",
+            race="Sprint",
+            competition=label,
+            name=name,
+            elapsed=value,
+            known_grid=start,
+        )
+        for name, value, start in zip("CBA", times, grid, strict=True)
+    ]
+
+
+def history(n=10, label="East"):
+    return [
+        row for day in range(n, 0, -1) for row in field(day, ("1:01", "62", "DNF"), label=label)
+    ]
+
+
+def test_cut_before_choosing_grid_units_and_match_a_file_without_later_results():
+    first = field(11, time="T11:00")
+    final = field(11, time="T21:00")
+    # The same named race at 08:00 has results, but they are not available yet.
+    same_day = field(11, ("DNF", "64", "60"), time="T08:00", grid=(1, 2, 90))
+    later = field(12, ("DNF", "63", "59"), grid=(1, 2, 90))
+    truncated = final + history() + first
+    past, ahead = any_race.split(any_race.read(truncated))
+    found = any_race.fit(past)
+    model = found.model()
+
+    (early,) = any_race.forecasts(later + same_day + truncated)
+    assert early.through == "2024-02-10" and not early.again and not early.skipped
+    assert early.notes == list(any_race.notes(past, found))
+    assert [race for race, _ in early.fields] == any_race.coming(past, ahead)
+    for race, told in early.fields:
+        assert race.facts["grid"] == {"C": 1, "B": 2, "A": 3}
+        assert told.names == ("C", "B", "A")
+        expected = model.forecast(race)
+        assert told.win == expected.win
+        assert told.out == expected.out
+        assert told.top(3) == expected.top(3)
+
+    # A caller with a model already trained on all results must still be stopped.
+    all_past, blanks = any_race.split(any_race.read(later + same_day + truncated))
+    with pytest.raises(ValueError, match="last day"):
+        any_race.coming(all_past, blanks)
+
+
+def test_once_per_earlier_day_then_one_fit_for_all_later_fields(monkeypatch):
+    fit, trained, progress = any_race.fit, [], []
+
+    def record(past):
+        trained.append([r.race.event for r in past])
+        return fit(past)
+
+    monkeypatch.setattr(any_race, "fit", record)
+    # Two events on one day, a later overlapping event, and two future dates.
+    rows = field(15) + field(11, time="T20:00") + field(13) + field(14)
+    rows += field(11, time="T11:00") + field(11, ("58", "59", "60"), grid=(1, 2, 8))
+    rows += history() + field(13, ("61", "62", "63"), time="T06:00")
+    batches = any_race.forecasts(iter(rows), tell=progress.append)
+    assert progress and [len(x) for x in trained] == [10, 11, 12]
+    assert trained[0] == [f"2024-02-{d:02d} Sprint" for d in range(10, 0, -1)]
+    assert [b.through for b in batches] == ["2024-02-10", "2024-02-11", "2024-02-13"]
+    assert [[r.event for r, _ in b.fields] for b in batches] == [
+        ["2024-02-11T11:00 Sprint", "2024-02-11T20:00 Sprint"],
+        ["2024-02-13 Sprint"],
+        ["2024-02-14 Sprint", "2024-02-15 Sprint"],
+    ]
+    assert batches[1].fields[0][0].facts["grid"]["A"] == log(3)
+
+
+def test_early_fields_are_skipped_without_borrowing_from_another_competition(tmp_path, capsys):
+    early = field(5, time="T10:30")
+    rows = history(12, "West") + early + history() + field(12)
+    skipped, upcoming = any_race.forecasts(rows, "East")
+    assert skipped.through == "2024-02-04"
+    assert not skipped.fields and not skipped.notes and not skipped.again
+    assert len(skipped.skipped) == 1
+    report = skipped.skipped[0]
+    assert report["event"] == "2024-02-05T10:30 Sprint" and report["date"] == "2024-02-05"
+    assert "4 earlier events" in report["reason"] and "10" in report["reason"]
+    assert upcoming.through == "2024-02-10" and len(upcoming.fields) == 1
+    path = tmp_path / "mixed.csv"
+    path.write_bytes(written(rows).encode())
+    assert cli.main(["race", str(path), "East"]) == 0
+    text = capsys.readouterr().out
+    assert report["event"] in text and report["reason"] in text
+    assert "through 2024-02-10" in text and "2024-02-12 Sprint" in text
+
+
+def test_no_eligible_field_reports_the_problem_instead_of_predicting_a_rematch(tmp_path, capsys):
+    rows = field(1, time="T19:00") + history()
+    (batch,) = any_race.forecasts(rows)
+    assert not batch.through and not batch.fields and not batch.again
+    path = tmp_path / "too_early.csv"
+    path.write_bytes(written(rows).encode())
+    assert cli.main(["race", str(path)]) == 1
+    out, err = capsys.readouterr()
+    assert "2024-02-01T19:00 Sprint" in err and "0 earlier events" in err
+    assert "chance to win" not in out
+
+
+def test_latest_rematch_is_used_only_without_blank_fields():
+    (batch,) = any_race.forecasts(history())
+    assert batch.again and batch.through == "2024-02-10"
+    ((race, _),) = batch.fields
+    assert race.event == "The same again" and not race.facts

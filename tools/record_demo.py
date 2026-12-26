@@ -10,10 +10,10 @@ takes some fifteen seconds and well under 1.5 MB.
 
     index.html style.css spread.css spread.js app.js    the page, from src/statseye/gui/page
     kit.css                                             the colours, from src/statseye/engine/season
-    league.csv season.csv races.csv singles.csv archery.csv swimming.csv     the invented files
+    league.csv season.csv races.csv singles.csv archery.csv swimming.csv climbing.csv   the invented files
     recorded.js                                         window.STATSEYE_RECORDED = {...};
 
-``index.html#league``, ``#season``, ``#races``, ``#singles``, ``#archery`` and ``#swimming`` open with that file. In the program
+``index.html#league``, ``#season``, ``#races``, ``#singles``, ``#archery`` ``#swimming`` and ``#climbing`` open with that file. In the program
 ``recorded.js`` is served empty; here it is one line of JSON between ``window.STATSEYE_RECORDED = ``
 and ``;``. :func:`load` reads it back and :func:`record` makes it, in this layout:
 
@@ -96,7 +96,8 @@ def _questions(file: Opened):
                     yield "game", {"home": home, "away": away, "neutral": neutral}
     if file.found["ahead"]:
         yield "coming", {}
-        yield from (("one", {"n": str(n)}) for n in range(file.found["ahead"]))
+        for game in file.ask("coming", {})["games"]:
+            yield "one", {"n": str(game["n"])}
         file.learn("rest")
         yield from (("season", {"points": points}) for points in POINTS)
 
