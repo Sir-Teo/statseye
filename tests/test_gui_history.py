@@ -268,7 +268,51 @@ def test_periods_keep_dates_together_and_weight_each_game_equally():
         losses = [history._error(getattr(g, source), g.outcome) for g in issued]
         assert early[key] == pytest.approx(mean(losses[:5]))
         assert late[key] == pytest.approx(mean(losses[5:]))
+        assert report["by_date"][key] == pytest.approx(mean([mean(losses[:5]), *losses[5:]]))
     assert check(rows[:25])["periods"] == []
+
+
+def test_equal_date_scores_can_reverse_the_event_comparison_and_keep_the_first_busiest_date():
+    scores = history.Scores()
+    for day, n, brier, baseline, rating in [
+        ("2025-01-01", 3, 0, 3 / 8, 1 / 2),
+        ("2025-01-02", 1, 1, 3 / 8, 0),
+        ("2025-01-03", 1, 1 / 2, 1 / 4, 1 / 2),
+        ("2025-01-04", 3, 1 / 4, 1 / 4, 1),
+    ]:
+        for _ in range(n):
+            scores.add(day, brier, baseline, rating, [(0.5, 1), (0.5, 0)])
+    report = scores.summary()
+    early, late = report["periods"]
+    # The two busy days give StatsEye a lower event mean, but the baseline wins by date.
+    assert (report["brier"], report["baseline"]) == (9 / 32, 5 / 16)
+    for part, busiest, brier, baseline, rating in [
+        (report, "2025-01-01", 7 / 16, 5 / 16, 1 / 2),
+        (early, "2025-01-01", 1 / 2, 3 / 8, 1 / 4),
+        (late, "2025-01-04", 3 / 8, 1 / 4, 3 / 4),
+    ]:
+        assert part["by_date"] == dict(
+            busiest=3,
+            busiest_date=busiest,
+            lightest=1,
+            brier=brier,
+            baseline=baseline,
+            rating=rating,
+        )
+
+
+def test_balanced_schedules_have_exactly_the_same_means_under_both_weightings():
+    scores = history.Scores()
+    for day, loss in [("2025-01-01", 0.1), ("2025-01-02", 0.2)]:
+        for _ in range(5):
+            scores.add(day, loss, loss, loss, [(1, 1), (0, 0)])
+    report = scores.summary()
+    for part in [report, *report["periods"]]:
+        daily = part["by_date"]
+        assert daily["lightest"] == daily["busiest"] == 5
+        assert daily["busiest_date"] == part["first"]
+        for key in ("brier", "baseline", "rating"):
+            assert daily[key] == part[key]
 
 
 def test_top_pick_gaps_omit_whole_dates_and_weight_each_game_once():
@@ -346,6 +390,17 @@ def test_omitting_a_busy_day_preserves_small_differences_and_a_reversal():
         "high_date": "2025-04-01",
     }
     assert all(c["omission"] is None for p in report["periods"] for c in p["comparisons"].values())
+
+
+def test_a_quiet_date_can_also_mask_a_reversal_smaller_than_rounding_in_the_total():
+    scores = history.Scores()
+    scores.add("2025-01-01", 0, 1, 1, [(1, 1), (0, 0)])
+    delta = 2**-55
+    scores.add("2025-01-02", 0.25, 0.25, 0.25 - delta, [(0.5, 0), (0.5, 1)])
+    scores.add("2025-01-02", 0.25, 0.25, 0.25, [(0.5, 0), (0.5, 1)])
+    omission = scores.summary()["comparisons"]["rating"]["omission"]
+    assert omission["high_date"] == "2025-01-01"
+    assert omission["high"] == delta / 2
 
 
 def test_game_details_use_the_same_replay_and_keep_start_times_only_for_display(monkeypatch):

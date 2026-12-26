@@ -10,7 +10,7 @@ import csv
 import io
 import random
 from collections.abc import Iterator
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from math import exp
 
 TOWNS = ("Aldermoor", "Brackwell", "Cindervale", "Dunmarrow", "Eastquay", "Fennick",
@@ -102,6 +102,33 @@ def singles() -> Iterator[dict]:
         won = int(rng.random() < 1 / (1 + exp(good[away] - good[home])))
         yield dict(date=str(day), home=home, away=away, home_score=won, away_score=1 - won,
                    neutral="1")  # fmt: skip
+
+
+def futsal() -> Iterator[dict]:
+    """A fifth club joins for a ten-game Saturday. Keep only wins, draws and losses."""
+    rng, first = random.Random(14), datetime(2025, 1, 11, 12)
+    clubs = {name[0]: name for name in ("Ashwick", "Briar", "Cinder", "Dunrow", "Eastfen")}
+    goals = dict(A=2.8, B=2.4, C=2.0, D=1.5, E=2.2)
+    regular = ["AB CD", "AC DB", "DA BC"]
+    five = ["AB CD", "EA BC", "DE AC", "BD CE", "DA EB"]
+
+    def return_games(days):
+        return [" ".join(pair[::-1] for pair in day.split()) for day in days]
+
+    # All ten pairs play on one afternoon, then meet again over five weeks.
+    schedule = (regular + return_games(regular)) * 2 + [" ".join(five)] + return_games(five)
+    for week, day in enumerate(schedule):
+        for slot, (a, b) in enumerate(day.split()):
+            when = first + timedelta(weeks=week, minutes=25 * slot)
+            x, y = _count(rng, goals[a]), _count(rng, goals[b])
+            yield dict(
+                date=when.isoformat(timespec="minutes"),
+                home=clubs[a],
+                away=clubs[b],
+                home_score=int(x > y),
+                away_score=int(y > x),
+                neutral="1",
+            )
 
 
 def climbing() -> Iterator[dict]:
@@ -264,6 +291,8 @@ SAMPLES = {
     "climbing": ("Speed climbing", "Six climbers race in pairs. Faster time wins. A fall counts as a loss.", climbing),
     "golf": ("Golf", "Four play nine holes. The lowest stroke count wins. Tied leaders share first.", golf),
     "running": ("Cross-country", "New runners join the regulars for a weekly 5 km race.", running),
+    "futsal": ("Futsal", "Five clubs play ten games one Saturday. Only wins, draws and losses are recorded.",
+               futsal),
 }  # fmt: skip
 """Each with its name and what it holds."""
 

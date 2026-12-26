@@ -61,6 +61,11 @@ def test_shared_first_and_nonfinishers_count_against_the_whole_field():
     assert report["first"] == report["last"] == "2025-01-11"
     assert report["dates"] == 1 and report["periods"] == []
     assert report["top"]["leave_one_date"] is None
+    daily = report["by_date"]
+    assert daily["lightest"] == daily["busiest"] == 2
+    assert daily["busiest_date"] == report["first"]
+    for key in ("brier", "rating", "baseline"):
+        assert daily[key] == report[key]
     # Compute the expected losses independently using the underlying race model.
     history, _ = any_race.split(any_race.read(past()))
     model = race.fit(history).model()
@@ -208,6 +213,14 @@ def test_field_details_preserve_entrant_order_and_credit_in_the_same_fit(monkeyp
     assert observed == pytest.approx(report["top"]["observed"])
     early, late = report["periods"]
     assert (early["top"]["n"], late["top"]["n"]) == (2, 1)
+    # Heat and final share a calendar date despite their different times and field sizes.
+    # Equal-chance errors are 1/12 (shared first), 1/4 and 1/3.
+    daily = report["by_date"]
+    assert (daily["busiest_date"], daily["busiest"], daily["lightest"]) == ("2025-01-11", 2, 1)
+    assert report["baseline"] == pytest.approx(2 / 9)
+    assert daily["baseline"] == pytest.approx(1 / 4)
+    for key in ("brier", "rating", "baseline"):
+        assert daily[key] == pytest.approx((early[key] + late[key]) / 2)
     # Two tied favourites share the pick in both fields. In the heat one
     # shares first place. In the final one wins outright.
     assert early["top"]["observed"] == 0.25 + 0.5

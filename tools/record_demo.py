@@ -10,15 +10,15 @@ takes less than 1.5 MB.
 
     index.html style.css spread.css spread.js app.js    the page, from src/statseye/gui/page
     kit.css                                             the colours, from src/statseye/engine/season
-    league.csv season.csv races.csv singles.csv archery.csv swimming.csv climbing.csv golf.csv running.csv   the invented files
+    league.csv season.csv races.csv singles.csv archery.csv swimming.csv climbing.csv golf.csv running.csv futsal.csv   the invented files
     recorded.js                                         window.STATSEYE_RECORDED = {...};
 
-``index.html#league``, ``#season``, ``#races``, ``#singles``, ``#archery``, ``#swimming``, ``#climbing``, ``#golf`` and ``#running`` open with that file. In the program
+``index.html#league``, ``#season``, ``#races``, ``#singles``, ``#archery``, ``#swimming``, ``#climbing``, ``#golf`` ``#running`` and ``#futsal`` open with that file. In the program
 ``recorded.js`` is served empty; here it is one line of JSON between ``window.STATSEYE_RECORDED = ``
 and ``;``. :func:`load` reads it back and :func:`record` makes it, in this layout:
 
     {"start": {"columns": {...}, "samples": [{"id", "title", "what"}], "largest": n},
-     "files": {"league" | "season" | "races" | "singles" | "archery" | "swimming" | "climbing" | "golf" | "running": {
+     "files": {"league" | "season" | "races" | "singles" | "archery" | "swimming" | "climbing" | "golf" | "running" | "futsal": {
          "file": {"file", "sample", "found": {what the file holds}, "names": [every side]},
          "work": {"jobs": {...}, "doubts": [...], "notes": {"who": [how the settings were found]}},
          "answers": {KEY: answer}}}}

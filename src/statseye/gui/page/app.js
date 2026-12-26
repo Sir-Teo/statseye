@@ -984,18 +984,75 @@
   const pickGap = (top) => pickActual(top) - top.forecast;
   const periodCount = (p, unit) => `${many(p.scored, unit)} on ${many(p.dates, "date")}`;
 
-  function errorRanges(comparisons, references, text) {
+  // Highlight ties at the precision shown, keeping the full scores in the CSV.
+  const lowestScore = (p, methods) => Math.min(...methods.map(([key]) => four(p[key])));
+  function scoreTable(title, methods, headers, columns, highlight) {
+    const lowest = columns.map((p) => lowestScore(p, methods));
+    return el("table", { class: "gap", "aria-label": title },
+      head(left("Method"), headers),
+      el("tbody", {}, methods.map(([key, label]) => el("tr", {},
+        el("th", { scope: "row", class: "name" }, label),
+        columns.map((p, i) => {
+          const score = num(p[key], 4);
+          return el("td", {}, highlight && four(p[key]) === lowest[i] ? el("strong", {}, score) : score);
+        })))));
+  }
+
+  function dailyRows(t, about, methods) {
+    const dates = new Map();
+    for (const e of t.events) {
+      if (!dates.has(e.date)) dates.set(e.date, []);
+      dates.get(e.date).push(e);
+    }
+    return [
+      ["competition", "date", "events", "share of events", "share of dates",
+        ...methods.map(([, label]) => label + " half Brier")],
+      ...Array.from(dates, ([date, events]) => [about, date, events.length, events.length / t.scored,
+        1 / t.dates, ...methods.map(([, , error]) =>
+          events.reduce((sum, e) => sum + e[error], 0) / events.length)]),
+    ];
+  }
+
+  function dateComparison(t, unit, methods, text, showDate) {
+    const { busiest: n, busiest_date: date, lightest } = t.by_date;
+    if (n === lightest) {
+      const same = `Every checked date had ${many(n, unit)}, so weighting by ${unit} or by date gives the same scores.`;
+      text.push(same);
+      return el("p", { class: "small gap" }, same);
+    }
+    const volume = `${day(date)} accounted for ${many(n, unit)} out of ${t.scored.toLocaleString("en")} (${rate(n / t.scored)}). When each date counts equally, its weight is ${rate(1 / t.dates)}.`;
+    const note = "We average each date’s scores first, then give each date equal weight. Lower is better.";
+    text.push(volume, note, "Half Brier by date · " + methods.map(([key, label]) =>
+      `${label} ${num(t.by_date[key], 4)}`).join(", "));
+    return el("div", { class: "schedule" },
+      el("p", { class: "gap" }, volume),
+      el("p", { class: "small gap" }, note),
+      scoreTable("Half Brier by result and by date", methods, ["Per " + unit, "Per date"],
+        [t, t.by_date], !t.winner_order),
+      el("button", { type: "button", class: "plain", onclick: () => showDate(date) },
+        `Review ${many(n, unit)} from ${brief(date)}`));
+  }
+
+  function errorRanges(t, unit, about, methods, text, showDate) {
+    const schedule = dateComparison(t, unit, methods, text, showDate);
     const signed = (x) => (four(x) > 0 ? "+" : "") + num(x, 4);
-    const note = "Negative differences mean StatsEye had less error. Positive differences favour the other method. "
-      + "We left out one date at a time and kept the forecasts fixed. The dates below show which omission gave the lowest and highest differences.";
+    const note = `Counting each ${unit} equally, we left out one date at a time and kept the forecasts fixed. `
+      + "Negative differences favour StatsEye. Positive differences favour the other method. Select a date to review the forecasts left out.";
     text.push(note);
-    const cols = references.map(([key, label]) => {
-      const { difference, omission: o } = comparisons[key];
+    const cols = methods.slice(1).map(([key, label]) => {
+      const { difference, omission: o } = t.comparisons[key];
       text.push(`Against ${label} · all dates ${signed(difference)}, lowest ${signed(o.low)} without ${o.low_date}, highest ${signed(o.high)} without ${o.high_date}`);
       return [el("th", { scope: "col" }, label), el("td", {}, signed(difference)),
-        ...["low", "high"].map((k) => el("td", {}, signed(o[k]), el("small", {}, brief(o[k + "_date"]))))];
+        ...["low", "high"].map((k) => {
+          const date = o[k + "_date"];
+          return el("td", {}, signed(o[k]), el("small", {}, el("button", { type: "button", class: "plain",
+            "aria-label": "Review " + day(date), onclick: () => showDate(date) }, brief(date))));
+        })];
     });
     return el("details", { class: "gap periods" }, el("summary", {}, "Does the lead depend on one date?"),
+      schedule,
+      el("button", { type: "button", class: "plain", onclick: () =>
+        saved("forecast-dates.csv", "\ufeff" + csv(dailyRows(t, about, methods)), "text/csv") }, "Download daily CSV"),
       el("p", { class: "small gap" }, note),
       el("table", { class: "gap", "aria-label": "Half Brier differences with one date omitted" },
         el("thead", {}, el("tr", {}, el("th", { scope: "col", class: "name" }, "StatsEye minus"), cols.map((c) => c[0]))),
@@ -1020,7 +1077,9 @@
         ...references.flatMap(([, label]) => ["difference", "low", "low omitted date", "high", "high omitted date"]
           .map((k) => `StatsEye minus ${label} ${k}`)),
         "mixed events", "mixed dates", "new names actual", "new names StatsEye forecast",
-        "new names Elo forecast", "new names baseline forecast"],
+        "new names Elo forecast", "new names baseline forecast",
+        "fewest events on a date", "most events on a date", "busiest date",
+        ...methods.map(([, label]) => label + " half Brier per date")],
       ...[t, ...t.periods].map((p, i) => [about, parts[i], p.first, p.last, p.dates, p.scored,
         ...methods.map(([key]) => p[key]), p.top.forecast, pickActual(p.top), pickGap(p.top), p.top.tied,
         p.shared_wins, p.pick_groups.single?.n || 0,
@@ -1028,7 +1087,8 @@
         ...references.flatMap(([k]) => {
           const { difference, omission: o } = p.comparisons[k];
           return [difference, o?.low, o?.low_date, o?.high, o?.high_date];
-        }), ...newNames(p)]),
+        }), ...newNames(p), p.by_date.lightest, p.by_date.busiest, p.by_date.busiest_date,
+        ...methods.map(([key]) => p.by_date[key])]),
     ];
   }
 
@@ -1037,22 +1097,28 @@
       el("div", {}, el("dt", {}, label), el("dd", {}, num(value, 4)))));
   }
 
-  function scorecard(t, unit, about) {
+  function scorecard(t, unit, about, showDate) {
     const races = t.kind === "race_history";
     const reference = races ? "Equal chances" : "Earlier result rates";
-    const methods = [["brier", "StatsEye"], ["rating", "Elo ratings"], ["baseline", reference]];
+    const methods = [["brier", "StatsEye", "brier"], ["rating", "Elo ratings", "rating_error"],
+      ["baseline", reference, "baseline_error"]];
     const range = (p) => p.first === p.last ? brief(p.first) : `${brief(p.first)} to ${brief(p.last)}`;
     const scores = (p) => methods.map(([key, label]) => `${label} ${num(p[key], 4)}`).join(", ");
     const sample = `${about ? about + " · " : ""}${many(t.scored, unit)} checked · ${range(t)}`;
     const training = `${many(t.warmup, unit)} for initial training · ${many(t.dates, "date")} checked`;
-    const lowest = Math.min(...methods.map(([key]) => four(t[key])));
-    const best = methods.filter(([key]) => four(t[key]) === lowest).map(([, label]) => label);
-    let comparison = best.length === 1
-      ? `${best[0]} had the lowest error overall.`
-      : `${listed(best)} tied for lowest error to four decimal places.`;
+    const leaders = (p) => {
+      const lowest = lowestScore(p, methods);
+      return methods.filter(([key]) => four(p[key]) === lowest).map(([, label]) => label);
+    };
+    const describe = (best, per) => best.length === 1 ? `${best[0]} had the lowest error per ${per}.`
+      : `${listed(best)} tied for lowest error per ${per} to four decimal places.`;
+    const overall = leaders(t), daily = leaders(t.by_date);
+    let comparison;
     if (t.winner_order) comparison = "Check how the sides were ordered before interpreting these scores.";
     else if (!t.periods.length) comparison = "Only one date was checked. There’s too little history to compare performance over time.";
+    else if (listed(overall) !== listed(daily)) comparison = describe(overall, unit) + " " + describe(daily, "date");
     else {
+      comparison = describe(overall, unit);
       const [early, late] = t.periods.map((p) => Math.sign(four(p.brier) - four(p.rating)));
       if (early * late < 0) comparison += late < 0
         ? " Elo did better on earlier dates and StatsEye did better on later dates."
@@ -1084,15 +1150,18 @@
       const detail = (p, i) => el("th", { scope: "col" }, parts[i + 1],
         el("small", {}, range(p)), el("small", {}, periodCount(p, unit)),
         t.shared_wins ? el("small", {}, many(p.shared_wins, "shared win")) : null);
-      t.periods.forEach((p, i) => text.push(`${parts[i + 1]} · ${range(p)} · ${periodCount(p, unit)}`, scores(p)));
+      const uneven = t.periods.some((p) => p.by_date.busiest !== p.by_date.lightest);
+      const table = (daily) => scoreTable(daily ? "Half Brier per date by period" : "Half Brier scores by period",
+        methods, t.periods.map(detail), daily ? t.periods.map((p) => p.by_date) : t.periods, !t.winner_order);
+      t.periods.forEach((p, i) => {
+        text.push(`${parts[i + 1]} · ${range(p)} · ${periodCount(p, unit)}`, scores(p));
+        if (uneven) text.push("Per date · " + scores(p.by_date));
+      });
       card.append(el("details", { class: "gap periods" }, el("summary", {}, "Compare earlier and later dates"),
-        el("table", { class: "gap", "aria-label": "Half Brier scores by period" },
-          head(left("Method"), t.periods.map(detail)),
-          el("tbody", {}, methods.map(([key, label]) => el("tr", {},
-            el("th", { scope: "row", class: "name" }, label),
-            t.periods.map((p) => el("td", {}, num(p[key], 4))))))),
+        uneven && el("p", { class: "gap ink" }, `Each ${unit} counts equally`), table(false),
+        uneven && el("p", { class: "gap ink" }, "Each date counts equally"), uneven && table(true),
         el("p", { class: "small gap" }, "The split keeps each date together. Ratings keep updating across the split. A few results can change the order, especially in short periods."),
-        download), errorRanges(t.comparisons, methods.slice(1), text));
+        download), errorRanges(t, unit, about, methods, text, showDate));
     } else card.append(download);
     return { card, text, message: `${sample}. ${comparison} ${scores(t)}. Lower is better.` };
   }
@@ -1290,7 +1359,9 @@
         const eligible = index.filter((entry) => (names === "any" || names === entry.seen)
           && (pick === "all" || pick === entry.pick || (pick === "result" && entry.sharedOrDrawn)));
         conflict = !eligible.length;
-        matches = text ? eligible.filter((entry) => entry.text.includes(text)) : eligible;
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(text);
+        matches = text ? eligible.filter((entry) =>
+          date ? entry.event.date === text : entry.text.includes(text)) : eligible;
         mixed.replaceChildren();
         if (matches.length && matches.every((x) => x.seen === "some")) {
           mixed.append(firstAppearances(matches, field));
@@ -1330,26 +1401,26 @@
       controls = { search, group, prior, filter };
       return controls;
     }
-    function showMixed() {
+    function select(date, names) {
       panel.open = true;
       const { search, group, prior, filter } = prepare();
-      search.value = "";
+      search.value = date;
       if (group) group.value = "all";
-      if (prior) prior.value = "some";
+      if (prior) prior.value = names;
       filter();
-      visit(prior || search);
+      visit(date ? search : prior || search);
       reveal(panel);
     }
     panel.addEventListener("toggle", () => {
       if (panel.open && !controls) prepare().filter();
     });
-    return { panel, showMixed };
+    return { panel, showMixed: () => select("", "some"), showDate: (date) => select(date, "any") };
   }
 
   function putHistory(box, t, about) {
     const races = t.kind === "race_history", unit = unitOf(open.found);
-    const { card, text, message } = scorecard(t, unit, about);
-    const { panel, showMixed } = review(t.events, about, races);
+    const { panel, showMixed, showDate } = review(t.events, about, races);
+    const { card, text, message } = scorecard(t, unit, about, showDate);
     const names = newNameComparison(t.events, races, unit, showMixed);
     if (names) card.append(names);
     const options = races ? [["winner", "All starters"]] : [

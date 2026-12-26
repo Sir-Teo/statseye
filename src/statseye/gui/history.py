@@ -289,14 +289,13 @@ def _omissions(days: list[_Day], totals: list[float], *, dates: bool = False) ->
         return None
     n = sum(d.scored for d in days)
     total = fsum(totals)
-    remaining = []
-    for i, day in enumerate(days):
-        # Avoid losing the other dates to cancellation when one dominates.
-        # At most one day requires a second pass.
-        rest = total - totals[i]
-        if day.scored > n // 2:
-            rest = fsum(x for j, x in enumerate(totals) if i != j)
-        remaining.append(rest / (n - day.scored))
+    # A date with even one event can account for nearly the entire difference.
+    # Recover the rounding error once so subtracting that date retains the rest.
+    residual = fsum([*totals, -total])
+    remaining = [
+        fsum((total, -value, residual)) / (n - day.scored)
+        for day, value in zip(days, totals, strict=True)
+    ]
     low, high = min(remaining), max(remaining)
     result = dict(low=low, high=high)
     if dates:
@@ -307,8 +306,23 @@ def _omissions(days: list[_Day], totals: list[float], *, dates: bool = False) ->
 
 
 def _period(days: list[_Day], top: dict | None = None) -> dict:
-    """Weight every event equally, even when one date has a larger schedule."""
+    """Compare equal event weights with equal weights for the scored dates."""
     n = sum(day.scored for day in days)
+    busiest = max(days, key=lambda d: d.scored)  # First in date order breaks ties.
+    lightest = min(day.scored for day in days)
+    means = dict(
+        brier=fsum(day.brier for day in days) / n,
+        baseline=fsum(day.baseline for day in days) / n,
+        rating=fsum(day.rating for day in days) / n,
+    )
+    # On a balanced schedule the two methods agree exactly, even after rounding.
+    daily = means
+    if busiest.scored != lightest:
+        daily = dict(
+            brier=fsum(day.brier / day.scored for day in days) / len(days),
+            baseline=fsum(day.baseline / day.scored for day in days) / len(days),
+            rating=fsum(day.rating / day.scored for day in days) / len(days),
+        )
 
     def comparison(deltas: list[float]) -> dict:
         return dict(difference=fsum(deltas) / n, omission=_omissions(days, deltas, dates=True))
@@ -318,9 +332,8 @@ def _period(days: list[_Day], top: dict | None = None) -> dict:
         last=days[-1].date,
         dates=len(days),
         scored=n,
-        brier=fsum(day.brier for day in days) / n,
-        baseline=fsum(day.baseline for day in days) / n,
-        rating=fsum(day.rating for day in days) / n,
+        **means,
+        by_date=dict(busiest=busiest.scored, busiest_date=busiest.date, lightest=lightest, **daily),
         comparisons=dict(
             rating=comparison([d.vs_rating for d in days]),
             baseline=comparison([d.vs_baseline for d in days]),

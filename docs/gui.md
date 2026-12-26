@@ -146,7 +146,13 @@ Each name starts at zero and carries its rating across seasons. All forecasts an
 
 **Compare earlier and later dates** splits the checked dates in half. Each date stays together and the later half gets any extra date. Learning continues across the split. A single date gives little evidence and has no split. Even a lead in both halves gives no guarantee about future results.
 
-**Does the lead depend on one date?** shows the difference in half Brier scores between StatsEye and each alternative. Negative means StatsEye had less error. Positive means the other method had less error. The table shows the lowest and highest differences when StatsEye leaves out one date at a time. Each date shown is the one left out. The remaining forecasts stay fixed, including those that learned from the omitted results. This measures how much each date contributes to the comparison.
+**Does the lead depend on one date?** compares two ways to average the same forecasts. The main score gives each game or event equal weight. The score per date first averages the errors on each date, then averages those daily scores. Dates with no checked events are excluded. If each date has the same number of events, the two scores agree.
+
+For example, in **Futsal**, 10 of 24 checked games took place on 5 April. That Saturday accounts for 41.7% of the games and 12.5% of the dates. Elo had the lowest error per game and StatsEye per date. Choose **Review 10 games from 5 Apr 2025** to see those forecasts. The example uses 1–0, 0–1 and 0–0 to record who won or drew.
+
+**Download daily CSV** gives each date’s count, shares of all events and dates as fractions, and each method’s mean half Brier score. **Download comparison CSV** includes the scores per date, the fewest and most events on a date and the first busiest date for the whole check and each period.
+
+The last table shows the difference in half Brier scores between StatsEye and each alternative, with equal weight per event. Negative means StatsEye had less error. Positive means the other method had less error. The table shows the lowest and highest differences when StatsEye leaves out one date at a time. Select a date in this table to review all the forecasts left out. This clears the other filters and keeps your review order. The remaining forecasts stay fixed, including those that learned from the omitted results. This measures how much each date contributes to the comparison.
 
 For example, in **Golf**, Elo has less error across the eight checked rounds. Leaving out the round on 5 July gives StatsEye less error. **Download comparison CSV** includes both differences and the dates responsible for the extremes overall and within each period. With only one date, the range and date cells are blank.
 
@@ -162,7 +168,7 @@ Choose **Review mixed forecasts** to see which events contributed. This opens th
 
 ### Review individual forecasts
 
-Open **Review individual forecasts** to see the largest StatsEye errors first. Look up a team, player, entrant, event name or date (`YYYY-MM-DD`). Use **Review order** to read the results by date or choose **Largest Elo lead** or **Largest StatsEye lead**. These put the biggest differences in half Brier score in favour of the chosen method first. The replay number stays the same when you change the order or search.
+Open **Review individual forecasts** to see the largest StatsEye errors first. Look up a team, player, entrant, event name or date (`YYYY-MM-DD`). A complete date matches the date of the event exactly. Use **Review order** to read the results by date or choose **Largest Elo lead** or **Largest StatsEye lead**. These put the biggest differences in half Brier score in favour of the chosen method first. The replay number stays the same when you change the order or search.
 
 When available, **Show forecasts** narrows the search to one top pick, tied top picks, drawn matches or events with shared first place. When only some events match, the review shows the mean error for each method on that selection. Each event counts once, including when you search for a single entrant in a large field. Searching for drawn matches selects by the result, so those scores cannot tell you which method to trust before a match. The main summary and calibration tables still cover the full check.
 
@@ -231,7 +237,7 @@ Only this computer. It listens on 127.0.0.1, answers no other name than that and
 
 ## Without a program
 
-[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for nine invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
+[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for ten invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
 
 ```sh
 python -m tools.record_demo --into FOLDER

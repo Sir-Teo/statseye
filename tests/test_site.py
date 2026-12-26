@@ -5,7 +5,10 @@ import json
 import os
 import re
 import shutil
+from decimal import ROUND_HALF_UP, Decimal
+from itertools import groupby
 from pathlib import Path
+from statistics import mean
 from urllib.parse import unquote
 
 import pytest
@@ -107,6 +110,11 @@ def _check_export(panel, report, outcome, label):
     assert panel.get_by_role("region").evaluate("e => e.scrollWidth <= e.clientWidth")
 
 
+def _pick_percent(p):
+    # The browser rounds a midpoint such as 31.25% up to 31.3%.
+    return str(Decimal(p * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)) + "%"
+
+
 def _check_periods(panel, report, competition=""):
     scores = ("brier", "rating", "baseline")
     assert panel.locator(".results dd").all_inner_texts() == [f"{report[k]:.4f}" for k in scores]
@@ -115,11 +123,18 @@ def _check_periods(panel, report, competition=""):
     assert table.locator("tbody td").all_inner_texts() == [
         f"{period[key]:.4f}" for key in scores for period in report["periods"]
     ]
+    by_date = panel.get_by_role("table", name="Half Brier per date by period")
+    if any(p["by_date"]["lightest"] < p["by_date"]["busiest"] for p in report["periods"]):
+        assert by_date.locator("tbody td").all_inner_texts() == [
+            f"{p['by_date'][key]:.4f}" for key in scores for p in report["periods"]
+        ]
+    else:
+        assert by_date.count() == 0
     picks = panel.get_by_role("table", name="Top picks by period")
     halves = [p["top"] for p in report["periods"]]
     assert picks.locator("tbody td").all_inner_texts() == [
-        *(f"{p['forecast']:.1%}" for p in halves),
-        *(f"{p['observed'] / p['n']:.1%}" for p in halves),
+        *(_pick_percent(p["forecast"]) for p in halves),
+        *(_pick_percent(p["observed"] / p["n"]) for p in halves),
         *(_points(p["observed"] / p["n"] - p["forecast"]) for p in halves),
     ]
     counts = picks.locator("thead small").all_inner_texts()
@@ -134,8 +149,43 @@ def _check_periods(panel, report, competition=""):
     intervals = panel.get_by_role("table", name="Half Brier differences with one date omitted")
     assert intervals.locator("tbody td").count() == 6
     assert intervals.locator("small").count() == 4
+    assert intervals.get_by_role("button").count() == 4
+    schedule = panel.get_by_role("table", name="Half Brier by result and by date")
+    daily = report["by_date"]
+    if daily["busiest"] > daily["lightest"]:
+        assert schedule.locator("tbody td").all_inner_texts() == [
+            f"{p[key]:.4f}" for key in scores for p in (report, daily)
+        ]
+    else:
+        assert schedule.count() == 0
     assert panel.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    _check_daily_csv(panel, report, competition)
     _check_comparison_csv(panel, report, competition)
+
+
+def _check_daily_csv(panel, report, competition):
+    with panel.page.expect_download() as download:
+        panel.get_by_role("button", name="Download daily CSV").press("Enter")
+    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+        rows = list(csv.DictReader(data))
+    assert len(rows) == report["dates"]
+    days = groupby(report["events"], key=lambda e: e["date"])
+    for row, (date, group) in zip(rows, days, strict=True):
+        events = list(group)
+        assert row["competition"] == competition and row["date"] == date
+        assert int(row["events"]) == len(events)
+        assert float(row["share of events"]) == len(events) / report["scored"]
+        assert float(row["share of dates"]) == 1 / report["dates"]
+        errors = ("brier", "rating_error", "baseline_error")
+        for key, error in zip(("brier", "rating", "baseline"), errors, strict=True):
+            label = _error_column(key, report)
+            assert float(row[label]) == pytest.approx(mean(e[error] for e in events), abs=1e-14)
+
+
+def _error_column(key, report):
+    baseline = "Equal chances" if report["kind"] == "race_history" else "Earlier result rates"
+    names = dict(brier="StatsEye", rating="Elo ratings", baseline=baseline)
+    return names[key] + " half Brier"
 
 
 def _check_comparison_csv(panel, report, competition=""):
@@ -156,6 +206,12 @@ def _check_comparison_csv(panel, report, competition=""):
         assert row["first date"] == period["first"] and row["last date"] == period["last"]
         assert float(row["StatsEye half Brier"]) == period["brier"]
         assert float(row["Elo ratings half Brier"]) == period["rating"]
+        daily = period["by_date"]
+        assert int(row["most events on a date"]) == daily["busiest"]
+        assert int(row["fewest events on a date"]) == daily["lightest"]
+        assert row["busiest date"] == daily["busiest_date"]
+        for key in ("brier", "rating", "baseline"):
+            assert float(row[_error_column(key, report) + " per date"]) == daily[key]
         top = period["top"]
         actual = top["observed"] / top["n"]
         assert float(row["top pick forecast"]) == top["forecast"]
@@ -542,6 +598,9 @@ def _check_tied_credit(panel, competition):
         for day, places in enumerate([(1, 1, 3)] * 10 + [(1, 3, 1), (1, 2, 3), (1, 2, 3)], 1)
         for name, place in zip({12: "ADE", 13: "XYZ"}.get(day, "ABC"), places, strict=True)
     ]
+    # Two separate fields on the last date, with distinct starting times.
+    for row in rows[-6:]:
+        row["date"] = "2025-01-12T09:00" if row["date"].endswith("12") else "2025-01-12T10:00"
     report = check(rows, details=True)
     panel.page.evaluate(
         """([label, report]) => {
@@ -603,6 +662,12 @@ def _check_tied_credit(panel, competition):
         [0, 2],
         competition,
     )
+    panel.get_by_text("Does the lead depend on one date?").press("Enter")
+    _check_daily_csv(panel, report, competition)
+    panel.get_by_role("button", name="Review 2 events from 12 Jan 2025").press("Enter")
+    _check_event_csv(
+        review.get_by_role("button", name="Download event CSV"), report["events"], [1, 2], competition
+    )
     assert panel.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
@@ -655,6 +720,50 @@ def _check_draw_credit(panel):
     assert search.input_value() == "" and search.evaluate("e => e === document.activeElement")
     assert review.get_by_role("status").inner_text() == "1 of 2"
     assert order.input_value() == "elo"
+
+
+def _check_futsal(page, sample):
+    """A busy tournament changes the leader. Drill into that date with the keyboard."""
+    page.goto("about:blank")
+    page.goto(ADDRESS + "demo/index.html#futsal")
+    report = sample["answers"]["history"]
+    # A date in an unrelated side name must not put that game in the export.
+    page.evaluate("""t => {
+        t.events[0].names[0] = "2025-04-05";
+        window.STATSEYE_RECORDED.files.futsal.answers.history = t;
+    }""", report)
+    page.get_by_role("tab", name="Check forecasts").press("Enter")
+    panel = page.get_by_role("tabpanel", name="Check forecasts")
+    _check_periods(panel, report)
+    assert "Elo ratings had the lowest error per game. StatsEye had the lowest error per date." in panel.inner_text()
+    assert panel.locator(".schedule td strong").all_inner_texts() == [
+        f"{report['by_date']['brier']:.4f}", f"{report['rating']:.4f}"
+    ]
+    assert "10 games out of 24 (41.7%)" in panel.locator(".schedule").inner_text()
+    events = report["events"]
+    day = "2025-04-05"
+    selected = [i for i, e in enumerate(events) if e["date"] == day]
+    panel.get_by_role("button", name="Review 10 games from 5 Apr 2025").press("Enter")
+    review = panel.locator(".review")
+    search = review.get_by_role("searchbox")
+    assert search.evaluate("e => e === document.activeElement") and search.input_value() == day
+    assert review.get_by_role("status").inner_text() == "1 of 10"
+    review.get_by_role("combobox", name="Review order").select_option("old")
+    _check_event_csv(review.get_by_role("button", name="Download event CSV"), events, selected, "")
+    group = review.get_by_role("combobox", name="Show forecasts")
+    prior = review.get_by_role("combobox", name="Names seen on earlier dates")
+    group.select_option("result")
+    prior.select_option("some")
+    assert review.get_by_role("status").inner_text() == "1 of 1"
+    intervals = panel.get_by_role("table", name="Half Brier differences with one date omitted")
+    intervals.get_by_role("button").first.press("Enter")
+    omitted = report["comparisons"]["rating"]["omission"]["low_date"]
+    assert search.input_value() == omitted
+    assert group.input_value() == "all" and prior.input_value() == "any"
+    assert review.get_by_role("combobox", name="Review order").input_value() == "old"
+    count = sum(e["date"] == omitted for e in events)
+    assert review.get_by_role("status").inner_text() == f"1 of {count}"
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def _check_running(page, sample):
@@ -905,6 +1014,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             _check_periods(panel, golf)
             _check_golf(panel, golf)
             _check_running(page, samples["running"])
+            _check_futsal(page, samples["futsal"])
             page.goto("about:blank")
             page.goto(ADDRESS + "demo/index.html#races")
             first = page.locator("section.race").first

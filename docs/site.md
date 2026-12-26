@@ -2,7 +2,9 @@
 
 A page that says what StatsEye does and how good it is, with a [recording of `statseye gui`](gui.md#without-a-program) as a demo. It needs no server of its own and is made to stand on GitHub Pages.
 
-The demo includes [Check forecasts](gui.md#check-forecasts) for all nine invented files. Compare win chances in **A league**, switch to draws in **Half a season**, or try **Singles** for 112 tennis matches on neutral ground. **Speed climbing** uses 57 head-to-head races to predict three more. A fall counts as a loss. **Races** uses the riders' finishing places. **Archery** ranks eight archers by their scores in 30 rounds of 72 arrows each. Open **Events** to forecast the next round. Try **Swimming** and switch between backstroke and freestyle. Each stroke uses its own results, even when the swimmers and dates are identical.
+The demo includes [Check forecasts](gui.md#check-forecasts) for all ten invented files. Compare win chances in **A league**, switch to draws in **Half a season**, or try **Singles** for 112 tennis matches on neutral ground. **Speed climbing** uses 57 head-to-head races to predict three more. A fall counts as a loss. **Races** uses the riders' finishing places. **Archery** ranks eight archers by their scores in 30 rounds of 72 arrows each. Open **Events** to forecast the next round. Try **Swimming** and switch between backstroke and freestyle. Each stroke uses its own results, even when the swimmers and dates are identical.
+
+In **Futsal**, five clubs play a ten-game tournament. Under **Check forecasts**, open **Does the lead depend on one date?** Elo has the lowest error per game. StatsEye has the lowest error per date. Choose **Review 10 games from 5 Apr 2025** to inspect each forecast. The file records wins, draws and losses only.
 
 In **Golf**, four players compete over nine holes. The lowest stroke count wins. Open **Check forecasts** to see how the two rounds with tied favourites compare with the six rounds with one favourite. Under **Does the lead depend on one date?**, see how the comparison with Elo changes when you leave out 5 July.
 
