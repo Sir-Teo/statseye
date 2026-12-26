@@ -1,6 +1,8 @@
 """The project site and the README: every link leads somewhere, and nothing private is in them."""
 
+import csv
 import json
+import os
 import re
 import shutil
 from pathlib import Path
@@ -44,6 +46,60 @@ def site(tmp_path, recorded):
 
 def test_a_built_site_has_no_faults(site):
     assert build_site.faults(site) == []
+
+
+@pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
+def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, story):
+    from playwright.sync_api import sync_playwright
+
+    chrome = shutil.which(os.environ["STATSEYE_BROWSER"])
+    assert chrome, "STATSEYE_BROWSER must name a Chrome or Chromium executable"
+    history = record_demo.load(site / "demo")["files"]["season"]["answers"]["history"]
+    files = {ADDRESS + f.relative_to(site).as_posix(): f for f in site.rglob("*") if f.is_file()}
+
+    def serve(route):
+        # Serve only the built files, under the same subdirectory as a Pages deployment.
+        route.fulfill(path=files[route.request.url])
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=chrome)
+        errors = []
+        for width, scheme in ((320, "light"), (1024, "dark")):
+            page = browser.new_page(
+                viewport={"width": width, "height": 850},
+                color_scheme=scheme,
+                reduced_motion="reduce",
+                offline=True,
+            )
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.route("**/*", serve)
+            page.goto(ADDRESS + "index.html#what-if")
+            for score, result in story["outcomes"].items():
+                page.locator(f'[data-score="{score}"]').press("Enter")
+                chance = result["refit"] / story["played"]
+                assert page.locator("#title-chance").inner_text() == f"{chance:.1%}"
+            assert page.evaluate("document.documentElement.scrollWidth") <= width
+            page.locator("#what-if a").press("Enter")
+            page.get_by_role("tab", name="Rest of the season").press("End")
+            panel = page.get_by_role("tabpanel", name="Check forecasts")
+            panel.get_by_text(f"{history['scored']} games checked").wait_for()
+            assert not re.search(r"\b(null|undefined|NaN)\b", panel.inner_text())
+            assert panel.locator(".results dd").all_inner_texts() == [
+                f"{history[k]:.4f}" for k in ("brier", "baseline")
+            ]
+            for element in (page.get_by_role("tablist"), panel.get_by_role("region")):
+                assert element.evaluate("e => e.scrollWidth <= e.clientWidth")
+            assert page.evaluate("document.documentElement.scrollWidth") <= width
+            with page.expect_download() as download:
+                panel.get_by_role("button", name="Download CSV").press("Enter")
+            with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+                assert (
+                    sum(int(row["games in range"]) for row in csv.DictReader(data))
+                    == history["scored"]
+                )
+            assert not errors
+            page.close()
+        browser.close()
 
 
 def test_the_address_is_told_to_those_who_preview_a_link(tmp_path, recorded):
@@ -112,6 +168,15 @@ def test_a_demo_that_lacks_something_is_found(site):
     found = build_site.faults(site, private=[])
     assert "demo/races.csv is not there" in found
     assert "the demo has no answer for Cindervale at home to Fennick in league" in found
+
+
+@pytest.mark.parametrize("name", ["league", "season"])
+def test_the_demo_needs_a_history_check_for_each_file_of_games(site, name):
+    data = record_demo.load(site / "demo")
+    del data["files"][name]["answers"]["history"]
+    script = record_demo.BEFORE + json.dumps(data) + record_demo.AFTER
+    (site / "demo/recorded.js").write_text(script, "utf-8")
+    assert f"the demo has no history check for {name}" in build_site.faults(site, private=[])
 
 
 def test_the_first_page_draws_what_the_command_says(site, recording, capsys):

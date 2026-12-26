@@ -13,6 +13,12 @@ python -m http.server 8000 --bind 127.0.0.1 --directory /tmp/pages
 
 Then open `http://127.0.0.1:8000/statseye/`. It has to be built first, as `site/` alone has neither the demo nor the answers that the first page draws. Build from a checkout with `.[fit]` installed. The folder has to be new or empty.
 
+The [browser test](../tests/test_site.py) opens the built files offline, tries all three scores by keyboard, opens [Check forecasts](gui.md#check-forecasts) and checks its CSV. To run it with an installed Chrome or Chromium, set `STATSEYE_BROWSER` to the executable name or path. For example, on Linux with Chromium installed, run
+
+```sh
+STATSEYE_BROWSER=chromium uv run --locked --with playwright==1.62.0 pytest -q tests/test_site.py
+```
+
 ## Change a result
 
 Open `index.html#what-if` on the built site. In the invented league from **Half a season**, Juniper Hill and Amberley Vale drew 0–0. Choose a goal for either side to see how often Juniper Hill would finish first.

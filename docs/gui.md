@@ -43,9 +43,9 @@ Open a file of games, choose **Check forecasts**, pick a competition if there ar
 
 The first results are for training only. From then on, StatsEye forecasts each day's games before it sees any of that day's scores, even if the dates include times. Ratings update after each day. StatsEye fits the settings again when the number of results has grown by at least 25% since the last fit. Until a fit includes a draw, its estimated chance is zero. The other tabs fit the full history.
 
-The check uses scores alone, leaving out odds, line-ups and extra statistics. It tests game outcomes only. It says nothing about the chances of winning a title. If any completed games name a competition, the check leaves out results with no competition name.
+The replay uses scores, team names, dates, season labels and neutral-ground flags. It leaves out odds, line-ups and extra statistics. It tests individual games and says nothing about the chances of winning a title. If any completed games name a competition, the check leaves out results with no competition name.
 
-**Lower is better** for the half Brier score. It measures errors in the chances of a home win, a draw and an away win. The comparison, **Earlier result rates**, gives the same chances to every game on a day, using how often each outcome happened before then. Compare the two scores to see whether knowing the sides helped.
+**Lower is better** for the half Brier score. It measures errors in the chances of a home win, a draw and an away win. The comparison, **Earlier result rates**, gives the same chances to every game on a day, using how often each outcome happened before then. Compare the scores to see which approach gave more accurate probabilities over the games checked.
 
 The table groups games by the forecast chance of a home win. A chance of exactly 60% falls in the 60–80% group. The last group includes 100%. If the forecast averaged 70% in a group, did the home side win about seven in ten? Check how many games went into it. A few results can shift a small group sharply.
 
