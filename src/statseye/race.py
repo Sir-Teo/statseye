@@ -25,7 +25,7 @@ The caller owns the clock: learn from a race only once it is out, and ask for fo
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
-from math import exp, expm1, log, pi, sqrt
+from math import asin, erfc, exp, expm1, log, pi, sqrt
 from typing import NamedTuple
 
 import numpy as np
@@ -371,6 +371,34 @@ def _logistic(mean, var):
     return 1 / (1 + np.exp(-mean / np.sqrt(1 + pi / 8 * var)))
 
 
+_ANGLES, _ANGLE_WEIGHTS = np.polynomial.legendre.leggauss(16)
+
+
+def _normal_correction(a: float, b: float, rho: float) -> float:
+    """Bivariate normal CDF minus the product of the two marginal CDFs.
+
+    Integrate Plackett's derivative from independence to rho. Substituting
+    correlation = sin(angle) removes the singularity in its denominator.
+    Reversing both comparisons gives the same correction.
+    """
+    limit = asin(min(1.0, abs(rho)))
+    if rho < 0:
+        b = -b
+    # Near perfect correlation the integrand can change sharply. Halve
+    # the remaining distance to pi/2 until we cover the required angle.
+    start = total = 0.0
+    while start < limit:
+        end = min(limit, (start + pi / 2) / 2)
+        half = (end - start) / 2
+        angle = (start + end) / 2 + half * _ANGLES
+        z = (b - a * np.sin(angle)) / np.cos(angle)
+        total += half * float(_ANGLE_WEIGHTS @ np.exp(-0.5 * (a * a + z * z)))
+        if limit - end < 1e-15:
+            break
+        start = end
+    return (-total if rho < 0 else total) / (2 * pi)
+
+
 @dataclass(frozen=True)
 class Field:
     """Win, top places, dropping out and expected place assume at least one finisher.
@@ -398,10 +426,49 @@ class Field:
         """The chance that each drops out in a race with a finisher."""
         return dict(zip(self.names, (1 - self._finish).tolist(), strict=True))
 
+    def _gap_variance(self) -> np.ndarray:
+        """Variance of each speed difference before independent race luck."""
+        v = np.diag(self.cov)
+        return np.maximum(v[:, None] + v - self.cov - self.cov.T, 0.0)
+
+    @cached_property
+    def _small_field(self) -> tuple[np.ndarray, ...]:
+        """Win and top two from the joint normal speeds of at most three entrants."""
+        finish, drop = self._finish, self.drops
+        stay = 1 - drop
+        variance = self._gap_variance() + 2 * LUCK**2
+        sd = np.sqrt(variance)
+        z = (self.mean[:, None] - self.mean) / sd
+
+        def faster(i: int, j: int) -> float:
+            return 0.5 * erfc(-z[i, j] / sqrt(2))
+
+        if len(self.names) == 2:
+            beat = np.array([faster(0, 1), faster(1, 0)])
+            return (finish * (drop[::-1] + stay[::-1] * beat),)
+
+        # To win, i must beat both j and k. Their two speed differences
+        # share i, and team or other shared strengths can affect all three.
+        first, second = np.empty(3), np.empty(3)
+        for i, j, k in ((0, 1, 2), (1, 2, 0), (2, 0, 1)):
+            cov = (variance[i, j] + variance[i, k] - variance[j, k]) / 2
+            rho = cov / (sd[i, j] * sd[i, k])
+            both = stay[j] * stay[k]
+            correction = both * _normal_correction(z[i, j], z[i, k], rho)
+            beats_j = drop[j] + stay[j] * faster(i, j)
+            beats_k = drop[k] + stay[k] * faster(i, k)
+            first[i] = beats_j * beats_k + correction
+            second[i] = 1 - both * faster(j, i) * faster(k, i) - correction
+        first = np.clip(first, 0, 1)
+        return finish * first, finish * np.clip(second, first, 1)
+
     @cached_property
     def _run(self) -> tuple[np.ndarray, np.ndarray]:
         """At each level, the chance a rival is behind or out, and of finishing right there."""
-        doubt = np.sqrt(np.maximum(np.diag(self.cov), 0.0))
+        # Approximate larger fields with independent deviations from the field
+        # mean. Uncertainty common to everyone cannot change the order.
+        shared = self.cov.mean(axis=1)
+        doubt = np.sqrt(np.maximum(np.diag(self.cov) - 2 * shared + shared.mean(), 0.0))
         at = self.mean[:, None] + doubt[:, None] * NODES
         x = np.linspace(at.min() - 5 * LUCK, at.max() + 5 * LUCK, 240)
         z = (x[None, :, None] - at[:, None, :]) / LUCK
@@ -427,6 +494,8 @@ class Field:
             raise ValueError("ask for one place or more")
         if places >= many:
             return dict(zip(self.names, self._finish.tolist(), strict=True))
+        if many <= 3:
+            return dict(zip(self.names, self._small_field[places - 1].tolist(), strict=True))
         below, there = self._run
         out = np.empty(many)
 
@@ -467,29 +536,31 @@ class Field:
     @cached_property
     def pairs(self) -> np.ndarray:
         """The chance of each to be ahead of each other, where not both are out."""
-        var = np.diag(self.cov)
-        ahead = _logistic(self.mean[:, None] - self.mean, np.maximum(var[:, None] + var - 2 * self.cov, 0.0))
+        ahead = _logistic(self.mean[:, None] - self.mean, self._gap_variance())
         out = self.drops
-        return (1 - out[:, None]) * (out + (1 - out) * ahead) / np.maximum(1 - out[:, None] * out, 1e-12)
+        win = (1 - out[:, None]) * (out + (1 - out) * ahead)
+        some = (1 - out[:, None]) + out[:, None] * (1 - out)
+        return np.divide(win, some, out=np.zeros_like(win), where=some > 0)
 
     def ahead(self, one: str, other: str) -> float:
         """The chance that one is ahead of the other, where not both are out.
 
-        It is told in the form the order is learned in, where great days are commoner than bad ones, and ``win`` and
-        ``top`` with luck that is as often good as bad. So in a race of two it is not quite the chance to win: the two
-        differ by about 1 point on average and by 2.3 at most, and so does what the engine draws. On invented races
-        this one was the nearer to the truth. Where the doubt about the two is over four times the luck of a race they
-        may differ by more, as ``win`` is worked out roughly there."""
+        This uses the logistic comparison used for learning. In a field of two,
+        ``win`` uses the normal distribution of the speed difference directly.
+        The two estimates can differ slightly."""
         return float(self.pairs[self.names.index(one), self.names.index(other)])
 
     @property
     def places(self) -> dict[str, float]:
         """Expected place, splitting the trailing places equally among non-finishers."""
-        below, there = self._run
-        # Count faster finishers at each level, subtracting the half chance of
-        # a second copy of oneself finishing ahead.
         finish = self._finish
-        ahead = there @ (1 - below).sum(0) - finish * (1 - self.drops) / 2
+        if len(self.names) <= 3:
+            # A finisher in place m misses the first m - 1 cutoffs.
+            ahead = sum(finish - top for top in self._small_field)
+        else:
+            # Keep expected places on the same approximation as win and top.
+            below, there = self._run
+            ahead = there @ (1 - below).sum(0) - finish * (1 - self.drops) / 2
         # With f finishers among n starters, those out share rank (n + 1 + f) / 2.
         # A rival finishing leaves this starter's original drop probability intact.
         trailing = (len(self.names) + 1) * (1 - finish) + self.drops * (finish.sum() - finish)

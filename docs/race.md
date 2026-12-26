@@ -122,7 +122,9 @@ The forecast table assumes at least one entrant finishes. For example, suppose t
 
 The [simulation engine](unified.md#races) uses the original dropout rates and can draw an event with no finisher. Its unconditional probabilities can differ from this table.
 
-- **`ahead` and `win` are told in two forms.** In a race of two they ask the same and differ by about 1 point on average, and by 2.3 at most unless the doubt about the two is over four times the luck of a race, where `win` is worked out roughly. `ahead` has the form the order is learned in. Told in the form of `win` it was a little worse on invented races, of two and of twelve, so it stays. What the [engine](unified.md#races) draws goes with `win`.
+- **Two or three starters.** The table accounts for how the estimated strengths move together. For example, teammates can share the same uncertainty about their equipment. With two starters, the model uses the normal distribution of the difference in their performances. With three, it integrates the two comparisons needed to beat both rivals. Each method accounts for dropouts and uses the same probabilities for wins, top places and expected place.
+- **Four or more starters.** The table approximates the order by treating each entrant's deviation from the field average as independent. That approximation can affect teams with strongly shared strengths. The [engine](unified.md#races) keeps the full relationships when drawing performances. It also allows an event with no finishers.
+- **`ahead` and `win` use different comparisons.** `ahead` uses the logistic comparison used for learning. `win` uses normal variation in performance. Even with only two starters, these estimates can differ slightly.
 - **The underlying dropout rate is drawn a little towards one half.** On invented races where 15% drop out it was told 1.0 point too high on average. Where a third do it was right, and where 86% do it was 1.5 points too low. Mending that lowered the log loss by .001 at most, and was not tried on real races, so nothing was changed.
 
 ## Look out for files that give the result away
