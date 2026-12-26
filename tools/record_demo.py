@@ -10,15 +10,15 @@ takes some fifteen seconds and well under 1.5 MB.
 
     index.html style.css spread.css spread.js app.js    the page, from src/statseye/gui/page
     kit.css                                             the colours, from src/statseye/engine/season
-    league.csv season.csv races.csv singles.csv archery.csv     the invented files
+    league.csv season.csv races.csv singles.csv archery.csv swimming.csv     the invented files
     recorded.js                                         window.STATSEYE_RECORDED = {...};
 
-``index.html#league``, ``#season``, ``#races``, ``#singles`` and ``#archery`` open with that file. In the program
+``index.html#league``, ``#season``, ``#races``, ``#singles``, ``#archery`` and ``#swimming`` open with that file. In the program
 ``recorded.js`` is served empty; here it is one line of JSON between ``window.STATSEYE_RECORDED = ``
 and ``;``. :func:`load` reads it back and :func:`record` makes it, in this layout:
 
     {"start": {"columns": {...}, "samples": [{"id", "title", "what"}], "largest": n},
-     "files": {"league" | "season" | "races" | "singles" | "archery": {
+     "files": {"league" | "season" | "races" | "singles" | "archery" | "swimming": {
          "file": {"file", "sample", "found": {what the file holds}, "names": [every side]},
          "work": {"jobs": {...}, "doubts": [...], "notes": {"who": [how the settings were found]}},
          "answers": {KEY: answer}}}}
@@ -33,6 +33,8 @@ escaped:
     coming, one?n=0                                the games to come of season, and each of them
     season?points=3-1-0                            its table at the end, for 1-0-0, 2-1-0 and 3-1-0
     races                                          the upcoming races or archery round
+    races?about=100 m freestyle                    the next meet in one swimming discipline
+    history?about=100 m freestyle                  past forecasts for that discipline
 
 A ``game`` or ``one`` has the chances ``win``, ``level`` (null where nothing ends level) and
 ``lose`` of the home side, ``dots`` (100 margins, home less away, from the lowest, each as likely),
@@ -75,12 +77,15 @@ class _Done:
 
 def _questions(file: Opened):
     """Everything that the page can ask of a file."""
+    if file.file.kind == "races":
+        for about in file.found.get("competitions") or [""]:
+            file.learn("race", about)
+            file.learn("history", about)
+            yield "races", {"about": about}
+            yield "history", {"about": about}
+        return
     file.learn("history")
     yield "history", {}
-    if file.file.kind == "races":
-        file.learn("race")
-        yield "races", {}
-        return
     file.learn("who")
     yield "sides", {}
     names = file.told()["names"]

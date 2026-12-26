@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from urllib.parse import parse_qsl, unquote, urlsplit
 
+from ..race import LEAST as MINIMUM_FIELDS
 from .beside import Beside, check
 from .desk import Desk, Needed
 from .read import COLUMNS, LARGEST, Refused
@@ -48,6 +49,7 @@ def start() -> dict:
                     for k, some in COLUMNS.items()},
         "samples": [dict(id=k, title=title, what=what) for k, (title, what, _) in SAMPLES.items()],
         "largest": LARGEST,
+        "minimum_fields": MINIMUM_FIELDS,
     }  # fmt: skip
 
 

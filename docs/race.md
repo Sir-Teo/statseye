@@ -28,6 +28,28 @@ Omit anyone who did not start. Write `DNF` for a starter who did not finish. For
 
 Keep results in the chosen column alone. The [reader](../src/statseye/finishes.py) removes scores and times once it has worked out the places. Other columns can influence a forecast, so leave out anything learned after the start, including prize money or a second copy of the result.
 
+## Separate competitions
+
+For distinct disciplines, give every row a `competition` label. StatsEye groups starters by competition, date and race name. The same athlete can enter both events at a meet. Keep one result column for the whole file.
+
+```csv
+date,race,competition,name,elapsed
+2025-03-01,Club final,100 m freestyle,Ana Flint,0:59.13
+2025-03-01,Club final,100 m freestyle,Bella May,1:00.45
+2025-03-01,Club final,100 m backstroke,Ana Flint,1:05.38
+2025-03-01,Club final,100 m backstroke,Bella May,1:04.72
+```
+
+In this example Ana wins freestyle and Bella wins backstroke. Try **Swimming** in the browser for a longer history. Download its file and ask for one stroke in the terminal.
+
+```sh
+statseye race swimming.csv "100 m freestyle"
+```
+
+Each competition learns from its own results and needs at least ten completed events with two or more starters. **Check forecasts** also needs a completed event on a later date. Use the exact label, including capitals. Surrounding spaces are ignored. If no labels are given, the file is one competition. If some are given, fill them in on every row.
+
+Use `on` for conditions that should share a model within one competition, such as road and oval tracks. Use `competition` to keep the models separate.
+
 ## A forecast
 
 ```python

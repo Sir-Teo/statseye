@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from math import floor, isfinite, log10
 from threading import Lock
 
-from .. import _fast, any_race, any_season, any_sport, who_played
+from .. import _fast, any_race, any_season, any_sport, finishes, who_played
 from ..adapt import Fitted, Played, fit
 from ..check import doubts
 from ..doubt import Wider
@@ -92,13 +92,30 @@ def _crowded(rows: list[dict], lines: list[int]) -> dict:
                 "day of each game.", lines=on[:12], more=max(0, len(on) - 12))  # fmt: skip
 
 
+def _field_warnings(rows: list[dict], lines: list[int]) -> list[dict]:
+    """A short history or an unusual spelling in one discipline affects only that one."""
+    groups: dict[str, tuple[list[dict], list[int]]] = {}
+    for row, line in zip(rows, lines, strict=True):
+        entries, source = groups.setdefault(finishes.competition(row), ([], []))
+        entries.append(row)
+        source.append(line)
+    out = []
+    for label, (entries, source) in groups.items():
+        issues, _ = _spelled("races", entries, source)
+        past = any_race.completed(any_race.read(entries))
+        issues.extend(
+            dict(said=any_race.look(d) + ".", lines=[], more=0) for d in race_doubts(past)
+        )
+        out.extend(issue | {"competition": label} if label else issue for issue in issues)
+    return out
+
+
 def look(kind: str, rows: list[dict], lines: list[int], tell: Tell = _quiet) -> list[dict]:
     """What looks wrong among what could be read, each with the lines it is about."""
     tell("Looking for what may be wrong in the file")
-    out, told = _spelled(kind, rows, lines)
     if kind == "races":
-        past, _ = any_race.split(any_race.read(rows))
-        return [dict(said=any_race.look(d) + ".", lines=[], more=0) for d in race_doubts(past)] + out
+        return _field_warnings(rows, lines)
+    out, told = _spelled(kind, rows, lines)
     past = any_sport.split(rows).past
     found = [d for d in doubts(past) if d.what != "name"
              or frozenset(p.removeprefix("team:") for p in d.about) not in told]  # fmt: skip

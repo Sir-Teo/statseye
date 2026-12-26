@@ -23,6 +23,8 @@ Choose the file format by how the sport is scored.
 
 If you only know who won a match, give the winner 1 and the loser 0. This supports win forecasts. To forecast margins and totals, give the actual scores. Leave both scores blank for an upcoming match.
 
+For events with many entrants, add [`competition`](race.md#separate-competitions) if your file covers different disciplines. Give every starter a label, including in upcoming events. **Competition** above the tabs changes the counts, ranking preview, forecasts, checks and downloads together. Each competition needs its own ten completed events. A field with only one starter is skipped.
+
 If your result column has another heading, choose it under **Result column** and set **How to rank results**. For a column called `Strokes`, choose **Lowest score wins**. Open **Events** for scores or times, or **Races** for official places. Open **Check how results were ranked** to see up to ten finishers from the latest completed event alongside their original scores or times. Equal results tie. If a tiebreak decided the winner, give official places instead. Leave out any other columns that give the result away.
 
 | | What is told | The same as a command |
@@ -114,10 +116,10 @@ Only this computer. It listens on 127.0.0.1, answers no other name than that and
 
 ## Without a program
 
-[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for five invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
+[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for six invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
 
 ```sh
 python -m tools.record_demo --into FOLDER
 ```
 
-The [project site](site.md) includes this demo. Open **Check forecasts** in **A league**, **Half a season**, **Singles**, **Races** or **Archery** to see the recorded results. **Singles** has 112 neutral matches between eight tennis players, with only the winners recorded. **Archery** has eight archers and 30 completed rounds of 72 arrows each. Open **Events** to see their chances in the next round.
+The [project site](site.md) includes this demo. Open **Check forecasts** in **A league**, **Half a season**, **Singles**, **Races**, **Archery** or **Swimming** to see the recorded results. **Singles** has 112 neutral matches between eight tennis players, with only the winners recorded. **Archery** has eight archers and 30 completed rounds of 72 arrows each. Open **Events** to see their chances in the next round. In **Swimming**, change **Competition** to see the same swimmers in two strokes.

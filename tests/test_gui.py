@@ -728,6 +728,45 @@ def test_choose_which_way_to_rank_an_unfamiliar_score_column(server):
         browser.close()
 
 
+@pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
+def test_changing_the_field_keeps_the_tab_and_does_not_pool_short_histories(server):
+    from playwright.sync_api import sync_playwright
+
+    rows = list(csv.DictReader(io.StringIO(csv_of("swimming"))))
+    short = [
+        dict(r, competition="Medley & relay")
+        for r in rows
+        if r["competition"] == "100 m freestyle" and r["race"] in ("Meet 1", "Meet 2")
+    ]
+    data = written(rows + short).encode()
+    with sync_playwright() as playwright:
+        chrome = shutil.which(os.environ["STATSEYE_BROWSER"])
+        assert chrome
+        browser = playwright.chromium.launch(executable_path=chrome)
+        page = browser.new_page(viewport={"width": 360, "height": 800})
+        page.goto(server.address)
+        page.locator("input[type=file]").set_input_files(
+            {"name": "pool.csv", "mimeType": "text/csv", "buffer": data}
+        )
+        picker = page.get_by_role("combobox", name="Competition")
+        picker.select_option("Medley & relay")
+        panel = page.get_by_role("tabpanel")
+        panel.get_by_text("Add 8 more completed events in Medley & relay").wait_for()
+        page.get_by_role("tab", name="Events").press("End")
+        assert "another result on a later date" in panel.inner_text()
+        picker.select_option("100 m backstroke")
+        run = panel.get_by_role("button", name="Run check")
+        run.press("Enter")
+        picker.select_option("100 m freestyle")
+        run.press("Enter")
+        panel.get_by_text("100 m freestyle · 14 events checked").wait_for()
+        picker.select_option("100 m backstroke")
+        panel.get_by_text("100 m backstroke · 10 events checked").wait_for()
+        assert not panel.get_by_text("100 m freestyle").count()
+        assert page.evaluate("document.documentElement.scrollWidth") <= 360
+        browser.close()
+
+
 def test_what_is_too_large_is_not_read(server):
     status, told = ask(server, "POST", "/api/open?name=x.csv", b"", Content_Length=str(LARGEST + 1))
     assert status == 413 and "16 MB" in told["refused"]
@@ -814,6 +853,49 @@ def test_a_history_check_scores_the_race_sample(server):
     assert status == 200 and result["kind"] == "race_history"
     assert (result["warmup"], result["scored"], result["entries"]) == (10, 50, 700)
     assert sum(b["n"] for b in result["calibration"]["winner"]) == 700
+
+
+def test_field_jobs_require_a_selection_and_cache_only_that_history():
+    file = Opened(read(csv_of("swimming").encode()), run=Now)
+    for task, question in (("race", "races"), ("history", "history")):
+        with pytest.raises(Refused, match="Choose one competition"):
+            file.learn(task)
+        with pytest.raises(Refused, match="Choose one competition"):
+            file.ask(question, {})
+        with pytest.raises(Refused, match="no competition"):
+            file.learn(task, "Relay")
+    assert set(file.jobs) == {"look"}
+    back, free = file.found["competitions"]
+    for label in (back, free):
+        own = [r for r in file.file.rows if r["competition"] == label]
+        plain = [{k: v for k, v in r.items() if k != "competition"} for r in own]
+        single = Opened(read(written(plain).encode()), run=Now)
+        for task, question in (("race", "races"), ("history", "history")):
+            single.learn(task)
+            key = file.learn(task, label)
+            job = file.jobs[key]
+            assert file.ask(question, {"about": label}) == single.ask(question, {})
+            assert file.jobs[file.learn(task, label)] is job
+        assert len(file.working()["notes"][f"race|{label}"]) > 0
+    assert file.ask("history", {"about": back})["scored"] == 10
+    assert file.ask("history", {"about": free})["scored"] == 14
+
+
+def test_a_short_competition_cannot_hide_warnings_for_another():
+    rows = list(csv.DictReader(io.StringIO(csv_of("swimming"))))
+    for r in rows:
+        if r["competition"] == "100 m freestyle":
+            r["name"] = r["name"].upper()
+        elif r["race"] == "Meet 5":
+            r["name"] = r["name"].lower()
+    rows = [
+        r for r in rows if r["competition"] == "100 m backstroke" or r["race"] == "Meet 5"
+    ]
+    file = Opened(read(written(rows).encode()), run=Now)
+    warnings = file.working()["doubts"]
+    assert len(warnings) == 8
+    assert all(issue["competition"] == "100 m backstroke" for issue in warnings)
+    assert {issue["lines"][0] for issue in warnings} == set(range(2, 10))
 
 
 def explored(server, file, **more):
@@ -946,7 +1028,11 @@ def test_a_recording_holds_an_answer_to_all_that_the_page_can_ask(recorded):
         found, names, answers = held["file"]["found"], held["file"]["names"], held["answers"]
         assert all(job["state"] == "done" for job in held["work"]["jobs"].values())
         if found["kind"] == "races":
-            assert set(answers) == {"races", "history"}
+            assert set(answers) == {
+                key_of(task, {"about": label})
+                for label in found.get("competitions") or [""]
+                for task in ("races", "history")
+            }
             continue
         wanted = {"sides", "history"} | {
             key_of("game", dict(home=a, away=b, neutral=n))
@@ -983,10 +1069,12 @@ def test_a_recording_has_the_same_history_check_as_the_page(recorded, name):
     folder, _, told = recorded
     path = folder / f"{name}.csv"
     file = Opened(read(path.read_bytes(), path.name), run=Now)
-    file.learn("history")
-    result = told["files"][name]["answers"]["history"]
-    assert result["scored"] > 0
-    assert result == record_demo._short(file.ask("history", {}))
+    for label in file.found.get("by_competition") or [""]:
+        file.learn("history", label)
+        asked = {"about": label}
+        result = told["files"][name]["answers"][key_of("history", asked)]
+        assert result["scored"] > 0
+        assert result == record_demo._short(file.ask("history", asked))
 
 
 def test_a_recording_says_what_the_command_says(recorded, capsys):

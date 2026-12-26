@@ -110,7 +110,8 @@
   function share(name, text, rows) {
     const done = el("span", { role: "status" });
     const f = open.found, over = f.kind === "races" ? many(f.over, unitOf(f)) : `${many(f.over, "game")} with a score`;
-    const from = `From ${f.name} (${over} in the file, the last on ${day(f.to)}). Told by StatsEye.${open.warning ? ` ${open.warning}` : ""}`;
+    const scope = f.by_competition ? "in this competition" : "in the file";
+    const from = `From ${f.name} (${over} ${scope}, the last on ${day(f.to)}). Told by StatsEye.${open.warning ? ` ${open.warning}` : ""}`;
     return el("div", { class: "share" },
       el("button", { type: "button", onclick: async () => {
         const whole = `${text}\n${from}\n`;
@@ -166,7 +167,7 @@
     const top = el("div", { class: "start" },
       el("h1", {}, "Who’s likely to win?"),
       el("p", { class: "lead" }, recorded
-        ? "Try a league, a season, singles, races or archery. The examples use invented results recorded with statseye gui."
+        ? "Try a league, a season, singles, races, archery or swimming. The examples use invented results recorded with statseye gui."
         : "Open past results from any sport. Use scores for two teams, players or pairs, or times, scores or places for a field of competitors."));
     const note = el("div", { class: "note" });
     if (why) note.append(mapping(why).box);
@@ -355,7 +356,7 @@
     where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => showStart() }, recorded ? "Try another file" : "Open another file"));
     const top = el("div", { class: "head" }, el("h1", {}, own ? own.title : f.name),
       own ? el("p", {}, `Invented for trying this out. The file is `, el("a", { href: f.name, download: "" }, f.name), ".") : null,
-      el("p", { class: "ink" }, found(f)), also(f), f.preview ? ranking(f) : null);
+      fileDetails(f));
     const look = el("div", {}), view = el("div", { class: "view", tabindex: "-1" }), notes = el("div", {});
     open.view = view; open.notes = notes;
     const labels = f.kind === "races" ? { races: f.ranked_by ? "Events" : "Races", history: TABS.history } : TABS;
@@ -380,11 +381,36 @@
     doubts(look);
     scrollTo(0, 0);
     if (!first) visit(top.querySelector("h1"));
-    announce(`${f.name} is open. ${found(f)}`);
+    announce(`${f.name} is open. ${found(open.found)}`);
+  }
+
+  // One chooser controls both tabs. Replace the entire field summary when it changes,
+  // so even counts and ranking examples come from the same results as the forecast.
+  function fileDetails(file) {
+    const details = (f) => [el("p", { class: "ink" }, found(f)), also(f), f.preview ? ranking(f) : null];
+    if (!file.by_competition) return details(file);
+    const mine = open, labels = file.competitions, summary = el("div", {});
+    const select = (about) => {
+      mine.about = mine.checkAbout = about;
+      mine.found = { ...file, ...file.by_competition[about] };
+      summary.replaceChildren(...details(mine.found));
+    };
+    select(labels[0]);
+    if (labels.length === 1) return summary;
+    const change = (about) => {
+      select(about);
+      mine.showDoubts();
+      render();
+      announce(`${about}. ${found(mine.found)}`);
+    };
+    return [el("div", { class: "fields gap" },
+      chooser("Competition", labels.map((label) => [label, label]), mine.about, change),
+      el("p", { class: "small" }, "Forecasts and checks use only the selected competition.")), summary];
   }
 
   function found(f) {
     const races = f.kind === "races", one = unitOf(f);
+    if (races && !f.races) return "No event has at least two starters. Check the date, event name and competition on each row.";
     const when = f.from === f.to ? `on ${day(f.to || f.until)}` : `${day(f.from)} to ${day(f.to)}`;
     const over = !f.over ? `No ${one} with a ${races ? "place" : "score"}.`
       : races ? `${many(f.over, one)}, ${when}, with ${many(f.sides, "entrant")}.`
@@ -405,7 +431,9 @@
   }
   function also(f) {
     const said = [];
-    if (f.competitions && f.competitions.length) said.push(`${many(f.competitions.length, "competition")}: ${few(f.competitions)}.`);
+    if (f.by_competition) {
+      if (f.competitions.length === 1) said.push(`${f.competitions[0]}.`);
+    } else if (f.competitions?.length) said.push(`${many(f.competitions.length, "competition")}: ${few(f.competitions)}.`);
     if (f.on.length) said.push(`${f.kind === "races" ? "Event types" : "Played on"}: ${few(f.on)}.`);
     if (f.extra.length) said.push(`Also read: ${few(f.extra)}.`);
     if (f.unused.length) said.push(`Not used: ${few(f.unused)}.`);
@@ -417,20 +445,25 @@
 
   async function doubts(box) {
     const mine = open;
-    const put = (some) => {
-      if (!some.length) return;
+    let issues = [];
+    mine.showDoubts = () => {
+      const some = [...mine.found.told, ...issues.filter((d) => !d.competition || d.competition === mine.about)];
+      if (!some.length) return box.replaceChildren();
       const line = (d) => el("li", {}, d.said, d.lines.length ? el("span", {}, ` ${d.lines.length === 1 && !d.more ? "Line" : "Lines"} ${d.more ? d.lines.join(", ") + ` and ${d.more} more` : listed(d.lines)}.`) : null);
       const rest = some.slice(4);
       box.replaceChildren(el("section", { class: "look" }, el("h2", {}, "What looks wrong in the file"), el("ul", {}, some.slice(0, 4).map(line)),
         rest.length ? el("details", {}, el("summary", {}, `${rest.length} more`), el("ul", {}, rest.map(line))) : null,
         el("p", { class: "small gap" }, "Nothing of this was put right. Mend the file and open it again where it is a slip.")));
     };
-    put(mine.found.told);
+    mine.showDoubts();
     for (;;) {
       let told;
       try { told = await program.work(mine.file); } catch { return; }
       if (open !== mine) return;
-      if (told.doubts) return put([...mine.found.told, ...told.doubts]);
+      if (told.doubts) {
+        issues = told.doubts;
+        return mine.showDoubts();
+      }
       if (told.jobs.look.state !== "running") return;
       await pause(300);
     }
@@ -496,6 +529,14 @@
     const tab = open.tab;
     open.view.replaceChildren();
     open.notes.replaceChildren();
+    const f = open.found;
+    if (f.kind === "races" && f.over < begin.minimum_fields + (tab === "history" ? 1 : 0)) {
+      const missing = begin.minimum_fields - f.over;
+      const more = missing > 0 ? `Add ${many(missing, "more completed " + unitOf(f))}${open.about ? " in " + open.about : ""} to train the model. ` : "";
+      const check = tab === "history" ? "To check forecasts, include another result on a later date. " : "";
+      open.view.append(el("p", { class: "rough" }, more, check, "Each event needs at least two starters and one finisher."));
+      return;
+    }
     ({ game: viewGame, coming: viewComing, sides: viewSides, season: viewSeason, history: viewHistory, races: viewRaces })[tab]();
   }
 
@@ -808,7 +849,7 @@
     mine.view.append(el("div", {},
       el("h2", {}, "How well did the forecasts hold up?"),
       el("p", { class: "gap" }, mine.found.kind === "races"
-        ? "After at least 10 completed events, StatsEye estimates each starter’s chance of winning from places on earlier dates."
+        ? `After at least ${begin.minimum_fields} completed events, StatsEye estimates each starter’s chance of winning from places on earlier dates.`
         : "After at least 20 results, StatsEye predicts each day’s games from scores on earlier dates. This checks individual games, leaving out title chances."),
       some.length && mine.found.unlabelled_results ? el("p", { class: "small gap" },
         `Results with no competition name are left out (${mine.found.unlabelled_results}).`) : null,
@@ -999,18 +1040,25 @@
   function viewRaces() {
     const box = el("div", {});
     open.view.append(box);
-    const unit = unitOf(open.found);
-    answer(box, "races", {}, (t) => {
+    const { found: f, about } = open, unit = unitOf(f);
+    answer(box, "races", { about }, (t) => {
       const more = el("div", { class: "gap" }), all = t.races.map((r) => {
         const body = el("tbody", {}), rest = el("div", { class: "gap" }), title = r.event.replace(/^\d{4}-\S+ /, "");
         const hundred = (x, more) => el("div", { class: `hundred ${more}`, "aria-hidden": "true" }, Array.from({ length: x.dots }, () => el("i", {})));
         long(body, r.field.map((x) => el("tr", {}, el("td", { class: "name" }, x.name, x.shared.length ? el("span", { class: "small" }, x.shared.join(", ")) : null, hundred(x, "under")),
           el("td", { class: "drawn" }, hundred(x, "own")),
           el("td", {}, pct(x.win)), el("td", {}, pct(x.three)), el("td", { class: "soft" }, pct(x.out)), el("td", { class: "soft" }, num(x.place)))), rest, 40);
+        const columns = ["name", "chance to win", "chance of the first three", "chance to be out", "place to expect"];
+        const rows = r.field.map((x) => [x.name, four(x.win), four(x.three), four(x.out), four(x.place)]);
+        if (about) {
+          columns.unshift("competition");
+          for (const row of rows) row.unshift(about);
+        }
+        const fileName = [about, title].filter(Boolean).join("-").replace(/[^\p{L}\p{N}]+/gu, "-");
         return el("section", { class: "race" }, el("h2", {}, t.again ? `The last ${unit} once more` : title),
           el("p", { class: "gap" }, [t.again ? "No future event is listed, so this forecast repeats the last field" : day(r.date), r.on || null].filter(Boolean).join(", ") + "."),
           scroll(title, el("table", {}, head(left("Name"), el("th", { scope: "col", class: "name drawn" }, `Wins in 100 ${unit}s`), "To win", "First three", "Out", "Place to expect"), body)), rest,
-          share(title.replace(/[^\p{L}\p{N}]+/gu, "-"), r.text, [["name", "chance to win", "chance of the first three", "chance to be out", "place to expect"], ...r.field.map((x) => [x.name, four(x.win), four(x.three), four(x.out), four(x.place)])]));
+          share(fileName, about ? `${about}\n${r.text}` : r.text, [columns, ...rows]));
       });
       box.replaceChildren(el("p", {}, "Each dot represents a 1% chance of winning. Out means a starter did not finish. Non-finishers count as last."));
       const list = el("div", { class: "gap" });

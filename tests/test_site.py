@@ -89,7 +89,7 @@ def _check_export(panel, report, outcome, label):
     assert panel.get_by_role("region").evaluate("e => e.scrollWidth <= e.clientWidth")
 
 
-def _check_periods(panel, report):
+def _check_periods(panel, report, competition=""):
     scores = ("brier", "rating", "baseline")
     assert panel.locator(".results dd").all_inner_texts() == [f"{report[k]:.4f}" for k in scores]
     panel.get_by_text("Compare earlier and later dates").press("Enter")
@@ -103,6 +103,7 @@ def _check_periods(panel, report):
         rows = list(csv.DictReader(data))
     assert [r["period"] for r in rows] == ["Overall", "Earlier", "Later"]
     for row, period in zip(rows, [report, *report["periods"]], strict=True):
+        assert row["competition"] == competition
         assert int(row["dates"]) == period["dates"]
         count = row.get("games checked") or row.get("races checked") or row["events checked"]
         assert int(count) == period["scored"]
@@ -197,6 +198,30 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             _check_periods(panel, archery)
             _check_export(panel, archery, "winner", "wins")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
+            page.goto("about:blank")
+            page.goto(ADDRESS + "demo/index.html#swimming")
+            picker = page.get_by_role("combobox", name="Competition")
+            swimming = samples["swimming"]["answers"]
+            for label, events in (("100 m backstroke", 20), ("100 m freestyle", 24)):
+                picker.select_option(label)
+                page.get_by_role("tab", name="Events").press("Enter")
+                event = swimming[f"races?about={label}"]["races"][0]
+                swimmers = page.get_by_role("tabpanel").locator(".race tbody .name")
+                swimmers.first.wait_for()
+                assert swimmers.first.inner_text().strip() == event["field"][0]["name"]
+                assert f"{events} events," in page.locator(".head").inner_text()
+                with page.expect_download() as download:
+                    page.get_by_role("button", name="Download CSV").press("Enter")
+                with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+                    results = list(csv.DictReader(data))
+                assert len(results) == 8
+                assert {r["competition"] for r in results} == {label}
+                assert results[0]["name"] == event["field"][0]["name"]
+                page.get_by_role("tab", name="Events").press("End")
+                report = swimming[f"history?about={label}"]
+                panel.get_by_text(f"{label} · {events - 10} events checked").wait_for()
+                _check_periods(panel, report, label)
+                assert page.evaluate("document.documentElement.scrollWidth") <= width
             assert not errors
             page.close()
         browser.close()
@@ -273,10 +298,14 @@ def test_a_demo_that_lacks_something_is_found(site):
 @pytest.mark.parametrize("name", SAMPLES)
 def test_the_demo_needs_a_history_check_for_every_sample(site, name):
     data = record_demo.load(site / "demo")
-    del data["files"][name]["answers"]["history"]
+    answers = data["files"][name]["answers"]
+    del answers[next(k for k in answers if k.startswith("history"))]
     script = record_demo.BEFORE + json.dumps(data) + record_demo.AFTER
     (site / "demo/recorded.js").write_text(script, "utf-8")
-    assert f"the demo has no history check for {name}" in build_site.faults(site, private=[])
+    assert any(
+        issue.startswith(f"the demo has no history check for {name}")
+        for issue in build_site.faults(site, private=[])
+    )
 
 
 def test_the_first_page_draws_what_the_command_says(site, recording, capsys):

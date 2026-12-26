@@ -201,11 +201,14 @@ def faults(
                 out.append(f"the demo has no recording for {name}")
                 continue
             answers = kept[name]["answers"]
-            if "history" not in answers:
-                out.append(f"the demo has no history check for {name}")
-            if kept[name]["file"]["found"]["kind"] == "races":
-                if "races" not in answers:
-                    out.append("the demo has no answer for races")
+            found = kept[name]["file"]["found"]
+            for label in found.get("by_competition") or [""]:
+                suffix = f"?about={label}" if label else ""
+                if "history" + suffix not in answers:
+                    out.append(f"the demo has no history check for {name}{suffix}")
+                if found["kind"] == "races" and "races" + suffix not in answers:
+                    out.append(f"the demo has no answer for races{suffix}")
+            if found["kind"] == "races":
                 continue
             if "sides" not in answers:
                 out.append(f"the demo has no strengths for {name}")

@@ -29,7 +29,7 @@ statseye gui                                      # a page in your browser. Drop
   <img src="docs/images/gui-light.png" width="880" alt="The page of statseye gui with a file of an invented league: Amberley Vale at home beat Juniper Hill in 52%, level 21%, Juniper Hill win 27%, and a hundred dots along the margin, in blocks from 5 goals for one side to 4 for the other.">
 </picture>
 
-Each dot is one of 100 equally likely ways the game may end. [The page](docs/gui.md) has five invented files to try. Open **A league** to compare teams, **Half a season** to see title chances or **Singles** for tennis with only the winners recorded. Try **Races** for a field of riders or **Archery** to see how scores become places.
+Each dot is one of 100 equally likely ways the game may end. [The page](docs/gui.md) has six invented files to try. Open **A league** to compare teams, **Half a season** to see title chances or **Singles** for tennis with only the winners recorded. Try **Races** for a field of riders or **Archery** to see how scores become places. In **Swimming**, switch between backstroke and freestyle to see [two competitions in one file](docs/race.md#separate-competitions).
 
 Use [Check forecasts](docs/gui.md#check-forecasts) on any example or your own file. Compare StatsEye with Elo ratings and a simple forecast on the same matches or races, using only results from earlier dates. See whether the same method did best in both halves of the replay.
 

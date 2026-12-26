@@ -25,6 +25,8 @@ PLAYERS = ("Ari Brindlewick", "Bea Cindermere", "Caz Fallowden", "Dara Elmwick",
            "Eli Mosswater", "Flo Quillmere", "Gus Westfern", "Hazel Dellbrook")  # fmt: skip
 ARCHERS = ("Asha Wells", "Ben Rill", "Chloe Lake", "Dani Birch",
            "Ed Vale", "Faye Brook", "Gabriel Fox", "Hana Heath")  # fmt: skip
+SWIMMERS = ("Ana Flint", "Bella May", "Cora North", "Dina Grove",
+            "Eve Peak", "Fran Holt", "Gina Fern", "Holly Wren")  # fmt: skip
 
 
 def league() -> Iterator[dict]:
@@ -128,6 +130,29 @@ def archery() -> Iterator[dict]:
             )
 
 
+def swimming() -> Iterator[dict]:
+    """The same swimmers can enter two finals at a meet. Each stroke has its own history."""
+    rng, first = random.Random(32), date(2025, 1, 4)
+    strokes = {"100 m backstroke": 66, "100 m freestyle": 59}
+    pace = {
+        stroke: {name: rng.gauss(mean, 1.1) for name in SWIMMERS}
+        for stroke, mean in strokes.items()
+    }
+    for i in range(25):
+        for stroke, entrants in pace.items():
+            if stroke == "100 m backstroke" and i < 4:
+                continue
+            for name, mean in entrants.items():
+                minutes, hundredths = divmod(round(100 * rng.gauss(mean, 0.9)), 6000)
+                yield dict(
+                    date=str(first + timedelta(weeks=i)),
+                    race=f"Meet {i + 1}",
+                    competition=stroke,
+                    name=name,
+                    elapsed=f"{minutes}:{hundredths / 100:05.2f}" if i < 24 else "",
+                )
+
+
 SAMPLES = {
     "league": ("A league", "Three seasons of eight invented sides. Any two of them can meet.",
                league),
@@ -137,6 +162,7 @@ SAMPLES = {
     "singles": ("Singles", "Eight invented tennis players. Only the winner of each match is known.",
                 singles),
     "archery": ("Archery", "Eight archers shoot 72 arrows each. Highest total wins.", archery),
+    "swimming": ("Swimming", "Compare the same eight swimmers in backstroke and freestyle.", swimming),
 }  # fmt: skip
 """Each with its name and what it holds."""
 
@@ -154,4 +180,4 @@ def csv_of(name: str) -> str:
     return written(SAMPLES[name][2]())
 
 
-__all__ = ["SAMPLES", "archery", "csv_of", "league", "races", "season", "singles", "written"]
+__all__ = ["SAMPLES", "archery", "csv_of", "league", "races", "season", "singles", "swimming", "written"]

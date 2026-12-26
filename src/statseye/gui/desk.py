@@ -15,6 +15,7 @@ from collections import OrderedDict
 from collections.abc import Callable, Mapping
 from threading import Lock
 
+from .. import finishes
 from . import answer
 from .read import File, Refused, everybody, read, summary
 from .samples import SAMPLES, csv_of
@@ -29,7 +30,7 @@ ASKS = {
     "sides": ("who", ("about",)),
     "season": ("rest", ("about", "points")),
     "history": ("history", ("about",)),
-    "races": ("race", ()),
+    "races": ("race", ("about",)),
 }
 """What can be asked, the work it needs first, and what may be told with it."""
 
@@ -67,7 +68,12 @@ class Opened:
         kinds = ("race", "history") if self.file.kind == "races" else ("who", "rest", "history")
         if what not in kinds:
             raise Refused("There is nothing of that kind to learn from this file.")
-        if about and about not in self.found.get("competitions", ()):
+        choices = self.found.get("competitions", ())
+        if self.file.kind == "races" and choices and not about:
+            if len(choices) > 1:
+                raise Refused("Choose one competition for these events.")
+            about = choices[0]
+        if about and about not in choices:
             raise Refused(f"The file has no competition called {about}.")
         return f"{what}|{about}" if about else what
 
@@ -76,9 +82,11 @@ class Opened:
         key = self._job_key(what, about)
         races = self.file.kind == "races"
         worker = "race_history" if races and what == "history" else what
-        given = (self.file.rows,) if races else (self.file.rows, about)
         with self._one:
             if key not in self.jobs or self.jobs[key].state in ("stopped", "refused"):
+                # Keep other fields out of both the forecast and the history worker.
+                rows = self.file.rows
+                given = (finishes.select(rows, about),) if races else (rows, about)
                 self.jobs[key] = self._run(worker, *given)
         return key
 
