@@ -383,7 +383,8 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
     races = file.kind == "races"
     needed = ("race", "name") if races else ("home", "away")
     numbers = [c for c in _used(own, file.kind) if c not in ("home_league", "away_league")]
-    numbers = [c for c in numbers if not races or c.startswith("known_")]
+    if races:
+        numbers = ["place", *(c for c in numbers if c.startswith("known_"))]
     if who_played.told([dict(zip(own, cells, strict=False)) for _, cells in table]):
         numbers = [c for c in numbers if c not in who_played.COLUMNS]
     seen, rows, lines, dates, short, words = set(), [], [], [], [], []
@@ -526,7 +527,8 @@ def summary(file: File) -> dict:
     if races:
         by: dict[tuple, bool] = {}
         for r in rows:
-            by[r["date"], r["race"]] = by.get((r["date"], r["race"]), False) or _placed(r["place"])
+            key = r["date"], r["race"]
+            by[key] = by.get(key, False) or _score(r["place"]) == "number"
         out |= _days([(_on(day), over) for (day, _), over in by.items()])
         return out | {
             "races": len(by), "over": sum(by.values()), "ahead": len(by) - sum(by.values()),
@@ -572,13 +574,6 @@ def _days(some: list[tuple[str, bool]]) -> dict[str, str]:
     over, ahead = ([day for day, o in some if o == so] for so in (True, False))
     return {"from": min(over, default=""), "to": max(over, default=""),
             "until": max(ahead, default="")}  # fmt: skip
-
-
-def _placed(text: str) -> bool:
-    try:
-        return float(text or "x") == float(text)
-    except ValueError:
-        return False
 
 
 def _on(when: str) -> str:

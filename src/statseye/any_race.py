@@ -17,7 +17,7 @@ is told of first.
 import csv
 import random
 from datetime import UTC, date, datetime, timedelta
-from math import log
+from math import isfinite, log
 
 from statseye.race import Race, Ran, doubts, fit
 
@@ -39,19 +39,37 @@ def invented():
 
 def number(text):
     try:
-        x = float(text or "")
-    except ValueError:
-        return None  # A blank, or a word.
-    return x if x == x else None
+        x = float(text)
+    except (TypeError, ValueError, OverflowError):
+        return None  # A blank, a word or a missing value. A numeric zero counts.
+    return x if isfinite(x) else None
+
+
+def _logs(fields, known):
+    """Only completed races set the units, including the starters who dropped out."""
+    if not known:
+        return set()
+    past = [
+        r for entries in fields
+        if len(entries) >= 2 and any(number(e["place"]) is not None for e in entries)
+        for r in entries
+    ]
+    logs = set()
+    for k in known:
+        some = [x for r in past if (x := number(r.get(k))) is not None]
+        if some and min(some) >= 1 and max(some) >= 8:
+            logs.add(k)
+    return logs
 
 
 def read(rows):
     """Every race of the file, with the places of who finished."""
-    by, rows = {}, list(rows)
+    by, columns = {}, set()
     for r in rows:
         by.setdefault((r["date"], r["race"]), []).append(r)
-    known = [k for k in rows[0] if k and k.startswith("known_")]
-    logs = {k for k in known if (some := [x for r in rows if (x := number(r[k])) is not None]) and min(some) >= 1 and max(some) >= 8}
+        columns.update(k for k in r if k and k.startswith("known_"))
+    known = sorted(columns)
+    logs = _logs(by.values(), known)
     for (day, race), entries in by.items():
         if len(names := {r["name"] for r in entries}) < len(entries):
             raise SystemExit(f"someone is in {race} of {day} twice")
@@ -59,7 +77,13 @@ def read(rows):
             continue
         at, first = datetime.fromisoformat(day).replace(tzinfo=UTC).timestamp(), entries[0]
         shared = {r["name"]: [f"{k}:{v}" for k, v in r.items() if k and v and k not in OWN and k not in known] for r in entries}
-        facts = {k.removeprefix("known_"): {r["name"]: log(max(x, 1)) if k in logs else x for r in entries if (x := number(r[k])) is not None} for k in known}
+        facts = {}
+        for k in known:
+            # A nonpositive value in a future race has no log. Leave it out.
+            facts[k.removeprefix("known_")] = {
+                r["name"]: log(x) if k in logs else x
+                for r in entries if (x := number(r.get(k))) is not None and (k not in logs or x > 0)
+            }
         yield (Race(f"{day} {race}", at, first.get("season") or day[:4], shared, facts, first.get("on") or ""),
                {r["name"]: x for r in entries if (x := number(r["place"])) is not None})
 

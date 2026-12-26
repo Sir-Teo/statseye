@@ -9,10 +9,43 @@ import pytest
 pytest.importorskip("numpy")
 import numpy as np
 
-from statseye import race
+from statseye import any_race, race
 from statseye.race import Race, Ran, fit
 
 DAY = 86400.0
+
+
+def grid(day, places, values):
+    return [
+        dict(date=f"2025-01-{day:02d}", race="Sprint", name=name, place=p, known_grid=x)
+        for name, p, x in zip("ABC", places, values, strict=True)
+    ]
+
+
+def test_a_numeric_zero_counts_and_nonfinite_places_and_facts_do_not():
+    rows = grid(1, (0, "NaN", "inf"), (0, float("-inf"), None))
+    rows += grid(2, ("", "DNF", "-inf"), ("0", "4", "nan"))
+    (done, places), (future, missing) = any_race.read(rows)
+    assert places == {"A": 0} and missing == {}
+    assert done.facts["grid"] == {"A": 0}
+    assert future.facts["grid"] == {"A": 0, "B": 4}
+
+
+def test_only_completed_fields_decide_the_scale_of_the_grid():
+    rows = grid(1, ("1", "2", "DNF"), (1, 2, 3))
+    future = grid(2, ("", "", ""), (1, 2, 100))
+    single = grid(3, (1, 2, 3), (100, 2, 3))[:1]
+    (done, _), (upcoming, _) = any_race.read(rows + future + single)
+    assert done.facts["grid"] == {"A": 1, "B": 2, "C": 3}
+    assert upcoming.facts["grid"]["C"] == 100
+
+
+def test_the_grid_of_a_nonfinisher_counts_when_choosing_log_units():
+    rows = grid(1, ("1", "2", "DNF"), (1, 2, 8))
+    future = grid(2, ("", "DNF", ""), (0, -1, 4))
+    (done, _), (upcoming, _) = any_race.read(rows + future)
+    assert done.facts["grid"] == {"A": 0, "B": log(2), "C": log(8)}
+    assert upcoming.facts["grid"] == {"C": log(4)}
 
 
 def season(n=120, many=14, field=10, breaks=0.15, team=0.7, seed=1, wide=1.0):
