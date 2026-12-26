@@ -1,15 +1,17 @@
 """Check race winners from earlier results, with equal weight for each race."""
 
+from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime
-from itertools import groupby
+from itertools import combinations, groupby
+from math import exp, fsum, inf, tanh
 from operator import itemgetter
 from typing import NamedTuple
 
 from .. import any_race, race
 from ..adapt import GROW
-from .history import Bands, Tell, _quiet
+from .history import Bands, Scores, Tell, _quiet
 
 
 class Checked(NamedTuple):
@@ -18,6 +20,34 @@ class Checked(NamedTuple):
     prior: int
     prediction: dict[str, float]
     winners: frozenset[str]
+    rating: dict[str, float]
+
+
+def _chances(ratings: dict[str, float], field: race.Race) -> dict[str, float]:
+    """Softmax over this field only. New starters enter at zero."""
+    best = max(ratings.get(n, 0.0) for n in field.entries)
+    weights = {n: exp(ratings.get(n, 0.0) - best) for n in field.entries}
+    total = fsum(weights.values())
+    return {n: w / total for n, w in weights.items()}
+
+
+def _rate(ratings: dict[str, float], today: list[race.Ran]) -> None:
+    """Pairwise Elo with K=1 in natural log odds, averaged over each starter's rivals."""
+    changes = defaultdict(float)
+    for done in today:
+        field = done.race.entries
+        for a, b in combinations(field, 2):
+            # Unclassified starters tie behind all finishers.
+            pa, pb = done.places.get(a, inf), done.places.get(b, inf)
+            actual = 0.5 if pa == pb else float(pa < pb)
+            gap = ratings.get(a, 0.0) - ratings.get(b, 0.0)
+            expected = (1 + tanh(gap / 2)) / 2  # Logistic without exponential overflow.
+            change = (actual - expected) / (len(field) - 1)
+            changes[a] += change
+            changes[b] -= change
+    # Even two starts on the same date use the same pre-day ratings.
+    for name, change in changes.items():
+        ratings[name] = ratings.get(name, 0.0) + change
 
 
 def _past(rows: list[dict]) -> list[race.Ran]:
@@ -43,6 +73,7 @@ def replay(rows: list[dict], tell: Tell = _quiet) -> Iterator[Checked]:
     """Forecast every entrant before revealing any result from that day."""
     past = _past(rows)
     model, looked, prior = None, 0, 0
+    ratings: dict[str, float] = {}
     for at, group in groupby(past, key=lambda r: r.race.at):
         today = list(group)
         if prior >= race.LEAST:
@@ -55,9 +86,11 @@ def replay(rows: list[dict], tell: Tell = _quiet) -> Iterator[Checked]:
                 prediction = model.forecast(done.race).win
                 first = min(done.places.values())
                 winners = frozenset(n for n, place in done.places.items() if place == first)
-                yield Checked(day, done.race.event, prior, prediction, winners)
+                rating = _chances(ratings, done.race)
+                yield Checked(day, done.race.event, prior, prediction, winners, rating)
             for done in today:
                 model.learn(done)
+        _rate(ratings, today)
         prior += len(today)
     if model is None:
         unit = "race" if len(past) == 1 else "races"
@@ -68,30 +101,29 @@ def replay(rows: list[dict], tell: Tell = _quiet) -> Iterator[Checked]:
 
 
 def check(rows: list[dict], tell: Tell = _quiet) -> dict:
-    """Compare winner chances with an equal chance per starter, sharing ties equally."""
+    """Compare the model, equal shares and pairwise Elo on the same races."""
     bands = Bands()
     entries = ties = 0
-    score = baseline = 0.0
+    scores = Scores()
     for n, result in enumerate(replay(rows, tell), 1):
         if n == 1:
-            first, warmup = result.date, result.prior
+            warmup = result.prior
         entries += len(result.prediction)
         ties += len(result.winners) > 1
         even, credit = 1 / len(result.prediction), 1 / len(result.winners)
+        score = baseline = rating = 0.0
         for name, p in result.prediction.items():
             observed = credit if name in result.winners else 0
             bands.add(p, observed)
             score += 0.5 * (p - observed) ** 2
             baseline += 0.5 * (even - observed) ** 2
+            rating += 0.5 * (result.rating[name] - observed) ** 2
+        scores.add(result.date, score, baseline, rating)
     return dict(
         kind="race_history",
-        scored=n,
         warmup=warmup,
-        first=first,
-        last=result.date,
-        brier=score / n,
-        baseline=baseline / n,
         calibration={"winner": bands.rows()},
         entries=entries,
         ties=ties,
+        **scores.summary(),
     )

@@ -39,7 +39,47 @@ def test_the_last_day_cannot_change_a_forecast_on_or_before_it():
         assert new.outcome == 0
         assert old.prediction == new.prediction
         assert old.baseline == new.baseline
+        assert old.rating == new.rating
         assert old.prior == new.prior == 25
+
+
+def test_ratings_learn_from_warmup_and_apply_each_days_changes_together():
+    # On the first day Ash beats Elm twice on neutral ground. Both start at
+    # zero for both matches, so Ash gains 20 and Elm loses 20 across the day.
+    match = dict(date="2025-01-01", home="Ash", away="Elm", home_score="1",
+                 away_score="0", neutral="1", season="1")  # fmt: skip
+    rows = [match, match | {"home_score": "9"}]
+    other = match | dict(home="Fir", away="Oak", neutral="0")
+    rows += [other] * 8 + [other | {"away_score": "2"}] * 6 + [other | {"away_score": "1"}] * 4
+
+    # At home and then at a neutral site in a new season. Earlier non-neutral
+    # wins contribute 9:7 odds at home. The four draws count in either venue.
+    first = match | dict(date="2025-01-02T09:00", away_score="99", neutral="0", season="2")
+    second = first | dict(date="2025-01-02T16:00", away_score="1", neutral="1")
+    later = first | {"date": "2025-01-03"}
+    home, neutral, next_day = replay([*rows, first, second, later])
+
+    def chances(gap, odds, draw):
+        ratio = 10 ** (gap / 400) * odds
+        return ((1 - draw) * ratio / (1 + ratio), draw, (1 - draw) / (1 + ratio))
+
+    p, q = chances(40, 9 / 7, 4 / 20), chances(40, 1, 4 / 20)
+    assert home.rating == pytest.approx(p)
+    assert neutral.rating == pytest.approx(q)
+    # Both changes use the forecasts made before either result. Elm's changes
+    # have the opposite sign, so the gap moves by twice Ash's total change.
+    loss = 20 * (0 - (p[0] + p[1] / 2))
+    draw = 20 * (0.5 - (q[0] + q[1] / 2))
+    assert next_day.rating == pytest.approx(chances(40 + 2 * (loss + draw), 9 / 8, 5 / 22))
+
+
+def test_rating_odds_work_in_both_directions_even_for_extreme_gaps():
+    game = history._game("2025-01-01", games(1)[0], 0)
+    ratings = history._Ratings()
+    for gap, p in ((400, 10 / 11), (-400, 1 / 11), (200_000, 1), (-200_000, 0)):
+        ratings.points["Ash"] = gap
+        chances = ratings.forecast(game.contest, 0.25)
+        assert chances == pytest.approx((0.75 * p, 0.25, 0.75 * (1 - p)))
 
 
 def test_unscored_games_and_optional_columns_cannot_change_the_replay():
@@ -72,6 +112,8 @@ def test_new_partners_carry_their_earlier_results_on_neutral_ground():
     assert (b.home, b.away, b.prior, b.outcome) == ("C / D", "A / B", 32, 2)
     assert a.prediction[0] > 0.8
     assert b.prediction == pytest.approx(a.prediction[::-1])
+    # The rating comparison treats each new partnership as a new side.
+    assert a.rating == b.rating == (0.5, 0, 0.5)
 
     # A later singles result must not switch off the earlier doubles fit.
     single = first | dict(date="2025-02-03", home="Ash", away="Elm")
@@ -142,7 +184,9 @@ def test_a_first_draw_counts_as_a_draw_even_if_the_model_never_saw_one():
     assert first.outcome == 1
     assert first.prediction[1] == 0
     assert first.baseline == (1, 0, 0)
+    assert first.rating[1] == 0
     assert second.baseline == pytest.approx((20 / 21, 1 / 21, 0))
+    assert second.rating[1] == pytest.approx(1 / 21)
     assert second.prediction[1] == 0
     assert later[-1].prediction[1] > 0  # First refit includes the draw.
     json.dumps(check(rows), allow_nan=False)
@@ -169,6 +213,7 @@ def test_paired_scores_and_calibration_can_be_rebuilt_from_the_games():
 
     assert report["brier"] == pytest.approx(mean(loss(g.prediction, g.outcome) for g in issued))
     assert report["baseline"] == pytest.approx(mean(loss(g.baseline, g.outcome) for g in issued))
+    assert report["rating"] == pytest.approx(mean(loss(g.rating, g.outcome) for g in issued))
     calibration = report["calibration"]
     assert set(calibration) == {"home", "draw", "away"}
     for i, name in enumerate(("home", "draw", "away")):
@@ -189,6 +234,27 @@ def test_paired_scores_and_calibration_can_be_rebuilt_from_the_games():
         dict(low=b["low"], high=b["high"], n=b["n"], forecast=b["forecast"], wins=b["observed"])
         for b in calibration["home"]
     ]
+
+
+def test_periods_keep_dates_together_and_weight_each_game_equally():
+    rows = games()
+    for row, d in zip(rows[20:], (21, 21, 21, 21, 21, 23, 25), strict=True):
+        row["date"] = f"2025-01-{d}"
+    report = check(rows[::-1])
+    issued = list(replay(rows))
+    early, late = report["periods"]
+    assert report["dates"] == 3
+    assert (early["dates"], early["scored"]) == (1, 5)
+    assert (late["dates"], late["scored"]) == (2, 2)
+    assert early["first"] == early["last"] == "2025-01-21"
+    assert (late["first"], late["last"]) == ("2025-01-23", "2025-01-25")
+    for key in ("brier", "baseline", "rating"):
+        assert report[key] == pytest.approx((early[key] * 5 + late[key] * 2) / 7)
+        source = "prediction" if key == "brier" else key
+        losses = [history._error(getattr(g, source), g.outcome) for g in issued]
+        assert early[key] == pytest.approx(mean(losses[:5]))
+        assert late[key] == pytest.approx(mean(losses[5:]))
+    assert check(rows[:25])["periods"] == []
 
 
 def test_no_draws_still_counts_every_game_in_the_zero_chance_band():
@@ -227,7 +293,15 @@ def test_each_boundary_starts_a_band_except_one_which_ends_the_last(monkeypatch,
             chances[outcome] = p
             chances[(outcome + 1) % 3] = 1 - p
             yield history.Checked(
-                "2025-01-31", "Ash", "Elm", 30, tuple(chances), (0.5, 0, 0.5), i % 3
+                "2025-01-31",
+                "Ash",
+                "Elm",
+                30,
+                tuple(chances),
+                (0.5, 0, 0.5),
+                i % 3,
+                False,
+                (0.5, 0, 0.5),
             )
 
     monkeypatch.setattr(history, "replay", issued)

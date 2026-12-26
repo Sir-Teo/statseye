@@ -6,6 +6,7 @@ every result from that day, including when a team plays twice.
 
 from collections import defaultdict
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from math import fsum
 from typing import NamedTuple
@@ -32,7 +33,8 @@ class Checked(NamedTuple):
     prediction: Chances
     baseline: Chances
     outcome: int
-    neutral: bool = False
+    neutral: bool
+    rating: Chances
 
 
 def _order(row: dict) -> tuple:
@@ -61,6 +63,38 @@ def _outcome(margin: float) -> int:
     return 0 if margin > 0 else 2 if margin < 0 else 1
 
 
+class _Ratings:
+    """Fixed Elo for each side as named, with earlier draw and home-win rates."""
+
+    def __init__(self):
+        self.points = defaultdict(float)
+        self.home = self.away = 1  # One extra win each keeps the venue odds finite.
+
+    def forecast(self, contest: Contest, draw: float) -> Chances:
+        a, b = any_sport.names(contest)
+        gap = self.points[a] - self.points[b]
+        home, away = (1, 1) if contest.neutral else (self.home, self.away)
+        # Multiply Elo odds by the venue odds, keeping the power at most one.
+        small = 10 ** (-abs(gap) / 400)
+        if gap >= 0:
+            away *= small
+        else:
+            home *= small
+        p = home / (home + away)
+        return (1 - draw) * p, draw, (1 - draw) * (1 - p)
+
+    def learn(self, contest: Contest, outcome: int, chances: Chances) -> None:
+        a, b = any_sport.names(contest)
+        actual = (1.0, 0.5, 0.0)[outcome]
+        expected = chances[0] + chances[1] / 2
+        change = 20 * (actual - expected)
+        self.points[a] += change
+        self.points[b] -= change
+        if not contest.neutral:
+            self.home += outcome == 0
+            self.away += outcome == 2
+
+
 def replay(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Iterator[Checked]:
     """Issue forecasts from earlier dates only, refitting as the available history grows."""
     finished = [r for r in rows if any_sport.score(r) is not None]
@@ -77,24 +111,31 @@ def replay(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Iterator[C
             days[day].append(row)
     total = sum(map(len, days.values()))
     counts = [0, 0, 0]
+    ratings = _Ratings()
     warmup = []
     live = None
     for date in sorted(days):
         prior = sum(counts)
-        today = [_game(date, r, i) for i, r in enumerate(sorted(days[date], key=_order))]
+        draw = counts[1] / prior if prior else 0.0
+        today = []
+        for i, row in enumerate(sorted(days[date], key=_order)):
+            game = _game(date, row, i)
+            today.append((game, ratings.forecast(game.contest, draw)))
         if live is None and prior >= LEAST and counts[0] + counts[2]:
             tell(f"Learning from the first {prior:,} results")
             live = Live(warmup)
             warmup.clear()
         if live is not None:
             baseline = tuple(n / prior for n in counts)
-            for g in today:
+            for g, rating in today:
                 forecast = live.forecast(g.contest)
                 prediction = (float(forecast.home), float(forecast.draw), float(forecast.away))
                 yield Checked(date, *any_sport.names(g.contest), prior, prediction, baseline,
-                              _outcome(g.margin), g.contest.neutral)  # fmt: skip
-        for g in today:
-            counts[_outcome(g.margin)] += 1
+                              _outcome(g.margin), g.contest.neutral, rating)  # fmt: skip
+        for g, rating in today:
+            outcome = _outcome(g.margin)
+            counts[outcome] += 1
+            ratings.learn(g.contest, outcome, rating)
             if live is None:
                 warmup.append(g)
             else:
@@ -143,34 +184,80 @@ class Bands:
         ]
 
 
+@dataclass(slots=True)
+class _Day:
+    date: str
+    scored: int = 0
+    brier: float = 0.0
+    baseline: float = 0.0
+    rating: float = 0.0
+
+
+def _period(days: list[_Day]) -> dict:
+    """Weight every event equally, even when one date has a larger schedule."""
+    n = sum(day.scored for day in days)
+    return dict(
+        first=days[0].date,
+        last=days[-1].date,
+        dates=len(days),
+        scored=n,
+        brier=fsum(day.brier for day in days) / n,
+        baseline=fsum(day.baseline for day in days) / n,
+        rating=fsum(day.rating for day in days) / n,
+    )
+
+
+class Scores:
+    """Errors for three forecasts of the same events, accumulated in date order."""
+
+    def __init__(self):
+        self._days: list[_Day] = []
+
+    def add(self, date: str, brier: float, baseline: float, rating: float) -> None:
+        if not self._days or self._days[-1].date != date:
+            self._days.append(_Day(date))
+        day = self._days[-1]
+        day.scored += 1
+        day.brier += brier
+        day.baseline += baseline
+        day.rating += rating
+
+    def summary(self) -> dict:
+        """Show both halves of the scored dates without splitting or relearning a day."""
+        days = self._days
+        cut = len(days) // 2
+        periods = [_period(days[:cut]), _period(days[cut:])] if cut else []
+        return _period(days) | {"periods": periods}
+
+
 def check(rows: list[dict], about: str = "", tell: Tell = _quiet) -> dict:
-    """Compare the model and earlier result frequencies on exactly the same games."""
+    """Compare the model, earlier frequencies and Elo on exactly the same games."""
     calibration = {name: Bands() for name in OUTCOMES}
-    score = baseline = 0.0
+    scores = Scores()
     any_neutral = False
     same_position = True
     # replay either yields a checked game or explains why the file is too short.
     for n, game in enumerate(replay(rows, about, tell), 1):
         if n == 1:
-            first, warmup = game.date, game.prior
+            warmup = game.prior
         # Some exports always put the winner first or last. Include the warmup
         # in this check using the result frequencies known before today's games.
         same_position &= game.baseline[game.outcome] == 1
         any_neutral |= game.neutral
-        score += _error(game.prediction, game.outcome)
-        baseline += _error(game.baseline, game.outcome)
+        scores.add(
+            game.date,
+            _error(game.prediction, game.outcome),
+            _error(game.baseline, game.outcome),
+            _error(game.rating, game.outcome),
+        )
         for i, name in enumerate(OUTCOMES):
             calibration[name].add(game.prediction[i], game.outcome == i)
     return dict(
         kind="history",
         any_neutral=any_neutral,
         winner_position=OUTCOMES[game.outcome] if same_position else "",
-        scored=n,
         warmup=warmup,
-        first=first,
-        last=game.date,
-        brier=score / n,
-        baseline=baseline / n,
         bands=calibration["home"].rows("wins"),  # Original home-only response.
         calibration={name: bands.rows() for name, bands in calibration.items()},
+        **scores.summary(),
     )
