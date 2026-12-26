@@ -11,7 +11,15 @@ python -m tools.build_site --into /tmp/pages/statseye
 python -m http.server 8000 --bind 127.0.0.1 --directory /tmp/pages
 ```
 
-Then open `http://127.0.0.1:8000/statseye/`. It has to be built first, as `site/` alone has neither the demo nor the answers that the first page draws. Building takes some fifteen seconds, from a checkout with `.[fit]` installed. The folder has to be new or empty.
+Then open `http://127.0.0.1:8000/statseye/`. It has to be built first, as `site/` alone has neither the demo nor the answers that the first page draws. Build from a checkout with `.[fit]` installed. The folder has to be new or empty.
+
+## Change a result
+
+Open `index.html#what-if` on the built site. In the invented league from **Half a season**, Juniper Hill and Amberley Vale drew 0–0. Choose a goal for either side to see how often Juniper Hill would finish first.
+
+[The builder's replay](../tools/season_story.py) plays out 10,000 seasons per scenario with the same random seed and the same 40 fixtures. Each win earns three points and a draw earns one. It first updates the standings, including goal difference, while keeping the original model. Then it fits the model again with the changed result, including the estimates of uncertainty. The second change is measured from the first step, so the two changes add up to the full difference in simulated titles.
+
+The results are precomputed. Visitors can switch scores offline. The full [season explorer](own.md) can replay other games with a file of your own.
 
 **The builder looks over what it built** and ends with an error where:
 
@@ -44,7 +52,7 @@ While the repository is public, the workflow gives the builder `--source`, and t
 | `site/preview.png`, `icon.svg` | the picture for shared links, and the icon |
 | `site/pictures/` | the season application with an invented league |
 | `demo/` | written by the builder, from [`tools/record_demo.py`](../tools/record_demo.py) |
-| `invented.js` | written by the builder: the answers that the first page draws, taken from the demo |
+| `invented.js` | the demo's answers and the [three versions of the draw](#change-a-result) |
 
 Colours and the drawing of dots are the files of the program itself, taken from the demo's folder. Every team, rider and league is invented. The counts on `evidence.html` are written by hand from [the study](../research/climb/README.md), [the count of 93 seasons](../research/owned/README.md), [races](race.md), [reliability](trust.md), [the count of season ranges](../research/doubted/README.md) and [the player lines](../research/engine.md). When one of those changes, change the page too. The first page repeats some of them. The tests hold the main ones against these files, and the first page against the other.
 

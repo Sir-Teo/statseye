@@ -31,6 +31,8 @@ statseye gui                                      # a page in your browser. Drop
 
 Each dot is one of 100 ways the game may end, all as likely. The clubs are invented, and the page has three such files to try. [The page](docs/gui.md) also shows the games to come, the strengths and the rest of the season.
 
+**What if one more goal went in?** The [project site](docs/site.md#change-a-result) lets you change a draw to a win or loss and see how the standings and the model each affect the title race. The built demo works offline.
+
 The same in a terminal:
 
 ```sh
@@ -123,7 +125,7 @@ uv run --locked ruff check src tests tools research
 | `examples` | programs to run, most with invented teams and no data |
 | `site`, `tools` | [the project page](docs/site.md), and scripts to build and check |
 
-Some tests read NBA files that are not in the repository. The core needs Python and nothing else. NumPy fits the models and DuckDB reads the NBA archive.
+Some tests read NBA files that are not in the repository. The core uses Python's standard library. On Windows, installation also brings in `tzdata` for time zones. NumPy fits the models and DuckDB reads the NBA archive.
 
 ## Data notice
 

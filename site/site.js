@@ -41,6 +41,37 @@
   keep();
   game();
 
+  /* One result, with the same draws for the remaining fixtures throughout. */
+  const story = told.story;
+  const scores = at("what-if").querySelectorAll("[data-score]");
+  const dots = Array.from({ length: 100 }, () => make("i"));
+  const original = story.outcomes["0-0"].refit;
+  const share = (count) => `${(100 * count / story.played).toFixed(1)}%`;
+  const titles = (count) => `${count.toLocaleString("en")} titles`;
+  const change = (count) => count === 0 ? "No change"
+    : `${count > 0 ? "+" : "−"}${titles(Math.abs(count))}`;
+  const date = new Date(story.date).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "UTC" });
+  at("fixture").textContent = `On ${date}, ${story.home} drew 0–0 at home to ${story.away} in our invented league. Change the score and see how often ${story.home} finish first.`;
+  at("choose-score").textContent = `Result for ${story.home}`;
+  at("club").textContent = story.home;
+  at("original").textContent = titles(original);
+  at("titles").append(...dots);
+
+  function replay(score) {
+    const { same, refit } = story.outcomes[score];
+    for (const button of scores) button.setAttribute("aria-pressed", String(button.dataset.score === score));
+    at("standings").textContent = change(same - original);
+    at("learned").textContent = change(refit - same);
+    at("title-chance").textContent = share(refit);
+    at("other-chance").textContent = share(story.played - refit);
+    const wins = Math.round(100 * refit / story.played);
+    dots.forEach((dot, i) => dot.classList.toggle("champion", i < wins));
+    at("title-count").textContent = `With ${story.remaining} games left, ${story.home} finish first in ${refit.toLocaleString("en")} of ${story.played.toLocaleString("en")} simulated seasons.`;
+  }
+  for (const button of scores) button.addEventListener("click", () => replay(button.dataset.score));
+  replay("1-0");
+  at("what-if").hidden = false;
+
   /* The season and the race -------------------------------------------------------------------- */
 
   const shades = [[0.5, "h6"], [0.35, "h5"], [0.2, "h4"], [0.1, "h3"], [0.05, "h2"], [0.005, "h1"], [0, "none"]];

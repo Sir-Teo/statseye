@@ -5,7 +5,8 @@
 
 It copies ``site/``, records the demo into ``FOLDER/demo`` (see :mod:`tools.record_demo`) and writes
 ``FOLDER/invented.js``, the answers that the first page draws. No number is written by hand there:
-all of them come from the recording. It takes some fifteen seconds and needs NumPy.
+the recording supplies the original games and season, and :mod:`tools.season_story` replays
+one result three ways. Building needs NumPy.
 
 Then it looks the whole folder over, and ends with an error where a link leads nowhere, where a page
 would load something from another address, where the demo lacks an answer, or where something is in
@@ -30,7 +31,7 @@ from urllib.parse import unquote, urlsplit
 
 from statseye.gui.samples import SAMPLES
 from statseye.gui.server import page_files
-from tools import record_demo
+from tools import record_demo, season_story
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
@@ -38,7 +39,8 @@ SERVED = "/statseye/"
 FIRST = "Cindervale", "Fennick"
 """The two sides of the game that the first page opens with."""
 BACK = """<footer class="mast" style="border:0;padding-bottom:40px">
-<a href="../index.html">What StatsEye is, and how good it is</a>
+<a href="../index.html">About StatsEye</a>
+<a href="../index.html#what-if">Change a result</a>
 </footer>"""
 """The way back from the demo, which the program's own page does not need."""
 KINDS = {".html", ".css", ".js", ".svg", ".png", ".csv"}
@@ -221,8 +223,10 @@ def build(folder: Path, address: str = "", source: str = "") -> dict[str, int]:
     shutil.copytree(SITE, folder, dirs_exist_ok=True)
     record_demo.write(folder / "demo")
     drawn = told(record_demo.load(folder / "demo"))
+    drawn["story"] = season_story.record()
     (folder / "invented.js").write_text(
-        f"window.STATSEYE_INVENTED = {json.dumps(drawn, separators=(',', ':'))};\n", "utf-8"
+        f"window.STATSEYE_INVENTED = {json.dumps(drawn, separators=(',', ':'), allow_nan=False)};\n",
+        "utf-8",
     )
     demo = folder / "demo/index.html"
     demo.write_text(demo.read_text("utf-8").replace("</main>", "</main>\n" + BACK, 1), "utf-8")

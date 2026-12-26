@@ -37,8 +37,8 @@
 <div class="top">
 <h1>A file of past scores is enough</h1>
 <div>
-<p class="lead">One engine for any sport of two sides, and for races. It tells who wins, by how much, how the season ends, and how sure it is.</p>
-<p class="go"><a class="main" href="demo/index.html">Try the demo</a> <a href="#begin">Install it</a></p>
+<p class="lead">Forecast the next game, play out the season and see which results matter most. Use your own scores from any two-sided sport or race.</p>
+<p class="go"><a class="main" href="demo/index.html">Try the demo</a> <a href="#what-if">Change a result</a></p>
 </div>
 </div>
 
@@ -63,6 +63,36 @@
 <noscript><p class="needs">The drawings need JavaScript. Nothing is loaded from any other address.</p></noscript>
 </section>
 
+<section class="part" id="what-if" hidden aria-labelledby="story-heading">
+<h2 id="story-heading">What if one more goal went in?</h2>
+<p class="lead" id="fixture"></p>
+<div class="story">
+<div>
+<h3 id="choose-score"></h3>
+<div class="scores" role="group" aria-labelledby="choose-score">
+<button type="button" data-score="0-1">0–1 loss</button>
+<button type="button" data-score="0-0">0–0 draw</button>
+<button type="button" data-score="1-0">1–0 win</button>
+</div>
+<dl class="steps">
+<div><dt>Original 0–0 draw</dt><dd id="original"></dd></div>
+<div><dt>Updated standings</dt><dd id="standings"></dd></div>
+<div><dt>Updated model</dt><dd id="learned"></dd></div>
+</dl>
+<p class="small">First we update the points and goal difference. Then we use the new score to re-estimate team strengths and the model’s settings.</p>
+</div>
+<div class="outcome">
+<div class="story-total">
+<div><b><i class="key-dot home"></i><span id="club"></span></b><span class="big" id="title-chance"></span></div>
+<div class="right"><b>All other clubs<i class="key-dot away"></i></b><span class="big" id="other-chance"></span></div>
+</div>
+<div id="titles" aria-hidden="true"></div>
+<p id="title-count" role="status" aria-atomic="true"></p>
+<p class="small">Each dot represents about 1% of the simulations. <a href="demo/index.html#season">See the original season</a></p>
+</div>
+</div>
+</section>
+
 <section class="part" id="tells">
 <h2>From one game to a whole season</h2>
 <div class="cards">
@@ -81,7 +111,7 @@
 
 <section class="part" id="good">
 <h2>How close it gets to the market</h2>
-<p class="lead">The closing price of the betting markets is very hard to beat. This is how far StatsEye gets toward it, from knowing nothing.</p>
+<p class="lead">These percentages measure how much of the improvement in log loss StatsEye achieves between a simple baseline and the closing price. They do not measure the percentage of winners picked correctly.</p>
 <div class="scroll" tabindex="0" role="region" aria-label="How far toward the closing price, by sport">
 <table class="way">
 <thead><tr><th scope="col">Sport</th><th scope="col"><i class="dot alone"></i>Past scores alone</th><th scope="col"><i class="dot"></i>Tuned, with past prices</th><th class="railed" scope="col"><span>knowing nothing</span><span>closing price</span></th></tr></thead>

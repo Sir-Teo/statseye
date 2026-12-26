@@ -11,7 +11,7 @@ import pytest
 pytest.importorskip("numpy")
 
 from statseye import any_sport
-from tools import build_site, make_images, record_demo
+from tools import build_site, make_images, record_demo, season_story
 
 ROOT = Path(__file__).resolve().parents[1]
 ADDRESS = "https://someone.example/statseye/"
@@ -24,10 +24,20 @@ def recording(tmp_path_factory):
     return folder
 
 
+@pytest.fixture(scope="module")
+def story():
+    return season_story.record()
+
+
 @pytest.fixture
-def site(tmp_path, recording, monkeypatch):
-    """A site of its own for each test, without recording the demo every time."""
+def recorded(recording, story, monkeypatch):
+    """A site of its own for each test, without replaying the scenarios every time."""
     monkeypatch.setattr(record_demo, "write", lambda to: shutil.copytree(recording, to))
+    monkeypatch.setattr(season_story, "record", lambda: story)
+
+
+@pytest.fixture
+def site(tmp_path, recorded):
     build_site.build(tmp_path / "site")
     return tmp_path / "site"
 
@@ -36,8 +46,7 @@ def test_a_built_site_has_no_faults(site):
     assert build_site.faults(site) == []
 
 
-def test_the_address_is_told_to_those_who_preview_a_link(tmp_path, recording, monkeypatch):
-    monkeypatch.setattr(record_demo, "write", lambda to: shutil.copytree(recording, to))
+def test_the_address_is_told_to_those_who_preview_a_link(tmp_path, recorded):
     build_site.build(tmp_path / "site", ADDRESS)
     text = (tmp_path / "site/index.html").read_text("utf-8")
     assert f'property="og:image" content="{ADDRESS}preview.png"' in text
@@ -45,8 +54,7 @@ def test_the_address_is_told_to_those_who_preview_a_link(tmp_path, recording, mo
     assert build_site.faults(tmp_path / "site", private=[])  # nobody said whose address that is
 
 
-def test_the_source_is_linked_only_where_it_was_told(tmp_path, recording, monkeypatch):
-    monkeypatch.setattr(record_demo, "write", lambda to: shutil.copytree(recording, to))
+def test_the_source_is_linked_only_where_it_was_told(tmp_path, recorded):
     source = "https://github.com/someone/statseye"
     build_site.build(tmp_path / "site", source=source)
     text = (tmp_path / "site/index.html").read_text("utf-8")
@@ -113,6 +121,16 @@ def test_the_first_page_draws_what_the_command_says(site, recording, capsys):
     any_sport.main(str(recording / "league.csv"), *build_site.FIRST)
     shown = [*drawn["notes"], drawn["games"][" ".join(build_site.FIRST)]["text"]]
     assert capsys.readouterr().out.strip() == "\n".join(shown).strip()
+
+
+def test_original_score_matches_the_recorded_season(site, story):
+    script = (site / "invented.js").read_text("utf-8")
+    drawn = json.loads(script.removeprefix("window.STATSEYE_INVENTED = ").removesuffix(";\n"))
+    assert drawn["story"] == story
+    team = next(s for s in drawn["season"] if s["name"] == story["home"])
+    assert story["outcomes"]["0-0"]["refit"] / story["played"] == team["places"][0]
+    page = (site / "index.html").read_text("utf-8")
+    assert set(re.findall(r'data-score="(.*?)"', page)) == set(story["outcomes"])
 
 
 def test_the_counts_on_the_page_are_those_of_the_documents():

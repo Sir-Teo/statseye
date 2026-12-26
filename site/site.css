@@ -84,6 +84,25 @@ z-index:1}
 .hundred{display:flex;flex-wrap:wrap;gap:2px;width:268px}
 .hundred i{width:7px;height:7px;border-radius:50%;background:var(--s1)}
 
+/* One result, three ways */
+.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px 6%;
+margin-top:32px;align-items:start}
+.scores{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.scores button{min-height:44px;padding:8px 14px;font-variant-numeric:tabular-nums}
+.scores [aria-pressed=true]{background:var(--ink);color:var(--plane);border-color:var(--ink)}
+.steps{margin:24px 0 16px;font-size:16px}
+.steps div{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;
+padding:10px 0;border-bottom:1px solid var(--grid)}
+.steps dt{color:var(--ink-2)}
+.steps dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.story-total{display:flex;justify-content:space-between;gap:8px}
+.story-total .right{text-align:right}
+.story-total .big{display:block;font-size:clamp(36px,5vw,60px);margin:6px 0 0}
+#titles{display:grid;grid-template-columns:repeat(20,1fr);gap:clamp(3px,.5vw,7px);margin:24px 0}
+#titles i{aspect-ratio:1;background:var(--s2);border-radius:50%}
+#titles .champion{background:var(--s1)}
+#title-count{color:var(--ink);margin-bottom:6px}
+
 /* From one game to a season */
 .cards{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;margin-top:32px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:26px 28px;
@@ -156,6 +175,7 @@ align-items:baseline;padding:18px 0;border-top:1px solid var(--grid)}
 
 @media (max-width:1000px){
 .top{grid-template-columns:minmax(0,1fr);gap:20px}
+.story{grid-template-columns:minmax(0,1fr);max-width:620px}
 .big{font-size:64px}
 .corner{width:180px}
 .corner select{width:172px}
@@ -174,6 +194,8 @@ body.viz-root{font-size:16px}
 .read{min-height:50px}
 .part{margin-top:80px}
 .part>h3{margin-top:48px}
+.scores button{padding:6px 9px;flex:auto}
+.story-total b,.steps{font-size:14px}
 .way .railed{display:none}
 .way th,.way td{padding-left:8px;white-space:normal}
 .way th:first-child{padding-left:0}
@@ -190,6 +212,9 @@ body.viz-root{font-size:16px}
 #race th,#race td{padding-left:8px}
 #race th:first-child{padding-left:0}
 }
-@media (forced-colors:active){.key-dot,.hundred i,.way i::before,.heat .cell{forced-color-adjust:none}}
+@media (forced-colors:active){
+  .key-dot,.hundred i,.way i::before,.heat .cell,#titles i{forced-color-adjust:none}
+  .scores [aria-pressed=true]{border-color:Highlight;text-decoration:underline}
+}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{.mast nav,.go,.skip{display:none}.part{margin-top:40px}}
