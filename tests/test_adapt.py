@@ -496,6 +496,39 @@ def test_live_tells_of_a_draw_once_there_was_one():
     assert len(live.forecast(replace(games[-1].contest, at=games[-1].ready + DAY)).chances) == 3
 
 
+def test_first_draw_is_specific_to_the_competition_and_keeps_the_next_regular_fit():
+    games = [g._replace(contest=replace(g.contest, where="cup")) for g in league(26)]
+    live = Live(games[:20], about="cup")
+    league_draw = games[20]._replace(contest=replace(games[20].contest, where="league"), margin=0)
+    live.learn(league_draw)
+    assert live.forecast(games[21].contest).draw == 0
+    assert live.looked == 20
+    live.learn(games[21]._replace(margin=0))
+    assert live.forecast(games[22].contest).draw > 0
+    assert live.looked == 22
+    for i in (22, 23, 24):
+        live.learn(games[i]._replace(margin=0))
+        assert live.forecast(games[i + 1].contest).draw > 0
+        assert live.looked == (25 if i == 24 else 22)
+
+
+def test_a_failed_fit_does_not_consume_the_first_draw(monkeypatch):
+    games = league(22)
+    live = Live(games[:20])
+    live.learn(games[20]._replace(margin=0))
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("interrupted fit")
+
+    with monkeypatch.context() as m:
+        m.setattr(adapt, "fit", fail)
+        with pytest.raises(RuntimeError, match="interrupted fit"):
+            live.forecast(games[21].contest)
+    assert live.looked == 20
+    assert live.forecast(games[21].contest).draw > 0
+    assert live.looked == 21
+
+
 def test_live_learns_nothing_from_a_result_out_too_soon():
     games = league(60)
     live = Live(games[:50])

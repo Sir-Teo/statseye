@@ -37,6 +37,8 @@ from typing import NamedTuple
 import numpy as np
 
 from . import _fast
+from ._refit import GROW as GROW
+from ._refit import Refits
 from ._rerun import Parts, plan
 from .presets import untuned
 from .skill import BEND, EDGE, ON, Box, Contest, Forecast, Kind, Settings, Skill, apiece
@@ -125,9 +127,6 @@ EACH = True
 AHEAD, WORTH = 4, (400, 64)
 """How many steps of a search are counted side by side, with the compiled loop and from so many games
 and sides on. It changes the time and not the result."""
-GROW = 1.25
-"""``Live`` looks for its settings again once this many times as many results are out. Held
-on twelve groups of histories in W646."""
 
 
 class Played(NamedTuple):
@@ -435,17 +434,25 @@ class Live:
         live.forecast(contest)
         live.learn(Played(contest, margin, ready))   # results in the order they came out
 
-    A sport is forecast with a chance of a draw once a game has ended level. ``home`` and ``about``
-    are as in ``fit``.
+    The first released draw in the competition triggers an extra fit before the next
+    forecast. ``home`` and ``about`` are as in ``fit``.
     """
 
     def __init__(self, games: Iterable[Played], *, home: bool = True, about: str = ""):
         self.games, self.home, self.about = list(games), home, about
+        self._refits = Refits()
         self._look()
 
+    def _draw(self, game: Played) -> bool:
+        return game.margin == 0 and (not self.about or game.contest.where == self.about)
+
     def _look(self) -> None:
-        found = fit(self.games, home=self.home, about=self.about)
-        self.settings, self.model, self.looked = found.settings, found.model(), len(self.games)
+        # A failed fit must not consume the first draw or the next growth milestone.
+        schedule = replace(self._refits)
+        if schedule.due(self.games, len(self.games), self._draw):
+            found = fit(self.games, home=self.home, about=self.about)
+            self.settings, self.model, self.looked = found.settings, found.model(), len(self.games)
+        self._refits = schedule
 
     def learn(self, game: Played) -> None:
         """A result that is out. The settings are looked for when the next forecast is asked."""
@@ -455,8 +462,7 @@ class Live:
         self.games.append(game)
 
     def forecast(self, contest: Contest) -> Forecast:
-        if len(self.games) >= GROW * self.looked:
-            self._look()
+        self._look()
         return self.model.forecast(contest)
 
 

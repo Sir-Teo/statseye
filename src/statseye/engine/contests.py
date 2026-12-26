@@ -9,7 +9,7 @@
 :mod:`statseye.exact` where scores land, so one table of every score answers for the winner, the margin, the
 total and each side. It is the filter that was tested on held-out games of many sports, unchanged. A game is
 forecast from what was out before it and nothing else, the settings included: they are found from the first
-twenty results, and again each time a quarter more are out.
+twenty results, again each time a quarter more are out and at the first released draw.
 """
 
 from bisect import bisect_right
@@ -20,6 +20,7 @@ from datetime import datetime
 import numpy as np
 
 from .. import adapt, exact, scores
+from .._refit import Refits
 from ..core import canonical, digest, instant
 from ..skill import Contest, apiece
 from .adapters import AWAY, HOME, _allow, _index, _pick, final_rule, lawful, result_block
@@ -160,16 +161,17 @@ class Contests:
         ready = [g.ready for g in done]
         model = lands = met = None
         name = settings = ""
-        looked = learned = joined = 0
+        learned = joined = 0
+        refits = Refits()
         for g in asked:
             out = bisect_right(ready, g.at)
             if out < LEAST:
                 continue
-            if model is None or out >= adapt.GROW * looked:
+            if refits.due(done, out, lambda d: d.score[0] == d.score[1]):
                 past = [d.played() for d in done[:out]]
                 model, lands, settings = _found(past, home)
                 name = digest(canonical(settings))
-                looked = learned = out
+                learned = out
                 # Partners who change are parts of their own, where the settings say so.
                 skill = model.winner if isinstance(model, scores.Scores) else model
                 met, joined = _Met(skill.settings.each), 0

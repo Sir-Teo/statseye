@@ -451,7 +451,8 @@ engine.score("handball", [home.wins(), total > 55])
 `at` is when a game is forecast and `ready` when its score was out. A
 game is told from the scores out by its own `at`, and so are the settings
 of the sport: they are found from the first 20 results and again each
-time a quarter more are out. Games with fewer than 20 results before them
+time a quarter more are out. A first draw released between scheduled fits
+also triggers a fit for the next forecast. Games with fewer than 20 results before them
 are refused. `Listed(contest=...)` takes what else was known beforehand
 (`people`, `factors`, `on`, `long`), and `line`, `total_line`,
 `measures` and `did` are learned from afterwards.
@@ -527,8 +528,9 @@ take in several who take part, and `estimate_probability` gives the error
 that comes of it. `future.raw` holds the filter's own chances, which have
 none. All who drop out share the place after the last who finished. A
 question about someone who is not in a race is not scored there. The
-filter is unchanged, and is found from the races that were out, first
-from 10 and again each time a quarter more are.
+filter learns from the races that were out, first from 10 and again each
+time a quarter more are out. The first released non-finish also triggers
+a fit before the next forecast so the filter can estimate dropout risk.
 
 ### Who plays, after the start
 

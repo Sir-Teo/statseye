@@ -78,6 +78,22 @@ def test_races_are_replayed_and_graded_like_games(cup):
     )
 
 
+def test_a_late_first_nonfinish_only_enables_dropout_at_release():
+    held = [
+        replace(r, places={name: i for i, name in enumerate(r.entries, 1)}) for r in season(14)
+    ]
+    held[10] = replace(held[10], places=dict(list(held[10].places.items())[:-1]), ready=held[12].at)
+    model = Fields(SKI, held)
+    pre = SKI.checkpoint("pregame")
+    waiting = model.forecast("r11", checkpoint=pre)
+    released = model.forecast("r12", checkpoint=pre)
+    assert waiting.provenance.references["released_results"] == 10
+    assert released.provenance.references["released_results"] == 12
+    assert all(p == 0 for p in waiting.raw.out.values())
+    assert all(p > 0 for p in released.raw.out.values())
+    assert waiting.provenance.references["settings"] != released.provenance.references["settings"]
+
+
 def test_nothing_later_changes_what_was_told():
     held = list(season(30))
     turned = [replace(r, places={n: 9 - p for n, p in r.places.items()}) if i > 20 else r

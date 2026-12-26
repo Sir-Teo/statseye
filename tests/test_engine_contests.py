@@ -80,6 +80,21 @@ def test_a_sport_the_package_never_heard_of_is_forecast_from_its_scores(handball
     assert future.provenance.references["released_results"] == 80
 
 
+def test_a_late_first_draw_only_enables_draws_at_release():
+    held = list(games(HANDBALL, 24, level=False))
+    held[20] = replace(held[20], score=(22, 22), ready=held[22].at)
+    model = Contests(HANDBALL, held)
+    pre = HANDBALL.checkpoint("pregame")
+    waiting = model.forecast("g21", checkpoint=pre)
+    released = model.forecast("g22", checkpoint=pre)
+    assert waiting.provenance.references["released_results"] == 20
+    assert released.provenance.references["released_results"] == 22
+    # The final score table can put a tiny floor on a draw the filter ruled out.
+    assert waiting.raw.winner.draw == 0 < released.raw.winner.draw
+    assert waiting.probability(draw()) < released.probability(draw())
+    assert waiting.provenance.references["settings"] != released.provenance.references["settings"]
+
+
 def test_nothing_later_changes_what_was_told(handball):
     _, held = handball
     whole = Contests(HANDBALL, held)

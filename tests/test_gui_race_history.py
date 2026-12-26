@@ -104,6 +104,22 @@ def test_same_day_results_are_unavailable_even_when_start_times_are_known():
     assert original[2].prediction != other[2].prediction
 
 
+def test_first_nonfinish_enables_dropout_on_the_next_date_without_delaying_regular_fits():
+    first = field(11, ("DNF", 1, 2), "Heat", "T09:00")
+    second = field(11, (1, 2, 3), "Final", "T18:00")
+    rows = past() + first + second + field(12, (2, 1, 3)) + field(13, (1, 2, 3))
+    log = []
+    early, late, following, regular = replay(rows, log.append)
+    assert early.prediction == late.prediction
+    assert log == [f"Learning from {n} of 14 completed races" for n in (10, 12, 13)]
+    history = race_history._past(rows, "")
+    for result in (following, regular):
+        model = race.fit(history[: result.prior]).model()
+        prediction = model.forecast(history[result.prior].race)
+        assert prediction.out["A"] > 0
+        assert result.prediction == pytest.approx(prediction.win)
+
+
 def test_a_large_event_earlier_in_the_alphabet_cannot_change_a_same_day_forecast():
     def forecast(title):
         other = [
@@ -168,7 +184,7 @@ def test_field_details_preserve_entrant_order_and_credit_in_the_same_fit(monkeyp
     fit = race.fit
     monkeypatch.setattr(race, "fit", tracked)
     report = WORK["race_history"](rows[::-1])
-    assert fits == [10]
+    assert fits == [10, 12]  # Initial fit and first DNF. Details require no separate replay.
     json.dumps(report, allow_nan=False)
     events = report.pop("events")
     assert report == plain

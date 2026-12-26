@@ -188,9 +188,20 @@ def test_a_first_draw_counts_as_a_draw_even_if_the_model_never_saw_one():
     assert first.rating[1] == 0
     assert second.baseline == pytest.approx((20 / 21, 1 / 21, 0))
     assert second.rating[1] == pytest.approx(1 / 21)
-    assert second.prediction[1] == 0
-    assert later[-1].prediction[1] > 0  # First refit includes the draw.
+    assert second.prediction[1] > 0
+    assert all(g.prediction[1] > 0 for g in later)
     json.dumps(check(rows), allow_nan=False)
+
+
+def test_a_first_draw_does_not_change_another_match_on_the_same_date():
+    rows = [r | dict(home_score="2", away_score="1") for r in games(23)]
+    rows[20]["date"] += "T09:00"
+    rows[21]["date"] = "2025-01-21T18:00"
+    before = list(replay(rows))
+    rows[20]["away_score"] = "2"
+    after = list(replay(rows))
+    assert [g.prediction for g in after[:2]] == [g.prediction for g in before[:2]]
+    assert before[2].prediction[1] == 0 < after[2].prediction[1]
 
 
 def test_paired_scores_and_calibration_can_be_rebuilt_from_the_games():

@@ -10,7 +10,7 @@ from operator import itemgetter
 from typing import NamedTuple
 
 from .. import any_race, race
-from ..adapt import GROW
+from .._refit import Refits
 from ..finishes import selected_places
 from .history import Bands, Scores, Tell, _quiet
 
@@ -71,15 +71,15 @@ def _past(rows: list[dict], about: str) -> list[race.Ran]:
 def replay(rows: list[dict], tell: Tell = _quiet, *, about: str = "") -> Iterator[Checked]:
     """Forecast one competition before revealing any result from each day."""
     past = _past(rows, about)
-    model, looked, prior = None, 0, 0
+    model, prior = None, 0
+    refits = Refits()
     ratings: dict[str, float] = {}
     for at, group in groupby(past, key=lambda r: r.race.at):
         today = list(group)
         if prior >= race.LEAST:
-            if model is None or prior >= GROW * looked:
+            if refits.due(past, prior, lambda r: len(r.places) < len(r.race.entries)):
                 tell(f"Learning from {prior:,} of {len(past):,} completed races")
                 model = race.fit(past[:prior]).model()
-                looked = prior
             day = datetime.fromtimestamp(at, UTC).date().isoformat()
             for done in today:
                 prediction = model.forecast(done.race).win

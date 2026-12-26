@@ -77,7 +77,7 @@ found.settings                          # to keep
 model = found.model()                   # has learned from every game given
 ```
 
-**To go on forecasting as results come, use `Live`.** It is `fit`, asked again by itself each time a quarter more results are out:
+**To go on forecasting as results come, use `Live`.** It calls `fit` again each time a quarter more results are out. If the first draw comes between these fits, it also refits before the next forecast. With `about`, only a draw in the named competition triggers the extra fit.
 
 ```python
 from statseye.adapt import Live
@@ -88,7 +88,7 @@ live.learn(Played(game, margin=3, ready=when_it_was_out))   # in the order they 
 live.settings                           # as last found
 ```
 
-Over the next 1,000 games this lowered the loss beside settings found once, in twelve groups of histories from small-college basketball to the FA Cup. None had been used to design it, and none was worse:
+The original study tested the regular schedule before the extra fit for a first draw was added. Over the next 1,000 games, regular fits lowered the loss compared with fitting once in twelve groups of histories from small-college basketball to the FA Cup. None had been used to design it, and none was worse.
 
 | Games at the start | 50 | 200 | 1,000 | 2,500 |
 |---|---:|---:|---:|---:|

@@ -22,6 +22,8 @@ from datetime import datetime
 import numpy as np
 
 from .. import race
+from .._refit import GROW as GROW
+from .._refit import Refits
 from ..core import canonical, digest, identifier, instant
 from .adapters import _allow, _index, _pick
 from .future import Block, Branch, EventKey, Future, Provenance, Unsupported
@@ -31,8 +33,6 @@ from .sports import Checkpoint, Sport
 
 DRAWS = 8_192
 """How often each race is run."""
-GROW = 1.25
-"""The settings are found again once this many times as many races are out."""
 
 
 def field_sport(key: str) -> Sport:
@@ -155,15 +155,16 @@ class Fields:
         asked = sorted(self.races.values(), key=lambda r: (r.at, str(r.event)))
         done = sorted((r for r in asked if r.places is not None),
                       key=lambda r: (r.ready, str(r.event)))  # fmt: skip
-        ready, model, name, looked, learned = [r.ready for r in done], None, "", 0, 0
+        ready, model, name, learned = [r.ready for r in done], None, "", 0
+        refits = Refits()
         for r in asked:
             out = bisect_right(ready, r.at)
             if out < race.LEAST:
                 continue
-            if model is None or out >= GROW * looked:
+            if refits.due(done, out, lambda d: len(d.places) < len(d.entries)):
                 found = race.fit([d.ran() for d in done[:out]])
                 model, name = found.model(), digest(canonical(repr((found.pace, found.drop))))
-                looked = learned = out
+                learned = out
             for d in done[learned:out]:
                 model.learn(d.ran())
             learned = out
