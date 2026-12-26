@@ -50,7 +50,7 @@ If every game in the file is on neutral ground, the box starts checked. The comm
 
 ## Check forecasts
 
-Open a file, choose **Check forecasts** and press **Run check**. The first results are for training only. StatsEye forecasts a whole day before seeing any result from that day, even if the dates include times. It updates ratings after each day and refits the settings when the history has grown by at least 25% since the last fit.
+Open a file, choose **Check forecasts** and press **Run check**. The page shows how many results it used for training only and how many dates it checked. StatsEye forecasts a whole day before seeing any result from that day, even if the dates include times. It updates ratings after each day and refits the settings when the history has grown by at least 25% since the last fit.
 
 **Two sides.** Pick a competition if there are several. The [match replay](../src/statseye/gui/history.py) needs at least 20 results in that competition, including one win, and another scored match on a later date. If any completed games name a competition, the check leaves out unlabelled results.
 
@@ -60,9 +60,24 @@ The replay uses scores, side names, dates, season labels and neutral-ground flag
 
 Both checks leave out odds, line-ups and extra statistics. Other tabs can use more information and fit the full history. The checks cover individual events only. They say nothing about the chances of winning a title.
 
-**Lower is better** for the half Brier score. It measures the error across all possible outcomes, giving each match or race equal weight. For matches, compare StatsEye with **Earlier result rates**, which give every match that day the same chances based on how often each outcome happened before then. For races, the comparison gives each entrant an equal chance in that race.
+**Lower is better** for the half Brier score. It measures errors across all outcomes. All three methods answer the same questions, with each match or race counting equally.
 
-**Read the table** by choosing a win for either side, or **Draw** where matches ended level. For neutral matches, **First side wins** and **Second side wins** follow the order in the file. The overall score stays the same whichever outcome you choose. For races the table groups all entrants by their chance of winning.
+Compare **StatsEye** with **Elo ratings**, which give competitors more credit for beating stronger opponents. The third score for matches uses **Earlier result rates**, based on how often each outcome happened before that day. For races, **Equal chances** gives each starter the same chance of winning, such as 10% in a field of ten.
+
+<details>
+<summary>How the fixed Elo settings work</summary>
+
+Each name starts at zero and carries its rating across seasons. All forecasts and rating changes on a date use the ratings at the start of that day. The formulas stay fixed throughout the replay.
+
+**Matches.** Each pair in doubles has its own rating. The first side's odds start at `10^(rating difference / 400)`. On home ground multiply by `(home wins + 1) / (away wins + 1)` from earlier matches with a home side. Set aside the earlier share of draws, then split the remaining chance according to those odds. A win earns 1, a draw ½ and a loss 0. The expected score is the win chance plus half the draw chance. Add `20 × (actual − expected)` to the first side's rating and subtract it from the other's.
+
+**Races.** Each starter's win chance is `exp(rating)` divided by the sum of those values for the field. Compare every starter with each rival using the same formula for just those two. Finishing ahead earns 1, tying ½ and finishing behind 0. Non-finishers tie behind all finishers. Add the average difference between actual and expected scores against those rivals to the starter's rating.
+
+</details>
+
+**Compare earlier and later dates** splits the checked dates in half. Each date stays together and the later half gets any extra date. Learning continues across the split. A single date gives little evidence and has no split. Even a lead in both halves gives no guarantee about future results.
+
+**Read the StatsEye table** by choosing a win for either side, or **Draw** where matches ended level. For neutral matches, **First side wins** and **Second side wins** follow the order in the file. The overall scores stay the same whichever outcome you choose. For races the table groups all entrants by their chance of winning. CSV downloads include the three scores and grouped results.
 
 If the forecast averaged 70% in a group, did the outcome happen about seven times in ten? A chance of exactly 60% falls in the 60–80% group. The last group includes 100%. Check how many matches or entries went into each group. A few results can shift a small group sharply.
 

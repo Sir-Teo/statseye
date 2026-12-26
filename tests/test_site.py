@@ -80,10 +80,34 @@ def _check_export(panel, report, outcome, label):
         rows = list(csv.DictReader(data))
     for row, band in zip(rows, report["calibration"][outcome], strict=True):
         assert int(row[f"{unit} in range"]) == band["n"]
+        assert int(row["dates checked"]) == report["dates"]
+        assert int(row["training events"]) == report["warmup"]
+        assert float(row["Elo half Brier"]) == pytest.approx(report["rating"], abs=0.000051)
         assert float(row[label]) == pytest.approx(band["observed"])
         assert float(row["mean forecast"]) == pytest.approx(band["forecast"], abs=0.000051)
     assert sum(int(r[f"{unit} in range"]) for r in rows) == report.get("entries", report["scored"])
     assert panel.get_by_role("region").evaluate("e => e.scrollWidth <= e.clientWidth")
+
+
+def _check_periods(panel, report):
+    scores = ("brier", "rating", "baseline")
+    assert panel.locator(".results dd").all_inner_texts() == [f"{report[k]:.4f}" for k in scores]
+    panel.get_by_text("Compare earlier and later dates").press("Enter")
+    table = panel.get_by_role("table", name="Half Brier scores by period")
+    assert table.locator("tbody td").all_inner_texts() == [
+        f"{period[key]:.4f}" for key in scores for period in report["periods"]
+    ]
+    with panel.page.expect_download() as download:
+        panel.get_by_role("button", name="Download comparison CSV").press("Enter")
+    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+        rows = list(csv.DictReader(data))
+    assert [r["period"] for r in rows] == ["Overall", "Earlier", "Later"]
+    for row, period in zip(rows, [report, *report["periods"]], strict=True):
+        assert int(row["dates"]) == period["dates"]
+        assert int(row.get("games checked") or row["races checked"]) == period["scored"]
+        assert row["first date"] == period["first"] and row["last date"] == period["last"]
+        assert float(row["StatsEye half Brier"]) == period["brier"]
+        assert float(row["Elo ratings half Brier"]) == period["rating"]
 
 
 @pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
@@ -123,9 +147,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             panel = page.get_by_role("tabpanel", name="Check forecasts")
             panel.get_by_text(f"{history['scored']} games checked").wait_for()
             assert not re.search(r"\b(null|undefined|NaN)\b", panel.inner_text())
-            assert panel.locator(".results dd").all_inner_texts() == [
-                f"{history[k]:.4f}" for k in ("brier", "baseline")
-            ]
+            _check_periods(panel, history)
             for element in (page.get_by_role("tablist"), panel.get_by_role("region")):
                 assert element.evaluate("e => e.scrollWidth <= e.clientWidth")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
@@ -140,6 +162,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             page.goto(ADDRESS + "demo/index.html#singles")
             assert page.get_by_role("checkbox", name="Neutral ground").is_checked()
             page.get_by_role("tab", name="Two sides").press("End")
+            _check_periods(panel, samples["singles"]["answers"]["history"])
             assert select.locator("option").all_text_contents() == [
                 "First side wins", "Second side wins"
             ]
@@ -153,9 +176,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             panel.get_by_text("50 races checked").wait_for()
             assert "700 starts" in panel.inner_text() and "Equal chances" in panel.inner_text()
             assert not re.search(r"\b(null|undefined|NaN|home|away|games)\b", panel.inner_text())
-            assert panel.locator(".results dd").all_inner_texts() == [
-                f"{race[k]:.4f}" for k in ("brier", "baseline")
-            ]
+            _check_periods(panel, race)
             _check_export(panel, race, "winner", "wins")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             assert not errors

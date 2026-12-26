@@ -31,7 +31,7 @@ statseye gui                                      # a page in your browser. Drop
 
 Each dot is one of 100 equally likely ways the game may end. [The page](docs/gui.md) has four invented files to try. Open **A league** to compare teams, **Half a season** to see title chances, **Singles** for tennis with only the winners recorded, or **Races** for a field of riders.
 
-Use [Check forecasts](docs/gui.md#check-forecasts) on any example or your own file. It predicts matches or race winners using only results from earlier dates. When forecasts averaged 70%, did they come true about seven times in ten?
+Use [Check forecasts](docs/gui.md#check-forecasts) on any example or your own file. Compare StatsEye with Elo ratings and a simple forecast on the same matches or races, using only results from earlier dates. See whether the same method did best in both halves of the replay.
 
 **What if one more goal went in?** The [project site](docs/site.md#change-a-result) lets you change a draw to a win or loss and see how the standings and the model each affect the title race. The built demo works offline.
 

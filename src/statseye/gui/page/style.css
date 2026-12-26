@@ -157,7 +157,12 @@ align-items:start}
 /* Earlier forecasts. A ring and a solid dot remain distinct when the two rates coincide. */
 .replay{margin-top:24px}
 .replay h3{margin-top:32px;font-size:18px}
-.facts.results{grid-template-columns:repeat(2,minmax(0,1fr));max-width:560px;gap:16px;margin-top:16px}
+.facts.results{grid-template-columns:repeat(3,minmax(0,1fr));max-width:696px;gap:16px;margin-top:16px}
+.periods{max-width:696px}
+.periods table{table-layout:fixed}
+.periods th{white-space:normal;overflow-wrap:anywhere}
+.periods small{display:block;font-size:13px;font-weight:400;margin-top:3px}
+.periods .plain{font-size:14px;margin-top:8px}
 .results dd{font-size:30px}
 .calibration th:first-child{text-align:left}
 .calibration .scale{width:44%;text-align:center}
@@ -255,7 +260,11 @@ th{white-space:normal}
 .calibration .scale,.calibration .key-dot{display:none}
 .calibration :is(th,td){font-size:14px;padding-inline:4px}
 .calibration th:last-child{max-width:76px}
-.results dt{min-height:3em}
+.facts.results{gap:10px}
+.results dt{min-height:3em;font-size:13px}
+.results dd{font-size:clamp(20px,6.3vw,27px)}
+.periods :is(th,td){padding-inline:3px;font-size:14px}
+.periods small{font-size:12px}
 /* The three numbers beside it say the same. */
 .meet th:last-child,.meet td:last-child{display:none}
 /* The drawing goes below the name, in place of a column that would be out of sight. */

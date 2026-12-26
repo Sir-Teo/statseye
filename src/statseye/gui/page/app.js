@@ -794,14 +794,62 @@
     show();
   }
 
+  function scorecard(t, unit, about) {
+    const races = unit === "race";
+    const reference = races ? "Equal chances" : "Earlier result rates";
+    const methods = [["brier", "StatsEye"], ["rating", "Elo ratings"], ["baseline", reference]];
+    const range = (p) => p.first === p.last ? brief(p.first) : `${brief(p.first)} to ${brief(p.last)}`;
+    const count = (p) => `${many(p.scored, unit)} on ${many(p.dates, "date")}`;
+    const scores = (p) => methods.map(([key, label]) => `${label} ${num(p[key], 4)}`).join(", ");
+    const sample = `${about ? about + " · " : ""}${many(t.scored, unit)} checked · ${range(t)}`;
+    const training = `${many(t.warmup, unit)} for initial training · ${many(t.dates, "date")} checked`;
+    const lowest = Math.min(...methods.map(([key]) => four(t[key])));
+    const best = methods.filter(([key]) => four(t[key]) === lowest).map(([, label]) => label);
+    let comparison = best.length === 1
+      ? `${best[0]} had the lowest error overall.`
+      : `${listed(best)} tied for lowest error to four decimal places.`;
+    if (t.winner_position) comparison = "Check how the sides were ordered before interpreting these scores.";
+    else if (!t.periods.length) comparison = "Only one date was checked. There’s too little history to compare performance over time.";
+    else {
+      const [early, late] = t.periods.map((p) => Math.sign(four(p.brier) - four(p.rating)));
+      if (early * late < 0) comparison += late < 0
+        ? " Elo did better on earlier dates and StatsEye did better on later dates."
+        : " StatsEye did better on earlier dates and Elo did better on later dates.";
+    }
+    const text = [sample, training, "Half Brier score (lower is better)", scores(t), comparison];
+    const card = el("div", {},
+      el("p", { class: "ink" }, sample),
+      el("p", { class: "small" }, training),
+      el("dl", { class: "facts results" }, methods.map(([key, label]) =>
+        el("div", {}, el("dt", {}, label), el("dd", {}, num(t[key], 4))))),
+      el("p", { class: "gap" }, el("b", {}, comparison)),
+      el("p", { class: "small gap" }, `Lower half Brier scores mean more accurate probabilities. Each ${unit} counts equally. Elo ratings track who beats whom. `,
+        races ? "The equal-chance comparison gives each of ten starters a 10% chance, for example."
+          : "Earlier result rates use how often each outcome happened before that day, regardless of who played."));
+    if (t.periods.length) {
+      const parts = ["Overall", "Earlier", "Later"];
+      const detail = (p, i) => el("th", { scope: "col" }, parts[i + 1],
+        el("small", {}, range(p)), el("small", {}, count(p)));
+      const rows = [["competition", "period", "first date", "last date", "dates", unit + "s checked",
+        ...methods.map(([, label]) => label + " half Brier")],
+        ...[t, ...t.periods].map((p, i) => [about, parts[i], p.first, p.last, p.dates, p.scored,
+          ...methods.map(([key]) => p[key])])];
+      t.periods.forEach((p, i) => text.push(`${parts[i + 1]} · ${range(p)} · ${count(p)}`, scores(p)));
+      card.append(el("details", { class: "gap periods" }, el("summary", {}, "Compare earlier and later dates"),
+        el("table", { class: "gap", "aria-label": "Half Brier scores by period" },
+          head(left("Method"), t.periods.map(detail)),
+          el("tbody", {}, methods.map(([key, label]) => el("tr", {},
+            el("th", { scope: "row", class: "name" }, label),
+            t.periods.map((p) => el("td", {}, num(p[key], 4))))))),
+        el("p", { class: "small gap" }, "The split keeps each date together. Ratings keep updating across the split. A few results can change the order, especially in short periods."),
+        el("button", { type: "button", class: "plain", onclick: () => saved("forecast-comparison.csv", "\ufeff" + csv(rows), "text/csv") }, "Download comparison CSV")));
+    }
+    return { card, text, message: `${sample}. ${comparison} ${scores(t)}. Lower is better.` };
+  }
+
   function putHistory(box, t, about) {
     const races = t.kind === "race_history", unit = races ? "race" : "game";
-    const dateRange = t.first === t.last ? day(t.first) : `${day(t.first)} to ${day(t.last)}`;
-    const sample = `${about ? about + " · " : ""}${many(t.scored, unit)} checked · ${dateRange}`;
-    const model = num(t.brier, 4), simple = num(t.baseline, 4);
-    const reference = races ? "Equal chances" : "Earlier result rates";
-    const comparison = model === simple ? "The scores are equal to four decimal places."
-      : (t.brier < t.baseline ? "StatsEye" : reference) + " had the lower error in this replay.";
+    const { card, text, message } = scorecard(t, unit, about);
     const options = races ? [["winner", "Winner"]] : [
       ["home", t.any_neutral ? "First side wins" : "Home wins"],
       ["draw", "Draw"],
@@ -810,31 +858,24 @@
     const table = el("div", {});
     const choose = (key) => {
       const title = options.find(([id]) => id === key)[1];
-      const text = [sample, `Half Brier score (lower is better) — StatsEye ${model}, ${reference.toLowerCase()} ${simple}.`];
-      table.replaceChildren(...calibration(t, key, title, about, text));
+      table.replaceChildren(...calibration(t, key, title, about, [...text]));
     };
     box.replaceChildren(
-      el("p", { class: "ink" }, sample),
-      el("dl", { class: "facts results" },
-        el("div", {}, el("dt", {}, "StatsEye"), el("dd", {}, model)),
-        el("div", {}, el("dt", {}, reference), el("dd", {}, simple))),
-      el("p", { class: "gap" }, el("b", {}, comparison), ` A lower half Brier score means more accurate probabilities across all outcomes. Each ${unit} counts equally.`),
-      el("p", { class: "small gap" }, races
-        ? "The comparison gives every starter in a race the same chance of winning. In a field of ten, that’s 10% each."
-        : "Earlier result rates give every game on a day the same chances, based on how often each outcome happened before that day."),
+      card,
       el("h3", {}, races ? "How often did starters win?" : "How often did the outcome happen?"),
       el("p", { class: "small gap" }, races
-        ? `${many(t.entries, "start")} across ${many(t.scored, "race")}. Joint winners split one win equally. ${many(t.ties, "race")} with a shared win.`
+        ? `${many(t.entries, "start")} across ${many(t.scored, "race")}. ${t.ties ? `Joint winners split one win equally in ${many(t.ties, "race")}.` : "Each race had a single winner."}`
         : "Compare the average forecast in each range with the actual rate." + (t.any_neutral ? " First and second follow the order in the file." : "")),
       races ? "" : el("div", { class: "tools gap" }, chooser("Outcome", options, "home", choose)),
       table,
       el("details", { class: "gap" }, el("summary", {}, "How the replay works"),
-        el("p", { class: "gap" }, `The first ${many(t.warmup, unit)} were used for training only. Ratings update after each day. StatsEye refits the settings when the history grows by at least 25%.`,
-          races ? " The replay includes non-finishers in each field and skips races with no recorded finish." : " A draw gets zero probability until a fit includes one."),
+        el("p", { class: "gap" }, "Both models start with the same results and update after each day. StatsEye refits its settings when the history grows by at least 25%. ",
+          races ? "The replay includes non-finishers and skips races with no recorded finish. Elo compares each starter with every other starter, counting non-finishers as tied behind finishers."
+            : "StatsEye gives draws zero probability until a fit includes one. Elo uses the earlier draw rate and adjusts for home advantage except on neutral ground. It rates a pair as one side."),
         el("p", { class: "gap" }, races ? "The replay leaves out starting positions, team names and other extra columns."
           : "The replay leaves out odds, line-ups and extra statistics. Other tabs can use those details and fit their settings on the full history.")));
     choose(options[0][0]);
-    announce(`${sample}. StatsEye scored ${model}, ${reference.toLowerCase()} scored ${simple}. Lower is better.`);
+    announce(message);
   }
 
   function calibration(t, key, title, about, text) {
@@ -868,8 +909,8 @@
         el("tbody", {}, rows))),
       el("p", { class: "small gap" }, small),
       share("forecast-check", text.join("\n"),
-        [["competition", "first date", "last date", units + " checked", "model half Brier", "baseline half Brier", chance + " chance from", chance + " chance to", "mean forecast", outcome, count + " in range"],
-          ...bands.map((b) => [about, t.first, t.last, t.scored, four(t.brier), four(t.baseline), b.low, b.high, four(b.forecast), b.observed, b.n])]),
+        [["competition", "first date", "last date", units + " checked", "model half Brier", "baseline half Brier", chance + " chance from", chance + " chance to", "mean forecast", outcome, count + " in range", "Elo half Brier", "dates checked", "training events"],
+          ...bands.map((b) => [about, t.first, t.last, t.scored, four(t.brier), four(t.baseline), b.low, b.high, four(b.forecast), b.observed, b.n, four(t.rating), t.dates, t.warmup])]),
     ];
   }
 
