@@ -19,9 +19,11 @@ Ctrl-C stops it, and whatever it was working on. **The file is read in memory, i
 Choose the file format by how the sport is scored.
 
 - **Two sides** can be teams, individual players or pairs. Give one row per match with `date`, `home`, `away`, `home_score` and `away_score`. On neutral ground set `neutral` to `1`. Put the sides in an order you could have chosen before the match. Check forecasts warns if the winner is always on the same side of the file, since that order can give the result away.
-- **Races and other contests with many entrants** take one row per entrant with `date`, `race`, `name` and `place`. Use the same date and race name throughout a field. Write `DNF` for a non-finisher.
+- **Events with many entrants** take one row per starter with `date`, `race`, `name` and [one result column](race.md#the-result-column). Give official places in `place`, points in `high_score`, strokes or penalties in `low_score`, or times in `elapsed`. Use the same date and event name throughout a field. Omit non-starters, write `DNF` for a non-finisher and leave every result blank for an upcoming event.
 
-If you only know who won a match, give the winner 1 and the loser 0. This supports win forecasts. To forecast margins and totals, give the actual scores. Leave both scores blank for an upcoming match, or every place blank for an upcoming race.
+If you only know who won a match, give the winner 1 and the loser 0. This supports win forecasts. To forecast margins and totals, give the actual scores. Leave both scores blank for an upcoming match.
+
+If your result column has another heading, choose it under **Result column** and set **How to rank results**. For a column called `Strokes`, choose **Lowest score wins**. Open **Events** for scores or times, or **Races** for official places. Open **Check how results were ranked** to see up to ten finishers from the latest completed event alongside their original scores or times. Equal results tie. If a tiebreak decided the winner, give official places instead. Leave out any other columns that give the result away.
 
 | | What is told | The same as a command |
 |---|---|---|
@@ -29,8 +31,8 @@ If you only know who won a match, give the winner 1 and the loser 0. This suppor
 | **Games to come** | every game of the file without a score | `statseye sport games.csv` |
 | **Strengths** | all sides from the best down, with the doubt about each | none, see `strengths()` in [the filter](skill.md) |
 | **Rest of the season** | points at the end, and the chance of every place | `statseye season games.csv 3-1-0` |
-| **Races** | to win, the first three, to drop out, and the place to expect | `statseye race results.csv` |
-| [**Check forecasts**](#check-forecasts) | how well earlier results predicted later matches or race winners | on the page only |
+| **Events** or **Races** | to win, the first three, to drop out, and the place to expect | `statseye race results.csv` |
+| [**Check forecasts**](#check-forecasts) | how well earlier results predicted later matches or event winners | on the page only |
 
 The page asks the same functions as the commands, and [the tests](../tests/test_gui.py) compare the two on invented files. How good such forecasts were on real games is in [the study of the filter](../research/climb/README.md) and [contests of many](race.md#how-good-it-is). The page itself adds no knowledge.
 
@@ -56,13 +58,13 @@ Open a file, choose **Check forecasts** and press **Run check**. The page shows 
 
 The replay uses scores, side names, dates, season labels and neutral-ground flags. For doubles, write both sides as pairs such as `Ann Lee / Bo Diaz`. With enough repeated pairings in earlier matches, StatsEye can rate each player and use those ratings when partners change. A draw gets zero probability until a fit includes one.
 
-**Races.** The [race replay](../src/statseye/gui/race_history.py) needs at least 10 completed races and another on a later date, each with at least two entrants and one finisher. It uses entrant names, race names, dates, seasons and places to check each entrant's chance of winning. Joint winners share one win equally.
+**Events and races.** The [replay](../src/statseye/gui/race_history.py) needs at least 10 completed events and another on a later date, each with at least two entrants and one finisher. It converts scores and times to places within each field. It uses entrant names, event names, dates, seasons and places to check each entrant's chance of winning. Joint winners share one win equally.
 
 Both checks leave out odds, line-ups and extra statistics. Other tabs can use more information and fit the full history. The checks cover individual events only. They say nothing about the chances of winning a title.
 
-**Lower is better** for the half Brier score. It measures errors across all outcomes. All three methods answer the same questions, with each match or race counting equally.
+**Lower is better** for the half Brier score. It measures errors across all outcomes. All three methods answer the same questions, with each event counting equally.
 
-Compare **StatsEye** with **Elo ratings**, which give competitors more credit for beating stronger opponents. The third score for matches uses **Earlier result rates**, based on how often each outcome happened before that day. For races, **Equal chances** gives each starter the same chance of winning, such as 10% in a field of ten.
+Compare **StatsEye** with **Elo ratings**, which give competitors more credit for beating stronger opponents. The third score for matches uses **Earlier result rates**, based on how often each outcome happened before that day. For events with many entrants, **Equal chances** gives each starter the same chance of winning, such as 10% in a field of ten.
 
 <details>
 <summary>How the fixed Elo settings work</summary>
@@ -71,13 +73,13 @@ Each name starts at zero and carries its rating across seasons. All forecasts an
 
 **Matches.** Each pair in doubles has its own rating. The first side's odds start at `10^(rating difference / 400)`. On home ground multiply by `(home wins + 1) / (away wins + 1)` from earlier matches with a home side. Set aside the earlier share of draws, then split the remaining chance according to those odds. A win earns 1, a draw ½ and a loss 0. The expected score is the win chance plus half the draw chance. Add `20 × (actual − expected)` to the first side's rating and subtract it from the other's.
 
-**Races.** Each starter's win chance is `exp(rating)` divided by the sum of those values for the field. Compare every starter with each rival using the same formula for just those two. Finishing ahead earns 1, tying ½ and finishing behind 0. Non-finishers tie behind all finishers. Add the average difference between actual and expected scores against those rivals to the starter's rating.
+**Events and races.** Each starter's win chance is `exp(rating)` divided by the sum of those values for the field. Compare every starter with each rival using the same formula for just those two. Finishing ahead earns 1, tying ½ and finishing behind 0. Non-finishers tie behind all finishers. Add the average difference between actual and expected scores against those rivals to the starter's rating.
 
 </details>
 
 **Compare earlier and later dates** splits the checked dates in half. Each date stays together and the later half gets any extra date. Learning continues across the split. A single date gives little evidence and has no split. Even a lead in both halves gives no guarantee about future results.
 
-**Read the StatsEye table** by choosing a win for either side, or **Draw** where matches ended level. For neutral matches, **First side wins** and **Second side wins** follow the order in the file. The overall scores stay the same whichever outcome you choose. For races the table groups all entrants by their chance of winning. CSV downloads include the three scores and grouped results.
+**Read the StatsEye table** by choosing a win for either side, or **Draw** where matches ended level. For neutral matches, **First side wins** and **Second side wins** follow the order in the file. The overall scores stay the same whichever outcome you choose. For events and races the table groups all entrants by their chance of winning. CSV downloads include the three scores and grouped results.
 
 If the forecast averaged 70% in a group, did the outcome happen about seven times in ten? A chance of exactly 60% falls in the 60–80% group. The last group includes 100%. Check how many matches or entries went into each group. A few results can shift a small group sharply.
 
@@ -112,10 +114,10 @@ Only this computer. It listens on 127.0.0.1, answers no other name than that and
 
 ## Without a program
 
-[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for four invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
+[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for five invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
 
 ```sh
 python -m tools.record_demo --into FOLDER
 ```
 
-The [project site](site.md) includes this demo. Open **Check forecasts** in **A league**, **Half a season**, **Singles** or **Races** to see the recorded results. **Singles** has 112 neutral matches between eight tennis players, with no draws. Only the winners are recorded.
+The [project site](site.md) includes this demo. Open **Check forecasts** in **A league**, **Half a season**, **Singles**, **Races** or **Archery** to see the recorded results. **Singles** has 112 neutral matches between eight tennis players, with only the winners recorded. **Archery** has eight archers and 30 completed rounds of 72 arrows each. Open **Events** to see their chances in the next round.

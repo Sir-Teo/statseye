@@ -23,6 +23,8 @@ RIDERS = ("Ada Finch", "Bram Holt", "Cleo Marsh", "Dov Lark", "Esme Thorn", "Fin
 CREWS = ("Copper", "Slate", "Fern", "Dusk", "Chalk", "Moor", "Tide")
 PLAYERS = ("Ari Brindlewick", "Bea Cindermere", "Caz Fallowden", "Dara Elmwick",
            "Eli Mosswater", "Flo Quillmere", "Gus Westfern", "Hazel Dellbrook")  # fmt: skip
+ARCHERS = ("Asha Wells", "Ben Rill", "Chloe Lake", "Dani Birch",
+           "Ed Vale", "Faye Brook", "Gabriel Fox", "Hana Heath")  # fmt: skip
 
 
 def league() -> Iterator[dict]:
@@ -111,6 +113,21 @@ def races() -> Iterator[dict]:
                        place=place, crew=crew[n], on=on)  # fmt: skip
 
 
+def archery() -> Iterator[dict]:
+    """A weekly 72-arrow ranking round. Tied totals share a place."""
+    rng, first = random.Random(23), date(2025, 3, 1)
+    skill = {name: rng.gauss(8.6, 0.16) for name in ARCHERS}
+    for i in range(31):
+        for name, mean in skill.items():
+            total = sum(min(10, max(0, round(rng.gauss(mean, 1.1)))) for _ in range(72))
+            yield dict(
+                date=str(first + timedelta(weeks=i)),
+                race=f"Round {i + 1}",
+                name=name,
+                high_score=total if i < 30 else "",
+            )
+
+
 SAMPLES = {
     "league": ("A league", "Three seasons of eight invented sides. Any two of them can meet.",
                league),
@@ -119,6 +136,7 @@ SAMPLES = {
     "races": ("Races", "Sixty invented races of fourteen riders, and two to come.", races),
     "singles": ("Singles", "Eight invented tennis players. Only the winner of each match is known.",
                 singles),
+    "archery": ("Archery", "Eight archers shoot 72 arrows each. Highest total wins.", archery),
 }  # fmt: skip
 """Each with its name and what it holds."""
 
@@ -136,4 +154,4 @@ def csv_of(name: str) -> str:
     return written(SAMPLES[name][2]())
 
 
-__all__ = ["SAMPLES", "csv_of", "league", "races", "season", "singles", "written"]
+__all__ = ["SAMPLES", "archery", "csv_of", "league", "races", "season", "singles", "written"]

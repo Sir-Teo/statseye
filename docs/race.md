@@ -4,12 +4,29 @@
 
 ```sh
 statseye race                               # an invented season
-statseye race results.csv                   # yours: date, race, name, place, and what is shared
+statseye race results.csv                   # date, race, name and one result column
 ```
 
 To see it in a browser instead, drop the file on the page of [`statseye gui`](gui.md).
 
 The [engine](unified.md#races) asks races the questions it asks games, takes in several who take part at once, and grades them.
+
+## The result column
+
+Give one row per starter. Use the same `date` and `race` for the whole field, with each entrant under `name`. Choose exactly one result column for the file.
+
+| Column | What to enter | Who comes first |
+|---|---|---|
+| `place` | Official finishing place | 1 |
+| `high_score` | Points in archery, for example | Highest score |
+| `low_score` | Strokes in golf or penalties | Lowest score |
+| `elapsed` | Positive seconds, `M:SS` or `H:MM:SS`, with optional fractions of a second | Fastest time |
+
+Keep scores on one scale. StatsEye compares the values exactly within each field. For example, `62.5` seconds and `1:02.50` tie. If two tie for first, the next entrant places third. If a playoff or other tiebreak settles the order, use `place` for the whole file. The model learns from places, so winning by one point counts the same as winning by ten.
+
+Omit anyone who did not start. Write `DNF` for a starter who did not finish. For an upcoming event leave every result in the field blank. Give at least ten completed events to begin.
+
+Keep results in the chosen column alone. The [reader](../src/statseye/finishes.py) removes scores and times once it has worked out the places. Other columns can influence a forecast, so leave out anything learned after the start, including prize money or a second copy of the result.
 
 ## A forecast
 

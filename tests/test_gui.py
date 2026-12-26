@@ -7,6 +7,7 @@ import json
 import os
 import random
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -691,6 +692,40 @@ def test_nothing_is_begun_by_a_page_from_elsewhere(server):
     assert server.beside.state == "off"
     # A form of another page can only be read, never sent.
     assert ask(server, "GET", "/api/sample?name=league")[0] == 404
+
+
+@pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
+def test_choose_which_way_to_rank_an_unfamiliar_score_column(server):
+    from playwright.sync_api import sync_playwright
+
+    # The string "Points" alone cannot tell us if these are goals or penalties.
+    data = csv_of("archery").replace("high_score", "Points").encode()
+    with sync_playwright() as playwright:
+        chrome = shutil.which(os.environ["STATSEYE_BROWSER"])
+        assert chrome
+        browser = playwright.chromium.launch(executable_path=chrome)
+        page = browser.new_page(viewport={"width": 320, "height": 750})
+        page.goto(server.address)
+        page.locator("input[type=file]").set_input_files(
+            {"name": "totals.csv", "mimeType": "text/csv", "buffer": data}
+        )
+        result = page.get_by_label("Result column")
+        rule = page.get_by_label("How to rank results")
+        assert result.input_value() == "Points"
+        assert rule.input_value() == ""
+        submit = page.get_by_role("button", name="Read it so")
+        submit.press("Enter")
+        assert rule.evaluate("e => e === document.activeElement")
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        rule.select_option("high_score")
+        submit.press("Enter")
+        page.get_by_role("heading", name="Round 31").wait_for()
+        assert "Highest score wins" in page.locator(".head").inner_text()
+        page.get_by_role("tab", name="Events").press("End")
+        page.get_by_role("button", name="Run check").press("Enter")
+        page.get_by_role("tabpanel").get_by_text("20 events checked").wait_for()
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        browser.close()
 
 
 def test_what_is_too_large_is_not_read(server):

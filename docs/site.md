@@ -2,7 +2,7 @@
 
 A page that says what StatsEye does and how good it is, with a [recording of `statseye gui`](gui.md#without-a-program) as a demo. It needs no server of its own and is made to stand on GitHub Pages.
 
-The demo includes [Check forecasts](gui.md#check-forecasts) for all four invented files. Compare win chances in **A league**, switch to draws in **Half a season**, or try **Singles** for 112 tennis matches on neutral ground. **Races** checks each rider's chance of winning against the results.
+The demo includes [Check forecasts](gui.md#check-forecasts) for all five invented files. Compare win chances in **A league**, switch to draws in **Half a season**, or try **Singles** for 112 tennis matches on neutral ground. **Races** uses the riders' finishing places. **Archery** ranks eight archers by their scores in 30 rounds of 72 arrows each. Open **Events** to forecast the next round.
 
 [Pages](../site/index.html) · [Builder](../tools/build_site.py) · [Images](../tools/make_images.py) · [Workflow](../.github/workflows/pages.yml) · [Tests](../tests/test_site.py)
 
@@ -62,7 +62,7 @@ While the repository is public, the workflow gives the builder `--source`, and t
 | `demo/` | written by the builder, from [`tools/record_demo.py`](../tools/record_demo.py) |
 | `invented.js` | the demo's answers and the [three versions of the draw](#change-a-result) |
 
-Colours and the drawing of dots are the files of the program itself, taken from the demo's folder. Every team, player, rider and league in the demo is invented. The counts on `evidence.html` are written by hand from [the study](../research/climb/README.md), [the count of 93 seasons](../research/owned/README.md), [races](race.md), [reliability](trust.md), [the count of season ranges](../research/doubted/README.md) and [the player lines](../research/engine.md). When one of those changes, change the page too. The first page repeats some of them. The tests hold the main ones against these files, and the first page against the other.
+Colours and the drawing of dots are the files of the program itself, taken from the demo's folder. Every entrant, team and league in the demo is invented. The counts on `evidence.html` are written by hand from [the study](../research/climb/README.md), [the count of 93 seasons](../research/owned/README.md), [races](race.md), [reliability](trust.md), [the count of season ranges](../research/doubted/README.md) and [the player lines](../research/engine.md). When one of those changes, change the page too. The first page repeats some of them. The tests hold the main ones against these files, and the first page against the other.
 
 A shared link shows the picture only where its whole address is known. The workflow gives it with `--address`.
 

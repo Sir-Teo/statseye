@@ -104,7 +104,8 @@ def _check_periods(panel, report):
     assert [r["period"] for r in rows] == ["Overall", "Earlier", "Later"]
     for row, period in zip(rows, [report, *report["periods"]], strict=True):
         assert int(row["dates"]) == period["dates"]
-        assert int(row.get("games checked") or row["races checked"]) == period["scored"]
+        count = row.get("games checked") or row.get("races checked") or row["events checked"]
+        assert int(count) == period["scored"]
         assert row["first date"] == period["first"] and row["last date"] == period["last"]
         assert float(row["StatsEye half Brier"]) == period["brier"]
         assert float(row["Elo ratings half Brier"]) == period["rating"]
@@ -178,6 +179,23 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             assert not re.search(r"\b(null|undefined|NaN|home|away|games)\b", panel.inner_text())
             _check_periods(panel, race)
             _check_export(panel, race, "winner", "wins")
+            assert page.evaluate("document.documentElement.scrollWidth") <= width
+            page.goto("about:blank")
+            page.goto(ADDRESS + "demo/index.html#archery")
+            page.get_by_role("heading", name="Round 31").wait_for()
+            assert "Highest score wins" in page.locator(".head").inner_text()
+            page.get_by_text("Check how results were ranked").press("Enter")
+            ranking = page.get_by_role("table", name="Results converted to places")
+            assert ranking.locator("tbody tr").count() == 8
+            assert ranking.locator("tbody td").first.inner_text() == "1"
+            assert "Round 30" in page.locator(".ranking").inner_text()
+            assert page.evaluate("document.documentElement.scrollWidth") <= width
+            page.get_by_role("tab", name="Events").press("End")
+            archery = samples["archery"]["answers"]["history"]
+            panel.get_by_text("20 events checked").wait_for()
+            assert "160 starts" in panel.inner_text()
+            _check_periods(panel, archery)
+            _check_export(panel, archery, "winner", "wins")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             assert not errors
             page.close()

@@ -7,7 +7,7 @@
 
 **Give StatsEye a file of past results to see who's likely to win and check how well those chances held up.**
 
-It works across sports. For two teams, players or pairs, enter one match per row. Full scores let you forecast margins and totals too. For races and other contests with many entrants, enter one row per entrant with their finishing place. The NBA tools also forecast who plays, minutes and box scores, and replay past seasons as the data became available.
+It works across sports. For two teams, players or pairs, enter one match per row. Full scores let you forecast margins and totals too. For [events with many entrants](docs/race.md#the-result-column), enter one row per starter with a place, score or time. StatsEye ranks the field by the rule you choose. The NBA tools also forecast who plays, minutes and box scores, and replay past seasons as the data became available.
 
 - **It runs locally on CPU.** Your file is read on your computer and sent nowhere.
 - **20 games are enough to begin**, or 10 races. It finds the settings of the sport from the file.
@@ -29,7 +29,7 @@ statseye gui                                      # a page in your browser. Drop
   <img src="docs/images/gui-light.png" width="880" alt="The page of statseye gui with a file of an invented league: Amberley Vale at home beat Juniper Hill in 52%, level 21%, Juniper Hill win 27%, and a hundred dots along the margin, in blocks from 5 goals for one side to 4 for the other.">
 </picture>
 
-Each dot is one of 100 equally likely ways the game may end. [The page](docs/gui.md) has four invented files to try. Open **A league** to compare teams, **Half a season** to see title chances, **Singles** for tennis with only the winners recorded, or **Races** for a field of riders.
+Each dot is one of 100 equally likely ways the game may end. [The page](docs/gui.md) has five invented files to try. Open **A league** to compare teams, **Half a season** to see title chances or **Singles** for tennis with only the winners recorded. Try **Races** for a field of riders or **Archery** to see how scores become places.
 
 Use [Check forecasts](docs/gui.md#check-forecasts) on any example or your own file. Compare StatsEye with Elo ratings and a simple forecast on the same matches or races, using only results from earlier dates. See whether the same method did best in both halves of the replay.
 
@@ -54,7 +54,7 @@ It tells who wins, by how much and how much is scored. `statseye sport --help` l
 | Know who wins, by how much, and how much is scored | `statseye sport games.csv "Home side" "Away side"` | [One strength filter for any sport](docs/skill.md) |
 | Play out the rest of a season | `statseye season games.csv 3-1-0` | [Any league, from a file](docs/skill.md#any-league-from-a-file) |
 | Explore the season of your own league: what moved a chance, what if, any earlier day, by your league's own rules for level sides | `python -m statseye.engine.season app --file games.csv --points 3-1-0` | [Your own league](docs/own.md) |
-| Forecast a race | `statseye race results.csv` | [Races and any contest of many](docs/race.md) |
+| Forecast an event with many entrants | `statseye race results.csv` | [Races and any contest of many](docs/race.md) |
 | Follow a title chance back to a possession, and change it | `python -m statseye.engine.season app` | [One application](docs/application.md) |
 | Say what you expect before you are told | `python -m statseye.engine.season predict` | [Predict](docs/predict.md) |
 | Replay an NBA season as it was known | `statseye --db .data/nba.sqlite nba-replay 2026 …` | [Data and replay contract](docs/engine.md) |
