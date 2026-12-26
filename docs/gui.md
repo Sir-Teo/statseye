@@ -128,6 +128,18 @@ Each name starts at zero and carries its rating across seasons. All forecasts an
 
 **Compare earlier and later dates** splits the checked dates in half. Each date stays together and the later half gets any extra date. Learning continues across the split. A single date gives little evidence and has no split. Even a lead in both halves gives no guarantee about future results.
 
+### Review individual forecasts
+
+Open **Review individual forecasts** to see the largest StatsEye errors first. Look up a team, player, entrant, event name or date (`YYYY-MM-DD`). Use **Review order** to read the results by date. The replay number stays the same when you change the order or search. The summary and calibration tables still cover the full check.
+
+Look for **Top pick** and **Actual result**. The table shows the probability each method gave every outcome before seeing the day's results. A large error can make a useful case to investigate, but even a good forecast will miss sometimes.
+
+**Download event CSV** saves every matching replay in the selected order. It includes all outcomes of a match or all starters in a field, even when you search for just one name.
+
+- `prior` counts completed matches or events on earlier dates. `date` is the day used for learning. `when` keeps the imported match date and any start time. For fields, `event` includes the date and any start time.
+- `forecast`, `elo` and `baseline` are probabilities from 0 to 1. A `top_pick` of 1 marks each most likely outcome. The actual result earns 1 in `credit`, split equally among joint winners.
+- To check the score for one replay, square each difference between probability and credit, add the squares and divide by two. The CSV repeats the three scores (`brier`, `elo_error`, `baseline_error`) on each row of the replay. To reproduce the overall scores, clear the search and average **one score per replay** for each method. Counting each row would give larger fields more weight.
+
 ### Did the top picks come through?
 
 **Most likely outcome** counts one pick per match or event. In a match that can be a win for either side or a draw. In an event it is the starter with the highest chance of winning. Compare the average chance with the actual rate. If the top picks averaged 70% and came through 62% of the time, the actual rate was 8 percentage points lower. Check the individual ranges too. Errors in opposite directions can cancel in the overall average.

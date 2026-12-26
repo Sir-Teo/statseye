@@ -11,6 +11,7 @@ pytest.importorskip("numpy")
 from statseye.gui import history
 from statseye.gui.history import check, replay
 from statseye.gui.read import read, summary
+from statseye.gui.work import WORK
 
 
 def games(n=27):
@@ -257,6 +258,51 @@ def test_periods_keep_dates_together_and_weight_each_game_equally():
     assert check(rows[:25])["periods"] == []
 
 
+def test_game_details_use_the_same_replay_and_keep_start_times_only_for_display(monkeypatch):
+    rows = games(23)
+    for row in rows[:21]:
+        row.update(home_score="0", away_score="0")
+    rows[5]["home_score"] = "1"
+    rows[20].update(date="2025-01-21T09:30", neutral="1")
+    rows[21].update(date="2025-01-21T18:45", home_score="1", away_score="0")
+    rows.append(rows[0] | dict(home_score="", away_score=""))
+    plain = check(rows)
+    assert "events" not in plain
+    issued = list(replay(rows))
+    passes = []
+
+    def tracked(*args, **kwargs):
+        passes.append(1)
+        yield from replay(*args, **kwargs)
+
+    monkeypatch.setattr(history, "replay", tracked)
+    report = WORK["history"](rows[::-1])
+    assert len(passes) == 1
+    json.dumps(report, allow_nan=False)
+    events = report.pop("events")
+    assert report == plain
+    assert [e["prior"] for e in events] == [20, 20, 22]
+    assert [e["when"] for e in events] == [r["date"] for r in rows[20:23]]
+    assert events[0]["picks"] == [1] and events[0]["credit"] == [0.0, 1.0, 0.0]
+    assert events[0]["neutral"] and not events[1]["neutral"]
+    for e, g in zip(events, issued, strict=True):
+        assert e["date"] == g.date == e["when"][:10]
+        assert e["event"] == "" and e["names"] == [g.home, "", g.away]
+        assert e["credit"] == [float(i == g.outcome) for i in range(3)]
+        for method, key in (("prediction", "brier"), ("rating", "rating_error"),
+                            ("baseline", "baseline_error")):  # fmt: skip
+            p = e[method]
+            assert p == list(getattr(g, method))
+            loss = (1 - 2 * p[g.outcome] + sum(x * x for x in p)) / 2
+            assert e[key] == pytest.approx(loss)
+    for method, key in (
+        ("brier", "brier"),
+        ("rating", "rating_error"),
+        ("baseline", "baseline_error"),
+    ):
+        assert mean(e[key] for e in events) == pytest.approx(report[method])
+
+
 def test_no_draws_still_counts_every_game_in_the_zero_chance_band():
     rows = [r | {"home_score": "2"} if r["home_score"] == r["away_score"] else r for r in games()]
     report = check(rows)
@@ -289,9 +335,9 @@ def test_bands_keep_fractional_credit_for_shared_wins():
 def test_top_pick_averages_only_outcomes_within_tolerance_regardless_of_order(offset, tied):
     # The correct side has the lower forecast. The gap is twice the offset.
     outcomes = [(0.5 - offset, 1), (0, 0), (0.5 + offset, 0)]
-    for order in (outcomes, outcomes[::-1]):
+    for order, best in ((outcomes, 2), (outcomes[::-1], 0)):
         picks = history.TopPicks()
-        picks.add(order)
+        assert picks.add(order) == ([0, 2] if tied else [best])
         top = picks.summary()
         assert (top["n"], top["tied"], top["observed"]) == (1, int(tied), 0.5 if tied else 0)
         expected = 0.5 if tied else 0.5 + offset

@@ -9,6 +9,7 @@ that.
 import signal
 import sys
 import traceback
+from functools import partial
 from multiprocessing import get_context
 from threading import Lock, Thread
 from time import monotonic
@@ -20,8 +21,8 @@ WORK = {
     "who": answer.who,
     "rest": answer.rest,
     "race": answer.race,
-    "history": history.check,
-    "race_history": race_history.check,
+    "history": partial(history.check, details=True),
+    "race_history": partial(race_history.check, details=True),
 }
 
 

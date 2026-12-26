@@ -1001,6 +1001,119 @@
     return { card, text, message: `${sample}. ${comparison} ${scores(t)}. Lower is better.` };
   }
 
+  /* A replay number always follows the original date order, even after sorting or filtering.
+     Save every outcome of a matching event so its full score can be reconstructed. */
+  function saveEvents(matches, about, field) {
+    const header = ["replay", "date", "competition", "event", "prior", "home", "away", "neutral",
+      "outcome", "name", "forecast", "elo", "baseline", "credit", "top_pick",
+      "brier", "elo_error", "baseline_error", "when"];
+    const parts = matches.map(({ event: e, replay }) => {
+      const picks = new Set(e.picks);
+      const sides = field ? ["", "", ""] : [e.names[0], e.names[2], Number(e.neutral)];
+      return csv(e.names.map((name, i) => [
+        replay, e.date, about, e.event, e.prior, ...sides, field ? "winner" : ["home", "draw", "away"][i],
+        name, e.prediction[i], e.rating[i], e.baseline[i], e.credit[i], Number(picks.has(i)),
+        e.brier, e.rating_error, e.baseline_error, e.when,
+      ]));
+    });
+    saved("forecast-events.csv", "\ufeff" + csv([header]) + parts.join(""), "text/csv");
+  }
+
+  function eventView({ event: e, replay }, field, query) {
+    const picks = new Set(e.picks);
+    const indices = e.names.map((_, i) => i);
+    const winners = indices.filter((i) => e.credit[i] > 0);
+    const draw = !field && winners[0] === 1;
+    const result = winners.length > 1 ? few(winners.map((i) => e.names[i]), 4) + " shared first place."
+      : (draw ? "The match ended in a draw." : e.names[winners[0]] + " won.")
+        + " StatsEye put the chance of that result at " + rate(e.prediction[winners[0]]) + ".";
+    const separateDate = field && e.event.startsWith(e.date + " ");
+    const title = field ? (separateDate ? e.event.slice(e.date.length + 1) : e.event) : e.names[0] + " vs " + e.names[2];
+    const info = ["Replay #" + replay, separateDate ? e.date : e.when,
+      field ? many(e.names.length, "starter") : e.neutral && "Neutral ground",
+      many(e.prior, "result") + " from earlier dates"].filter(Boolean);
+    if (field) {
+      // Put a searched entrant in view even in fields of hundreds, followed by winners and favourites.
+      const match = e.names.map((name) => Number(query && plain(name).includes(query)));
+      indices.sort((a, b) => match[b] - match[a] || e.credit[b] - e.credit[a] || e.prediction[b] - e.prediction[a]);
+    }
+    const row = (i) => {
+      const name = field ? e.names[i] : i === 1 ? "Draw" : e.names[i] + " win";
+      const won = e.credit[i] > 0;
+      const labels = [picks.has(i) && "Top pick", won && (winners.length > 1 ? "1/" + winners.length + " win" : "Actual result")];
+      return el("tr", { class: won && "focus" },
+        el("th", { scope: "row" }, name, el("small", {}, labels.filter(Boolean).join(" · "))),
+        el("td", {}, rate(e.prediction[i])), el("td", {}, rate(e.rating[i])), el("td", {}, rate(e.baseline[i])));
+    };
+    const table = el("table", { "aria-label": "Probabilities and half Brier scores" },
+      head(left(field ? "Entrant" : "Outcome"), "StatsEye", "Elo", field ? "Equal" : "Rates"),
+      el("tbody", {}, indices.map(row)),
+      el("tfoot", {}, el("tr", {}, el("th", { scope: "row" }, "Half Brier"),
+        [e.brier, e.rating_error, e.baseline_error].map((x) => el("td", {}, num(x, 4))))));
+    const longField = indices.length > 8;
+    const box = longField ? el("div", { class: "scroll", tabindex: "0", role: "region", "aria-label": "All starters" }, table) : table;
+    return el("div", { class: "gap" },
+      el("p", { class: "small" }, info.join(" · ")),
+      el("h3", {}, title), el("p", { class: "ink" }, result),
+      longField && el("p", { class: "small" }, "Scroll the table to see all starters or search for a name to bring it to the top."),
+      el("div", { class: "outcomes gap" }, box));
+  }
+
+  function review(events, about, field) {
+    const panel = el("details", { class: "review gap" }, el("summary", {}, "Review individual forecasts"));
+    panel.addEventListener("toggle", () => {
+      if (!panel.open || panel.children.length > 1) return;
+      const index = events.map((event, i) => ({
+        event, replay: i + 1, text: plain([event.date, event.when, event.event, ...event.names].join("\n")),
+      }));
+      let matches, position;
+      const options = [["error", "Biggest errors first"], ["new", "Newest first"], ["old", "Oldest first"]];
+      const count = el("span", { role: "status" }), view = el("div", {});
+      const previous = el("button", { type: "button", onclick: () => show(position - 1) }, "Previous");
+      const next = el("button", { type: "button", onclick: () => show(position + 1) }, "Next");
+      const download = el("button", { type: "button", onclick: () => saveEvents(matches, about, field) }, "Download event CSV");
+      const id = "seek-" + ++ids;
+      const search = el("input", { type: "search", id, autocomplete: "off", oninput: filter,
+        placeholder: field ? "Name, event or date" : "Name or date" });
+      const query = () => plain(search.value.trim());
+      function show(i) {
+        position = i;
+        const focused = document.activeElement;
+        previous.disabled = i === 0;
+        next.disabled = i + 1 >= matches.length;
+        if (previous.disabled && focused === previous) next.focus();
+        if (next.disabled && focused === next) previous.focus();
+        download.disabled = !matches.length;
+        count.textContent = matches.length ? (i + 1) + " of " + matches.length : "0 of 0";
+        view.replaceChildren(matches.length ? eventView(matches[i], field, query())
+          : el("p", { class: "gap" }, "No forecasts match. ",
+            el("button", { type: "button", class: "plain", onclick: () => {
+              search.value = ""; filter(); search.focus();
+            } }, "Clear search")));
+      }
+      function filter() {
+        const text = query();
+        matches = index.filter((entry) => entry.text.includes(text));
+        show(0);
+      }
+      function sort(order) {
+        if (order === "error") index.sort((a, b) => b.event.brier - a.event.brier || a.replay - b.replay);
+        else index.sort((a, b) => order === "new" ? b.replay - a.replay : a.replay - b.replay);
+        filter();
+      }
+      panel.append(
+        el("div", { class: "tools gap" }, el("div", { class: "field" }, el("label", { for: id }, "Search forecasts"), search),
+          chooser("Review order", options, "error", sort)),
+        el("div", { class: "pager" }, previous, count, next), view,
+        el("p", { class: "small gap" }, field ? "Equal gives each starter the same chance of winning. "
+          : "The Rates column shows how often each outcome occurred on earlier dates. ", "The biggest errors have the highest StatsEye half Brier scores."),
+        el("div", { class: "export gap" }, download,
+          el("p", { class: "small" }, "All matching forecasts, one row per outcome. Count each replay’s errors once.")));
+      sort("error");
+    });
+    return panel;
+  }
+
   function putHistory(box, t, about) {
     const races = t.kind === "race_history", unit = unitOf(open.found);
     const { card, text, message } = scorecard(t, unit, about);
@@ -1017,6 +1130,7 @@
     };
     box.replaceChildren(
       card,
+      review(t.events, about, races),
       el("h3", {}, "How closely did the chances match the results?"),
       el("div", { class: "tools gap" }, chooser("Outcome", options, "top", choose)),
       table,

@@ -99,14 +99,15 @@ def replay(rows: list[dict], tell: Tell = _quiet, *, about: str = "") -> Iterato
         )
 
 
-def check(rows: list[dict], tell: Tell = _quiet, *, about: str = "") -> dict:
-    """Compare the model, equal shares and pairwise Elo on the same races."""
+def check(rows: list[dict], tell: Tell = _quiet, *, about: str = "", details: bool = False) -> dict:
+    """Compare all methods on the same races, optionally keeping each scored forecast."""
     # In a large field even the favourite can sit below 20%. A single band
     # containing every starter would always have one expected and one actual win.
     bands = Bands((0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8))
     top = TopPicks()
     entries = ties = 0
     scores = Scores()
+    events = []
     for n, result in enumerate(replay(rows, tell, about=about), 1):
         if n == 1:
             warmup = result.prior
@@ -122,8 +123,17 @@ def check(rows: list[dict], tell: Tell = _quiet, *, about: str = "") -> dict:
             score += 0.5 * (p - observed) ** 2
             baseline += 0.5 * (even - observed) ** 2
             rating += 0.5 * (result.rating[name] - observed) ** 2
-        top.add(outcomes)
+        picks = top.add(outcomes)
         scores.add(result.date, score, baseline, rating)
+        if details:
+            names = list(result.prediction)
+            events.append(dict(
+                date=result.date, prior=result.prior, event=result.event,
+                names=names, prediction=list(result.prediction.values()),
+                rating=[result.rating[name] for name in names], baseline=[even] * len(names),
+                credit=[float(y) for _, y in outcomes], picks=picks,
+                brier=score, rating_error=rating, baseline_error=baseline,
+            ))  # fmt: skip
     return dict(
         kind="race_history",
         warmup=warmup,
@@ -131,5 +141,6 @@ def check(rows: list[dict], tell: Tell = _quiet, *, about: str = "") -> dict:
         calibration={"winner": bands.rows()},
         entries=entries,
         ties=ties,
+        **({"events": events} if details else {}),
         **scores.summary(),
     )

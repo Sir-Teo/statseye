@@ -31,7 +31,7 @@ statseye gui                                      # a page in your browser. Drop
 
 Each dot is one of 100 equally likely ways the game may end. [The page](docs/gui.md) has seven invented files to try. Open **A league** to compare teams, **Half a season** to see title chances or **Singles** for tennis with only the winners recorded. Try **Speed climbing** for [timed head-to-head races](docs/gui.md#scoring-a-match), **Races** for a field of riders or **Archery** to see how scores become places. In **Swimming**, switch between backstroke and freestyle to see [two competitions in one file](docs/race.md#separate-competitions).
 
-Use [Check forecasts](docs/gui.md#check-forecasts) on any example or your own file. Compare StatsEye with Elo ratings and a simple forecast on the same matches or races, using only results from earlier dates. See whether the same method did best in both halves of the replay.
+Use [Check forecasts](docs/gui.md#check-forecasts) on any example or your own file. Compare StatsEye with Elo ratings and a simple forecast on the same matches or events, using only results from earlier dates. [Review individual forecasts](docs/gui.md#review-individual-forecasts) to find the biggest misses or look up a competitor.
 
 Choose **Most likely outcome** to see how often the top picks came through. If they averaged a 70% chance, did they happen about seven times in ten? For a large field, **All starters** also breaks down win chances below 1%.
 

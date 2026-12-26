@@ -95,8 +95,10 @@ class _Ratings:
             self.away += outcome == 2
 
 
-def replay(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Iterator[Checked]:
-    """Issue forecasts from earlier dates only, refitting as the available history grows."""
+def replay(
+    rows: list[dict], about: str = "", tell: Tell = _quiet, *, timestamps: bool = False
+) -> Iterator[Checked]:
+    """Issue forecasts from earlier dates only. Optionally retain start times for display."""
     finished = [r for r in duels.as_scores(rows) if any_sport.score(r) is not None]
     competitions = {r["competition"] for r in finished if r.get("competition")}
     if not about and len(competitions) > 1:
@@ -120,19 +122,19 @@ def replay(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Iterator[C
         today = []
         for i, row in enumerate(sorted(days[date], key=_order)):
             game = _game(date, row, i)
-            today.append((game, ratings.forecast(game.contest, draw)))
+            today.append((game, ratings.forecast(game.contest, draw), row["date"]))
         if live is None and prior >= LEAST and counts[0] + counts[2]:
             tell(f"Learning from the first {prior:,} results")
             live = Live(warmup)
             warmup.clear()
         if live is not None:
             baseline = tuple(n / prior for n in counts)
-            for g, rating in today:
+            for g, rating, when in today:
                 forecast = live.forecast(g.contest)
                 prediction = (float(forecast.home), float(forecast.draw), float(forecast.away))
-                yield Checked(date, *any_sport.names(g.contest), prior, prediction, baseline,
+                yield Checked(when if timestamps else date, *any_sport.names(g.contest), prior, prediction, baseline,
                               _outcome(g.margin), g.contest.neutral, rating)  # fmt: skip
-        for g, rating in today:
+        for g, rating, _ in today:
             outcome = _outcome(g.margin)
             counts[outcome] += 1
             ratings.learn(g.contest, outcome, rating)
@@ -194,14 +196,18 @@ class TopPicks:
         self._bands = Bands((0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9))
         self._tied = 0
 
-    def add(self, outcomes: list[tuple[float, float]]) -> None:
+    def add(self, outcomes: list[tuple[float, float]]) -> list[int]:
+        """Count this event and return the selected outcome indices in input order."""
         # Never break a tie by name or file order. Average over all choices,
         # including apparent ties separated only by numerical noise.
         best = max(p for p, _ in outcomes)
-        top = [(p, y) for p, y in outcomes if best - p <= 1e-12]
+        top = [i for i, (p, _) in enumerate(outcomes) if best - p <= 1e-12]
         k = len(top)
         self._tied += k > 1
-        self._bands.add(fsum(p for p, _ in top) / k, fsum(y for _, y in top) / k)
+        self._bands.add(
+            fsum(outcomes[i][0] for i in top) / k, fsum(outcomes[i][1] for i in top) / k
+        )
+        return top
 
     def summary(self) -> dict:
         bands = self._bands.rows()
@@ -261,31 +267,40 @@ class Scores:
         return _period(days) | {"periods": periods}
 
 
-def check(rows: list[dict], about: str = "", tell: Tell = _quiet) -> dict:
-    """Compare the model, earlier frequencies and Elo on exactly the same games."""
+def check(rows: list[dict], about: str = "", tell: Tell = _quiet, *, details: bool = False) -> dict:
+    """Compare all methods on the same games, optionally keeping each scored forecast."""
     calibration = {name: Bands() for name in OUTCOMES}
     top = TopPicks()
     scores = Scores()
+    events = []
     any_neutral = False
     same_position = True
     # replay either yields a checked game or explains why the file is too short.
-    for n, game in enumerate(replay(rows, about, tell), 1):
+    issued = replay(rows, about, tell, timestamps=True) if details else replay(rows, about, tell)
+    for n, game in enumerate(issued, 1):
         if n == 1:
             warmup = game.prior
         # Some exports always put the winner first or last. Include the warmup
         # in this check using the result frequencies known before today's games.
         same_position &= game.baseline[game.outcome] == 1
         any_neutral |= game.neutral
-        scores.add(
-            game.date,
-            _error(game.prediction, game.outcome),
-            _error(game.baseline, game.outcome),
-            _error(game.rating, game.outcome),
-        )
+        day = datetime.fromisoformat(game.date).date().isoformat() if details else game.date
+        score = _error(game.prediction, game.outcome)
+        baseline = _error(game.baseline, game.outcome)
+        rating = _error(game.rating, game.outcome)
+        scores.add(day, score, baseline, rating)
         outcomes = [(p, i == game.outcome) for i, p in enumerate(game.prediction)]
-        top.add(outcomes)
+        picks = top.add(outcomes)
         for name, (p, observed) in zip(OUTCOMES, outcomes, strict=True):
             calibration[name].add(p, observed)
+        if details:
+            events.append(dict(
+                date=day, when=game.date, prior=game.prior, event="", neutral=game.neutral,
+                names=[game.home, "", game.away], prediction=list(game.prediction),
+                rating=list(game.rating), baseline=list(game.baseline),
+                credit=[float(y) for _, y in outcomes], picks=picks,
+                brier=score, rating_error=rating, baseline_error=baseline,
+            ))  # fmt: skip
     return dict(
         kind="history",
         any_neutral=any_neutral,
@@ -294,5 +309,6 @@ def check(rows: list[dict], about: str = "", tell: Tell = _quiet) -> dict:
         bands=calibration["home"].rows("wins"),  # Original home-only response.
         top=top.summary(),
         calibration={name: bands.rows() for name, bands in calibration.items()},
+        **({"events": events} if details else {}),
         **scores.summary(),
     )

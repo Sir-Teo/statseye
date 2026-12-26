@@ -127,6 +127,111 @@ def _check_periods(panel, report, competition=""):
         assert float(row["Elo ratings half Brier"]) == period["rating"]
 
 
+def _check_event_csv(button, events, selected, competition):
+    """The download includes every outcome of every match or field in the filtered order."""
+    with button.page.expect_download() as download:
+        button.press("Enter")
+    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+        reader = csv.DictReader(data)
+        assert reader.fieldnames == (
+            "replay date competition event prior home away neutral outcome name forecast elo "
+            "baseline credit top_pick brier elo_error baseline_error when"
+        ).split()
+        rows = list(reader)
+    assert [int(r["replay"]) for r in rows] == [
+        i + 1 for i in selected for _ in events[i]["names"]
+    ]
+    seen = set()
+    for row in rows:
+        replay = int(row["replay"])
+        event = events[replay - 1]
+        assert row["competition"] == competition
+        assert row["event"] == event["event"] and row["date"] == event["date"]
+        assert int(row["prior"]) == event["prior"]
+        if event["event"]:
+            assert row["outcome"] == "winner"
+            assert not any(row[key] for key in ("home", "away", "neutral", "when"))
+            n = event["names"].index(row["name"])
+        else:
+            assert [row["home"], "", row["away"]] == event["names"]
+            assert row["when"] == event["when"]
+            assert row["neutral"] == str(int(event["neutral"]))
+            n = ("home", "draw", "away").index(row["outcome"])
+            assert row["name"] == event["names"][n]
+        assert (replay, n) not in seen
+        seen.add((replay, n))
+        assert row["top_pick"] == str(int(n in event["picks"]))
+        for column, key in (("forecast", "prediction"), ("elo", "rating"),
+                            ("baseline", "baseline"), ("credit", "credit")):
+            assert float(row[column]) == event[key][n]
+        assert float(row["brier"]) == event["brier"]
+        assert float(row["elo_error"]) == event["rating_error"]
+        assert float(row["baseline_error"]) == event["baseline_error"]
+
+
+def _check_review(panel, report, competition=""):
+    """Find an event, step through results and export while viewing the second one."""
+    events = report["events"]
+    panel.get_by_text("Review individual forecasts", exact=True).press("Enter")
+    review = panel.locator(".review")
+    search = review.get_by_role("searchbox", name="Search forecasts")
+    order = review.get_by_role("combobox", name="Review order")
+    previous = review.get_by_role("button", name="Previous", exact=True)
+    forward = review.get_by_role("button", name="Next", exact=True)
+    export = review.get_by_role("button", name="Download event CSV")
+    table = review.get_by_role("table")
+    status = review.get_by_role("status")
+
+    def shown(event, position, count):
+        assert status.inner_text() == f"{position} of {count}"
+        headings = table.locator("tbody th").all_inner_texts()
+        assert len(headings) == len(event["names"])
+        if competition:
+            title = event["event"].removeprefix(event["date"] + " ")
+            assert review.get_by_role("heading").inner_text() == title
+            assert event["date"] in review.inner_text()
+            assert all(any(name in h for h in headings) for name in event["names"])
+        else:
+            for i, heading in enumerate(headings):
+                assert (event["names"][i] or "Draw") in heading
+                assert ("Top pick" in heading) == (i in event["picks"])
+                assert ("Actual result" in heading) == bool(event["credit"][i])
+        assert table.locator("tfoot td").all_inner_texts() == [
+            f"{event[k]:.4f}" for k in ("brier", "rating_error", "baseline_error")
+        ]
+        assert panel.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    assert order.locator("option:checked").inner_text() == "Biggest errors first"
+    shown(max(events, key=lambda e: e["brier"]), 1, report["scored"])
+    assert previous.is_disabled()
+    search.fill("no such forecast")
+    assert status.inner_text() == "0 of 0" and not table.is_visible() and export.is_disabled()
+    review.get_by_role("button", name="Clear search").press("Enter")
+    assert search.input_value() == "" and search.evaluate("e => e === document.activeElement")
+    search.fill(report["first"])
+    assert status.inner_text() == f"1 of {sum(e['date'] == report['first'] for e in events)}"
+    if competition:
+        search.fill("holly wren")
+        assert status.inner_text() == f"1 of {len(events)}"
+        assert "Holly Wren" in table.locator("tbody th").first.inner_text()
+        search.fill("Meet 2")
+        selected = [i for i, e in enumerate(events) if "Meet 2" in e["event"]]
+    else:
+        name = "Ari Brindlewick" if report["any_neutral"] else "Juniper Hill"
+        search.fill(name)
+        selected = [i for i, e in enumerate(events) if name in e["names"]]
+    assert 1 < len(selected) < len(events)
+    order.select_option(label="Newest first")
+    shown(events[selected[-1]], 1, len(selected))
+    order.select_option(label="Oldest first")
+    shown(events[selected[0]], 1, len(selected))
+    forward.press("Enter")
+    shown(events[selected[1]], 2, len(selected))
+    _check_event_csv(export, events, selected, competition)
+    previous.press("Enter")
+    shown(events[selected[0]], 1, len(selected))
+
+
 @pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
 def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, story):
     from playwright.sync_api import sync_playwright
@@ -173,6 +278,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             for key, label in (("home", "home wins"), ("draw", "draws"), ("away", "away wins"),
                                ("top", "top pick credit")):
                 _check_export(panel, history, key, label)
+            _check_review(panel, history)
             _compare_venues(page)
             page.goto("about:blank")
             page.goto(ADDRESS + "demo/index.html#singles")
@@ -183,6 +289,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
                 "Most likely outcome", "First side wins", "Second side wins"
             ]
             _check_export(panel, samples["singles"]["answers"]["history"], "away", "second side wins")
+            _check_review(panel, samples["singles"]["answers"]["history"])
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             page.goto("about:blank")
             page.goto(ADDRESS + "demo/index.html#climbing")
@@ -204,6 +311,14 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             assert select.input_value() == "top"
             _check_export(panel, race, "top", "top pick credit")
             _check_export(panel, race, "winner", "wins")
+            panel.get_by_text("Review individual forecasts", exact=True).press("Enter")
+            field = panel.get_by_role("region", name="All starters", exact=True)
+            field.focus()
+            assert field.evaluate("e => e.scrollHeight > e.clientHeight && e.scrollWidth <= e.clientWidth")
+            assert field.locator("tbody tr").count() == 14
+            last = field.locator("tbody th").last.inner_text().splitlines()[0]
+            panel.get_by_role("searchbox", name="Search forecasts").fill(last)
+            assert field.locator("tbody th").first.inner_text().splitlines()[0] == last
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             page.goto("about:blank")
             page.goto(ADDRESS + "demo/index.html#archery")
@@ -247,6 +362,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
                 panel.get_by_text(f"{label} · {events - 10} events checked").wait_for()
                 _check_periods(panel, report, label)
                 _check_export(panel, report, "top", "top pick credit")
+                _check_review(panel, report, label)
                 assert page.evaluate("document.documentElement.scrollWidth") <= width
             assert not errors
             page.close()
@@ -332,6 +448,17 @@ def test_the_demo_needs_a_history_check_for_every_sample(site, name):
         issue.startswith(f"the demo has no history check for {name}")
         for issue in build_site.faults(site, private=[])
     )
+
+
+def test_an_incomplete_competition_replay_is_found(site):
+    data = record_demo.load(site / "demo")
+    answers = data["files"]["swimming"]["answers"]
+    answers["history?about=100 m freestyle"]["events"].pop()
+    script = record_demo.BEFORE + json.dumps(data) + record_demo.AFTER
+    (site / "demo/recorded.js").write_text(script, "utf-8")
+    assert build_site.faults(site, private=[]) == [
+        "the demo has incomplete forecast details for swimming?about=100 m freestyle"
+    ]
 
 
 def test_the_first_page_draws_what_the_command_says(site, recording, capsys):

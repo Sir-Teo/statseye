@@ -11,6 +11,7 @@ from statseye import any_race, race
 from statseye.gui import race_history
 from statseye.gui.race_history import check, replay
 from statseye.gui.read import Refused, read, summary
+from statseye.gui.work import WORK
 
 
 def field(day, places, event="Sprint", time=""):
@@ -144,6 +145,43 @@ def test_a_large_field_of_newcomers_has_one_pick_and_sub_percent_win_chances():
     assert top["n"] == top["tied"] == 1
     assert (top["forecast"], top["observed"]) == pytest.approx((1 / 101, 1 / 101))
     assert top["bands"][0]["low"] == 0 and top["bands"][0]["high"] == 0.02
+
+
+def test_field_details_preserve_entrant_order_and_credit_in_the_same_fit(monkeypatch):
+    rows = [r for day in range(1, 11) for r in field(day, (1, 1, 3))]
+    rows += field(11, (1, 3, 1), "Heat", "T09:00") + field(11, ("DNF", 1), "Final", "T15:00")
+    rows += field(12, (1, 2, 3)) + field(13, ("", "", ""))
+    plain, issued = check(rows), list(replay(rows))
+    assert "events" not in plain
+    fits = []
+
+    def tracked(past):
+        fits.append(len(past))
+        return fit(past)
+
+    fit = race.fit
+    monkeypatch.setattr(race, "fit", tracked)
+    report = WORK["race_history"](rows[::-1])
+    assert fits == [10]
+    json.dumps(report, allow_nan=False)
+    events = report.pop("events")
+    assert report == plain
+    assert [e["prior"] for e in events] == [10, 10, 12]
+    assert events[0]["event"] == "2025-01-11T09:00 Heat"
+    assert events[0]["picks"] == [0, 1] and events[0]["credit"] == [0.5, 0, 0.5]
+    assert events[1]["credit"] == [0, 1]  # A non-finisher is still a starter.
+    for e, r in zip(events, issued, strict=True):
+        assert e["date"] == r.date and e["event"] == r.event
+        assert e["names"] == list(r.prediction)
+        assert e["prediction"] == list(r.prediction.values())
+        assert e["rating"] == [r.rating[n] for n in e["names"]]
+        assert e["baseline"] == [1 / len(e["names"])] * len(e["names"])
+        for method, key in (("prediction", "brier"), ("rating", "rating_error"),
+                            ("baseline", "baseline_error")):  # fmt: skip
+            pairs = zip(e[method], e["credit"], strict=True)
+            assert e[key] == pytest.approx(sum((p - y) ** 2 for p, y in pairs) / 2)
+    observed = sum(sum(e["credit"][i] for i in e["picks"]) / len(e["picks"]) for e in events)
+    assert observed == pytest.approx(report["top"]["observed"])
 
 
 def test_field_band_boundaries_include_the_lower_edge_and_every_win(monkeypatch):

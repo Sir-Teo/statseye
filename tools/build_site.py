@@ -204,8 +204,11 @@ def faults(
             found = kept[name]["file"]["found"]
             for label in found.get("by_competition") or [""]:
                 suffix = f"?about={label}" if label else ""
-                if "history" + suffix not in answers:
+                report = answers.get("history" + suffix)
+                if report is None:
                     out.append(f"the demo has no history check for {name}{suffix}")
+                elif not report.get("events") or len(report["events"]) != report.get("scored"):
+                    out.append(f"the demo has incomplete forecast details for {name}{suffix}")
                 if found["kind"] == "races" and "races" + suffix not in answers:
                     out.append(f"the demo has no answer for races{suffix}")
             if found["kind"] == "races":

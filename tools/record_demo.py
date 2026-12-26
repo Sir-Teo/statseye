@@ -6,7 +6,7 @@ The folder then holds the same page as the program shows, and opens from any web
 path, or by a double click on its ``index.html``. All links in it are relative and nothing is loaded
 from elsewhere. The same version of StatsEye and numpy always write the same bytes. ``FOLDER`` is
 made if it is not there; files of these names in it are written over, and no other is touched. It
-takes some fifteen seconds and well under 1.5 MB.
+takes less than 1.5 MB.
 
     index.html style.css spread.css spread.js app.js    the page, from src/statseye/gui/page
     kit.css                                             the colours, from src/statseye/engine/season
@@ -103,10 +103,12 @@ def _questions(file: Opened):
 
 
 def _short(x):
-    """Numbers with six digits after the point: more than any that is shown, and fewer bytes."""
+    """Keep replay probabilities and errors intact so the event CSV reproduces the scores."""
     if isinstance(x, float):
         return round(x, 6)
     if isinstance(x, dict):
+        if x.get("kind") in ("history", "race_history"):
+            return x
         return {k: _short(v) for k, v in x.items()}
     return [_short(v) for v in x] if isinstance(x, list | tuple) else x
 

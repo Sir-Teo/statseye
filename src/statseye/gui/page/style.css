@@ -19,9 +19,9 @@ p{max-width:66ch;text-wrap:pretty}
 p,h1,h2,dt,dd,li,summary{overflow-wrap:anywhere}
 a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--axis)}
 a:hover{text-decoration-color:currentColor}
-button,select,input[type=text],textarea,.file{font:inherit;font-size:16px;min-height:44px;border-radius:6px}
+button,select,input:is([type=text],[type=search]),textarea,.file{font:inherit;font-size:16px;min-height:44px;border-radius:6px}
 button,.file{padding:0 16px}
-input[type=text],textarea,select{width:100%;padding:0 12px;border:1px solid var(--axis);background:var(--surface);
+input:is([type=text],[type=search]),textarea,select{width:100%;padding:0 12px;border:1px solid var(--axis);background:var(--surface);
 color:var(--ink)}
 textarea{padding:10px 12px;line-height:1.4;resize:vertical;display:block}
 input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--ink);flex:none}
@@ -172,6 +172,20 @@ align-items:start}
 .periods th{white-space:normal;overflow-wrap:anywhere}
 .periods small{display:block;font-size:13px;font-weight:400;margin-top:3px}
 .periods .plain{font-size:14px;margin-top:8px}
+.review{max-width:696px}
+.review h3{margin:4px 0;overflow-wrap:anywhere}
+.review .pager,.review .export{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+.review .pager span{min-width:9ch;font-variant-numeric:tabular-nums;text-align:center}
+.review .export p{flex:1 1 280px}
+.review .export button{font-size:15px}
+.outcomes .scroll{max-height:30rem;overflow:auto;isolation:isolate}
+.outcomes th:first-child{white-space:normal;overflow-wrap:anywhere}
+.outcomes small{display:block;font-size:13px;font-weight:500;color:var(--ink-2)}
+.outcomes .scroll :is(thead,tfoot){position:sticky;background:var(--plane)}
+.outcomes thead{top:0}
+.outcomes tfoot{bottom:0;box-shadow:0 -1px var(--axis)}
+.outcomes tfoot :is(td,th){font-size:15px;font-weight:600;color:var(--ink)}
+.outcomes tr.focus th{background:var(--wash)}
 .results dd{font-size:30px}
 .replay .tools{margin-bottom:16px}
 .pick-rate{border-left:3px solid var(--s1);padding-left:14px}
@@ -277,6 +291,10 @@ th{white-space:normal}
 .results dd{font-size:clamp(20px,6.3vw,27px)}
 .periods :is(th,td){padding-inline:3px;font-size:14px}
 .periods small{font-size:12px}
+.review .pager{justify-content:space-between;gap:4px;font-size:14px}
+.review .pager button{font-size:14px;padding:0 10px}
+.outcomes :is(td,th),.outcomes tfoot :is(td,th){padding-inline:3px;font-size:13px}
+.outcomes small{font-size:12px}
 /* The three numbers beside it say the same. */
 .meet th:last-child,.meet td:last-child{display:none}
 /* The drawing goes below the name, in place of a column that would be out of sight. */
