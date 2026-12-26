@@ -6,6 +6,7 @@ it uses other columns as facts known before the event. Keep the original row ord
 
 import re
 from collections import defaultdict
+from collections.abc import Iterable
 from decimal import Decimal
 
 MEASURES = {
@@ -18,6 +19,54 @@ ALIASES = "position pos rank finishing_position finish result score points strok
 _HEADINGS = frozenset((*RESULTS, *ALIASES.split()))
 _NUMERIC = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]{1,9})?")
 _CLOCK = re.compile(r"(?:([0-9]+):)?([0-9]+):([0-5][0-9])(\.[0-9]+)?")
+
+
+def competition(row: dict) -> str:
+    label = row.get("competition")
+    return str(label).strip() if label is not None else ""
+
+
+def competitions(rows: Iterable[dict]) -> list[str]:
+    """Require a label on every starter if any competition is named."""
+    labels = {competition(row) for row in rows}
+    if "" in labels and len(labels) > 1:
+        raise ValueError(
+            "Some competition names are missing. Fill in the competition column on every row "
+            "or leave the whole column blank."
+        )
+    return sorted(labels - {""})
+
+
+def select(rows: Iterable[dict], about: str = "") -> list[dict]:
+    """Choose one competition, including its upcoming events, in original order."""
+    if not isinstance(rows, list):
+        rows = list(rows)
+    labels = competitions(rows)
+    about = about.strip()
+    if about and about not in labels:
+        choices = f"Choose from {', '.join(labels)}." if labels else "Leave the competition blank."
+        raise ValueError(f"Unknown competition {about!r}. {choices}")
+    if len(labels) <= 1:
+        return rows
+    if not about:
+        raise ValueError(f"Choose one competition from {', '.join(labels)}.")
+    return [row for row in rows if competition(row) == about]
+
+
+def field_key(row: dict) -> tuple[str, str, str]:
+    """Race names can recur on the same date in different competitions."""
+    return competition(row), row["date"], row["race"]
+
+
+def selected_places(rows: Iterable[dict], about: str = "") -> list[dict]:
+    """Only rank the chosen competition, retaining source line numbers for errors."""
+    source = rows if isinstance(rows, list) else list(rows)
+    chosen = select(source, about)
+    lines = None
+    if len(chosen) != len(source):
+        label = about.strip()
+        lines = [i for i, row in enumerate(source, 2) if competition(row) == label]
+    return as_places(chosen, lines)
 
 
 def check_headings(columns) -> None:
@@ -80,7 +129,7 @@ def as_places(rows: list[dict], lines: list[int] | None = None) -> list[dict]:
         text = "" if raw is None else str(raw).strip()
         item["place"] = ""
         ranked.append(item)
-        key = row["date"], row["race"]
+        key = field_key(row)
         if text.upper() == "DNF":
             item["place"] = "DNF"
             nonfinishers.setdefault(key, line)

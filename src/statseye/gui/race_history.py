@@ -11,7 +11,7 @@ from typing import NamedTuple
 
 from .. import any_race, race
 from ..adapt import GROW
-from ..finishes import as_places
+from ..finishes import selected_places
 from .history import Bands, Scores, Tell, _quiet
 
 
@@ -51,13 +51,11 @@ def _rate(ratings: dict[str, float], today: list[race.Ran]) -> None:
         ratings[name] = ratings.get(name, 0.0) + change
 
 
-def _past(rows: list[dict]) -> list[race.Ran]:
+def _past(rows: list[dict], about: str) -> list[race.Ran]:
     # Extra columns may have been filled in after the race. Even entry order can
     # give away the winner when the file came from a table of results.
-    if not rows:
-        return []
     columns = ("date", "race", "name", "season", "place")
-    plain = [{k: r.get(k, "") for k in columns} for r in as_places(rows)]
+    plain = [{k: r.get(k, "") for k in columns} for r in selected_places(rows, about)]
     plain.sort(key=itemgetter("date", "race", "name"))
     past = []
     for field, places in any_race.read(plain):
@@ -70,9 +68,9 @@ def _past(rows: list[dict]) -> list[race.Ran]:
     return sorted(past, key=lambda r: (r.race.at, r.race.event))
 
 
-def replay(rows: list[dict], tell: Tell = _quiet) -> Iterator[Checked]:
-    """Forecast every entrant before revealing any result from that day."""
-    past = _past(rows)
+def replay(rows: list[dict], tell: Tell = _quiet, *, about: str = "") -> Iterator[Checked]:
+    """Forecast one competition before revealing any result from each day."""
+    past = _past(rows, about)
     model, looked, prior = None, 0, 0
     ratings: dict[str, float] = {}
     for at, group in groupby(past, key=lambda r: r.race.at):
@@ -101,12 +99,12 @@ def replay(rows: list[dict], tell: Tell = _quiet) -> Iterator[Checked]:
         )
 
 
-def check(rows: list[dict], tell: Tell = _quiet) -> dict:
+def check(rows: list[dict], tell: Tell = _quiet, *, about: str = "") -> dict:
     """Compare the model, equal shares and pairwise Elo on the same races."""
     bands = Bands()
     entries = ties = 0
     scores = Scores()
-    for n, result in enumerate(replay(rows, tell), 1):
+    for n, result in enumerate(replay(rows, tell, about=about), 1):
         if n == 1:
             warmup = result.prior
         entries += len(result.prediction)

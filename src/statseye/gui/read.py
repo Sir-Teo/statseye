@@ -11,9 +11,11 @@ one can change every place in an event. A file is only ever bytes in memory.
 import csv
 import io
 import re
+from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
+from heapq import nsmallest
 from math import isfinite
 
 from .. import finishes, who_played
@@ -57,6 +59,7 @@ COLUMNS = {
         ("high_score", None, "Highest wins, such as points or weight lifted."),
         ("low_score", None, "Lowest wins, such as strokes or penalties."),
         ("elapsed", None, "Fastest wins. Use seconds, M:SS or H:MM:SS with optional decimals."),
+        ("competition", False, "Keep competitions separate. Give a label on every row or leave all blank."),
         ("season", False, "Without it, the year of the date is used."),
         ("on", False, "The kind of race, such as slalom or an oval."),
         ("team, car, nation", False, "Any other column of words is shared by who has the same."),
@@ -116,6 +119,8 @@ class File:
     """Which result column was converted to places, if any."""
     preview: dict | None = None
     """One example of the conversion, kept apart from rows sent to the model."""
+    previews: dict[str, dict] = field(default_factory=dict, repr=False)
+    """The latest conversion in each competition with a completed event."""
 
 
 def _text(raw: bytes, also: list[str]) -> str:
@@ -354,35 +359,54 @@ def read(raw: bytes, name: str = "", names: Mapping[str, str] | None = None, way
         )  # fmt: skip
     file = File(name, kind, [], [], [c for c in own if c], [], also)
     file = _rows(file, own, form, rows, way, names)
-    if kind != "races" or form.result == "place":
+    if kind != "races":
         return file
     try:
+        labels = finishes.competitions(file.rows)
+        if form.result == "place":
+            return file
         ranked = finishes.as_places(file.rows, file.lines)
     except ValueError as exc:
         raise Refused(str(exc)) from None
     file.also.append(f"{finishes.MEASURES[form.result]}. Equal results share a place.")
     columns = ["place" if c == form.result else c for c in file.columns]
+    previews = _previews(file.rows, ranked, form.result)
     return replace(
         file, rows=ranked, columns=columns, ranked_by=form.result,
-        preview=_preview(file.rows, ranked, form.result),
+        preview=next(iter(previews.values()), None) if len(labels) <= 1 else None,
+        previews=previews,
     )
 
 
-def _preview(raw: list[dict], ranked: list[dict], column: str) -> dict | None:
-    """Show the leading results of the latest completed event, even for unsorted files."""
-    def key(row):
-        return _on(row["date"]), row["date"], row["race"]
+def _starters(rows: list[dict]) -> list[dict]:
+    """As in any_race.read, only fields with at least two starters count."""
+    sizes = Counter(map(finishes.field_key, rows))
+    if 1 not in sizes.values():
+        return rows
+    return [r for r in rows if sizes[finishes.field_key(r)] >= 2]
 
-    latest = max((key(r) for r in ranked if r["place"] == "1"), default=None)
-    if latest is None:
-        return None
-    day, at, event = latest
-    field = [
-        (int(r["place"]), r["name"], source[column].strip())
-        for source, r in zip(raw, ranked, strict=True)
-        if r["date"] == at and r["race"] == event and r["place"].isdigit()
-    ]
-    return dict(date=day, event=event, finishers=len(field), leaders=sorted(field)[:10])
+
+def _previews(raw: list[dict], ranked: list[dict], column: str) -> dict[str, dict]:
+    """Find each competition's latest completed event without rescanning the file for each."""
+    latest = {}
+    for r in _starters(ranked):
+        if r["place"] == "1":
+            label, at, event = finishes.field_key(r)
+            latest[label] = max(latest.get(label, ()), (_on(at), at, event))
+    fields = defaultdict(list)
+    for source, r in zip(raw, ranked, strict=True):
+        label, at, event = finishes.field_key(r)
+        if label in latest and r["place"].isdigit() and latest[label][1:] == (at, event):
+            fields[label].append((int(r["place"]), r["name"], source[column].strip()))
+    return {
+        label: dict(
+            date=day,
+            event=event,
+            finishers=len(fields[label]),
+            leaders=nsmallest(10, fields[label]),
+        )
+        for label, (day, _, event) in latest.items()
+    }
 
 
 def _kind(names: Mapping[str, str]) -> str:
@@ -482,7 +506,9 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
             tell("name", line)
             continue
         if races:
-            who = r["date"], r["race"], r["name"]
+            if "competition" in r:
+                r["competition"] = finishes.competition(r)
+            who = (*finishes.field_key(r), r["name"])
             if who in seen:
                 tell("twice", line)
                 continue
@@ -577,7 +603,7 @@ def _and(some: list[str], word: str = "and") -> str:
 def _used(columns: list[str], kind: str) -> list[str]:
     """The columns that something is learned from, beside those every file has."""
     if kind == "races":
-        return [c for c in columns if c and c not in (*RACES, "season", "on")]
+        return [c for c in columns if c and c not in (*RACES, "season", "on", "competition")]
     have = set(columns)
 
     def used(c):
@@ -589,26 +615,43 @@ def _used(columns: list[str], kind: str) -> list[str]:
     return [c for c in columns if used(c)]
 
 
+def _fields(rows: list[dict]) -> dict:
+    """Count each field once, including when competitions share a race name and date."""
+    by: dict[tuple, bool] = {}
+    for row in rows:
+        key = finishes.field_key(row)
+        by[key] = by.get(key, False) or _score(row["place"]) == "number"
+    over = sum(by.values())
+    return _days([(_on(day), done) for (_, day, _), done in by.items()]) | {
+        "races": len(by), "over": over, "ahead": len(by) - over,
+        "sides": len({r["name"] for r in rows}),
+        "on": sorted({r["on"] for r in rows if r.get("on")}),
+    }
+
+
 def summary(file: File) -> dict:
     """What was found, in numbers and names. ``from`` and ``to`` are the days of the first and the
     last score, and ``until`` is the last day of what is still to come."""
     rows, races = file.rows, file.kind == "races"
     out = {"kind": file.kind, "name": file.name, "told": file.told, "also": file.also,
-           "columns": file.columns, "extra": _used(file.columns, file.kind), "unused": [],
-           "on": sorted({r["on"] for r in rows if r.get("on")})}  # fmt: skip
+           "columns": file.columns, "extra": _used(file.columns, file.kind), "unused": []}  # fmt: skip
     if races:
-        by: dict[tuple, bool] = {}
-        for r in rows:
-            key = r["date"], r["race"]
-            by[key] = by.get(key, False) or _score(r["place"]) == "number"
-        out |= _days([(_on(day), over) for (day, _), over in by.items()])
+        groups = {label: [] for label in finishes.competitions(rows)}
+        rows = _starters(rows)
+        out |= _fields(rows)
+        if groups:
+            for row in rows:
+                groups[finishes.competition(row)].append(row)
+            out["competitions"] = list(groups)
+            out["by_competition"] = {label: _fields(group) for label, group in groups.items()}
         if file.ranked_by:
             out["ranked_by"] = file.ranked_by
-            out["preview"] = file.preview
-        return out | {
-            "races": len(by), "over": sum(by.values()), "ahead": len(by) - sum(by.values()),
-            "sides": len({r["name"] for r in rows}),
-        }  # fmt: skip
+            if len(groups) <= 1:
+                out["preview"] = file.preview
+            for label in groups:
+                out["by_competition"][label]["preview"] = file.previews.get(label)
+        return out
+    out["on"] = sorted({r["on"] for r in rows if r.get("on")})
     over = [_score(r["home_score"]) == _score(r["away_score"]) == "number" for r in rows]
     out |= _days([(_on(r["date"]), o) for r, o in zip(rows, over, strict=True)])
     ahead = [r for r, o in zip(rows, over, strict=True) if not o]

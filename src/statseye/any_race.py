@@ -2,12 +2,16 @@
 
     statseye race                 # an invented season
     statseye race results.csv     # yours
+    statseye race results.csv "Division A"   # one competition in a shared file
 
 Use one row per starter with date (2026-12-22), race, name and one result column.
 Choose place for official rankings, high_score for most points, low_score for fewest
 strokes or elapsed for fastest time (seconds, M:SS.sss or H:MM:SS.sss).
 Equal results tie. Write DNF for a non-finisher. Leave every result blank for a future event.
 Keep only final results in that column and omit any other data learned after the start.
+
+When a file contains several competitions, give every row a competition name
+and put the one to forecast after the file name. Only its results and starters are used.
 
 It may have the columns season and on, which tells the kind of race, such as slalom or an oval. Any other column
 of words is shared by those who have the same there, such as team, car or nation. Numbers known before a race go in
@@ -22,11 +26,11 @@ import random
 from datetime import UTC, date, datetime, timedelta
 from math import isfinite, log
 
-from statseye.finishes import as_places, result_column
-from statseye.race import Race, Ran, doubts, fit
+from statseye.finishes import field_key, result_column, selected_places
+from statseye.race import LEAST, Race, Ran, doubts, fit
 
 DAY = 86400
-OWN = ("date", "race", "name", "place", "season", "on")
+OWN = ("date", "race", "name", "place", "season", "on", "competition")
 
 
 def invented():
@@ -66,15 +70,15 @@ def _logs(fields, known):
     return logs
 
 
-def read(rows):
-    """Every race of the file, with the places of who finished."""
+def read(rows, about=""):
+    """One competition's races, with the places of who finished."""
     by, columns = {}, set()
-    for r in as_places(list(rows)):
-        by.setdefault((r["date"], r["race"]), []).append(r)
+    for r in selected_places(rows, about):
+        by.setdefault(field_key(r), []).append(r)
         columns.update(k for k in r if k and k.startswith("known_"))
     known = sorted(columns)
     logs = _logs(by.values(), known)
-    for (day, race), entries in by.items():
+    for (_, day, race), entries in by.items():
         if len(names := {r["name"] for r in entries}) < len(entries):
             raise SystemExit(f"someone is in {race} of {day} twice")
         if len(names) < 2:
@@ -106,12 +110,17 @@ def say(told, race):
         print(line)
 
 
+def completed(races):
+    """Finished races, with results available to learn from the following day."""
+    return [Ran(race, places, race.at + DAY) for race, places in races if places]
+
+
 def split(races):
-    """The races that are over, and those to come. Only the day is known, so a result teaches from the next day on."""
+    """Separate historical and upcoming races, requiring enough history to fit."""
     races = list(races)
-    past = [Ran(race, places, race.at + DAY) for race, places in races if places]
-    if len(past) < 10:
-        raise SystemExit("give at least 10 races that are over")
+    past = completed(races)
+    if len(past) < LEAST:
+        raise SystemExit(f"give at least {LEAST} races that are over")
     return past, [race for race, places in races if not places]
 
 
@@ -136,14 +145,14 @@ def coming(past, ahead):
     return sorted(ahead, key=lambda r: r.at)
 
 
-def main(path=None):
+def main(path=None, about=""):
     if path:
         with open(path, encoding="utf-8-sig", newline="") as f:
             rows = csv.DictReader(f)
             result_column(rows.fieldnames or ())
-            races = list(read(rows))
+            races = list(read(rows, about))
     else:
-        races = list(read(invented()))
+        races = list(read(invented(), about))
     past, ahead = split(races)
     for d in doubts(past):
         print(look(d))
