@@ -30,19 +30,42 @@ def sentence(said: object) -> str:
     return text[:1].upper() + text[1:] + ("" if text.endswith((".", "?", "!")) else ".")
 
 
+class _Stopped(Exception):
+    """The page went away while the worker was reporting progress."""
+
+
+def _send(pipe, kind: str, value) -> bool:
+    """The page can close its end of the pipe just before the worker stops."""
+    try:
+        pipe.send((kind, value))
+    except (BrokenPipeError, ConnectionResetError):
+        return False
+    return True
+
+
 def _run(pipe, what: str, given: tuple) -> None:
     """In the other process."""
-    try:
-        pipe.send(("done", WORK[what](*given, tell=lambda said: pipe.send(("stage", said)))))
-    except (SystemExit, ValueError) as why:
-        pipe.send(("refused", sentence(why)))
-    except MemoryError:
-        pipe.send(("refused", "There is not enough memory for this file. Leave out older seasons."))
-    except BaseException as why:
-        traceback.print_exc()
-        pipe.send(("refused", f"This went wrong inside StatsEye: {type(why).__name__}: {why}."))
-    finally:
-        pipe.close()
+
+    def progress(said):
+        if not _send(pipe, "stage", said):
+            raise _Stopped
+
+    with pipe:
+        try:
+            _send(pipe, "done", WORK[what](*given, tell=progress))
+        except _Stopped:
+            return
+        except (SystemExit, ValueError) as why:
+            _send(pipe, "refused", sentence(why))
+        except MemoryError:
+            _send(
+                pipe,
+                "refused",
+                "There is not enough memory for this file. Leave out older seasons.",
+            )
+        except BaseException as why:
+            traceback.print_exc()
+            _send(pipe, "refused", f"This went wrong inside StatsEye: {type(why).__name__}: {why}.")
 
 
 class Job:

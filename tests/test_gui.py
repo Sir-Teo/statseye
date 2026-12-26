@@ -14,6 +14,7 @@ import sys
 import threading
 from datetime import date, timedelta
 from math import log
+from multiprocessing import Pipe
 from pathlib import Path
 from time import monotonic, sleep
 from urllib.parse import urlencode
@@ -27,7 +28,7 @@ from statseye.gui.desk import Desk, Needed, Opened, key_of
 from statseye.gui.read import LARGEST, Refused, read
 from statseye.gui.samples import SAMPLES, csv_of
 from statseye.gui.server import Server, page_files
-from statseye.gui.work import WORK, Job
+from statseye.gui.work import WORK, Job, _run
 from tools import record_demo
 
 HOSTILE = "<img src=x onerror=alert(1)>", '"><script>alert(2)</script>', "=1+1"
@@ -584,6 +585,40 @@ def test_work_can_be_stopped_and_begun_again():
     file.learn("who")
     assert file.jobs["who"] is not job
     file.close()
+
+
+@pytest.mark.parametrize("when", ["progress", "result", "refusal"])
+def test_a_worker_ends_quietly_when_the_page_has_closed(monkeypatch, capsys, when):
+    receiver, sender = Pipe(duplex=False)
+    receiver.close()
+    finished = []
+
+    def work(tell):
+        if when == "progress":
+            tell("Learning")
+        if when == "refusal":
+            raise ValueError("No games")
+        finished.append(True)
+        return 42
+
+    monkeypatch.setitem(WORK, "test", work)
+    _run(sender, "test", ())
+    assert sender.closed
+    assert bool(finished) == (when == "result")
+    assert capsys.readouterr().err == ""
+
+
+def test_a_broken_pipe_inside_the_forecaster_still_reports_a_failure(monkeypatch, capsys):
+    def work(tell):
+        raise BrokenPipeError("inside the model")
+
+    monkeypatch.setitem(WORK, "test", work)
+    receiver, sender = Pipe(duplex=False)
+    with receiver:
+        _run(sender, "test", ())
+        kind, message = receiver.recv()
+    assert kind == "refused" and "inside the model" in message
+    assert "BrokenPipeError" in capsys.readouterr().err
 
 
 # Over a real socket
