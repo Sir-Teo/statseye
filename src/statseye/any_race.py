@@ -3,8 +3,11 @@
     statseye race                 # an invented season
     statseye race results.csv     # yours
 
-One row for each who took part, with the columns date (2026-12-22), race and name, and place, which is a number.
-Leave place empty, or write DNF, for who did not finish. A race where nobody has a place is one to come.
+Use one row per starter with date (2026-12-22), race, name and one result column.
+Choose place for official rankings, high_score for most points, low_score for fewest
+strokes or elapsed for fastest time (seconds, M:SS.sss or H:MM:SS.sss).
+Equal results tie. Write DNF for a non-finisher. Leave every result blank for a future event.
+Keep only final results in that column and omit any other data learned after the start.
 
 It may have the columns season and on, which tells the kind of race, such as slalom or an oval. Any other column
 of words is shared by those who have the same there, such as team, car or nation. Numbers known before a race go in
@@ -19,6 +22,7 @@ import random
 from datetime import UTC, date, datetime, timedelta
 from math import isfinite, log
 
+from statseye.finishes import as_places, result_column
 from statseye.race import Race, Ran, doubts, fit
 
 DAY = 86400
@@ -65,7 +69,7 @@ def _logs(fields, known):
 def read(rows):
     """Every race of the file, with the places of who finished."""
     by, columns = {}, set()
-    for r in rows:
+    for r in as_places(list(rows)):
         by.setdefault((r["date"], r["race"]), []).append(r)
         columns.update(k for k in r if k and k.startswith("known_"))
     known = sorted(columns)
@@ -134,8 +138,10 @@ def coming(past, ahead):
 
 def main(path=None):
     if path:
-        with open(path, encoding="utf8", newline="") as f:
-            races = list(read(csv.DictReader(f)))
+        with open(path, encoding="utf-8-sig", newline="") as f:
+            rows = csv.DictReader(f)
+            result_column(rows.fieldnames or ())
+            races = list(read(rows))
     else:
         races = list(read(invented()))
     past, ahead = split(races)

@@ -69,6 +69,11 @@ border:0;border-top:1px solid var(--grid);border-radius:0;background:none;paddin
 .head{padding-top:40px}
 .head h1{font-size:clamp(26px,3.6vw,36px);letter-spacing:-.02em;overflow-wrap:anywhere}
 .head p{margin-top:8px}
+.ranking{max-width:560px;overflow-wrap:anywhere}
+.ranking table{table-layout:fixed}
+.ranking :is(th,td){white-space:normal;padding-inline:5px}
+.ranking :first-child:is(th,td){width:58px}
+.ranking :last-child:is(th,td){width:36%}
 .look{margin-top:24px;border-left:3px solid var(--warn);padding:2px 0 2px 18px}
 .look h2{font-size:17px}
 .look ul,.notes{margin:8px 0 0;padding:0;list-style:none}

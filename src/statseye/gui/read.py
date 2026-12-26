@@ -3,10 +3,9 @@
     file = read(raw, "games.csv")
     file.kind, file.rows, file.told
 
-The commands ``statseye sport``, ``season`` and ``race`` read the same columns and stop at the first
-row that they cannot read. Here such a row is left out and told with its line, so one slip does not
-cost a whole file. Of a file without one, the rows are those the commands read, to the letter. A
-file is only ever bytes in memory: nothing here opens a path or writes one.
+The commands ``statseye sport``, ``season`` and ``race`` read the same columns. The page can
+report and skip malformed rows. Invalid measurements stop the conversion, since ignoring
+one can change every place in an event. A file is only ever bytes in memory.
 """
 
 import csv
@@ -17,7 +16,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from math import isfinite
 
-from .. import who_played
+from .. import finishes, who_played
 from ..any_sport import YES
 
 LARGEST = 16 * 1024 * 1024
@@ -54,14 +53,17 @@ COLUMNS = {
         ("date", True, "The day of the race, as 2026-12-22."),
         ("race", True, "Its name. All rows of one race have the same date and name."),
         ("name", True, "Who took part, one to a row."),
-        ("place", True, "A number, or DNF. Leave it empty for all in a race still to come."),
+        ("place", None, "Official finishing place. Use this when a tiebreak decides the winner."),
+        ("high_score", None, "Highest wins, such as points or weight lifted."),
+        ("low_score", None, "Lowest wins, such as strokes or penalties."),
+        ("elapsed", None, "Fastest wins. Use seconds, M:SS or H:MM:SS with optional decimals."),
         ("season", False, "Without it, the year of the date is used."),
         ("on", False, "The kind of race, such as slalom or an oval."),
         ("team, car, nation", False, "Any other column of words is shared by who has the same."),
         ("known_grid", False, "Any number known before the race, in columns that begin like this."),
     ],
 }  # fmt: skip
-"""Each column with whether it is needed, and what goes in it."""
+"""For each column, True means required and None means choose one result column."""
 
 ALSO = {
     "date": "day datum match_date matchdate game_date tourney_date event_date",
@@ -73,7 +75,7 @@ ALSO = {
                   "visitor_score pts_away",
     "race": "event race_name grand_prix round meeting",
     "name": "driver rider runner athlete horse skier player competitor",
-    "place": "position pos rank finish result finishing_position",
+    "place": finishes.ALIASES,
 }  # fmt: skip
 """Other names these columns are often given. They are offered, never taken without asking."""
 LINE_UPS = {f"{side}_{name}" for side in ("home", "away") for name in
@@ -110,6 +112,10 @@ class File:
     """What was found wrong while reading, each with ``said`` and ``lines``."""
     also: list[str]
     """What was taken otherwise than the commands would have, in sentences."""
+    ranked_by: str = ""
+    """Which result column was converted to places, if any."""
+    preview: dict | None = None
+    """One example of the conversion, kept apart from rows sent to the model."""
 
 
 def _text(raw: bytes, also: list[str]) -> str:
@@ -241,6 +247,10 @@ class _Form:
                         for i, c in enumerate(heads, 1)]  # fmt: skip
         """The column names, each only once."""
         self.rows = rows
+        self.result = "place"
+
+    def needed(self, kind: str) -> tuple[str, ...]:
+        return GAMES if kind == "games" else (*RACES[:-1], self.result)
 
     def cells(self, column: str) -> list[str]:
         i = self.columns.index(column)
@@ -256,8 +266,8 @@ class _Form:
         tidy = {_tidy(h): c for h, c in reversed([*zip(self.heads, self.columns, strict=True)])}
 
         def of(kind):
-            return {want: tidy[near] for want in KINDS[kind]
-                    for near in [next((n for n in (want, *ALSO[want].split()) if n in tidy), None)]
+            return {want: tidy[near] for want in self.needed(kind)
+                    for near in [next((n for n in (want, *ALSO.get(want, "").split()) if n in tidy), None)]
                     if near}  # fmt: skip
 
         games, races = of("games"), of("races")
@@ -275,8 +285,23 @@ class _Form:
         """``sure`` is whether all of it was found, so that a glance is enough."""
         such = {c: next((x.strip()[:40] for x in self.cells(c) if x.strip()), "")
                 for c in self.columns if c.strip()}  # fmt: skip
-        return Refused(said, kind=kind, needed=list(KINDS[kind]), columns=list(such), such=such,
-                       near=dict(near), ways=WAYS, way=way or "", sure=sure)  # fmt: skip
+        extra = {}
+        if kind == "races":
+            # A generic "result" or "score" column says nothing about which way to rank it.
+            heading = _tidy(near.get(self.result, ""))
+            known = self.result != "place" or heading in (
+                "place", "position", "pos", "rank", "finishing_position"
+            )
+            extra = dict(
+                rules={"place": "Official place", **finishes.MEASURES},
+                rule=self.result if known else "",
+            )
+            if not known:
+                sure = False
+                if self.result in near:
+                    said = "Choose how to rank the result and check the other columns."
+        return Refused(said, kind=kind, needed=list(self.needed(kind)), columns=list(such), such=such,
+                       near=dict(near), ways=WAYS, way=way or "", sure=sure, **extra)  # fmt: skip
 
 
 def read(raw: bytes, name: str = "", names: Mapping[str, str] | None = None, way: str = "") -> File:
@@ -290,20 +315,36 @@ def read(raw: bytes, name: str = "", names: Mapping[str, str] | None = None, way
     own = _columns(form, names, also)
     if names.get("home_score") and names["home_score"] == names.get("away_score"):
         own, rows = _split(form, own, names, way, also)
-    kind = "races" if set(RACES) <= set(own) and not set(GAMES) <= set(own) else "games"
-    if not rows:
-        raise Refused("The file has column names and nothing below them. Add a line for each "
-                      f"{'race and rider' if kind == 'races' else 'game'}.")  # fmt: skip
-    if any(c not in own for c in KINDS[kind]):
+    form.result = next((c for c in own if c in finishes.RESULTS), "place")
+    near = {}
+    if set(GAMES) <= set(own):
+        kind = "games"
+    elif set(form.needed("races")) <= set(own):
+        kind = "races"
+    else:
         kind, near = form.guess()
         if names:
             kind = _kind(names)
-            near = {k: v for k, v in near.items() if k in KINDS[kind] and v not in names.values()}
-        near = {c: c for c in KINDS[kind] if c in own} | near | names
-        missing = [c for c in KINDS[kind] if c not in own]
+            near = {k: v for k, v in near.items() if k in form.needed(kind) and v not in names.values()}
+    if kind == "races":
+        try:
+            # Keep the original headings for unselected columns. Even a heading
+            # displaced by a manual mapping could otherwise reveal a second result.
+            chosen = {v: k for k, v in names.items() if k in finishes.RESULTS}
+            finishes.check_headings(
+                chosen.get(c, h) for c, h in zip(form.columns, heads, strict=True)
+            )
+        except ValueError as exc:
+            raise Refused(str(exc)) from None
+    if not rows:
+        raise Refused("The file has column names and nothing below them. Add a line for each "
+                      f"{'race and rider' if kind == 'races' else 'game'}.")  # fmt: skip
+    needed = form.needed(kind)
+    if missing := [c for c in needed if c not in own]:
+        near = {c: c for c in needed if c in own} | near | names
         how = _way(form.cells(near["date"]), way) if "date" in near else None
-        sure = not set(KINDS[kind]) - set(near) and how is not None
-        if not near and sum(bool(h.strip()) for h in heads) < len(KINDS[kind]) - 1:
+        sure = not set(needed) - set(near) and how is not None
+        if not near and sum(bool(h.strip()) for h in heads) < len(needed) - 1:
             raise Refused("The first line of the file has to be the column names, such as date, "
                           "home and away. Take out whatever stands above them.")  # fmt: skip
         raise form.ask(
@@ -312,7 +353,36 @@ def read(raw: bytes, name: str = "", names: Mapping[str, str] | None = None, way
             "which, or rename them in the file.", kind, near, how or way, sure,
         )  # fmt: skip
     file = File(name, kind, [], [], [c for c in own if c], [], also)
-    return _rows(file, own, form, rows, way, names)
+    file = _rows(file, own, form, rows, way, names)
+    if kind != "races" or form.result == "place":
+        return file
+    try:
+        ranked = finishes.as_places(file.rows, file.lines)
+    except ValueError as exc:
+        raise Refused(str(exc)) from None
+    file.also.append(f"{finishes.MEASURES[form.result]}. Equal results share a place.")
+    columns = ["place" if c == form.result else c for c in file.columns]
+    return replace(
+        file, rows=ranked, columns=columns, ranked_by=form.result,
+        preview=_preview(file.rows, ranked, form.result),
+    )
+
+
+def _preview(raw: list[dict], ranked: list[dict], column: str) -> dict | None:
+    """Show the leading results of the latest completed event, even for unsorted files."""
+    def key(row):
+        return _on(row["date"]), row["date"], row["race"]
+
+    latest = max((key(r) for r in ranked if r["place"] == "1"), default=None)
+    if latest is None:
+        return None
+    day, at, event = latest
+    field = [
+        (int(r["place"]), r["name"], source[column].strip())
+        for source, r in zip(raw, ranked, strict=True)
+        if r["date"] == at and r["race"] == event and r["place"].isdigit()
+    ]
+    return dict(date=day, event=event, finishers=len(field), leaders=sorted(field)[:10])
 
 
 def _kind(names: Mapping[str, str]) -> str:
@@ -321,7 +391,7 @@ def _kind(names: Mapping[str, str]) -> str:
 
 def _columns(form: _Form, names: Mapping[str, str], also: list[str]) -> list[str]:
     """The names the commands know, for the columns that have them or were told to be them."""
-    columns, every = form.columns, {c for some in KINDS.values() for c in some}
+    columns, every = form.columns, {*GAMES, *RACES, *finishes.MEASURES}
     if strange := sorted(set(names) - every):
         raise Refused(f"There is no such column to fill as {strange[0]}.")
     if lost := sorted(set(names.values()) - set(columns)):
@@ -384,7 +454,9 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
     needed = ("race", "name") if races else ("home", "away")
     numbers = [c for c in _used(own, file.kind) if c not in ("home_league", "away_league")]
     if races:
-        numbers = ["place", *(c for c in numbers if c.startswith("known_"))]
+        numbers = [c for c in numbers if c.startswith("known_")]
+        if form.result == "place":
+            numbers.insert(0, "place")
     if who_played.told([dict(zip(own, cells, strict=False)) for _, cells in table]):
         numbers = [c for c in numbers if c not in who_played.COLUMNS]
     seen, rows, lines, dates, short, words = set(), [], [], [], [], []
@@ -437,7 +509,7 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
     if dates:
         every = [cells[own.index("date")] for _, cells in table if len(cells) > own.index("date")]
         best, bad = _way(every, way), dates[0][1].strip() or "none"
-        near = {c: form.columns[own.index(c)] for c in KINDS[file.kind] if c in own} | dict(names)
+        near = {c: form.columns[own.index(c)] for c in form.needed(file.kind) if c in own} | dict(names)
         if best is None and len(dates) > len(rows):
             raise form.ask(f"Dates such as {bad!r} cannot be read. In your spreadsheet, have that "
                            "column written as 2026-12-22 and save it again. Or say below which other "
@@ -530,6 +602,9 @@ def summary(file: File) -> dict:
             key = r["date"], r["race"]
             by[key] = by.get(key, False) or _score(r["place"]) == "number"
         out |= _days([(_on(day), over) for (day, _), over in by.items()])
+        if file.ranked_by:
+            out["ranked_by"] = file.ranked_by
+            out["preview"] = file.preview
         return out | {
             "races": len(by), "over": sum(by.values()), "ahead": len(by) - sum(by.values()),
             "sides": len({r["name"] for r in rows}),

@@ -11,6 +11,7 @@ from typing import NamedTuple
 
 from .. import any_race, race
 from ..adapt import GROW
+from ..finishes import as_places
 from .history import Bands, Scores, Tell, _quiet
 
 
@@ -56,7 +57,7 @@ def _past(rows: list[dict]) -> list[race.Ran]:
     if not rows:
         return []
     columns = ("date", "race", "name", "season", "place")
-    plain = [{k: r.get(k, "") for k in columns} for r in rows]
+    plain = [{k: r.get(k, "") for k in columns} for r in as_places(rows)]
     plain.sort(key=itemgetter("date", "race", "name"))
     past = []
     for field, places in any_race.read(plain):

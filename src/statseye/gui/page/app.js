@@ -28,6 +28,7 @@
   const many = (n, one, more) => `${n.toLocaleString("en")} ${n === 1 ? one : more || one + "s"}`;
   const num = (x, places = 1) => { const s = Math.abs(x).toFixed(places); return x < 0 && +s ? "\u2212" + s : s; };
   const points = (x) => { const s = num(x); return x > 0 && +s ? "+" + s : s; };
+  const unitOf = (f) => f.kind === "games" ? "game" : f.ranked_by ? "event" : "race";
   const listed = (some, word = "and") => (some.length < 2 ? some.join("") : `${some.slice(0, -1).join(", ")} ${word} ${some[some.length - 1]}`);
   const ordinal = (n) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
   const plain = (text) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -108,7 +109,7 @@
 
   function share(name, text, rows) {
     const done = el("span", { role: "status" });
-    const f = open.found, over = f.kind === "races" ? many(f.over, "race") : `${many(f.over, "game")} with a score`;
+    const f = open.found, over = f.kind === "races" ? many(f.over, unitOf(f)) : `${many(f.over, "game")} with a score`;
     const from = `From ${f.name} (${over} in the file, the last on ${day(f.to)}). Told by StatsEye.${open.warning ? ` ${open.warning}` : ""}`;
     return el("div", { class: "share" },
       el("button", { type: "button", onclick: async () => {
@@ -165,8 +166,8 @@
     const top = el("div", { class: "start" },
       el("h1", {}, "Who’s likely to win?"),
       el("p", { class: "lead" }, recorded
-        ? "Try a league, a season, singles or races. The examples use invented results recorded with statseye gui."
-        : "Open past results from any sport. Use scores for two teams, players or pairs, or finishing places for a field of competitors."));
+        ? "Try a league, a season, singles, races or archery. The examples use invented results recorded with statseye gui."
+        : "Open past results from any sport. Use scores for two teams, players or pairs, or times, scores or places for a field of competitors."));
     const note = el("div", { class: "note" });
     if (why) note.append(mapping(why).box);
     const input = el("input", { type: "file", accept: ".csv,.txt,.tsv,text/csv", onchange: () => input.files[0] && openFile(input.files[0], note) });
@@ -194,16 +195,19 @@
     const buttons = [["games", "Teams and players", "season.csv"], ["races", "Races and rankings", "races.csv"]].map(([kind, title, example]) =>
       el("button", { type: "button", onclick: (e) => put(kind, title, example, e.currentTarget) }, title));
     const link = el("a", { download: "" }, "Download an example file");
+    const hint = el("p", { class: "gap" });
     function put(kind, title, example, button) {
       buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
       link.href = example;
+      hint.replaceChildren(kind === "games"
+        ? "Use one row per match. Keep the sides in pre-match order. If only the winner is known, use 1 for the winner and 0 for the loser. Set neutral=1 when neither side is at home. "
+        : "Use one row per starter. Pick one result column for the file. Equal results tie. Enter DNF for a non-finisher or leave every result blank for a future event. ", link);
       box.replaceChildren(scroll(`Columns of a file: ${title}`, el("table", {}, head(left("Column"), left("Needed"), left("What goes in it")),
-        el("tbody", {}, begin.columns[kind].map((c) => el("tr", {}, el("td", { class: "left" }, el("code", {}, c.name)), el("td", {}, c.needed ? "yes" : "no"), el("td", {}, c.what)))))));
+        el("tbody", {}, begin.columns[kind].map((c) => el("tr", {}, el("td", { class: "left" }, el("code", {}, c.name)), el("td", {}, c.needed === null ? "pick one" : c.needed ? "yes" : "no"), el("td", {}, c.what)))))));
     }
     put("games", "Teams and players", "season.csv", buttons[0]);
     return el("section", { class: "section" }, el("h2", {}, "What the file holds"),
-      el("p", { class: "gap" }, "Use one row per match or one per entrant in a race. Keep the sides in pre-match order. If only the winner is known, use 1 for the winner and 0 for the loser. Set neutral=1 when neither side is at home. ", link),
-      el("div", { class: "tabs", role: "group", "aria-label": "Kind of file" }, buttons), box);
+      el("div", { class: "tabs", role: "group", "aria-label": "Kind of file" }, buttons), hint, box);
   }
 
   const RULES = [["1-0-0", "1 for a win"], ["2-1-0", "2 for a win, 1 level"], ["3-1-0", "3 for a win, 1 level"]];
@@ -285,22 +289,30 @@
       picks[name] = el("select", { id: `map-${name}`, ...more }, some.map(([v, said]) => el("option", { value: v, selected: v === now }, said)));
       return picks[name];
     };
+    const result = t.rules && t.needed.at(-1);
     const field = (c) => {
       const such = el("p", { class: "small", id: `such-${c}` });
       const tell = () => { const x = t.such[picks[c].value]; such.textContent = x ? `such as ${x}` : "\u00a0"; };
       const list = choose(c, [["", "Choose a column"], ...t.columns.map((x) => [x, x])], t.near[c] || "", { "aria-describedby": such.id, onchange: tell });
       tell();
-      return el("div", { class: "field" }, el("label", { for: list.id }, c), list, such);
+      return el("div", { class: "field" }, el("label", { for: list.id }, c === result ? "Result column" : c), list, such);
     };
     const go = el("button", { type: "button", class: "main", onclick: async () => {
-      const names = Object.fromEntries(t.needed.filter((c) => picks[c].value && picks[c].value !== c).map((c) => [c, picks[c].value]));
+      const names = {};
+      for (const c of t.needed) {
+        const key = c === result ? picks.rule.value : c;
+        if (!picks[c].value || !key) return visit(!picks[c].value ? picks[c] : picks.rule);
+        if (key !== picks[c].value) names[key] = picks[c].value;
+      }
       try { show(await program.again(t.held, names, picks.way.value)); }
       catch (next) { const m = mapping(next); box.replaceWith(m.box); visit(m.first); reveal(m.box); }
     } }, t.sure ? "Yes, read it so" : "Read it so");
     box.append(el("div", { class: "map" }, t.needed.map(field),
+      result ? el("div", { class: "field" }, el("label", { for: "map-rule" }, "How to rank results"),
+        choose("rule", [["", "Choose a rule"], ...Object.entries(t.rules)], t.rule, { required: true })) : null,
       el("div", { class: "field" }, el("label", { for: "map-way" }, "Dates are written as"), choose("way", Object.entries(t.ways), t.way || ""))),
       el("div", { class: "share" }, go));
-    return { box, first: t.needed.map((c) => picks[c]).find((x) => !x.value) || go };
+    return { box, first: Object.values(picks).find((x) => x.required && !x.value) || t.needed.map((c) => picks[c]).find((x) => !x.value) || go };
   }
 
   function told(note, why) {
@@ -343,10 +355,10 @@
     where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => showStart() }, recorded ? "Try another file" : "Open another file"));
     const top = el("div", { class: "head" }, el("h1", {}, own ? own.title : f.name),
       own ? el("p", {}, `Invented for trying this out. The file is `, el("a", { href: f.name, download: "" }, f.name), ".") : null,
-      el("p", { class: "ink" }, found(f)), also(f));
+      el("p", { class: "ink" }, found(f)), also(f), f.preview ? ranking(f) : null);
     const look = el("div", {}), view = el("div", { class: "view", tabindex: "-1" }), notes = el("div", {});
     open.view = view; open.notes = notes;
-    const labels = f.kind === "races" ? { races: "Races", history: TABS.history } : TABS;
+    const labels = f.kind === "races" ? { races: f.ranked_by ? "Events" : "Races", history: TABS.history } : TABS;
     const tabs = Object.keys(labels).filter((t) => f.ahead || (t !== "coming" && t !== "season"));
     const bar = el("div", { class: "tabs", role: "tablist", "aria-label": "What to ask" });
     const pick = (t, focus) => {
@@ -372,17 +384,29 @@
   }
 
   function found(f) {
-    const races = f.kind === "races", one = races ? "race" : "game";
+    const races = f.kind === "races", one = unitOf(f);
     const when = f.from === f.to ? `on ${day(f.to || f.until)}` : `${day(f.from)} to ${day(f.to)}`;
     const over = !f.over ? `No ${one} with a ${races ? "place" : "score"}.`
-      : races ? `${many(f.over, "race")}, ${when}, of ${many(f.sides, "name")}.`
+      : races ? `${many(f.over, one)}, ${when}, with ${many(f.sides, "entrant")}.`
       : `${many(f.over, "game")} with a score, ${when}, between ${many(f.sides, "side")}.`;
     return `${over} ${f.ahead ? `${many(f.ahead, one)} still to come, ${f.ahead === 1 ? "on" : "the last on"} ${day(f.until)}.` : `No ${one} is still to come.`}`;
+  }
+  function ranking(f) {
+    const { event, date, finishers, leaders } = f.preview;
+    const shown = finishers > leaders.length ? `First ${leaders.length} of ${finishers} finishers` : many(finishers, "finisher");
+    return el("details", { class: "gap ranking" },
+      el("summary", {}, "Check how results were ranked"),
+      el("p", {}, el("b", {}, event), ` · ${day(date)} · ${shown}`),
+      el("table", { class: "gap", "aria-label": "Results converted to places" },
+        head("Place", left("Name"), f.ranked_by === "elapsed" ? "Time" : "Score"),
+        el("tbody", {}, leaders.map(([place, name, value]) => el("tr", {},
+          el("td", {}, String(place)), el("td", { class: "name" }, name), el("td", {}, value))))),
+      el("p", { class: "small" }, "Only the order and ties go into the model. If a tiebreak decided the result, use the official place column instead."));
   }
   function also(f) {
     const said = [];
     if (f.competitions && f.competitions.length) said.push(`${many(f.competitions.length, "competition")}: ${few(f.competitions)}.`);
-    if (f.on.length) said.push(`${f.kind === "races" ? "Kinds of race" : "Played on"}: ${few(f.on)}.`);
+    if (f.on.length) said.push(`${f.kind === "races" ? "Event types" : "Played on"}: ${few(f.on)}.`);
     if (f.extra.length) said.push(`Also read: ${few(f.extra)}.`);
     if (f.unused.length) said.push(`Not used: ${few(f.unused)}.`);
     if (f.late) said.push(`${many(f.late, "game")} without a score ${f.late === 1 ? "has" : "have"} a date before the last score, and ${f.late === 1 ? "counts" : "count"} as still to come.`);
@@ -784,7 +808,7 @@
     mine.view.append(el("div", {},
       el("h2", {}, "How well did the forecasts hold up?"),
       el("p", { class: "gap" }, mine.found.kind === "races"
-        ? "After at least 10 races, StatsEye estimates each starter’s chance of winning from places on earlier dates."
+        ? "After at least 10 completed events, StatsEye estimates each starter’s chance of winning from places on earlier dates."
         : "After at least 20 results, StatsEye predicts each day’s games from scores on earlier dates. This checks individual games, leaving out title chances."),
       some.length && mine.found.unlabelled_results ? el("p", { class: "small gap" },
         `Results with no competition name are left out (${mine.found.unlabelled_results}).`) : null,
@@ -795,7 +819,7 @@
   }
 
   function scorecard(t, unit, about) {
-    const races = unit === "race";
+    const races = t.kind === "race_history";
     const reference = races ? "Equal chances" : "Earlier result rates";
     const methods = [["brier", "StatsEye"], ["rating", "Elo ratings"], ["baseline", reference]];
     const range = (p) => p.first === p.last ? brief(p.first) : `${brief(p.first)} to ${brief(p.last)}`;
@@ -848,7 +872,7 @@
   }
 
   function putHistory(box, t, about) {
-    const races = t.kind === "race_history", unit = races ? "race" : "game";
+    const races = t.kind === "race_history", unit = unitOf(open.found);
     const { card, text, message } = scorecard(t, unit, about);
     const options = races ? [["winner", "Winner"]] : [
       ["home", t.any_neutral ? "First side wins" : "Home wins"],
@@ -864,13 +888,13 @@
       card,
       el("h3", {}, races ? "How often did starters win?" : "How often did the outcome happen?"),
       el("p", { class: "small gap" }, races
-        ? `${many(t.entries, "start")} across ${many(t.scored, "race")}. ${t.ties ? `Joint winners split one win equally in ${many(t.ties, "race")}.` : "Each race had a single winner."}`
+        ? `${many(t.entries, "start")} across ${many(t.scored, unit)}. ${t.ties ? `Joint winners split one win equally in ${many(t.ties, unit)}.` : `Each ${unit} had a single winner.`}`
         : "Compare the average forecast in each range with the actual rate." + (t.any_neutral ? " First and second follow the order in the file." : "")),
       races ? "" : el("div", { class: "tools gap" }, chooser("Outcome", options, "home", choose)),
       table,
       el("details", { class: "gap" }, el("summary", {}, "How the replay works"),
         el("p", { class: "gap" }, "Both models start with the same results and update after each day. StatsEye refits its settings when the history grows by at least 25%. ",
-          races ? "The replay includes non-finishers and skips races with no recorded finish. Elo compares each starter with every other starter, counting non-finishers as tied behind finishers."
+          races ? "The replay includes non-finishers and skips events with no recorded finish. Elo compares each starter with every other starter, counting non-finishers as tied behind finishers."
             : "StatsEye gives draws zero probability until a fit includes one. Elo uses the earlier draw rate and adjusts for home advantage except on neutral ground. It rates a pair as one side."),
         el("p", { class: "gap" }, races ? "The replay leaves out starting positions, team names and other extra columns."
           : "The replay leaves out odds, line-ups and extra statistics. Other tabs can use those details and fit their settings on the full history.")));
@@ -880,7 +904,7 @@
 
   function calibration(t, key, title, about, text) {
     const bands = t.calibration[key], races = key === "winner";
-    const units = races ? "races" : "games", count = races ? "starts" : "games";
+    const units = unitOf(open.found) + "s", count = races ? "starts" : "games";
     const outcome = key === "draw" ? "draws" : races ? "wins" : title.toLowerCase();
     const chance = { home: t.any_neutral ? "first side" : "home", away: t.any_neutral ? "second side" : "away", draw: "draw", winner: "win" }[key];
     const rates = (p) => `${num(p * 100)}%`;
@@ -975,6 +999,7 @@
   function viewRaces() {
     const box = el("div", {});
     open.view.append(box);
+    const unit = unitOf(open.found);
     answer(box, "races", {}, (t) => {
       const more = el("div", { class: "gap" }), all = t.races.map((r) => {
         const body = el("tbody", {}), rest = el("div", { class: "gap" }), title = r.event.replace(/^\d{4}-\S+ /, "");
@@ -982,12 +1007,12 @@
         long(body, r.field.map((x) => el("tr", {}, el("td", { class: "name" }, x.name, x.shared.length ? el("span", { class: "small" }, x.shared.join(", ")) : null, hundred(x, "under")),
           el("td", { class: "drawn" }, hundred(x, "own")),
           el("td", {}, pct(x.win)), el("td", {}, pct(x.three)), el("td", { class: "soft" }, pct(x.out)), el("td", { class: "soft" }, num(x.place)))), rest, 40);
-        return el("section", { class: "race" }, el("h2", {}, t.again ? "The last race once more" : title),
-          el("p", { class: "gap" }, [t.again ? "No race in the file is still to come, so this asks what the last field would do again" : day(r.date), r.on || null].filter(Boolean).join(", ") + "."),
-          scroll(title, el("table", {}, head(left("Name"), el("th", { scope: "col", class: "name drawn" }, "Wins, of 100 races"), "To win", "First three", "Out", "Place to expect"), body)), rest,
+        return el("section", { class: "race" }, el("h2", {}, t.again ? `The last ${unit} once more` : title),
+          el("p", { class: "gap" }, [t.again ? "No future event is listed, so this forecast repeats the last field" : day(r.date), r.on || null].filter(Boolean).join(", ") + "."),
+          scroll(title, el("table", {}, head(left("Name"), el("th", { scope: "col", class: "name drawn" }, `Wins in 100 ${unit}s`), "To win", "First three", "Out", "Place to expect"), body)), rest,
           share(title.replace(/[^\p{L}\p{N}]+/gu, "-"), r.text, [["name", "chance to win", "chance of the first three", "chance to be out", "place to expect"], ...r.field.map((x) => [x.name, four(x.win), four(x.three), four(x.out), four(x.place)])]));
       });
-      box.replaceChildren(el("p", {}, "Each dot is one of 100 ways the race may be won, all as likely, beside the name of who wins it. Out is not to finish, and who is out counts as last."));
+      box.replaceChildren(el("p", {}, "Each dot represents a 1% chance of winning. Out means a starter did not finish. Non-finishers count as last."));
       const list = el("div", { class: "gap" });
       long(list, all, more, 6);
       box.append(list, more);
