@@ -25,7 +25,7 @@ The caller owns the clock: learn from a race only once it is out, and ask for fo
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property, lru_cache
-from math import exp, log, pi, sqrt
+from math import exp, expm1, log, pi, sqrt
 from typing import NamedTuple
 
 import numpy as np
@@ -336,7 +336,10 @@ def _logistic(mean, var):
 
 @dataclass(frozen=True)
 class Field:
-    """What is thought of a race to come."""
+    """Win, top places, dropping out and expected place assume at least one finisher.
+
+    ``drops`` holds the independent probabilities before that condition, for drawing races.
+    """
 
     event: str
     names: tuple[str, ...]
@@ -344,24 +347,36 @@ class Field:
     cov: np.ndarray = field(repr=False)
     drops: np.ndarray = field(repr=False)
 
+    @cached_property
+    def _finish(self) -> np.ndarray:
+        """Each starter's chance of finishing, given that somebody does."""
+        # Work in logs when almost everyone drops out. A certain finisher suffices.
+        some = 1.0 if 0 in self.drops else -expm1(float(np.log(self.drops).sum()))
+        if some <= 0:
+            raise ValueError("a race needs at least one possible finisher")
+        return np.minimum((1 - self.drops) / some, 1.0)
+
     @property
     def out(self) -> dict[str, float]:
-        """The chance that each drops out. It is drawn a little towards one half: on invented races where 15% drop
-        out it was told 1 point too high on average, where a third do it was right, and where 86% do it was 1.5 points
-        too low."""
-        return dict(zip(self.names, self.drops.tolist(), strict=True))
+        """The chance that each drops out in a race with a finisher."""
+        return dict(zip(self.names, (1 - self._finish).tolist(), strict=True))
 
     @cached_property
     def _run(self) -> tuple[np.ndarray, np.ndarray]:
-        """For each and at many levels: the chance to be behind that level or out, and to be right there."""
+        """At each level, the chance a rival is behind or out, and of finishing right there."""
         doubt = np.sqrt(np.maximum(np.diag(self.cov), 0.0))
         at = self.mean[:, None] + doubt[:, None] * NODES
         x = np.linspace(at.min() - 5 * LUCK, at.max() + 5 * LUCK, 240)
         z = (x[None, :, None] - at[:, None, :]) / LUCK
-        there = np.exp(-z * z / 2) @ WEIGHTS * (x[1] - x[0]) / LUCK / sqrt(2 * pi)
+        weight = -z * z / 2
+        weight -= weight.max(axis=(1, 2), keepdims=True)
+        there = np.exp(weight) @ WEIGHTS
+        there /= there.sum(1, keepdims=True)
         below = np.cumsum(there, 1) - there / 2
         stay = 1 - self.drops[:, None]
-        return np.maximum(1 - stay + stay * below, 1e-300), stay * there
+        # Once this starter finishes, a finisher is guaranteed. The rivals still
+        # drop out independently at the original rates.
+        return np.clip(1 - stay + stay * below, 0, 1), self._finish[:, None] * there
 
     @cached_property
     def win(self) -> dict[str, float]:
@@ -373,6 +388,8 @@ class Field:
         many = len(self.names)
         if places < 1:
             raise ValueError("ask for one place or more")
+        if places >= many:
+            return dict(zip(self.names, self._finish.tolist(), strict=True))
         below, there = self._run
         out = np.empty(many)
 
@@ -397,8 +414,18 @@ class Field:
         ahead[0] = 1.0
         halve(np.arange(many), ahead)
         if places == 1:
+            # The finite grid leaves a small integration error. Keep the relative
+            # chances, but never let a favourite win more often than they finish.
             out /= out.sum()
-        return dict(zip(self.names, np.clip(out, 0.0, 1.0).tolist(), strict=True))
+            while np.any(out > self._finish):
+                out = np.minimum(out, self._finish)
+                free = out < self._finish
+                if not out[free].any():
+                    break
+                out[free] *= max(0.0, 1 - out[~free].sum()) / out[free].sum()
+        else:
+            out = np.clip(out, list(self.win.values()), self._finish)
+        return dict(zip(self.names, out.tolist(), strict=True))
 
     @cached_property
     def pairs(self) -> np.ndarray:
@@ -420,13 +447,16 @@ class Field:
 
     @property
     def places(self) -> dict[str, float]:
-        """The place each is expected in, where those who are out come last."""
-        ahead = self.pairs.copy()
-        np.fill_diagonal(ahead, 0.0)
-        both = np.multiply.outer(self.drops, self.drops)
-        np.fill_diagonal(both, 0.0)
-        behind = (ahead.T * (1 - both) + both / 2).sum(1)
-        return dict(zip(self.names, (1 + behind).tolist(), strict=True))
+        """Expected place, splitting the trailing places equally among non-finishers."""
+        below, there = self._run
+        # Count faster finishers at each level, subtracting the half chance of
+        # a second copy of oneself finishing ahead.
+        finish = self._finish
+        ahead = there @ (1 - below).sum(0) - finish * (1 - self.drops) / 2
+        # With f finishers among n starters, those out share rank (n + 1 + f) / 2.
+        # A rival finishing leaves this starter's original drop probability intact.
+        trailing = (len(self.names) + 1) * (1 - finish) + self.drops * (finish.sum() - finish)
+        return dict(zip(self.names, (finish + ahead + trailing / 2).tolist(), strict=True))
 
 
 class Races:
