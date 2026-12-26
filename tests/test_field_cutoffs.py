@@ -75,6 +75,11 @@ def test_once_per_earlier_day_then_one_fit_for_all_later_fields(monkeypatch):
     assert progress and [len(x) for x in trained] == [10, 11, 12]
     assert trained[0] == [f"2024-02-{d:02d} Sprint" for d in range(10, 0, -1)]
     assert [b.through for b in batches] == ["2024-02-10", "2024-02-11", "2024-02-13"]
+    # A did not finish the first ten events. Two forecasts on the same date
+    # see the same ten starts and neither blank fixture counts as a start.
+    for batch, count in zip(batches, (10, 11, 12), strict=True):
+        for _, prediction in batch.fields:
+            assert prediction.appearances == dict.fromkeys("ABC", count)
     assert [[r.event for r, _ in b.fields] for b in batches] == [
         ["2024-02-11T11:00 Sprint", "2024-02-11T20:00 Sprint"],
         ["2024-02-13 Sprint"],
@@ -88,6 +93,7 @@ def test_early_fields_are_skipped_without_borrowing_from_another_competition(tmp
     rows = history(12, "West") + early + history() + field(12)
     skipped, upcoming = any_race.forecasts(rows, "East")
     assert skipped.through == "2024-02-04"
+    assert upcoming.fields[0][1].appearances == dict.fromkeys("ABC", 10)
     assert not skipped.fields and not skipped.notes and not skipped.again
     assert len(skipped.skipped) == 1
     report = skipped.skipped[0]
@@ -100,6 +106,19 @@ def test_early_fields_are_skipped_without_borrowing_from_another_competition(tmp
     text = capsys.readouterr().out
     assert report["event"] in text and report["reason"] in text
     assert "through 2024-02-10" in text and "2024-02-12 Sprint" in text
+
+
+def test_appearances_count_starters_in_the_selected_results_even_for_a_repeat():
+    past = history()
+    past[0]["elapsed"] = "DNS"  # C missed a start. A started but never finished.
+    future = field(12)
+    future[1]["name"] = "New"
+    (upcoming,) = any_race.forecasts([*past, *future])
+    # Keep the original six-value unpacking contract for Python callers.
+    _, fields, _, _, _, _ = upcoming
+    assert fields[0][1].appearances == {"A": 10, "C": 9, "New": 0}
+    (repeat,) = any_race.forecasts(past)
+    assert repeat.again and repeat.fields[0][1].appearances == {"A": 10, "B": 10}
 
 
 def test_no_eligible_field_reports_the_problem_instead_of_predicting_a_rematch(tmp_path, capsys):

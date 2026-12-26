@@ -28,7 +28,8 @@ is told of first.
 """
 
 import random
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from math import isfinite, log
 from typing import NamedTuple
@@ -244,7 +245,12 @@ def _batch(fields, tell):
         tell(f"Learning from {len(past):,} events through {through}")
     found = fit(past)
     model = found.model()
-    told = [(r, model.forecast(r)) for r in upcoming]
+    # Count everyone who started, even when they never recorded a place.
+    starts = Counter(name for result in past for name in result.race.entries)
+    told = []
+    for race in upcoming:
+        appearances = {name: starts[name] for name in race.entries}
+        told.append((race, replace(model.forecast(race), appearances=appearances)))
     warnings = [look(d) for d in doubts(past)]
     return ForecastBatch(through, told, not ahead, list(notes(past, found)), [], warnings)
 

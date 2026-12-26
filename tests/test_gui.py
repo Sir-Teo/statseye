@@ -1112,6 +1112,20 @@ def recorded(tmp_path_factory):
     return folder, record_demo.write(folder), record_demo.load(folder)
 
 
+def test_game_answers_round_trip_with_their_own_columns_and_precision(tmp_path, monkeypatch):
+    game = dict(kind="game", home="Ash", away="Elm", win=1 / 3, level=None, appearances=[0, 7])
+    answers = {
+        "game?away=Elm&home=Ash": game,
+        "game?away=Ash&home=Elm": game | dict(home="Elm", away="Ash", win=2 / 3),
+        "one?n=0": game | dict(n=0, through="2025-04-01", prior=20),
+        "coming": dict(kind="coming", games=[]),
+    }
+    data = dict(files={"league": dict(answers=answers)})
+    monkeypatch.setattr(record_demo, "record", lambda: json.loads(json.dumps(data)))
+    record_demo.write(tmp_path)
+    assert record_demo.load(tmp_path) == data
+
+
 def test_a_recording_holds_an_answer_to_all_that_the_page_can_ask(recorded):
     folder, sizes, told = recorded
     assert sum(sizes.values()) < 1_500_000
@@ -1321,6 +1335,7 @@ def test_unscored_matches_show_prior_results_in_list_detail_and_download(server)
     rows = list(csv.DictReader(io.StringIO(csv_of("climbing"))))
     for index in (0, 13, 14, 35, 55):
         rows[index].update(home_elapsed="", away_elapsed="")
+    rows[13]["home"] = "New climber"
     with sync_playwright() as playwright:
         chrome = shutil.which(os.environ["STATSEYE_BROWSER"])
         assert chrome
@@ -1344,13 +1359,26 @@ def test_unscored_matches_show_prior_results_in_list_detail_and_download(server)
 
         games = download()
         assert len(games) == 8
+        assert not games[-1]["home earlier games"] and not games[-1]["away earlier games"]
+        assert "No earlier games in these results for New climber." in panel.inner_text()
+        for game in games[:-1]:
+            for side in ("home", "away"):
+                assert int(game[f"{side} earlier games"]) == sum(
+                    game[side] in (r["home"], r["away"])
+                    for r in rows if r["home_elapsed"] and r["date"] < game["date"]
+                )
         assert "two earlier results" in games[-1]["skipped"] and not games[-1]["home wins"]
         assert [int(g["prior results"]) for g in games[:-1]] == [11, 11, 30, 50, 52, 52, 52]
         assert all(g["results through"] < g["date"] for g in games[:-1])
         panel.locator(".meet tbody button").first.click()
         panel.get_by_text("Results through 1 February 2025", exact=False).wait_for()
         assert "rough estimate" in panel.inner_text()
-        detail = {row["what"]: row["value"] for row in download()}
+        saved = download()
+        assert {row["side"]: row["value"] for row in saved if row["what"] == "earlier games"} == {
+            games[0][side]: games[0][f"{side} earlier games"] for side in ("home", "away")
+        }
+        assert f'{games[0]["home earlier games"]} earlier game' in panel.locator(".three").inner_text()
+        detail = {row["what"]: row["value"] for row in saved}
         assert detail["results through"] == games[0]["results through"] == "2025-02-01"
         assert detail["prior results"] == "11"
         page.get_by_role("tab", name="Rest of the season").click()
@@ -1400,7 +1428,12 @@ def test_earlier_and_future_ranked_events_report_their_own_dates(server):
             with page.expect_download() as action:
                 event.get_by_role("button", name="Download CSV").click()
             with action.value.path().open(encoding="utf-8-sig") as source:
-                assert {r["results through"] for r in csv.DictReader(source)} == {through}
+                saved = list(csv.DictReader(source))
+            assert {r["results through"] for r in saved} == {through}
+            for entrant in saved:
+                assert int(entrant["earlier starts"]) == sum(
+                    r["name"] == entrant["name"] for r in rows if r["high_score"] and r["date"] <= through
+                )
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
         browser.close()
 

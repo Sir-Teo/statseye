@@ -69,7 +69,9 @@ The page asks the same functions as the commands, and [the tests](../tests/test_
 
 Open **Events** or **Races** to see the chance of a win, a top-three finish or a DNF, along with the average place. The [probabilities](race.md#reading-the-probabilities) assume at least one starter finishes. For example, in a field of 120 equally matched finishers, each has a 0.83% chance of winning.
 
-With more than 12 starters, use **Find an entrant** to filter names within that field. **Order by** lets you compare win chances, top-three chances, the lowest risk of a DNF, average places or names. Search and sorting leave the forecasts unchanged. **Copy as text** and **Download CSV** include everyone in order of win chance.
+The count below each name includes starts in completed events on earlier dates in this competition. A `DNF` counts as a start. A `DNS` and a blank event do not. Zero means the name has no earlier start in those results. A runner might have competed before the file began or under a different spelling.
+
+With more than 12 starters, use **Find an entrant** to filter names within that field. **Order by** lets you compare win chances, top-three chances, the lowest risk of a DNF, average places or names. Choose **Fewest earlier starts** to find entrants with little history. Search and sorting leave the forecasts unchanged. **Copy as text** and **Download CSV** include everyone in order of win chance.
 
 The CSV keeps the unrounded probabilities as fractions. Each row includes the event name, calendar date, the date or timestamp from the file under `when`, the event type under `on` and the latest result date used under `results through`. Two sessions with the same name and date can have different start times. With no upcoming event, `repeat` is 1 and `when` is the date of the hypothetical repeat.
 
@@ -100,6 +102,8 @@ See the [example and command-line option](race.md#non-starters-and-missing-resul
 **CSV downloads** for listed matches, events and season tables give the date of the latest result used under `results through`. The match list also gives the fixture `date`, the number of `prior results` in the chosen competition and the reason for any match `skipped`.
 
 ### Match details
+
+Under each win chance, **earlier games** counts completed matches on previous dates for that exact side name in the selected results. Home and away games count together. Two experienced doubles partners can have zero games as a pair. The fixture list flags sides with zero games and exports counts under `home earlier games` and `away earlier games`. Skipped matches leave those cells blank.
 
 **Who starts can be told too**, where the file has [the columns `home_players` and `away_players`](skill.md#who-played-in-a-file). Write the names of both sides with `;` between them. A line above the answer says whether it goes by them. Without them, or with those of one side only, it goes by the sides alone. A game to come takes its line-ups from the file. The rest of the season never uses them.
 
@@ -152,14 +156,21 @@ Open **Review individual forecasts** to see the largest StatsEye errors first. L
 
 When available, **Show forecasts** narrows the search to one top pick, tied top picks, drawn matches or events with shared first place. When only some events match, the review shows the mean error for each method on that selection. Each event counts once, including when you search for a single entrant in a large field. Searching for drawn matches selects by the result, so those scores cannot tell you which method to trust before a match. The main summary and calibration tables still cover the full check.
 
+**Names seen on earlier dates** groups forecasts by whether all, some or none of the competitors have earlier results. This includes the initial training results. The control appears when the file contains more than one group. A draw has no appearance count.
+
+Choose **Some names** to study competitors facing others with more recorded history. When every selected event mixes new and returning names, StatsEye adds the win chances of the new names within each event, then averages across events. **Actual** uses the wins they earned in the same events. Neither side wins a drawn match. Joint winners share credit. Searching for one name still counts every new name in each matching event.
+
+For example, **Cross-country** includes four such races. Hugo Reed shares first with a returning runner in Week 13 and Izzy Ford wins Week 15. Together the four new runners earn 1½ wins in four races, or 37.5%. A handful of races gives a noisy estimate.
+
 Look for **Top pick** and **Actual result**. The table shows the probability each method gave every outcome before seeing the day's results. A large error can make a useful case to investigate, but even a good forecast will miss sometimes.
 
 **Download event CSV** saves every matching replay in the selected order. It includes all outcomes of a match or all starters in a field, even when you search for just one name.
 
 - `prior` counts completed matches or events on earlier dates. `date` is the day used for learning. `when` keeps the imported match date and any start time. For fields, `event` includes the date and any start time.
+- `earlier_appearances` counts earlier matches for the named side or starts for the named entrant. It is blank for a draw. To reproduce the mixed group, select **Some names** before downloading, then add `forecast` and `credit` separately for rows with zero earlier appearances. Divide each total by the number of distinct replays in the download.
 - `forecast`, `elo` and `baseline` are probabilities from 0 to 1. A `top_pick` of 1 marks each most likely outcome. The actual result earns 1 in `credit`, split equally among joint winners.
 - `pick_weight` is zero for other outcomes, 1 for the only top pick or ½ for each of two tied picks. Multiply it by `credit` to get `pick_credit`. Add these values across the replay to get the top pick’s earned credit. A correctly picked draw earns 1 if the draw alone was most likely.
-- To check the score for one replay, square each difference between probability and credit, add the squares and divide by two. The CSV repeats the three scores (`brier`, `elo_error`, `baseline_error`) on each row of the replay. To reproduce the overall scores, clear the search, select **All forecasts** if a filter is shown and average **one score per replay** for each method. Counting each row would give larger fields more weight.
+- To check the score for one replay, square each difference between probability and credit, add the squares and divide by two. The CSV repeats the three scores (`brier`, `elo_error`, `baseline_error`) on each row of the replay. To reproduce the overall scores, clear the search, select **All forecasts** and **No filter** where available and average **one score per replay** for each method. Counting each row would give larger fields more weight.
 
 ### Did the top picks come through?
 
@@ -210,7 +221,7 @@ Only this computer. It listens on 127.0.0.1, answers no other name than that and
 
 ## Without a program
 
-[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for eight invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
+[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for nine invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
 
 ```sh
 python -m tools.record_demo --into FOLDER

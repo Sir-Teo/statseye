@@ -176,6 +176,9 @@ class Who:
         self.apart = len({abs(g.margin) for g in own if g.margin}) > 1
         self.after = max(g.contest.at for g in self.past)
         self.prior = len(own)
+        # A new doubles partnership can include two familiar players. Count the
+        # side as written, independently of how the model estimates strength.
+        self.appearances = Counter(name for g in own for name in set(any_sport.names(g.contest)))
         self.ground = "on" in self.found.settings.kinds
         self.rough = _rough(own)
         self._one = Lock()
@@ -214,7 +217,7 @@ class Who:
     def coming(self) -> dict:
         games = [
             {k: g[k] for k in ("n", "date", "home", "away", "about", "on", "win", "level", "lose",
-                               "mean", "neutral", "warning", "margin", "rough", "through", "prior")}
+                               "mean", "neutral", "warning", "margin", "rough", "through", "prior", "appearances")}
             | {"late": True} for g in self.earlier
         ]
         lines = [g["text"] for g in self.earlier]
@@ -224,6 +227,7 @@ class Who:
                 n=n, date=_day(c.at), home=home, away=away, about=c.where, on=", ".join(c.on),
                 win=w.home, level=w.draw if w.level else None, lose=w.away, mean=w.mean,
                 late=False, neutral=c.neutral, through=_day(self.after), prior=self.prior,
+                appearances=[self.appearances[home], self.appearances[away]],
                 margin=self.apart, rough=self.rough,
                 warning=any_sport.pair_warning(self.found, c),
             ))  # fmt: skip
@@ -277,6 +281,7 @@ class Who:
         wide = high - low
         out = dict(
             kind="game", home=home, away=away, date=_day(c.at), about=c.where, on=", ".join(c.on),
+            appearances=[self.appearances[home], self.appearances[away]],
             neutral=c.neutral, long=c.long, win=w.home, level=w.draw if w.level else None,
             lose=w.away, mean=w.mean, low=low, high=high, edge=w.level,
             margin=self.apart, whole=self.whole, ground=self.ground, rough=self.rough,
@@ -579,7 +584,7 @@ def _field(race: Race, told: Field, through: str) -> dict:
         when, title = race.when, race.title
     return dict(
         event=race.event, date=date, when=when, title=title, through=through, on=race.on, field=[
-            dict(name=n, win=told.win[n], dots=dots[n], three=three[n], out=out[n],
+            dict(name=n, appearances=told.appearances[n], win=told.win[n], dots=dots[n], three=three[n], out=out[n],
                  place=places[n], shared=[s.partition(":")[2] for s in race.entries[n]])
             for n in _win_order(told)],
         text="\n".join(any_race.table(told, race, limit=None)),

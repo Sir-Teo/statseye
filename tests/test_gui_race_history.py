@@ -11,6 +11,7 @@ from statseye import any_race, race
 from statseye.gui import race_history
 from statseye.gui.race_history import check, replay
 from statseye.gui.read import Refused, read, summary
+from statseye.gui.samples import written
 from statseye.gui.work import WORK
 
 
@@ -189,6 +190,7 @@ def test_field_details_preserve_entrant_order_and_credit_in_the_same_fit(monkeyp
     events = report.pop("events")
     assert report == plain
     assert [e["prior"] for e in events] == [10, 10, 12]
+    assert [e["appearances"] for e in events] == [[10, 10, 10], [10, 10], [12, 12, 11]]
     assert events[0]["event"] == "2025-01-11T09:00 Heat"
     assert events[0]["picks"] == [0, 1] and events[0]["credit"] == [0.5, 0, 0.5]
     assert events[1]["credit"] == [0, 1]  # A non-finisher is still a starter.
@@ -227,6 +229,21 @@ def test_field_details_preserve_entrant_order_and_credit_in_the_same_fit(monkeyp
         assert picks["forecast"] == pytest.approx(expected)
     gaps = [p["top"]["observed"] / p["scored"] - p["top"]["forecast"] for p in (early, late)]
     assert report["top"]["leave_one_date"] == pytest.approx(dict(low=min(gaps), high=max(gaps)))
+
+
+def test_field_appearances_count_starts_including_dnfs_only_on_earlier_dates():
+    rows = past(9) + field(10, (1, 2, 3, "DNF", "DNS"))
+    rows += field(10, ("", "", "", "", ""), "Postponed")
+    rows += field(11, (1, 2, 3, "DNS", "DNF"), "Heat", "T09:00")
+    rows += field(11, (1, "DNS", "DNF", 2, 3), "Final", "T16:00")
+    rows += field(12, (1, 2, 3, 4, 5))
+    cup = [r | {"competition": "Cup"} for r in rows]
+    other = [r | {"competition": "League"} for r in field(10, (1, 2, 3, 4, 5))]
+    file = read(written(other + cup[::-1]).encode())
+    early, late, after = check(file.rows, about="Cup", details=True)["events"]
+    assert early["names"] == list("ABCE") and early["appearances"] == [10, 10, 10, 0]
+    assert late["names"] == list("ACDE") and late["appearances"] == [10, 10, 1, 0]
+    assert after["names"] == list("ABCDE") and after["appearances"] == [12, 11, 12, 2, 2]
 
 
 def test_field_band_boundaries_include_the_lower_edge_and_every_win(monkeypatch):

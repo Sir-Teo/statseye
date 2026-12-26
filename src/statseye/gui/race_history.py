@@ -1,6 +1,6 @@
 """Check race winners from earlier results, with equal weight for each race."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -68,8 +68,17 @@ def _past(rows: list[dict], about: str) -> list[race.Ran]:
     return sorted(past, key=lambda r: (r.race.at, r.race.event))
 
 
-def replay(rows: list[dict], tell: Tell = _quiet, *, about: str = "") -> Iterator[Checked]:
-    """Forecast one competition before revealing any result from each day."""
+def replay(
+    rows: list[dict],
+    tell: Tell = _quiet,
+    *,
+    about: str = "",
+    appearances: Counter[str] | None = None,
+) -> Iterator[Checked]:
+    """Forecast one competition before revealing any result from each day.
+
+    At each yield the optional counter holds starts per entrant up to the previous day.
+    """
     past = _past(rows, about)
     model, prior = None, 0
     refits = Refits()
@@ -89,6 +98,9 @@ def replay(rows: list[dict], tell: Tell = _quiet, *, about: str = "") -> Iterato
                 yield Checked(day, done.race.event, prior, prediction, winners, rating)
             for done in today:
                 model.learn(done)
+        if appearances is not None:
+            for done in today:
+                appearances.update(done.race.entries.keys())
         _rate(ratings, today)
         prior += len(today)
     if model is None:
@@ -107,7 +119,9 @@ def check(rows: list[dict], tell: Tell = _quiet, *, about: str = "", details: bo
     entries = 0
     scores = Scores()
     events = []
-    for n, result in enumerate(replay(rows, tell, about=about), 1):
+    appearances = Counter() if details else None
+    issued = replay(rows, tell, about=about, appearances=appearances)
+    for n, result in enumerate(issued, 1):
         if n == 1:
             warmup = result.prior
         entries += len(result.prediction)
@@ -122,11 +136,12 @@ def check(rows: list[dict], tell: Tell = _quiet, *, about: str = "", details: bo
             baseline += 0.5 * (even - observed) ** 2
             rating += 0.5 * (result.rating[name] - observed) ** 2
         picks = scores.add(result.date, score, baseline, rating, outcomes)
-        if details:
+        if appearances is not None:
             names = list(result.prediction)
             events.append(dict(
                 date=result.date, prior=result.prior, event=result.event,
                 names=names, prediction=list(result.prediction.values()),
+                appearances=[appearances[name] for name in names],
                 rating=[result.rating[name] for name in names], baseline=[even] * len(names),
                 credit=[float(y) for _, y in outcomes], picks=picks,
                 brier=score, rating_error=rating, baseline_error=baseline,

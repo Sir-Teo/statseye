@@ -115,6 +115,8 @@ def test_new_partners_carry_their_earlier_results_on_neutral_ground():
     assert b.prediction == pytest.approx(a.prediction[::-1])
     # The rating comparison treats each new partnership as a new side.
     assert a.rating == b.rating == (0.5, 0, 0.5)
+    events = check(rows, details=True)["events"]
+    assert [e["appearances"] for e in events[-2:]] == [[0, None, 0]] * 2
 
     # A later singles result must not switch off the earlier doubles fit.
     single = first | dict(date="2025-02-03", home="Ash", away="Elm")
@@ -370,6 +372,7 @@ def test_game_details_use_the_same_replay_and_keep_start_times_only_for_display(
     events = report.pop("events")
     assert report == plain
     assert [e["prior"] for e in events] == [20, 20, 22]
+    assert [e["appearances"] for e in events] == [[8, None, 8], [8, None, 8], [9, None, 8]]
     assert [e["when"] for e in events] == [r["date"] for r in rows[20:23]]
     assert events[0]["picks"] == [1] and events[0]["credit"] == [0.0, 1.0, 0.0]
     assert events[0]["neutral"] and not events[1]["neutral"]
@@ -389,6 +392,19 @@ def test_game_details_use_the_same_replay_and_keep_start_times_only_for_display(
         ("baseline", "baseline_error"),
     ):
         assert mean(e[key] for e in events) == pytest.approx(report[method])
+
+
+def test_appearances_follow_the_side_across_venues_in_one_competition():
+    rows = [r | {"competition": "Cup"} for r in games(20)]
+    early = rows[0] | dict(date="2025-01-21T09:00", away="New", neutral="1")
+    late = early | dict(date="2025-01-21T18:00", home="New", away="Ash", neutral="0")
+    rows += [early, late, late | dict(date="2025-01-22", season="Next")]
+    rows += [early | dict(date="2025-01-10", competition="League"),
+             early | dict(date="2025-01-11", home_score="", away_score="")]  # fmt: skip
+    first, second, after = check(rows[::-1], about="Cup", details=True)["events"]
+    assert first["appearances"] == [8, None, 0]
+    assert second["appearances"] == [0, None, 8]
+    assert after["appearances"] == [2, None, 10]
 
 
 def test_no_draws_still_counts_every_game_in_the_zero_chance_band():

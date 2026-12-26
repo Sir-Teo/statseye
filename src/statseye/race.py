@@ -497,6 +497,8 @@ class Field:
     mean: np.ndarray = field(repr=False)
     cov: np.ndarray = field(repr=False)
     drops: np.ndarray = field(repr=False)
+    appearances: Mapping[str, int] = field(default_factory=dict, repr=False, compare=False, kw_only=True)
+    """Earlier starts in the file for forecasts from ``any_race.forecasts``."""
 
     @cached_property
     def _some_finish(self) -> float:

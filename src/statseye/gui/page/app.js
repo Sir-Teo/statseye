@@ -88,6 +88,10 @@
         throw new Refused({ refused: what === "game" && asked.home === asked.away ? "A side cannot meet itself. Name two."
           : lost.length ? `Not in the file: ${lost.join(", ")}.` : "This was not recorded. The installed program answers it." });
       }
+      if (Array.isArray(told)) {
+        const [index, ...values] = told;
+        return Object.fromEntries(recorded.game_keys[index].map((k, i) => [k, values[i]]));
+      }
       if (told.event_keys) {
         const { event_keys: keys, events, ...report } = told;
         return { ...report, events: events.map(row => Object.fromEntries(keys.map((k, i) => [k, row[i]]))) };
@@ -750,6 +754,11 @@
     return `${chance} ${delta > 0 ? "rises" : "falls"} from ${pct(before.win)} ${where(before)} to ${pct(now.win)} ${where(now)}.`;
   }
 
+  function newSides(game) {
+    const names = [game.home, game.away].filter((_, i) => !game.appearances[i]);
+    return names.length ? "No earlier games in these results for " + listed(names) + "." : "";
+  }
+
   function putGame(box, t, change = "") {
     const by = (x) => (t.level !== null && Math.abs(x) <= t.edge ? "level" : `${x > 0 ? t.home : t.away} by ${ended(x, t)}`);
     const big = (p) => { const s = pct(p), m = s.match(/^(under|over) (.*)$/); return el("b", {}, m ? [el("span", { class: "more" }, m[1] + " "), m[2]] : s); };
@@ -777,9 +786,13 @@
         (t.new || []).map((x) => ` ${x}.`)),
       change ? el("p", { class: "venue-change ink gap" }, change) : "",
       el("div", { class: "three gap" },
-        el("div", {}, big(t.win), el("span", {}, el("i", { class: "key-dot home" }), `${t.home} win`)),
+        el("div", {}, big(t.win), el("span", {}, el("i", { class: "key-dot home" }), `${t.home} win`),
+          el("small", {}, many(t.appearances[0], "earlier game"))),
         el("div", { class: "mid" }, t.level === null ? null : [big(t.level), el("span", {}, "level")]),
-        el("div", { class: "right" }, big(t.lose), el("span", {}, `${t.away} win`, el("i", { class: "key-dot away" })))),
+        el("div", { class: "right" }, big(t.lose), el("span", {}, `${t.away} win`, el("i", { class: "key-dot away" })),
+          el("small", {}, many(t.appearances[1], "earlier game")))),
+      t.appearances.includes(0) ? el("p", { class: "small gap" }, newSides(t),
+        " Counts use the exact side names, including both partners in doubles.") : "",
       plot, read,
       facts.length ? el("dl", { class: "facts" }, facts.map(([a, b, c]) => el("div", {}, el("dt", {}, a), el("dd", {}, b), el("dd", {}, c)))) : "",
       t.margin ? el("div", { class: "pair" }, partsOf(t), t.steps.length ? stepsOf(t) : null) : "",
@@ -813,6 +826,7 @@
     if (t.through) rows.push(["results through", "", t.through], ["prior results", "", t.prior]);
     if (t.level !== null) rows.push(["chance to end level", "", four(t.level)]);
     rows.push(["chance to win", t.away, four(t.lose)]);
+    rows.push(["earlier games", t.home, t.appearances[0]], ["earlier games", t.away, t.appearances[1]]);
     if (t.margin) {
       const fine = (x) => +x.toFixed(t.digits + 3);
       rows.push([`margin to expect, ${t.home} less ${t.away}`, "", fine(t.mean)], ["middle 80% of margins, from", "", fine(t.low)], ["middle 80% of margins, to", "", fine(t.high)]);
@@ -869,9 +883,9 @@
         return;
       }
       const download = share(open.found.late ? "unscored-matches" : "games-to-come", t.text,
-        [["date", "competition", "home", "away", "home wins", "level", "away wins", "margin to expect", "neutral", "results through", "prior results", "skipped"],
-          ...t.games.map((g) => [g.date, g.about, g.home, g.away, four(g.win), four(g.level), four(g.lose), g.margin ? four(g.mean) : "", g.neutral ? 1 : 0, g.through, g.prior, ""]),
-          ...t.skipped.map((g) => [g.date, g.about, g.home, g.away, "", "", "", "", "", "", "", g.reason])],
+        [["date", "competition", "home", "away", "home wins", "level", "away wins", "margin to expect", "neutral", "results through", "prior results", "skipped", "home earlier games", "away earlier games"],
+          ...t.games.map((g) => [g.date, g.about, g.home, g.away, four(g.win), four(g.level), four(g.lose), g.margin ? four(g.mean) : "", g.neutral ? 1 : 0, g.through, g.prior, "", ...g.appearances]),
+          ...t.skipped.map((g) => [g.date, g.about, g.home, g.away, "", "", "", "", "", "", "", g.reason, "", ""])],
         historical || skipped ? "each forecast uses only earlier dates" : "");
       if (!t.games.length) return box.replaceChildren(skipped, download);
       const [one, other] = neutral ? ["First side wins", "Second side wins"] : ["Home wins", "Away wins"];
@@ -881,6 +895,7 @@
           el("td", { class: "name" }, el("button", { type: "button", class: "plain", onclick: () => { open.chosen = { about: open.about, n: String(g.n) }; open.pick("game", true); } }, `${g.home} \u2013 ${g.away}`),
             historical ? el("p", { class: "small" }, `Results through ${brief(g.through)}${g.rough ? " · Rough estimate" : ""}`) : null,
             mixed ? el("p", { class: "small" }, g.neutral ? "Neutral ground" : g.home + " at home") : null,
+            g.appearances.includes(0) ? el("p", { class: "small" }, newSides(g)) : null,
             g.warning ? el("p", { class: "small" }, g.warning + ".") : null),
           two ? el("td", { class: "soft left" }, g.about) : null,
           el("td", {}, pct(g.win)), level ? el("td", { class: "soft" }, pct(g.level)) : null, el("td", {}, pct(g.lose)), el("td", {}, bar));
@@ -1081,7 +1096,7 @@
   function saveEvents(matches, about, field) {
     const header = ["replay", "date", "competition", "event", "prior", "home", "away", "neutral",
       "outcome", "name", "forecast", "elo", "baseline", "credit", "top_pick",
-      "brier", "elo_error", "baseline_error", "when", "pick_weight", "pick_credit"];
+      "brier", "elo_error", "baseline_error", "when", "pick_weight", "pick_credit", "earlier_appearances"];
     const parts = matches.map(({ event: e, replay }) => {
       const picks = new Set(e.picks);
       const sides = field ? ["", "", ""] : [e.names[0], e.names[2], Number(e.neutral)];
@@ -1090,7 +1105,7 @@
         return [
           replay, e.date, about, e.event, e.prior, ...sides, field ? "winner" : ["home", "draw", "away"][i],
           name, e.prediction[i], e.rating[i], e.baseline[i], e.credit[i], Number(picks.has(i)),
-          e.brier, e.rating_error, e.baseline_error, e.when, weight, e.credit[i] * weight,
+          e.brier, e.rating_error, e.baseline_error, e.when, weight, e.credit[i] * weight, e.appearances[i],
         ];
       }));
     });
@@ -1121,7 +1136,8 @@
       const won = e.credit[i] > 0;
       const labels = [picks.has(i) && "Top pick", won && (winners.length > 1 ? "1/" + winners.length + " win" : "Actual result")];
       return el("tr", { class: won && "focus" },
-        el("th", { scope: "row" }, name, el("small", {}, labels.filter(Boolean).join(" · "))),
+        el("th", { scope: "row" }, name, el("small", {}, labels.filter(Boolean).join(" · ")),
+          e.appearances[i] !== null && el("small", { class: "appearances" }, many(e.appearances[i], "earlier appearance"))),
         el("td", {}, rate(e.prediction[i])), el("td", {}, rate(e.rating[i])), el("td", {}, rate(e.baseline[i])));
     };
     const table = el("table", { "aria-label": "Probabilities and half Brier scores" },
@@ -1138,8 +1154,29 @@
         draw && " The draw gets all the result credit.",
         winners.length > 1 && ` Each joint winner earned 1/${winners.length} of a win.`,
         picks.size > 1 && ` Credit is averaged across the ${picks.size} tied picks.`),
+      el("p", { class: "small gap" },
+        `Appearances count exact ${field ? "entrant" : "side"} names on earlier dates in this competition.`,
+        e.appearances.includes(0) && " Zero can reflect a short history or a name change."),
       longField && el("p", { class: "small" }, "Scroll the table to see all starters or search for a name to bring it to the top."),
       el("div", { class: "outcomes gap" }, box));
+  }
+
+  function firstAppearances(matches, field) {
+    // Combine probabilities within each event before averaging. A draw has no
+    // appearance count, and a shared win contributes fractional credit.
+    let expected = 0, earned = 0;
+    for (const { event } of matches) {
+      event.appearances.forEach((n, i) => {
+        if (n !== 0) return;
+        expected += event.prediction[i];
+        earned += event.credit[i];
+      });
+    }
+    return el("p", { class: "small gap" },
+      el("b", { class: "ink" }, "Names with no earlier appearances"),
+      `Forecast ${rate(expected / matches.length)} · Actual ${rate(earned / matches.length)}`,
+      field ? " of wins. Each event counts once and joint winners share credit."
+        : " of matches won. A draw gives neither side a win.");
   }
 
   function review(events, about, field) {
@@ -1150,16 +1187,26 @@
         event, replay: i + 1, text: plain([event.date, event.when, event.event, ...event.names].join("\n")),
         pick: event.picks.length > 1 ? "tied" : "one",
         sharedOrDrawn: field ? event.credit.some((x) => x > 0 && x < 1) : event.credit[1] === 1,
+        seen: !event.appearances.includes(0) ? "all" : event.appearances.some((n) => n > 0) ? "some" : "none",
       }));
-      let matches, position, group = "all", order = "error";
+      let matches, position, conflict, order = "error";
       const tied = index.filter((x) => x.pick === "tied").length;
       const results = index.filter((x) => x.sharedOrDrawn).length;
-      const groups = [["all", "All forecasts", index.length], ["one", "One top pick", index.length - tied],
-        ["tied", "Tied top picks", tied], ["result", field ? "Shared first place" : "Drawn matches", results]]
-        .filter(([, , n]) => n).map(([key, name, n]) => [key, `${name} (${n.toLocaleString("en")})`]);
+      const seen = { all: 0, some: 0, none: 0 };
+      for (const entry of index) seen[entry.seen]++;
+      const counted = (items) => items.filter(([, , n]) => n)
+        .map(([key, name, n]) => [key, `${name} (${n.toLocaleString("en")})`]);
+      const groups = counted([["all", "All forecasts", index.length], ["one", "One top pick", index.length - tied],
+        ["tied", "Tied top picks", tied], ["result", field ? "Shared first place" : "Drawn matches", results]]);
+      const names = counted([["any", "No filter", index.length], ["all", "All names", seen.all],
+        ["some", "Some names", seen.some], ["none", "No names", seen.none]]);
+      const byResult = (tied || results) ? chooser("Show forecasts", groups, "all", filter) : null;
+      const byNames = names.length > 2 ? chooser("Names seen on earlier dates", names, "any", filter) : null;
+      const group = byResult?.querySelector("select"), prior = byNames?.querySelector("select");
       const options = [["error", "Biggest errors first"], ["stats", "Largest StatsEye lead"],
         ["elo", "Largest Elo lead"], ["new", "Newest first"], ["old", "Oldest first"]];
       const count = el("span", { role: "status" }), view = el("div", {}), subset = el("div", { class: "subset" });
+      const mixed = el("div", { class: "mixed" });
       const previous = el("button", { type: "button", onclick: () => show(position - 1) }, "Previous");
       const next = el("button", { type: "button", onclick: () => show(position + 1) }, "Next");
       const download = el("button", { type: "button", onclick: () => saveEvents(matches, about, field) }, "Download event CSV");
@@ -1179,13 +1226,24 @@
         view.replaceChildren(matches.length ? eventView(matches[i], field, query())
           : el("p", { class: "gap" }, "No forecasts match. ",
             el("button", { type: "button", class: "plain", onclick: () => {
+              if (conflict) {
+                group.value = "all";
+                prior.value = "any";
+              }
               search.value = ""; filter(); search.focus();
-            } }, "Clear search")));
+            } }, conflict ? "Reset filters" : "Clear search")));
       }
       function filter() {
         const text = query();
-        matches = index.filter((entry) => entry.text.includes(text)
-          && (group === "all" || group === entry.pick || (group === "result" && entry.sharedOrDrawn)));
+        const pick = group?.value || "all", names = prior?.value || "any";
+        const eligible = index.filter((entry) => (names === "any" || names === entry.seen)
+          && (pick === "all" || pick === entry.pick || (pick === "result" && entry.sharedOrDrawn)));
+        conflict = !eligible.length;
+        matches = text ? eligible.filter((entry) => entry.text.includes(text)) : eligible;
+        mixed.replaceChildren();
+        if (matches.length && matches.every((x) => x.seen === "some")) {
+          mixed.append(firstAppearances(matches, field));
+        }
         subset.hidden = !matches.length || matches.length === index.length;
         if (!subset.hidden) {
           const mean = (key) => matches.reduce((sum, entry) => sum + entry.event[key], 0) / matches.length;
@@ -1212,9 +1270,8 @@
       }
       panel.append(
         el("div", { class: "tools gap" }, el("div", { class: "field" }, el("label", { for: id }, "Search forecasts"), search),
-          (tied || results) ? chooser("Show forecasts", groups, group, (value) => { group = value; filter(); }) : null,
-          chooser("Review order", options, "error", sort)),
-        subset, el("div", { class: "pager" }, previous, count, next), view,
+          byResult, byNames, chooser("Review order", options, "error", sort)),
+        subset, mixed, el("div", { class: "pager" }, previous, count, next), view,
         el("p", { class: "small gap" }, field ? "Equal gives each starter the same chance of winning. "
           : "The Rates column shows how often each outcome occurred on earlier dates. ", "The biggest errors have the highest StatsEye half Brier scores. A lead is how much lower one method’s error was than the other’s."),
         el("div", { class: "export gap" }, download,
@@ -1487,11 +1544,11 @@
 
       function save() {
         const rows = [["competition", "event", "date", "when", "on", "repeat", "through", "first", "second",
-          "ahead", "both_out", "behind", "if_both", "independent_if_both", "shared"]];
+          "ahead", "both_out", "behind", "if_both", "independent_if_both", "shared", "first_earlier_starts", "second_earlier_starts"]];
         data.rivals.forEach((x, i) => {
           if (i !== first) rows.push([about, r.title, r.date, r.when, r.on, Number(again), r.through,
             field[first].name, field[i].name, x.ahead, x.both_out, x.behind, x.if_both, x.independent_if_both,
-            x.shared.join(", ")]);
+            x.shared.join(", "), field[first].appearances, field[i].appearances]);
         });
         saved(`${fileName.slice(0, 64)}-rivals-${first + 1}.csv`, "\ufeff" + csv(rows), "text/csv");
       }
@@ -1517,7 +1574,10 @@
             return;
           }
         }
-        result.replaceChildren(...rivalChances(field[i].name, field[j].name, data.rivals[j]));
+        result.replaceChildren(
+          el("p", { class: "small gap" }, [field[i], field[j]].map((x) =>
+            `${x.name} · ${many(x.appearances, "earlier start")}`).join("  /  ")),
+          ...rivalChances(field[i].name, field[j].name, data.rivals[j]));
         exportRow.hidden = false;
       }
       choose(first, second);
@@ -1531,7 +1591,7 @@
       head(left("Entrant"), "Win", "Top three", "DNF", "Average place"), body));
     const row = (x) => el("tr", {},
       el("th", { scope: "row", class: "name" }, x.name,
-        x.shared.length ? el("span", { class: "small" }, x.shared.join(", ")) : null),
+        el("span", { class: "small" }, [...x.shared, many(x.appearances, "earlier start")].join(" · "))),
       el("td", {}, rate(x.win)), el("td", {}, rate(x.three)),
       el("td", { class: "soft" }, rate(x.out)), el("td", { class: "soft" }, num(x.place)));
     if (field.length <= 12) {
@@ -1541,7 +1601,7 @@
 
     // Only change the view. Keeping the whole field in win order also keeps exports stable.
     const order = [["win", "Win chance"], ["three", "Top three chance"], ["out", "Lowest DNF chance"],
-      ["place", "Best average place"], ["name", "Name"]];
+      ["place", "Best average place"], ["appearances", "Fewest earlier starts"], ["name", "Name"]];
     const id = `entrant-${++ids}`, status = el("p", { class: "small", role: "status" });
     let by = "win";
     const search = el("input", { type: "search", id, autocomplete: "off", oninput: draw });
@@ -1572,20 +1632,22 @@
         const title = r.title || r.event.replace(/^\d{4}-\S+ /, ""), when = r.when || r.date;
         const stamp = fieldTime(r.date, when);
         const columns = ["name", "chance to win", "chance of the first three", "chance to be out",
-          "place to expect", "results through", "event", "date", "when", "on", "repeat"];
+          "place to expect", "results through", "event", "date", "when", "on", "repeat", "earlier starts"];
         const rows = r.field.map((x) => [x.name, x.win, x.three, x.out, x.place, r.through,
-          title, r.date, when, r.on, Number(t.again)]);
+          title, r.date, when, r.on, Number(t.again), x.appearances]);
         if (about) {
           columns.unshift("competition");
           for (const row of rows) row.unshift(about);
         }
         const fileName = [when.replace("+", "-plus-"), about, title].filter(Boolean).join("-").replace(/[^\p{L}\p{N}]+/gu, "-");
         const label = [about, title, stamp].filter(Boolean).join(" · ");
+        const unseen = r.field.filter((x) => !x.appearances).length;
         const copy = [about, t.again ? `Hypothetical repeat on ${stamp}` : "", r.on, r.text].filter(Boolean).join("\n");
         return el("section", { class: "race", role: "group", "aria-label": label },
           el("h2", {}, t.again ? `The last ${unit} once more` : title),
           el("p", { class: "gap" }, t.again ? "No future event is listed, so this forecast repeats the last field on " : "",
             [stamp, r.on].filter(Boolean).join(", "), ". Results through " + day(r.through) + "."),
+          unseen ? el("p", { class: "small gap" }, `${unseen} of ${many(r.field.length, "entrant")} ${unseen === 1 ? "has" : "have"} no earlier start in these results.`) : null,
           compareEntrants(r, n, about, t.again, fileName),
           fieldTable(r.field, label),
           share(fileName, copy, [columns, ...rows], "results through " + day(r.through)));

@@ -221,6 +221,32 @@ def _check_golf(panel, report):
     _check_event_csv(
         review.get_by_role("button", name="Download event CSV"), report["events"], [1, 0], ""
     )
+    earlier = review.get_by_role("combobox", name="Names seen on earlier dates")
+    assert earlier.locator("option").all_inner_texts() == [
+        "No filter (8)",
+        "All names (7)",
+        "No names (1)",
+    ]
+    counts = review.locator("tbody .appearances")
+    assert counts.all_inner_texts() == ["1 earlier appearance"] * 4
+    earlier.select_option("none")
+    assert "Round 11" in review.inner_text() and "a name change" in review.inner_text()
+    assert counts.all_inner_texts() == ["0 earlier appearances"] * 4
+    assert review.locator(".subset dd").all_inner_texts() == [
+        f"{report['events'][0][key]:.4f}" for key in ("brier", "rating_error", "baseline_error")
+    ]
+    export = review.get_by_role("button", name="Download event CSV")
+    _check_event_csv(export, report["events"], [0], "")
+    group = review.get_by_role("combobox", name="Show forecasts")
+    group.select_option("one")
+    assert review.get_by_role("status").inner_text() == "0 of 0" and export.is_disabled()
+    assert not review.get_by_role("table").is_visible()
+    assert not review.locator(".subset").is_visible()
+    review.get_by_role("button", name="Reset filters").press("Enter")
+    assert earlier.input_value() == "any" and group.input_value() == "all"
+    assert review.get_by_role("combobox", name="Review order").input_value() == "new"
+    assert review.get_by_role("status").inner_text() == "1 of 8" and export.is_enabled()
+    assert review.get_by_role("searchbox").evaluate("e => e === document.activeElement")
     assert panel.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
@@ -242,6 +268,7 @@ def _field_download(section, event, competition=""):
         assert float(row["chance of the first three"]) == entrant["three"]
         assert float(row["chance to be out"]) == entrant["out"]
         assert float(row["place to expect"]) == entrant["place"]
+        assert int(row["earlier starts"]) == entrant["appearances"]
     assert sum(float(r["chance to win"]) for r in rows) == pytest.approx(1, abs=1e-12)
     return download.value.suggested_filename
 
@@ -258,6 +285,8 @@ def _rival_download(panel, event, expected, competition=""):
     rivals = [(names[i], p) for i, p in enumerate(expected["rivals"]) if i != first]
     for row, (name, pair) in zip(rows, rivals, strict=True):
         assert row["first"] == names[first] and row["second"] == name
+        assert int(row["first_earlier_starts"]) == event["field"][first]["appearances"]
+        assert int(row["second_earlier_starts"]) == event["field"][names.index(name)]["appearances"]
         assert row["competition"] == competition and row["event"] == event["title"]
         assert row["on"] == event["on"] and row["repeat"] == "0"
         for key in ("date", "when", "through"):
@@ -274,6 +303,8 @@ def _compare_entrants(section, event, forecast, n=0, competition=""):
     panel.locator("dd").first.wait_for()
     names = [r["name"] for r in event["field"]]
     assert panel.locator("dt").all_inner_texts() == [names[0] + " ahead", "Both DNF", names[1] + " ahead"]
+    for x in event["field"][:2]:
+        assert f'{x["name"]} · {x["appearances"]} earlier start' in panel.inner_text()
     expected = forecast.rivals(n, 0)
     pair = expected["rivals"][1]
     values = [pair[key] for key in ("ahead", "both_out", "behind")]
@@ -364,12 +395,13 @@ def _large_fields(page):
             "e => e.scrollHeight > e.clientHeight && e.scrollWidth <= e.clientWidth"
         )
         section.get_by_role("combobox", name="Order by").select_option(label="Name")
-        assert table.locator("tbody th").first.inner_text() == last
+        assert "120 of 120 entrants have no earlier start" in section.inner_text()
+        assert table.locator("tbody th").first.inner_text().splitlines() == [last, "0 earlier starts"]
         search = section.get_by_role("searchbox", name="Find an entrant")
         search.fill("absent")
         assert not table.is_visible() and "No entrants match" in section.inner_text()
         search.fill("archer 119")
-        assert table.locator("tbody th").all_inner_texts() == [last]
+        assert table.locator("tbody th").all_inner_texts() == [last + "\n0 earlier starts"]
         assert "1 of 120 entrants" in section.inner_text()
         filenames.append(_field_download(section, event))
         panel = _compare_entrants(section, event, forecast, n=i)
@@ -390,7 +422,8 @@ def _check_event_csv(button, events, selected, competition):
             reader.fieldnames
             == (
                 "replay date competition event prior home away neutral outcome name forecast elo "
-                "baseline credit top_pick brier elo_error baseline_error when pick_weight pick_credit"
+                "baseline credit top_pick brier elo_error baseline_error when pick_weight pick_credit "
+                "earlier_appearances"
             ).split()
         )
         rows = list(reader)
@@ -414,6 +447,9 @@ def _check_event_csv(button, events, selected, competition):
             assert row["name"] == event["names"][n]
         assert (replay, n) not in seen
         seen.add((replay, n))
+        earlier = event["appearances"][n]
+        assert (earlier is None) == (row["outcome"] == "draw")
+        assert row["earlier_appearances"] == ("" if earlier is None else str(earlier))
         assert row["top_pick"] == str(int(n in event["picks"]))
         weight = 1 / len(event["picks"]) if n in event["picks"] else 0
         assert float(row["pick_weight"]) == weight
@@ -437,7 +473,7 @@ def _check_tied_credit(panel, competition):
     rows = [
         dict(date=f"2025-01-{day:02d}", race="Sprint", name=name, place=str(place))
         for day, places in enumerate([(1, 1, 3)] * 10 + [(1, 3, 1), (1, 2, 3), (1, 2, 3)], 1)
-        for name, place in zip("ABC" if day < 13 else "XYZ", places, strict=True)
+        for name, place in zip({12: "ADE", 13: "XYZ"}.get(day, "ABC"), places, strict=True)
     ]
     report = check(rows, details=True)
     panel.page.evaluate(
@@ -459,6 +495,31 @@ def _check_tied_credit(panel, competition):
     ]
     group.select_option("one")
     assert "Replay #2" in review.inner_text()
+    earlier = review.get_by_role("combobox", name="Names seen on earlier dates")
+    assert earlier.locator("option").all_inner_texts() == [
+        "No filter (3)",
+        "All names (1)",
+        "Some names (1)",
+        "No names (1)",
+    ]
+    group.select_option("all")
+    earlier.select_option("some")
+    assert review.get_by_role("status").inner_text() == "1 of 1"
+    assert "Replay #2" in review.inner_text()
+    search = review.get_by_role("searchbox")
+    search.fill("D")
+    # Searching for D selects the whole field. Both D and E are new.
+    expected = sum(report["events"][1]["prediction"][1:])
+    assert f"Forecast {expected:.1%} · Actual 0.0% of wins" in review.locator(".mixed").inner_text()
+    assert "0 earlier appearances" in review.locator("tbody th").first.inner_text()
+    search.fill("X")
+    assert not review.locator(".mixed").inner_text()
+    review.get_by_role("button", name="Clear search").press("Enter")
+    assert earlier.input_value() == "some" and "Replay #2" in review.inner_text()
+    _check_event_csv(
+        review.get_by_role("button", name="Download event CSV"), report["events"], [1], competition
+    )
+    earlier.select_option("any")
     group.select_option("tied")
     review.get_by_role("combobox", name="Review order").select_option("old")
     assert "Top pick credit was 25.0%." in review.inner_text()
@@ -488,6 +549,7 @@ def _check_draw_credit(panel):
     ]
     # Two draws on the same date give both methods identical errors across the two games.
     rows[-1]["date"] += "T09:00"
+    rows[-1]["away"] = "Birch"
     rows.append(rows[-1] | {"date": "2025-01-21T16:00"})
     report = check_games(rows, details=True)
     panel.page.evaluate(
@@ -497,17 +559,52 @@ def _check_draw_credit(panel):
     panel.get_by_text("Review individual forecasts", exact=True).press("Enter")
     review = panel.locator(".review")
     assert "Top pick · Actual result" in review.locator("tbody th").nth(1).inner_text()
+    assert not review.get_by_role("combobox", name="Names seen on earlier dates").count()
+    assert not review.locator("tbody th").nth(1).locator(".appearances").count()
     assert "Top pick credit was 100.0%." in review.inner_text()
+    assert "Actual 0.0% of matches won" in review.locator(".mixed").inner_text()
     order = review.get_by_role("combobox", name="Review order")
     for method in ("stats", "elo"):
         order.select_option("new")
         assert "Replay #2" in review.inner_text()
+        assert review.locator("tbody .appearances").all_inner_texts() == [
+            "20 earlier appearances", "0 earlier appearances"
+        ]
         order.select_option(method)
         assert "Replay #1" in review.inner_text()
     review.get_by_role("searchbox", name="Search forecasts").fill("09:00")
     _check_event_csv(
         review.get_by_role("button", name="Download event CSV"), report["events"], [0], ""
     )
+
+
+def _check_running(page, sample):
+    """Use earlier names to select mixed events, then narrow the check to a shared win."""
+    page.goto("about:blank")
+    page.goto(ADDRESS + "demo/index.html#running")
+    section = page.locator("section.race")
+    section.get_by_text("1 of 8 entrants has no earlier start", exact=False).wait_for()
+    assert "0 earlier starts" in section.get_by_role("row", name=re.compile("Kai Dune")).inner_text()
+    _field_download(section, sample["answers"]["races"]["races"][0])
+    page.get_by_role("tab", name="Check forecasts").press("Enter")
+    page.get_by_text("Review individual forecasts", exact=True).press("Enter")
+    review = page.locator(".review")
+    earlier = review.get_by_role("combobox", name="Names seen on earlier dates")
+    assert not review.locator(".mixed").inner_text()
+    earlier.select_option("some")
+    events = sample["answers"]["history"]["events"]
+    mixed = [e for e in events if 0 in e["appearances"]]
+    assert len(mixed) == 4
+    expected = sum(e["prediction"][e["appearances"].index(0)] for e in mixed) / len(mixed)
+    forecast = f"{expected:.2%}" if expected < 0.1 else f"{expected:.1%}"
+    assert f"Forecast {forecast} · Actual 37.5%" in review.locator(".mixed").inner_text()
+    review.get_by_role("combobox", name="Show forecasts").select_option("result")
+    assert "Actual 50.0% of wins" in review.locator(".mixed").inner_text()
+    assert "Hugo Reed" in review.inner_text()
+    _check_event_csv(review.get_by_role("button", name="Download event CSV"), events, [2], "")
+    earlier.select_option("all")
+    assert not review.locator(".mixed").inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def _check_review(panel, report, competition=""):
@@ -706,6 +803,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             golf = samples["golf"]["answers"]["history"]
             _check_periods(panel, golf)
             _check_golf(panel, golf)
+            _check_running(page, samples["running"])
             page.goto("about:blank")
             page.goto(ADDRESS + "demo/index.html#races")
             first = page.locator("section.race").first
@@ -714,6 +812,12 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             expected = sorted(event["field"], key=lambda row: row["place"])
             names = first.locator("tbody th").all_inner_texts()
             assert [name.splitlines()[0] for name in names] == [row["name"] for row in expected]
+            first.get_by_role("combobox", name="Order by").select_option(label="Fewest earlier starts")
+            expected = sorted(event["field"], key=lambda row: row["appearances"])
+            names = first.locator("tbody th").all_inner_texts()
+            for name, row in zip(names, expected, strict=True):
+                assert name.splitlines()[0] == row["name"]
+                assert f'{row["appearances"]} earlier start' in name
             _field_download(first, event)
             _race_pairs(page, samples["races"]["answers"]["races"]["races"], races)
             page.get_by_role("tab", name="Races").press("ArrowRight")
@@ -763,7 +867,8 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
                 event = swimming[f"races?about={label}"]["races"][0]
                 swimmers = page.get_by_role("tabpanel").locator(".race tbody .name")
                 swimmers.first.wait_for()
-                assert swimmers.first.inner_text().strip() == event["field"][0]["name"]
+                assert swimmers.first.inner_text().splitlines()[0] == event["field"][0]["name"]
+                assert f'{event["field"][0]["appearances"]} earlier start' in swimmers.first.inner_text()
                 assert f"{events} events," in page.locator(".head").inner_text()
                 assert len(event["field"]) == 8
                 _field_download(page.locator("section.race"), event, label)

@@ -144,6 +144,8 @@ The first three chances sum to one. Suppose Ann and Bo are equally fast when bot
 
 The normal speed difference includes the uncertainty of both entrants, subtracts their shared variation and adds independent luck for each. A shared team effect can cancel when comparing teammates. With five or more possible finishers, the approximate table and these direct comparisons can disagree even on which outcome is more likely. The CSV lists any shared labels under `shared`. An inapplicable conditional chance is blank in the CSV and `None` in Python.
 
+The rival CSV lists `first_earlier_starts` and `second_earlier_starts` for the two entrants. The field CSV has `earlier starts` for each entrant. For each `(race, forecast)` in a batch’s `fields` from `any_race.forecasts`, `forecast.appearances[name]` counts starts on earlier dates in the selected results, including non-finishes.
+
 ## Look out for files that give the result away
 
 ```python

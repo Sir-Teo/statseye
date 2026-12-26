@@ -30,6 +30,8 @@ SWIMMERS = ("Ana Flint", "Bella May", "Cora North", "Dina Grove",
 CLIMBERS = ("Ava Vale", "Bea Linden", "Cleo Moss", "Dara Ash", "Emma Rill", "Fern Stone")
 GOLFERS = ("Alix Reed", "Blair Dean", "Cara Hill", "Dev Marsh",
            "Eden Gale", "Flo Hart", "Gus Lane", "Hope Penn")  # fmt: skip
+RUNNERS = ("Alba Rye", "Bo Lake", "Cora Pike", "Dax Bell", "Evie Ash", "Finn Gale",
+           "Gia Beck", "Hugo Reed", "Izzy Ford", "Jules Pine", "Kai Dune")  # fmt: skip
 
 
 def league() -> Iterator[dict]:
@@ -212,6 +214,43 @@ def golf() -> Iterator[dict]:
             )
 
 
+def running() -> Iterator[dict]:
+    """A Saturday 5 km series. New runners join the regulars after ten weeks."""
+    first = date(2025, 8, 2)
+    runners = {name[0]: name for name in RUNNERS}
+    meets = (
+        ("ABCDEF", "20:21 19:58 21:04 22:15 21:25 23:41"),
+        ("ABCDEF", "19:54 20:04 20:44 22:02 21:37 22:58"),
+        ("ABCDEF", "20:48 20:35 21:19 22:33 21:54 23:45"),
+        ("ABCDEF", "20:16 20:24 20:09 21:46 21:08 22:49"),
+        ("ABCDEF", "19:49 19:55 20:31 21:53 20:55 23:02"),
+        ("ABCDEF", "20:06 19:51 20:49 22:10 21:13 22:42"),
+        ("ABCDEF", "20:09 20:38 20:27 21:18 21:46 23:13"),
+        ("ABCDEF", "19:56 19:53 20:19 21:51 20:32 22:03"),
+        ("ABCDEF", "20:39 20:21 20:57 22:00 20:55 23:18"),
+        ("ABCDEF", "19:47 19:56 20:21 21:18 20:49 22:24"),
+        ("ABCDEFG", "20:32 20:21 21:14 22:03 21:08 22:52 20:33"),
+        ("ABCEFG", "20:19 20:12 20:45 21:10 22:07 20:04"),
+        # Hugo shares first with Alba on his first visit.
+        ("ABCDEGH", "19:48 20:04 20:26 21:09 20:55 20:13 19:48"),
+        ("ABDEFGH", "20:18 20:24 21:52 20:49 22:24 20:35 20:07"),
+        ("ABCDEFHI", "20:04 20:17 20:35 21:06 20:56 22:40 20:09 19:51"),
+        ("ABCDEHI", "19:56 20:28 20:52 21:25 21:01 20:17 20:06"),
+        ("ABCDFIJ", "20:13 20:02 20:20 21:44 22:26 20:24 DNF"),
+        ("ABCDEIJ", "20:23 20:06 20:49 21:42 21:22 19:59 21:14"),
+        ("ABCEGIJK", ""),
+    )
+    for week, (group, times) in enumerate(meets, 1):
+        results = times.split() if times else [""] * len(group)
+        for initial, elapsed in zip(group, results, strict=True):
+            yield dict(
+                date=str(first + timedelta(weeks=week - 1)),
+                race=f"5 km · Week {week}",
+                name=runners[initial],
+                elapsed=elapsed,
+            )
+
+
 SAMPLES = {
     "league": ("A league", "Three seasons of eight invented sides. Any two of them can meet.",
                league),
@@ -224,6 +263,7 @@ SAMPLES = {
     "swimming": ("Swimming", "Compare the same eight swimmers in backstroke and freestyle.", swimming),
     "climbing": ("Speed climbing", "Six climbers race in pairs. Faster time wins. A fall counts as a loss.", climbing),
     "golf": ("Golf", "Four play nine holes. The lowest stroke count wins. Tied leaders share first.", golf),
+    "running": ("Cross-country", "New runners join the regulars for a weekly 5 km race.", running),
 }  # fmt: skip
 """Each with its name and what it holds."""
 
@@ -242,6 +282,6 @@ def csv_of(name: str) -> str:
 
 
 __all__ = [
-    "SAMPLES", "archery", "climbing", "csv_of", "golf", "league", "races", "season", "singles",
+    "SAMPLES", "archery", "climbing", "csv_of", "golf", "league", "races", "running", "season", "singles",
     "swimming", "written",
 ]  # fmt: skip

@@ -10,15 +10,15 @@ takes less than 1.5 MB.
 
     index.html style.css spread.css spread.js app.js    the page, from src/statseye/gui/page
     kit.css                                             the colours, from src/statseye/engine/season
-    league.csv season.csv races.csv singles.csv archery.csv swimming.csv climbing.csv golf.csv   the invented files
+    league.csv season.csv races.csv singles.csv archery.csv swimming.csv climbing.csv golf.csv running.csv   the invented files
     recorded.js                                         window.STATSEYE_RECORDED = {...};
 
-``index.html#league``, ``#season``, ``#races``, ``#singles``, ``#archery``, ``#swimming``, ``#climbing`` and ``#golf`` open with that file. In the program
+``index.html#league``, ``#season``, ``#races``, ``#singles``, ``#archery``, ``#swimming``, ``#climbing``, ``#golf`` and ``#running`` open with that file. In the program
 ``recorded.js`` is served empty; here it is one line of JSON between ``window.STATSEYE_RECORDED = ``
 and ``;``. :func:`load` reads it back and :func:`record` makes it, in this layout:
 
     {"start": {"columns": {...}, "samples": [{"id", "title", "what"}], "largest": n},
-     "files": {"league" | "season" | "races" | "singles" | "archery" | "swimming" | "climbing" | "golf": {
+     "files": {"league" | "season" | "races" | "singles" | "archery" | "swimming" | "climbing" | "golf" | "running": {
          "file": {"file", "sample", "found": {what the file holds}, "names": [every side]},
          "work": {"jobs": {...}, "doubts": [...], "notes": {"who": [how the settings were found]}},
          "answers": {KEY: answer}}}}
@@ -32,12 +32,13 @@ escaped:
     history                                        forecasts checked against past games or races
     coming, one?n=0                                the games to come of season, and each of them
     season?points=3-1-0                            its table at the end, for 1-0-0, 2-1-0 and 3-1-0
-    races                                          the upcoming races or archery round
+    races                                          the upcoming races or ranked events
     rivals?first=0&n=0                             the first entrant against the rest of the first field
     races?about=100 m freestyle                    the next meet in one swimming discipline
     history?about=100 m freestyle                  past forecasts for that discipline
 
 On disk each history stores the keys of its event rows once as ``event_keys``.
+Game answers start with an index into ``game_keys``, followed by their values in that order.
 Both the page and :func:`load` restore the dictionaries without rounding the data.
 
 A ``game`` or ``one`` has the chances ``win``, ``level`` (null where nothing ends level) and
@@ -142,6 +143,11 @@ def load(folder: Path) -> dict:
     """Read a recording back."""
     text = (Path(folder) / "recorded.js").read_text("utf-8")
     data = json.loads(text.removeprefix(BEFORE).removesuffix(AFTER))
+    if layouts := data.pop("game_keys", None):
+        for file in data["files"].values():
+            for key, row in file["answers"].items():
+                if isinstance(row, list):
+                    file["answers"][key] = dict(zip(layouts[row[0]], row[1:], strict=True))
     for report in _histories(data):
         if keys := report.pop("event_keys", None):
             report["events"] = [dict(zip(keys, row, strict=True)) for row in report["events"]]
@@ -158,6 +164,17 @@ def write(folder: Path) -> dict[str, int]:
         if all(event.keys() == keys for event in events):
             report["event_keys"] = list(keys)
             report["events"] = [[event[k] for k in keys] for event in events]
+    # A scheduled game has extra fields compared with a hypothetical pairing.
+    layouts = []
+    for file in data["files"].values():
+        for key, answer in file["answers"].items():
+            if answer.get("kind") == "game":
+                columns = list(answer)
+                if columns not in layouts:
+                    layouts.append(columns)
+                file["answers"][key] = [layouts.index(columns), *answer.values()]
+    if layouts:
+        data["game_keys"] = layouts
     told = json.dumps(data, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
     files = {**page_files(), **{f"{name}.csv": csv_of(name) for name in SAMPLES},
              "recorded.js": f"{BEFORE}{told}{AFTER}"}  # fmt: skip

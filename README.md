@@ -29,11 +29,13 @@ statseye gui                                      # a page in your browser. Drop
   <img src="docs/images/gui-light.png" width="880" alt="The page of statseye gui with a file of an invented league: Amberley Vale at home beat Juniper Hill in 52%, level 21%, Juniper Hill win 27%, and a hundred dots along the margin, in blocks from 5 goals for one side to 4 for the other.">
 </picture>
 
-Each dot is one of 100 equally likely ways the game may end. [The page](docs/gui.md) has eight invented files to try. Open **A league** to compare teams, **Half a season** to see title chances or **Singles** for tennis with only the winners recorded. Try **Speed climbing** for [timed head-to-head races](docs/gui.md#scoring-a-match), **Races** for a field of riders or **Archery** to see how scores become places. In **Swimming**, switch between backstroke and freestyle to see [two competitions in one file](docs/race.md#separate-competitions).
+Each dot is one of 100 equally likely ways the game may end. [The page](docs/gui.md) has nine invented files to try. Open **A league** to compare teams, **Half a season** to see title chances or **Singles** for tennis with only the winners recorded. Try **Speed climbing** for [timed head-to-head races](docs/gui.md#scoring-a-match), **Races** for a field of riders or **Archery** to see how scores become places. In **Swimming**, switch between backstroke and freestyle to see [two competitions in one file](docs/race.md#separate-competitions).
 
 Use [Check forecasts](docs/gui.md#check-forecasts) on any example or your own file. Compare StatsEye with Elo ratings and a simple forecast on the same matches or events, using only results from earlier dates. [Review individual forecasts](docs/gui.md#review-individual-forecasts) to find the biggest misses or look up a competitor.
 
 In **Golf**, open **Check forecasts** to compare rounds with one favourite and rounds with tied favourites. Review Round 12 to see how a shared win earns a quarter of a correct pick.
+
+Try **Cross-country** to see how much history each runner has. In **Review individual forecasts**, set **Names seen on earlier dates** to **Some names**. Compare the chances for new runners with the wins they earned against returning runners.
 
 Choose **Most likely outcome** to see how often the top picks came through. If they averaged a 70% chance, did they happen about seven times in ten? For a large field, **All starters** also breaks down win chances below 1%.
 

@@ -5,7 +5,7 @@ every result from that day, including when a team plays twice.
 """
 
 from bisect import bisect_right
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -96,9 +96,17 @@ class _Ratings:
 
 
 def replay(
-    rows: list[dict], about: str = "", tell: Tell = _quiet, *, timestamps: bool = False
+    rows: list[dict],
+    about: str = "",
+    tell: Tell = _quiet,
+    *,
+    timestamps: bool = False,
+    appearances: Counter[str] | None = None,
 ) -> Iterator[Checked]:
-    """Issue forecasts from earlier dates only. Optionally retain start times for display."""
+    """Issue forecasts from earlier dates only. Optionally retain start times for display.
+
+    At each yield the optional counter holds games per side up to the previous day.
+    """
     finished = [r for r in duels.as_scores(rows) if any_sport.score(r) is not None]
     competitions = {r["competition"] for r in finished if r.get("competition")}
     if not about and len(competitions) > 1:
@@ -137,6 +145,8 @@ def replay(
         for g, rating, _ in today:
             outcome = _outcome(g.margin)
             counts[outcome] += 1
+            if appearances is not None:
+                appearances.update(set(any_sport.names(g.contest)))
             ratings.learn(g.contest, outcome, rating)
             if live is None:
                 warmup.append(g)
@@ -377,7 +387,12 @@ def check(rows: list[dict], about: str = "", tell: Tell = _quiet, *, details: bo
     events = []
     any_neutral = False
     # replay either yields a checked game or explains why the file is too short.
-    issued = replay(rows, about, tell, timestamps=True) if details else replay(rows, about, tell)
+    appearances = Counter() if details else None
+    issued = (
+        replay(rows, about, tell, timestamps=True, appearances=appearances)
+        if details
+        else replay(rows, about, tell)
+    )
     for n, game in enumerate(issued, 1):
         if n == 1:
             warmup = game.prior
@@ -394,10 +409,11 @@ def check(rows: list[dict], about: str = "", tell: Tell = _quiet, *, details: bo
         picks = scores.add(day, score, baseline, rating, outcomes)
         for name, (p, observed) in zip(OUTCOMES, outcomes, strict=True):
             calibration[name].add(p, observed)
-        if details:
+        if appearances is not None:
             events.append(dict(
                 date=day, when=game.date, prior=game.prior, event="", neutral=game.neutral,
                 names=[game.home, "", game.away], prediction=list(game.prediction),
+                appearances=[appearances[game.home], None, appearances[game.away]],
                 rating=list(game.rating), baseline=list(game.baseline),
                 credit=[float(y) for _, y in outcomes], picks=picks,
                 brier=score, rating_error=rating, baseline_error=baseline,

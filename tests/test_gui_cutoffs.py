@@ -46,6 +46,14 @@ def test_matches_keep_their_own_cutoff_while_an_ad_hoc_game_uses_all_results(mon
         before = [r for r in completed if r["date"] < day]
         index = game["n"]
         detail = model.one(index)
+        assert (
+            game["appearances"]
+            == detail["appearances"]
+            == [
+                sum(game[side] in (r["home"], r["away"]) for r in before)
+                for side in ("home", "away")
+            ]
+        )
         assert game["through"] == detail["through"] == max(r["date"] for r in before)
         assert game["prior"] == detail["prior"] == len(before)
         assert game["rough"] == detail["rough"] == (len(before) if len(before) < 20 else None)
@@ -83,9 +91,29 @@ def test_same_day_and_later_goals_cannot_create_totals_or_draw_support():
     assert not earlier_game["margin"] and earlier_game["through"] == "2025-02-20"
     assert later_game["total"] and later_game["level"] > 0 and later_game["margin"]
     assert later_game["through"] == "2025-02-21"
+    assert earlier_game["appearances"] == [20, 20]
+    assert later_game["appearances"] == fitted.game("B", "A")["appearances"] == [22, 22]
     assert "20 games" in earlier_game["notes"][0]
     assert "22 games" in fitted.notes[0]
     assert [r["margin"] for r in fitted.coming()["games"]] == [False, True]
+
+
+def test_warned_same_side_match_still_counts_as_just_one_game_per_name():
+    from statseye.gui.history import check
+
+    rows = [
+        dict(
+            date=f"2025-02-{i:02d}",
+            home="A",
+            away="A" if i == 1 else "B",
+            home_score=i % 2,
+            away_score=1,
+        )
+        for i in range(1, 22)
+    ]
+    (game,) = check(rows, details=True)["events"]
+    assert game["prior"] == 20 and game["appearances"] == [20, None, 19]
+    assert answer.who(rows).game("A", "B")["appearances"] == [21, 20]
 
 
 def test_early_results_from_another_competition_cannot_rescue_the_first_day_of_a_cup():
@@ -99,8 +127,33 @@ def test_early_results_from_another_competition_cannot_rescue_the_first_day_of_a
     assert len(prediction.coming()["skipped"]) == 1
     assert game["about"] == "Cup" and game["rough"] == game["prior"] == 2
     assert game["date"] == rows[35]["date"]
+    assert game["appearances"] == [
+        sum(game[side] in (rows[i]["home"], rows[i]["away"]) for i in (24, 28))
+        for side in ("home", "away")
+    ]
     assert prediction.one(0)["through"] == rows[32]["date"]
     assert prediction.ranked()["rough"] == 3
+
+
+def test_new_partnership_has_no_previous_games_together_even_after_individual_starts():
+    rows = [
+        dict(
+            date=f"2025-03-{i:02d}",
+            home="A / B",
+            away="C / D",
+            home_score=i % 2,
+            away_score=1 - i % 2,
+        )
+        for i in range(1, 22)
+    ]
+    rows.append(
+        dict(
+            date="2025-03-22", home="A / C", away="B / D", home_score="", away_score="", neutral="1"
+        )
+    )
+    fitted = answer.who(rows)
+    assert fitted.one(0)["appearances"] == fitted.coming()["games"][0]["appearances"] == [0, 0]
+    assert fitted.game("C / D", "A / B", neutral=True)["appearances"] == [21, 21]
 
 
 def test_season_is_explicitly_current_and_ignores_later_seasons():
