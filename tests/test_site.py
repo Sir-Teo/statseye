@@ -135,11 +135,19 @@ def _check_periods(panel, report, competition=""):
     assert intervals.locator("tbody td").count() == 6
     assert intervals.locator("small").count() == 4
     assert panel.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    _check_comparison_csv(panel, report, competition)
+
+
+def _check_comparison_csv(panel, report, competition=""):
+    export = panel.get_by_role("button", name="Download comparison CSV")
+    if not export.is_visible():
+        panel.get_by_text("Compare earlier and later dates").press("Enter")
     with panel.page.expect_download() as download:
-        panel.get_by_role("button", name="Download comparison CSV").press("Enter")
+        export.press("Enter")
     with download.value.path().open(encoding="utf-8-sig", newline="") as data:
         rows = list(csv.DictReader(data))
-    assert [r["period"] for r in rows] == ["Overall", "Earlier", "Later"]
+    parts = ["Overall", "Earlier", "Later"] if report["periods"] else ["Overall"]
+    assert [r["period"] for r in rows] == parts
     for row, period in zip(rows, [report, *report["periods"]], strict=True):
         assert row["competition"] == competition
         assert int(row["dates"]) == period["dates"]
@@ -155,6 +163,36 @@ def _check_periods(panel, report, competition=""):
         assert float(row["top pick actual minus forecast"]) == actual - top["forecast"]
         assert int(row["events with tied top picks"]) == top["tied"]
         _check_breakdowns(row, period)
+        _check_new_name_rates(row, period, report["events"])
+
+
+def _new_name_rate(mixed, key):
+    return sum(
+        sum(p for p, n in zip(e[key], e["appearances"], strict=True) if n == 0) for e in mixed
+    ) / len(mixed)
+
+
+def _check_new_name_rates(row, period, events):
+    mixed = [
+        e
+        for e in events
+        if period["first"] <= e["date"] <= period["last"]
+        and 0 in e["appearances"]
+        and any(e["appearances"])
+    ]
+    assert int(row["mixed events"]) == len(mixed)
+    assert int(row["mixed dates"]) == len({e["date"] for e in mixed})
+    for label, key in (
+        ("actual", "credit"),
+        ("StatsEye forecast", "prediction"),
+        ("Elo forecast", "rating"),
+        ("baseline forecast", "baseline"),
+    ):
+        value = row["new names " + label]
+        if mixed:
+            assert float(value) == pytest.approx(_new_name_rate(mixed, key), abs=1e-15)
+        else:
+            assert value == ""
 
 
 def _check_breakdowns(row, period):
@@ -198,14 +236,12 @@ def _one_checked_date(panel, site):
     assert not panel.get_by_role("table", name="Top picks by period").count()
     assert "one date at a time" not in panel.inner_text()
     assert not panel.get_by_text("Does the lead depend on one date?").count()
-    with page.expect_download() as download:
-        panel.get_by_role("button", name="Download comparison CSV").press("Enter")
-    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
-        (row,) = list(csv.DictReader(data))
-    _check_breakdowns(row, one)
+    _check_comparison_csv(panel, one)
 
 
 def _check_golf(panel, report):
+    # The four newcomers started together. No event mixes new and returning names.
+    assert not panel.get_by_text("New and returning names", exact=True).count()
     assert "can reverse StatsEye’s comparison with Elo ratings" in panel.inner_text()
     assert "Winners split credit in 2 events" in panel.inner_text()
     table = panel.get_by_role("table", name="One top pick compared with tied top picks")
@@ -466,6 +502,37 @@ def _check_event_csv(button, events, selected, competition):
         assert float(row["baseline_error"]) == event["baseline_error"]
 
 
+def _check_new_names(panel, mixed, sample, actual):
+    """Add all new names' chances per event before comparing the three methods."""
+    overall = panel.locator("details.first-appearances")
+    summary = overall.get_by_text("New and returning names", exact=True)
+    summary.wait_for()
+    assert not overall.locator("table").is_visible()
+    summary.press("Enter")
+    field = bool(mixed[0]["event"])
+    text = overall.inner_text()
+    assert sample in text
+    assert f"{actual:.1%}" in overall.locator("strong").inner_text()
+    assert ("exact entrant names" if field else "exact side names") in text
+    assert "Same-day results" in text and "little history" in text
+    assert "actual minus forecast in percentage points" in text
+    table = overall.get_by_role("table", name="Win chances for new names")
+    assert table.locator("tbody th").all_inner_texts() == [
+        "StatsEye",
+        "Elo ratings",
+        "Equal chances" if field else "Earlier result rates",
+    ]
+    for i, key in enumerate(("prediction", "rating", "baseline")):
+        chance = _new_name_rate(mixed, key)
+        forecast = f"{chance:.2%}" if 0 < chance < 0.1 else f"{chance:.1%}"
+        assert table.locator("tbody tr").nth(i).locator("td").all_inner_texts() == [
+            forecast,
+            _points(actual - chance),
+        ]
+    assert panel.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    return overall
+
+
 def _check_tied_credit(panel, competition):
     """A shared win by one of two tied favourites earns one quarter of a pick."""
     from statseye.gui.race_history import check
@@ -483,6 +550,8 @@ def _check_tied_credit(panel, competition):
         [competition, report],
     )
     panel.page.get_by_role("tab", name="Check forecasts").press("Enter")
+    overall = _check_new_names(panel, [report["events"][1]], "1 event on 1 date", 0)
+    before = overall.inner_text()
     panel.get_by_text("Review individual forecasts", exact=True).press("Enter")
     review = panel.locator(".review")
     group = review.get_by_role("combobox", name="Show forecasts")
@@ -514,6 +583,8 @@ def _check_tied_credit(panel, competition):
     assert "0 earlier appearances" in review.locator("tbody th").first.inner_text()
     search.fill("X")
     assert not review.locator(".mixed").inner_text()
+    assert overall.inner_text() == before
+    _check_comparison_csv(panel, report, competition)
     review.get_by_role("button", name="Clear search").press("Enter")
     assert earlier.input_value() == "some" and "Replay #2" in review.inner_text()
     _check_event_csv(
@@ -556,6 +627,9 @@ def _check_draw_credit(panel):
         "r => { window.STATSEYE_RECORDED.files.season.answers.history = r; }", report
     )
     panel.page.get_by_role("tab", name="Check forecasts").press("Enter")
+    overall = _check_new_names(panel, report["events"], "2 games on 1 date", 0)
+    assert "A draw gives neither side a win" in overall.inner_text()
+    _check_comparison_csv(panel, report)
     panel.get_by_text("Review individual forecasts", exact=True).press("Enter")
     review = panel.locator(".review")
     assert "Top pick · Actual result" in review.locator("tbody th").nth(1).inner_text()
@@ -572,10 +646,15 @@ def _check_draw_credit(panel):
         ]
         order.select_option(method)
         assert "Replay #1" in review.inner_text()
-    review.get_by_role("searchbox", name="Search forecasts").fill("09:00")
+    search = review.get_by_role("searchbox", name="Search forecasts")
+    search.fill("09:00")
     _check_event_csv(
         review.get_by_role("button", name="Download event CSV"), report["events"], [0], ""
     )
+    overall.get_by_role("button", name="Review mixed forecasts").press("Enter")
+    assert search.input_value() == "" and search.evaluate("e => e === document.activeElement")
+    assert review.get_by_role("status").inner_text() == "1 of 2"
+    assert order.input_value() == "elo"
 
 
 def _check_running(page, sample):
@@ -587,23 +666,45 @@ def _check_running(page, sample):
     assert "0 earlier starts" in section.get_by_role("row", name=re.compile("Kai Dune")).inner_text()
     _field_download(section, sample["answers"]["races"]["races"][0])
     page.get_by_role("tab", name="Check forecasts").press("Enter")
-    page.get_by_text("Review individual forecasts", exact=True).press("Enter")
-    review = page.locator(".review")
-    earlier = review.get_by_role("combobox", name="Names seen on earlier dates")
-    assert not review.locator(".mixed").inner_text()
-    earlier.select_option("some")
+    panel = page.get_by_role("tabpanel", name="Check forecasts")
     events = sample["answers"]["history"]["events"]
     mixed = [e for e in events if 0 in e["appearances"]]
     assert len(mixed) == 4
+    overall = _check_new_names(panel, mixed, "4 events on 4 dates", 0.375)
+    before = overall.inner_text()
+    assert "1.5 of 4" in before and "Joint winners split one win" in before
+    review = page.locator(".review")
+    assert not review.locator("input").count()
+    jump = overall.get_by_role("button", name="Review mixed forecasts")
+    jump.press("Enter")
+    earlier = review.get_by_role("combobox", name="Names seen on earlier dates")
+    assert earlier.input_value() == "some" and earlier.evaluate("e => e === document.activeElement")
+    assert review.get_by_role("status").inner_text() == "1 of 4"
+    earlier.select_option("any")
+    assert not review.locator(".mixed").inner_text()
+    earlier.select_option("some")
     expected = sum(e["prediction"][e["appearances"].index(0)] for e in mixed) / len(mixed)
     forecast = f"{expected:.2%}" if expected < 0.1 else f"{expected:.1%}"
     assert f"Forecast {forecast} · Actual 37.5%" in review.locator(".mixed").inner_text()
-    review.get_by_role("combobox", name="Show forecasts").select_option("result")
+    group = review.get_by_role("combobox", name="Show forecasts")
+    group.select_option("result")
     assert "Actual 50.0% of wins" in review.locator(".mixed").inner_text()
+    assert overall.inner_text() == before
+    _check_comparison_csv(panel, sample["answers"]["history"])
     assert "Hugo Reed" in review.inner_text()
     _check_event_csv(review.get_by_role("button", name="Download event CSV"), events, [2], "")
     earlier.select_option("all")
     assert not review.locator(".mixed").inner_text()
+    order = review.get_by_role("combobox", name="Review order")
+    order.select_option("new")
+    search = review.get_by_role("searchbox")
+    search.fill("no such forecast")
+    assert review.get_by_role("status").inner_text() == "0 of 0"
+    jump.press("Enter")
+    assert search.input_value() == "" and group.input_value() == "all"
+    assert earlier.input_value() == "some" and earlier.evaluate("e => e === document.activeElement")
+    assert review.get_by_role("status").inner_text() == "1 of 4"
+    assert order.input_value() == "new" and "Replay #7" in review.inner_text()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 

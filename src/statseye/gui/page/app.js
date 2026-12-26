@@ -1006,6 +1006,10 @@
   function comparisonRows(t, about, unit, methods) {
     const references = methods.slice(1);
     const groupRates = (g) => g ? [g.forecast, pickActual(g)] : [null, null];
+    const newNames = (period) => {
+      const { n, dates, actual, forecast, elo, baseline } = newNameRates(t.events, period);
+      return [n, dates, actual, forecast, elo, baseline];
+    };
     const parts = ["Overall", "Earlier", "Later"];
     return [
       ["competition", "period", "first date", "last date", "dates", unit + "s checked",
@@ -1014,7 +1018,9 @@
         "events with shared wins", "events with one top pick", "one top pick forecast", "one top pick actual",
         "tied top picks forecast", "tied top picks actual",
         ...references.flatMap(([, label]) => ["difference", "low", "low omitted date", "high", "high omitted date"]
-          .map((k) => `StatsEye minus ${label} ${k}`))],
+          .map((k) => `StatsEye minus ${label} ${k}`)),
+        "mixed events", "mixed dates", "new names actual", "new names StatsEye forecast",
+        "new names Elo forecast", "new names baseline forecast"],
       ...[t, ...t.periods].map((p, i) => [about, parts[i], p.first, p.last, p.dates, p.scored,
         ...methods.map(([key]) => p[key]), p.top.forecast, pickActual(p.top), pickGap(p.top), p.top.tied,
         p.shared_wins, p.pick_groups.single?.n || 0,
@@ -1022,7 +1028,7 @@
         ...references.flatMap(([k]) => {
           const { difference, omission: o } = p.comparisons[k];
           return [difference, o?.low, o?.low_date, o?.high, o?.high_date];
-        })]),
+        }), ...newNames(p)]),
     ];
   }
 
@@ -1161,33 +1167,78 @@
       el("div", { class: "outcomes gap" }, box));
   }
 
-  function firstAppearances(matches, field) {
+  function namesSeen({ appearances }) {
+    if (!appearances.includes(0)) return "all";
+    return appearances.some((n) => n > 0) ? "some" : "none";
+  }
+
+  function newNameRates(events, period) {
     // Combine probabilities within each event before averaging. A draw has no
     // appearance count, and a shared win contributes fractional credit.
-    let expected = 0, earned = 0;
-    for (const { event } of matches) {
-      event.appearances.forEach((n, i) => {
-        if (n !== 0) return;
+    const dates = new Set();
+    let n = 0, expected = 0, elo = 0, baseline = 0, earned = 0;
+    for (const event of events) {
+      if (period && (event.date < period.first || event.date > period.last)) continue;
+      if (namesSeen(event) !== "some") continue;
+      n++;
+      dates.add(event.date);
+      event.appearances.forEach((count, i) => {
+        if (count !== 0) return;
         expected += event.prediction[i];
+        elo += event.rating[i];
+        baseline += event.baseline[i];
         earned += event.credit[i];
       });
     }
+    if (!n) return { n: 0, dates: 0 };
+    return { n, dates: dates.size, forecast: expected / n, elo: elo / n, baseline: baseline / n, actual: earned / n, earned };
+  }
+
+  function newNameComparison(events, field, unit, showMixed) {
+    const { n, dates, forecast, elo, baseline, actual, earned } = newNameRates(events);
+    if (!n) return null;
+    const methods = [["StatsEye", forecast], ["Elo ratings", elo],
+      [field ? "Equal chances" : "Earlier result rates", baseline]];
+    return el("details", { class: "gap periods first-appearances" },
+      el("summary", {}, "New and returning names"),
+      el("p", { class: "gap ink" },
+        `${many(n, unit)} on ${many(dates, "date")} had both new and returning names. `,
+        el("strong", {}, field ? `New names earned ${rate(actual)} of the win credit` : `New names won ${rate(actual)} of the games`,
+          ` (${credit(earned)} of ${n.toLocaleString("en")}).`)),
+      el("table", { class: "gap", "aria-label": "Win chances for new names" },
+        head(left("Method"), "Forecast", "Gap"),
+        el("tbody", {}, methods.map(([label, chance]) => el("tr", {},
+          el("th", { scope: "row", class: "name" }, label),
+          el("td", {}, rate(chance)), el("td", {}, points((actual - chance) * 100)))))),
+      el("p", { class: "small gap" },
+        `Each forecast averages the combined win chance of all new names per ${unit}. `,
+        field ? "Joint winners split one win equally. " : "A draw gives neither side a win. ",
+        "The gap is actual minus forecast in percentage points."),
+      el("p", { class: "small gap" },
+        `Only exact ${field ? "entrant" : "side"} names from earlier dates in this competition count as returning. `,
+        "Same-day results don’t count. With little history, a few results can shift these rates sharply."),
+      el("button", { type: "button", class: "plain", onclick: showMixed }, "Review mixed forecasts"));
+  }
+
+  function firstAppearances(matches, field) {
+    const { forecast, actual } = newNameRates(matches.map((x) => x.event));
     return el("p", { class: "small gap" },
       el("b", { class: "ink" }, "Names with no earlier appearances"),
-      `Forecast ${rate(expected / matches.length)} · Actual ${rate(earned / matches.length)}`,
+      `Forecast ${rate(forecast)} · Actual ${rate(actual)}`,
       field ? " of wins. Each event counts once and joint winners share credit."
         : " of matches won. A draw gives neither side a win.");
   }
 
   function review(events, about, field) {
     const panel = el("details", { class: "review gap" }, el("summary", {}, "Review individual forecasts"));
-    panel.addEventListener("toggle", () => {
-      if (!panel.open || panel.children.length > 1) return;
+    let controls;
+    function prepare() {
+      if (controls) return controls;
       const index = events.map((event, i) => ({
         event, replay: i + 1, text: plain([event.date, event.when, event.event, ...event.names].join("\n")),
         pick: event.picks.length > 1 ? "tied" : "one",
         sharedOrDrawn: field ? event.credit.some((x) => x > 0 && x < 1) : event.credit[1] === 1,
-        seen: !event.appearances.includes(0) ? "all" : event.appearances.some((n) => n > 0) ? "some" : "none",
+        seen: namesSeen(event),
       }));
       let matches, position, conflict, order = "error";
       const tied = index.filter((x) => x.pick === "tied").length;
@@ -1276,14 +1327,31 @@
           : "The Rates column shows how often each outcome occurred on earlier dates. ", "The biggest errors have the highest StatsEye half Brier scores. A lead is how much lower one method’s error was than the other’s."),
         el("div", { class: "export gap" }, download,
           el("p", { class: "small" }, "All matching forecasts, one row per outcome. Count each replay’s errors once.")));
+      controls = { search, group, prior, filter };
+      return controls;
+    }
+    function showMixed() {
+      panel.open = true;
+      const { search, group, prior, filter } = prepare();
+      search.value = "";
+      if (group) group.value = "all";
+      if (prior) prior.value = "some";
       filter();
+      visit(prior || search);
+      reveal(panel);
+    }
+    panel.addEventListener("toggle", () => {
+      if (panel.open && !controls) prepare().filter();
     });
-    return panel;
+    return { panel, showMixed };
   }
 
   function putHistory(box, t, about) {
     const races = t.kind === "race_history", unit = unitOf(open.found);
     const { card, text, message } = scorecard(t, unit, about);
+    const { panel, showMixed } = review(t.events, about, races);
+    const names = newNameComparison(t.events, races, unit, showMixed);
+    if (names) card.append(names);
     const options = races ? [["winner", "All starters"]] : [
       ["home", t.any_neutral ? "First side wins" : "Home wins"],
       ["draw", "Draw"],
@@ -1297,7 +1365,7 @@
     };
     box.replaceChildren(
       card,
-      review(t.events, about, races),
+      panel,
       el("h3", {}, "How closely did the chances match the results?"),
       el("div", { class: "tools gap" }, chooser("Outcome", options, "top", choose)),
       table,

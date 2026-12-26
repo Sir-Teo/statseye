@@ -150,6 +150,16 @@ Each name starts at zero and carries its rating across seasons. All forecasts an
 
 For example, in **Golf**, Elo has less error across the eight checked rounds. Leaving out the round on 5 July gives StatsEye less error. **Download comparison CSV** includes both differences and the dates responsible for the extremes overall and within each period. With only one date, the range and date cells are blank.
 
+### New and returning names
+
+In **Check forecasts**, open **New and returning names** to see how often new competitors won against returning ones. The section appears if any checked match or field includes both. A name counts as returning after its first completed event on an earlier date, including training dates. A name can be new to a file even when the competitor has years of experience.
+
+StatsEye adds the win chances for all new names in each mixed event, then averages across those events. The same calculation uses Elo and a simple forecast. Joint winners split credit. A draw gives neither side a win. **Gap** is the recorded rate minus the forecast in percentage points. For example, if new names earned 20% of wins and the forecast was 25%, the gap is −5 points.
+
+Choose **Review mixed forecasts** to see which events contributed. This opens the review and clears its search and result filters. Changing the review selection leaves the overall comparison intact.
+
+**Download comparison CSV** includes `mixed events`, `mixed dates`, `new names actual`, `new names StatsEye forecast`, `new names Elo forecast` and `new names baseline forecast`. The rates are fractions, such as 0.25 for 25%. Each period counts only its mixed events, using all earlier results to determine who has appeared before. When a period has none, the counts are zero and the rates are blank.
+
 ### Review individual forecasts
 
 Open **Review individual forecasts** to see the largest StatsEye errors first. Look up a team, player, entrant, event name or date (`YYYY-MM-DD`). Use **Review order** to read the results by date or choose **Largest Elo lead** or **Largest StatsEye lead**. These put the biggest differences in half Brier score in favour of the chosen method first. The replay number stays the same when you change the order or search.
@@ -158,7 +168,7 @@ When available, **Show forecasts** narrows the search to one top pick, tied top 
 
 **Names seen on earlier dates** groups forecasts by whether all, some or none of the competitors have earlier results. This includes the initial training results. The control appears when the file contains more than one group. A draw has no appearance count.
 
-Choose **Some names** to study competitors facing others with more recorded history. When every selected event mixes new and returning names, StatsEye adds the win chances of the new names within each event, then averages across events. **Actual** uses the wins they earned in the same events. Neither side wins a drawn match. Joint winners share credit. Searching for one name still counts every new name in each matching event.
+Choose **Some names** to review mixed events. If all the selected forecasts mix new and returning names, the review shows the StatsEye forecast and recorded rate for that selection. Searching for one name still counts every new name in each matching event.
 
 For example, **Cross-country** includes four such races. Hugo Reed shares first with a returning runner in Week 13 and Izzy Ford wins Week 15. Together the four new runners earn 1½ wins in four races, or 37.5%. A handful of races gives a noisy estimate.
 

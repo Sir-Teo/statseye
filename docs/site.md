@@ -6,7 +6,7 @@ The demo includes [Check forecasts](gui.md#check-forecasts) for all nine invente
 
 In **Golf**, four players compete over nine holes. The lowest stroke count wins. Open **Check forecasts** to see how the two rounds with tied favourites compare with the six rounds with one favourite. Under **Does the lead depend on one date?**, see how the comparison with Elo changes when you leave out 5 July.
 
-In **Cross-country**, select **Check forecasts**, open **Review individual forecasts** and choose **Some names** under **Names seen on earlier dates**. In four races, runners appearing for the first time share one win and earn another outright. Switch to **Events** to see how many earlier starts each runner has before Week 19.
+In **Cross-country**, select **Check forecasts** and open **New and returning names**. The four races with a new runner give those runners 37.5% of the wins. Choose **Review mixed forecasts** to find the shared win in Week 13 and the outright win in Week 15. Switch to **Events** to see how many earlier starts each runner has before Week 19.
 
 [Pages](../site/index.html) · [Builder](../tools/build_site.py) · [Images](../tools/make_images.py) · [Workflow](../.github/workflows/pages.yml) · [Tests](../tests/test_site.py)
 

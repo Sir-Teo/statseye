@@ -173,6 +173,7 @@ align-items:start}
 .periods th{white-space:normal;overflow-wrap:anywhere}
 .periods small{display:block;font-size:13px;font-weight:400;margin-top:3px;white-space:normal}
 .periods .plain{font-size:14px;margin-top:8px}
+.first-appearances th:first-child{width:40%}
 .review{max-width:696px}
 .review .tools .field{flex:1 1 190px}
 .review .tools:has(> :nth-child(4)) .field{flex-basis:260px}

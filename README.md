@@ -35,7 +35,7 @@ Use [Check forecasts](docs/gui.md#check-forecasts) on any example or your own fi
 
 In **Golf**, open **Check forecasts** to compare rounds with one favourite and rounds with tied favourites. Review Round 12 to see how a shared win earns a quarter of a correct pick.
 
-Try **Cross-country** to see how much history each runner has. In **Review individual forecasts**, set **Names seen on earlier dates** to **Some names**. Compare the chances for new runners with the wins they earned against returning runners.
+Try **Cross-country** to see how much history each runner has. In **Check forecasts**, open [New and returning names](docs/gui.md#new-and-returning-names) to compare the chances for new runners with the wins they earned against returning runners. Choose **Review mixed forecasts** to see the four races behind the comparison.
 
 Choose **Most likely outcome** to see how often the top picks came through. If they averaged a 70% chance, did they happen about seven times in ten? For a large field, **All starters** also breaks down win chances below 1%.
 
