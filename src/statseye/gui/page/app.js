@@ -948,12 +948,15 @@
     show();
   }
 
+  const pickActual = (top) => top.observed / top.n;
+  const pickGap = (top) => pickActual(top) - top.forecast;
+  const periodCount = (p, unit) => `${many(p.scored, unit)} on ${many(p.dates, "date")}`;
+
   function scorecard(t, unit, about) {
     const races = t.kind === "race_history";
     const reference = races ? "Equal chances" : "Earlier result rates";
     const methods = [["brier", "StatsEye"], ["rating", "Elo ratings"], ["baseline", reference]];
     const range = (p) => p.first === p.last ? brief(p.first) : `${brief(p.first)} to ${brief(p.last)}`;
-    const count = (p) => `${many(p.scored, unit)} on ${many(p.dates, "date")}`;
     const scores = (p) => methods.map(([key, label]) => `${label} ${num(p[key], 4)}`).join(", ");
     const sample = `${about ? about + " · " : ""}${many(t.scored, unit)} checked · ${range(t)}`;
     const training = `${many(t.warmup, unit)} for initial training · ${many(t.dates, "date")} checked`;
@@ -983,12 +986,13 @@
     if (t.periods.length) {
       const parts = ["Overall", "Earlier", "Later"];
       const detail = (p, i) => el("th", { scope: "col" }, parts[i + 1],
-        el("small", {}, range(p)), el("small", {}, count(p)));
+        el("small", {}, range(p)), el("small", {}, periodCount(p, unit)));
       const rows = [["competition", "period", "first date", "last date", "dates", unit + "s checked",
-        ...methods.map(([, label]) => label + " half Brier")],
+        ...methods.map(([, label]) => label + " half Brier"),
+        "top pick forecast", "top pick actual", "top pick actual minus forecast", "events with tied top picks"],
         ...[t, ...t.periods].map((p, i) => [about, parts[i], p.first, p.last, p.dates, p.scored,
-          ...methods.map(([key]) => p[key])])];
-      t.periods.forEach((p, i) => text.push(`${parts[i + 1]} · ${range(p)} · ${count(p)}`, scores(p)));
+          ...methods.map(([key]) => p[key]), p.top.forecast, pickActual(p.top), pickGap(p.top), p.top.tied])];
+      t.periods.forEach((p, i) => text.push(`${parts[i + 1]} · ${range(p)} · ${periodCount(p, unit)}`, scores(p)));
       card.append(el("details", { class: "gap periods" }, el("summary", {}, "Compare earlier and later dates"),
         el("table", { class: "gap", "aria-label": "Half Brier scores by period" },
           head(left("Method"), t.periods.map(detail)),
@@ -1150,16 +1154,44 @@
     return `${num(p * 100, p > 0 && p < 0.1 ? 2 : 1)}%`;
   }
 
-  function pickSummary(t) {
-    const actual = t.top.observed / t.top.n;
-    const gap = (actual - t.top.forecast) * 100;
-    const size = num(Math.abs(gap), 2);
-    const summary = `The most likely outcome averaged a ${rate(t.top.forecast)} chance. `
-      + (t.ties || t.top.tied ? `Top picks earned ${rate(actual)} of the available credit.`
-        : `It happened ${rate(actual)} of the time.`);
-    const difference = +size === 0 ? "The gap was under 0.01 percentage points."
+  function credit(value) {
+    return value > 0 && value < 0.01 ? "<0.01" : value.toLocaleString("en", { maximumFractionDigits: 2 });
+  }
+
+  function pickSummary(t, unit, text) {
+    const top = t.top, actual = pickActual(top), gap = pickGap(top) * 100;
+    const earned = credit(top.observed);
+    const summary = `The most likely outcome averaged a ${rate(top.forecast)} chance. `
+      + (t.ties || top.tied ? `Top picks earned ${rate(actual)} of the available credit (${earned} of ${top.n.toLocaleString("en")}).`
+        : `It happened in ${earned} of ${many(top.n, unit)} (${rate(actual)}).`);
+    const size = num(Math.abs(gap));
+    const difference = +size === 0 ? "The gap was under 0.1 percentage points."
       : `The actual rate was ${size} percentage ${+size === 1 ? "point" : "points"} ${gap > 0 ? "higher" : "lower"}.`;
-    return el("p", { class: "pick-rate" }, el("strong", {}, summary), " ", difference);
+    const overall = el("p", { class: "pick-rate" }, el("strong", {}, summary), " ", difference);
+    text.push(overall.textContent);
+    if (!t.periods.length) return overall;
+
+    const parts = ["Earlier", "Later"];
+    const measures = [
+      ["Average chance", (p) => rate(p.forecast)],
+      ["Actual credit", (p) => rate(pickActual(p))],
+      ["Gap", (p) => points(pickGap(p) * 100)],
+    ];
+    const low = points(top.leave_one_date.low * 100), high = points(top.leave_one_date.high * 100);
+    const spread = low === high ? `stayed near ${low}` : `ranged from ${low} to ${high}`;
+    const note = "The gap is actual minus forecast in percentage points. "
+      + `The overall gap ${spread} when we left out one date at a time and kept the forecasts fixed.`;
+    t.periods.forEach((p, i) => text.push(`${parts[i]} · ${periodCount(p, unit)}`,
+      measures.map(([label, show]) => `${label} ${show(p.top)}`).join(", ")));
+    text.push(note);
+    return el("div", { class: "periods pick-periods" }, overall,
+      el("table", { class: "gap", "aria-label": "Top picks by period" },
+        head(left("Top picks"), t.periods.map((p, i) =>
+          el("th", { scope: "col" }, parts[i], el("small", {}, periodCount(p, unit))))),
+        el("tbody", {}, measures.map(([label, show]) => el("tr", {},
+          el("th", { scope: "row", class: "name" }, label),
+          t.periods.map((p) => el("td", {}, show(p.top))))))),
+      el("p", { class: "small gap" }, note));
   }
 
   function calibration(t, key, title, about, text) {
@@ -1170,7 +1202,6 @@
     const chance = { top: "top pick", home: t.any_neutral ? "first side" : "home", away: t.any_neutral ? "second side" : "away", draw: "draw", winner: "win" }[key];
     const edge = (p) => +(p * 100).toFixed(1);
     const group = (b) => `${edge(b.low)}–${edge(b.high)}%`;
-    const credit = (b) => Number.isInteger(b.observed) ? b.observed : num(b.observed, 2);
     const small = "Each range includes its lower end. A range ending at 100% includes that too. A few results can shift a small group’s rate sharply.";
     const notes = [];
     if (top) {
@@ -1183,7 +1214,7 @@
       notes.push(`${many(t.entries, "start")} across ${many(t.scored, unit)}.`);
       if (t.ties) notes.push(`Joint winners split one win equally in ${many(t.ties, unit)}.`);
     }
-    const summary = top ? pickSummary(t) : null;
+    const summary = top ? pickSummary(t, unit, text) : null;
     const mark = (p, type) => {
       const dot = el("i", { class: type });
       dot.style.left = `${p * 100}%`;
@@ -1194,9 +1225,9 @@
       el("td", { class: "scale", "aria-hidden": "true" },
         el("div", {}, mark(b.forecast, "expected"), mark(b.observed / b.n, "actual"))),
       el("td", {}, rate(b.forecast)), el("td", {}, rate(b.observed / b.n)),
-      el("td", {}, `${credit(b)} / ${b.n}`)));
-    text.push(title + " by forecast range", ...(summary ? [summary.textContent] : []), ...notes, ...bands.map((b) =>
-      `${group(b)} — forecast ${rate(b.forecast)}, actual ${rate(b.observed / b.n)} (${credit(b)} of ${b.n} ${count})`), small);
+      el("td", {}, `${credit(b.observed)} / ${b.n}`)));
+    text.push(title + " by forecast range", ...notes, ...bands.map((b) =>
+      `${group(b)} — forecast ${rate(b.forecast)}, actual ${rate(b.observed / b.n)} (${credit(b.observed)} of ${b.n} ${count})`), small);
     return [
       summary,
       notes.length ? el("p", { class: "small gap" }, notes.join(" ")) : null,

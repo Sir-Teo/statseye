@@ -59,6 +59,7 @@ def test_shared_first_and_nonfinishers_count_against_the_whole_field():
     assert (report["warmup"], report["scored"], report["entries"], report["ties"]) == (10, 2, 6, 1)
     assert report["first"] == report["last"] == "2025-01-11"
     assert report["dates"] == 1 and report["periods"] == []
+    assert report["top"]["leave_one_date"] is None
     # Compute the expected losses independently using the underlying race model.
     history, _ = any_race.split(any_race.read(past()))
     model = race.fit(history).model()
@@ -182,6 +183,18 @@ def test_field_details_preserve_entrant_order_and_credit_in_the_same_fit(monkeyp
             assert e[key] == pytest.approx(sum((p - y) ** 2 for p, y in pairs) / 2)
     observed = sum(sum(e["credit"][i] for i in e["picks"]) / len(e["picks"]) for e in events)
     assert observed == pytest.approx(report["top"]["observed"])
+    early, late = report["periods"]
+    assert (early["top"]["n"], late["top"]["n"]) == (2, 1)
+    # Two tied favourites share the pick in both fields. In the heat one
+    # shares first place. In the final one wins outright.
+    assert early["top"]["observed"] == 0.25 + 0.5
+    for period, group in ((early, events[:2]), (late, events[2:])):
+        picks = period["top"]
+        assert picks["tied"] == sum(len(e["picks"]) > 1 for e in group)
+        expected = sum(max(e["prediction"]) for e in group) / len(group)
+        assert picks["forecast"] == pytest.approx(expected)
+    gaps = [p["top"]["observed"] / p["scored"] - p["top"]["forecast"] for p in (early, late)]
+    assert report["top"]["leave_one_date"] == pytest.approx(dict(low=min(gaps), high=max(gaps)))
 
 
 def test_field_band_boundaries_include_the_lower_edge_and_every_win(monkeypatch):

@@ -189,6 +189,12 @@ class Bands:
         ]
 
 
+class _Pick(NamedTuple):
+    indices: list[int]
+    forecast: float
+    credit: float
+
+
 class TopPicks:
     """Compare the most likely outcome with its actual credit, once per event."""
 
@@ -196,18 +202,19 @@ class TopPicks:
         self._bands = Bands((0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9))
         self._tied = 0
 
-    def add(self, outcomes: list[tuple[float, float]]) -> list[int]:
-        """Count this event and return the selected outcome indices in input order."""
+    def add(self, outcomes: list[tuple[float, float]]) -> _Pick:
+        """Score the pick once and reuse it in the date and individual event reports."""
         # Never break a tie by name or file order. Average over all choices,
         # including apparent ties separated only by numerical noise.
         best = max(p for p, _ in outcomes)
         top = [i for i, (p, _) in enumerate(outcomes) if best - p <= 1e-12]
         k = len(top)
         self._tied += k > 1
-        self._bands.add(
-            fsum(outcomes[i][0] for i in top) / k, fsum(outcomes[i][1] for i in top) / k
+        pick = _Pick(
+            top, fsum(outcomes[i][0] for i in top) / k, fsum(outcomes[i][1] for i in top) / k
         )
-        return top
+        self._bands.add(pick.forecast, pick.credit)
+        return pick
 
     def summary(self) -> dict:
         bands = self._bands.rows()
@@ -228,9 +235,12 @@ class _Day:
     brier: float = 0.0
     baseline: float = 0.0
     rating: float = 0.0
+    expected: float = 0.0
+    credit: float = 0.0
+    tied: int = 0
 
 
-def _period(days: list[_Day]) -> dict:
+def _period(days: list[_Day], top: dict | None = None) -> dict:
     """Weight every event equally, even when one date has a larger schedule."""
     n = sum(day.scored for day in days)
     return dict(
@@ -241,7 +251,23 @@ def _period(days: list[_Day]) -> dict:
         brier=fsum(day.brier for day in days) / n,
         baseline=fsum(day.baseline for day in days) / n,
         rating=fsum(day.rating for day in days) / n,
+        top=top or dict(
+            n=n,
+            forecast=fsum(day.expected for day in days) / n,
+            observed=fsum(day.credit for day in days),
+            tied=sum(day.tied for day in days),
+        ),
     )
+
+
+def _leave_one_date(days: list[_Day]) -> dict | None:
+    """Range of top-pick gaps after omitting each scored date, keeping forecasts fixed."""
+    if len(days) < 2:
+        return None
+    n = sum(day.scored for day in days)
+    gap = fsum(day.credit - day.expected for day in days)
+    remaining = [(gap - (d.credit - d.expected)) / (n - d.scored) for d in days]
+    return dict(low=min(remaining), high=max(remaining))
 
 
 class Scores:
@@ -249,8 +275,16 @@ class Scores:
 
     def __init__(self):
         self._days: list[_Day] = []
+        self._top = TopPicks()
 
-    def add(self, date: str, brier: float, baseline: float, rating: float) -> None:
+    def add(
+        self,
+        date: str,
+        brier: float,
+        baseline: float,
+        rating: float,
+        outcomes: list[tuple[float, float]],
+    ) -> list[int]:
         if not self._days or self._days[-1].date != date:
             self._days.append(_Day(date))
         day = self._days[-1]
@@ -258,19 +292,24 @@ class Scores:
         day.brier += brier
         day.baseline += baseline
         day.rating += rating
+        pick = self._top.add(outcomes)
+        day.expected += pick.forecast
+        day.credit += pick.credit
+        day.tied += len(pick.indices) > 1
+        return pick.indices
 
     def summary(self) -> dict:
         """Show both halves of the scored dates without splitting or relearning a day."""
         days = self._days
         cut = len(days) // 2
         periods = [_period(days[:cut]), _period(days[cut:])] if cut else []
-        return _period(days) | {"periods": periods}
+        top = self._top.summary() | {"leave_one_date": _leave_one_date(days)}
+        return _period(days, top) | {"periods": periods}
 
 
 def check(rows: list[dict], about: str = "", tell: Tell = _quiet, *, details: bool = False) -> dict:
     """Compare all methods on the same games, optionally keeping each scored forecast."""
     calibration = {name: Bands() for name in OUTCOMES}
-    top = TopPicks()
     scores = Scores()
     events = []
     any_neutral = False
@@ -288,9 +327,8 @@ def check(rows: list[dict], about: str = "", tell: Tell = _quiet, *, details: bo
         score = _error(game.prediction, game.outcome)
         baseline = _error(game.baseline, game.outcome)
         rating = _error(game.rating, game.outcome)
-        scores.add(day, score, baseline, rating)
         outcomes = [(p, i == game.outcome) for i, p in enumerate(game.prediction)]
-        picks = top.add(outcomes)
+        picks = scores.add(day, score, baseline, rating, outcomes)
         for name, (p, observed) in zip(OUTCOMES, outcomes, strict=True):
             calibration[name].add(p, observed)
         if details:
@@ -307,7 +345,6 @@ def check(rows: list[dict], about: str = "", tell: Tell = _quiet, *, details: bo
         winner_position=OUTCOMES[game.outcome] if same_position else "",
         warmup=warmup,
         bands=calibration["home"].rows("wins"),  # Original home-only response.
-        top=top.summary(),
         calibration={name: bands.rows() for name, bands in calibration.items()},
         **({"events": events} if details else {}),
         **scores.summary(),

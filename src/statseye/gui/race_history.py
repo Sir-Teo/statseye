@@ -12,7 +12,7 @@ from typing import NamedTuple
 from .. import any_race, race
 from ..adapt import GROW
 from ..finishes import selected_places
-from .history import Bands, Scores, Tell, TopPicks, _quiet
+from .history import Bands, Scores, Tell, _quiet
 
 
 class Checked(NamedTuple):
@@ -104,7 +104,6 @@ def check(rows: list[dict], tell: Tell = _quiet, *, about: str = "", details: bo
     # In a large field even the favourite can sit below 20%. A single band
     # containing every starter would always have one expected and one actual win.
     bands = Bands((0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8))
-    top = TopPicks()
     entries = ties = 0
     scores = Scores()
     events = []
@@ -123,8 +122,7 @@ def check(rows: list[dict], tell: Tell = _quiet, *, about: str = "", details: bo
             score += 0.5 * (p - observed) ** 2
             baseline += 0.5 * (even - observed) ** 2
             rating += 0.5 * (result.rating[name] - observed) ** 2
-        picks = top.add(outcomes)
-        scores.add(result.date, score, baseline, rating)
+        picks = scores.add(result.date, score, baseline, rating, outcomes)
         if details:
             names = list(result.prediction)
             events.append(dict(
@@ -137,7 +135,6 @@ def check(rows: list[dict], tell: Tell = _quiet, *, about: str = "", details: bo
     return dict(
         kind="race_history",
         warmup=warmup,
-        top=top.summary(),
         calibration={"winner": bands.rows()},
         entries=entries,
         ties=ties,

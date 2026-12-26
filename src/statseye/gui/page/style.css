@@ -189,6 +189,10 @@ align-items:start}
 .results dd{font-size:30px}
 .replay .tools{margin-bottom:16px}
 .pick-rate{border-left:3px solid var(--s1);padding-left:14px}
+.pick-periods :is(th,td){padding-block:6px}
+.pick-periods th:first-child{width:36%}
+.pick-periods small{text-wrap:balance}
+.pick-periods tbody tr:last-child td{font-weight:600}
 .calibration th:first-child{text-align:left}
 .calibration .scale{width:44%;text-align:center}
 .scale div{position:relative;height:2px;margin:0 8px;background:var(--axis)}

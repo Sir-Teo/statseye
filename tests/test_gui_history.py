@@ -258,6 +258,27 @@ def test_periods_keep_dates_together_and_weight_each_game_equally():
     assert check(rows[:25])["periods"] == []
 
 
+def test_top_pick_gaps_omit_whole_dates_and_weight_each_game_once():
+    scores = history.Scores()
+    # Two games on the first date, a tied pick on the second and a draw on the last.
+    for day, outcomes in [
+        ("2025-01-01", [(0.75, 1), (0.0, 0), (0.25, 0)]),
+        ("2025-01-01", [(0.25, 1), (0.0, 0), (0.75, 0)]),
+        ("2025-01-02", [(0.5, 1), (0.0, 0), (0.5, 0)]),
+        ("2025-01-03", [(0.15, 0), (0.5, 1), (0.35, 0)]),
+    ]:
+        scores.add(day, 0.0, 0.0, 0.0, outcomes)
+    report = scores.summary()
+    early, late = report["periods"]
+    assert early["top"] == dict(n=2, forecast=0.75, observed=1, tied=0)
+    assert late["top"] == dict(n=2, forecast=0.5, observed=1.5, tied=1)
+    # Early and late cancel. Dropping day 1 leaves +0.5 credit over two
+    # games, dropping day 3 leaves -0.5 over three.
+    top = report["top"]
+    assert top["forecast"] == top["observed"] / top["n"] == 0.625
+    assert top["leave_one_date"] == pytest.approx(dict(low=-1 / 6, high=0.25))
+
+
 def test_game_details_use_the_same_replay_and_keep_start_times_only_for_display(monkeypatch):
     rows = games(23)
     for row in rows[:21]:
@@ -337,7 +358,7 @@ def test_top_pick_averages_only_outcomes_within_tolerance_regardless_of_order(of
     outcomes = [(0.5 - offset, 1), (0, 0), (0.5 + offset, 0)]
     for order, best in ((outcomes, 2), (outcomes[::-1], 0)):
         picks = history.TopPicks()
-        assert picks.add(order) == ([0, 2] if tied else [best])
+        assert picks.add(order).indices == ([0, 2] if tied else [best])
         top = picks.summary()
         assert (top["n"], top["tied"], top["observed"]) == (1, int(tied), 0.5 if tied else 0)
         expected = 0.5 if tied else 0.5 + offset

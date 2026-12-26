@@ -13,6 +13,7 @@ import pytest
 pytest.importorskip("numpy")
 
 from statseye import any_sport
+from statseye.gui.history import check as check_games
 from statseye.gui.samples import SAMPLES
 from tools import build_site, make_images, record_demo, season_story
 
@@ -79,6 +80,7 @@ def _check_export(panel, report, outcome, label):
     assert select.evaluate("e => e === document.activeElement")
     top = outcome == "top"
     assert panel.locator(".pick-rate").is_visible() == top
+    assert panel.get_by_role("table", name="Top picks by period").is_visible() == top
     if top:
         assert "most likely outcome" in panel.locator(".pick-rate").inner_text()
     bands = report["top"]["bands"] if top else report["calibration"][outcome]
@@ -112,6 +114,21 @@ def _check_periods(panel, report, competition=""):
     assert table.locator("tbody td").all_inner_texts() == [
         f"{period[key]:.4f}" for key in scores for period in report["periods"]
     ]
+    picks = panel.get_by_role("table", name="Top picks by period")
+    halves = [p["top"] for p in report["periods"]]
+    assert picks.locator("tbody td").all_inner_texts() == [
+        *(f"{p['forecast']:.1%}" for p in halves),
+        *(f"{p['observed'] / p['n']:.1%}" for p in halves),
+        *(_points(p["observed"] / p["n"] - p["forecast"]) for p in halves),
+    ]
+    counts = picks.locator("thead small").all_inner_texts()
+    for count, period in zip(counts, report["periods"], strict=True):
+        assert count.startswith(f"{period['scored']} ")
+        assert count.endswith(f"{period['dates']} dates")
+    top = report["top"]
+    assert f"{top['observed']:g} of {top['n']}" in panel.locator(".pick-rate").inner_text()
+    omitted = top["leave_one_date"]
+    assert f"{_points(omitted['low'])} to {_points(omitted['high'])}" in panel.inner_text()
     with panel.page.expect_download() as download:
         panel.get_by_role("button", name="Download comparison CSV").press("Enter")
     with download.value.path().open(encoding="utf-8-sig", newline="") as data:
@@ -125,6 +142,30 @@ def _check_periods(panel, report, competition=""):
         assert row["first date"] == period["first"] and row["last date"] == period["last"]
         assert float(row["StatsEye half Brier"]) == period["brier"]
         assert float(row["Elo ratings half Brier"]) == period["rating"]
+        top = period["top"]
+        actual = top["observed"] / top["n"]
+        assert float(row["top pick forecast"]) == top["forecast"]
+        assert float(row["top pick actual"]) == actual
+        assert float(row["top pick actual minus forecast"]) == actual - top["forecast"]
+        assert int(row["events with tied top picks"]) == top["tied"]
+
+
+def _points(gap):
+    return f"{100 * gap:+.1f}".replace("-", "−") if abs(gap) >= 0.0005 else "0.0"
+
+
+def _one_checked_date(panel, site):
+    """Keep the overall pick rate when the replay has no second date to compare."""
+    with (site / "demo/season.csv").open(encoding="utf-8", newline="") as data:
+        one = check_games(list(csv.DictReader(data))[:25], details=True)
+    assert one["dates"] == 1
+    page = panel.page
+    page.evaluate("t => { window.STATSEYE_RECORDED.files.season.answers.history = t; }", one)
+    page.get_by_role("tab", name="Two sides").press("End")
+    panel.get_by_text("Only one date was checked.", exact=False).wait_for()
+    assert panel.locator(".pick-rate").is_visible()
+    assert not panel.get_by_role("table", name="Top picks by period").count()
+    assert "one date at a time" not in panel.inner_text()
 
 
 def _check_event_csv(button, events, selected, competition):
@@ -280,6 +321,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
                 _check_export(panel, history, key, label)
             _check_review(panel, history)
             _compare_venues(page)
+            _one_checked_date(panel, site)
             page.goto("about:blank")
             page.goto(ADDRESS + "demo/index.html#singles")
             assert page.get_by_role("checkbox", name="Neutral ground").is_checked()
