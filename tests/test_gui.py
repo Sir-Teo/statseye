@@ -391,6 +391,41 @@ def test_under_twenty_games_every_answer_says_that_it_is_rough():
             assert file.ask(what, asked)["rough"] == rough
 
 
+def test_other_competitions_do_not_hide_a_short_history(tmp_path, capsys):
+    rows = few(24)
+    for i, r in enumerate(rows[:4]):
+        r.update(competition="Cup", home="Ash", away="Elm", home_score=i, away_score=1)
+    rows[4].update(home="League only", home_score=1.5)
+    fixture = dict(competition="Cup", date="2022-12-01", away="Ash", home_score="", away_score="")
+    rows.append(rows[4] | fixture)
+    path = tmp_path / "mixed.csv"
+    path.write_text(written(rows), "utf-8")
+    file = opened(rows)
+    assert file.found["over"] == 24
+    file.learn("who", "Cup")
+    cup = {"about": "Cup"}
+    # The counts are of the Cup. A side known only from the League can still play in it.
+    game = file.ask("game", cup | {"home": "League only", "away": "Ash"})
+    assert game["whole"] and game["margin"]
+    out = said(capsys, any_sport.main, path, "League only", "Ash", "Cup")
+    assert out.endswith(game["text"] + "\n")
+    assert "4 games in Cup, 1 setting tried" in out
+    assert file.working()["notes"]["who|Cup"][0] == "4 games in Cup, 1 setting tried."
+    sides = file.ask("sides", cup)
+    assert {s["name"]: s["games"] for s in sides["sides"]} == {"Ash": 4, "Elm": 4}
+    for told in (game, sides, file.ask("coming", cup), file.ask("one", cup | {"n": "0"})):
+        assert told["rough"] == 4
+        json.dumps(told, allow_nan=False)
+    file.learn("who", "League")
+    assert file.ask("sides", {"about": "League"})["rough"] is None
+    # Only the Cup has games to come, so the season chooses it even without a name.
+    file.learn("rest")
+    season = file.ask("season", {})
+    assert season["past"] == season["rough"] == 4
+    assert season["text"].startswith("4 games past, 1 to come")
+    assert said(capsys, any_season.main, path).endswith(season["text"] + "\n")
+
+
 def test_no_step_is_likelier_than_to_win_at_all():
     rng = random.Random(3)
     gaps = [0 if rng.random() < 0.7 else rng.randint(-150, 150) for _ in range(200)]

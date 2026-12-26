@@ -109,7 +109,7 @@
   function share(name, text, rows) {
     const done = el("span", { role: "status" });
     const f = open.found, over = f.kind === "races" ? many(f.over, "race") : `${many(f.over, "game")} with a score`;
-    const from = `From ${f.name}, ${over}, the last on ${day(f.to)}. Told by StatsEye.${open.rough ? ` ${rough(open.rough)}` : ""}`;
+    const from = `From ${f.name} (${over} in the file, the last on ${day(f.to)}). Told by StatsEye.${open.warning ? ` ${open.warning}` : ""}`;
     return el("div", { class: "share" },
       el("button", { type: "button", onclick: async () => {
         const whole = `${text}\n${from}\n`;
@@ -125,7 +125,13 @@
       done);
   }
 
-  const rough = (n) => `Only ${many(n, "game")}. With under 20 nothing can be fitted to the sport, so take this as a rough start.`;
+  function warning(told, work, about) {
+    const selected = work === "rest" ? told.about : about;
+    if (told.rough) return `Only ${many(told.rough, "game")}${selected ? ` in ${selected}` : ""}. With fewer than 20 results, StatsEye uses starting settings. Treat this forecast as a rough estimate.`;
+    if (work === "who" && !selected && open.found.competitions.length > 1)
+      return "This forecast combines competitions. Choose a single competition if the rules differ, for example if only some games can end in a draw.";
+    return "";
+  }
 
   function refusal(why, again) {
     if (!(why instanceof Refused)) { console.error(why); why = new Refused({ refused: `This went wrong on the page: ${why.message}` }); }
@@ -326,7 +332,7 @@
   function show(told, first) {
     turn++;
     const f = told.found, own = begin.samples.find((s) => s.id === told.sample);
-    open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, home_players: "", away_players: "", chosen: null, rough: 0,
+    open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, home_players: "", away_players: "", chosen: null, warning: "",
              points: f.kind === "games" && told.sample === "season" ? "3-1-0" : "", tab: "game" };
     address(told.file);
     document.title = `${f.name}, StatsEye`;
@@ -414,21 +420,22 @@
     const work = what === "season" ? "rest" : what === "races" ? "race" : "who";
     const still = () => open === mine && now === turn;
     box.classList.add("asked");
+    mine.notes.replaceChildren();
     try {
       for (;;) {
         const told = await program.ask(mine.file, what, asked);
         if (!still()) return;
         if (!told.needs) {
-          mine.rough = told.rough || 0;
+          mine.warning = warning(told, work, about);
           put(told);
-          if (told.rough) box.prepend(el("p", { class: "rough" }, rough(told.rough)));
-          return notes(told, work, about);
+          if (!still()) return;  // The first pair of sides can start a new question.
+          if (mine.warning) box.prepend(el("p", { class: "rough" }, mine.warning));
+          return notes(work, about, still);
         }
         const job = told.job;
         if (job && (job.state === "stopped" || job.state === "refused") && mine.tried !== told.needs) {
           const again = el("button", { type: "button", onclick: () => { mine.tried = told.needs; render(); } }, "Start again");
           announce(job.state === "stopped" ? "Stopped." : job.said);
-          mine.notes.replaceChildren();
           return box.replaceChildren(job.state === "stopped" ? el("div", { class: "busy" }, el("b", {}, `Stopped after ${job.seconds} s`), again) : refusal(new Refused({ refused: job.said })));
         }
         mine.tried = null;
@@ -442,7 +449,6 @@
     const stage = el("b", {}), time = el("output", {});
     const stop = el("button", { type: "button", onclick: () => program.stop(open.file, key) }, "Stop");
     box.replaceChildren(el("div", { class: "busy" }, stage, el("p", {}, time), stop));
-    open.notes.replaceChildren();
     let said = "";
     for (;;) {
       const job = (await program.work(open.file)).jobs[key];
@@ -454,9 +460,9 @@
     }
   }
 
-  async function notes(told, work, about) {
+  async function notes(work, about, still) {
     const mine = open, all = (await program.work(mine.file)).notes[about ? `${work}|${about}` : work];
-    if (open !== mine) return;
+    if (!still()) return;
     mine.notes.replaceChildren(all ? el("details", { class: "alone" }, el("summary", {}, "How the settings were found"), el("ul", { class: "notes" }, all.map((n) => el("li", {}, n)),
       el("li", {}, "Log loss is how far the chances were from what came, and lower is better. The settings were chosen on these games, so new ones will gain less."))) : "");
   }
@@ -534,7 +540,7 @@
   function ticked(label, value, taken) {
     return el("label", { class: "check" }, el("input", { type: "checkbox", checked: value, onchange: (e) => taken(e.target.checked) }), label);
   }
-  const together = "All, learned from alike";
+  const together = "All competitions combined";
   function competition(ask) {
     const some = open.found.competitions;
     return some.length > 1 ? chooser("Competition", [["", together], ...some.map((c) => [c, c])], open.about, (v) => { open.about = v; ask(); }) : null;
@@ -715,16 +721,18 @@
           el("td", { class: "drawn" }, reach("own")), el("td", { class: "soft" }, String(s.games)), el("td", { class: "soft" }, level ? `${s.won}\u2013${s.level}\u2013${s.lost}` : `${s.won}\u2013${s.lost}`), el("td", { class: "soft" }, brief(s.last)));
       }).filter(Boolean), more);
       draw("");
+      const caution = "The model’s 80% strength ranges can be too narrow. In simulated leagues they often missed the true team strength.";
       box.replaceChildren(
-        el("p", { class: "ink" }, `${t.people ? "Players" : "Sides"} by strength after the last game, ${day(t.date)}. The line around each dot is where the strength lies with a chance of 80%.`),
+        el("p", { class: "ink" }, `${t.people ? "Players" : "Sides"} by strength after the last game, ${day(t.date)}. Each dot is an estimate and the line shows its range.`),
+        el("p", { class: "gap" }, caution),
         t.sides.length > 12 ? el("div", { class: "tools gap" }, searched("Find a name", draw)) : "",
         scroll("Strengths", el("table", { class: "gap sides" }, head(left("#"), left(t.people ? "Player" : "Side"), "Strength", "Doubt", el("th", { scope: "col", class: "drawn" }, el("span", { class: "hidden" }, "The same as a drawing")), "Games", level ? "Won\u2013level\u2013lost" : "Won\u2013lost", "Last game"), body)), more,
         el("ul", { class: "notes gap" },
           el("li", {}, t.margin ? "Strength is in points of margin. Only the gap between two means something: it is about the margin to expect on neutral ground." + (t.ground ? " What a game is played on comes on top of that." : "") : "The file tells only who won, so strength is on a scale of its own. Only the order and the gaps mean something."),
           el("li", {}, "Where the lines of two reach far into each other, the file does not settle which is the stronger."),
           t.margin ? el("li", {}, "Gaps come out somewhat too small, as routs are counted for less than they were.") : null),
-        share("strengths", t.sides.map((s, k) => `${k + 1}. ${s.name} ${sign(s.strength)} (\u00b1${num(HELD * s.doubt, places)})`).join("\n"),
-          [["rank", "name", "strength", "80% range from", "80% range to", "games", "won", "level", "lost", "last game"], ...t.sides.map((s, k) => [k + 1, s.name, ...[s.strength, s.strength - HELD * s.doubt, s.strength + HELD * s.doubt].map((x) => +x.toFixed(places + 3)), s.games, s.won, s.level, s.lost, s.last])]));
+        share("strengths", [caution, ...t.sides.map((s, k) => `${k + 1}. ${s.name} ${sign(s.strength)} (\u00b1${num(HELD * s.doubt, places)})`)].join("\n"),
+          [["rank", "name", "strength", "model 80% range from", "model 80% range to", "games", "won", "level", "lost", "last game"], ...t.sides.map((s, k) => [k + 1, s.name, ...[s.strength, s.strength - HELD * s.doubt, s.strength + HELD * s.doubt].map((x) => +x.toFixed(places + 3)), s.games, s.won, s.level, s.lost, s.last])]));
     });
     open.view.append(tools.children.length ? tools : "", box);
     ask();

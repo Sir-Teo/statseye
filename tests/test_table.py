@@ -134,6 +134,40 @@ def test_the_command_tells_of_groups_that_never_meet_in_the_season(tmp_path, cap
     assert "Look at" not in capsys.readouterr().out
 
 
+def test_zero_scores_in_python_and_csv_count_as_results():
+    from statseye import any_sport
+
+    row = dict(date="2025-10-21", home="Home", away="Away")
+    rows = [
+        row | dict(home_score=a, away_score=b)
+        for a, b in [(0, 0), (0, 1), (2, 0.0), ("0", "0"), ("", ""), (None, 0)]
+    ]
+    games = any_sport.split(rows)
+    assert [g.margin for g in games.past] == [0, -1, 2, 0]
+    assert [total for total, *_ in games.sums] == [0, 1, 2, 0]
+    assert len(games.ahead) == 2
+
+
+@pytest.mark.parametrize(
+    "competition, about, message",
+    [
+        ("Cup", "", "Cup has no game with a score"),
+        ("Cup", "Cup", "Cup has no game with a score"),
+        ("", "", "Give the games to come a competition name"),
+    ],
+)
+def test_fixtures_must_match_the_competition_of_the_results(competition, about, message):
+    from statseye import any_season, any_sport
+
+    pair = dict(home="A", away="B")
+    rows = [
+        pair | dict(date="2025-01-01", competition="League", home_score="2", away_score="1"),
+        pair | dict(date="2025-01-08", competition=competition, home_score="", away_score=""),
+    ]
+    with pytest.raises(SystemExit, match=message):
+        any_season.split(list(any_sport.read(rows)), about)
+
+
 def test_many_groups_are_told_in_a_line_that_can_be_read(capsys):
     from statseye.any_season import groups, tell_apart
     from statseye.skill import Contest

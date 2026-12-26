@@ -47,7 +47,11 @@ The columns are those of the commands, and the page lists them with an example t
 - **says which columns it does not use.** `home_league` and `away_league` are used only where one competition of several is chosen. The command `statseye sport` cannot be asked about a file that has them and no competition.
 - **says first what looks wrong**: a margin that cannot be true, one side under two names, a column of races that gives the result away. So does a line-up for one side only. A column such as `home_lineup` is not taken for `home_players`, and the page says what to call it. Nothing of it is put right for you. Names are kept as they stand, so with a space or a capital more it is another side.
 
-**Under 20 games nothing can be fitted to the sport.** The page still answers, from a start that is the same for all sports, and says above every answer that it is rough.
+**With fewer than 20 scored games**, the page gives a rough estimate using starting settings. For a selected competition the warning counts its results across seasons. Four cup games still trigger the warning when the same file has 20 league games. The file summary always counts all games. Combining competitions can distort the forecast when, for example, only league games can end in a draw.
+
+The season table needs results from the competition in the remaining fixtures. If all your previous games belong to a different competition, check the competition names or add earlier results for the one you want.
+
+**The lines on Strengths show the model's estimated 80% ranges.** These can be too narrow. In [simulated leagues](skill.md#a-whole-season), where the true strengths were known, the raw ranges contained them only 33–49% of the time. That check concerns team strength. The season simulations make a separate adjustment for uncertainty.
 
 A file can have 16 MB. Four are held at once, and the one opened first is let go.
 

@@ -150,11 +150,13 @@ class Who:
     """The two line-ups of each game ``ahead``."""
 
     def __post_init__(self):
-        self.whole = all(float(g.margin).is_integer() for g in self.past)
-        self.apart = len({abs(g.margin) for g in self.past if g.margin}) > 1
+        # The file sets the forecast date, but the selected results set the display scale.
+        own = any_sport.games_of(self.past, self.about)
+        self.whole = all(float(g.margin).is_integer() for g in own)
+        self.apart = len({abs(g.margin) for g in own if g.margin}) > 1
         self.after = max(g.contest.at for g in self.past)
         self.ground = "on" in self.found.settings.kinds
-        self.rough = _rough(self.past)
+        self.rough = _rough(own)
         self._one = Lock()
 
     def __getstate__(self):
@@ -215,8 +217,9 @@ class Who:
 
     def ranked(self) -> dict:
         people = self.found.settings.each
-        last = any_sport.names(max(self.past, key=lambda g: g.contest.at).contest)
-        wide = (sum(g.margin**2 for g in self.past) / len(self.past)) ** 0.5
+        own = any_sport.games_of(self.past, self.about)
+        last = any_sport.names(max(own, key=lambda g: g.contest.at).contest)
+        wide = (sum(g.margin**2 for g in own) / len(own)) ** 0.5
         return dict(kind="sides", sides=self.sides, margin=self.apart, date=_day(self.after),
                     ground=self.ground, rough=self.rough, digits=1 if self.whole else _digits(wide),
                     people=people, pair=last if people else [s["name"] for s in self.sides[:2]])
@@ -277,7 +280,7 @@ def _short(x: float, wide: float, level: float) -> float:
     """A margin with as much of it as a drawing needs, still on its own side of the level line."""
     fine = 2 - floor(log10(wide)) if wide > 0 else 0
     near = round(x, max(1 if abs(x) >= 20 else 2, fine))
-    side = [(v > level) - (v < -level) if level else 1 if v >= 0 else -1 for v in (x, near)]
+    side = [(v > level, v < -level) if level else v >= 0 for v in (x, near)]
     return near if side[0] == side[1] and (near or x >= 0) else x
 
 
@@ -315,7 +318,8 @@ def _parts(w: Forecast, c: Contest, home: str, away: str) -> list[dict]:
 def _sides(past: list[Played], found: Fitted, model) -> list[dict]:
     """Everybody by strength, with the doubt about each and what they did."""
     each, done = found.settings.each, {}
-    for g in sorted(past, key=lambda g: g.contest.at):
+    # Match records belong to the competition. The model can know a side from elsewhere too.
+    for g in sorted(any_sport.games_of(past, found.settings.about), key=lambda g: g.contest.at):
         c = g.contest
         sides = c.people if each else [[n] for n in any_sport.names(c)]
         for some, way in zip(sides, (1, -1), strict=True):
@@ -359,8 +363,7 @@ def who(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Who:
         ahead = [(c, apart.forecast(c, two, other) if apart else other.forecast(c)) for c, two in pairs]
         hands = [two for _, two in pairs]
     ground = next((on for g in file.past for on in g.contest.on), "")
-    notes = [n.replace(", 1 settings tried", ", 1 setting tried")
-             for n in any_sport.notes(file.past, both, found, about, ground)]  # fmt: skip
+    notes = list(any_sport.notes(file.past, both, found, about, ground))
     if leagues and not about:
         notes.append("Which league a side comes from is used only where one competition of several "
                      "is chosen")  # fmt: skip
@@ -383,7 +386,7 @@ def _who(contests: Sequence[Contest], found: Fitted) -> set[str]:
 
 
 def _enough(past: Sequence[Played], about: str = "") -> None:
-    some = [g for g in past if g.contest.where == about or not about]
+    some = any_sport.games_of(past, about)
     if len(some) < 2:
         raise SystemExit(f"{f'{about} has' if about else 'the file has'} "
                          f"{len(some) or 'no'} game{'s'[len(some) == 1:]} with a score. "
@@ -418,12 +421,13 @@ class Rest:
             mean, low, high = end.points(t)
             teams.append(dict(name=t, now=end.now[t], left=end.left[t], mean=mean, low=low,
                               high=high, places=chance[t]))  # fmt: skip
+        own = any_sport.games_of(self.past, self.about)
         return dict(
             kind="season", season=self.coming[0].season, about=self.coming[0].where, points=points,
-            past=len(self.past), coming=len(self.coming), wider=self.wider.times, teams=teams,
-            played=len(end.places), groups=len(self.groups), rough=_rough(self.past),
+            past=len(own), coming=len(self.coming), wider=self.wider.times, teams=teams,
+            played=len(end.places), groups=len(self.groups), rough=_rough(own),
             apart=any_season.apart(self.groups) if len(self.groups) > 1 else None,
-            text="\n".join(any_season.table(self.past, self.coming, end)),
+            text="\n".join(any_season.table(own, self.coming, end)),
         )  # fmt: skip
 
 

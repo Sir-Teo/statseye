@@ -112,9 +112,9 @@ def counted(r, sign=-1):
 
 def number(r, key):
     try:
-        return float(r.get(key) or "")
-    except ValueError:
-        return None  # A blank, or a word.
+        return float(r.get(key))
+    except (TypeError, ValueError):
+        return None  # Missing, blank or a word. A numeric zero is a result.
 
 
 def known(rows):
@@ -232,9 +232,16 @@ def note_names(who, found, about=""):
     return who.note()
 
 
+def games_of(past, about=""):
+    """Games counted for the competition asked about, across all seasons in the file."""
+    return [g for g in past if g.contest.where == about] if about else past
+
+
 def notes(past, both, found, about="", on=""):
     """What was found of the sport, line by line."""
-    yield f"{len(past):,} games, {found.tries} settings tried"
+    n = len(games_of(past, about))
+    where = f" in {about}" if about else ""
+    yield f"{n:,} games{where}, {found.tries} setting{'s' if found.tries != 1 else ''} tried"
     yield f"Log loss of who won: {found.before:.4f} at the start, {found.after:.4f} with its own settings"
     if not about and any(g.measures for g in past):
         yield ("Strength is learned from the margin and " + ", ".join(found.settings.box.worth) if found.settings.box else

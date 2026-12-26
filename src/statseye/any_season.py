@@ -20,8 +20,8 @@ import sys
 
 from . import _fast
 from .adapt import fit
+from .any_sport import games_of, look_at, read
 from .any_sport import invented as games
-from .any_sport import look_at, read
 from .check import doubts
 from .table import play_out
 
@@ -84,8 +84,17 @@ def split(every, about=""):
         raise SystemExit("name one competition: " + ", ".join(sorted({c.where for c in coming})))
     if len({c.season for c in coming}) > 1:
         raise SystemExit("the games to come are of more than one season. Say which in a column season")
-    if not about and len({g.contest.where for g in past}) > 1:
-        about = coming[0].where
+    competition = coming[0].where
+    played = {g.contest.where for g in past}
+    # The table counts only results under the exact name of the remaining fixtures.
+    if not competition and any(played):
+        raise SystemExit("Give the games to come a competition name matching their results")
+    if competition and competition not in played:
+        raise SystemExit(
+            f"{competition} has no game with a score. Add results for this competition or check its name"
+        )
+    if not about and len(played) > 1:
+        about = competition
     return past, coming, about
 
 
@@ -122,5 +131,5 @@ def main(path=None, points="1-0-0", about=""):
     end = play_out(past, coming, fit(past, about=about), points=each)
     if quicker := _fast.missing(len(past)):
         print(quicker, file=sys.stderr)
-    for line in table(past, coming, end):
+    for line in table(games_of(past, about), coming, end):
         print(line)

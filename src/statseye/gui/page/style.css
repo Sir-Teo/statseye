@@ -234,6 +234,10 @@ th{white-space:normal}
 .facts{grid-template-columns:minmax(0,1fr);gap:20px}
 .facts>div{padding-top:10px}
 .tabs{gap:22px;margin-right:-18px}
+.tabs[role=tablist]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;
+margin:24px 0 0;overflow:visible}
+.tabs [role=tab]{font-size:14px;white-space:normal;overflow-wrap:anywhere}
+.tabs [role=tab][aria-selected=true]{background:var(--wash)}
 /* The three numbers beside it say the same. */
 .meet th:last-child,.meet td:last-child{display:none}
 /* The drawing goes below the name, in place of a column that would be out of sight. */
