@@ -2,7 +2,7 @@
 
     csv_of("league")          # the text of the file, as it can be downloaded
 
-They are drawn from fixed seeds, so they are the same everywhere and always. The page opens them as
+Any random draws use fixed seeds, so the files stay the same. The page opens them as
 it opens any other file, and what it says of them is what the commands say of the same file.
 """
 
@@ -28,6 +28,8 @@ ARCHERS = ("Asha Wells", "Ben Rill", "Chloe Lake", "Dani Birch",
 SWIMMERS = ("Ana Flint", "Bella May", "Cora North", "Dina Grove",
             "Eve Peak", "Fran Holt", "Gina Fern", "Holly Wren")  # fmt: skip
 CLIMBERS = ("Ava Vale", "Bea Linden", "Cleo Moss", "Dara Ash", "Emma Rill", "Fern Stone")
+GOLFERS = ("Alix Reed", "Blair Dean", "Cara Hill", "Dev Marsh",
+           "Eden Gale", "Flo Hart", "Gus Lane", "Hope Penn")  # fmt: skip
 
 
 def league() -> Iterator[dict]:
@@ -174,6 +176,42 @@ def swimming() -> Iterator[dict]:
                 )
 
 
+def golf() -> Iterator[dict]:
+    """The club plays nine holes each Saturday. Equal stroke totals share a place."""
+    first = date(2025, 4, 5)
+    players = {name[0]: name for name in GOLFERS}
+    cards = (
+        ("ABCD", (40, 44, 43, 47)),
+        ("ABCD", (43, 41, 46, 42)),
+        ("ABCD", (39, 40, 42, 46)),
+        ("ABCD", (42, 43, 41, 45)),
+        ("ABCD", (40, 42, 42, 47)),
+        ("ABCD", (43, 41, 45, 44)),
+        ("ABCD", (38, 43, 40, 46)),
+        ("ABCD", (42, 44, 43, 41)),
+        ("ABCD", (41, 40, 44, 46)),
+        ("ABCD", (39, 41, 42, 44)),
+        # Four newcomers start on equal terms. Only Eden shares first both weeks.
+        ("EFGH", (40, 40, 43, 45)),
+        ("EFGH", (41, 43, 41, 46)),
+        ("ABEF", (39, 42, 41, 43)),
+        ("CDGH", (44, 48, 42, 46)),
+        ("ACEG", (41, 42, 39, 43)),
+        ("BDFH", (40, 43, 44, 45)),
+        ("BCFG", (41, 43, 40, 45)),
+        ("ADEH", (38, 44, 40, 43)),
+        ("ABEG", ("", "", "", "")),
+    )
+    for i, (group, strokes) in enumerate(cards):
+        for initial, score in zip(group, strokes, strict=True):
+            yield dict(
+                date=str(first + timedelta(weeks=i)),
+                race=f"Round {i + 1}",
+                name=players[initial],
+                low_score=score,
+            )
+
+
 SAMPLES = {
     "league": ("A league", "Three seasons of eight invented sides. Any two of them can meet.",
                league),
@@ -185,6 +223,7 @@ SAMPLES = {
     "archery": ("Archery", "Eight archers shoot 72 arrows each. Highest total wins.", archery),
     "swimming": ("Swimming", "Compare the same eight swimmers in backstroke and freestyle.", swimming),
     "climbing": ("Speed climbing", "Six climbers race in pairs. Faster time wins. A fall counts as a loss.", climbing),
+    "golf": ("Golf", "Four play nine holes. The lowest stroke count wins. Tied leaders share first.", golf),
 }  # fmt: skip
 """Each with its name and what it holds."""
 
@@ -202,4 +241,7 @@ def csv_of(name: str) -> str:
     return written(SAMPLES[name][2]())
 
 
-__all__ = ["SAMPLES", "archery", "climbing", "csv_of", "league", "races", "season", "singles", "swimming", "written"]
+__all__ = [
+    "SAMPLES", "archery", "climbing", "csv_of", "golf", "league", "races", "season", "singles",
+    "swimming", "written",
+]  # fmt: skip

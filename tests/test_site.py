@@ -130,6 +130,11 @@ def _check_periods(panel, report, competition=""):
     assert f"{top['observed']:g} of {top['n']}" in panel.locator(".pick-rate").inner_text()
     omitted = top["leave_one_date"]
     assert f"{_points(omitted['low'])} to {_points(omitted['high'])}" in panel.inner_text()
+    panel.get_by_text("Does the lead depend on one date?").press("Enter")
+    intervals = panel.get_by_role("table", name="Half Brier differences with one date omitted")
+    assert intervals.locator("tbody td").count() == 6
+    assert intervals.locator("small").count() == 4
+    assert panel.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     with panel.page.expect_download() as download:
         panel.get_by_role("button", name="Download comparison CSV").press("Enter")
     with download.value.path().open(encoding="utf-8-sig", newline="") as data:
@@ -149,6 +154,31 @@ def _check_periods(panel, report, competition=""):
         assert float(row["top pick actual"]) == actual
         assert float(row["top pick actual minus forecast"]) == actual - top["forecast"]
         assert int(row["events with tied top picks"]) == top["tied"]
+        _check_breakdowns(row, period)
+
+
+def _check_breakdowns(row, period):
+    assert int(row["events with shared wins"]) == period["shared_wins"]
+    for kind, label in (("single", "one top pick"), ("tied", "tied top picks")):
+        group = period["pick_groups"][kind]
+        assert int(row["events with " + label]) == (group["n"] if group else 0)
+        if group:
+            assert float(row[label + " forecast"]) == group["forecast"]
+            assert float(row[label + " actual"]) == group["observed"] / group["n"]
+        else:
+            assert row[label + " forecast"] == row[label + " actual"] == ""
+    other = "Equal chances" if "Equal chances half Brier" in row else "Earlier result rates"
+    for kind, label in (("rating", "Elo ratings"), ("baseline", other)):
+        start = "StatsEye minus " + label + " "
+        comp = period["comparisons"][kind]
+        assert float(row[start + "difference"]) == comp["difference"]
+        for edge in ("low", "high"):
+            date = row[start + edge + " omitted date"]
+            if omitted := comp["omission"]:
+                assert float(row[start + edge]) == omitted[edge]
+                assert date == omitted[edge + "_date"]
+            else:
+                assert row[start + edge] == date == ""
 
 
 def _points(gap):
@@ -167,6 +197,31 @@ def _one_checked_date(panel, site):
     assert panel.locator(".pick-rate").is_visible()
     assert not panel.get_by_role("table", name="Top picks by period").count()
     assert "one date at a time" not in panel.inner_text()
+    assert not panel.get_by_text("Does the lead depend on one date?").count()
+    with page.expect_download() as download:
+        panel.get_by_role("button", name="Download comparison CSV").press("Enter")
+    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+        (row,) = list(csv.DictReader(data))
+    _check_breakdowns(row, one)
+
+
+def _check_golf(panel, report):
+    assert "can reverse StatsEye’s comparison with Elo ratings" in panel.inner_text()
+    assert "Winners split credit in 2 events" in panel.inner_text()
+    table = panel.get_by_role("table", name="One top pick compared with tied top picks")
+    assert table.locator("thead small").all_inner_texts() == ["6 events", "2 events"]
+    assert table.locator("tbody tr").nth(1).locator("td").all_inner_texts() == ["66.7%", "25.0%"]
+    panel.get_by_text("Review individual forecasts", exact=True).press("Enter")
+    review = panel.locator(".review")
+    review.get_by_role("combobox", name="Show forecasts").select_option("tied")
+    review.get_by_role("combobox", name="Review order").select_option("new")
+    assert review.get_by_role("status").inner_text() == "1 of 2"
+    assert "Round 12" in review.inner_text()
+    assert "Top pick credit was 25.0%." in review.inner_text()
+    _check_event_csv(
+        review.get_by_role("button", name="Download event CSV"), report["events"], [1, 0], ""
+    )
+    assert panel.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def _field_download(section, event, competition=""):
@@ -331,14 +386,15 @@ def _check_event_csv(button, events, selected, competition):
         button.press("Enter")
     with download.value.path().open(encoding="utf-8-sig", newline="") as data:
         reader = csv.DictReader(data)
-        assert reader.fieldnames == (
-            "replay date competition event prior home away neutral outcome name forecast elo "
-            "baseline credit top_pick brier elo_error baseline_error when"
-        ).split()
+        assert (
+            reader.fieldnames
+            == (
+                "replay date competition event prior home away neutral outcome name forecast elo "
+                "baseline credit top_pick brier elo_error baseline_error when pick_weight pick_credit"
+            ).split()
+        )
         rows = list(reader)
-    assert [int(r["replay"]) for r in rows] == [
-        i + 1 for i in selected for _ in events[i]["names"]
-    ]
+    assert [int(r["replay"]) for r in rows] == [i + 1 for i in selected for _ in events[i]["names"]]
     seen = set()
     for row in rows:
         replay = int(row["replay"])
@@ -359,12 +415,89 @@ def _check_event_csv(button, events, selected, competition):
         assert (replay, n) not in seen
         seen.add((replay, n))
         assert row["top_pick"] == str(int(n in event["picks"]))
-        for column, key in (("forecast", "prediction"), ("elo", "rating"),
-                            ("baseline", "baseline"), ("credit", "credit")):
+        weight = 1 / len(event["picks"]) if n in event["picks"] else 0
+        assert float(row["pick_weight"]) == weight
+        assert float(row["pick_credit"]) == event["credit"][n] * weight
+        for column, key in (
+            ("forecast", "prediction"),
+            ("elo", "rating"),
+            ("baseline", "baseline"),
+            ("credit", "credit"),
+        ):
             assert float(row[column]) == event[key][n]
         assert float(row["brier"]) == event["brier"]
         assert float(row["elo_error"]) == event["rating_error"]
         assert float(row["baseline_error"]) == event["baseline_error"]
+
+
+def _check_tied_credit(panel, competition):
+    """A shared win by one of two tied favourites earns one quarter of a pick."""
+    from statseye.gui.race_history import check
+
+    rows = [
+        dict(date=f"2025-01-{day:02d}", race="Sprint", name=name, place=str(place))
+        for day, places in enumerate([(1, 1, 3)] * 10 + [(1, 3, 1), (1, 2, 3), (1, 2, 3)], 1)
+        for name, place in zip("ABC" if day < 13 else "XYZ", places, strict=True)
+    ]
+    report = check(rows, details=True)
+    panel.page.evaluate(
+        """([label, report]) => {
+        window.STATSEYE_RECORDED.files.swimming.answers['history?about=' + label] = report;
+    }""",
+        [competition, report],
+    )
+    panel.page.get_by_role("tab", name="Check forecasts").press("Enter")
+    panel.get_by_text("Review individual forecasts", exact=True).press("Enter")
+    review = panel.locator(".review")
+    group = review.get_by_role("combobox", name="Show forecasts")
+    group.wait_for()
+    assert group.locator("option").all_inner_texts() == [
+        "All forecasts (3)",
+        "One top pick (1)",
+        "Tied top picks (2)",
+        "Shared first place (1)",
+    ]
+    group.select_option("one")
+    assert "Replay #2" in review.inner_text()
+    group.select_option("tied")
+    review.get_by_role("combobox", name="Review order").select_option("old")
+    assert "Top pick credit was 25.0%." in review.inner_text()
+    assert "1/2 of a win" in review.inner_text()
+    assert "averaged across the 2 tied picks" in review.inner_text()
+    assert review.get_by_role("status").inner_text() == "1 of 2"
+    _check_event_csv(
+        review.get_by_role("button", name="Download event CSV"),
+        report["events"],
+        [0, 2],
+        competition,
+    )
+    assert panel.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def _check_draw_credit(panel):
+    """A correctly picked draw earns full credit, even though neither side wins."""
+    rows = [
+        dict(
+            date=f"2025-01-{day:02d}",
+            home="Ash",
+            away="Elm",
+            home_score=str(int(day == 1)),
+            away_score="0",
+        )
+        for day in range(1, 22)
+    ]
+    report = check_games(rows, details=True)
+    panel.page.evaluate(
+        "r => { window.STATSEYE_RECORDED.files.season.answers.history = r; }", report
+    )
+    panel.page.get_by_role("tab", name="Check forecasts").press("Enter")
+    panel.get_by_text("Review individual forecasts", exact=True).press("Enter")
+    review = panel.locator(".review")
+    assert "Top pick · Actual result" in review.locator("tbody th").nth(1).inner_text()
+    assert "Top pick credit was 100.0%." in review.inner_text()
+    _check_event_csv(
+        review.get_by_role("button", name="Download event CSV"), report["events"], [0], ""
+    )
 
 
 def _check_review(panel, report, competition=""):
@@ -379,9 +512,12 @@ def _check_review(panel, report, competition=""):
     export = review.get_by_role("button", name="Download event CSV")
     table = review.get_by_role("table")
     status = review.get_by_role("status")
+    group = review.get_by_role("combobox", name="Show forecasts")
 
     def shown(event, position, count):
         assert status.inner_text() == f"{position} of {count}"
+        earned = sum(event["credit"][i] for i in event["picks"]) / len(event["picks"])
+        assert f"Top pick credit was {earned:.1%}." in review.inner_text()
         headings = table.locator("tbody th").all_inner_texts()
         assert len(headings) == len(event["names"])
         if competition:
@@ -428,6 +564,33 @@ def _check_review(panel, report, competition=""):
     _check_event_csv(export, events, selected, competition)
     previous.press("Enter")
     shown(events[selected[0]], 1, len(selected))
+    special = [
+        i for i, e in enumerate(events)
+        if (max(e["credit"]) < 1 if competition else e["credit"][1] == 1)
+    ]
+    if not special:
+        assert not group.count()
+        return
+    label = "Shared first place" if competition else "Drawn matches"
+    group.select_option(label=f"{label} ({len(special)})")
+    matching = [i for i in selected if i in special]
+    shown(events[matching[0]], 1, len(matching))
+    if not competition:
+        assert "The draw gets all the result credit" in review.inner_text()
+    order.select_option("new")
+    _check_event_csv(export, events, matching[::-1], competition)
+    search.fill("no such forecast")
+    assert not table.is_visible() and export.is_disabled()
+    review.get_by_role("button", name="Clear search").press("Enter")
+    assert group.input_value() == "result"
+    assert order.input_value() == "new" and search.input_value() == ""
+    shown(events[special[-1]], 1, len(special))
+    group.select_option("all")
+    shown(events[-1], 1, len(events))
+    if competition:
+        _check_tied_credit(panel, competition)
+    else:
+        _check_draw_credit(panel)
 
 
 @pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
@@ -504,6 +667,14 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             page.get_by_role("tab", name="Two sides").press("End")
             _check_periods(panel, samples["climbing"]["answers"]["history"])
             assert page.evaluate("document.documentElement.scrollWidth") <= width
+            page.goto("about:blank")
+            page.goto(ADDRESS + "demo/index.html#golf")
+            page.get_by_role("heading", name="Round 19").wait_for()
+            assert "Lowest score wins" in page.locator(".head").inner_text()
+            page.get_by_role("tab", name="Events").press("End")
+            golf = samples["golf"]["answers"]["history"]
+            _check_periods(panel, golf)
+            _check_golf(panel, golf)
             page.goto("about:blank")
             page.goto(ADDRESS + "demo/index.html#races")
             first = page.locator("section.race").first

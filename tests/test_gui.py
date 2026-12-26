@@ -1164,6 +1164,30 @@ def test_singles_has_only_winners_on_neutral_ground(recorded):
             assert game["win"] + game["lose"] == pytest.approx(1)
 
 
+def test_golf_shares_credit_between_tied_picks_and_joint_winners(recorded):
+    _, _, told = recorded
+    sample = told["files"]["golf"]
+    found = sample["file"]["found"]
+    assert found["ranked_by"] == "low_score"
+    assert (found["sides"], found["over"], found["ahead"]) == (8, 18, 1)
+    (next_round,) = sample["answers"]["races"]["races"]
+    assert next_round["title"] == "Round 19" and len(next_round["field"]) == 4
+
+    result = sample["answers"]["history"]
+    assert (result["warmup"], result["scored"], result["shared_wins"]) == (10, 8, 2)
+    first, second = result["events"][:2]
+    assert first["picks"] == [0, 1, 2, 3] and first["credit"] == [0.5, 0.5, 0, 0]
+    # Eden and Flo are still tied at the top, but only Eden shares the win with Gus.
+    assert [second["names"][i] for i in second["picks"]] == ["Eden Gale", "Flo Hart"]
+    assert second["credit"] == [0.5, 0, 0.5, 0]
+    for event in (first, second):
+        credit = sum(event["credit"][i] for i in event["picks"]) / len(event["picks"])
+        assert credit == 0.25
+    groups = result["pick_groups"]
+    assert groups["tied"]["n"] == 2 and groups["tied"]["observed"] == 0.5
+    assert groups["single"]["n"] == 6
+
+
 @pytest.mark.parametrize("name", list(SAMPLES))
 def test_a_recording_has_the_same_history_check_as_the_page(recorded, name):
     folder, _, told = recorded

@@ -135,9 +135,11 @@
 
   function warning(told, work, about) {
     const selected = work === "rest" ? told.about : about;
-    if (told.winner_position) {
-      const side = told.winner_position === "home" ? "first" : "second";
-      return `The ${side} side won every game, including the training games. Check whether the file lists sides by result. If it does, the order gives away the winner. Use the pre-match order and keep each score with its side.`;
+    if (told.winner_order) {
+      const { position, wins, draws } = told.winner_order;
+      const side = position === "home" ? "first" : "second";
+      const results = draws ? `all ${many(wins, "decisive game")}. There ${draws === 1 ? "was" : "were"} also ${many(draws, "draw")}` : "every game";
+      return `Including training, the ${side} side won ${results}. Check whether the file lists sides by result. If it does, the order gives away the winner. Use the pre-match order and keep each score with its side.`;
     }
     if (told.rough) return `Only ${many(told.rough, "game")}${selected ? ` in ${selected}` : ""}. With fewer than 20 results, StatsEye uses starting settings. Treat this forecast as a rough estimate.`;
     if (work === "who" && !selected && open.found.competitions.length > 1)
@@ -173,7 +175,7 @@
     const top = el("div", { class: "start" },
       el("h1", {}, "Who’s likely to win?"),
       el("p", { class: "lead" }, recorded
-        ? "Try a league, a season, singles, speed climbing, races, archery or swimming. The examples use invented results recorded with statseye gui."
+        ? "Compare teams, play out a season or forecast individual events. All examples use invented results recorded with statseye gui."
         : "Open past results from any sport. Use scores or times for two teams, players or pairs, or times, scores or places for a field of competitors."));
     const note = el("div", { class: "note" });
     const input = el("input", { type: "file", accept: ".csv,.txt,.tsv,text/csv", onchange: () => {
@@ -967,6 +969,48 @@
   const pickGap = (top) => pickActual(top) - top.forecast;
   const periodCount = (p, unit) => `${many(p.scored, unit)} on ${many(p.dates, "date")}`;
 
+  function errorRanges(comparisons, references, text) {
+    const signed = (x) => (four(x) > 0 ? "+" : "") + num(x, 4);
+    const note = "Negative differences mean StatsEye had less error. Positive differences favour the other method. "
+      + "We left out one date at a time and kept the forecasts fixed. The dates below show which omission gave the lowest and highest differences.";
+    text.push(note);
+    const cols = references.map(([key, label]) => {
+      const { difference, omission: o } = comparisons[key];
+      text.push(`Against ${label} · all dates ${signed(difference)}, lowest ${signed(o.low)} without ${o.low_date}, highest ${signed(o.high)} without ${o.high_date}`);
+      return [el("th", { scope: "col" }, label), el("td", {}, signed(difference)),
+        ...["low", "high"].map((k) => el("td", {}, signed(o[k]), el("small", {}, brief(o[k + "_date"]))))];
+    });
+    return el("details", { class: "gap periods" }, el("summary", {}, "Does the lead depend on one date?"),
+      el("p", { class: "small gap" }, note),
+      el("table", { class: "gap", "aria-label": "Half Brier differences with one date omitted" },
+        el("thead", {}, el("tr", {}, el("th", { scope: "col", class: "name" }, "StatsEye minus"), cols.map((c) => c[0]))),
+        el("tbody", {}, ["All dates", "Lowest", "Highest"].map((label, i) => el("tr", {},
+          el("th", { scope: "row", class: "name" }, label), cols.map((c) => c[i + 1]))))));
+  }
+
+  function comparisonRows(t, about, unit, methods) {
+    const references = methods.slice(1);
+    const groupRates = (g) => g ? [g.forecast, pickActual(g)] : [null, null];
+    const parts = ["Overall", "Earlier", "Later"];
+    return [
+      ["competition", "period", "first date", "last date", "dates", unit + "s checked",
+        ...methods.map(([, label]) => label + " half Brier"),
+        "top pick forecast", "top pick actual", "top pick actual minus forecast", "events with tied top picks",
+        "events with shared wins", "events with one top pick", "one top pick forecast", "one top pick actual",
+        "tied top picks forecast", "tied top picks actual",
+        ...references.flatMap(([, label]) => ["difference", "low", "low omitted date", "high", "high omitted date"]
+          .map((k) => `StatsEye minus ${label} ${k}`))],
+      ...[t, ...t.periods].map((p, i) => [about, parts[i], p.first, p.last, p.dates, p.scored,
+        ...methods.map(([key]) => p[key]), p.top.forecast, pickActual(p.top), pickGap(p.top), p.top.tied,
+        p.shared_wins, p.pick_groups.single?.n || 0,
+        ...groupRates(p.pick_groups.single), ...groupRates(p.pick_groups.tied),
+        ...references.flatMap(([k]) => {
+          const { difference, omission: o } = p.comparisons[k];
+          return [difference, o?.low, o?.low_date, o?.high, o?.high_date];
+        })]),
+    ];
+  }
+
   function scorecard(t, unit, about) {
     const races = t.kind === "race_history";
     const reference = races ? "Equal chances" : "Earlier result rates";
@@ -980,13 +1024,18 @@
     let comparison = best.length === 1
       ? `${best[0]} had the lowest error overall.`
       : `${listed(best)} tied for lowest error to four decimal places.`;
-    if (t.winner_position) comparison = "Check how the sides were ordered before interpreting these scores.";
+    if (t.winner_order) comparison = "Check how the sides were ordered before interpreting these scores.";
     else if (!t.periods.length) comparison = "Only one date was checked. There’s too little history to compare performance over time.";
     else {
       const [early, late] = t.periods.map((p) => Math.sign(four(p.brier) - four(p.rating)));
       if (early * late < 0) comparison += late < 0
         ? " Elo did better on earlier dates and StatsEye did better on later dates."
         : " StatsEye did better on earlier dates and Elo did better on later dates.";
+      const reversals = methods.slice(1).filter(([k]) => {
+        const { low, high } = t.comparisons[k].omission;
+        return four(low) < 0 && four(high) > 0;
+      });
+      if (reversals.length) comparison += ` Leaving out one date can reverse StatsEye’s comparison with ${listed(reversals.map(([, name]) => name))}.`;
     }
     const text = [sample, training, "Half Brier score (lower is better)", scores(t), comparison];
     const card = el("div", {},
@@ -998,15 +1047,18 @@
       el("p", { class: "small gap" }, `Lower half Brier scores mean more accurate probabilities. Each ${unit} counts equally. Elo ratings track who beats whom. `,
         races ? "The equal-chance comparison gives each of ten starters a 10% chance, for example."
           : "Earlier result rates use how often each outcome happened before that day, regardless of who played."));
+    if (t.shared_wins) {
+      const shared = `Winners split credit in ${many(t.shared_wins, unit)}. Shared wins can lower every method’s error, so compare methods on the same events.`;
+      card.append(el("p", { class: "small gap" }, shared));
+      text.push(shared);
+    }
+    const download = el("button", { type: "button", class: "plain", onclick: () =>
+      saved("forecast-comparison.csv", "\ufeff" + csv(comparisonRows(t, about, unit, methods)), "text/csv") }, "Download comparison CSV");
     if (t.periods.length) {
       const parts = ["Overall", "Earlier", "Later"];
       const detail = (p, i) => el("th", { scope: "col" }, parts[i + 1],
-        el("small", {}, range(p)), el("small", {}, periodCount(p, unit)));
-      const rows = [["competition", "period", "first date", "last date", "dates", unit + "s checked",
-        ...methods.map(([, label]) => label + " half Brier"),
-        "top pick forecast", "top pick actual", "top pick actual minus forecast", "events with tied top picks"],
-        ...[t, ...t.periods].map((p, i) => [about, parts[i], p.first, p.last, p.dates, p.scored,
-          ...methods.map(([key]) => p[key]), p.top.forecast, pickActual(p.top), pickGap(p.top), p.top.tied])];
+        el("small", {}, range(p)), el("small", {}, periodCount(p, unit)),
+        t.shared_wins ? el("small", {}, many(p.shared_wins, "shared win")) : null);
       t.periods.forEach((p, i) => text.push(`${parts[i + 1]} · ${range(p)} · ${periodCount(p, unit)}`, scores(p)));
       card.append(el("details", { class: "gap periods" }, el("summary", {}, "Compare earlier and later dates"),
         el("table", { class: "gap", "aria-label": "Half Brier scores by period" },
@@ -1015,8 +1067,8 @@
             el("th", { scope: "row", class: "name" }, label),
             t.periods.map((p) => el("td", {}, num(p[key], 4))))))),
         el("p", { class: "small gap" }, "The split keeps each date together. Ratings keep updating across the split. A few results can change the order, especially in short periods."),
-        el("button", { type: "button", class: "plain", onclick: () => saved("forecast-comparison.csv", "\ufeff" + csv(rows), "text/csv") }, "Download comparison CSV")));
-    }
+        download), errorRanges(t.comparisons, methods.slice(1), text));
+    } else card.append(download);
     return { card, text, message: `${sample}. ${comparison} ${scores(t)}. Lower is better.` };
   }
 
@@ -1025,15 +1077,18 @@
   function saveEvents(matches, about, field) {
     const header = ["replay", "date", "competition", "event", "prior", "home", "away", "neutral",
       "outcome", "name", "forecast", "elo", "baseline", "credit", "top_pick",
-      "brier", "elo_error", "baseline_error", "when"];
+      "brier", "elo_error", "baseline_error", "when", "pick_weight", "pick_credit"];
     const parts = matches.map(({ event: e, replay }) => {
       const picks = new Set(e.picks);
       const sides = field ? ["", "", ""] : [e.names[0], e.names[2], Number(e.neutral)];
-      return csv(e.names.map((name, i) => [
-        replay, e.date, about, e.event, e.prior, ...sides, field ? "winner" : ["home", "draw", "away"][i],
-        name, e.prediction[i], e.rating[i], e.baseline[i], e.credit[i], Number(picks.has(i)),
-        e.brier, e.rating_error, e.baseline_error, e.when,
-      ]));
+      return csv(e.names.map((name, i) => {
+        const weight = picks.has(i) ? 1 / picks.size : 0;
+        return [
+          replay, e.date, about, e.event, e.prior, ...sides, field ? "winner" : ["home", "draw", "away"][i],
+          name, e.prediction[i], e.rating[i], e.baseline[i], e.credit[i], Number(picks.has(i)),
+          e.brier, e.rating_error, e.baseline_error, e.when, weight, e.credit[i] * weight,
+        ];
+      }));
     });
     saved("forecast-events.csv", "\ufeff" + csv([header]) + parts.join(""), "text/csv");
   }
@@ -1043,6 +1098,7 @@
     const indices = e.names.map((_, i) => i);
     const winners = indices.filter((i) => e.credit[i] > 0);
     const draw = !field && winners[0] === 1;
+    const earned = e.picks.reduce((sum, i) => sum + e.credit[i], 0) / picks.size;
     const result = winners.length > 1 ? few(winners.map((i) => e.names[i]), 4) + " shared first place."
       : (draw ? "The match ended in a draw." : e.names[winners[0]] + " won.")
         + " StatsEye put the chance of that result at " + rate(e.prediction[winners[0]]) + ".";
@@ -1074,6 +1130,10 @@
     return el("div", { class: "gap" },
       el("p", { class: "small" }, info.join(" · ")),
       el("h3", {}, title), el("p", { class: "ink" }, result),
+      el("p", { class: "small" }, el("b", {}, `Top pick credit was ${rate(earned)}.`),
+        draw && " The draw gets all the result credit.",
+        winners.length > 1 && ` Each joint winner earned 1/${winners.length} of a win.`,
+        picks.size > 1 && ` Credit is averaged across the ${picks.size} tied picks.`),
       longField && el("p", { class: "small" }, "Scroll the table to see all starters or search for a name to bring it to the top."),
       el("div", { class: "outcomes gap" }, box));
   }
@@ -1084,8 +1144,15 @@
       if (!panel.open || panel.children.length > 1) return;
       const index = events.map((event, i) => ({
         event, replay: i + 1, text: plain([event.date, event.when, event.event, ...event.names].join("\n")),
+        pick: event.picks.length > 1 ? "tied" : "one",
+        sharedOrDrawn: field ? event.credit.some((x) => x > 0 && x < 1) : event.credit[1] === 1,
       }));
-      let matches, position;
+      let matches, position, group = "all";
+      const tied = index.filter((x) => x.pick === "tied").length;
+      const results = index.filter((x) => x.sharedOrDrawn).length;
+      const groups = [["all", "All forecasts", index.length], ["one", "One top pick", index.length - tied],
+        ["tied", "Tied top picks", tied], ["result", field ? "Shared first place" : "Drawn matches", results]]
+        .filter(([, , n]) => n).map(([key, name, n]) => [key, `${name} (${n.toLocaleString("en")})`]);
       const options = [["error", "Biggest errors first"], ["new", "Newest first"], ["old", "Oldest first"]];
       const count = el("span", { role: "status" }), view = el("div", {});
       const previous = el("button", { type: "button", onclick: () => show(position - 1) }, "Previous");
@@ -1112,7 +1179,8 @@
       }
       function filter() {
         const text = query();
-        matches = index.filter((entry) => entry.text.includes(text));
+        matches = index.filter((entry) => entry.text.includes(text)
+          && (group === "all" || group === entry.pick || (group === "result" && entry.sharedOrDrawn)));
         show(0);
       }
       function sort(order) {
@@ -1122,6 +1190,7 @@
       }
       panel.append(
         el("div", { class: "tools gap" }, el("div", { class: "field" }, el("label", { for: id }, "Search forecasts"), search),
+          (tied || results) ? chooser("Show forecasts", groups, group, (value) => { group = value; filter(); }) : null,
           chooser("Review order", options, "error", sort)),
         el("div", { class: "pager" }, previous, count, next), view,
         el("p", { class: "small gap" }, field ? "Equal gives each starter the same chance of winning. "
@@ -1173,6 +1242,34 @@
     return value > 0 && value < 0.01 ? "<0.01" : value.toLocaleString("en", { maximumFractionDigits: 2 });
   }
 
+  function pickGroups(t, unit, text) {
+    const { single, tied } = t.pick_groups;
+    if (!tied) return null;
+    const note = single
+      ? "One top pick means one outcome had the highest chance. Tied top picks split one pick equally. The gap is actual minus forecast in percentage points."
+      : `Every ${unit} had tied top picks. There were no forecasts with just one favourite.`;
+    text.push(note);
+    if (!single) return el("p", { class: "small gap" }, note);
+    const groups = [["One top pick", single], ["Tied top picks", tied]];
+    for (const [label, g] of groups) text.push(`${label} · ${many(g.n, unit)} · forecast ${rate(g.forecast)}, actual ${rate(pickActual(g))}`);
+    return el("div", { class: "periods pick-periods" },
+      el("table", { class: "gap", "aria-label": "One top pick compared with tied top picks" },
+        head(left("Top picks"), groups.map(([label, g]) => el("th", { scope: "col" }, label, el("small", {}, many(g.n, unit))))),
+        el("tbody", {}, pickMeasures(groups.map(([, g]) => g)))),
+      el("p", { class: "small gap" }, note));
+  }
+
+  const measures = [
+    ["Average chance", (p) => rate(p.forecast)],
+    ["Actual credit", (p) => rate(pickActual(p))],
+    ["Gap", (p) => points(pickGap(p) * 100)],
+  ];
+  function pickMeasures(groups) {
+    return measures.map(([label, show]) => el("tr", {},
+      el("th", { scope: "row", class: "name" }, label),
+      groups.map((g) => el("td", {}, show(g)))));
+  }
+
   function pickSummary(t, unit, text) {
     const top = t.top, actual = pickActual(top), gap = pickGap(top) * 100;
     const earned = credit(top.observed);
@@ -1182,16 +1279,12 @@
     const size = num(Math.abs(gap));
     const difference = +size === 0 ? "The gap was under 0.1 percentage points."
       : `The actual rate was ${size} percentage ${+size === 1 ? "point" : "points"} ${gap > 0 ? "higher" : "lower"}.`;
-    const overall = el("p", { class: "pick-rate" }, el("strong", {}, summary), " ", difference);
-    text.push(overall.textContent);
+    const headline = el("p", { class: "pick-rate" }, el("strong", {}, summary), " ", difference);
+    text.push(headline.textContent);
+    const overall = el("div", {}, headline, pickGroups(t, unit, text));
     if (!t.periods.length) return overall;
 
     const parts = ["Earlier", "Later"];
-    const measures = [
-      ["Average chance", (p) => rate(p.forecast)],
-      ["Actual credit", (p) => rate(pickActual(p))],
-      ["Gap", (p) => points(pickGap(p) * 100)],
-    ];
     const low = points(top.leave_one_date.low * 100), high = points(top.leave_one_date.high * 100);
     const spread = low === high ? `stayed near ${low}` : `ranged from ${low} to ${high}`;
     const note = "The gap is actual minus forecast in percentage points. "
@@ -1203,9 +1296,7 @@
       el("table", { class: "gap", "aria-label": "Top picks by period" },
         head(left("Top picks"), t.periods.map((p, i) =>
           el("th", { scope: "col" }, parts[i], el("small", {}, periodCount(p, unit))))),
-        el("tbody", {}, measures.map(([label, show]) => el("tr", {},
-          el("th", { scope: "row", class: "name" }, label),
-          t.periods.map((p) => el("td", {}, show(p.top))))))),
+        el("tbody", {}, pickMeasures(t.periods.map((p) => p.top)))),
       el("p", { class: "small gap" }, note));
   }
 

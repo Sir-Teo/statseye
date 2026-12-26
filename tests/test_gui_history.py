@@ -277,6 +277,62 @@ def test_top_pick_gaps_omit_whole_dates_and_weight_each_game_once():
     top = report["top"]
     assert top["forecast"] == top["observed"] / top["n"] == 0.625
     assert top["leave_one_date"] == pytest.approx(dict(low=-1 / 6, high=0.25))
+    assert early["pick_groups"]["tied"] is None
+    assert late["pick_groups"] == {
+        "single": dict(n=1, forecast=0.5, observed=1),
+        "tied": dict(n=1, forecast=0.5, observed=0.5),
+    }
+    assert report["shared_wins"] == 0  # A draw is a single possible result.
+
+
+def test_separate_pick_groups_even_when_the_overall_rate_matches_perfectly():
+    scores = history.Scores()
+    for day in range(1, 21):
+        for _ in range(4):
+            scores.add(f"2025-04-{day:02d}", 0.28, 0.3, 0.3, [(0.4, 1), (0.2, 0), (0.4, 0)])
+        scores.add(f"2025-04-{day:02d}", 0.37, 0.3, 0.3, [(0.4, 0), (0.3, 0), (0.3, 1)])
+    report = scores.summary()
+    assert report["top"]["observed"] == 40
+    assert report["top"]["forecast"] == pytest.approx(0.4)
+    for part in [report, *report["periods"]]:
+        groups = part["pick_groups"]
+        assert groups["single"] == pytest.approx(dict(n=part["dates"], forecast=0.4, observed=0))
+        assert groups["tied"] == pytest.approx(
+            dict(n=4 * part["dates"], forecast=0.4, observed=2 * part["dates"])
+        )
+
+
+def test_paired_differences_match_direct_omission_for_each_period_and_both_references():
+    rows = games(31)
+    for day, row in zip((1, 1, 1, 1, 1, 1, 2, 3, 3, 4, 5), rows[20:], strict=True):
+        row["date"] = f"2025-02-{day:02d}"
+    report = check(rows[::-1], details=True)
+    for part in [report, *report["periods"]]:
+        events = [e for e in report["events"] if part["first"] <= e["date"] <= part["last"]]
+        for key in ("rating", "baseline"):
+            comp = part["comparisons"][key]
+            pairs = [(e["date"], e["brier"] - e[key + "_error"]) for e in events]
+            assert comp["difference"] == pytest.approx(mean(d for _, d in pairs))
+            omitted = {date: mean(d for other, d in pairs if other != date) for date, _ in pairs}
+            for edge, value in [("low", min(omitted.values())), ("high", max(omitted.values()))]:
+                assert comp["omission"][edge] == pytest.approx(value)
+                assert omitted[comp["omission"][edge + "_date"]] == pytest.approx(value)
+
+
+def test_omitting_a_busy_day_preserves_small_differences_and_a_reversal():
+    scores = history.Scores()
+    for _ in range(200):
+        scores.add("2025-04-01", 0, 0.25, 0.25, [(1.0, 1), (0.0, 0)])
+    delta = 2**-50
+    scores.add("2025-04-02", 0.25, 0.25, 0.25 - delta, [(0.5, 0), (0.5, 1)])
+    report = scores.summary()
+    assert report["comparisons"]["rating"]["omission"] == {
+        "low": -0.25,
+        "high": delta,
+        "low_date": "2025-04-02",
+        "high_date": "2025-04-01",
+    }
+    assert all(c["omission"] is None for p in report["periods"] for c in p["comparisons"].values())
 
 
 def test_game_details_use_the_same_replay_and_keep_start_times_only_for_display(monkeypatch):
@@ -339,10 +395,24 @@ def test_winner_order_warning_uses_every_date_of_the_selected_competition(positi
     other = [r | dict(competition="League") for r in games()]
     result = check(rows + other, "Singles")
     assert result["any_neutral"] and result["winner_position"] == position
+    assert result["winner_order"] == dict(position=position, wins=23, draws=0)
     for i in (0, -1):
         different = list(rows)
         different[i] = rows[i] | {"home_score": "1", "away_score": "1"}
-        assert not check(different)["winner_position"]
+        result = check(different)
+        assert not result["winner_position"]
+        assert result["winner_order"] == dict(position=position, wins=22, draws=1)
+        opposite = "away" if position == "home" else "home"
+        different[i][opposite + "_score"] = "2"
+        assert check(different)["winner_order"] is None
+
+
+def test_few_decisive_results_do_not_trigger_the_order_warning():
+    rows = [r | dict(home_score="1", away_score="0" if i < 19 else "1")
+            for i, r in enumerate(games(26))]  # fmt: skip
+    assert check(rows)["winner_order"] is None
+    rows[-1]["away_score"] = "0"
+    assert check(rows)["winner_order"] == dict(position="home", wins=20, draws=6)
 
 
 def test_bands_keep_fractional_credit_for_shared_wins():

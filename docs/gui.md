@@ -18,7 +18,7 @@ Ctrl-C stops it, and whatever it was working on. **The file is read in memory, i
 
 Choose the file format by how the sport is scored.
 
-- **Two sides** can be teams, individual players or pairs. Give one row per match with `date`, `home`, `away` and [a pair of results](#scoring-a-match). On neutral ground set `neutral` to `1`. Put the sides in an order you could have chosen before the match. Check forecasts warns if the winner is always on the same side of the file, since that order can give the result away.
+- **Two sides** can be teams, individual players or pairs. Give one row per match with `date`, `home`, `away` and [a pair of results](#scoring-a-match). On neutral ground set `neutral` to `1`. Put the sides in an order you could have chosen before the match. With at least 20 decisive matches, **Check forecasts** warns if the same side of the file always wins them, even if other matches ended in draws. Ordering by result can give away the winner.
 - **Events with many entrants** take one row per starter with `date`, `race`, `name` and [one result column](race.md#the-result-column). Give official places in `place`, points in `high_score`, strokes or penalties in `low_score`, or times in `elapsed`. Use the same date and event name throughout a field. Omit non-starters or mark them `DNS`. Write `DNF` for a non-finisher. Leave every result blank for an upcoming event.
 
 ### Scoring a match
@@ -123,7 +123,7 @@ The replay uses scores, side names, dates, season labels and neutral-ground flag
 
 Both checks leave out odds, line-ups and extra statistics. A forecast for a blank fixture can differ because it fits afresh on earlier results and can use more information. The checks cover individual events only. They say nothing about the chances of winning a title.
 
-**Lower is better** for the half Brier score. It measures errors across all outcomes. All three methods answer the same questions, with each event counting equally.
+**Lower is better** for the half Brier score. It measures errors across all outcomes. All three methods answer the same questions, with each event counting equally. Compare them on the same events. Shared wins can lower every method’s error. For example, a forecast of 50% for each of two entrants scores 0.25 if one wins outright and zero if they share first place.
 
 Compare **StatsEye** with **Elo ratings**, which give competitors more credit for beating stronger opponents. The third score for matches uses **Earlier result rates**, based on how often each outcome happened before that day. For events with many entrants, **Equal chances** gives each starter the same chance of winning, such as 10% in a field of ten.
 
@@ -140,9 +140,13 @@ Each name starts at zero and carries its rating across seasons. All forecasts an
 
 **Compare earlier and later dates** splits the checked dates in half. Each date stays together and the later half gets any extra date. Learning continues across the split. A single date gives little evidence and has no split. Even a lead in both halves gives no guarantee about future results.
 
+**Does the lead depend on one date?** shows the difference in half Brier scores between StatsEye and each alternative. Negative means StatsEye had less error. Positive means the other method had less error. The table shows the lowest and highest differences when StatsEye leaves out one date at a time. Each date shown is the one left out. The remaining forecasts stay fixed, including those that learned from the omitted results. This measures how much each date contributes to the comparison.
+
+For example, in **Golf**, Elo has less error across the eight checked rounds. Leaving out the round on 5 July gives StatsEye less error. **Download comparison CSV** includes both differences and the dates responsible for the extremes overall and within each period. With only one date, the range and date cells are blank.
+
 ### Review individual forecasts
 
-Open **Review individual forecasts** to see the largest StatsEye errors first. Look up a team, player, entrant, event name or date (`YYYY-MM-DD`). Use **Review order** to read the results by date. The replay number stays the same when you change the order or search. The summary and calibration tables still cover the full check.
+Open **Review individual forecasts** to see the largest StatsEye errors first. Look up a team, player, entrant, event name or date (`YYYY-MM-DD`). Use **Review order** to read the results by date. When available, **Show forecasts** lets you narrow the search to one top pick, tied top picks, drawn matches or events with shared first place. The replay number stays the same when you change the order or search. The summary and calibration tables still cover the full check.
 
 Look for **Top pick** and **Actual result**. The table shows the probability each method gave every outcome before seeing the day's results. A large error can make a useful case to investigate, but even a good forecast will miss sometimes.
 
@@ -150,13 +154,18 @@ Look for **Top pick** and **Actual result**. The table shows the probability eac
 
 - `prior` counts completed matches or events on earlier dates. `date` is the day used for learning. `when` keeps the imported match date and any start time. For fields, `event` includes the date and any start time.
 - `forecast`, `elo` and `baseline` are probabilities from 0 to 1. A `top_pick` of 1 marks each most likely outcome. The actual result earns 1 in `credit`, split equally among joint winners.
-- To check the score for one replay, square each difference between probability and credit, add the squares and divide by two. The CSV repeats the three scores (`brier`, `elo_error`, `baseline_error`) on each row of the replay. To reproduce the overall scores, clear the search and average **one score per replay** for each method. Counting each row would give larger fields more weight.
+- `pick_weight` is zero for other outcomes, 1 for the only top pick or ½ for each of two tied picks. Multiply it by `credit` to get `pick_credit`. Add these values across the replay to get the top pick’s earned credit. A correctly picked draw earns 1 if the draw alone was most likely.
+- To check the score for one replay, square each difference between probability and credit, add the squares and divide by two. The CSV repeats the three scores (`brier`, `elo_error`, `baseline_error`) on each row of the replay. To reproduce the overall scores, clear the search, select **All forecasts** if a filter is shown and average **one score per replay** for each method. Counting each row would give larger fields more weight.
 
 ### Did the top picks come through?
 
 **Most likely outcome** counts one pick per match or event. In a match that can be a win for either side or a draw. In an event it is the starter with the highest chance of winning. Compare the average chance with the actual rate. If the top picks averaged 70% and came through 62% of the time, the actual rate was 8 percentage points lower. Check the individual ranges too. Errors in opposite directions can cancel in the overall average.
 
 Equally likely picks share the credit. For instance, if two runners each had the highest forecast and one won outright, that race earns half a correct pick. If that runner shared first with a third runner, the race earns a quarter. StatsEye averages the chances and the credit across outcomes within `1e-12` of the highest probability. Changing the order of the names cannot break a tie.
+
+When the history has both **One top pick** and **Tied top picks**, compare the two groups separately. If four debutants have equal chances, each gets 25%. Their combined pick always earns 25% credit, whoever wins. A small gap for these rounds tells you little about forecasts that favour one entrant. The comparison CSV includes each group’s count, average chance and actual rate. An empty group has a count of zero and blank rates.
+
+Try **Golf** and open **Review individual forecasts**. Choose **Tied top picks** and look up Round 12. Eden and Flo were equally likely favourites, and Eden and Gus shared first place. Eden’s half of the pick times half of the win gives 25% credit for the round.
 
 **Earlier and later top picks** show whether the gap changed over time. The two columns use the same dates as the error comparison. A positive gap means the picks earned more credit than forecast. A negative gap means they earned less. For example, a forecast of 60% and actual credit of 55% gives a gap of −5 percentage points. **Download comparison CSV** includes the top-pick probabilities, actual rates, gaps as fractions and numbers of tied picks for the entire check and both periods.
 
@@ -197,10 +206,10 @@ Only this computer. It listens on 127.0.0.1, answers no other name than that and
 
 ## Without a program
 
-[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for seven invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
+[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for eight invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
 
 ```sh
 python -m tools.record_demo --into FOLDER
 ```
 
-The [project site](site.md) includes this demo. Open **Check forecasts** in any example to see the recorded results. **Singles** has 112 neutral matches between eight tennis players, with only the winners recorded. **Archery** has eight archers and 30 completed rounds of 72 arrows each. Open **Events** to see their chances in the next round. In **Swimming**, change **Competition** to see the same swimmers in two strokes.
+The [project site](site.md) includes this demo. Open **Check forecasts** in any example to see the recorded results. **Singles** has 112 neutral matches between eight tennis players, with only the winners recorded. **Archery** has eight archers and 30 completed rounds of 72 arrows each. Open **Events** to see their chances in the next round. In **Swimming**, change **Competition** to see the same swimmers in two strokes. **Golf** uses stroke totals in 18 nine-hole rounds to forecast Round 19.

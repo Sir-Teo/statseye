@@ -104,14 +104,13 @@ def check(rows: list[dict], tell: Tell = _quiet, *, about: str = "", details: bo
     # In a large field even the favourite can sit below 20%. A single band
     # containing every starter would always have one expected and one actual win.
     bands = Bands((0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8))
-    entries = ties = 0
+    entries = 0
     scores = Scores()
     events = []
     for n, result in enumerate(replay(rows, tell, about=about), 1):
         if n == 1:
             warmup = result.prior
         entries += len(result.prediction)
-        ties += len(result.winners) > 1
         even, credit = 1 / len(result.prediction), 1 / len(result.winners)
         score = baseline = rating = 0.0
         outcomes = []
@@ -132,12 +131,13 @@ def check(rows: list[dict], tell: Tell = _quiet, *, about: str = "", details: bo
                 credit=[float(y) for _, y in outcomes], picks=picks,
                 brier=score, rating_error=rating, baseline_error=baseline,
             ))  # fmt: skip
+    summary = scores.summary()
     return dict(
         kind="race_history",
         warmup=warmup,
         calibration={"winner": bands.rows()},
         entries=entries,
-        ties=ties,
+        ties=summary["shared_wins"],
         **({"events": events} if details else {}),
-        **scores.summary(),
+        **summary,
     )

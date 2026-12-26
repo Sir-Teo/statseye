@@ -170,9 +170,10 @@ align-items:start}
 .periods{max-width:696px}
 .periods table{table-layout:fixed}
 .periods th{white-space:normal;overflow-wrap:anywhere}
-.periods small{display:block;font-size:13px;font-weight:400;margin-top:3px}
+.periods small{display:block;font-size:13px;font-weight:400;margin-top:3px;white-space:normal}
 .periods .plain{font-size:14px;margin-top:8px}
 .review{max-width:696px}
+.review .tools .field{flex:1 1 190px}
 .review h3{margin:4px 0;overflow-wrap:anywhere}
 .review .pager,.review .export{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
 .review .pager span{min-width:9ch;font-variant-numeric:tabular-nums;text-align:center}

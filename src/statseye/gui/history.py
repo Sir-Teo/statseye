@@ -7,7 +7,7 @@ every result from that day, including when a team plays twice.
 from bisect import bisect_right
 from collections import defaultdict
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from math import fsum
 from typing import NamedTuple
@@ -229,20 +229,80 @@ class TopPicks:
 
 
 @dataclass(slots=True)
+class _Picks:
+    n: int = 0
+    expected: float = 0.0
+    credit: float = 0.0
+
+    def add(self, pick: _Pick) -> None:
+        self.n += 1
+        self.expected += pick.forecast
+        self.credit += pick.credit
+
+
+def _group(picks: list[_Picks]) -> dict | None:
+    """An absent group has no observed rate, even if the other group missed every pick."""
+    if not (n := sum(p.n for p in picks)):
+        return None
+    return dict(n=n, forecast=fsum(p.expected for p in picks) / n,
+                observed=fsum(p.credit for p in picks))  # fmt: skip
+
+
+@dataclass(slots=True)
 class _Day:
     date: str
-    scored: int = 0
     brier: float = 0.0
     baseline: float = 0.0
     rating: float = 0.0
-    expected: float = 0.0
-    credit: float = 0.0
-    tied: int = 0
+    vs_rating: float = 0.0
+    vs_baseline: float = 0.0
+    single: _Picks = field(default_factory=_Picks)
+    tied: _Picks = field(default_factory=_Picks)
+    shared_wins: int = 0
+
+    @property
+    def scored(self) -> int:
+        return self.single.n + self.tied.n
+
+    @property
+    def expected(self) -> float:
+        return self.single.expected + self.tied.expected
+
+    @property
+    def credit(self) -> float:
+        return self.single.credit + self.tied.credit
+
+
+def _omissions(days: list[_Day], totals: list[float], *, dates: bool = False) -> dict | None:
+    """Range of event means when each date is omitted in turn, holding forecasts fixed."""
+    if len(days) < 2:
+        return None
+    n = sum(d.scored for d in days)
+    total = fsum(totals)
+    remaining = []
+    for i, day in enumerate(days):
+        # Avoid losing the other dates to cancellation when one dominates.
+        # At most one day requires a second pass.
+        rest = total - totals[i]
+        if day.scored > n // 2:
+            rest = fsum(x for j, x in enumerate(totals) if i != j)
+        remaining.append(rest / (n - day.scored))
+    low, high = min(remaining), max(remaining)
+    result = dict(low=low, high=high)
+    if dates:
+        result.update(
+            low_date=days[remaining.index(low)].date, high_date=days[remaining.index(high)].date
+        )
+    return result
 
 
 def _period(days: list[_Day], top: dict | None = None) -> dict:
     """Weight every event equally, even when one date has a larger schedule."""
     n = sum(day.scored for day in days)
+
+    def comparison(deltas: list[float]) -> dict:
+        return dict(difference=fsum(deltas) / n, omission=_omissions(days, deltas, dates=True))
+
     return dict(
         first=days[0].date,
         last=days[-1].date,
@@ -251,23 +311,22 @@ def _period(days: list[_Day], top: dict | None = None) -> dict:
         brier=fsum(day.brier for day in days) / n,
         baseline=fsum(day.baseline for day in days) / n,
         rating=fsum(day.rating for day in days) / n,
-        top=top or dict(
+        comparisons=dict(
+            rating=comparison([d.vs_rating for d in days]),
+            baseline=comparison([d.vs_baseline for d in days]),
+        ),
+        shared_wins=sum(d.shared_wins for d in days),
+        pick_groups=dict(
+            single=_group([d.single for d in days]), tied=_group([d.tied for d in days])
+        ),
+        top=top
+        or dict(
             n=n,
             forecast=fsum(day.expected for day in days) / n,
             observed=fsum(day.credit for day in days),
-            tied=sum(day.tied for day in days),
+            tied=sum(day.tied.n for day in days),
         ),
     )
-
-
-def _leave_one_date(days: list[_Day]) -> dict | None:
-    """Range of top-pick gaps after omitting each scored date, keeping forecasts fixed."""
-    if len(days) < 2:
-        return None
-    n = sum(day.scored for day in days)
-    gap = fsum(day.credit - day.expected for day in days)
-    remaining = [(gap - (d.credit - d.expected)) / (n - d.scored) for d in days]
-    return dict(low=min(remaining), high=max(remaining))
 
 
 class Scores:
@@ -288,14 +347,16 @@ class Scores:
         if not self._days or self._days[-1].date != date:
             self._days.append(_Day(date))
         day = self._days[-1]
-        day.scored += 1
         day.brier += brier
         day.baseline += baseline
         day.rating += rating
+        # Keep the paired differences even when the errors are almost equal.
+        day.vs_rating += brier - rating
+        day.vs_baseline += brier - baseline
+        day.shared_wins += any(0 < y < 1 for _, y in outcomes)
         pick = self._top.add(outcomes)
-        day.expected += pick.forecast
-        day.credit += pick.credit
-        day.tied += len(pick.indices) > 1
+        group = day.single if len(pick.indices) == 1 else day.tied
+        group.add(pick)
         return pick.indices
 
     def summary(self) -> dict:
@@ -303,7 +364,9 @@ class Scores:
         days = self._days
         cut = len(days) // 2
         periods = [_period(days[:cut]), _period(days[cut:])] if cut else []
-        top = self._top.summary() | {"leave_one_date": _leave_one_date(days)}
+        top = self._top.summary() | {
+            "leave_one_date": _omissions(days, [d.credit - d.expected for d in days])
+        }
         return _period(days, top) | {"periods": periods}
 
 
@@ -313,15 +376,15 @@ def check(rows: list[dict], about: str = "", tell: Tell = _quiet, *, details: bo
     scores = Scores()
     events = []
     any_neutral = False
-    same_position = True
     # replay either yields a checked game or explains why the file is too short.
     issued = replay(rows, about, tell, timestamps=True) if details else replay(rows, about, tell)
     for n, game in enumerate(issued, 1):
         if n == 1:
             warmup = game.prior
-        # Some exports always put the winner first or last. Include the warmup
-        # in this check using the result frequencies known before today's games.
-        same_position &= game.baseline[game.outcome] == 1
+            # Baseline frequencies on the first date recover the exact counts
+            # in training. Include those results in the side-order check.
+            counts = [round(p * warmup) for p in game.baseline]
+        counts[game.outcome] += 1
         any_neutral |= game.neutral
         day = datetime.fromisoformat(game.date).date().isoformat() if details else game.date
         score = _error(game.prediction, game.outcome)
@@ -339,10 +402,17 @@ def check(rows: list[dict], about: str = "", tell: Tell = _quiet, *, details: bo
                 credit=[float(y) for _, y in outcomes], picks=picks,
                 brier=score, rating_error=rating, baseline_error=baseline,
             ))  # fmt: skip
+    home, draws, away = counts
+    # A draw need not rule out a winner-first export. Require a full training
+    # sample of decisive results before warning about their order.
+    order = None
+    if min(home, away) == 0 and home + away >= LEAST:
+        order = dict(position="home" if home else "away", wins=home + away, draws=draws)
     return dict(
         kind="history",
         any_neutral=any_neutral,
-        winner_position=OUTCOMES[game.outcome] if same_position else "",
+        winner_order=order,
+        winner_position=order["position"] if order and not draws else "",
         warmup=warmup,
         bands=calibration["home"].rows("wins"),  # Original home-only response.
         calibration={name: bands.rows() for name, bands in calibration.items()},

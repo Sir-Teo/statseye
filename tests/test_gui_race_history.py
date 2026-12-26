@@ -131,6 +131,11 @@ def test_tied_favourites_share_one_pick_even_when_a_winner_also_ties(places):
     assert (top["n"], top["tied"], report["ties"]) == (1, 1, 1)
     assert top["forecast"] == pytest.approx((a + b) / 2)
     assert top["observed"] == top["bands"][0]["observed"] == 0.25  # Half of a shared win.
+    assert report["pick_groups"]["single"] is None
+    assert report["pick_groups"]["tied"] == pytest.approx(
+        dict(n=1, forecast=(a + b) / 2, observed=0.25)
+    )
+    assert report["shared_wins"] == 1
 
 
 def test_a_large_field_of_newcomers_has_one_pick_and_sub_percent_win_chances():
@@ -188,6 +193,17 @@ def test_field_details_preserve_entrant_order_and_credit_in_the_same_fit(monkeyp
     # Two tied favourites share the pick in both fields. In the heat one
     # shares first place. In the final one wins outright.
     assert early["top"]["observed"] == 0.25 + 0.5
+    for part, fields in [(report, events), (early, events[:2]), (late, events[2:])]:
+        assert part["shared_wins"] == sum(max(e["credit"]) < 1 for e in fields)
+        for key in ("single", "tied"):
+            group = [e for e in fields if (len(e["picks"]) == 1) == (key == "single")]
+            if group:
+                credit = sum(
+                    sum(e["credit"][i] for i in e["picks"]) / len(e["picks"]) for e in group
+                )
+                assert part["pick_groups"][key]["observed"] == pytest.approx(credit)
+            else:
+                assert part["pick_groups"][key] is None
     for period, group in ((early, events[:2]), (late, events[2:])):
         picks = period["top"]
         assert picks["tied"] == sum(len(e["picks"]) > 1 for e in group)
