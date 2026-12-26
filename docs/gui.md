@@ -33,7 +33,11 @@ The page asks the same functions as the commands, and [the tests](../tests/test_
 
 **Who starts can be told too**, where the file has [the columns `home_players` and `away_players`](skill.md#who-played-in-a-file). Write the names of both sides with `;` between them. A line above the answer says whether it goes by them. Without them, or with those of one side only, it goes by the sides alone. A game to come takes its line-ups from the file. The rest of the season never uses them.
 
-**Where every game of the file is on neutral ground, neutral ground is chosen from the start.** `statseye sport games.csv A B` has no such choice and asks as if A were at home, so there it tells a little more for A than the page does. Take the choice away and both say the same.
+**Compare venues.** In **Two sides**, wait for the forecast, then switch **Neutral ground** on or off. The page compares the first side’s chance of winning at home and on neutral ground. Both chances come from the model. A change smaller than one percentage point is described in words because the displayed percentages are rounded. Changing a side, line-up or other setting clears the comparison.
+
+If every game in the file is on neutral ground, the box starts checked. The command `statseye sport games.csv A B` always puts A at home. Uncheck the box to match the command.
+
+**Games to come** can have ranks or line-ups of their own. Completed games determine how to read ranks, how many players usually start and whether to rate doubles partners individually. A future rank of zero or less is left out when the model uses log ratios. A doubles fixture without two named pairs shows a warning because it cannot use the individual ratings.
 
 **An answer can be copied as text or saved as CSV.** A name that begins with `=`, `+`, `-` or `@` is saved with a `'` before it, so that a spreadsheet does not take it for a formula.
 

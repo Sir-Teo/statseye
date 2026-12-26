@@ -48,6 +48,28 @@ def test_a_built_site_has_no_faults(site):
     assert build_site.faults(site) == []
 
 
+def _compare_venues(page):
+    """Changing the venue should compare the same two sides and keep keyboard focus."""
+    page.get_by_role("tab", name="Two sides").press("Enter")
+    answer = page.locator(".answer")
+    chance = answer.locator(".three b").first
+    assert chance.inner_text() == "52%"
+    assert "null" not in answer.inner_text()
+    assert not answer.locator(".venue-change").count()
+    toggle = page.get_by_role("checkbox", name="Neutral ground")
+    for start, end in (("52% at home", "42% on neutral ground"),
+                       ("42% on neutral ground", "52% at home")):
+        toggle.press("Space")
+        change = answer.locator(".venue-change").inner_text()
+        assert f"from {start} to {end}" in change
+        assert change in page.locator("#said").text_content()
+        assert toggle.evaluate("e => e === document.activeElement")
+        assert chance.inner_text() == end.split()[0]
+    page.get_by_role("button", name="Swap the two sides").press("Enter")
+    assert not answer.locator(".venue-change").count()
+    assert "null" not in answer.inner_text()
+
+
 @pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
 def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, story):
     from playwright.sync_api import sync_playwright
@@ -97,6 +119,8 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
                     sum(int(row["games in range"]) for row in csv.DictReader(data))
                     == history["scored"]
                 )
+            _compare_venues(page)
+            assert page.evaluate("document.documentElement.scrollWidth") <= width
             assert not errors
             page.close()
         browser.close()

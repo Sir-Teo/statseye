@@ -556,6 +556,15 @@
       return answer(box, "one", open.chosen, (t) => putGame(box, t));
     }
     const form = el("div", {}), fields = {}, hands = {};
+    let previous = null;
+    const clearChange = () => box.querySelector(".venue-change")?.remove();
+    form.addEventListener("input", clearChange);
+    const neutral = ticked("Neutral ground", open.neutral, (v) => {
+      open.neutral = v;
+      build();
+      visit(neutral.querySelector("input"));
+      ask(true);
+    });
     /* Who plays, where the file tells it of past games. Another side has other players. */
     const plays = (which, label) => {
       const id = `plays-${++ids}`;
@@ -577,11 +586,14 @@
         name("away", "home", open.neutral ? "The other side" : "Away", true)),
       el("div", { class: "also" }, competition(ask),
         f.on.length ? chooser("Played on", [["", "Not told"], ...f.on.map((o) => [o, o])], open.on, (v) => { open.on = v; ask(); }) : null,
-        ticked("Neutral ground", open.neutral, (v) => { open.neutral = v; build(); ask(); }),
+        neutral,
         f.long ? ticked("A longer contest", open.long, (v) => { open.long = v; ask(); }) : null),
       f.players ? el("div", { class: "plays" }, plays("home", `Who starts for ${open.neutral ? "the one side" : "the home side"}, if known`), plays("away", `Who starts for ${open.neutral ? "the other side" : "the away side"}, too`)) : "");
-    async function ask() {
+    async function ask(venueOnly = false) {
       if (open !== mine) return;
+      // Compare only consecutive forecasts for the same sides, line-ups and settings.
+      if (!venueOnly) previous = null;
+      clearChange();
       if (!open.home || !open.away) {
         /* Nobody was named yet, so begin with the two strongest once they are known. */
         return answer(box, "sides", { about: open.about }, (t) => {
@@ -592,7 +604,10 @@
       }
       const both = open.home_players && open.away_players; // One alone is not enough, and the other may be on its way.
       box.style.opacity = box.querySelector(".plot") ? ".6" : "";
-      await answer(box, "game", { about: open.about, home: open.home, away: open.away, on: open.on, neutral: open.neutral ? "1" : "", long: open.long ? "1" : "", home_players: both ? open.home_players : "", away_players: both ? open.away_players : "" }, (t) => putGame(box, t));
+      await answer(box, "game", { about: open.about, home: open.home, away: open.away, on: open.on, neutral: open.neutral ? "1" : "", long: open.long ? "1" : "", home_players: both ? open.home_players : "", away_players: both ? open.away_players : "" }, (t) => {
+        putGame(box, t, previous && previous.neutral !== t.neutral ? venueChange(previous, t) : "");
+        previous = t;
+      });
       box.style.opacity = "";
     }
     build();
@@ -600,7 +615,17 @@
     ask();
   }
 
-  function putGame(box, t) {
+  function venueChange(before, now) {
+    const chance = `${now.home}’s chance to win`;
+    const where = (t) => t.neutral ? "on neutral ground" : "at home";
+    const delta = now.win - before.win;
+    if (!delta) return `${chance} is the same at home and on neutral ground (${pct(now.win)}).`;
+    if (Math.abs(delta) + Number.EPSILON < 0.01 || pct(before.win) === pct(now.win))
+      return `${chance} is less than 1 percentage point ${delta > 0 ? "higher" : "lower"} ${where(now)} than ${where(before)}.`;
+    return `${chance} ${delta > 0 ? "rises" : "falls"} from ${pct(before.win)} ${where(before)} to ${pct(now.win)} ${where(now)}.`;
+  }
+
+  function putGame(box, t, change = "") {
     const by = (x) => (t.level !== null && Math.abs(x) <= t.edge ? "level" : `${x > 0 ? t.home : t.away} by ${ended(x, t)}`);
     const big = (p) => { const s = pct(p), m = s.match(/^(under|over) (.*)$/); return el("b", {}, m ? [el("span", { class: "more" }, m[1] + " "), m[2]] : s); };
     /* The same drawing goes on, so that every dot moves from where it was to where it is. */
@@ -624,6 +649,7 @@
           : t.players === "none" ? " No line-ups that can be used are told, so this goes by the sides alone."
           : t.players ? ` It goes by who starts: ${t.players[0].length} for ${t.home} and ${t.players[1].length} for ${t.away}.` : "",
         (t.new || []).map((x) => ` ${x}.`)),
+      change ? el("p", { class: "venue-change ink gap" }, change) : "",
       el("div", { class: "three gap" },
         el("div", {}, big(t.win), el("span", {}, el("i", { class: "key-dot home" }), `${t.home} win`)),
         el("div", { class: "mid" }, t.level === null ? null : [big(t.level), el("span", {}, "level")]),
@@ -633,7 +659,7 @@
       t.margin ? el("div", { class: "pair" }, partsOf(t), t.steps.length ? stepsOf(t) : null) : "",
       share(`${t.home}-${t.away}`.replace(/[^\p{L}\p{N}]+/gu, "-"), t.digits > 1 ? `${t.text}\nMargins are small: ${by(t.mean)} is to be expected, and the middle 80% go from ${by(t.low)} to ${by(t.high)}` : t.text, gameRows(t)));
     window.StatsEye.spread(plot.firstChild, t, { read: (said) => { if (said) { const [a, b] = said.split(/: (?=\d+ of 100$)/); read.replaceChildren(el("b", {}, b), ` ${a}`); } else read.replaceChildren(...resting); } });
-    announce(`${t.home} win ${pct(t.win)}${t.level === null ? "" : `, level ${pct(t.level)}`}, ${t.away} win ${pct(t.lose)}.`);
+    announce(`${change ? change + " " : ""}${t.home} win ${pct(t.win)}${t.level === null ? "" : `, level ${pct(t.level)}`}, ${t.away} win ${pct(t.lose)}.`);
   }
   /* As many digits as tell margins of this file apart. The program says how many. */
   const size = (x, t) => num(Math.abs(x), t.digits);
@@ -687,7 +713,8 @@
       const draw = (text) => long(body, t.games.filter((g) => !text || plain(g.home).includes(text) || plain(g.away).includes(text)).map((g) => {
         const bar = el("div", { class: "bar3", "aria-hidden": "true" }, ["home", "even", "away"].map((k, i) => { const p = [g.win, g.level, g.lose][i]; if (!p) return null; const x = el("i", { class: k }); x.style.flex = `${p} 0 0`; return x; }));
         return el("tr", {}, el("td", { class: "soft left" }, brief(g.date).slice(0, -5), el("span", { class: "year" }, g.date.slice(0, 4).padStart(5))),
-          el("td", { class: "name" }, el("button", { type: "button", class: "plain", onclick: () => { open.chosen = { about: open.about, n: String(g.n) }; open.pick("game", true); } }, `${g.home} \u2013 ${g.away}`)),
+          el("td", { class: "name" }, el("button", { type: "button", class: "plain", onclick: () => { open.chosen = { about: open.about, n: String(g.n) }; open.pick("game", true); } }, `${g.home} \u2013 ${g.away}`),
+            g.warning ? el("p", { class: "small" }, g.warning + ".") : null),
           two ? el("td", { class: "soft left" }, g.about) : null,
           el("td", {}, pct(g.win)), level ? el("td", { class: "soft" }, pct(g.level)) : null, el("td", {}, pct(g.lose)), el("td", {}, bar));
       }), more);
