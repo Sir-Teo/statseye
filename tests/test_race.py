@@ -1,6 +1,7 @@
 """Contests of many at once."""
 
 import random
+from copy import deepcopy
 from dataclasses import replace
 from math import exp, log
 
@@ -170,6 +171,90 @@ def test_a_forecast_learns_nothing_and_two_are_enough():
     assert sum(told.win.values()) == pytest.approx(1)
 
 
+def test_an_unrelated_forecast_cannot_evict_the_favourites(monkeypatch):
+    monkeypatch.setattr(race, "MOST", 5)
+    settings = race.Settings({"own": 2.0}, drift=0, keep=1)
+    model = race.Races(settings, replace(settings, level=1.0))
+    field = Race("Heat", 0, "s", {"A": [], "B": [], "C": []})
+    for i in range(10):
+        model.learn(Ran(replace(field, at=i), {"A": 1, "B": 2}, i + 1))
+    final = replace(field, event="Final", at=10)
+    before = model.forecast(final)
+    model.forecast(Race("Other", 10, "s", {n: [] for n in "DEFGH"}))
+    after = model.forecast(final)
+    assert after.win == pytest.approx(before.win)
+    assert after.out == pytest.approx(before.out)
+    np.testing.assert_allclose(after.cov, before.cov)
+
+
+def test_a_forecast_does_not_make_old_results_more_recent_when_learning(monkeypatch):
+    monkeypatch.setattr(race, "MOST", 5)
+    settings = race.Settings({"own": 1.0}, drift=0, keep=1)
+    model = race.Races(settings, replace(settings, level=1.0))
+    games = [
+        Ran(Race(a + b, i, "s", {a: [], b: []}), {a: 1, b: 2}, i + 1)
+        for i, (a, b) in enumerate(("AB", "CD", "EF"))
+    ]
+    for done in games[:2]:
+        model.learn(done)
+    control = deepcopy(model)
+    model.forecast(replace(games[0].race, at=2))
+    # Only learning EF should decide whose covariance to release.
+    for m in (model, control):
+        m.learn(games[2])
+    assert model.strengths() == control.strengths()
+    assert model.drop.names == control.drop.names
+    assert model.drop.away == control.drop.away
+
+
+def test_returning_and_new_team_members_project_as_if_reinstated(monkeypatch):
+    monkeypatch.setattr(race, "MOST", 9)
+    pace = race.Settings({"own": 0.7, "team": 1.4}, drift=0.35, keep=0.75,
+                         known=0.4, facts={"grid": (0.5, 2.0)})  # fmt: skip
+    drop = race.Settings({"own": 0.6, "team": 0.5}, drift=0.2, keep=0.8, level=1.0)
+    model = race.Races(pace, drop)
+    for day, (a, b, c), team in [(1, "ABC", "Red"), (2, "DEF", "Blue")]:
+        field = Race(team, day * DAY, "old", {a: ["team:" + team], b: [], c: ["team:" + c]},
+                     {"grid": {a: 1, b: 2, c: 3}})  # fmt: skip
+        model.learn(Ran(field, {a: 1, b: 2}, field.at + DAY))
+
+    # Both Red and A have been let go. A newcomer shares Red's strength,
+    # D is still held, and neither H nor Green has been seen before.
+    final = Race("Final", race.YEAR, "new",
+                 {"A": ["team:Red"], "G": ["team:Red"], "D": ["team:Blue"], "H": ["team:Green"]},
+                 {"grid": {"A": 2, "G": 4, "D": 1, "H": 3}})  # fmt: skip
+    reference = deepcopy(model)
+    for held in (reference.pace, reference.drop):
+        assert {("own", "A"), ("team", "Red")} <= held.away.keys()
+        held.tick(final.at, final.season)
+    # Materialize all missing keys on a disposable copy as learning would.
+    mean, cov, _ = reference.pace.look(final, learning=True)
+    logits, uncertainty, _ = reference.drop.look(final, learning=True)
+    center = np.eye(4) - 0.25
+    told = model.forecast(final)
+    np.testing.assert_allclose(told.mean, mean - mean.mean())
+    np.testing.assert_allclose(told.cov, center @ cov @ center)
+    np.testing.assert_allclose(told.drops, race._logistic(logits, uncertainty.diagonal()))
+    for held in (model.pace, model.drop):
+        assert {("own", "A"), ("team", "Red")} <= held.away.keys()
+        assert ("team", "Green") not in held.at
+
+
+def test_fitting_cannot_forget_covariance_while_results_are_pending(monkeypatch):
+    monkeypatch.setattr(race, "MOST", 6)
+
+    def heat(day, title, names="ABC"):
+        field = Race(title, day, "s", {n: [] for n in names})
+        return Ran(field, {n: i + 1 for i, n in enumerate(names) if n != "C"}, day + 1)
+
+    # The two final races are both forecast before either result is available.
+    # Changing their alphabetical order cannot change the fitted settings.
+    past = [heat(i, "Heat") for i in range(10)]
+    first, last = [fit([*past, heat(11, title, "DEFGH"), heat(11, "Main")]) for title in "AZ"]
+    assert first.pace.kinds == pytest.approx(last.pace.kinds)
+    assert first.drop.kinds == pytest.approx(last.drop.kinds)
+
+
 def test_strengths_let_go_come_back(monkeypatch):
     some, fast, _, car = season(60, many=40, breaks=0)
     whole = fit(some)
@@ -180,6 +265,28 @@ def test_strengths_let_go_come_back(monkeypatch):
     assert len(model.pace.names) <= 25
     few = model.forecast(ask)
     assert np.corrcoef(few.mean, all_held.mean)[0, 1] > 0.95
+
+
+@pytest.mark.parametrize("learning", [False, True])
+def test_away_strengths_age_like_held_ones_across_seasons(monkeypatch, learning):
+    def returning(limit):
+        monkeypatch.setattr(race, "MOST", limit)
+        model = race.Races(race.Settings({"own": 1.5}, drift=0.6, keep=0.7))
+        first = Race("Initial", 0, "s1", {"A": [], "B": []})
+        model.learn(Ran(first, {"A": 1, "B": 2}, DAY))
+        # C and D never face A or B. Drift accumulated in each interval is
+        # shrunk by subsequent season changes, but not by a returning label.
+        for day, label in [(11, "s1"), (70, "s1"), (123, "s2"), (490, "s3"), (517, "s2")]:
+            other = Race(str(day), day * DAY, label, {"C": [], "D": []})
+            model.learn(Ran(other, {"C": 1, "D": 2}, other.at + DAY))
+        assert (("own", "A") in model.pace.away) == (limit == 2)
+        final = replace(first, event="Return", at=810 * DAY, season="s4")
+        model.pace.tick(final.at, final.season)
+        mean, cov, _ = model.pace.look(final, learning=learning)
+        # Eviction discards cross-covariance only. Compare the two marginals.
+        return mean, cov.diagonal()
+
+    np.testing.assert_allclose(returning(2), returning(4))
 
 
 def test_races_nobody_or_one_finished_do_no_harm():

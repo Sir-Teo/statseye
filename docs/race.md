@@ -112,6 +112,10 @@ model.strengths()                      # who is fast, from the best down
 
 **You own the clock.** Learn from a race only once it was out, and ask in time order. A question teaches the model nothing, but moves it on to the time and season asked of, and that stays. Ask of a later season on a `copy.deepcopy(model)`.
 
+**Several events at once.** At the same time and in the same season, asking about another field leaves the forecast unchanged. For example, you can ask about a 200-person open event before a smaller final. Neither start list counts as a recent result. The same rule applies when fitting settings from past events whose results were still pending.
+
+The model keeps a joint estimate of recently active competitors. As results arrive, it can set aside older competitors to make room. A returning competitor keeps their own estimated strength and uncertainty, adjusted for elapsed time and each new season label encountered during their absence. Setting a strength aside discards its estimated relationships with other strengths. Asking for a forecast alone never causes that loss.
+
 ### Reading the probabilities
 
 The forecast table assumes at least one entrant finishes. For example, suppose two starters each have an independent 50% chance of dropping out. Four outcomes are equally likely. One has no finishers. In the other three, each starter finishes twice. Each has a ⅔ chance of finishing and a ⅓ chance of being out. A win always counts toward a top-three finish. When several entrants drop out they share the remaining places for the average place calculation.

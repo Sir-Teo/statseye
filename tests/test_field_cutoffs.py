@@ -119,3 +119,21 @@ def test_latest_rematch_is_used_only_without_blank_fields():
     assert batch.again and batch.through == "2024-02-10"
     ((race, _),) = batch.fields
     assert race.event == "The same again" and not race.facts
+
+
+def test_an_extra_start_list_cannot_change_the_other_forecasts():
+    # Enough new names to displace everyone in the history if the model
+    # mistakes a request for evidence about who has recently competed.
+    extra = [
+        field(11)[0] | dict(race="Open", name=f"New {i}", known_grid=i + 1)
+        for i in range(200)
+    ]
+    base = history() + field(11) + field(13)
+    (alone,) = any_race.forecasts(base)
+    (together,) = any_race.forecasts(extra + base)
+    assert together.fields[0][0].event.endswith(" Open")
+    for (_, expected), (_, actual) in zip(alone.fields, together.fields[1:], strict=True):
+        assert actual.win == expected.win
+        assert actual.top(2) == expected.top(2)
+        assert actual.out == expected.out
+        assert actual.places == expected.places

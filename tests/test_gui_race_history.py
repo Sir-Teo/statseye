@@ -102,6 +102,21 @@ def test_same_day_results_are_unavailable_even_when_start_times_are_known():
     assert original[2].prediction != other[2].prediction
 
 
+def test_a_large_event_earlier_in_the_alphabet_cannot_change_a_same_day_forecast():
+    def forecast(title):
+        other = [
+            dict(date="2025-01-11", race=title, name=f"New {i}", place=str(i))
+            for i in range(1, 201)
+        ]
+        events = replay(past() + other + field(11, (2, 3, 1)))
+        return next(r for r in events if r.event.endswith(" Sprint"))
+
+    earlier = forecast("Open")
+    later = forecast("Trial")
+    assert earlier.prior == later.prior == 10
+    assert earlier.prediction == later.prediction
+
+
 @pytest.mark.parametrize("places", [(1, 3, 1), (3, 1, 1)])
 def test_tied_favourites_share_one_pick_even_when_a_winner_also_ties(places):
     # A and B always shared first. Only one of them shares first with C today.

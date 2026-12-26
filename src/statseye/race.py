@@ -147,6 +147,7 @@ class _Strengths:
         self.settings, self.at, self.names, self.away = settings, {}, [], {}
         self.mean, self.cov, self.usual, self.fixed, self.met = np.zeros(0), np.zeros((0, 0)), np.zeros(0), np.zeros(0, bool), np.zeros(0)
         self.when, self.seasons, self.seen, self.count = None, set(), {}, 0  # A season begins with a label not met before.
+        self._turns: list[float] = []  # Last clock reading before each seasonal adjustment.
 
     def _sd(self, kind: str, name: str) -> float:
         s = self.settings
@@ -158,12 +159,29 @@ class _Strengths:
         if self.when is not None and (at > self.when or season not in self.seasons):
             years, keep = max(0.0, at - self.when) / YEAR, 1.0
             if season not in self.seasons:
+                self._turns.append(self.when)
                 keep = np.where(self.fixed, 1.0, self.settings.keep)
                 self.mean = self.mean * keep
                 self.cov *= np.multiply.outer(keep, keep)
             self.cov.flat[::len(self.mean) + 1] += np.where(self.fixed, 0.0, (1 - keep**2) * self.usual + self.settings.drift**2 * years * self.usual)
         self.when = at if self.when is None else max(at, self.when)
         self.seasons.add(season)
+
+    def _prior(self, key: tuple[str, str]) -> tuple[float, float]:
+        """Mean and variance for a new or returning strength at the current clock."""
+        usual = self._sd(*key) ** 2
+        if key not in self.away:
+            return 0.0, usual
+        mean, var, when, turn = self.away[key]
+        keep, drift = self.settings.keep, self.settings.drift**2 * usual
+        # Reproduce tick without visiting every absent starter on each date.
+        # At a season change the previous variance decays before new drift.
+        for end in self._turns[turn:]:
+            var += drift * ((end - when) / YEAR)
+            mean *= keep
+            var = var * keep**2 + (1 - keep**2) * usual
+            when = end
+        return mean, var + drift * ((self.when - when) / YEAR)
 
     def _hold(self, keys: list[tuple[str, str]]) -> None:
         """Make room for those not held. One who was let go comes back as last known, with the time since."""
@@ -175,7 +193,7 @@ class _Strengths:
             order = [i for i in np.argsort(self.met, kind="stable") if i not in stay and not self.fixed[i]]
             go = set(order[:max(0, len(self.at) + len(new) - MOST + MOST // 5)])
             for i in go:
-                self.away[self.names[i]] = self.mean[i], self.cov[i, i], self.when, len(self.seasons)
+                self.away[self.names[i]] = self.mean[i], self.cov[i, i], self.when, len(self._turns)
             left = [i for i in range(len(self.names)) if i not in go]
             self.names = [self.names[i] for i in left]
             self.mean, self.cov, self.usual, self.fixed, self.met = self.mean[left], self.cov[np.ix_(left, left)], self.usual[left], self.fixed[left], self.met[left]
@@ -186,9 +204,8 @@ class _Strengths:
         mean, var = np.zeros(many), usual.copy()
         for i, k in enumerate(new):
             if k in self.away:
-                m, v, when, season = self.away.pop(k)
-                keep, years = self.settings.keep if season != len(self.seasons) else 1.0, (self.when - when) / YEAR
-                mean[i], var[i] = m * keep, v * keep**2 + ((1 - keep**2) * usual[i] + self.settings.drift**2 * years * usual[i])
+                mean[i], var[i] = self._prior(k)
+                del self.away[k]
         if old + many > len(self.room):
             room = np.zeros((2 * (old + many),) * 2)
             room[:old, :old] = self.cov
@@ -232,14 +249,31 @@ class _Strengths:
                 weigh[i, place[k]] = w
         return keys, weigh
 
-    def look(self, race: Race) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """What is thought of each in this race: the mean, the covariance, and that with all that is held."""
+    def look(
+        self, race: Race, *, learning: bool = False
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
+        """Mean and covariance in this field, plus covariance with all strengths for an update."""
         if self.kept is None:
             keys, weigh = self._weighed(race)
         else:
             if (which := (id(race), self.learned)) not in self.kept:
                 self.kept[which] = self._weighed(race)
             keys, weigh = self.kept[which]
+        if not learning:
+            # Build just this field. A question must neither evict a rival from
+            # the joint distribution nor make a previous start more recent.
+            mean = np.empty(len(keys))
+            cov = np.zeros((len(keys), len(keys)))
+            here, held = [], []
+            for i, key in enumerate(keys):
+                if key in self.at:
+                    here.append(i)
+                    held.append(self.at[key])
+                else:
+                    mean[i], cov[i, i] = self._prior(key)
+            mean[here] = self.mean[held]
+            cov[np.ix_(here, here)] = self.cov[np.ix_(held, held)]
+            return weigh @ mean, weigh @ (cov @ weigh.T), None
         self._hold(keys)
         cols = [self.at[k] for k in keys]
         self.count += 1
@@ -247,13 +281,16 @@ class _Strengths:
         reach = self.cov[:, cols] @ weigh.T
         return weigh @ self.mean[cols], weigh @ reach[cols], reach
 
-    def learn(self, race: Race, slope: Callable, looked: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None) -> None:
-        """Take in a result by the slope and the bend of its log chance, at what is then likeliest (Laplace).
-        ``looked`` is what :meth:`look` has just said, if it was asked."""
-        if looked is None:
+    def learn(
+        self, race: Race, slope: Callable,
+        looked: tuple[np.ndarray, np.ndarray, np.ndarray | None] | None = None,
+    ) -> None:
+        """Take in a result by a Laplace update, reusing a prepared projection if available."""
+        if looked is None or looked[2] is None:
             self.tick(race.at, race.season)
-            looked = self.look(race)
+            looked = self.look(race, learning=True)
         mean, cov, reach = looked
+        assert reach is not None
         modes = {} if self.kept is None else self.kept.setdefault("likeliest", {})
         now, one = modes.get((id(race), self.learned), mean), np.eye(len(mean))  # Other settings found it near by.
         for _ in range(12):
@@ -601,12 +638,15 @@ def fit(races: Iterable[Ran]) -> Fitted:
         if apart and (size := sqrt(float(np.mean(apart)))) > 0:
             facts[k] = FACTS, size
     orders, due = [_order(r) for r in races], _due(races)
+    # Only reserve strengths if this result alone is learned before the next
+    # forecast. Otherwise pending races still need the pre-result state.
+    immediate = [waiting == [i] for i, waiting in enumerate(due)]
 
     def take(held, i, first, looked, slope):
         """Learn from what comes out next. ``looked`` still holds where that is this race and no other."""
         for j in due[i]:
             if j >= first and (way := slope(j)) is not None:
-                held.learn(races[j].race, way, looked if due[i] == [i] else None)
+                held.learn(races[j].race, way, looked if immediate[i] else None)
 
     def pace(x):
         return _settings(x, kinds, known=KNOWN, facts=facts)
@@ -627,7 +667,7 @@ def fit(races: Iterable[Ran]) -> Fitted:
             looked = None
             if slope(i) is not None:
                 held.tick(r.race.at, r.race.season)
-                looked = held.look(r.race)
+                looked = held.look(r.race, learning=immediate[i])
                 if i >= skip:
                     lost += _told(orders[i], *looked[:2])
             take(held, i, first, looked, slope)
@@ -650,7 +690,7 @@ def fit(races: Iterable[Ran]) -> Fitted:
             skip = first + int(WARM * (len(races) - first))
             for i, r in enumerate(races[first:], first):
                 held.tick(r.race.at, r.race.season)
-                looked = held.look(r.race)
+                looked = held.look(r.race, learning=immediate[i])
                 if i >= skip:
                     chance = np.clip(_logistic(looked[0], np.diag(looked[1])), 1e-6, 1 - 1e-6)
                     is_out = np.array([n not in r.places for n in r.race.entries])
