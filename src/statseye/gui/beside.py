@@ -36,26 +36,30 @@ class Beside:
     def __init__(self):
         self.state, self.address, self.said, self._given = "off", None, "", None
         self._process, self._one = None, Lock()
+        # A follower must be free to drain stdout while start or close waits for the child.
+        self._status = Lock()
 
     def start(self, given: Mapping | None = None) -> None:
         """Start it with the invented competitions, or with what ``own.place`` takes. One that runs
         with the same is left as it is. One that runs with something else is ended first."""
         with self._one:
-            if self.state in (STARTING, "open") and self._process.poll() is None:
+            if self._process is not None and self._process.poll() is None:
                 if given == self._given:
                     return
                 self._end()
-            self.state, self.address, self.said, self._given = STARTING, None, "", given
             root = str(Path(__file__).resolve().parents[2])
             paths = os.pathsep.join(filter(None, (root, os.environ.get("PYTHONPATH"))))
-            self._process = subprocess.Popen(
+            process = subprocess.Popen(
                 [sys.executable, "-u", "-m", __name__, *(["own"] if given else [])],
                 text=True, encoding="utf-8",
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                 env={**os.environ, "PYTHONPATH": paths, "PYTHONIOENCODING": "utf-8"},
                 start_new_session=True,
             )  # fmt: skip
-            Thread(target=self._follow, args=(self._process, given), daemon=True).start()
+            with self._status:
+                self._process, self._given = process, given
+                self.state, self.address, self.said = STARTING, None, ""
+            Thread(target=self._follow, args=(process, given), daemon=True).start()
 
     def _follow(self, process, given: Mapping | None) -> None:
         try:
@@ -65,18 +69,21 @@ class Beside:
         except (OSError, ValueError):
             pass  # It has ended, or was closed, and what follows says so.
         for line in process.stdout:
-            if process is not self._process:
-                continue
-            if found := re.search(r"http://127\.0\.0\.1:\d+/", line):
-                self.address, self.state = found[0], "open"
-            elif line.strip():
-                self.said = line.strip()[:400]
+            with self._status:
+                if process is not self._process:
+                    continue
+                if found := re.search(r"http://127\.0\.0\.1:\d+/", line):
+                    self.address, self.state = found[0], "open"
+                elif line.strip():
+                    self.said = line.strip()[:400]
         process.wait()
-        if process is self._process:
-            self.state, self.address = "failed" if self.state == STARTING else "off", None
+        with self._status:
+            if process is self._process:
+                self.state, self.address = "failed" if self.state == STARTING else "off", None
 
     def told(self) -> dict:
-        return dict(state=self.state, address=self.address, said=self.said)
+        with self._status:
+            return dict(state=self.state, address=self.address, said=self.said)
 
     def close(self) -> None:
         with self._one:
@@ -84,15 +91,18 @@ class Beside:
                 self._end()
 
     def _end(self) -> None:
+        with self._status:
+            process, self._process = self._process, None
+            self.state, self.address, self.said, self._given = "off", None, "", None
         try:
-            self._process.stdin.close()
+            process.stdin.close()
         except OSError:
             pass  # It was not listening any more.
         try:
-            self._process.wait(8)
+            process.wait(8)
         except subprocess.TimeoutExpired:
-            self._process.kill()
-            self._process.wait()
+            process.kill()
+            process.wait()
 
 
 def _until_closed() -> None:

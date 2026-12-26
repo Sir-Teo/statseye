@@ -17,6 +17,7 @@ from math import log
 from multiprocessing import Pipe
 from pathlib import Path
 from time import monotonic, sleep
+from unittest.mock import Mock
 from urllib.parse import urlencode
 
 import pytest
@@ -784,6 +785,33 @@ def explored(server, file, **more):
         sleep(0.1)
         status, told = ask(server, "GET", f"/api/explore?file={file}")
     return status, told
+
+
+def test_a_late_exit_cannot_mark_the_next_season_as_failed(monkeypatch):
+    from statseye.gui import beside
+
+    followers = []
+
+    class Delayed(threading.Thread):
+        def start(self):
+            followers.append(self.run)
+
+    old = Mock(stdout=())
+    old.poll.return_value = None
+
+    def launch(*args, **kwargs):
+        if not followers:
+            return old
+        # The old follower handles EOF while the replacement is still being spawned.
+        followers.pop()()
+        return Mock()
+
+    monkeypatch.setattr(beside, "Thread", Delayed)
+    monkeypatch.setattr(beside.subprocess, "Popen", launch)
+    app = beside.Beside()
+    app.start()
+    app.start({"points": "2-1-0"})
+    assert app.told() == {"state": "starting", "address": None, "said": ""}
 
 
 def test_a_file_s_own_season_opens_beside_the_page(server, tmp_path):
