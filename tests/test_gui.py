@@ -695,6 +695,49 @@ def test_nothing_is_begun_by_a_page_from_elsewhere(server):
 
 
 @pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
+def test_choose_fastest_time_for_two_custom_result_columns(server):
+    from playwright.sync_api import sync_playwright
+
+    raw = csv_of("climbing").replace("home_elapsed,away_elapsed", "Lane A,Lane B")
+    with sync_playwright() as playwright:
+        chrome = shutil.which(os.environ["STATSEYE_BROWSER"])
+        assert chrome
+        browser = playwright.chromium.launch(executable_path=chrome)
+        page = browser.new_page(viewport={"width": 320, "height": 760})
+        page.goto(server.address)
+        page.locator("input[type=file]").set_input_files(
+            {"name": "climbs.csv", "mimeType": "text/csv", "buffer": raw.encode()}
+        )
+        page.get_by_label("home_score", exact=True).select_option("Lane A")
+        page.get_by_label("away_score", exact=True).select_option("Lane B")
+        rule = page.get_by_label("How to compare results")
+        assert rule.input_value() == ""
+        page.get_by_role("button", name="Read it so").press("Enter")
+        assert rule.evaluate("e => e === document.activeElement")
+        rule.select_option("elapsed")
+        page.get_by_role("button", name="Read it so").press("Enter")
+        page.get_by_text("Check how a match was scored").press("Enter")
+        assert "Emma Rill won" in page.locator(".head").inner_text()
+        table = page.get_by_role("table", name="Match results")
+        assert "7.852" in table.inner_text() and "8.026" in table.inner_text()
+        page.get_by_role("tab", name="Games to come").click()
+        panel = page.get_by_role("tabpanel")
+        panel.get_by_role("columnheader", name="First side wins").wait_for()
+        assert "All matches are on neutral ground" in panel.inner_text()
+        with page.expect_download() as action:
+            panel.get_by_role("button", name="Download CSV").click()
+        with action.value.path().open(encoding="utf-8-sig") as source:
+            games = list(csv.DictReader(source))
+        assert len(games) == 3 and all(not r["margin to expect"] for r in games)
+        assert all(r["neutral"] == "1" for r in games)
+        page.get_by_role("tab", name="Check forecasts").click()
+        panel.get_by_role("button", name="Run check").press("Enter")
+        panel.get_by_text("36 games checked").wait_for()
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        browser.close()
+
+
+@pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
 def test_choose_which_way_to_rank_an_unfamiliar_score_column(server):
     from playwright.sync_api import sync_playwright
 

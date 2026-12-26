@@ -27,6 +27,7 @@ ARCHERS = ("Asha Wells", "Ben Rill", "Chloe Lake", "Dani Birch",
            "Ed Vale", "Faye Brook", "Gabriel Fox", "Hana Heath")  # fmt: skip
 SWIMMERS = ("Ana Flint", "Bella May", "Cora North", "Dina Grove",
             "Eve Peak", "Fran Holt", "Gina Fern", "Holly Wren")  # fmt: skip
+CLIMBERS = ("Ava Vale", "Bea Linden", "Cleo Moss", "Dara Ash", "Emma Rill", "Fern Stone")
 
 
 def league() -> Iterator[dict]:
@@ -99,6 +100,26 @@ def singles() -> Iterator[dict]:
                    neutral="1")  # fmt: skip
 
 
+def climbing() -> Iterator[dict]:
+    """Six climbers in weekly head-to-head races, including falls and a final round to come."""
+    rng, first = random.Random(38), date(2025, 1, 11)
+    pace = {name: rng.uniform(7.0, 8.2) for name in CLIMBERS}
+    matches = (pair for _ in range(2) for pair in _rounds(rng, CLIMBERS))
+    for i, (home, away) in enumerate(matches):
+        a = b = ""
+        if i < 57:
+            a, b = (f"{rng.gauss(pace[n], 0.46):.3f}" for n in (home, away))
+            if rng.random() < 0.12:
+                if rng.randrange(2):
+                    a = "DNF"
+                else:
+                    b = "DNF"
+        yield dict(
+            date=str(first + timedelta(weeks=i // 3)), home=home, away=away,
+            home_elapsed=a, away_elapsed=b, neutral="1",
+        )
+
+
 def races() -> Iterator[dict]:
     """Sixty races of fourteen in seven crews, on ovals and roads, and two to come."""
     rng, first = random.Random(37), date(2024, 3, 2)
@@ -163,6 +184,7 @@ SAMPLES = {
                 singles),
     "archery": ("Archery", "Eight archers shoot 72 arrows each. Highest total wins.", archery),
     "swimming": ("Swimming", "Compare the same eight swimmers in backstroke and freestyle.", swimming),
+    "climbing": ("Speed climbing", "Six climbers race in pairs. Faster time wins. A fall counts as a loss.", climbing),
 }  # fmt: skip
 """Each with its name and what it holds."""
 
@@ -180,4 +202,4 @@ def csv_of(name: str) -> str:
     return written(SAMPLES[name][2]())
 
 
-__all__ = ["SAMPLES", "archery", "csv_of", "league", "races", "season", "singles", "swimming", "written"]
+__all__ = ["SAMPLES", "archery", "climbing", "csv_of", "league", "races", "season", "singles", "swimming", "written"]

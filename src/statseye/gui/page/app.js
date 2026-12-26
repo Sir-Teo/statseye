@@ -167,8 +167,8 @@
     const top = el("div", { class: "start" },
       el("h1", {}, "Who’s likely to win?"),
       el("p", { class: "lead" }, recorded
-        ? "Try a league, a season, singles, races, archery or swimming. The examples use invented results recorded with statseye gui."
-        : "Open past results from any sport. Use scores for two teams, players or pairs, or times, scores or places for a field of competitors."));
+        ? "Try a league, a season, singles, speed climbing, races, archery or swimming. The examples use invented results recorded with statseye gui."
+        : "Open past results from any sport. Use scores or times for two teams, players or pairs, or times, scores or places for a field of competitors."));
     const note = el("div", { class: "note" });
     if (why) note.append(mapping(why).box);
     const input = el("input", { type: "file", accept: ".csv,.txt,.tsv,text/csv", onchange: () => input.files[0] && openFile(input.files[0], note) });
@@ -201,7 +201,7 @@
       buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
       link.href = example;
       hint.replaceChildren(kind === "games"
-        ? "Use one row per match. Keep the sides in pre-match order. If only the winner is known, use 1 for the winner and 0 for the loser. Set neutral=1 when neither side is at home. "
+        ? "Use one row per match and one pair of result columns. Keep the sides in pre-match order. Leave both results blank for a future match. Set neutral=1 when neither side is at home. "
         : "Use one row per starter. Pick one result column for the file. Equal results tie. Enter DNF for a non-finisher or leave every result blank for a future event. ", link);
       box.replaceChildren(scroll(`Columns of a file: ${title}`, el("table", {}, head(left("Column"), left("Needed"), left("What goes in it")),
         el("tbody", {}, begin.columns[kind].map((c) => el("tr", {}, el("td", { class: "left" }, el("code", {}, c.name)), el("td", {}, c.needed === null ? "pick one" : c.needed ? "yes" : "no"), el("td", {}, c.what)))))));
@@ -291,6 +291,7 @@
       return picks[name];
     };
     const result = t.rules && t.needed.at(-1);
+    const paired = (c) => t.match_rules && t.needed.slice(-2).includes(c);
     const field = (c) => {
       const such = el("p", { class: "small", id: `such-${c}` });
       const tell = () => { const x = t.such[picks[c].value]; such.textContent = x ? `such as ${x}` : "\u00a0"; };
@@ -301,7 +302,8 @@
     const go = el("button", { type: "button", class: "main", onclick: async () => {
       const names = {};
       for (const c of t.needed) {
-        const key = c === result ? picks.rule.value : c;
+        if (paired(c) && !picks.match.value) return visit(picks.match);
+        const key = paired(c) ? c.split("_")[0] + "_" + picks.match.value : c === result ? picks.rule.value : c;
         if (!picks[c].value || !key) return visit(!picks[c].value ? picks[c] : picks.rule);
         if (key !== picks[c].value) names[key] = picks[c].value;
       }
@@ -309,6 +311,8 @@
       catch (next) { const m = mapping(next); box.replaceWith(m.box); visit(m.first); reveal(m.box); }
     } }, t.sure ? "Yes, read it so" : "Read it so");
     box.append(el("div", { class: "map" }, t.needed.map(field),
+      t.match_rules ? el("div", { class: "field" }, el("label", { for: "map-match" }, "How to compare results"),
+        choose("match", [["", "Choose a rule"], ...Object.entries(t.match_rules)], t.match_rule, { required: true })) : null,
       result ? el("div", { class: "field" }, el("label", { for: "map-rule" }, "How to rank results"),
         choose("rule", [["", "Choose a rule"], ...Object.entries(t.rules)], t.rule, { required: true })) : null,
       el("div", { class: "field" }, el("label", { for: "map-way" }, "Dates are written as"), choose("way", Object.entries(t.ways), t.way || ""))),
@@ -387,7 +391,7 @@
   // One chooser controls both tabs. Replace the entire field summary when it changes,
   // so even counts and ranking examples come from the same results as the forecast.
   function fileDetails(file) {
-    const details = (f) => [el("p", { class: "ink" }, found(f)), also(f), f.preview ? ranking(f) : null];
+    const details = (f) => [el("p", { class: "ink" }, found(f)), also(f), f.preview ? (f.kind === "games" ? matchResult(f) : ranking(f)) : null];
     if (!file.by_competition) return details(file);
     const mine = open, labels = file.competitions, summary = el("div", {});
     const select = (about) => {
@@ -414,8 +418,21 @@
     const when = f.from === f.to ? `on ${day(f.to || f.until)}` : `${day(f.from)} to ${day(f.to)}`;
     const over = !f.over ? `No ${one} with a ${races ? "place" : "score"}.`
       : races ? `${many(f.over, one)}, ${when}, with ${many(f.sides, "entrant")}.`
+      : f.ranked_by ? `${many(f.over, "completed match", "completed matches")}, ${when}, between ${many(f.sides, "side")}.`
       : `${many(f.over, "game")} with a score, ${when}, between ${many(f.sides, "side")}.`;
     return `${over} ${f.ahead ? `${many(f.ahead, one)} still to come, ${f.ahead === 1 ? "on" : "the last on"} ${day(f.until)}.` : `No ${one} is still to come.`}`;
+  }
+  function matchResult(f) {
+    const { date, sides, winner } = f.preview;
+    const result = winner ? winner + " won" : "Draw";
+    return el("details", { class: "gap ranking" },
+      el("summary", {}, "Check how a match was scored"),
+      el("p", {}, el("b", {}, result), " · " + day(date)),
+      el("table", { class: "gap", "aria-label": "Match results" },
+        head(left("Side"), f.ranked_by === "elapsed" ? "Time" : "Score"),
+        el("tbody", {}, sides.map(([name, value]) => el("tr", {},
+          el("td", { class: "name" }, name), el("td", {}, value))))),
+      el("p", { class: "small" }, "One DNF counts as a loss. If a tiebreak decided the winner, use 1 and 0 in home_score and away_score for every match."));
   }
   function ranking(f) {
     const { event, date, finishers, leaders } = f.preview;
@@ -696,7 +713,7 @@
     const plot = (box.querySelector(".plot") || el("div", { class: "plot" }, el("div", {}))), read = el("p", { class: "read" });
     const resting = t.margin
       ? [`Each dot is one of 100 ways it may end, all as likely. The filled ones are the middle 80: from ${by(t.low)} to ${by(t.high)}.`]
-      : ["Each dot is one of 100 ways it may end, all as likely. The file tells only who won, so there is no margin to show."];
+      : ["Each dot is one of 100 ways it may end, all as likely. This forecast uses match outcomes only."];
     read.append(...resting);
     const where = [t.about || null, t.on ? `on ${t.on}` : null, t.neutral ? "on neutral ground" : `${t.home} at home`, t.long ? "a longer contest" : null].filter(Boolean).join(", ");
     const facts = [];
@@ -774,10 +791,14 @@
     const box = el("div", {}), tools = el("div", { class: "tools" }, competition(() => ask()));
     const ask = () => answer(box, "coming", { about: open.about }, (t) => {
       const level = t.games.some((g) => g.level !== null), two = t.games.some((g) => g.about), body = el("tbody", { class: "rows" }), more = el("div", { class: "gap" });
+      const neutral = t.games.some((g) => g.neutral);
+      const mixed = neutral && t.games.some((g) => !g.neutral);
+      const [one, other] = neutral ? ["First side wins", "Second side wins"] : ["Home wins", "Away wins"];
       const draw = (text) => long(body, t.games.filter((g) => !text || plain(g.home).includes(text) || plain(g.away).includes(text)).map((g) => {
         const bar = el("div", { class: "bar3", "aria-hidden": "true" }, ["home", "even", "away"].map((k, i) => { const p = [g.win, g.level, g.lose][i]; if (!p) return null; const x = el("i", { class: k }); x.style.flex = `${p} 0 0`; return x; }));
         return el("tr", {}, el("td", { class: "soft left" }, brief(g.date).slice(0, -5), el("span", { class: "year" }, g.date.slice(0, 4).padStart(5))),
           el("td", { class: "name" }, el("button", { type: "button", class: "plain", onclick: () => { open.chosen = { about: open.about, n: String(g.n) }; open.pick("game", true); } }, `${g.home} \u2013 ${g.away}`),
+            mixed ? el("p", { class: "small" }, g.neutral ? "Neutral ground" : g.home + " at home") : null,
             g.warning ? el("p", { class: "small" }, g.warning + ".") : null),
           two ? el("td", { class: "soft left" }, g.about) : null,
           el("td", {}, pct(g.win)), level ? el("td", { class: "soft" }, pct(g.level)) : null, el("td", {}, pct(g.lose)), el("td", {}, bar));
@@ -785,9 +806,10 @@
       draw("");
       box.replaceChildren(
         t.games.length > 12 ? el("div", { class: "tools" }, searched("Find a side", draw)) : "",
-        scroll("Games to come", el("table", { class: "meet" }, head(left("Date"), left("At home and away"), two ? left("Competition") : null, "Home wins", level ? "Level" : null, "Away wins", el("th", { scope: "col" }, el("span", { class: "hidden" }, "The same as a bar"))), body)), more,
-        el("p", { class: "small gap" }, "Choose a game to see how it may end. All are told from what is known now, so a later one does not know of those before it."),
-        share("games-to-come", t.text, [["date", "competition", "home", "away", "home wins", "level", "away wins", "margin to expect"], ...t.games.map((g) => [g.date, g.about, g.home, g.away, four(g.win), four(g.level), four(g.lose), t.margin ? four(g.mean) : ""])]));
+        scroll("Games to come", el("table", { class: "meet" }, head(left("Date"), left(neutral ? "Match" : "At home and away"), two ? left("Competition") : null, one, level ? "Level" : null, other, el("th", { scope: "col" }, el("span", { class: "hidden" }, "The same as a bar"))), body)), more,
+        el("p", { class: "small gap" }, neutral && !mixed ? "All matches are on neutral ground. " : "",
+          "Choose a match for details. Each forecast uses the results available now."),
+        share("games-to-come", t.text, [["date", "competition", "home", "away", "home wins", "level", "away wins", "margin to expect", "neutral"], ...t.games.map((g) => [g.date, g.about, g.home, g.away, four(g.win), four(g.level), four(g.lose), t.margin ? four(g.mean) : "", g.neutral ? 1 : 0])]));
     });
     open.view.append(tools.children.length ? tools : "", box);
     ask();
@@ -821,7 +843,7 @@
         t.sides.length > 12 ? el("div", { class: "tools gap" }, searched("Find a name", draw)) : "",
         scroll("Strengths", el("table", { class: "gap sides" }, head(left("#"), left(t.people ? "Player" : "Side"), "Strength", "Doubt", el("th", { scope: "col", class: "drawn" }, el("span", { class: "hidden" }, "The same as a drawing")), "Games", level ? "Won\u2013level\u2013lost" : "Won\u2013lost", "Last game"), body)), more,
         el("ul", { class: "notes gap" },
-          el("li", {}, t.margin ? "Strength is in points of margin. Only the gap between two means something: it is about the margin to expect on neutral ground." + (t.ground ? " What a game is played on comes on top of that." : "") : "The file tells only who won, so strength is on a scale of its own. Only the order and the gaps mean something."),
+          el("li", {}, t.margin ? "Strength is in points of margin. Only the gap between two means something: it is about the margin to expect on neutral ground." + (t.ground ? " What a game is played on comes on top of that." : "") : "Ratings use match outcomes, so strength is on a scale of its own. Only the order and the gaps mean something."),
           el("li", {}, "Where the lines of two reach far into each other, the file does not settle which is the stronger."),
           t.margin ? el("li", {}, "Gaps come out somewhat too small, as routs are counted for less than they were.") : null),
         share("strengths", [caution, ...t.sides.map((s, k) => `${k + 1}. ${s.name} ${sign(s.strength)} (\u00b1${num(HELD * s.doubt, places)})`)].join("\n"),
@@ -1023,7 +1045,9 @@
         el("p", { class: "small gap" }, `The coloured cells are the chance of each place in percent. A dot means that it came in none of the ${t.played.toLocaleString("en")}, not that it cannot.`),
         el("section", { class: "alone" }, el("h2", {}, "Where this may not hold"), el("ul", { class: "notes" },
           t.apart ? el("li", { class: "ink" }, `${t.apart}.`) : null,
-          el("li", {}, "It is one table, by points, then by the sum of the margins, then by lot. Rules of the competition itself, such as games between those who are level, groups or play-offs, are not in it."),
+          el("li", {}, open.found.ranked_by
+            ? "This table ranks by points, then by model margins, then by lot. Played matches count as 1 for a win and 0 otherwise. Times and raw scores do not decide ties."
+            : "It is one table, by points, then by the sum of the margins, then by lot. Rules of the competition itself, such as games between those who are level, groups or play-offs, are not in it."),
           el("li", {}, "Only the games to come that are in the file are played."),
           el("li", {}, t.wider > 1.05 ? `Strengths are taken to be ${num(t.wider)} times as unsure as the filter tells, as its past forecasts were too sure.` : "Strengths are taken to be as unsure as the filter tells. Past games of the file gave no reason to widen that."),
           el("li", {}, "Injuries, transfers and whatever else the file does not tell are not known."))),
@@ -1060,7 +1084,7 @@
           scroll(title, el("table", {}, head(left("Name"), el("th", { scope: "col", class: "name drawn" }, `Wins in 100 ${unit}s`), "To win", "First three", "Out", "Place to expect"), body)), rest,
           share(fileName, about ? `${about}\n${r.text}` : r.text, [columns, ...rows]));
       });
-      box.replaceChildren(el("p", {}, "Each dot represents a 1% chance of winning. Out means a starter did not finish. Non-finishers count as last."));
+      box.replaceChildren(el("p", {}, "Each dot represents a 1% chance of winning. Forecasts assume at least one finisher. Out means a starter did not finish. Non-finishers share the remaining places."));
       const list = el("div", { class: "gap" });
       long(list, all, more, 6);
       box.append(list, more);

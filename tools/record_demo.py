@@ -18,7 +18,7 @@ takes some fifteen seconds and well under 1.5 MB.
 and ``;``. :func:`load` reads it back and :func:`record` makes it, in this layout:
 
     {"start": {"columns": {...}, "samples": [{"id", "title", "what"}], "largest": n},
-     "files": {"league" | "season" | "races" | "singles" | "archery" | "swimming": {
+     "files": {"league" | "season" | "races" | "singles" | "archery" | "swimming" | "climbing": {
          "file": {"file", "sample", "found": {what the file holds}, "names": [every side]},
          "work": {"jobs": {...}, "doubts": [...], "notes": {"who": [how the settings were found]}},
          "answers": {KEY: answer}}}}
@@ -26,7 +26,7 @@ and ``;``. :func:`load` reads it back and :func:`record` makes it, in this layou
 A KEY is the question and what is told with it, sorted by name, with nothing for what is empty, not
 escaped:
 
-    game?away=Fennick&home=Cindervale              two sides of league, season or singles, both orders
+    game?away=Fennick&home=Cindervale              two sides of league, season, singles or climbing, both orders
     game?away=Fennick&home=Cindervale&neutral=1    the same on neutral ground
     sides                                          strengths
     history                                        forecasts checked against past games or races

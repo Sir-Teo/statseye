@@ -172,6 +172,15 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             _check_export(panel, samples["singles"]["answers"]["history"], "away", "second side wins")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             page.goto("about:blank")
+            page.goto(ADDRESS + "demo/index.html#climbing")
+            assert page.get_by_role("checkbox", name="Neutral ground").is_checked()
+            page.get_by_text("Check how a match was scored").press("Enter")
+            assert "Emma Rill won" in page.locator(".head").inner_text()
+            assert "Fastest time wins" in page.locator(".head").inner_text()
+            page.get_by_role("tab", name="Two sides").press("End")
+            _check_periods(panel, samples["climbing"]["answers"]["history"])
+            assert page.evaluate("document.documentElement.scrollWidth") <= width
+            page.goto("about:blank")
             page.goto(ADDRESS + "demo/index.html#races")
             page.get_by_role("tab", name="Races").press("ArrowRight")
             race = samples["races"]["answers"]["history"]

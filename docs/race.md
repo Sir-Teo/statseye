@@ -24,7 +24,11 @@ Give one row per starter. Use the same `date` and `race` for the whole field, wi
 
 Keep scores on one scale. StatsEye compares the values exactly within each field. For example, `62.5` seconds and `1:02.50` tie. If two tie for first, the next entrant places third. If a playoff or other tiebreak settles the order, use `place` for the whole file. The model learns from places, so winning by one point counts the same as winning by ten.
 
-Omit anyone who did not start. Write `DNF` for a starter who did not finish. For an upcoming event leave every result in the field blank. Give at least ten completed events to begin.
+A `place` can be written as a number, an ordinal such as `1st` or a tied place such as `T1`, `=1` or `1=`. Give the same place to everyone who tied. An unknown abbreviation stops the import so it cannot give the win to another entrant.
+
+Omit anyone who did not start. Write `DNF` for a starter who did not finish. For an upcoming event leave every result in the field blank. Give at least ten completed events to begin. Every upcoming event must be on a later day than the latest completed event in the selected competition. To revisit a past event, remove results from its day onward or use **Check forecasts**.
+
+For one row per race between two opponents, use [head-to-head times or scores](gui.md#scoring-a-match). That format models draws explicitly. In a field, tied winners share a win.
 
 Keep results in the chosen column alone. The [reader](../src/statseye/finishes.py) removes scores and times once it has worked out the places. Other columns can influence a forecast, so leave out anything learned after the start, including prize money or a second copy of the result.
 
@@ -78,10 +82,14 @@ model.strengths()                      # who is fast, from the best down
 
 **You own the clock.** Learn from a race only once it was out, and ask in time order. A question teaches the model nothing, but moves it on to the time and season asked of, and that stays. Ask of a later season on a `copy.deepcopy(model)`.
 
-Two things to know of the chances:
+### Reading the probabilities
+
+The forecast table assumes at least one entrant finishes. For example, suppose two starters each have an independent 50% chance of dropping out. Four outcomes are equally likely. One has no finishers. In the other three, each starter finishes twice. Each has a ⅔ chance of finishing and a ⅓ chance of being out. A win always counts toward a top-three finish. When several entrants drop out they share the remaining places for the average place calculation.
+
+The [simulation engine](unified.md#races) uses the original dropout rates and can draw an event with no finisher. Its unconditional probabilities can differ from this table.
 
 - **`ahead` and `win` are told in two forms.** In a race of two they ask the same and differ by about 1 point on average, and by 2.3 at most unless the doubt about the two is over four times the luck of a race, where `win` is worked out roughly. `ahead` has the form the order is learned in. Told in the form of `win` it was a little worse on invented races, of two and of twelve, so it stays. What the [engine](unified.md#races) draws goes with `win`.
-- **`out` is drawn a little towards one half.** On invented races where 15% drop out it was told 1.0 point too high on average. Where a third do it was right, and where 86% do it was 1.5 points too low. Mending that lowered the log loss by .001 at most, and was not tried on real races, so nothing was changed.
+- **The underlying dropout rate is drawn a little towards one half.** On invented races where 15% drop out it was told 1.0 point too high on average. Where a third do it was right, and where 86% do it was 1.5 points too low. Mending that lowered the log loss by .001 at most, and was not tried on real races, so nothing was changed.
 
 ## Look out for files that give the result away
 

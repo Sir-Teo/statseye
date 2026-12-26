@@ -18,14 +18,39 @@ Ctrl-C stops it, and whatever it was working on. **The file is read in memory, i
 
 Choose the file format by how the sport is scored.
 
-- **Two sides** can be teams, individual players or pairs. Give one row per match with `date`, `home`, `away`, `home_score` and `away_score`. On neutral ground set `neutral` to `1`. Put the sides in an order you could have chosen before the match. Check forecasts warns if the winner is always on the same side of the file, since that order can give the result away.
+- **Two sides** can be teams, individual players or pairs. Give one row per match with `date`, `home`, `away` and [a pair of results](#scoring-a-match). On neutral ground set `neutral` to `1`. Put the sides in an order you could have chosen before the match. Check forecasts warns if the winner is always on the same side of the file, since that order can give the result away.
 - **Events with many entrants** take one row per starter with `date`, `race`, `name` and [one result column](race.md#the-result-column). Give official places in `place`, points in `high_score`, strokes or penalties in `low_score`, or times in `elapsed`. Use the same date and event name throughout a field. Omit non-starters, write `DNF` for a non-finisher and leave every result blank for an upcoming event.
 
-If you only know who won a match, give the winner 1 and the loser 0. This supports win forecasts. To forecast margins and totals, give the actual scores. Leave both scores blank for an upcoming match.
+### Scoring a match
 
-For events with many entrants, add [`competition`](race.md#separate-competitions) if your file covers different disciplines. Give every starter a label, including in upcoming events. **Competition** above the tabs changes the counts, ranking preview, forecasts, checks and downloads together. Each competition needs its own ten completed events. A field with only one starter is skipped.
+Use the same pair of result columns throughout the file. Leave both results blank for a match still to come.
 
-If your result column has another heading, choose it under **Result column** and set **How to rank results**. For a column called `Strokes`, choose **Lowest score wins**. Open **Events** for scores or times, or **Races** for official places. Open **Check how results were ranked** to see up to ten finishers from the latest completed event alongside their original scores or times. Equal results tie. If a tiebreak decided the winner, give official places instead. Leave out any other columns that give the result away.
+| Columns | Who wins | What the model uses |
+|---|---|---|
+| `home_score`, `away_score` | Higher score | The score difference and, where supported, totals |
+| `home_low_score`, `away_low_score` | Lower score, such as fewer penalties | Wins, draws and losses |
+| `home_elapsed`, `away_elapsed` | Faster time | Wins, draws and losses |
+
+In **Speed climbing**, two climbers race side by side. Neutral ground keeps the order of the lanes from counting as a home advantage. Try the example in the app, then open **Check how a match was scored**. In this shortened example Bea wins the first race by one thousandth of a second. Ava wins the second after Bea falls.
+
+```csv
+date,home,away,home_elapsed,away_elapsed,neutral
+2025-01-11,Ava,Bea,7.452,7.451,1
+2025-01-18,Bea,Ava,DNF,7.302,1
+2025-01-25,Ava,Bea,,,1
+```
+
+Use positive seconds, `M:SS` or `H:MM:SS`, with optional fractions of a second. Enter strokes, penalties and other lower scores as numbers. Equal results draw, even if one time is written in seconds and the other as a clock time. A single `DNF` loses. Remove a match with no finisher. If a tiebreak settled the match or only the winner is known, use `home_score` and `away_score` with 1 for the winner and 0 for the loser throughout the file. Use two zeros for draws.
+
+When mapping two unfamiliar columns, select **How to compare results**. Use the same column names in the terminal, for example `statseye sport climbing.csv` to forecast the scheduled matches. The time and low-score formats discard the raw results after determining the outcome. Leave `line` and `total_line` empty in these formats. The season table ranks teams by points and breaks ties with model margins, counting a completed win as +1, a draw as 0 and a loss as −1. It cannot break ties on actual times or strokes.
+
+### Scoring a field
+
+For events with two or more entrants, add [`competition`](race.md#separate-competitions) if your file covers different disciplines. Give every starter a label, including in upcoming events. **Competition** above the tabs changes the counts, ranking preview, forecasts, checks and downloads together. Each competition needs its own ten completed events. A field with only one starter is skipped.
+
+If your result column has another heading, choose it under **Result column** and set **How to rank results**. For a column called `Strokes`, choose **Lowest score wins**. Open **Events** for scores or times, or **Races** for official places. Open **Check how results were ranked** to see up to ten finishers from the latest completed event alongside their original scores or times. Equal results tie. Win chances, top-three chances, dropouts and average places assume at least one finisher. Non-finishers share the remaining places. If a tiebreak decided the winner, give official places instead. Leave out any other columns that give the result away.
+
+### Forecasts and downloads
 
 | | What is told | The same as a command |
 |---|---|---|
