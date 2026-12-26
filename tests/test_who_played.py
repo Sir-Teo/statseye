@@ -101,6 +101,25 @@ def test_names_not_parted_by_a_semicolon():
     assert not who_played.read([dict(home_players="Ann Lee", away_players="Bo")]).wrong
 
 
+def test_a_later_separator_cannot_change_how_past_names_are_read():
+    good = dict(home_players="Ann;Bo", away_players="Cy;Di")
+    bad = dict(home_players="Ann, Bo", away_players="Cy, Di")
+    score = dict(home_score="2", away_score="0")
+    blank = dict(home_score="", away_score="")
+    known = (("Ann", "Bo"), ("Cy", "Di"))
+    # Even when they outnumber the results, bad fixtures affect only themselves.
+    hands = who_played.read([good | score, bad | blank, good | blank, bad | blank, bad | blank])
+    assert hands.people == [known, who_played.NOBODY, known, who_played.NOBODY, who_played.NOBODY]
+    assert hands.usual == 2
+    (warning, lines), = hands.wrong
+    assert "no ; between them" in warning and lines == [1, 3, 4]
+    # A good fixture cannot repair a file whose past line-ups use the wrong separator.
+    hands = who_played.read([bad | score, good | blank, good | blank])
+    assert hands.wrong == [(who_played.UNPARTED, [0])]
+    assert hands.people == [who_played.NOBODY, known, known]
+    assert hands.usual == 0
+
+
 def test_a_number_inside_a_name_that_changes():
     for one, other in (("Ann 36", "Ann 12"), ("Ann (36)", "Ann (12)"), ("Ann 36:12", "Ann 30:01")):
         rows = [dict(home_players=f"{x};Bo", away_players="Cy;Di") for x in (one, other)]
@@ -118,12 +137,48 @@ def test_a_count_of_players_is_a_number_as_before():
     assert not who_played.told([]) and not who_played.told([{"home_players": "Ann"}])
 
 
+def test_a_later_list_of_names_cannot_erase_a_historical_count():
+    done = dict(date="2025-08-01", home="A", away="B", home_score="2", away_score="0",
+                home_players="11", away_players="10")
+    future = done | dict(date="2025-08-03", home_score="", away_score="",
+                         home_players="Ann;Bo", away_players="Cy;Di")
+    assert not who_played.told([done, future])
+    assert any_sport.split([done, future]).past == any_sport.split([done]).past
+    assert who_played.told([done | dict(home_players="", away_players=""), future])
+
+
 def test_what_is_wrong_with_line_ups():
     full = dict(home_players="a;b;c;d", away_players="e;f;g;h")
     hands = who_played.read([full, full, full | {"away_players": ""}, full | {"away_players": "a;f;g;h"},
                              full | {"home_players": "a"}, dict(home_players="", away_players=""), full | {"home_players": "a:3;b;c;d"}])
     assert dict(hands.wrong) == {who_played.ONE: [2], who_played.BOTH: [3], who_played.FEW: [4], who_played.BESIDE: [6]}
     assert [bool(any(two)) for two in hands.people] == [True, True, False, False, False, False, True]
+
+
+def test_only_completed_games_set_the_usual_line_up_size():
+    full = dict(home_players="a;b;c;d;e", away_players="f;g;h;i;j")
+    short = dict(home_players="a;b", away_players="f;g")
+    rows = [full | dict(home_score=0, away_score="0")]
+    rows += [short | dict(home_score=a, away_score=b) for a, b in [("", ""), (1, None), ("off", "2")]]
+    hands = who_played.read(rows)
+    assert hands.usual == 5 and hands.wrong == [(who_played.FEW, [1, 2, 3])]
+    # Callers with just the two line-up columns still count every row.
+    assert who_played.read([full, short, short, short]).usual == 2
+
+
+def test_longer_future_line_ups_cannot_discard_the_five_who_started():
+    games = list(league(games=100, ahead=1, matters=25))
+    later = [
+        games[-1] | dict(date=str(date(2023, 1, 1) + timedelta(days=i)),
+                         home_players=";".join(f"Home {k}" for k in range(11)),
+                         away_players=";".join(f"Away {k}" for k in range(11)))
+        for i in range(101, 203)
+    ]
+    before, after = answer.who(games), answer.who(games + later)
+    assert before.names.used and before.names.usual == 5
+    assert after.names.used and after.names.usual == 5
+    assert after.names.most == before.names.most == 100
+    assert after.one(0) == before.one(0)
 
 
 def test_used_where_it_helped(rows, known):
@@ -277,6 +332,43 @@ def test_pairs_go_before_line_ups():
     told = answer.who(rows)
     assert told.found.settings.each and not told.names.used
     assert "as each side is written as its people" in told.notes[-1]
+
+
+@pytest.fixture
+def doubles():
+    """Four known players form new pairs before a later game with no names yet."""
+    teams = ["A / X", "C / Z", "B / Y", "D / W"]
+    start = date(2024, 1, 1)
+    rows = [
+        dict(date=str(start + timedelta(days=i)), home=teams[i % 4], away=teams[(i % 4) ^ 1],
+             home_score=int(i % 2 == 0), away_score=i % 2)
+        for i in range(30)
+    ]
+    rows.append(dict(date=str(start + timedelta(days=30)), home="A / B", away="C / D",
+                     home_score="", away_score=""))
+    later = dict(date=str(start + timedelta(days=31)), home="TBD", away="TBA",
+                 home_score="", away_score="")
+    return answer.who(rows), answer.who([*rows, later])
+
+
+def test_a_later_placeholder_keeps_the_fit_for_pairs(doubles):
+    before, after = doubles
+    assert before.found.settings.each
+    assert after.found == before.found
+
+
+def test_a_later_placeholder_keeps_the_forecast_for_new_pairs(doubles):
+    before, after = doubles
+    assert after.one(0) == before.one(0)
+    first, later = after.coming()["games"]
+    assert not first["warning"]
+    assert "Player ratings are unavailable" in later["warning"]
+    assert later["warning"] in after.one(1)["new"]
+
+
+def test_a_later_placeholder_still_allows_asking_about_new_pairs(doubles):
+    before, after = doubles
+    assert after.game("A / B", "C / D") == before.game("A / B", "C / D")
 
 
 def test_one_competition_of_several_leaves_them_out(rows):

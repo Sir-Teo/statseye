@@ -198,6 +198,7 @@ class Who:
                 n=n, date=_day(c.at), home=home, away=away, about=c.where, on=", ".join(c.on),
                 win=w.home, level=w.draw if w.level else None, lose=w.away, mean=w.mean,
                 late=c.at <= self.after,
+                warning=any_sport.pair_warning(self.found, c),
             ))  # fmt: skip
         return dict(kind="coming", games=games, margin=self.apart, rough=self.rough,
                     text="\n".join(self._line(told, *any_sport.names(c)) for c, told in self.ahead))
@@ -209,6 +210,8 @@ class Who:
         c, told = self.ahead[n]
         two = self.hands[n] if self.hands else who_played.NOBODY
         said = self.names.doubts([two]) if self.names else []
+        if warning := any_sport.pair_warning(self.found, c):
+            said.append(warning)
         return self._told(c, told, *any_sport.names(c), self._taken(two)) | {"n": n, "new": said}
 
     def _taken(self, two):

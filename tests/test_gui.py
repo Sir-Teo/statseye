@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 from datetime import date, timedelta
+from math import log
 from pathlib import Path
 from time import monotonic, sleep
 from urllib.parse import urlencode
@@ -380,6 +381,30 @@ def test_one_cell_that_is_no_number_does_not_stop_the_file(column):
     assert file.ask("game", {"home": "Ash", "away": "Elm"})["win"] > 0
 
 
+@pytest.mark.parametrize("step, later, expected", [
+    (1, ("1", "100"), -99),  # A later outlier cannot switch differences to log ratios.
+    (10, ("0", "5"), None),  # A log ratio is undefined for either nonpositive rank.
+    (10, ("5", "-1"), None),
+])
+def test_later_fixtures_do_not_change_the_scale_of_known_ranks(step, later, expected):
+    rows = []
+    for i in range(50):
+        a, b = 1 + step * (i % 10), 1 + step * (9 - i % 10)
+        rows.append(dict(date=str(date(2025, 1, 1) + timedelta(days=i)), home="A", away="B",
+                         home_score=int(a < b), away_score=int(a > b),
+                         home_known_rank=a, away_known_rank=b))  # fmt: skip
+    first = dict(date="2025-02-20", home="A", away="B", home_score="", away_score="",
+                 home_known_rank="5", away_known_rank="10")  # fmt: skip
+    second = first | dict(date="2025-02-21", home_known_rank=later[0], away_known_rank=later[1])
+    before, after = opened([*rows, first]), opened([*rows, first, second])
+    for file in (before, after):
+        file.learn("who")
+    assert before.ask("one", {"n": "0"})["win"] == after.ask("one", {"n": "0"})["win"]
+    one, two = any_sport.split(after.file.rows).ahead
+    assert one.factors["rank"] == pytest.approx(-5 if step == 1 else log(0.5))
+    assert two.factors == ({} if expected is None else {"rank": expected})
+
+
 # What an answer says of itself
 
 
@@ -453,6 +478,22 @@ def test_margins_of_small_numbers_have_their_dots_on_the_right_side():
     assert abs(sum(d > edge for d in dots) - 100 * told["win"]) <= 1
     assert abs(sum(d < -edge for d in dots) - 100 * told["lose"]) <= 1
     assert len(set(dots)) > 60 and told["digits"] >= 3
+
+
+def test_the_latest_league_is_taken_by_date_even_in_a_newest_first_file():
+    rows = [
+        dict(date="2025-01-02", competition="Cup", home="Birch", away="Ash",
+             home_league="First", away_league="First", home_score="1", away_score="0"),
+        dict(date="2024-07-01", competition="Cup", home="Ash", away="Elm",
+             home_league="Second", away_league="Second", home_score="2", away_score="1"),
+    ]  # fmt: skip
+    for order in (rows, rows[::-1]):
+        file = opened(order)
+        file.learn("who", "Cup")
+        model = file.jobs["who|Cup"].value
+        game = any_sport.ask(model.past, model.found, "Ash", "Elm", "Cup")
+        assert game.home == {"team:Ash": 1.0, "league:First": 1.0}
+        assert game.away == {"team:Elm": 1.0, "league:Second": 1.0}
 
 
 def test_leagues_of_the_sides_do_not_stop_a_question_about_no_competition():

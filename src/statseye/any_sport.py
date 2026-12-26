@@ -51,7 +51,7 @@ import csv
 import random
 import sys
 from datetime import UTC, date, datetime, timedelta
-from math import log, sqrt
+from math import isfinite, log, sqrt
 from statistics import NormalDist
 from typing import NamedTuple
 
@@ -118,15 +118,28 @@ def number(r, key):
 
 
 def known(rows):
-    """What was known before each game, home less away. Of numbers like ranks, from 1 to 1,000, the log is taken."""
+    """Home less away, on a scale chosen from completed games alone."""
     out = [{} for _ in rows]
-    for name in {k.removeprefix("home_") for r in rows for k in r if k and k.startswith("home_known_")}:
-        pairs = [[number(r, side + name) for side in ("home_", "away_")] for r in rows]
-        some = [x for pair in pairs if None not in pair for x in pair]
+    names = {
+        k.removeprefix("home_known_") for r in rows for k in r if k and k.startswith("home_known_")
+    }
+    if not names:
+        return out
+    past = [i for i, row in enumerate(rows) if score(row) is not None]
+    for name in sorted(names):
+        pairs = {}
+        for i, row in enumerate(rows):
+            a, b = number(row, "home_known_" + name), number(row, "away_known_" + name)
+            if a is not None and b is not None and isfinite(a) and isfinite(b):
+                pairs[i] = a, b
+        some = [x for i in past if i in pairs for x in pairs[i]]
+        # Ranks spanning a wide range work on a log scale. A future zero cannot
+        # change the units of the fitted model, so leave that pair out.
         wide = some and min(some) > 0 and max(some) > 20 * min(some)
-        for facts, (a, b) in zip(out, pairs, strict=True):
-            if a is not None and b is not None:
-                facts[name.removeprefix("known_")] = log(a / b) if wide else a - b
+        for i, (a, b) in pairs.items():
+            if wide and min(a, b) <= 0:
+                continue
+            out[i][name] = log(a) - log(b) if wide else a - b
     return out
 
 
@@ -147,7 +160,8 @@ def read(rows):
     """Every game of the file. One that has no score has None for a margin. Who played is not read here, see
     :mod:`statseye.who_played`: whoever asks without a line-up must not learn from any."""
     rows = who_played.without(list(rows))
-    apart = all(any(people(r["home"], r["away"])) for r in rows)
+    # An unnamed pair in a future fixture must not erase the player histories.
+    apart = all(any(people(r["home"], r["away"])) for r in rows if score(r) is not None)
     for i, (r, line, facts) in enumerate(zip(rows, lines(rows), known(rows), strict=True)):
         at = datetime.fromisoformat(r["date"]).replace(tzinfo=UTC).timestamp()
         game = Contest(f"{r['date']}-{i}", at, r.get("season") or r["date"][:4],
@@ -265,8 +279,15 @@ def notes(past, both, found, about="", on=""):
 
 
 def last_seen(past):
-    """Each side as it was last seen, with its league if the file tells it."""
-    return {next(p for p in s if p.startswith("team:")): s for g in past for s in (g.contest.home, g.contest.away)}
+    """Each side with its most recent league, even in a newest-first file."""
+    latest, seen = {}, {}
+    for g in past:
+        for team in (g.contest.home, g.contest.away):
+            name = next(p for p in team if p.startswith("team:"))
+            if name not in latest or g.contest.at >= latest[name]:
+                latest[name] = g.contest.at
+                seen[name] = team
+    return seen
 
 
 def ask(past, found, home, away, about="", on="", **more):
@@ -287,6 +308,13 @@ def ask(past, found, home, away, about="", on="", **more):
 def names(contest):
     """The two sides of a game."""
     return tuple(next(iter(side)).removeprefix("team:") for side in (contest.home, contest.away))
+
+
+def pair_warning(found, contest):
+    """A doubles fixture without two named pairs cannot use the individual ratings."""
+    if found.settings.each and not all(contest.people):
+        return "Player ratings are unavailable for this game. Write both pairs as Ann Lee / Bo Diaz"
+    return ""
 
 
 def line_ups(home, away, two, names):
@@ -341,6 +369,8 @@ def main(path=None, home="", away="", about="", on="", home_players="", away_pla
         for c, two in sorted(zip(ahead, hands[1] if hands else [who_played.NOBODY] * len(ahead), strict=True), key=lambda x: x[0].at):
             if c.where == about or not about:
                 none += bool(who) and not who.takes(two)
+                if warning := pair_warning(found, c):
+                    print(f"{warning}.")
                 print(tell(who.forecast(c, two, model) if who else model.forecast(c), *names(c)))
         if who and who.used and none:
             print(f"{none:,} of these {'has' if none == 1 else 'have'} no two line-ups that can be used, and so {'is' if none == 1 else 'are'} told from the sides alone")

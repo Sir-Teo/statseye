@@ -28,6 +28,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import lru_cache
+from math import isfinite
 from statistics import median
 from typing import NamedTuple
 
@@ -82,7 +83,14 @@ def players(cell: str | None) -> tuple[tuple[str, ...], bool]:
 
 def counted(cells: Iterable[str | None]) -> bool:
     """Whether these cells hold nothing but one plain number each, or nothing at all."""
-    return all(_LONE.fullmatch(c) for cell in cells if (c := (cell or "").strip()) and c not in BLANKS)
+    return all(_LONE.fullmatch(c) for cell in cells if (c := str(cell).strip()) and c not in BLANKS)
+
+
+def _completed(row: Mapping) -> bool:
+    try:
+        return isfinite(float(row.get("home_score"))) and isfinite(float(row.get("away_score")))
+    except (TypeError, ValueError):
+        return False
 
 
 def told(rows: Sequence[Mapping]) -> bool:
@@ -90,7 +98,11 @@ def told(rows: Sequence[Mapping]) -> bool:
     count of players, and are read like any other number."""
     if not rows or not all(any(c in r for r in rows) for c in COLUMNS):
         return False
-    return not counted(r.get(c) for r in rows for c in COLUMNS)
+    # A list of names on a scheduled game cannot turn past player counts into names.
+    # Only fall back to the full file if completed games have no entries to go on.
+    past = [cell for r in rows if _completed(r) for key in COLUMNS
+            if (cell := str(r.get(key)).strip()) and cell not in BLANKS]
+    return not counted(past or (r.get(c) for r in rows for c in COLUMNS))
 
 
 def without(rows: Sequence[Mapping]) -> Sequence[Mapping]:
@@ -118,17 +130,27 @@ ONE, BOTH, FEW, BESIDE, UNPARTED, INSIDE = (
 )
 
 
-def _unparted(rows: Sequence[Mapping]) -> list[int]:
-    """The rows whose names are parted by something else, where those are more than the ones parted by ";"."""
-    some, parted = {}, 0
+UNPARTED_AHEAD = "to come with names and no ; between them. Who played is not used there. Write ; between names"
+
+
+def _unparted(rows: Sequence[Mapping], past: Sequence[bool]) -> tuple[list[int], set[int]]:
+    """Judge the separator over completed games together, then each future fixture on its own."""
+    some, parted, ahead = {}, 0, set()
     for i, r in enumerate(rows):
+        good = bad = 0
         for c in COLUMNS:
             cell = (r.get(c) or "").strip()
             if ";" in cell or "\uff1b" in cell:
-                parted += 1
+                good += 1
             elif cell not in BLANKS and _OTHER.search(cell):
-                some[i] = some.get(i, 0) + 1
-    return [*some] if sum(some.values()) > parted else []
+                bad += 1
+        if past[i]:
+            parted += good
+            if bad:
+                some[i] = bad
+        elif bad > good:
+            ahead.add(i)
+    return ([*some] if sum(some.values()) > parted else []), ahead
 
 
 def _inside(people: Sequence) -> list[int]:
@@ -153,10 +175,17 @@ def read(rows: Sequence[Mapping]) -> Hands | None:
     """Who played in each row, or None where the file does not say."""
     if not told(rows):
         return None
-    if some := _unparted(rows):
-        return Hands([NOBODY] * len(rows), [(UNPARTED, some)])
+    # Some callers supply names alone. For files with scores, only completed games
+    # determine how names are read and how many usually play.
+    scores = any("home_score" in r or "away_score" in r for r in rows)
+    past = [not scores or _completed(r) for r in rows]
+    unparted, ahead = _unparted(rows, past)
     people, wrong, first = [], {what: [] for what in (ONE, BOTH, FEW, BESIDE, INSIDE)}, {}
+    wrong[UNPARTED], wrong[UNPARTED_AHEAD] = unparted, sorted(ahead)
     for i, r in enumerate(rows):
+        if (unparted and past[i]) or i in ahead:
+            people.append(NOBODY)
+            continue
         (home, a), (away, b) = (players(r.get(c)) for c in COLUMNS)
         # Everybody is called as they were written first.
         home, away = (tuple(first.setdefault(_same(p), p) for p in side) for side in (home, away))
@@ -168,7 +197,8 @@ def read(rows: Sequence[Mapping]) -> Hands | None:
             wrong[BOTH].append(i)
         people.append((home, away) if home and away and not set(home) & set(away) else NOBODY)
     wrong[INSIDE] = _inside(people)
-    usual = median([len(side) for two in people for side in two if side] or [0])
+    sizes = [len(side) for i, two in enumerate(people) if past[i] for side in two if side]
+    usual = median(sizes or [0])
     for i, two in enumerate(people):
         if any(two) and few(two, usual):
             wrong[FEW].append(i)
