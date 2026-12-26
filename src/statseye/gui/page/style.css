@@ -239,24 +239,21 @@ background:var(--plane);z-index:1}
 .h1{background:var(--h1);color:var(--t1)}.h2{background:var(--h2);color:var(--t2)}
 .h3{background:var(--h3);color:var(--t3)}.h4{background:var(--h4);color:var(--t4)}
 .h5{background:var(--h5);color:var(--t5)}.h6{background:var(--h6);color:var(--t6)}
-.hundred{display:grid;grid-template-columns:repeat(40,9px);gap:0;width:360px}
-.hundred i{width:7px;height:7px;border-radius:50%;background:var(--s1);margin:1px}
-.race table{table-layout:fixed;min-width:min(100%,560px)}
-.race th{white-space:normal;width:92px}
-.race th:first-child{width:auto}
-.race th.drawn{width:384px}
 .under.under{display:none}
-.race{margin-top:40px}
+.race{margin-top:40px;max-width:820px}
+.race table{table-layout:fixed}
+.race thead{position:sticky;top:0;background:var(--plane)}
+.race th{white-space:normal;width:116px}
+.race th:first-child{width:auto;overflow-wrap:anywhere}
+.race .tools{margin-bottom:12px}
+.race .scroll{margin-top:12px;max-height:30rem;overflow:auto}
 .race .name .small,.meet .name .small{display:block;font-weight:400;color:var(--ink-2)}
 .race+.race{margin-top:64px;padding-top:24px;border-top:1px solid var(--grid)}
-.race .scroll{margin-top:16px}
 
 @media (max-width:860px){
-.hundred{grid-template-columns:repeat(25,9px);width:225px}
 .ways{grid-template-columns:minmax(0,1fr);gap:40px}
 .pair{grid-template-columns:minmax(0,1fr)}
-.race th.drawn{width:249px}
-.race th{width:74px}
+.race th{width:94px}
 .sides .own{width:180px}
 .sides :is(th,td):last-child{display:none}
 .sides :is(th,td):nth-last-child(2){padding-right:0}
@@ -302,7 +299,7 @@ th{white-space:normal}
 /* The three numbers beside it say the same. */
 .meet th:last-child,.meet td:last-child{display:none}
 /* The drawing goes below the name, in place of a column that would be out of sight. */
-.drawn,.race th.drawn{display:none}
+.drawn{display:none}
 .under.under{display:block}
 .reach.under{width:100%;height:16px;margin-top:3px}
 .reach.under .dot{top:3px;width:10px;height:10px;margin-left:-5px}
@@ -310,19 +307,14 @@ th{white-space:normal}
 .reach.under .axis{top:0;bottom:0}
 .sides{min-width:460px}
 .sides td.name{width:46%}
-.hundred.under.under{display:grid;grid-template-columns:repeat(20,6px);width:120px;margin-top:6px}
-.hundred i{width:5px;height:5px;margin:.5px}
-.race table{min-width:0}
-.race th{width:52px}
-.race th:first-child{width:auto}
-.race th,.race td{padding-left:0}
-.race td{white-space:normal}
+.race th{width:clamp(52px,16vw,86px)}
+.race :is(th,td){padding-inline:2px;font-size:13px}
 th,td{padding:9px 8px}
 .cols td:first-child{width:38%}
 .cols td:nth-child(2){width:62px}
 .tools .field{flex:1 1 100%}
 }
-@media (forced-colors:active){.bar3 i,.parts .rail i,.reach .dot,.hundred i,.key-dot,.scale i{forced-color-adjust:none}}
+@media (forced-colors:active){.bar3 i,.parts .rail i,.reach .dot,.key-dot,.scale i{forced-color-adjust:none}}
 @media (prefers-reduced-motion:no-preference){.view>*{animation:in .22s ease-out}
 @keyframes in{from{opacity:0}}}
 @media print{.mast,.tabs,.ask,.also,.plays,.share,.beside{display:none}}

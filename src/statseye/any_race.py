@@ -28,6 +28,7 @@ is told of first.
 """
 
 import random
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from math import isfinite, log
 from typing import NamedTuple
@@ -105,6 +106,14 @@ def read(rows, about="", *, replay=False):
     yield from _read(list(_fields(selected_places(rows, about), replay)))
 
 
+@dataclass(frozen=True, kw_only=True)
+class ListedRace(Race):
+    """Keep the source columns separate even when both contain spaces."""
+
+    when: str
+    title: str
+
+
 def _read(fields):
     known = sorted({k for entries in fields for r in entries for k in r if k and k.startswith("known_")})
     logs = _logs(fields, known)
@@ -119,16 +128,33 @@ def _read(fields):
                 r["name"]: log(x) if k in logs else x
                 for r in entries if (x := number(r.get(k))) is not None and (k not in logs or x > 0)
             }
-        yield (Race(f"{day} {race}", at, first.get("season") or day[:4], shared, facts, first.get("on") or ""),
-               {r["name"]: x for r in entries if (x := number(r["place"])) is not None})
+        listed = ListedRace(
+            f"{day} {race}", at, first.get("season") or day[:4], shared, facts,
+            first.get("on") or "", when=day, title=race,
+        )
+        yield listed, {r["name"]: x for r in entries if (x := number(r["place"])) is not None}
 
 
-def table(told, race):
-    """The twelve likeliest to win, line by line under a heading."""
-    three, places = told.top(3), told.places
-    yield f"{race.event}: {'chance to win':>20}{'first three':>13}{'out':>7}{'place':>7}"
-    for n in sorted(told.win, key=told.win.get, reverse=True)[:12]:
-        yield f"  {n:24}{told.win[n]:>10.0%}{three[n]:>13.0%}{told.out[n]:>7.0%}{places[n]:>7.1f}"
+def _percent(chance: float) -> str:
+    if 0 < chance < 0.0001:
+        return "<0.01%"
+    if 0.9999 < chance < 1:
+        return ">99.99%"
+    return f"{chance:.2%}"
+
+
+def table(told, race, *, limit=12):
+    """List favourites first. The command shows twelve and the app copies the entire field."""
+    three, places, out = told.top(3), told.places, told.out
+    yield f"{race.event}: {'chance to win':>20}{'first three':>13}{'out':>10}{'place':>7}"
+    names = sorted(told.win, key=told.win.get, reverse=True)
+    for n in names[:limit]:
+        yield (
+            f"  {n:24}{_percent(told.win[n]):>10}{_percent(three[n]):>13}"
+            f"{_percent(out[n]):>10}{places[n]:>7.1f}"
+        )
+    if limit is not None and len(names) > limit:
+        yield f"Showing {limit} of {len(names)} starters."
 
 
 def say(told, race):

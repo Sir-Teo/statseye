@@ -220,9 +220,10 @@ def test_races_are_told_as_the_command_tells_them(tmp_path, capsys):
     assert out.rstrip().endswith(race["text"].rstrip())
     for who in race["field"]:
         line = next(ln for ln in out.splitlines() if ln.strip().startswith(who["name"]))
-        assert line.split()[2:] == [f"{who['win']:.0%}", f"{who['three']:.0%}", f"{who['out']:.0%}",
+        assert line.split()[2:] == [f"{who['win']:.2%}", f"{who['three']:.2%}", f"{who['out']:.2%}",
                                     f"{who['place']:.1f}"]  # fmt: skip
-    assert sum(who["dots"] for who in race["field"]) <= 100
+    assert sum(who["win"] for who in race["field"]) == pytest.approx(1.0)
+    assert sum(who["dots"] for who in race["field"]) == 100  # Homepage illustration.
 
 
 def test_the_hundred_ways_are_the_chances(games):

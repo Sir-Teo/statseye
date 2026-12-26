@@ -137,3 +137,36 @@ def test_an_extra_start_list_cannot_change_the_other_forecasts():
         assert actual.top(2) == expected.top(2)
         assert actual.out == expected.out
         assert actual.places == expected.places
+
+
+def test_copy_lists_every_starter_and_preserves_both_source_columns():
+    from statseye.gui import answer
+
+    when = "2024-02-11 09:00:00+02:00"
+    future = [
+        dict(date=when, race="12:00 Final", name=f"New {i:03d}", elapsed="", competition="East")
+        for i in range(120)
+    ]
+    batches = any_race.forecasts(history() + future)
+    (event,) = answer.Races(batches).told()["races"]
+    assert event["date"] == "2024-02-11"
+    assert event["when"] == when and event["title"] == "12:00 Final"
+    assert event["through"] == "2024-02-10"
+    lines = event["text"].splitlines()
+    assert len(lines) == 121
+    assert {line.split()[1] for line in lines[1:]} == {f"{i:03d}" for i in range(120)}
+    assert all(line.split()[2] == "0.83%" for line in lines[1:])
+    ((race, field),) = batches[0].fields
+    cli_lines = list(any_race.table(field, race))
+    assert cli_lines[:-1] == lines[:13]
+    assert cli_lines[-1] == "Showing 12 of 120 starters."
+
+
+def test_repeat_is_dated_without_borrowing_an_event_title_or_start_time():
+    from statseye.gui import answer
+
+    result = answer.race(history()).told()
+    (event,) = result["races"]
+    assert result["again"]
+    assert event["when"] == event["date"] == "2024-02-17"
+    assert event["title"] == "The same again"

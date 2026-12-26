@@ -550,12 +550,17 @@ class Races:
 
 def _field(race: Race, told: Field, through: str) -> dict:
     three, places, out, dots = told.top(3), told.places, told.out, _whole(told.win)
+    date = _day(race.at)
+    # A hypothetical repeat has no source timestamp or event name.
+    when, title = date, race.event
+    if isinstance(race, any_race.ListedRace):
+        when, title = race.when, race.title
     return dict(
-        event=race.event, date=_day(race.at), through=through, on=race.on, field=[
+        event=race.event, date=date, when=when, title=title, through=through, on=race.on, field=[
             dict(name=n, win=told.win[n], dots=dots[n], three=three[n], out=out[n],
                  place=places[n], shared=[s.partition(":")[2] for s in race.entries[n]])
             for n in sorted(told.win, key=told.win.get, reverse=True)],
-        text="\n".join(any_race.table(told, race)),
+        text="\n".join(any_race.table(told, race, limit=None)),
     )  # fmt: skip
 
 

@@ -253,8 +253,9 @@ def test_any_race_reads_a_file_of_results(tmp_path, monkeypatch, capsys):
     main(str(path))
     told = capsys.readouterr().out
     assert "80 races of 12 who took part" in told and "Race 81" in told
-    chances = [int(re.findall(r"(\d+)%", line)[0]) for line in told.splitlines() if re.match(r"  \w+ +\d+%", line)]
-    assert len(chances) == 12 and 92 <= sum(chances) <= 108
+    chances = re.findall(r"^  \w+ +[<>]?(\d+\.\d\d)%", told, re.MULTILINE)
+    assert len(chances) == 12
+    assert sum(map(float, chances)) == pytest.approx(100, abs=0.12)
 
 
 def test_any_race_needs_no_file(monkeypatch, capsys):

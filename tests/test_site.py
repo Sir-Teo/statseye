@@ -13,6 +13,7 @@ import pytest
 pytest.importorskip("numpy")
 
 from statseye import any_sport
+from statseye.gui import answer
 from statseye.gui.history import check as check_games
 from statseye.gui.samples import SAMPLES
 from tools import build_site, make_images, record_demo, season_story
@@ -166,6 +167,66 @@ def _one_checked_date(panel, site):
     assert panel.locator(".pick-rate").is_visible()
     assert not panel.get_by_role("table", name="Top picks by period").count()
     assert "one date at a time" not in panel.inner_text()
+
+
+def _field_download(section, event, competition=""):
+    """Every starter keeps the original probabilities and the identity of this field."""
+    with section.page.expect_download() as download:
+        section.get_by_role("button", name="Download CSV").press("Enter")
+    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+        rows = list(csv.DictReader(data))
+    for row, entrant in zip(rows, event["field"], strict=True):
+        assert row.get("competition", "") == competition
+        assert row["event"] == event["title"]
+        assert row["date"] == event["date"] and row["when"] == event["when"]
+        assert row["on"] == event["on"] and row["repeat"] == "0"
+        assert row["results through"] == event["through"]
+        name = entrant["name"]
+        assert row["name"] == ("'" + name if name.startswith("=") else name)
+        assert float(row["chance to win"]) == entrant["win"]
+        assert float(row["chance of the first three"]) == entrant["three"]
+        assert float(row["chance to be out"]) == entrant["out"]
+        assert float(row["place to expect"]) == entrant["place"]
+    assert sum(float(r["chance to win"]) for r in rows) == pytest.approx(1, abs=1e-12)
+    return download.value.suggested_filename
+
+
+def _large_fields(page):
+    """Two sessions of the same event, each with 120 equally likely new starters."""
+    stamps = ("2025-11-08T09:00:00+02:00", "2025-11-08 15:00:00+02:00")
+    rows = [r for r in SAMPLES["archery"][2]() if r["high_score"]]
+    rows.extend(
+        dict(date=when, race="Final", name="=Archer 119" if i == 119 else f"Archer {i:03d}",
+             high_score="", on="outdoor")
+        for when in stamps for i in range(120)
+    )
+    result = answer.race(rows).told()
+    page.evaluate("r => { window.STATSEYE_RECORDED.files.archery.answers.races = r; }", result)
+    page.get_by_role("tab", name="Events").press("Enter")
+    fields = page.locator("section.race")
+    fields.first.wait_for()
+    assert fields.count() == 2
+    filenames = []
+    for i, (stamp, event) in enumerate(zip(stamps, result["races"], strict=True)):
+        section = fields.nth(i)
+        assert "8 November 2025 at " + stamp[11:16] + " UTC+02:00" in section.inner_text()
+        assert section.get_by_role("heading").inner_text() == "Final"
+        table = section.get_by_role("table")
+        assert table.locator("tbody tr td:first-of-type").all_inner_texts() == ["0.83%"] * 120
+        assert section.locator(".scroll").evaluate(
+            "e => e.scrollHeight > e.clientHeight && e.scrollWidth <= e.clientWidth"
+        )
+        section.get_by_role("combobox", name="Order by").select_option(label="Name")
+        assert table.locator("tbody th").first.inner_text() == "=Archer 119"
+        search = section.get_by_role("searchbox", name="Find an entrant")
+        search.fill("absent")
+        assert not table.is_visible() and "No entrants match" in section.inner_text()
+        search.fill("archer 119")
+        assert table.locator("tbody th").all_inner_texts() == ["=Archer 119"]
+        assert "1 of 120 entrants" in section.inner_text()
+        filenames.append(_field_download(section, event))
+    assert filenames[0] != filenames[1]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def _check_event_csv(button, events, selected, competition):
@@ -344,6 +405,13 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             page.goto("about:blank")
             page.goto(ADDRESS + "demo/index.html#races")
+            first = page.locator("section.race").first
+            event = samples["races"]["answers"]["races"]["races"][0]
+            first.get_by_role("combobox", name="Order by").select_option(label="Best average place")
+            expected = sorted(event["field"], key=lambda row: row["place"])
+            names = first.locator("tbody th").all_inner_texts()
+            assert [name.splitlines()[0] for name in names] == [row["name"] for row in expected]
+            _field_download(first, event)
             page.get_by_role("tab", name="Races").press("ArrowRight")
             race = samples["races"]["answers"]["history"]
             panel.get_by_text("50 races checked").wait_for()
@@ -380,6 +448,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             _check_export(panel, archery, "winner", "wins")
             _check_export(panel, archery, "top", "top pick credit")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
+            _large_fields(page)
             page.goto("about:blank")
             page.goto(ADDRESS + "demo/index.html#swimming")
             picker = page.get_by_role("combobox", name="Competition")
@@ -392,13 +461,8 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
                 swimmers.first.wait_for()
                 assert swimmers.first.inner_text().strip() == event["field"][0]["name"]
                 assert f"{events} events," in page.locator(".head").inner_text()
-                with page.expect_download() as download:
-                    page.get_by_role("button", name="Download CSV").press("Enter")
-                with download.value.path().open(encoding="utf-8-sig", newline="") as data:
-                    results = list(csv.DictReader(data))
-                assert len(results) == 8
-                assert {r["competition"] for r in results} == {label}
-                assert results[0]["name"] == event["field"][0]["name"]
+                assert len(event["field"]) == 8
+                _field_download(page.locator("section.race"), event, label)
                 page.get_by_role("tab", name="Events").press("End")
                 report = swimming[f"history?about={label}"]
                 panel.get_by_text(f"{label} · {events - 10} events checked").wait_for()

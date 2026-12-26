@@ -103,11 +103,11 @@ def _questions(file: Opened):
 
 
 def _short(x):
-    """Keep replay probabilities and errors intact so the event CSV reproduces the scores."""
+    """Preserve full precision in field and replay CSV exports."""
     if isinstance(x, float):
         return round(x, 6)
     if isinstance(x, dict):
-        if x.get("kind") in ("history", "race_history"):
+        if x.get("kind") in ("races", "history", "race_history"):
             return x
         return {k: _short(v) for k, v in x.items()}
     return [_short(v) for v in x] if isinstance(x, list | tuple) else x

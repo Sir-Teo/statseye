@@ -1309,32 +1309,82 @@
 
   /* Races ----------------------------------------------------------------------------------------------- */
 
+  function fieldTime(date, when) {
+    if (when === date) return day(date);
+    // Preserve the clock and offset supplied by the organiser, even abroad.
+    const time = when.match(/^\d{4}-\d\d-\d\d[T ](\d\d:\d\d(?::\d\d(?:[.,]\d+)?)?)(Z|[+-]\d\d:?\d\d)?$/);
+    if (!time) return when;
+    const zone = time[2] === "Z" ? " UTC" : time[2] ? " UTC" + time[2] : "";
+    return day(date) + " at " + time[1].replace(/^(\d\d:\d\d):00$/, "$1") + zone;
+  }
+
+  function fieldTable(field, label) {
+    const body = el("tbody", {});
+    const table = scroll(label, el("table", { "aria-label": label },
+      head(left("Entrant"), "Win", "Top three", "DNF", "Average place"), body));
+    const row = (x) => el("tr", {},
+      el("th", { scope: "row", class: "name" }, x.name,
+        x.shared.length ? el("span", { class: "small" }, x.shared.join(", ")) : null),
+      el("td", {}, rate(x.win)), el("td", {}, rate(x.three)),
+      el("td", { class: "soft" }, rate(x.out)), el("td", { class: "soft" }, num(x.place)));
+    if (field.length <= 12) {
+      body.append(...field.map(row));
+      return table;
+    }
+
+    // Only change the view. Keeping the whole field in win order also keeps exports stable.
+    const order = [["win", "Win chance"], ["three", "Top three chance"], ["out", "Lowest DNF chance"],
+      ["place", "Best average place"], ["name", "Name"]];
+    const id = `entrant-${++ids}`, status = el("p", { class: "small", role: "status" });
+    let by = "win";
+    const search = el("input", { type: "search", id, autocomplete: "off", oninput: draw });
+    function draw() {
+      const text = plain(search.value.trim());
+      const found = field.filter((x) => !text || plain(x.name).includes(text));
+      if (by === "name") found.sort((a, b) => a.name.localeCompare(b.name, "en"));
+      else if (by === "three") found.sort((a, b) => b.three - a.three);
+      else if (by !== "win") found.sort((a, b) => a[by] - b[by]);
+      body.replaceChildren(...found.map(row));
+      table.scrollTop = 0;
+      table.hidden = !found.length;
+      const count = found.length ? `Showing ${found.length} of ${many(field.length, "entrant")}.` : "No entrants match.";
+      status.textContent = count + " Copy and CSV include the full field in order of win chance.";
+    }
+    draw();
+    return [el("div", { class: "tools gap" },
+      el("div", { class: "field" }, el("label", { for: id }, "Find an entrant"), search),
+      chooser("Order by", order, by, (value) => { by = value; draw(); })), status, table];
+  }
+
   function viewRaces() {
     const box = el("div", {});
     open.view.append(box);
     const { found: f, about } = open, unit = unitOf(f);
     answer(box, "races", { about }, (t) => {
       const more = el("div", { class: "gap" }), all = t.races.map((r) => {
-        const body = el("tbody", {}), rest = el("div", { class: "gap" }), title = r.event.replace(/^\d{4}-\S+ /, "");
-        const hundred = (x, more) => el("div", { class: `hundred ${more}`, "aria-hidden": "true" }, Array.from({ length: x.dots }, () => el("i", {})));
-        long(body, r.field.map((x) => el("tr", {}, el("td", { class: "name" }, x.name, x.shared.length ? el("span", { class: "small" }, x.shared.join(", ")) : null, hundred(x, "under")),
-          el("td", { class: "drawn" }, hundred(x, "own")),
-          el("td", {}, pct(x.win)), el("td", {}, pct(x.three)), el("td", { class: "soft" }, pct(x.out)), el("td", { class: "soft" }, num(x.place)))), rest, 40);
-        const columns = ["name", "chance to win", "chance of the first three", "chance to be out", "place to expect", "results through"];
-        const rows = r.field.map((x) => [x.name, four(x.win), four(x.three), four(x.out), four(x.place), r.through]);
+        const title = r.title || r.event.replace(/^\d{4}-\S+ /, ""), when = r.when || r.date;
+        const stamp = fieldTime(r.date, when);
+        const columns = ["name", "chance to win", "chance of the first three", "chance to be out",
+          "place to expect", "results through", "event", "date", "when", "on", "repeat"];
+        const rows = r.field.map((x) => [x.name, x.win, x.three, x.out, x.place, r.through,
+          title, r.date, when, r.on, Number(t.again)]);
         if (about) {
           columns.unshift("competition");
           for (const row of rows) row.unshift(about);
         }
-        const fileName = [about, title].filter(Boolean).join("-").replace(/[^\p{L}\p{N}]+/gu, "-");
-        return el("section", { class: "race" }, el("h2", {}, t.again ? `The last ${unit} once more` : title),
-          el("p", { class: "gap" }, [t.again ? "No future event is listed, so this forecast repeats the last field" : day(r.date), r.on || null].filter(Boolean).join(", ") + ". Results through " + day(r.through) + "."),
-          scroll(title, el("table", {}, head(left("Name"), el("th", { scope: "col", class: "name drawn" }, `Wins in 100 ${unit}s`), "To win", "First three", "Out", "Place to expect"), body)), rest,
-          share(fileName, about ? `${about}\n${r.text}` : r.text, [columns, ...rows], "results through " + day(r.through)));
+        const fileName = [when.replace("+", "-plus-"), about, title].filter(Boolean).join("-").replace(/[^\p{L}\p{N}]+/gu, "-");
+        const label = [about, title, stamp].filter(Boolean).join(" · ");
+        const copy = [about, t.again ? `Hypothetical repeat on ${stamp}` : "", r.on, r.text].filter(Boolean).join("\n");
+        return el("section", { class: "race", role: "group", "aria-label": label },
+          el("h2", {}, t.again ? `The last ${unit} once more` : title),
+          el("p", { class: "gap" }, t.again ? "No future event is listed, so this forecast repeats the last field on " : "",
+            [stamp, r.on].filter(Boolean).join(", "), ". Results through " + day(r.through) + "."),
+          fieldTable(r.field, label),
+          share(fileName, copy, [columns, ...rows], "results through " + day(r.through)));
       });
       const skipped = unavailable(t.skipped);
       if (!all.length && skipped) return box.replaceChildren(skipped);
-      box.replaceChildren(el("p", {}, "Each dot represents a 1% chance of winning. Forecasts assume at least one finisher. Out means a starter did not finish. Non-finishers share the remaining places."));
+      box.replaceChildren(el("p", {}, "Forecasts assume at least one finisher. Only finishers count for the top three. Non-finishers (DNF) share the remaining places when calculating average place."));
       const list = el("div", { class: "gap" });
       long(list, all, more, 6);
       box.append(list, more);
