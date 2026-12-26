@@ -197,6 +197,8 @@ def faults(
         kept = record_demo.load(folder / "demo")["files"]
         for name in ("league", "season"):
             sides = kept[name]["file"]["names"]
+            if "history" not in kept[name]["answers"]:
+                out.append(f"the demo has no history check for {name}")
             out += [
                 f"the demo has no answer for {a} at home to {b} in {name}"
                 for a in sides

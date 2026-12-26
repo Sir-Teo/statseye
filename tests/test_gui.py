@@ -669,6 +669,36 @@ def test_a_file_is_opened_learned_from_and_asked_of(server, capsys, tmp_path):
     assert status == 422 and "no longer open" in told["refused"]
 
 
+def test_a_history_check_is_requested_once_per_competition(server):
+    raw = written(soccer(years=5)).encode()
+    status, opened = ask(server, "POST", "/api/open?name=scores.csv", raw)
+    assert status == 200
+    file = opened["file"]
+    page = f"/api/ask/history?file={file}"
+    start = f"/api/learn?file={file}&what=history&about=League"
+    key = "history|League"
+    assert ask(server, "GET", page + "&about=League") == (202, {"needs": key, "job": None})
+    jobs = server.desk.of(file).jobs
+    assert set(jobs) == {"look"}
+    assert ask(server, "POST", start) == (200, {"key": key})
+    job = jobs[key].wait(90)
+    assert job.state == "done", job.said
+    status, result = ask(server, "GET", page + "&about=League")
+    assert status == 200 and result["kind"] == "history" and result["scored"] > 0
+    assert ask(server, "POST", start) == (200, {"key": key})
+    assert jobs[key] is job
+    assert ask(server, "GET", page + "&about=League") == (200, result)
+    assert ask(server, "GET", page + "&about=Cup") == (202, {"needs": "history|Cup", "job": None})
+    assert ask(server, "GET", page) == (202, {"needs": "history", "job": None})
+
+
+def test_a_history_check_refuses_a_file_of_races(server):
+    file = ask(server, "POST", "/api/sample?name=races")[1]["file"]
+    assert ask(server, "GET", f"/api/ask/history?file={file}")[0] == 422
+    assert ask(server, "POST", f"/api/learn?file={file}&what=history")[0] == 422
+    assert "history" not in server.desk.of(file).jobs
+
+
 def explored(server, file, **more):
     """A file's own season, opened in the season application from the page."""
     asked = urlencode({"file": file, **more})
@@ -774,7 +804,7 @@ def test_a_recording_holds_an_answer_to_all_that_the_page_can_ask(recorded):
         if found["kind"] == "races":
             assert set(answers) == {"races"}
             continue
-        wanted = {"sides"} | {
+        wanted = {"sides", "history"} | {
             key_of("game", dict(home=a, away=b, neutral=n))
             for a in names for b in names if a != b for n in ("", "1")}  # fmt: skip
         if found["ahead"]:
@@ -783,6 +813,17 @@ def test_a_recording_holds_an_answer_to_all_that_the_page_can_ask(recorded):
         assert set(answers) == wanted
         # A sample asks for nothing that a recording does not offer.
         assert not found["competitions"] and not found["on"] and not found["long"]
+
+
+@pytest.mark.parametrize("name", ["league", "season"])
+def test_a_recording_has_the_same_history_check_as_the_page(recorded, name):
+    folder, _, told = recorded
+    path = folder / f"{name}.csv"
+    file = Opened(read(path.read_bytes(), path.name), run=Now)
+    file.learn("history")
+    result = told["files"][name]["answers"]["history"]
+    assert result["scored"] > 0
+    assert result == record_demo._short(file.ask("history", {}))
 
 
 def test_a_recording_says_what_the_command_says(recorded, capsys):

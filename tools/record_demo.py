@@ -29,6 +29,7 @@ escaped:
     game?away=Fennick&home=Cindervale              two sides of league or season, both ways round
     game?away=Fennick&home=Cindervale&neutral=1    the same on neutral ground
     sides                                          strengths
+    history                                        forecasts checked against past games
     coming, one?n=0                                the games to come of season, and each of them
     season?points=3-1-0                            its table at the end, for 1-0-0, 2-1-0 and 3-1-0
     races                                          the two races to come
@@ -80,6 +81,8 @@ def _questions(file: Opened):
         return
     file.learn("who")
     yield "sides", {}
+    file.learn("history")
+    yield "history", {}
     names = file.told()["names"]
     for home in names:
         for away in names:

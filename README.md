@@ -29,7 +29,7 @@ statseye gui                                      # a page in your browser. Drop
   <img src="docs/images/gui-light.png" width="880" alt="The page of statseye gui with a file of an invented league: Amberley Vale at home beat Juniper Hill in 52%, level 21%, Juniper Hill win 27%, and a hundred dots along the margin, in blocks from 5 goals for one side to 4 for the other.">
 </picture>
 
-Each dot is one of 100 ways the game may end, all as likely. The clubs are invented, and the page has three such files to try. [The page](docs/gui.md) also shows the games to come, the strengths and the rest of the season.
+Each dot is one of 100 ways the game may end, all as likely. The clubs are invented, and the page has three such files to try. [The page](docs/gui.md) also shows the games to come, the strengths and the rest of the season. Use [Check forecasts](docs/gui.md#check-forecasts) to see how well earlier scores would have predicted later games in your file.
 
 **What if one more goal went in?** The [project site](docs/site.md#change-a-result) lets you change a draw to a win or loss and see how the standings and the model each affect the title race. The built demo works offline.
 

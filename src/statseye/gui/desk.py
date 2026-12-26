@@ -28,6 +28,7 @@ ASKS = {
     "one": ("who", ("about", "n")),
     "sides": ("who", ("about",)),
     "season": ("rest", ("about", "points")),
+    "history": ("history", ("about",)),
     "races": ("race", ()),
 }
 """What can be asked, the work it needs first, and what may be told with it."""
@@ -62,13 +63,17 @@ class Opened:
         with self._one:
             self.jobs["look"] = self._run("look", self.file.kind, self.file.rows, self.file.lines)
 
-    def learn(self, what: str, about: str = "") -> str:
-        """Begin the work that a question needs, unless it is under way or done."""
-        if what not in ("who", "rest", "race") or (what == "race") != (self.file.kind == "races"):
+    def _job_key(self, what: str, about: str) -> str:
+        kinds = ("race",) if self.file.kind == "races" else ("who", "rest", "history")
+        if what not in kinds:
             raise Refused("There is nothing of that kind to learn from this file.")
         if about and about not in self.found.get("competitions", ()):
             raise Refused(f"The file has no competition called {about}.")
-        key = what if not about else f"{what}|{about}"
+        return f"{what}|{about}" if about else what
+
+    def learn(self, what: str, about: str = "") -> str:
+        """Begin the work that a question needs, unless it is under way or done."""
+        key = self._job_key(what, about)
         given = (self.file.rows,) if what == "race" else (self.file.rows, about)
         with self._one:
             if key not in self.jobs or self.jobs[key].state in ("stopped", "refused"):
@@ -84,14 +89,14 @@ class Opened:
             job.stop()
 
     def ask(self, what: str, asked: Mapping[str, str]) -> dict:
-        """An answer as numbers and names. See :mod:`statseye.gui.answer` for each."""
+        """An answer as numbers and names from the forecast or history check."""
         if what not in ASKS:
             raise Refused("There is no such question.")
         work, takes = ASKS[what]
         if strange := sorted(set(asked) - set(takes)):
             raise Refused(f"This question takes no {strange[0]}.")
-        about = asked.get("about", "")
-        job = self.jobs.get(key := f"{work}|{about}" if about else work)
+        key = self._job_key(work, asked.get("about", ""))
+        job = self.jobs.get(key)
         if job is None or job.state != "done":
             raise Needed(key, job and job.told())
         with self._one:
@@ -122,6 +127,8 @@ class Opened:
                 return held.ranked()
             case "season":
                 return held.end(asked.get("points") or "1-0-0")
+            case "history":
+                return held
             case _:
                 return held.told()
 

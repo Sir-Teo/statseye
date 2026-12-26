@@ -154,6 +154,19 @@ align-items:start}
 .share button{font-size:15px}
 .share span{font-size:14px;color:var(--ink-2)}
 
+/* Earlier forecasts. A ring and a solid dot remain distinct when the two rates coincide. */
+.replay{margin-top:24px}
+.replay h3{margin-top:32px;font-size:18px}
+.facts.results{grid-template-columns:repeat(2,minmax(0,1fr));max-width:560px;gap:16px;margin-top:16px}
+.results dd{font-size:30px}
+.calibration th:first-child{text-align:left}
+.calibration .scale{width:44%;text-align:center}
+.scale div{position:relative;height:2px;margin:0 8px;background:var(--axis)}
+.scale i{position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%}
+.scale .expected,.calibration .home{width:16px;height:16px;background:var(--plane);border:2px solid var(--s1)}
+.scale .actual,.calibration .away{width:9px;height:9px;background:var(--s2)}
+.calibration .key-dot{vertical-align:middle}
+
 /* Tables */
 .scroll{position:relative}
 .scroll:focus-visible{outline-offset:3px}
@@ -213,6 +226,11 @@ background:var(--plane);z-index:1}
 .sides .own{width:180px}
 .sides :is(th,td):last-child{display:none}
 .sides :is(th,td):nth-last-child(2){padding-right:0}
+.tabs[role=tablist]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;
+margin:24px 0 0;overflow:visible}
+.tabs [role=tab]{font-size:14px;white-space:normal;overflow-wrap:anywhere}
+.tabs [role=tab]:last-child:nth-child(odd){grid-column:1/-1}
+.tabs [role=tab][aria-selected=true]{background:var(--wash)}
 }
 @media (max-width:600px){
 .mast,main{width:calc(100% - 36px)}
@@ -234,10 +252,10 @@ th{white-space:normal}
 .facts{grid-template-columns:minmax(0,1fr);gap:20px}
 .facts>div{padding-top:10px}
 .tabs{gap:22px;margin-right:-18px}
-.tabs[role=tablist]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;
-margin:24px 0 0;overflow:visible}
-.tabs [role=tab]{font-size:14px;white-space:normal;overflow-wrap:anywhere}
-.tabs [role=tab][aria-selected=true]{background:var(--wash)}
+.calibration .scale,.calibration .key-dot{display:none}
+.calibration :is(th,td){font-size:14px;padding-inline:4px}
+.calibration th:last-child{max-width:76px}
+.results dt{min-height:3em}
 /* The three numbers beside it say the same. */
 .meet th:last-child,.meet td:last-child{display:none}
 /* The drawing goes below the name, in place of a column that would be out of sight. */
@@ -261,7 +279,7 @@ th,td{padding:9px 8px}
 .cols td:nth-child(2){width:62px}
 .tools .field{flex:1 1 100%}
 }
-@media (forced-colors:active){.bar3 i,.parts .rail i,.reach .dot,.hundred i,.key-dot{forced-color-adjust:none}}
+@media (forced-colors:active){.bar3 i,.parts .rail i,.reach .dot,.hundred i,.key-dot,.scale i{forced-color-adjust:none}}
 @media (prefers-reduced-motion:no-preference){.view>*{animation:in .22s ease-out}
 @keyframes in{from{opacity:0}}}
 @media print{.mast,.tabs,.ask,.also,.plays,.share,.beside{display:none}}

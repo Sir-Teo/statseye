@@ -22,6 +22,7 @@ Ctrl-C stops it, and whatever it was working on. **The file is read in memory, i
 | **Games to come** | every game of the file without a score | `statseye sport games.csv` |
 | **Strengths** | all sides from the best down, with the doubt about each | none, see `strengths()` in [the filter](skill.md) |
 | **Rest of the season** | points at the end, and the chance of every place | `statseye season games.csv 3-1-0` |
+| [**Check forecasts**](#check-forecasts) | how well earlier scores predicted later games in one competition | on the page only |
 | **Races** | to win, the first three, to drop out, and the place to expect | `statseye race results.csv` |
 
 The page asks the same functions as the commands, and [the tests](../tests/test_gui.py) compare the two on invented files. How good such forecasts were on real games is in [the study of the filter](../research/climb/README.md) and [contests of many](race.md#how-good-it-is). The page itself adds no knowledge.
@@ -35,6 +36,18 @@ The page asks the same functions as the commands, and [the tests](../tests/test_
 **Where every game of the file is on neutral ground, neutral ground is chosen from the start.** `statseye sport games.csv A B` has no such choice and asks as if A were at home, so there it tells a little more for A than the page does. Take the choice away and both say the same.
 
 **An answer can be copied as text or saved as CSV.** A name that begins with `=`, `+`, `-` or `@` is saved with a `'` before it, so that a spreadsheet does not take it for a formula.
+
+## Check forecasts
+
+Open a file of games, choose **Check forecasts**, pick a competition if there are several, and press **Run check**. The [replay](../src/statseye/gui/history.py) needs at least 20 results in that competition, including one win, and another scored game on a later date.
+
+The first results are for training only. From then on, StatsEye forecasts each day's games before it sees any of that day's scores, even if the dates include times. Ratings update after each day. StatsEye fits the settings again when the number of results has grown by at least 25% since the last fit. Until a fit includes a draw, its estimated chance is zero. The other tabs fit the full history.
+
+The check uses scores alone, leaving out odds, line-ups and extra statistics. It tests game outcomes only. It says nothing about the chances of winning a title. If any completed games name a competition, the check leaves out results with no competition name.
+
+**Lower is better** for the half Brier score. It measures errors in the chances of a home win, a draw and an away win. The comparison, **Earlier result rates**, gives the same chances to every game on a day, using how often each outcome happened before then. Compare the two scores to see whether knowing the sides helped.
+
+The table groups games by the forecast chance of a home win. A chance of exactly 60% falls in the 60–80% group. The last group includes 100%. If the forecast averaged 70% in a group, did the home side win about seven in ten? Check how many games went into it. A few results can shift a small group sharply.
 
 ## The file
 
@@ -73,4 +86,4 @@ Only this computer. It listens on 127.0.0.1, answers no other name than that and
 python -m tools.record_demo --into FOLDER
 ```
 
-The [project site](site.md) has it as its demo.
+The [project site](site.md) includes this demo. Open **Check forecasts** in **A league** or **Half a season** to see the recorded results.

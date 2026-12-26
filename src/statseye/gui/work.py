@@ -13,9 +13,15 @@ from multiprocessing import get_context
 from threading import Lock, Thread
 from time import monotonic
 
-from . import answer
+from . import answer, history
 
-WORK = {"look": answer.look, "who": answer.who, "rest": answer.rest, "race": answer.race}
+WORK = {
+    "look": answer.look,
+    "who": answer.who,
+    "rest": answer.rest,
+    "race": answer.race,
+    "history": history.check,
+}
 
 
 def sentence(said: object) -> str:
