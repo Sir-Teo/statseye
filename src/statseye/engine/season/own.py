@@ -39,7 +39,7 @@ from pathlib import PurePath
 
 import numpy as np
 
-from ... import any_season, any_sport
+from ... import any_season, any_sport, duels
 from ...adapt import Fitted
 from ...check import doubts
 from ...core import Fact, Scope, canonical, digest, stamp
@@ -264,6 +264,10 @@ class League:
                  adjust: str | Iterable[str] = ()):  # fmt: skip
         rows = [dict(r) for r in rows]
         self.lines = list(lines or range(2, len(rows) + 2))
+        try:
+            rows = duels.as_scores(rows, self.lines)
+        except ValueError as exc:
+            raise Refused(str(exc)) from None
         _readable(rows, self.lines)
         self.points, self.tell = _worth(points), tell or (lambda said: None)
         several = sorted({r.get("competition") or "" for r in rows})
@@ -1205,6 +1209,7 @@ def read(path) -> tuple[list[dict], list[int]]:
         with open(path, encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f)
             try:
+                headings = reader.fieldnames or ()
                 for r in reader:
                     last = reader.line_num
                     cells = [x for v in r.values() for x in (v if isinstance(v, list) else [v])]
@@ -1220,6 +1225,10 @@ def read(path) -> tuple[list[dict], list[int]]:
     except UnicodeDecodeError:
         raise Refused(f"{PurePath(path).name} is not written in UTF-8. Save it as CSV UTF-8, or open "
                       "it with statseye gui, which reads other files too") from None  # fmt: skip
+    try:
+        duels.rule(headings)
+    except ValueError as why:
+        raise Refused(str(why)) from None
     return rows, lines
 
 

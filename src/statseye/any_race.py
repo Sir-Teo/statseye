@@ -70,7 +70,7 @@ def _logs(fields, known):
     return logs
 
 
-def read(rows, about=""):
+def read(rows, about="", *, replay=False):
     """One competition's races, with the places of who finished."""
     by, columns = {}, set()
     for r in selected_places(rows, about):
@@ -83,6 +83,10 @@ def read(rows, about=""):
             raise SystemExit(f"someone is in {race} of {day} twice")
         if len(names) < 2:
             continue
+        if all(str(r.get("place")).strip().upper() == "DNF" for r in entries):
+            if replay:
+                continue  # There is no winner to score.
+            raise ValueError(f"Every starter in {race} on {day} has DNF. Remove this event.")
         at, first = datetime.fromisoformat(day).replace(tzinfo=UTC).timestamp(), entries[0]
         shared = {r["name"]: [f"{k}:{v}" for k, v in r.items() if k and v and k not in OWN and k not in known] for r in entries}
         facts = {}
@@ -139,9 +143,16 @@ def notes(past, found):
 
 def coming(past, ahead):
     """The races to come in order of time, or the last one once more where there are none."""
+    last = max(past, key=lambda r: r.race.at).race
     if not ahead:
-        last = max(past, key=lambda r: r.race.at).race
         ahead = [Race("The same again", last.at + 7 * DAY, last.season, last.entries, on=last.on)]
+    for field in ahead:
+        if field.at // DAY <= last.at // DAY:
+            raise ValueError(
+                f"{field.event} has no result and is on or before the last day with results. "
+                "Remove results from that day onward before forecasting this event, "
+                "or enter the missing results."
+            )
     return sorted(ahead, key=lambda r: r.at)
 
 
@@ -154,11 +165,12 @@ def main(path=None, about=""):
     else:
         races = list(read(invented(), about))
     past, ahead = split(races)
+    upcoming = coming(past, ahead)
     for d in doubts(past):
         print(look(d))
     found = fit(past)
     for said in notes(past, found):
         print(said)
     model = found.model()
-    for race in coming(past, ahead):
+    for race in upcoming:
         say(model.forecast(race), race)

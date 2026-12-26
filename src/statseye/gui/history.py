@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from math import fsum
 from typing import NamedTuple
 
-from .. import any_sport
+from .. import any_sport, duels
 from ..adapt import LEAST, Live, Played
 from ..skill import Contest
 
@@ -97,7 +97,7 @@ class _Ratings:
 
 def replay(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Iterator[Checked]:
     """Issue forecasts from earlier dates only, refitting as the available history grows."""
-    finished = [r for r in rows if any_sport.score(r) is not None]
+    finished = [r for r in duels.as_scores(rows) if any_sport.score(r) is not None]
     competitions = {r["competition"] for r in finished if r.get("competition")}
     if not about and len(competitions) > 1:
         raise ValueError("Choose one competition to check")

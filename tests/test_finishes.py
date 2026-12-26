@@ -156,3 +156,61 @@ def test_raw_results_and_official_places_give_the_same_forecasts(page, tmp_path,
     result = command(times)
     assert "2025-01-14 Cup" in result
     assert result == command(places)
+
+
+def test_printed_official_places_keep_the_right_winners_from_file_to_replay(page):
+    from statseye import any_race
+    from statseye.gui import race_history
+
+    printed = trial("place", ("1st", "2nd", "3rd"), ("T1", "t1", "3rd"))
+    raw = written(printed).encode()
+    file = page.read(raw)
+    official = trial("place", ("1", "2", "3"), ("1", "1", "3"))
+    assert file.rows == official
+    assert page.summary(file)["over"] == 13
+    assert list(any_race.read(printed)) == list(any_race.read(official))
+    assert list(race_history.replay(printed))[-1].winners == {"A", "B"}
+    also = field(1, "place", ("=1", "1=", "11th", "22nd", "103rd"))
+    assert [r["place"] for r in as_places(also)] == ["1", "1", "11", "22", "103"]
+
+
+@pytest.mark.parametrize("bad", ["1th", "T?", "unknown", "DNS", "11st", "12nd", "13rd"])
+def test_unrecognized_place_is_never_a_loss(page, bad):
+    raw = f"date,race,name,place\n2025-01-01,Cup,A,2\n\n2025-01-01,Cup,B,{bad}\n"
+    with pytest.raises(page.Refused, match="place on line 4"):
+        page.read(raw.encode())
+
+
+def test_a_whole_field_of_dnfs_is_never_forecast_as_upcoming(page):
+    from statseye import any_race
+
+    rows = field(1, "place", ("DNF", "dnf"))
+    with pytest.raises(page.Refused, match="DNF"):
+        page.read(written(rows).encode())
+    with pytest.raises(ValueError, match="DNF"):
+        list(any_race.read(rows))
+
+
+def test_missing_place_key_is_a_line_error_instead_of_a_missing_result():
+    rows = field(1, "place", ("1", "2"))
+    del rows[1]["place"]
+    with pytest.raises(ValueError, match="Missing place on line 9"):
+        as_places(rows, [3, 9])
+
+
+@pytest.mark.parametrize("when", ["2025-01-01", "2025-01-13T20:00"])
+def test_an_earlier_or_same_day_field_cannot_see_later_results(when, tmp_path, capsys, page):
+    from statseye.gui import answer
+
+    data = trial("low_score", (1, 2, 3), (2, 1, 3))
+    for row in data[-3:]:
+        row["date"] = when
+        row["race"] = "Unfinished"
+    raw = written(data).encode()
+    with pytest.raises(ValueError, match="Unfinished.*last day"):
+        answer.race(page.read(raw).rows)
+    path = tmp_path / "bad_order.csv"
+    path.write_bytes(raw)
+    assert cli.main(["race", str(path)]) == 1
+    out, err = capsys.readouterr()
+    assert "Unfinished" in err and "chance to win" not in out

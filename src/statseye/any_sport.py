@@ -12,6 +12,11 @@ Where sides play in more than one competition, add a column competition, put all
 name the one you ask about. The others are learned from where that has helped. Columns home_league
 and away_league may tell which league each side comes from.
 
+For lower scores use home_low_score and away_low_score in place of the two score columns.
+For faster times use home_elapsed and away_elapsed (seconds, M:SS or H:MM:SS with optional
+fractions). Equal results draw. A single DNF loses. Leave both blank for a future game.
+These files teach only wins, draws and losses. Leave line and total_line blank. Odds can be used.
+
 Whatever else was counted may come in pairs of columns, such as home_shots and away_shots. It is
 learned from once the game is over, where that would have told past games clearly better. From 500 games on
 that goes for how much is scored as well.
@@ -55,7 +60,7 @@ from math import isfinite, log, sqrt
 from statistics import NormalDist
 from typing import NamedTuple
 
-from statseye import _fast, who_played
+from statseye import _fast, duels, who_played
 from statseye.adapt import Played, fit
 from statseye.check import doubts
 from statseye.scores import Scored
@@ -92,7 +97,9 @@ def people(*sides):
 
 
 def score(r):
-    """Home less away, or None if it is not played yet."""
+    """Home winning margin, or None if it is not played yet."""
+    if "home_score" not in r or "away_score" not in r:
+        r = duels.as_scores([r])[0]
     home, away = (number(r, side + "_score") for side in ("home", "away"))
     return None if home is None or away is None else home - away
 
@@ -102,7 +109,13 @@ def counted(r, sign=-1):
     out = {}
     for key, value in r.items():
         name = (key or "").removeprefix("home_")
-        if name != key and name not in ("score", "league", "odds") and not name.startswith("known_") and "away_" + name in r:
+        if (
+            name != key
+            and name not in ("score", "league", "odds")
+            and name not in duels.PAIRS
+            and not name.startswith("known_")
+            and "away_" + name in r
+        ):
             try:
                 out[name] = float(value) + sign * float(r["away_" + name])
             except (TypeError, ValueError):
@@ -159,7 +172,10 @@ def lines(rows):
 def read(rows):
     """Every game of the file. One that has no score has None for a margin. Who played is not read here, see
     :mod:`statseye.who_played`: whoever asks without a line-up must not learn from any."""
-    rows = who_played.without(list(rows))
+    yield from _read(who_played.without(duels.as_scores(list(rows))))
+
+
+def _read(rows):
     # An unnamed pair in a future fixture must not erase the player histories.
     apart = all(any(people(r["home"], r["away"])) for r in rows if score(r) is not None)
     for i, (r, line, facts) in enumerate(zip(rows, lines(rows), known(rows), strict=True)):
@@ -172,11 +188,16 @@ def read(rows):
         yield Played(game, score(r), at + DAY, line, counted(r))
 
 
+def outcome_line(told, home, away):
+    """Win and draw probabilities without suggesting a scoring margin."""
+    level = f", level {told.draw:.0%}" if told.level else ""
+    return f"{home} beat {away}: {told.home:.0%}{level}"
+
+
 def line(told, home, away):
     """Who wins, in a line."""
     low, high = told.range(0.8)
-    level = f", level {told.draw:.0%}" if told.level else ""
-    return f"{home} beat {away}: {told.home:.0%}{level}, by {told.mean:+.1f} (80%: {low:+.0f} to {high:+.0f})"
+    return f"{outcome_line(told, home, away)}, by {told.mean:+.1f} (80%: {low:+.0f} to {high:+.0f})"
 
 
 def line_both(told, home, away):
@@ -215,9 +236,9 @@ class File(NamedTuple):
 
 
 def split(rows):
-    rows = list(rows)
+    rows = duels.as_scores(list(rows))
     hands, rows = who_played.read(rows), who_played.without(rows)
-    every = list(read(rows))
+    every = list(_read(rows))
     sums = [t for g, r in zip(every, rows, strict=True) if g.margin is not None and (t := together(r))]
     who = hands and tuple([p for g, p in zip(every, hands.people, strict=True) if (g.margin is None) == so] for so in (False, True))
     return File([g for g in every if g.margin is not None], [g.contest for g in every if g.margin is None], sums, who, hands.usual if hands else 0)
@@ -336,10 +357,24 @@ def line_ups(home, away, two, names):
     return found, names.doubts([found])
 
 
+def read_csv(path):
+    """Read either game command's file, preserving CSV line numbers for raw results."""
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        rule = duels.rule(reader.fieldnames or ())
+        if not rule:
+            return list(reader), ""
+        rows, lines = [], []
+        for row in reader:
+            rows.append(row)
+            lines.append(reader.line_num)
+    return duels.as_scores(rows, lines), rule
+
+
 def main(path=None, home="", away="", about="", on="", home_players="", away_players=""):
+    rule = ""
     if path:
-        with open(path, encoding="utf8", newline="") as f:
-            rows = list(csv.DictReader(f))
+        rows, rule = read_csv(path)
     else:
         rows, home, away = list(invented()), home or "Reds", away or "Blues"
     file = split(rows)
@@ -348,6 +383,8 @@ def main(path=None, home="", away="", about="", on="", home_players="", away_pla
         raise SystemExit("name the two sides too")
     if not home and not ahead:
         raise SystemExit("name two sides, or put games without a score in the file")
+    if rule:
+        print("Only wins, draws and losses are used. Margins and totals are unavailable.")
     look_at(doubts(past))
     if hands:
         for what, some in who_played.read(rows).wrong:
@@ -358,6 +395,8 @@ def main(path=None, home="", away="", about="", on="", home_players="", away_pla
     for said in notes(past, both, found, about, on):
         print(said)
     model, tell = (both or found).model(), line_both if both else line
+    if not both and len({abs(g.margin) for g in games_of(past, about) if g.margin}) <= 1:
+        tell = outcome_line
     who = by_names(file, both, found)
     if who:
         print(note_names(who, found, about))

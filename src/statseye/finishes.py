@@ -19,6 +19,8 @@ ALIASES = "position pos rank finishing_position finish result score points strok
 _HEADINGS = frozenset((*RESULTS, *ALIASES.split()))
 _NUMERIC = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]{1,9})?")
 _CLOCK = re.compile(r"(?:([0-9]+):)?([0-9]+):([0-5][0-9])(\.[0-9]+)?")
+_TIED = re.compile(r"(?:T\s*|=)([1-9][0-9]*)|([1-9][0-9]*)=", re.I)
+_ORDINAL = re.compile(r"([1-9][0-9]*)(st|nd|rd|th)", re.I)
 
 
 def competition(row: dict) -> str:
@@ -90,7 +92,7 @@ def result_column(columns) -> str:
     return found[0]
 
 
-def _value(text: str, column: str) -> Decimal:
+def value(text: str, column: str) -> Decimal:
     """Compare printed decimals exactly, including times written in different units."""
     if _NUMERIC.fullmatch(text):
         value = Decimal(text)
@@ -108,13 +110,46 @@ def _value(text: str, column: str) -> Decimal:
     raise ValueError("Use positive seconds, M:SS or H:MM:SS, with optional fractions of a second")
 
 
+def _official(rows: list[dict], lines: list[int] | None) -> list[dict]:
+    """Recognize common printed ranks. An unknown result must never award a rival a win."""
+    out = []
+    for i, row in enumerate(rows):
+        line = lines[i] if lines is not None else i + 2
+        if "place" not in row:
+            raise ValueError(f"Missing place on line {line}. Give every starter a result column.")
+        raw = row["place"]
+        text = "" if raw is None else str(raw).strip()
+        if not text or text.upper() == "DNF":
+            out.append(row)
+            continue
+        try:
+            float(text)  # Preserve existing handling of missing and nonfinite numeric values.
+        except ValueError:
+            if tied := _TIED.fullmatch(text):
+                out.append(row | {"place": tied[1] or tied[2]})
+                continue
+            if ordinal := _ORDINAL.fullmatch(text):
+                digits, suffix = ordinal.groups()
+                teen = digits[-2:] in ("11", "12", "13")
+                ending = "th" if teen else {"1": "st", "2": "nd", "3": "rd"}.get(digits[-1], "th")
+                if suffix.lower() == ending:
+                    out.append(row | {"place": digits})
+                    continue
+            raise ValueError(
+                f"Check place on line {line}. Use a number, a tied place such as T1, "
+                "or DNF for a non-finisher. Omit non-starters."
+            ) from None
+        out.append(row)
+    return out
+
+
 def as_places(rows: list[dict], lines: list[int] | None = None) -> list[dict]:
     """Assign competition ranks (1, 1, 3). Blank fields are upcoming events."""
     if not rows:
         return rows
     column = result_column(dict.fromkeys(key for row in rows for key in row))
     if column == "place":
-        return rows
+        return _official(rows, lines)
     fields = defaultdict(list)
     nonfinishers = {}
     ranked = []
@@ -135,12 +170,12 @@ def as_places(rows: list[dict], lines: list[int] | None = None) -> list[dict]:
             nonfinishers.setdefault(key, line)
         elif text:
             try:
-                value = _value(text, column)
+                result = value(text, column)
             except ValueError as exc:
                 raise ValueError(
                     f"Check {column} on line {line}. {exc}. Write DNF for a non-finisher."
                 ) from None
-            fields[key].append((value, i))
+            fields[key].append((result, i))
 
     for key, line in nonfinishers.items():
         if key not in fields:
@@ -151,9 +186,9 @@ def as_places(rows: list[dict], lines: list[int] | None = None) -> list[dict]:
     for field in fields.values():
         field.sort(key=lambda pair: pair[0], reverse=column == "high_score")
         previous = None
-        for position, (value, i) in enumerate(field, 1):
-            if value != previous:
+        for position, (result, i) in enumerate(field, 1):
+            if result != previous:
                 rank = str(position)
-                previous = value
+                previous = result
             ranked[i]["place"] = rank
     return ranked

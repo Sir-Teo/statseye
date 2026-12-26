@@ -58,7 +58,7 @@ def _past(rows: list[dict], about: str) -> list[race.Ran]:
     plain = [{k: r.get(k, "") for k in columns} for r in selected_places(rows, about)]
     plain.sort(key=itemgetter("date", "race", "name"))
     past = []
-    for field, places in any_race.read(plain):
+    for field, places in any_race.read(plain, replay=True):
         if not places:
             continue
         # A timestamp distinguishes races, but tells us nothing about the time

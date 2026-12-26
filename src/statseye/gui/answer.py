@@ -214,7 +214,7 @@ class Who:
             games.append(dict(
                 n=n, date=_day(c.at), home=home, away=away, about=c.where, on=", ".join(c.on),
                 win=w.home, level=w.draw if w.level else None, lose=w.away, mean=w.mean,
-                late=c.at <= self.after,
+                late=c.at <= self.after, neutral=c.neutral,
                 warning=any_sport.pair_warning(self.found, c),
             ))  # fmt: skip
         return dict(kind="coming", games=games, margin=self.apart, rough=self.rough,
@@ -245,6 +245,8 @@ class Who:
                     people=people, pair=last if people else [s["name"] for s in self.sides[:2]])
 
     def _line(self, told, home: str, away: str) -> str:
+        if not self.apart and not self.both:
+            return any_sport.outcome_line(told, home, away)
         return (any_sport.line_both if self.both else any_sport.line)(told, home, away)
 
     def _told(self, c: Contest, told, home: str, away: str, two=who_played.NOBODY) -> dict:
@@ -500,11 +502,12 @@ def _whole(chance: Mapping[str, float], many: int = DOTS) -> dict[str, int]:
 
 def race(rows: list[dict], tell: Tell = _quiet) -> Races:
     past, ahead = any_race.split(any_race.read(rows))
+    coming = any_race.coming(past, ahead)
     tell("Trying settings on the past races, one after another")
     found = fit_race(past)
     tell("Learning from every race with the settings found")
     model = found.model()
-    fields = [(r, model.forecast(r)) for r in any_race.coming(past, ahead)]
+    fields = [(r, model.forecast(r)) for r in coming]
     return Races(fields, not ahead, list(any_race.notes(past, found)))
 
 

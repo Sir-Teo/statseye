@@ -9,18 +9,20 @@ The file is that of ``statseye sport``, see there. Its games without a score are
 many times. Seasons before this one in the file help. The season is told by the column season, or else by the year
 of the date: give that column where a season runs over New Year.
 
+For lower scores use home_low_score and away_low_score. For faster times use home_elapsed
+and away_elapsed. Both formats count wins, draws and losses only, as in a file of 1-0 results.
+
 The table goes by points, then by the sum of the margins, then by lot. It is one table of all who play in the
 season. Where some of them never meet the others in it, neither in its past games nor in those to come, that is
 told first: such groups mostly have a table each. What else looks wrong in the file is told as by ``statseye
 sport``. Nothing is changed.
 """
 
-import csv
 import sys
 
 from . import _fast
 from .adapt import fit
-from .any_sport import games_of, look_at, read
+from .any_sport import games_of, look_at, read, read_csv
 from .any_sport import invented as games
 from .check import doubts
 from .table import play_out
@@ -119,8 +121,10 @@ def table(past, coming, end):
 def main(path=None, points="1-0-0", about=""):
     each = worth(points)
     if path:
-        with open(path, encoding="utf8", newline="") as f:
-            rows = list(csv.DictReader(f))
+        rows, rule = read_csv(path)
+        if rule:
+            print("Only wins, draws and losses are used. Ties on points use model margins, "
+                  "with completed wins counting as 1 and losses as -1.")
     else:
         rows = list(invented())
     past, coming, about = split(list(read(rows)), about)

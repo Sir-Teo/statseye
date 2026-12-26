@@ -18,12 +18,14 @@ from datetime import date, datetime
 from heapq import nsmallest
 from math import isfinite
 
-from .. import finishes, who_played
+from .. import duels, finishes, who_played
 from ..any_sport import YES
 
 LARGEST = 16 * 1024 * 1024
 """Bytes of a file. Some 200,000 games fit in it."""
 GAMES = ("date", "home", "away", "home_score", "away_score")
+MATCH_RULES = {"score": "Highest score wins", **{k: finishes.MEASURES[k] for k in duels.PAIRS}}
+MATCH_RESULTS = {f"{side}_{rule}" for side in ("home", "away") for rule in MATCH_RULES}
 RACES = ("date", "race", "name", "place")
 KINDS = {"games": GAMES, "races": RACES}
 MOST = 12
@@ -33,7 +35,9 @@ COLUMNS = {
     "games": [
         ("date", True, "The day it was played, as 2026-12-22."),
         ("home, away", True, "The two sides. For pairs that change, write Ann Lee / Bo Diaz."),
-        ("home_score, away_score", True, "Leave both empty for a game still to come."),
+        ("home_score, away_score", None, "Higher score wins. Also use 1 and 0 for a known winner."),
+        ("home_low_score, away_low_score", None, "Fewer strokes or penalties win. Outcomes only."),
+        ("home_elapsed, away_elapsed", None, "Faster time wins. Use seconds, M:SS or H:MM:SS. Outcomes only."),
         ("season", False, "Without it, the year of the date is used."),
         ("neutral", False, "1 where nobody is at home."),
         ("competition", False, "Where sides play in more than one."),
@@ -116,7 +120,7 @@ class File:
     also: list[str]
     """What was taken otherwise than the commands would have, in sentences."""
     ranked_by: str = ""
-    """Which result column was converted to places, if any."""
+    """Which result was converted to places or match outcomes, if any."""
     preview: dict | None = None
     """One example of the conversion, kept apart from rows sent to the model."""
     previews: dict[str, dict] = field(default_factory=dict, repr=False)
@@ -253,9 +257,12 @@ class _Form:
         """The column names, each only once."""
         self.rows = rows
         self.result = "place"
+        self.pair = "score"
 
     def needed(self, kind: str) -> tuple[str, ...]:
-        return GAMES if kind == "games" else (*RACES[:-1], self.result)
+        if kind == "games":
+            return (*GAMES[:3], f"home_{self.pair}", f"away_{self.pair}")
+        return (*RACES[:-1], self.result)
 
     def cells(self, column: str) -> list[str]:
         i = self.columns.index(column)
@@ -276,7 +283,7 @@ class _Form:
                     if near}  # fmt: skip
 
         games, races = of("games"), of("races")
-        if not {"home_score", "away_score"} & set(games):
+        if self.pair == "score" and not {"home_score", "away_score"} & set(games):
             for name in SCORES & set(tidy):
                 some = [c for h, c in zip(self.heads, self.columns, strict=True)
                         if _tidy(h) == name]  # fmt: skip
@@ -291,6 +298,9 @@ class _Form:
         such = {c: next((x.strip()[:40] for x in self.cells(c) if x.strip()), "")
                 for c in self.columns if c.strip()}  # fmt: skip
         extra = {}
+        if kind == "games":
+            known = all(c in near for c in self.needed(kind)[-2:])
+            extra = dict(match_rules=MATCH_RULES, match_rule=self.pair if known else "")
         if kind == "races":
             # A generic "result" or "score" column says nothing about which way to rank it.
             heading = _tidy(near.get(self.result, ""))
@@ -318,11 +328,18 @@ def read(raw: bytes, name: str = "", names: Mapping[str, str] | None = None, way
     (_, heads), *rows = _table(text, _parted(text, also))
     form, names = _Form(heads, rows), dict(names or {})
     own = _columns(form, names, also)
+    try:
+        # The form distinguishes duplicate headings by position. Check both the
+        # original and the mapped pair so no result is silently overwritten.
+        duels.rule(_tidy(c) for c in heads)
+        form.pair = duels.rule(own) or "score"
+    except ValueError as exc:
+        raise Refused(str(exc)) from None
     if names.get("home_score") and names["home_score"] == names.get("away_score"):
         own, rows = _split(form, own, names, way, also)
     form.result = next((c for c in own if c in finishes.RESULTS), "place")
     near = {}
-    if set(GAMES) <= set(own):
+    if set(form.needed("games")) <= set(own):
         kind = "games"
     elif set(form.needed("races")) <= set(own):
         kind = "races"
@@ -363,11 +380,14 @@ def read(raw: bytes, name: str = "", names: Mapping[str, str] | None = None, way
         return file
     try:
         labels = finishes.competitions(file.rows)
-        if form.result == "place":
-            return file
         ranked = finishes.as_places(file.rows, file.lines)
     except ValueError as exc:
         raise Refused(str(exc)) from None
+    if form.result == "place":
+        _require_finisher(ranked, file.lines)
+        if ranked != file.rows:
+            file.also.append("Places such as T1 and 1st are read as 1. Equal places tie.")
+        return replace(file, rows=ranked)
     file.also.append(f"{finishes.MEASURES[form.result]}. Equal results share a place.")
     columns = ["place" if c == form.result else c for c in file.columns]
     previews = _previews(file.rows, ranked, form.result)
@@ -376,6 +396,22 @@ def read(raw: bytes, name: str = "", names: Mapping[str, str] | None = None, way
         preview=next(iter(previews.values()), None) if len(labels) <= 1 else None,
         previews=previews,
     )
+
+
+def _require_finisher(rows: list[dict], lines: list[int]) -> None:
+    """A completed field of non-finishers must never become an upcoming event."""
+    sizes = Counter()
+    first = {}
+    for row, line in zip(rows, lines, strict=True):
+        key = finishes.field_key(row)
+        sizes[key] += 1
+        if row["place"].strip().upper() == "DNF":
+            first.setdefault(key, line)
+        else:
+            first[key] = None
+    for key, line in first.items():
+        if line is not None and sizes[key] >= 2:
+            raise Refused(f"Every starter in the event on line {line} has DNF. Remove this event.")
 
 
 def _starters(rows: list[dict]) -> list[dict]:
@@ -410,12 +446,12 @@ def _previews(raw: list[dict], ranked: list[dict], column: str) -> dict[str, dic
 
 
 def _kind(names: Mapping[str, str]) -> str:
-    return "games" if set(names) <= set(GAMES) else "races"
+    return "games" if set(names) <= set(GAMES) | MATCH_RESULTS else "races"
 
 
 def _columns(form: _Form, names: Mapping[str, str], also: list[str]) -> list[str]:
     """The names the commands know, for the columns that have them or were told to be them."""
-    columns, every = form.columns, {*GAMES, *RACES, *finishes.MEASURES}
+    columns, every = form.columns, {*GAMES, *MATCH_RESULTS, *RACES, *finishes.MEASURES}
     if strange := sorted(set(names) - every):
         raise Refused(f"There is no such column to fill as {strange[0]}.")
     if lost := sorted(set(names.values()) - set(columns)):
@@ -477,6 +513,9 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
     races = file.kind == "races"
     needed = ("race", "name") if races else ("home", "away")
     numbers = [c for c in _used(own, file.kind) if c not in ("home_league", "away_league")]
+    measured = not races and form.pair != "score"
+    if measured:
+        numbers = [c for c in numbers if c not in MATCH_RESULTS and c not in ("line", "total_line")]
     if races:
         numbers = [c for c in numbers if c.startswith("known_")]
         if form.result == "place":
@@ -513,7 +552,7 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
                 tell("twice", line)
                 continue
             seen.add(who)
-        else:
+        elif not measured:
             scores = [_score(r[c]) for c in ("home_score", "away_score")]
             if "odd" in scores:
                 tell("odd", line)
@@ -522,8 +561,8 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
                 tell("word", line)
             elif scores.count(None) == 1:
                 tell("half", line)
-            if r["home"] == r["away"]:
-                tell("self", line)
+        if not races and r["home"] == r["away"]:
+            tell("self", line)
         for c in numbers:
             if _score(r[c]) == "odd":
                 tell(f"bare {c}", line)
@@ -563,11 +602,37 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
         if on := wrong.get(f"bare {c}"):
             told.append(dict(said=f"{_many(len(on), 'row')} with no ordinary number in {c}. "
                              "That cell is read as empty.", lines=on))  # fmt: skip
+    if measured:
+        file, rows = _match_results(file, rows, lines, form.pair)
     if hands := None if races else who_played.read(rows):
         told += [dict(said=f"{_many(len(on), 'row')} {what}.", lines=[lines[i] for i in on]) for what, on in hands.wrong]
     return replace(file, rows=rows, lines=lines, told=[
         {**t, "lines": t["lines"][:MOST], "more": max(0, len(t["lines"]) - MOST)} 
         for t in told])  # fmt: skip
+
+
+def _match_results(file: File, rows: list[dict], lines: list[int], rule: str) -> tuple[File, list[dict]]:
+    """Keep one example for inspection and only outcomes for the model."""
+    try:
+        scored = duels.as_scores(rows, lines)
+    except ValueError as exc:
+        raise Refused(str(exc)) from None
+    keys = {f"{side}_{rule}": f"{side}_score" for side in ("home", "away")}
+    columns = [keys.get(c, c) for c in file.columns]
+    done = (i for i, r in enumerate(scored) if r["home_score"])
+    last = max(done, key=lambda i: _on(rows[i]["date"]), default=None)
+    preview = None
+    if last is not None:
+        latest, outcome = rows[last], scored[last]
+        preview = dict(
+            date=_on(latest["date"]),
+            sides=[(latest[s], latest[f"{s}_{rule}"].strip()) for s in ("home", "away")],
+            winner=next((latest[s] for s in ("home", "away") if outcome[f"{s}_score"] == "1"), ""),
+        )
+    file.also.append(
+        f"{MATCH_RULES[rule]}. StatsEye uses wins, draws and losses only. Equal results draw."
+    )
+    return replace(file, columns=columns, ranked_by=rule, preview=preview), scored
 
 
 SAID = {
@@ -651,6 +716,8 @@ def summary(file: File) -> dict:
             for label in groups:
                 out["by_competition"][label]["preview"] = file.previews.get(label)
         return out
+    if file.ranked_by:
+        out.update(ranked_by=file.ranked_by, preview=file.preview)
     out["on"] = sorted({r["on"] for r in rows if r.get("on")})
     over = [_score(r["home_score"]) == _score(r["away_score"]) == "number" for r in rows]
     out |= _days([(_on(r["date"]), o) for r, o in zip(rows, over, strict=True)])
