@@ -73,19 +73,34 @@ def _compare_venues(page):
 
 def _check_export(panel, report, outcome, label):
     """A changed outcome must also change the numbers in the downloaded table."""
-    unit = "starts" if outcome == "winner" else "games"
+    select = panel.get_by_role("combobox", name="Outcome")
+    select.focus()
+    select.select_option(outcome)
+    assert select.evaluate("e => e === document.activeElement")
+    top = outcome == "top"
+    assert panel.locator(".pick-rate").is_visible() == top
+    if top:
+        assert "most likely outcome" in panel.locator(".pick-rate").inner_text()
+    bands = report["top"]["bands"] if top else report["calibration"][outcome]
     with panel.page.expect_download() as download:
         panel.get_by_role("button", name="Download CSV").press("Enter")
     with download.value.path().open(encoding="utf-8-sig", newline="") as data:
         rows = list(csv.DictReader(data))
-    for row, band in zip(rows, report["calibration"][outcome], strict=True):
+    unit = next(k.split()[0] for k in rows[0] if k.endswith(" in range"))
+    assert (unit == "starts") == (outcome == "winner")
+    for row, band in zip(rows, bands, strict=True):
         assert int(row[f"{unit} in range"]) == band["n"]
         assert int(row["dates checked"]) == report["dates"]
         assert int(row["training events"]) == report["warmup"]
         assert float(row["Elo half Brier"]) == pytest.approx(report["rating"], abs=0.000051)
         assert float(row[label]) == pytest.approx(band["observed"])
-        assert float(row["mean forecast"]) == pytest.approx(band["forecast"], abs=0.000051)
-    assert sum(int(r[f"{unit} in range"]) for r in rows) == report.get("entries", report["scored"])
+        assert float(row["mean forecast"]) == band["forecast"]
+        actual = band["observed"] / band["n"]
+        assert float(row["actual rate"]) == pytest.approx(actual)
+        assert float(row["actual minus forecast"]) == pytest.approx(actual - band["forecast"])
+        assert int(row["events with tied top picks"]) == report["top"]["tied"]
+    total = report["entries"] if outcome == "winner" else report["scored"]
+    assert sum(int(r[f"{unit} in range"]) for r in rows) == total
     assert panel.get_by_role("region").evaluate("e => e.scrollWidth <= e.clientWidth")
 
 
@@ -154,10 +169,9 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
                 assert element.evaluate("e => e.scrollWidth <= e.clientWidth")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             select = panel.get_by_role("combobox", name="Outcome")
-            for key, label in (("home", "home wins"), ("draw", "draws"), ("away", "away wins")):
-                select.focus()
-                select.select_option(key)
-                assert select.evaluate("e => e === document.activeElement")
+            assert select.input_value() == "top"
+            for key, label in (("home", "home wins"), ("draw", "draws"), ("away", "away wins"),
+                               ("top", "top pick credit")):
                 _check_export(panel, history, key, label)
             _compare_venues(page)
             page.goto("about:blank")
@@ -166,9 +180,8 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             page.get_by_role("tab", name="Two sides").press("End")
             _check_periods(panel, samples["singles"]["answers"]["history"])
             assert select.locator("option").all_text_contents() == [
-                "First side wins", "Second side wins"
+                "Most likely outcome", "First side wins", "Second side wins"
             ]
-            select.select_option("away")
             _check_export(panel, samples["singles"]["answers"]["history"], "away", "second side wins")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             page.goto("about:blank")
@@ -188,6 +201,8 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             assert "700 starts" in panel.inner_text() and "Equal chances" in panel.inner_text()
             assert not re.search(r"\b(null|undefined|NaN|home|away|games)\b", panel.inner_text())
             _check_periods(panel, race)
+            assert select.input_value() == "top"
+            _check_export(panel, race, "top", "top pick credit")
             _check_export(panel, race, "winner", "wins")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             page.goto("about:blank")
@@ -206,6 +221,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             assert "160 starts" in panel.inner_text()
             _check_periods(panel, archery)
             _check_export(panel, archery, "winner", "wins")
+            _check_export(panel, archery, "top", "top pick credit")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             page.goto("about:blank")
             page.goto(ADDRESS + "demo/index.html#swimming")
@@ -230,6 +246,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
                 report = swimming[f"history?about={label}"]
                 panel.get_by_text(f"{label} · {events - 10} events checked").wait_for()
                 _check_periods(panel, report, label)
+                _check_export(panel, report, "top", "top pick credit")
                 assert page.evaluate("document.documentElement.scrollWidth") <= width
             assert not errors
             page.close()

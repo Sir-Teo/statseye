@@ -33,6 +33,8 @@ Each dot is one of 100 equally likely ways the game may end. [The page](docs/gui
 
 Use [Check forecasts](docs/gui.md#check-forecasts) on any example or your own file. Compare StatsEye with Elo ratings and a simple forecast on the same matches or races, using only results from earlier dates. See whether the same method did best in both halves of the replay.
 
+Choose **Most likely outcome** to see how often the top picks came through. If they averaged a 70% chance, did they happen about seven times in ten? For a large field, **All starters** also breaks down win chances below 1%.
+
 **What if one more goal went in?** The [project site](docs/site.md#change-a-result) lets you change a draw to a win or loss and see how the standings and the model each affect the title race. The built demo works offline.
 
 The same in a terminal:

@@ -1004,11 +1004,12 @@
   function putHistory(box, t, about) {
     const races = t.kind === "race_history", unit = unitOf(open.found);
     const { card, text, message } = scorecard(t, unit, about);
-    const options = races ? [["winner", "Winner"]] : [
+    const options = races ? [["winner", "All starters"]] : [
       ["home", t.any_neutral ? "First side wins" : "Home wins"],
       ["draw", "Draw"],
       ["away", t.any_neutral ? "Second side wins" : "Away wins"],
     ].filter(([key]) => key !== "draw" || t.calibration.draw.some((b) => b.observed || b.forecast));
+    options.unshift(["top", "Most likely outcome"]);
     const table = el("div", {});
     const choose = (key) => {
       const title = options.find(([id]) => id === key)[1];
@@ -1016,11 +1017,8 @@
     };
     box.replaceChildren(
       card,
-      el("h3", {}, races ? "How often did starters win?" : "How often did the outcome happen?"),
-      el("p", { class: "small gap" }, races
-        ? `${many(t.entries, "start")} across ${many(t.scored, unit)}. ${t.ties ? `Joint winners split one win equally in ${many(t.ties, unit)}.` : `Each ${unit} had a single winner.`}`
-        : "Compare the average forecast in each range with the actual rate." + (t.any_neutral ? " First and second follow the order in the file." : "")),
-      races ? "" : el("div", { class: "tools gap" }, chooser("Outcome", options, "home", choose)),
+      el("h3", {}, "How closely did the chances match the results?"),
+      el("div", { class: "tools gap" }, chooser("Outcome", options, "top", choose)),
       table,
       el("details", { class: "gap" }, el("summary", {}, "How the replay works"),
         el("p", { class: "gap" }, "Both models start with the same results and update after each day. StatsEye refits its settings when the history grows by at least 25%. ",
@@ -1028,19 +1026,50 @@
             : "StatsEye gives draws zero probability until a fit includes one. Elo uses the earlier draw rate and adjusts for home advantage except on neutral ground. It rates a pair as one side."),
         el("p", { class: "gap" }, races ? "The replay leaves out starting positions, team names and other extra columns."
           : "The replay leaves out odds, line-ups and extra statistics. For a blank match, StatsEye can use those details and fits its settings on earlier dates only.")));
-    choose(options[0][0]);
+    choose("top");
     announce(message);
   }
 
+  function rate(p) {
+    if (p > 0 && p < 0.0001) return "<0.01%";
+    if (p < 1 && p > 0.999) return ">99.9%";
+    return `${num(p * 100, p > 0 && p < 0.1 ? 2 : 1)}%`;
+  }
+
+  function pickSummary(t) {
+    const actual = t.top.observed / t.top.n;
+    const gap = (actual - t.top.forecast) * 100;
+    const size = num(Math.abs(gap), 2);
+    const summary = `The most likely outcome averaged a ${rate(t.top.forecast)} chance. `
+      + (t.ties || t.top.tied ? `Top picks earned ${rate(actual)} of the available credit.`
+        : `It happened ${rate(actual)} of the time.`);
+    const difference = +size === 0 ? "The gap was under 0.01 percentage points."
+      : `The actual rate was ${size} percentage ${+size === 1 ? "point" : "points"} ${gap > 0 ? "higher" : "lower"}.`;
+    return el("p", { class: "pick-rate" }, el("strong", {}, summary), " ", difference);
+  }
+
   function calibration(t, key, title, about, text) {
-    const bands = t.calibration[key], races = key === "winner";
-    const units = unitOf(open.found) + "s", count = races ? "starts" : "games";
-    const outcome = key === "draw" ? "draws" : races ? "wins" : title.toLowerCase();
-    const chance = { home: t.any_neutral ? "first side" : "home", away: t.any_neutral ? "second side" : "away", draw: "draw", winner: "win" }[key];
-    const rates = (p) => `${num(p * 100)}%`;
-    const group = (b) => `${Math.round(b.low * 100)}–${pct(b.high)}`;
+    const top = key === "top", starters = key === "winner";
+    const bands = top ? t.top.bands : t.calibration[key];
+    const unit = unitOf(open.found), units = unit + "s", count = starters ? "starts" : units;
+    const outcome = top ? "top pick credit" : key === "draw" ? "draws" : starters ? "wins" : title.toLowerCase();
+    const chance = { top: "top pick", home: t.any_neutral ? "first side" : "home", away: t.any_neutral ? "second side" : "away", draw: "draw", winner: "win" }[key];
+    const edge = (p) => +(p * 100).toFixed(1);
+    const group = (b) => `${edge(b.low)}–${edge(b.high)}%`;
     const credit = (b) => Number.isInteger(b.observed) ? b.observed : num(b.observed, 2);
-    const small = "A few results can shift a small group’s rate sharply. These results describe this replay only.";
+    const small = "Each range includes its lower end. A range ending at 100% includes that too. A few results can shift a small group’s rate sharply.";
+    const notes = [];
+    if (top) {
+      notes.push(t.kind === "race_history"
+        ? `One pick per ${unit}, the starter with the highest win chance.`
+        : "One pick per game, whichever result had the highest probability. A draw can be the pick.");
+      if (t.top.tied) notes.push(`In ${many(t.top.tied, unit)} with equally likely picks, each pick gets an equal share.`);
+    } else if (!starters && t.any_neutral) notes.push("First and second follow the order in the file.");
+    if (t.entries) {
+      notes.push(`${many(t.entries, "start")} across ${many(t.scored, unit)}.`);
+      if (t.ties) notes.push(`Joint winners split one win equally in ${many(t.ties, unit)}.`);
+    }
+    const summary = top ? pickSummary(t) : null;
     const mark = (p, type) => {
       const dot = el("i", { class: type });
       dot.style.left = `${p * 100}%`;
@@ -1050,22 +1079,24 @@
       el("th", { scope: "row" }, group(b)),
       el("td", { class: "scale", "aria-hidden": "true" },
         el("div", {}, mark(b.forecast, "expected"), mark(b.observed / b.n, "actual"))),
-      el("td", {}, rates(b.forecast)), el("td", {}, rates(b.observed / b.n)),
+      el("td", {}, rate(b.forecast)), el("td", {}, rate(b.observed / b.n)),
       el("td", {}, `${credit(b)} / ${b.n}`)));
-    text.push(title + " by forecast range", ...bands.map((b) =>
-      `${group(b)} — forecast ${rates(b.forecast)}, actual ${rates(b.observed / b.n)} (${credit(b)} of ${b.n} ${count})`), small);
+    text.push(title + " by forecast range", ...(summary ? [summary.textContent] : []), ...notes, ...bands.map((b) =>
+      `${group(b)} — forecast ${rate(b.forecast)}, actual ${rate(b.observed / b.n)} (${credit(b)} of ${b.n} ${count})`), small);
     return [
+      summary,
+      notes.length ? el("p", { class: "small gap" }, notes.join(" ")) : null,
       scroll(`${title} by forecast range`, el("table", { class: "calibration gap" },
         head("Range", el("th", { class: "scale", "aria-hidden": "true" }, "0–100%"),
           el("th", { scope: "col" }, el("i", { class: "key-dot home" }), "Forecast"),
           el("th", { scope: "col" }, el("i", { class: "key-dot away" }), "Actual"),
-          `${key === "draw" ? "Draws" : "Wins"} / ${count}`),
+          `${top ? "Credit" : key === "draw" ? "Draws" : "Wins"} / ${count}`),
         el("tbody", {}, rows))),
       el("p", { class: "small gap" }, small),
       share("forecast-check", text.join("\n"),
-        [["competition", "first date", "last date", units + " checked", "model half Brier", "baseline half Brier", chance + " chance from", chance + " chance to", "mean forecast", outcome, count + " in range", "Elo half Brier", "dates checked", "training events"],
-          ...bands.map((b) => [about, t.first, t.last, t.scored, four(t.brier), four(t.baseline), b.low, b.high, four(b.forecast), b.observed, b.n, four(t.rating), t.dates, t.warmup])]),
-    ];
+        [["competition", "first date", "last date", units + " checked", "model half Brier", "baseline half Brier", chance + " chance from", chance + " chance to", "mean forecast", outcome, count + " in range", "Elo half Brier", "dates checked", "training events", "actual rate", "actual minus forecast", "events with tied top picks"],
+          ...bands.map((b) => [about, t.first, t.last, t.scored, t.brier, t.baseline, b.low, b.high, b.forecast, b.observed, b.n, t.rating, t.dates, t.warmup, b.observed / b.n, b.observed / b.n - b.forecast, t.top.tied])]),
+    ].filter(Boolean);
   }
 
   /* The rest of the season --------------------------------------------------------------------------- */

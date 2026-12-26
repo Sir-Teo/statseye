@@ -4,6 +4,7 @@ The file has dates but no release times. Every forecast on a day therefore prece
 every result from that day, including when a team plays twice.
 """
 
+from bisect import bisect_right
 from collections import defaultdict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -15,7 +16,6 @@ from .. import any_sport, duels
 from ..adapt import LEAST, Live, Played
 from ..skill import Contest
 
-BANDS = 5
 OUTCOMES = ("home", "draw", "away")
 Chances = tuple[float, float, float]  # home, draw, away
 Tell = Callable[[str], None]
@@ -158,23 +158,26 @@ def _error(chances: Chances, outcome: int) -> float:
 class Bands:
     """Count forecasts and outcomes by probability, allowing shared wins in a race."""
 
-    def __init__(self):
-        self._totals = [0] * BANDS
-        self._expected = [0.0] * BANDS
-        self._observed: list[int | float] = [0] * BANDS
+    def __init__(self, cuts: tuple[float, ...] = (0.2, 0.4, 0.6, 0.8)):
+        self._cuts = cuts
+        size = len(cuts) + 1
+        self._totals = [0] * size
+        self._expected = [0.0] * size
+        self._observed: list[int | float] = [0] * size
 
     def add(self, p: float, observed: int | float) -> None:
         # Each band includes its lower edge. The final one also includes 100%.
-        i = min(int(p * BANDS), BANDS - 1)
+        i = bisect_right(self._cuts, p)
         self._totals[i] += 1
         self._expected[i] += p
         self._observed[i] += observed
 
     def rows(self, count: str = "observed") -> list[dict]:
+        edges = (0.0, *self._cuts, 1.0)
         return [
             {
-                "low": i / BANDS,
-                "high": (i + 1) / BANDS,
+                "low": edges[i],
+                "high": edges[i + 1],
                 "n": n,
                 "forecast": self._expected[i] / n,
                 count: self._observed[i],
@@ -182,6 +185,34 @@ class Bands:
             for i, n in enumerate(self._totals)
             if n
         ]
+
+
+class TopPicks:
+    """Compare the most likely outcome with its actual credit, once per event."""
+
+    def __init__(self):
+        self._bands = Bands((0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9))
+        self._tied = 0
+
+    def add(self, outcomes: list[tuple[float, float]]) -> None:
+        # Never break a tie by name or file order. Average over all choices,
+        # including apparent ties separated only by numerical noise.
+        best = max(p for p, _ in outcomes)
+        top = [(p, y) for p, y in outcomes if best - p <= 1e-12]
+        k = len(top)
+        self._tied += k > 1
+        self._bands.add(fsum(p for p, _ in top) / k, fsum(y for _, y in top) / k)
+
+    def summary(self) -> dict:
+        bands = self._bands.rows()
+        n = sum(b["n"] for b in bands)
+        return dict(
+            n=n,
+            forecast=fsum(b["forecast"] * b["n"] for b in bands) / n,
+            observed=fsum(b["observed"] for b in bands),
+            tied=self._tied,
+            bands=bands,
+        )
 
 
 @dataclass(slots=True)
@@ -233,6 +264,7 @@ class Scores:
 def check(rows: list[dict], about: str = "", tell: Tell = _quiet) -> dict:
     """Compare the model, earlier frequencies and Elo on exactly the same games."""
     calibration = {name: Bands() for name in OUTCOMES}
+    top = TopPicks()
     scores = Scores()
     any_neutral = False
     same_position = True
@@ -250,14 +282,17 @@ def check(rows: list[dict], about: str = "", tell: Tell = _quiet) -> dict:
             _error(game.baseline, game.outcome),
             _error(game.rating, game.outcome),
         )
-        for i, name in enumerate(OUTCOMES):
-            calibration[name].add(game.prediction[i], game.outcome == i)
+        outcomes = [(p, i == game.outcome) for i, p in enumerate(game.prediction)]
+        top.add(outcomes)
+        for name, (p, observed) in zip(OUTCOMES, outcomes, strict=True):
+            calibration[name].add(p, observed)
     return dict(
         kind="history",
         any_neutral=any_neutral,
         winner_position=OUTCOMES[game.outcome] if same_position else "",
         warmup=warmup,
         bands=calibration["home"].rows("wins"),  # Original home-only response.
+        top=top.summary(),
         calibration={name: bands.rows() for name, bands in calibration.items()},
         **scores.summary(),
     )

@@ -8,6 +8,7 @@ import pytest
 pytest.importorskip("numpy")
 
 from statseye import any_race, race
+from statseye.gui import race_history
 from statseye.gui.race_history import check, replay
 from statseye.gui.read import Refused, read, summary
 
@@ -99,6 +100,56 @@ def test_same_day_results_are_unavailable_even_when_start_times_are_known():
     assert [r.prior for r in original] == [10, 10, 12]
     assert [r.prediction for r in original[:2]] == [r.prediction for r in other[:2]]
     assert original[2].prediction != other[2].prediction
+
+
+@pytest.mark.parametrize("places", [(1, 3, 1), (3, 1, 1)])
+def test_tied_favourites_share_one_pick_even_when_a_winner_also_ties(places):
+    # A and B always shared first. Only one of them shares first with C today.
+    rows = [r for day in range(1, 11) for r in field(day, (1, 1, 3))] + field(11, places)
+    (event,) = replay(rows)
+    a, b, c = (event.prediction[name] for name in "ABC")
+    assert abs(a - b) <= 1e-12 and a > c
+    report = check(rows[::-1])
+    top = report["top"]
+    assert (top["n"], top["tied"], report["ties"]) == (1, 1, 1)
+    assert top["forecast"] == pytest.approx((a + b) / 2)
+    assert top["observed"] == top["bands"][0]["observed"] == 0.25  # Half of a shared win.
+
+
+def test_a_large_field_of_newcomers_has_one_pick_and_sub_percent_win_chances():
+    final = [
+        dict(date="2025-01-11", race="Final", name=f"New {i}", place=str(i))
+        for i in range(1, 102)
+    ]
+    report = check(past() + final)
+    (band,) = report["calibration"]["winner"]
+    assert (band["low"], band["high"], band["n"], band["observed"]) == (0.005, 0.01, 101, 1)
+    assert band["forecast"] == pytest.approx(1 / 101)
+    top = report["top"]
+    assert top["n"] == top["tied"] == 1
+    assert (top["forecast"], top["observed"]) == pytest.approx((1 / 101, 1 / 101))
+    assert top["bands"][0]["low"] == 0 and top["bands"][0]["high"] == 0.02
+
+
+def test_field_band_boundaries_include_the_lower_edge_and_every_win(monkeypatch):
+    edges = (0, 0.001, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1)
+
+    def issued(*args, **kwargs):
+        for i, p in enumerate(edges):
+            prediction = {"A": p, "B": 1 - p}
+            yield race_history.Checked(
+                "2025-01-11", str(i), 10, prediction, frozenset({"A"}), {"A": 0.5, "B": 0.5}
+            )
+
+    monkeypatch.setattr(race_history, "replay", issued)
+    report = check([])
+    bands = report["calibration"]["winner"]
+    assert [b["low"] for b in bands] == list(edges[:-1])
+    assert [b["high"] for b in bands] == list(edges[1:])
+    # A wins every event. Its forecasts are exactly the edges, including 0 and 1.
+    assert [b["observed"] for b in bands] == [1] * (len(edges) - 2) + [2]
+    assert sum(b["n"] for b in bands) == report["entries"] == 2 * len(edges)
+    assert sum(b["forecast"] * b["n"] for b in bands) == pytest.approx(report["scored"])
 
 
 def test_rating_uses_all_places_and_keeps_new_starters_at_zero_across_seasons():

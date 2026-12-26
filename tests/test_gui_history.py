@@ -285,6 +285,52 @@ def test_bands_keep_fractional_credit_for_shared_wins():
     assert bands.rows() == [dict(low=0.2, high=0.4, n=2, forecast=0.275, observed=1.5)]
 
 
+@pytest.mark.parametrize("offset, tied", [(0, True), (4e-13, True), (6e-13, False)])
+def test_top_pick_averages_only_outcomes_within_tolerance_regardless_of_order(offset, tied):
+    # The correct side has the lower forecast. The gap is twice the offset.
+    outcomes = [(0.5 - offset, 1), (0, 0), (0.5 + offset, 0)]
+    for order in (outcomes, outcomes[::-1]):
+        picks = history.TopPicks()
+        picks.add(order)
+        top = picks.summary()
+        assert (top["n"], top["tied"], top["observed"]) == (1, int(tied), 0.5 if tied else 0)
+        expected = 0.5 if tied else 0.5 + offset
+        assert top["forecast"] == pytest.approx(expected, abs=1e-15, rel=0)
+        (band,) = top["bands"]
+        assert (band["low"], band["high"]) == (0.5, 0.6)
+
+
+def test_top_pick_ranges_include_exact_thresholds_and_certainty():
+    edges = (0, 0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1)
+    picks = history.TopPicks()
+    for p in (0.01, *edges[1:]):
+        picks.add([(p, 1)] + [((1 - p) / 100, 0)] * 100)
+    bands = picks.summary()["bands"]
+    assert [b["low"] for b in bands] == list(edges[:-1])
+    assert [b["high"] for b in bands] == list(edges[1:])
+    assert [b["n"] for b in bands] == [1] * (len(edges) - 2) + [2]
+
+
+def test_top_pick_can_be_a_draw_and_the_bands_reconstruct_the_match_totals():
+    rows = games(34)
+    for row in rows[:21]:
+        row.update(home_score="0", away_score="0")
+    rows[5]["home_score"] = "1"
+    issued = list(replay(rows))
+    top = check(rows[::-1])["top"]
+    # Rebuild from the probabilities, including draws as possible top choices.
+    picks = [(max(g.prediction), g.prediction[g.outcome] == max(g.prediction)) for g in issued]
+    assert issued[0].outcome == 1 and picks[0][1]
+    assert top["tied"] == 0 and top["n"] == len(picks)
+    assert top["forecast"] == pytest.approx(mean(p for p, _ in picks))
+    assert top["observed"] == sum(hit for _, hit in picks)
+    bands = top["bands"]
+    assert len(bands) > 1
+    assert sum(b["n"] for b in bands) == top["n"]
+    assert sum(b["observed"] for b in bands) == top["observed"]
+    assert sum(b["forecast"] * b["n"] for b in bands) / top["n"] == pytest.approx(top["forecast"])
+
+
 @pytest.mark.parametrize("outcome, name", [(0, "home"), (1, "draw"), (2, "away")])
 def test_each_boundary_starts_a_band_except_one_which_ends_the_last(monkeypatch, outcome, name):
     def issued(*args):

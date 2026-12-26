@@ -128,9 +128,15 @@ Each name starts at zero and carries its rating across seasons. All forecasts an
 
 **Compare earlier and later dates** splits the checked dates in half. Each date stays together and the later half gets any extra date. Learning continues across the split. A single date gives little evidence and has no split. Even a lead in both halves gives no guarantee about future results.
 
-**Read the StatsEye table** by choosing a win for either side, or **Draw** where matches ended level. For neutral matches, **First side wins** and **Second side wins** follow the order in the file. The overall scores stay the same whichever outcome you choose. For events and races the table groups all entrants by their chance of winning. CSV downloads include the three scores and grouped results.
+### Did the top picks come through?
 
-If the forecast averaged 70% in a group, did the outcome happen about seven times in ten? A chance of exactly 60% falls in the 60–80% group. The last group includes 100%. Check how many matches or entries went into each group. A few results can shift a small group sharply.
+**Most likely outcome** counts one pick per match or event. In a match that can be a win for either side or a draw. In an event it is the starter with the highest chance of winning. Compare the average chance with the actual rate. If the top picks averaged 70% and came through 62% of the time, the actual rate was 8 percentage points lower. Check the individual ranges too. Errors in opposite directions can cancel in the overall average.
+
+Equally likely picks share the credit. For instance, if two runners each had the highest forecast and one won outright, that race earns half a correct pick. If that runner shared first with a third runner, the race earns a quarter. StatsEye averages the chances and the credit across outcomes within `1e-12` of the highest probability. Changing the order of the names cannot break a tie.
+
+**Outcome** also lets you check either side or a draw separately. For neutral matches, **First side wins** and **Second side wins** follow the order in the file. For events and races, **All starters** counts every start, so big fields contribute more rows. The ranges below 20% separate favourites from outsiders even when the most likely winner has only a 5% chance. A single range containing every entrant would always show one expected win and one actual win per event.
+
+**Read the ranges** from the lower end, including a chance exactly on that boundary. For top picks, 60% falls in the 60–70% group. The last group includes 100%. Check how many matches or entries went into each group. A few results can shift a small group sharply. The three overall half Brier scores stay the same whichever outcome you choose. **Download CSV** saves the selected table with the actual rate and the gap (actual minus forecast) as fractions, so `0.03` means 3 percentage points.
 
 ## The file
 
