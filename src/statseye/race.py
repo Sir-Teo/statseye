@@ -475,6 +475,16 @@ def _levels(mean: np.ndarray, sd: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return _quadrature(edges)
 
 
+class Rival(NamedTuple):
+    """One pair in a field with a finisher. The first three chances sum to one."""
+
+    ahead: float
+    behind: float
+    both_out: float
+    if_both: float | None
+    independent_if_both: float | None
+
+
 @dataclass(frozen=True)
 class Field:
     """Win, top places, dropping out and expected place assume at least one finisher.
@@ -489,23 +499,27 @@ class Field:
     drops: np.ndarray = field(repr=False)
 
     @cached_property
-    def _finish(self) -> np.ndarray:
-        """Each starter's chance of finishing, given that somebody does."""
+    def _some_finish(self) -> float:
         # Work in logs when almost everyone drops out. A certain finisher suffices.
         some = 1.0 if 0 in self.drops else -expm1(float(np.log(self.drops).sum()))
         if some <= 0:
             raise ValueError("a race needs at least one possible finisher")
-        return np.minimum((1 - self.drops) / some, 1.0)
+        return some
+
+    @cached_property
+    def _finish(self) -> np.ndarray:
+        """Each starter's chance of finishing, given that somebody does."""
+        return np.minimum((1 - self.drops) / self._some_finish, 1.0)
 
     @property
     def out(self) -> dict[str, float]:
         """The chance that each drops out in a race with a finisher."""
         return dict(zip(self.names, (1 - self._finish).tolist(), strict=True))
 
-    def _gap_variance(self) -> np.ndarray:
+    def _gap_variance(self, row: int | slice = slice(None)) -> np.ndarray:
         """Variance of each speed difference before independent race luck."""
         v = np.diag(self.cov)
-        return np.maximum(v[:, None] + v - self.cov - self.cov.T, 0.0)
+        return np.maximum(v[row, None] + v - self.cov[row] - self.cov.T[row], 0.0)
 
     @cached_property
     def _possible(self) -> "Field | None":
@@ -552,15 +566,17 @@ class Field:
         return finish * first, finish * np.clip(second, first, 1)
 
     @cached_property
+    def _independent_variance(self) -> np.ndarray:
+        """Independent deviations from the field mean used to approximate larger fields."""
+        shared = self.cov.mean(axis=1)
+        return np.maximum(np.diag(self.cov) - 2 * shared + shared.mean(), 0.0)
+
+    @cached_property
     def _run(self) -> tuple[np.ndarray, np.ndarray]:
         """At each level, the chance a rival is behind or out, and of finishing right there."""
-        # Approximate larger fields with independent deviations from the field
-        # mean. Uncertainty common to everyone cannot change the order.
-        shared = self.cov.mean(axis=1)
-        variance = np.maximum(np.diag(self.cov) - 2 * shared + shared.mean(), 0.0)
         # Independent normal strength and race luck add in variance. Evaluate
         # the CDF directly so an outsider cannot move a whole group into one bin.
-        sd = np.sqrt(variance + LUCK**2)
+        sd = np.sqrt(self._independent_variance + LUCK**2)
         x, weights = _levels(self.mean, sd)
         z = (x - self.mean[:, None]) / sd[:, None]
         there = weights * np.exp(-0.5 * z * z) / sd[:, None]
@@ -641,6 +657,46 @@ class Field:
         ``win`` uses the normal distribution of the speed difference directly.
         The two estimates can differ slightly."""
         return float(self.pairs[self.names.index(one), self.names.index(other)])
+
+    def rivals(self, one: str) -> dict[str, Rival]:
+        """Compare one entrant against each other in this event, given a finisher anywhere.
+
+        A finisher beats a non-finisher. If both finish, compare their normal
+        speeds with the full covariance. Where the place table uses independent
+        deviations, also give its estimate under the same both-finish condition.
+        Neither conditional estimate exists if either entrant cannot finish.
+        """
+        if one not in self.names:
+            raise ValueError(f"No entrant called {one} in this field.")
+        i = self.names.index(one)
+        drop, finish = self.drops, self._finish
+        stay = 1 - drop
+        z = (self.mean[i] - self.mean) / np.sqrt(self._gap_variance(i) + 2 * LUCK**2)
+        faster = _cdf(z)
+        ahead = finish[i] * (drop + stay * faster)
+        behind = finish * (drop[i] + stay[i] * _cdf(-z))
+
+        # Both can drop out only if somebody else finishes. Sum logs on
+        # either side of each rival to retain small chances and handle zeros.
+        with np.errstate(divide="ignore"):
+            logs = np.log(drop)
+        logs[i] = 0
+        before = np.r_[0.0, np.cumsum(logs[:-1])]
+        after = np.r_[np.cumsum(logs[:0:-1])[::-1], 0.0]
+        both_out = drop[i] * drop * -np.expm1(before + after) / self._some_finish
+
+        independent = {}
+        field = self._possible or self
+        if stay[i] and len(field.names) > 4:
+            a = field.names.index(one)
+            v = field._independent_variance
+            p = _cdf((field.mean[a] - field.mean) / np.sqrt(v[a] + v + 2 * LUCK**2))
+            independent = dict(zip(field.names, p.tolist(), strict=True))
+        return {
+            name: Rival(float(ahead[j]), float(behind[j]), min(float(both_out[j]), 1.0),
+                        float(faster[j]) if stay[i] and stay[j] else None, independent.get(name))
+            for j, name in enumerate(self.names) if i != j
+        }
 
     def _ahead_counts(self) -> np.ndarray:
         """Expected faster finishers, counting zero if this starter drops out."""

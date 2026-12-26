@@ -33,8 +33,12 @@ escaped:
     coming, one?n=0                                the games to come of season, and each of them
     season?points=3-1-0                            its table at the end, for 1-0-0, 2-1-0 and 3-1-0
     races                                          the upcoming races or archery round
+    rivals?first=0&n=0                             the first entrant against the rest of the first field
     races?about=100 m freestyle                    the next meet in one swimming discipline
     history?about=100 m freestyle                  past forecasts for that discipline
+
+On disk each history stores the keys of its event rows once as ``event_keys``.
+Both the page and :func:`load` restore the dictionaries without rounding the data.
 
 A ``game`` or ``one`` has the chances ``win``, ``level`` (null where nothing ends level) and
 ``lose`` of the home side, ``dots`` (100 margins, home less away, from the lowest, each as likely),
@@ -82,6 +86,9 @@ def _questions(file: Opened):
             file.learn("race", about)
             file.learn("history", about)
             yield "races", {"about": about}
+            for n, race in enumerate(file.ask("races", {"about": about})["races"]):
+                for first in range(len(race["field"])):
+                    yield "rivals", dict(about=about, n=str(n), first=str(first))
             yield "history", {"about": about}
         return
     file.learn("history")
@@ -107,7 +114,7 @@ def _short(x):
     if isinstance(x, float):
         return round(x, 6)
     if isinstance(x, dict):
-        if x.get("kind") in ("races", "history", "race_history"):
+        if x.get("kind") in ("races", "rivals", "history", "race_history"):
             return x
         return {k: _short(v) for k, v in x.items()}
     return [_short(v) for v in x] if isinstance(x, list | tuple) else x
@@ -124,16 +131,34 @@ def record() -> dict:
     return _short(dict(start=start(), files=out))
 
 
+def _histories(data: dict):
+    for file in data["files"].values():
+        for answer in file["answers"].values():
+            if answer.get("events"):
+                yield answer
+
+
 def load(folder: Path) -> dict:
     """Read a recording back."""
     text = (Path(folder) / "recorded.js").read_text("utf-8")
-    return json.loads(text.removeprefix(BEFORE).removesuffix(AFTER))
+    data = json.loads(text.removeprefix(BEFORE).removesuffix(AFTER))
+    for report in _histories(data):
+        if keys := report.pop("event_keys", None):
+            report["events"] = [dict(zip(keys, row, strict=True)) for row in report["events"]]
+    return data
 
 
 def write(folder: Path) -> dict[str, int]:
     """Write the page and its recording. Gives each file with its size."""
     folder = Path(folder)
-    told = json.dumps(record(), ensure_ascii=True, separators=(",", ":"), allow_nan=False)
+    data = record()
+    for report in _histories(data):
+        events = report["events"]
+        keys = events[0].keys()
+        if all(event.keys() == keys for event in events):
+            report["event_keys"] = list(keys)
+            report["events"] = [[event[k] for k in keys] for event in events]
+    told = json.dumps(data, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
     files = {**page_files(), **{f"{name}.csv": csv_of(name) for name in SAMPLES},
              "recorded.js": f"{BEFORE}{told}{AFTER}"}  # fmt: skip
     folder.mkdir(parents=True, exist_ok=True)

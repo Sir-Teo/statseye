@@ -73,6 +73,10 @@ With more than 12 starters, use **Find an entrant** to filter names within that 
 
 The CSV keeps the unrounded probabilities as fractions. Each row includes the event name, calendar date, the date or timestamp from the file under `when`, the event type under `on` and the latest result date used under `results through`. Two sessions with the same name and date can have different start times. With no upcoming event, `repeat` is 1 and `when` is the date of the hypothetical repeat.
 
+Open **Compare two entrants** to see who is more likely to finish ahead. You can choose anyone in that event, even with a search active. The three outcomes are the first entrant ahead, both out, or the second entrant ahead. A finisher beats a non-finisher. The line below gives the first entrant’s chance if **both finish**. An entrant who often drops out can be the favourite on that line and the underdog overall.
+
+The comparison accounts for uncertainty the two entrants share, for example if they use the same equipment. With five or more possible finishers, the table uses an approximation that can give different probabilities. **Download rival CSV** compares the first selection with everyone else in the event. See [how to read the columns](race.md#comparing-a-pair).
+
 ### Missing race or event results
 
 When a field contains both finishers and blank results, the page pauses before it learns from the file. A missing winning time could otherwise give the win to the runner-up.

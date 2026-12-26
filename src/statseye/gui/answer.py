@@ -547,6 +547,28 @@ class Races:
             skipped=[entry for b in self.batches for entry in b.skipped],
         )
 
+    def rivals(self, n: int, first: int) -> dict:
+        """Use the original event and row order in told(), even after the page sorts."""
+        fields = [pair for b in self.batches for pair in b.fields]
+        if not 0 <= n < len(fields):
+            raise ValueError("Choose an event from the forecast.")
+        race, told = fields[n]
+        names = _win_order(told)
+        if not 0 <= first < len(names):
+            raise ValueError("Choose an entrant from this event.")
+        one = names[first]
+        comparisons = told.rivals(one)
+        labels = set(race.entries[one])
+        return dict(kind="rivals", first=first, rivals=[
+            None if name == one else dict(**comparisons[name]._asdict(),
+                                          shared=sorted(labels.intersection(race.entries[name])))
+            for name in names
+        ])
+
+
+def _win_order(told: Field) -> list[str]:
+    return sorted(told.win, key=told.win.get, reverse=True)
+
 
 def _field(race: Race, told: Field, through: str) -> dict:
     three, places, out, dots = told.top(3), told.places, told.out, _whole(told.win)
@@ -559,7 +581,7 @@ def _field(race: Race, told: Field, through: str) -> dict:
         event=race.event, date=date, when=when, title=title, through=through, on=race.on, field=[
             dict(name=n, win=told.win[n], dots=dots[n], three=three[n], out=out[n],
                  place=places[n], shared=[s.partition(":")[2] for s in race.entries[n]])
-            for n in sorted(told.win, key=told.win.get, reverse=True)],
+            for n in _win_order(told)],
         text="\n".join(any_race.table(told, race, limit=None)),
     )  # fmt: skip
 

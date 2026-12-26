@@ -88,6 +88,10 @@
         throw new Refused({ refused: what === "game" && asked.home === asked.away ? "A side cannot meet itself. Name two."
           : lost.length ? `Not in the file: ${lost.join(", ")}.` : "This was not recorded. The installed program answers it." });
       }
+      if (told.event_keys) {
+        const { event_keys: keys, events, ...report } = told;
+        return { ...report, events: events.map(row => Object.fromEntries(keys.map((k, i) => [k, row[i]]))) };
+      }
       return told.refused ? Promise.reject(new Refused(told)) : told;
     },
   };
@@ -838,6 +842,17 @@
     return el("section", { class: "unavailable" }, el("h2", {}, "Too few earlier results"), list, more);
   }
 
+  function chanceBar(first, middle, last) {
+    const parts = ["home", "even", "away"].map((key, i) => {
+      const p = [first, middle, last][i];
+      if (!p) return null;
+      const part = el("i", { class: key });
+      part.style.flex = `${p} 0 0`;
+      return part;
+    });
+    return el("div", { class: "bar3", "aria-hidden": "true" }, parts);
+  }
+
   function viewComing() {
     const box = el("div", {}), tools = el("div", { class: "tools" }, competition(() => ask()));
     const ask = () => answer(box, "coming", { about: open.about }, (t) => {
@@ -859,7 +874,7 @@
       if (!t.games.length) return box.replaceChildren(skipped, download);
       const [one, other] = neutral ? ["First side wins", "Second side wins"] : ["Home wins", "Away wins"];
       const draw = (text) => long(body, t.games.filter((g) => !text || plain(g.home).includes(text) || plain(g.away).includes(text)).map((g) => {
-        const bar = el("div", { class: "bar3", "aria-hidden": "true" }, ["home", "even", "away"].map((k, i) => { const p = [g.win, g.level, g.lose][i]; if (!p) return null; const x = el("i", { class: k }); x.style.flex = `${p} 0 0`; return x; }));
+        const bar = chanceBar(g.win, g.level, g.lose);
         return el("tr", {}, el("td", { class: "soft left" }, brief(g.date).slice(0, -5), el("span", { class: historical ? "stamp" : "year" }, g.date.slice(0, 4).padStart(5))),
           el("td", { class: "name" }, el("button", { type: "button", class: "plain", onclick: () => { open.chosen = { about: open.about, n: String(g.n) }; open.pick("game", true); } }, `${g.home} \u2013 ${g.away}`),
             historical ? el("p", { class: "small" }, `Results through ${brief(g.through)}${g.rough ? " · Rough estimate" : ""}`) : null,
@@ -1318,6 +1333,85 @@
     return day(date) + " at " + time[1].replace(/^(\d\d:\d\d):00$/, "$1") + zone;
   }
 
+  function rivalChances(a, b, pair) {
+    const item = (label, chance, key) => el("div", {},
+      el("dt", {}, el("span", { class: "key-dot " + key, "aria-hidden": "true" }), label),
+      el("dd", {}, rate(chance)));
+    const { if_both: both, independent_if_both: apart } = pair;
+    const shared = pair.shared.map((s) => s.replace(":", " “") + "”");
+    return [
+      el("dl", { class: "facts results" },
+        item(a + " ahead", pair.ahead, "home"), item("Both DNF", pair.both_out, "even"),
+        item(b + " ahead", pair.behind, "away")),
+      chanceBar(pair.ahead, pair.both_out, pair.behind),
+      el("p", { class: "gap ink" }, both === null ? "The model gives no chance of both finishing."
+        : `If both finish, ${a}’s chance of finishing ahead is ${rate(both)}.`),
+      shared.length ? el("p", { class: "small" }, `Both list ${listed(shared)}.`) : null,
+      apart !== null ? el("p", { class: "small" },
+        "This comparison accounts for shared uncertainty. The table treats deviations from the field average as independent, so estimates can differ.",
+        both !== null && Math.abs(both - apart) >= 0.005
+          ? ` The table’s approximation gives ${rate(apart)} if both finish.` : null) : null,
+    ].filter(Boolean);
+  }
+
+  function compareEntrants(r, n, about, again, fileName) {
+    const file = open.file, field = r.field;
+    const panel = el("details", { class: "rivals gap" }, el("summary", {}, "Compare two entrants"));
+    panel.addEventListener("toggle", () => {
+      if (!panel.open || panel.children.length > 1) return;
+      let first = 0, second = 1, request = 0, data = null;
+      const choices = field.map((x, i) => [String(i), x.name]);
+      const a = chooser("First entrant", choices, "0", (i) => choose(+i, +i === second ? first : second));
+      const b = chooser("Second entrant", choices, "1", (i) => choose(+i === first ? second : first, +i));
+      const result = el("div", { role: "status", "aria-atomic": "true" });
+      const download = el("button", { type: "button", onclick: save }, "Download rival CSV");
+      const exportRow = el("div", { class: "share gap" }, download, el("span", {}, "First entrant against every rival"));
+      panel.append(el("div", { class: "ask gap" }, a,
+        el("button", { type: "button", class: "swap", "aria-label": "Swap entrants", title: "Swap entrants",
+          onclick: () => choose(second, first) }, "\u21c4"), b),
+        el("p", { class: "small gap" }, "These chances assume at least one finisher in the event. A finisher ranks ahead of a non-finisher."),
+        result, exportRow);
+
+      function save() {
+        const rows = [["competition", "event", "date", "when", "on", "repeat", "through", "first", "second",
+          "ahead", "both_out", "behind", "if_both", "independent_if_both", "shared"]];
+        data.rivals.forEach((x, i) => {
+          if (i !== first) rows.push([about, r.title, r.date, r.when, r.on, Number(again), r.through,
+            field[first].name, field[i].name, x.ahead, x.both_out, x.behind, x.if_both, x.independent_if_both,
+            x.shared.join(", ")]);
+        });
+        saved(`${fileName.slice(0, 64)}-rivals-${first + 1}.csv`, "\ufeff" + csv(rows), "text/csv");
+      }
+
+      // Each open event owns its requests. A late answer must never relabel a different pair.
+      async function choose(i, j) {
+        first = i; second = j;
+        a.querySelector("select").value = String(i);
+        b.querySelector("select").value = String(j);
+        const now = ++request;
+        if (data?.first !== i) {
+          exportRow.hidden = true;
+          result.textContent = "Comparing entrants…";
+          try {
+            const row = await program.ask(file, "rivals", { about, n: String(n), first: String(i) });
+            if (now !== request || !panel.isConnected) return;
+            if (row.first !== i || row.rivals?.length !== field.length || !row.rivals[j])
+              throw new Error("No comparison is available for this field.");
+            data = row;
+          } catch (why) {
+            if (now === request && panel.isConnected) result.replaceChildren(el("p", { class: "gap" }, why.message),
+              el("button", { type: "button", class: "plain", onclick: () => choose(i, j) }, "Try again"));
+            return;
+          }
+        }
+        result.replaceChildren(...rivalChances(field[i].name, field[j].name, data.rivals[j]));
+        exportRow.hidden = false;
+      }
+      choose(first, second);
+    });
+    return panel;
+  }
+
   function fieldTable(field, label) {
     const body = el("tbody", {});
     const table = scroll(label, el("table", { "aria-label": label },
@@ -1361,7 +1455,7 @@
     open.view.append(box);
     const { found: f, about } = open, unit = unitOf(f);
     answer(box, "races", { about }, (t) => {
-      const more = el("div", { class: "gap" }), all = t.races.map((r) => {
+      const more = el("div", { class: "gap" }), all = t.races.map((r, n) => {
         const title = r.title || r.event.replace(/^\d{4}-\S+ /, ""), when = r.when || r.date;
         const stamp = fieldTime(r.date, when);
         const columns = ["name", "chance to win", "chance of the first three", "chance to be out",
@@ -1379,6 +1473,7 @@
           el("h2", {}, t.again ? `The last ${unit} once more` : title),
           el("p", { class: "gap" }, t.again ? "No future event is listed, so this forecast repeats the last field on " : "",
             [stamp, r.on].filter(Boolean).join(", "), ". Results through " + day(r.through) + "."),
+          compareEntrants(r, n, about, t.again, fileName),
           fieldTable(r.field, label),
           share(fileName, copy, [columns, ...rows], "results through " + day(r.through)));
       });

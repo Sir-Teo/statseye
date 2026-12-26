@@ -191,17 +191,109 @@ def _field_download(section, event, competition=""):
     return download.value.suggested_filename
 
 
+def _rival_download(panel, event, expected, competition=""):
+    """A comparison downloads the selected entrant against everyone else in this event."""
+    with panel.page.expect_download() as download:
+        panel.get_by_role("button", name="Download rival CSV").press("Enter")
+    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+        rows = list(csv.DictReader(data))
+    names = [r["name"] for r in event["field"]]
+    names = ["'" + name if name.startswith("=") else name for name in names]
+    first = expected["first"]
+    rivals = [(names[i], p) for i, p in enumerate(expected["rivals"]) if i != first]
+    for row, (name, pair) in zip(rows, rivals, strict=True):
+        assert row["first"] == names[first] and row["second"] == name
+        assert row["competition"] == competition and row["event"] == event["title"]
+        assert row["on"] == event["on"] and row["repeat"] == "0"
+        for key in ("date", "when", "through"):
+            assert row[key] == event[key]
+        for key in ("ahead", "both_out", "behind", "if_both", "independent_if_both"):
+            assert (float(row[key]) if row[key] else None) == pair[key]
+        assert row["shared"] == ", ".join(pair["shared"])
+
+
+def _compare_entrants(section, event, forecast, n=0, competition=""):
+    panel = section.locator("details.rivals")
+    assert not panel.locator("select").count()
+    panel.get_by_text("Compare two entrants").press("Enter")
+    panel.locator("dd").first.wait_for()
+    names = [r["name"] for r in event["field"]]
+    assert panel.locator("dt").all_inner_texts() == [names[0] + " ahead", "Both DNF", names[1] + " ahead"]
+    expected = forecast.rivals(n, 0)
+    pair = expected["rivals"][1]
+    values = [pair[key] for key in ("ahead", "both_out", "behind")]
+    bar = panel.locator(".bar3")
+    widths = bar.evaluate("b => [...b.children].map(p => p.getBoundingClientRect().width / b.clientWidth)")
+    assert widths == pytest.approx([p for p in values if p], abs=0.001)
+    assert panel.locator("dd").all_inner_texts() == [
+        f"{p:.2%}" if 0 < p < 0.1 else f"{p:.1%}" for p in values
+    ]
+    assert f"{pair['if_both']:.1%}" in panel.inner_text()
+    assert "estimates can differ" in panel.inner_text()
+    _rival_download(panel, event, expected, competition)
+    assert section.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    return panel
+
+
+def _race_pairs(page, events, forecast):
+    """Each event owns its comparison, independent of filters and outstanding requests."""
+    sections = page.locator("section.race")
+    sections.first.get_by_role("searchbox").fill("Ada Finch")
+    panel = _compare_entrants(sections.first, events[0], forecast)
+    first = panel.get_by_role("combobox", name="First entrant")
+    second = panel.get_by_role("combobox", name="Second entrant")
+    second.select_option(label="Milo Crane")
+    assert "crew “Tide”" in panel.inner_text()
+    swap = panel.get_by_role("button", name="Swap entrants")
+    before = panel.locator("dd").all_inner_texts()
+    swap.press("Enter")
+    assert swap.evaluate("e => e === document.activeElement")
+    assert panel.locator("dd").all_inner_texts() == before[::-1]
+    _rival_download(panel, events[0], forecast.rivals(0, int(first.input_value())))
+    first.select_option(label="Nell Briar")  # Selecting the same entrant swaps them back.
+    assert second.locator(":checked").inner_text() == "Milo Crane"
+    assert panel.locator("dd").all_inner_texts() == before
+    other = _compare_entrants(sections.last, events[1], forecast, n=1)
+    assert panel.locator("dd").all_inner_texts() == before
+
+    # Return to the previous entrant before an outstanding lookup can resolve.
+    first.evaluate("""e => {
+        for (const value of ['3', '0']) {
+            e.value = value;
+            e.dispatchEvent(new Event('change'));
+        }
+    }""")
+    assert panel.locator("dd").all_inner_texts() == before
+    page.evaluate("delete window.STATSEYE_RECORDED.files.races.answers['rivals?first=3&n=1']")
+    other.get_by_role("combobox", name="First entrant").select_option("3")
+    other.get_by_role("button", name="Try again").wait_for()
+    assert not other.locator("dd").count()
+    assert not other.get_by_role("button", name="Download rival CSV").is_visible()
+    assert panel.locator("dd").all_inner_texts() == before
+    page.evaluate(
+        "row => { window.STATSEYE_RECORDED.files.races.answers['rivals?first=3&n=1'] = row; }",
+        forecast.rivals(1, 3),
+    )
+    other.get_by_role("button", name="Try again").press("Enter")
+    assert other.locator("dt").first.inner_text() == events[1]["field"][3]["name"] + " ahead"
+
+
 def _large_fields(page):
     """Two sessions of the same event, each with 120 equally likely new starters."""
     stamps = ("2025-11-08T09:00:00+02:00", "2025-11-08 15:00:00+02:00")
+    last = "=Archer 119 – Márta Kolárová-Schneider"
     rows = [r for r in SAMPLES["archery"][2]() if r["high_score"]]
     rows.extend(
-        dict(date=when, race="Final", name="=Archer 119" if i == 119 else f"Archer {i:03d}",
+        dict(date=when, race="Final", name=last if i == 119 else f"Archer {i:03d}",
              high_score="", on="outdoor")
         for when in stamps for i in range(120)
     )
-    result = answer.race(rows).told()
-    page.evaluate("r => { window.STATSEYE_RECORDED.files.archery.answers.races = r; }", result)
+    forecast = answer.race(rows)
+    result = forecast.told()
+    page.evaluate("data => { window.STATSEYE_RECORDED.files.archery.answers = data; }", {
+        "races": result, "rivals?first=0&n=0": forecast.rivals(0, 0),
+        "rivals?first=0&n=1": forecast.rivals(1, 0),
+    })
     page.get_by_role("tab", name="Events").press("Enter")
     fields = page.locator("section.race")
     fields.first.wait_for()
@@ -217,14 +309,18 @@ def _large_fields(page):
             "e => e.scrollHeight > e.clientHeight && e.scrollWidth <= e.clientWidth"
         )
         section.get_by_role("combobox", name="Order by").select_option(label="Name")
-        assert table.locator("tbody th").first.inner_text() == "=Archer 119"
+        assert table.locator("tbody th").first.inner_text() == last
         search = section.get_by_role("searchbox", name="Find an entrant")
         search.fill("absent")
         assert not table.is_visible() and "No entrants match" in section.inner_text()
         search.fill("archer 119")
-        assert table.locator("tbody th").all_inner_texts() == ["=Archer 119"]
+        assert table.locator("tbody th").all_inner_texts() == [last]
         assert "1 of 120 entrants" in section.inner_text()
         filenames.append(_field_download(section, event))
+        panel = _compare_entrants(section, event, forecast, n=i)
+        if event["field"][0]["name"] != last:
+            panel.get_by_role("combobox", name="Second entrant").select_option(label=last)
+        assert last + " ahead" in panel.locator("dt").all_inner_texts()
     assert filenames[0] != filenames[1]
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
@@ -342,6 +438,11 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
     assert chrome, "STATSEYE_BROWSER must name a Chrome or Chromium executable"
     samples = record_demo.load(site / "demo")["files"]
     history = samples["season"]["answers"]["history"]
+    races = answer.race(list(SAMPLES["races"][2]()))
+    strokes = {
+        label: answer.race([r for r in SAMPLES["swimming"][2]() if r["competition"] == label])
+        for label in samples["swimming"]["file"]["found"]["competitions"]
+    }
     files = {ADDRESS + f.relative_to(site).as_posix(): f for f in site.rglob("*") if f.is_file()}
 
     def serve(route):
@@ -412,6 +513,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             names = first.locator("tbody th").all_inner_texts()
             assert [name.splitlines()[0] for name in names] == [row["name"] for row in expected]
             _field_download(first, event)
+            _race_pairs(page, samples["races"]["answers"]["races"]["races"], races)
             page.get_by_role("tab", name="Races").press("ArrowRight")
             race = samples["races"]["answers"]["history"]
             panel.get_by_text("50 races checked").wait_for()
@@ -463,6 +565,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
                 assert f"{events} events," in page.locator(".head").inner_text()
                 assert len(event["field"]) == 8
                 _field_download(page.locator("section.race"), event, label)
+                _compare_entrants(page.locator("section.race"), event, strokes[label], competition=label)
                 page.get_by_role("tab", name="Events").press("End")
                 report = swimming[f"history?about={label}"]
                 panel.get_by_text(f"{label} · {events - 10} events checked").wait_for()
@@ -554,6 +657,20 @@ def test_the_demo_needs_a_history_check_for_every_sample(site, name):
         issue.startswith(f"the demo has no history check for {name}")
         for issue in build_site.faults(site, private=[])
     )
+
+
+def test_a_missing_or_misaligned_pair_comparison_is_found(site):
+    data = record_demo.load(site / "demo")
+    answers = data["files"]["swimming"]["answers"]
+    key = "rivals?about=100 m freestyle&first=0&n=0"
+    answers[key]["rivals"].reverse()
+    del answers[key.replace("first=0", "first=1")]
+    script = record_demo.BEFORE + json.dumps(data) + record_demo.AFTER
+    (site / "demo/recorded.js").write_text(script, "utf-8")
+    assert build_site.faults(site, private=[]) == [
+        f"the demo has no complete comparison for swimming rivals?about=100 m freestyle&first={i}&n=0"
+        for i in (0, 1)
+    ]
 
 
 def test_an_incomplete_competition_replay_is_found(site):

@@ -247,6 +247,14 @@ background:var(--plane);z-index:1}
 .race th:first-child{width:auto;overflow-wrap:anywhere}
 .race .tools{margin-bottom:12px}
 .race .scroll{margin-top:12px;max-height:30rem;overflow:auto}
+.rivals{max-width:696px}
+.rivals[open]{padding-bottom:20px;border-bottom:1px solid var(--grid)}
+.rivals select{text-overflow:ellipsis}
+.rivals .facts>div{display:flex;flex-direction:column;justify-content:space-between}
+.rivals .key-dot{width:9px;height:9px;margin-right:5px}
+.rivals .key-dot.even{background:var(--axis)}
+.rivals .bar3{width:100%;gap:0;margin-top:12px;border-radius:3px;overflow:hidden}
+.rivals .share{margin-top:12px}
 .race .name .small,.meet .name .small{display:block;font-weight:400;color:var(--ink-2)}
 .race+.race{margin-top:64px;padding-top:24px;border-top:1px solid var(--grid)}
 

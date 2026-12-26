@@ -29,6 +29,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from statseye.gui.desk import key_of
 from statseye.gui.samples import SAMPLES
 from statseye.gui.server import page_files
 from tools import record_demo, season_story
@@ -127,6 +128,22 @@ def _private() -> list[str]:
     return [x for x in (*found, owner and owner[1]) if x and len(x) > 4]
 
 
+def _missing_rivals(answers: dict, name: str, label: str) -> list[str]:
+    """Every choice of first entrant needs a row in the original field order."""
+    missing = []
+    forecast = answers.get(key_of("races", {"about": label}), {})
+    for n, event in enumerate(forecast.get("races", [])):
+        count = len(event["field"])
+        for first in range(count):
+            key = key_of("rivals", dict(about=label, n=str(n), first=str(first)))
+            answer = answers.get(key, {})
+            row = answer.get("rivals", [])
+            if (answer.get("first") != first or len(row) != count or
+                    any((p is None) != (first == j) for j, p in enumerate(row))):
+                missing.append(f"the demo has no complete comparison for {name} {key}")
+    return missing
+
+
 def faults(
     folder: Path, address: str = "", private: list[str] | None = None, source: str = ""
 ) -> list[str]:
@@ -211,6 +228,8 @@ def faults(
                     out.append(f"the demo has incomplete forecast details for {name}{suffix}")
                 if found["kind"] == "races" and "races" + suffix not in answers:
                     out.append(f"the demo has no answer for races{suffix}")
+                elif found["kind"] == "races":
+                    out.extend(_missing_rivals(answers, name, label))
             if found["kind"] == "races":
                 continue
             if "sides" not in answers:

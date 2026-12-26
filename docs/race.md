@@ -97,6 +97,7 @@ told = model.forecast(coming)
 told.win["Ann Lee"]                    # to win
 told.top(3)["Ann Lee"]                 # to be in the first three
 told.ahead("Ann Lee", "Bo Diaz")       # to be ahead, where not both are out
+told.rivals("Ann Lee")["Bo Diaz"]      # compare them within the full field
 told.out["Ann Lee"]                    # to drop out
 told.places["Ann Lee"]                 # the place to expect
 
@@ -126,6 +127,22 @@ The [simulation engine](unified.md#races) uses the original dropout rates and ca
 - **Five or more possible finishers.** The table approximates each starter's deviation from the field average as independent. It integrates the resulting normal distributions more finely around closely matched entrants. The independence assumption can still affect teammates with strongly shared strengths. The [engine](unified.md#races) keeps the full relationships when drawing performances and allows an event with no finishers.
 - **`ahead` and `win` use different comparisons.** `ahead` uses the logistic comparison used for learning. `win` uses normal variation in performance. Even with only two starters, these estimates can differ slightly.
 - **The underlying dropout rate is drawn a little towards one half.** On invented races where 15% drop out it was told 1.0 point too high on average. Where a third do it was right, and where 86% do it was 1.5 points too low. Mending that lowered the log loss by .001 at most, and was not tried on real races, so nothing was changed.
+
+### Comparing a pair
+
+`told.rivals("Ann Lee")` compares Ann with every other entrant in the event. Each comparison gives the same probabilities as [Compare two entrants](gui.md#comparing-entrants) and its CSV.
+
+| Column | Meaning |
+| --- | --- |
+| `ahead` | Ann finishes ahead of the other entrant, including when only Ann finishes out of the two. |
+| `behind` | The other entrant finishes ahead of Ann, including when Ann drops out. |
+| `both_out` | Both drop out and someone else finishes. |
+| `if_both` | Chance Ann finishes ahead given both finish. |
+| `independent_if_both` | The same comparison under the table’s approximation for five or more possible finishers. |
+
+The first three chances sum to one. Suppose Ann and Bo are equally fast when both finish. Ann drops out 80% of the time, Bo 60%, and a third entrant always finishes. Ann finishes ahead 16% of the time, Bo 36%, and both drop out 48%. If both finish, Ann has a 50% chance of beating Bo.
+
+The normal speed difference includes the uncertainty of both entrants, subtracts their shared variation and adds independent luck for each. A shared team effect can cancel when comparing teammates. With five or more possible finishers, the approximate table and these direct comparisons can disagree even on which outcome is more likely. The CSV lists any shared labels under `shared`. An inapplicable conditional chance is blank in the CSV and `None` in Python.
 
 ## Look out for files that give the result away
 

@@ -32,6 +32,7 @@ ASKS = {
     "season": ("rest", ("about", "points")),
     "history": ("history", ("about",)),
     "races": ("race", ("about",)),
+    "rivals": ("race", ("about", "n", "first")),
 }
 """What can be asked, the work it needs first, and what may be told with it."""
 
@@ -57,7 +58,7 @@ class Opened:
         self.id, self.file, self.sample, self._run = secrets.token_hex(8), file, sample, run
         self.found = summary(file)
         self.jobs: dict[str, Job] = {}
-        self._kept: dict[str, dict] = {}
+        self._kept: dict[tuple[str, tuple[tuple[str, str], ...]], dict] = {}
         self._one = Lock()
         self.look()
 
@@ -110,8 +111,10 @@ class Opened:
         job = self.jobs.get(key)
         if job is None or job.state != "done":
             raise Needed(key, job and job.told())
+        # File labels can themselves contain query separators such as "&n=".
+        name = what, tuple(sorted(asked.items()))
         with self._one:
-            kept = self._kept.get(name := key_of(what, asked))
+            kept = self._kept.get(name)
         if kept is None:
             try:
                 kept = self._answer(job.value, what, asked)
@@ -124,6 +127,10 @@ class Opened:
         return kept
 
     def _answer(self, held, what: str, asked: Mapping[str, str]) -> dict:
+        def index(key: str) -> int:
+            n = asked.get(key, "")
+            return int(n) if n.isdecimal() and len(n) < 9 else -1
+
         match what:
             case "game":
                 return held.game(asked.get("home", ""), asked.get("away", ""), asked.get("on", ""),
@@ -132,8 +139,9 @@ class Opened:
             case "coming":
                 return held.coming()
             case "one":
-                n = asked.get("n", "")
-                return held.one(int(n) if n.isdecimal() and len(n) < 9 else -1)
+                return held.one(index("n"))
+            case "rivals":
+                return held.rivals(index("n"), index("first"))
             case "sides":
                 return held.ranked()
             case "season":

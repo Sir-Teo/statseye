@@ -235,6 +235,38 @@ def test_the_hundred_ways_are_the_chances(games):
     assert abs(sum(d < -edge for d in dots) - 100 * told["lose"]) <= 1
 
 
+def test_comparisons_keep_the_original_win_order_and_label_kinds():
+    rows = [r | {"club": "Blue" if r["team"] == "Red" else "Red"} for r in races()]
+    file = opened(rows)
+    job = file.jobs[file.learn("race")]
+    (_, field), = job.value.batches[0].fields
+    shown = file.ask("races", {})["races"][0]["field"]
+    names = [x["name"] for x in shown]
+    assert tuple(names) != field.names
+    asked = dict(n="0", first=str(names.index("Rider A")))
+    result = file.ask("rivals", asked)
+    assert result is file.ask("rivals", dict(reversed(asked.items())))
+    comparisons = field.rivals("Rider A")
+    for name, pair in zip(names, result["rivals"], strict=True):
+        if name == "Rider A":
+            assert pair is None
+        else:
+            shared = ["club:Blue", "team:Red"] if name < "Rider D" else []
+            assert pair == dict(**comparisons[name]._asdict(), shared=shared)
+
+
+def test_a_label_that_looks_like_a_question_cannot_retrieve_another_competitions_answer():
+    rows = list(csv.DictReader(io.StringIO(csv_of("swimming"))))
+    for row in rows:
+        row["competition"] = "Pool" if row["competition"].endswith("freestyle") else "Pool&first=0&n=0"
+    file = opened(rows)
+    for label in file.found["competitions"]:
+        file.learn("race", label)
+    assert file.ask("rivals", dict(about="Pool", first="0", n="0"))["first"] == 0
+    with pytest.raises(Refused, match="event"):
+        file.ask("rivals", dict(about="Pool&first=0&n=0"))
+
+
 # Reading
 
 
@@ -899,6 +931,21 @@ def test_a_history_check_scores_the_race_sample(server):
     assert sum(b["n"] for b in result["calibration"]["winner"]) == 700
 
 
+def test_comparisons_use_the_same_field_job_and_validate_both_indices(server):
+    file = ask(server, "POST", "/api/open?name=field.csv", written(list(races())).encode())[1]["file"]
+    page = f"/api/ask/rivals?file={file}"
+    assert ask(server, "GET", page + "&n=0&first=1") == (202, {"needs": "race", "job": None})
+    learned(server, file, "race")
+    job = server.desk.of(file).jobs["race"]
+    status, result = ask(server, "GET", page + "&n=0&first=1")
+    assert status == 200 and result == job.value.rivals(0, 1)
+    assert set(server.desk.of(file).jobs) == {"look", "race"}
+    for bad in ("", "-1", "7", "1.5", "0" * 100):
+        for key in ("n", "first"):
+            query = urlencode({"n": "0", "first": "0", key: bad})
+            assert ask(server, "GET", page + "&" + query)[0] == 422
+
+
 def test_field_jobs_require_a_selection_and_cache_only_that_history():
     file = Opened(read(csv_of("swimming").encode()), run=Now)
     for task, question in (("race", "races"), ("history", "history")):
@@ -919,6 +966,9 @@ def test_field_jobs_require_a_selection_and_cache_only_that_history():
             key = file.learn(task, label)
             job = file.jobs[key]
             assert file.ask(question, {"about": label}) == single.ask(question, {})
+            if question == "races":
+                pair = {"n": "0", "first": "2"}
+                assert file.ask("rivals", pair | {"about": label}) == single.ask("rivals", pair)
             assert file.jobs[file.learn(task, label)] is job
         assert len(file.working()["notes"][f"race|{label}"]) > 0
     assert file.ask("history", {"about": back})["scored"] == 10
@@ -1072,11 +1122,17 @@ def test_a_recording_holds_an_answer_to_all_that_the_page_can_ask(recorded):
         found, names, answers = held["file"]["found"], held["file"]["names"], held["answers"]
         assert all(job["state"] == "done" for job in held["work"]["jobs"].values())
         if found["kind"] == "races":
-            assert set(answers) == {
-                key_of(task, {"about": label})
-                for label in found.get("competitions") or [""]
-                for task in ("races", "history")
-            }
+            wanted = set()
+            for label in found.get("competitions") or [""]:
+                races = key_of("races", {"about": label})
+                wanted.update((races, key_of("history", {"about": label})))
+                for n, event in enumerate(answers[races]["races"]):
+                    for first in range(len(event["field"])):
+                        key = key_of("rivals", dict(about=label, n=str(n), first=str(first)))
+                        wanted.add(key)
+                        assert answers[key]["first"] == first
+                        assert answers[key]["rivals"][first] is None
+            assert set(answers) == wanted
             continue
         wanted = {"sides", "history"} | {
             key_of("game", dict(home=a, away=b, neutral=n))
