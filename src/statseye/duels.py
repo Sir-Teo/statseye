@@ -2,9 +2,11 @@
 
 from collections.abc import Iterable, Sequence
 from decimal import Decimal
+from math import isfinite
 
 from . import finishes
 
+SCORES = ("home_score", "away_score")
 PAIRS = {
     "low_score": ("home_low_score", "away_low_score"),
     "elapsed": ("home_elapsed", "away_elapsed"),
@@ -14,7 +16,10 @@ _MEASURES = {name for pair in PAIRS.values() for name in pair}
 
 def rule(columns: Iterable[str]) -> str:
     """Check the entire header before duplicate names are lost in a dictionary."""
-    found = [c for c in columns if c in _MEASURES or c in ("home_score", "away_score")]
+    found = [c for c in columns if c in _MEASURES or c in SCORES]
+    if len(set(found)) != len(found):
+        twice = next(c for c in found if found.count(c) > 1)
+        raise ValueError(f"Use exactly one result pair. The column {twice} appears twice.")
     if not any(c in _MEASURES for c in found):
         return ""
     for kind, pair in PAIRS.items():
@@ -28,6 +33,29 @@ def rule(columns: Iterable[str]) -> str:
 
 def _text(cell) -> str:
     return "" if cell is None else str(cell).strip()
+
+
+def _check_scores(row: dict, line: int) -> None:
+    """Only two blank cells denote a fixture. A numeric zero is a result."""
+    if not all(key in row for key in SCORES):
+        raise ValueError(f"Check line {line}. Give both home_score and away_score on every row.")
+    cells = [_text(row[key]) for key in SCORES]
+    for key, text in zip(SCORES, cells, strict=True):
+        if not text:
+            continue
+        try:
+            if isfinite(float(row[key])):
+                continue
+        except (TypeError, ValueError, OverflowError):
+            pass
+        raise ValueError(
+            f"The game on line {line} has the score {text:.40} in {key}. "
+            "Give two finite numbers or leave both scores blank for a future game."
+        )
+    if any(cells) and not all(cells):
+        raise ValueError(
+            f"Check line {line}. Give both scores or leave both blank for a future game."
+        )
 
 
 def _scores(row: dict, kind: str) -> tuple[str, str]:
@@ -51,12 +79,19 @@ def _scores(row: dict, kind: str) -> tuple[str, str]:
 
 
 def as_scores(rows: list[dict], lines: Sequence[int] | None = None) -> list[dict]:
-    """Preserve side order and remove both raw outcomes before learning any features."""
+    """Validate file scores and remove raw outcomes before learning any features.
+
+    File readers supply physical lines. Low-level callers may also pass partially
+    known ordinary scores, which the replay and model treat as unplayed.
+    """
     columns = set()
     for row in rows:
         columns.update(row)
     kind = rule(columns)
     if not kind:
+        if lines is not None and columns.intersection(SCORES):
+            for row, line in zip(rows, lines, strict=True):
+                _check_scores(row, line)
         return rows
     result = []
     for i, row in enumerate(rows):

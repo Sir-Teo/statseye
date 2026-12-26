@@ -236,11 +236,24 @@ def _file(what: str, asked: list[str]) -> int:
             raise
         print(f"statseye: {what} needs NumPy. Install statseye[fit]", file=sys.stderr)
         return 1
-    if {"-h", "--help"} & set(asked) or len(asked) > len(signature(module.main).parameters):
+    if {"-h", "--help"} & set(asked):
         print(module.__doc__)
-        return 0 if {"-h", "--help"} & set(asked) else 2
+        return 0
+    options = {}
+    if what == "race" and "--blank-as-dnf" in asked:
+        positional = [arg for arg in asked if arg != "--blank-as-dnf"]
+        if asked.count("--blank-as-dnf") > 1 or not positional or not positional[0]:
+            print(module.__doc__)
+            return 2
+        asked = positional
+        options["blank_as_dnf"] = True
     try:
-        module.main(*asked)
+        signature(module.main).bind(*asked, **options)
+    except TypeError:
+        print(module.__doc__)
+        return 2
+    try:
+        module.main(*asked, **options)
     except (ValueError, OSError, KeyError) as exc:
         said = f"the file has no column {exc}" if isinstance(exc, KeyError) else exc
         print(f"statseye: {said}", file=sys.stderr)

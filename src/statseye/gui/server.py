@@ -122,7 +122,8 @@ class _Handler(BaseHTTPRequestHandler):
                 return desk.open(raw, unquote(asked.get("name", ""))[:200]).told()
             case "api/again":
                 return desk.again(asked.get("held", ""), _names(asked.get("names", "")),
-                                  asked.get("way", "")).told()  # fmt: skip
+                                  asked.get("way", ""),
+                                  blank_as_dnf=asked.get("blank_as_dnf") == "1").told()  # fmt: skip
             case "api/sample":
                 return desk.sample(asked.get("name", "")).told()
             case "api/learn":

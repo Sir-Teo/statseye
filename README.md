@@ -47,6 +47,8 @@ statseye race results.csv                         # races and other contests of 
 
 `statseye sport` and `statseye race` forecast each blank fixture from [earlier calendar dates](docs/gui.md#which-results-count), even when the file includes start times. Naming two sides asks about a new game the day after the last score. `statseye season` treats blanks as games still to play.
 
+For a match, enter both results or leave both cells blank. For a field of entrants, use `DNF` for someone who started but did not finish and `DNS` for someone who never started. [Review missing results](docs/gui.md#missing-race-or-event-results) before forecasting.
+
 For sports where less is better, use `home_low_score` and `away_low_score` or `home_elapsed` and `away_elapsed`. These give win and draw probabilities. Ordinary scores can also support forecasts of margins and totals. `statseye sport --help` lists the other columns it reads, such as [who played](docs/skill.md#who-played-in-a-file). Where only scores are known it was mostly better than an Elo rating tuned on the same games, level with the best published one for the NBA, and [behind the closing price](docs/skill.md). From code, the [`Contests` adapter](docs/unified.md#any-sport-from-its-scores) puts the same forecasts behind the engine's questions, replay and scorecard.
 
 ## What do you want to do?

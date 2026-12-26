@@ -12,6 +12,7 @@ Where sides play in more than one competition, add a column competition, put all
 name the one you ask about. The others are learned from where that has helped. Columns home_league
 and away_league may tell which league each side comes from.
 
+Give both scores or leave both cells blank, including their delimiters.
 Games left blank are forecast from results on earlier dates only, even when the file
 already contains later results. Naming two sides asks about a new game after the last result.
 
@@ -55,7 +56,6 @@ give the closing total of past games.
 What looks wrong in the file, such as one side under two names, is told first. Nothing is changed.
 """
 
-import csv
 import random
 import sys
 from collections.abc import Iterator
@@ -64,7 +64,7 @@ from math import isfinite, log, sqrt
 from statistics import NormalDist
 from typing import NamedTuple
 
-from statseye import _fast, duels, who_played
+from statseye import _fast, duels, result_csv, who_played
 from statseye.adapt import Played, fit
 from statseye.check import doubts
 from statseye.scores import Scored
@@ -417,17 +417,24 @@ def line_ups(home, away, two, names):
     return found, names.doubts([found])
 
 
+def headings(columns, line):
+    """Catch conflicting results before a dictionary can hide a repeated heading."""
+    try:
+        rule = duels.rule(result_csv.tidy(name) for name in columns)
+    except ValueError as exc:
+        raise ValueError(f"Check the headings on line {line}. {exc}") from None
+    needed = ("date", "home", "away", *duels.PAIRS.get(rule, duels.SCORES))
+    if missing := [name for name in needed if name not in columns]:
+        raise ValueError(
+            f"The header on line {line} has no column {', '.join(missing)}. "
+            f"Use {', '.join(needed)}."
+        )
+    return rule
+
+
 def read_csv(path):
-    """Read either game command's file, preserving CSV line numbers for raw results."""
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f)
-        rule = duels.rule(reader.fieldnames or ())
-        if not rule:
-            return list(reader), ""
-        rows, lines = [], []
-        for row in reader:
-            rows.append(row)
-            lines.append(reader.line_num)
+    """Read either game command's file. Count physical lines, including quoted newlines."""
+    rows, lines, rule = result_csv.load(path, headings)
     return duels.as_scores(rows, lines), rule
 
 

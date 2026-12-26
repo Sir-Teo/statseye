@@ -24,7 +24,7 @@ def test_each_competition_has_its_own_fields_and_latest_results(column, values):
         f"2025-03-02,Final,A,{b},East,track,Blue\n"
         f"2025-03-02,Final,B,{c},West,road,Blue\n"
         f"2025-03-02,Final,B,{d}, East ,track,Red\n"
-        "2025-03-02,Final,B,99,West,road,Blue\n"  # A duplicate within West.
+        f"2025-03-02,Final,B,{c},West,road,Blue\n"  # An exact duplicate within West.
         "2025-03-02,Final,A,,North,snow,Red\n"
         "2025-03-02,Final,C,,North,snow,Blue\n"
         "2025-04-01,Next,C,,West,oval,Blue\n"

@@ -8,6 +8,8 @@ import re
 from collections import defaultdict
 from collections.abc import Iterable
 from decimal import Decimal
+from math import isfinite
+from typing import NamedTuple
 
 MEASURES = {
     "high_score": "Highest score wins",
@@ -60,15 +62,21 @@ def field_key(row: dict) -> tuple[str, str, str]:
     return competition(row), row["date"], row["race"]
 
 
-def selected_places(rows: Iterable[dict], about: str = "") -> list[dict]:
-    """Only rank the chosen competition, retaining source line numbers for errors."""
+def _selected(rows: Iterable[dict], about: str, lines: list[int] | None = None):
+    """Keep original line numbers when selecting a competition."""
     source = rows if isinstance(rows, list) else list(rows)
     chosen = select(source, about)
-    lines = None
+    if lines is None:
+        lines = list(range(2, len(source) + 2))
     if len(chosen) != len(source):
         label = about.strip()
-        lines = [i for i, row in enumerate(source, 2) if competition(row) == label]
-    return as_places(chosen, lines)
+        lines = [n for row, n in zip(source, lines, strict=True) if competition(row) == label]
+    return chosen, lines
+
+
+def selected_places(rows: Iterable[dict], about: str = "") -> list[dict]:
+    """Only rank the chosen competition, retaining source line numbers for errors."""
+    return as_places(*_selected(rows, about))
 
 
 def check_headings(columns) -> None:
@@ -192,3 +200,139 @@ def as_places(rows: list[dict], lines: list[int] | None = None) -> list[dict]:
                 previous = result
             ranked[i]["place"] = rank
     return ranked
+
+
+class IncompleteResults(ValueError):
+    """Some starters have no result in an event that already has a finisher."""
+
+    def __init__(self, lines: list[int], events: int):
+        self.lines, self.events = lines, events
+        super().__init__(
+            f"Missing result on line {lines[0]} in an event with finishers. "
+            "Fill in the result, write DNF for a non-finisher or DNS for a non-starter. "
+            "Leave every result blank to forecast the event."
+        )
+
+
+class Results(NamedTuple):
+    """Source and converted rows, still aligned after removing non-starters."""
+
+    rows: list[dict]
+    places: list[dict]
+    lines: list[int]
+    omitted: int
+    confirmed: int
+    unusual: list[int]
+
+    def notes(self):
+        if self.omitted:
+            noun = "entry" if self.omitted == 1 else "entries"
+            yield f"Excluded {self.omitted:,} DNS {noun} from the starting lists."
+        if self.unusual:
+            noun = "event" if len(self.unusual) == 1 else "events"
+            yield (
+                f"Check the places in {len(self.unusual):,} {noun}, starting on line "
+                f"{self.unusual[0]}. The best listed place differs from 1. "
+                "StatsEye counts the lowest listed number as the winner."
+            )
+        if self.confirmed:
+            noun = "result" if self.confirmed == 1 else "results"
+            yield (
+                f"Counted {self.confirmed:,} blank {noun} as DNF in events with finishers. "
+                "Events with all results blank are unchanged."
+            )
+
+
+def checked_results(
+    rows: list[dict],
+    lines: list[int] | None = None,
+    *,
+    about: str | None = None,
+    blank_as_dnf: bool = False,
+) -> Results:
+    """Validate a file before a missing result can change a winner or a dropout rate.
+
+    The browser reads every competition (about=None). A command chooses one before
+    parsing its results. Keep the low-level as_places conversion independent of the
+    file policy for callers that already know which entries are non-finishers.
+    """
+    if about is not None:
+        rows, lines = _selected(rows, about, lines)
+    if not rows:
+        return Results([], [], [], 0, 0, [])
+    column = result_column(dict.fromkeys(k for row in rows for k in row))
+    if lines is None:
+        lines = list(range(2, len(rows) + 2))
+    starters, source, fields = _starters(rows, lines, column)
+    places = as_places(starters, source)
+    missing, affected, unusual = [], 0, []
+    for indexes in fields.values():
+        blanks, best = _check_field(places, source, indexes)
+        if best is None:
+            continue  # Every result is blank.
+        if best != 1 and len(indexes) > 1:
+            unusual.append(source[indexes[0]])
+        if blanks:
+            missing.extend(blanks)
+            affected += 1
+    if missing and not blank_as_dnf:
+        raise IncompleteResults(sorted(source[i] for i in missing), affected)
+    for i in missing:
+        places[i] = places[i] | {"place": "DNF"}
+    return Results(starters, places, source, len(rows) - len(starters), len(missing), unusual)
+
+
+def _starters(rows, lines, column):
+    """Remove non-starters before assigning places or learning shared attributes."""
+    fields = defaultdict(list)
+    dns = {}
+    seen = {}
+    starters, source = [], []
+    for row, line in zip(rows, lines, strict=True):
+        for key in ("date", "race", "name"):
+            if not str(row.get(key) or "").strip():
+                raise ValueError(f"Missing {key} on line {line}. Supply it for every entry.")
+        event = field_key(row)
+        entry = event, row["name"]
+        if entry in seen:
+            raise ValueError(f"Duplicate entrant on lines {seen[entry]} and {line}. Keep one row per starter.")
+        seen[entry] = line
+        if str(row.get(column)).strip().upper() == "DNS":
+            dns.setdefault(event, line)
+            continue
+        fields[event].append(len(starters))
+        starters.append(row)
+        source.append(line)
+    for event, line in dns.items():
+        if len(fields[event]) < 2:
+            raise ValueError(
+                f"Check {column} on line {line}. After excluding DNS entries, fewer than "
+                "two starters remain. Correct the entries or omit this event."
+            )
+
+    return starters, source, fields
+
+
+def _check_field(places, lines, indexes):
+    """Separate a scheduled field from a partial result, even if all starters fell."""
+    blanks, dnf, best = [], None, None
+    for i in indexes:
+        place = places[i]["place"]
+        text = "" if place is None else str(place).strip()
+        if not text:
+            blanks.append(i)
+        elif text.upper() == "DNF":
+            dnf = lines[i]
+        elif isfinite(number := float(text)):
+            best = min(best, number) if best is not None else number
+        else:
+            raise ValueError(
+                f"Check place on line {lines[i]}. Give a finite place, DNF for a "
+                "non-finisher or DNS for a non-starter."
+            )
+    if best is None and dnf is not None:
+        raise ValueError(
+            f"Line {dnf} has DNF in an event with no finishers. "
+            "Remove the event or leave every result blank for a future event."
+        )
+    return blanks, best

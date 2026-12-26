@@ -174,7 +174,7 @@ def test_printed_official_places_keep_the_right_winners_from_file_to_replay(page
     assert [r["place"] for r in as_places(also)] == ["1", "1", "11", "22", "103"]
 
 
-@pytest.mark.parametrize("bad", ["1th", "T?", "unknown", "DNS", "11st", "12nd", "13rd"])
+@pytest.mark.parametrize("bad", ["1th", "T?", "unknown", "withdrawn", "11st", "12nd", "13rd"])
 def test_unrecognized_place_is_never_a_loss(page, bad):
     raw = f"date,race,name,place\n2025-01-01,Cup,A,2\n\n2025-01-01,Cup,B,{bad}\n"
     with pytest.raises(page.Refused, match="place on line 4"):

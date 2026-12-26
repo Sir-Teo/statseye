@@ -9,7 +9,7 @@ pytest.importorskip("numpy")
 
 from statseye import any_race, race
 from statseye.gui.race_history import check, replay
-from statseye.gui.read import read, summary
+from statseye.gui.read import Refused, read, summary
 
 
 def field(day, places, event="Sprint", time=""):
@@ -23,13 +23,14 @@ def past(n=10):
     return [row for day in range(1, n + 1) for row in field(day, (1, 2, 3))]
 
 
-def test_only_finite_places_mark_races_as_finished_on_the_page():
-    file = read(
-        b"date,race,name,place\n2025-01-02,A,Fir,inf\n2025-01-02,A,Oak,DNF\n"
-        b"2025-01-03,B,Fir,0\n2025-01-03,B,Oak,2\n",
-        "places.csv",
-    )
-    assert file.told[0]["lines"] == [2]
+def test_nonfinite_places_cannot_turn_a_dnf_into_an_upcoming_race():
+    header = b"date,race,name,place\n"
+    complete = b"2025-01-03,B,Fir,0\n2025-01-03,B,Oak,2\n"
+    invalid = b"2025-01-02,A,Fir,inf\n2025-01-02,A,Oak,DNF\n"
+    with pytest.raises(Refused, match="place on line 2"):
+        read(header + invalid + complete)
+    unscored = b"2025-01-02,A,Fir,\n2025-01-02,A,Oak,\n"
+    file = read(header + unscored + complete)
     assert summary(file)["over"] == summary(file)["ahead"] == 1
     assert [p for _, p in any_race.read(file.rows)] == [{}, {"Fir": 0, "Oak": 2}]
 

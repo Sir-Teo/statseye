@@ -246,9 +246,9 @@ def test_a_whole_file_is_read_to_the_letter():
 
 def test_a_row_that_cannot_be_read_is_told_with_its_line_and_left_out():
     rows = soccer(years=1)
-    rows[3]["date"], rows[5]["home"], rows[7]["home_score"] = "2022-13-41", "", "two"
+    rows[3]["date"], rows[5]["home"] = "2022-13-41", ""
     file = read(written(rows).encode(), "games.csv")
-    assert [t["lines"] for t in file.told] == [[5], [7], [9]]
+    assert [t["lines"] for t in file.told] == [[5], [7]]
     assert len(file.rows) == len(rows) - 2
     assert all(t["said"].endswith(".") for t in file.told)
 
@@ -1321,4 +1321,77 @@ def test_earlier_and_future_ranked_events_report_their_own_dates(server):
             with action.value.path().open(encoding="utf-8-sig") as source:
                 assert {r["results through"] for r in csv.DictReader(source)} == {through}
         assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        browser.close()
+
+
+@pytest.mark.parametrize("results", ["0,", ",1", "two,2", "TBD,TBD", "1,NaN", "0,inf", "", "1", "0,2,3"])
+def test_only_a_complete_score_or_two_blank_cells_can_enter_a_forecast(results):
+    raw = f"date,home,away,home_score,away_score\n2025-05-01,A,B,0,0\n\n2025-05-02,B,A,{results}"
+    with pytest.raises(Refused, match="line 4"):
+        read(raw.encode())
+
+
+def test_a_partial_field_requires_its_own_decision_with_the_original_mapping(server):
+    text = (
+        "Day,Event,Athlete,Mark\n"
+        "22/04/2025,High jump,A,2.3\n22/04/2025,High jump,B,\n"
+        "23/04/2025,High jump,A,\n23/04/2025,High jump,B,\n"
+    )
+    status, prompt = ask(server, "POST", "/api/open", text.encode())
+    assert status == 422 and "needed" in prompt
+
+    def again(held, **details):
+        return ask(server, "POST", "/api/again?" + urlencode(dict(held=held, **details)))
+
+    assert again(prompt["held"], blank_as_dnf=1)[0] == 422
+    columns = dict(date="Day", race="Event", name="Athlete", high_score="Mark")
+    status, partial = again(prompt["held"], names=json.dumps(columns), way="dmy")
+    assert status == 422 and partial["lines"] == [3]
+    assert partial["affected"] == [[3, "", "2025-04-22", "High jump", "B"]]
+    assert partial["blank_results"] == partial["events"] == 1
+    held = partial["held"]
+    assert again(held, blank_as_dnf=1, way="mdy")[0] == 422
+    assert again(held, blank_as_dnf=1, names='{"name":"Day"}')[0] == 422
+    status, opened = again(held, blank_as_dnf=1)
+    assert status == 200
+    assert [r["place"] for r in server.desk.of(opened["file"]).file.rows] == ["1", "DNF", "", ""]
+    assert opened["found"]["until"] == "2025-04-23"
+    assert again(held, blank_as_dnf=1)[0] == 422
+
+
+@pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
+def test_download_every_affected_row_and_confirm_only_this_upload(server):
+    from playwright.sync_api import sync_playwright
+
+    rows = list(csv.DictReader(io.StringIO(csv_of("archery"))))
+    archer = rows[0]["name"]
+    for row in rows:
+        if row["name"] == archer:
+            row.update(name="=F3", high_score="")
+    with sync_playwright() as playwright:
+        chrome = shutil.which(os.environ["STATSEYE_BROWSER"])
+        assert chrome
+        browser = playwright.chromium.launch(executable_path=chrome)
+        page = browser.new_page(viewport={"width": 320, "height": 850}, reduced_motion="reduce")
+        page.goto(server.address)
+        upload = {"name": "partial.csv", "mimeType": "text/csv", "buffer": written(rows).encode()}
+        page.locator("input[type=file]").set_input_files(upload)
+        confirm = page.get_by_role("button", name="Count these blanks as DNF")
+        confirm.wait_for()
+        assert "30 blank results in 30 events" in page.locator(".asking").inner_text()
+        assert not page.get_by_role("tabpanel").count()
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        with page.expect_download() as action:
+            page.get_by_role("button", name="Download affected rows").press("Enter")
+        with action.value.path().open(encoding="utf-8-sig") as source:
+            affected = list(csv.DictReader(source))
+        assert [int(row["line"]) for row in affected] == list(range(2, 242, 8))
+        assert all(row["name"] == "'=F3" for row in affected)
+        assert affected[-1]["event"] == "Round 30"
+        confirm.press("Enter")
+        page.get_by_role("heading", name="Round 31").wait_for()
+        assert "Counted 30 blank results as DNF" in page.locator(".head").inner_text()
+        page.get_by_role("button", name="Open another file").click()
+        page.locator("input[type=file]").set_input_files(upload)
+        confirm.wait_for()
         browser.close()

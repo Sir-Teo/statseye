@@ -14,6 +14,7 @@ import secrets
 from collections import OrderedDict
 from collections.abc import Callable, Mapping
 from threading import Lock
+from typing import NamedTuple
 
 from .. import finishes
 from . import answer
@@ -159,36 +160,61 @@ class Opened:
         )  # fmt: skip
 
 
+class _Held(NamedTuple):
+    """A DNF confirmation applies only to the columns and dates already checked."""
+
+    raw: bytes
+    name: str
+    names: dict[str, str] | None  # None until the columns are known.
+    way: str
+
+
 class Desk:
     def __init__(self):
         self.files: OrderedDict[str, Opened] = OrderedDict()
         self.first: dict | None = None
         """What the program was started with: a file, or why it was refused."""
-        self._held: OrderedDict[str, tuple[bytes, str]] = OrderedDict()
+        self._held: OrderedDict[str, _Held] = OrderedDict()
         self._one = Lock()
 
     def open(self, raw: bytes, name: str, names: Mapping[str, str] | None = None,
              way: str = "") -> Opened:  # fmt: skip
-        """Open a file. One whose columns are not known is held, so that they can be told."""
+        """Hold a file while its columns, dates or blank results need a decision."""
         try:
             return self._keep(Opened(read(raw, name, names, way)))
         except Refused as why:
-            if "needed" in why.more:
+            if "needed" in why.more or "blank_results" in why.more:
+                chosen = dict(names or {}) if "blank_results" in why.more else None
                 with self._one:
-                    self._held[held := secrets.token_hex(8)] = raw, name
+                    self._held[held := secrets.token_hex(8)] = _Held(raw, name, chosen, way)
                     while len(self._held) > 2:
                         self._held.popitem(last=False)
                 why.more["held"] = held
             why.more["name"] = name
             raise
 
-    def again(self, held: str, names: Mapping[str, str], way: str) -> Opened:
-        """The file that was held, now with what its columns are."""
-        if held not in self._held:
-            raise Refused("That file is no longer held. Open it once more.")
-        raw, name = self._held[held]
-        opened = self.open(raw, name, names, way)
-        self._held.pop(held, None)
+    def again(self, held: str, names: Mapping[str, str] | None = None, way: str = "",
+              *, blank_as_dnf: bool = False) -> Opened:  # fmt: skip
+        """Retry the mapping or confirm the blank results in that exact file."""
+        with self._one:
+            item = self._held.get(held)
+            if item is None:
+                raise Refused("That file is no longer held. Open it once more.")
+            if blank_as_dnf:
+                if item.names is None:
+                    raise Refused("Choose the columns and dates before confirming blank results.")
+                if (names and names != item.names) or (way and way != item.way):
+                    raise Refused("The columns or dates changed. Open the file once more.")
+                del self._held[held]
+        if blank_as_dnf:
+            file = read(item.raw, item.name, item.names, item.way, blank_as_dnf=True)
+            opened = self._keep(Opened(file))
+        else:
+            opened = self.open(item.raw, item.name, names, way)
+        with self._one:
+            self._held.pop(held, None)
+            if self.first and self.first.get("held") == held:
+                self.first = {"file": opened.id}
         return opened
 
     def sample(self, name: str) -> Opened:

@@ -65,6 +65,7 @@
     start: () => call("GET", "start"),
     open: (file) => call("POST", "open", { name: encodeURIComponent(file.name) }, file),
     again: (held, names, way) => call("POST", "again", { held, names: JSON.stringify(names), way }),
+    confirmBlanks: (held) => call("POST", "again", { held, blank_as_dnf: "1" }),
     sample: (name) => call("POST", "sample", { name }),
     file: (file) => call("GET", "file", { file }),
     work: (file) => call("GET", "work", { file }),
@@ -171,12 +172,16 @@
         ? "Try a league, a season, singles, speed climbing, races, archery or swimming. The examples use invented results recorded with statseye gui."
         : "Open past results from any sport. Use scores or times for two teams, players or pairs, or times, scores or places for a field of competitors."));
     const note = el("div", { class: "note" });
-    if (why) note.append(mapping(why).box);
-    const input = el("input", { type: "file", accept: ".csv,.txt,.tsv,text/csv", onchange: () => input.files[0] && openFile(input.files[0], note) });
+    const input = el("input", { type: "file", accept: ".csv,.txt,.tsv,text/csv", onchange: () => {
+      const file = input.files[0];
+      input.value = "";  // Allow the same file to be chosen again after a correction.
+      if (file) openFile(file, note);
+    } });
     const drop = el("div", { class: "drop" },
       el("h2", {}, recorded ? "Opening your own file" : "Drop a CSV file here"),
       recorded ? el("p", {}, "That works in the installed program, not in this recording. Install it, then run ", el("code", {}, "statseye gui"), ".")
         : el("label", { class: "file" }, "Choose a file", input),
+      !recorded && el("p", { class: "small" }, "For races and rankings, use DNF for a non-finisher and DNS for a non-starter."),
       el("p", { class: "small" }, recorded ? "There, the file is read in memory. It is not written anywhere and does not leave your computer."
         : "The file is read in memory. It is not written anywhere and does not leave this computer."));
     if (!recorded) {
@@ -189,7 +194,8 @@
         el("b", {}, s.title), el("span", {}, s.what), el("i", { "aria-hidden": "true" }, "\u2192"))))));
     main.replaceChildren(top, note, el("div", { class: "ways" }, recorded ? [picks, drop] : [drop, picks]), columns(), explorer());
     scrollTo(0, 0);
-    if (!first) visit(top.firstChild);
+    if (why) told(note, why);
+    else if (!first) visit(top.firstChild);
   }
 
   function columns() {
@@ -203,7 +209,7 @@
       link.href = example;
       hint.replaceChildren(kind === "games"
         ? "Use one row per match and one pair of result columns. Keep the sides in pre-match order. Leave both results blank for a future match. Set neutral=1 when neither side is at home. "
-        : "Use one row per starter. Pick one result column for the file. Equal results tie. Enter DNF for a non-finisher or leave every result blank for a future event. ", link);
+        : "Use one row per starter. Pick one result column for the file. Equal results tie. Enter DNF for a non-finisher. Leave out non-starters or mark them DNS. Leave every result blank for a future event. ", link);
       box.replaceChildren(scroll(`Columns of a file: ${title}`, el("table", {}, head(left("Column"), left("Needed"), left("What goes in it")),
         el("tbody", {}, begin.columns[kind].map((c) => el("tr", {}, el("td", { class: "left" }, el("code", {}, c.name)), el("td", {}, c.needed === null ? "pick one" : c.needed ? "yes" : "no"), el("td", {}, c.what)))))));
     }
@@ -280,11 +286,39 @@
     return el("section", { class: "section" }, box);
   }
 
-  /* A file whose columns are not known: say which is which. "first" is where to go on: what is still
-     to be chosen, or the button where all was found. */
+  /* A file held for a choice of columns, dates or how to read blank results. */
   function mapping(why) {
     const t = why.told || {}, box = refusal(why);
     if (!t.held) return { box, first: box };
+    const retry = async (button, ask) => {
+      const mine = ++turn;
+      button.disabled = true;
+      try { const back = await ask(); if (mine === turn) show(back); }
+      catch (next) {
+        if (mine !== turn) return;
+        const m = mapping(next);
+        box.replaceWith(m.box);
+        visit(m.first);
+        reveal(m.box);
+      }
+    };
+    if (t.blank_results) {
+      box.className = "asking";
+      const lines = t.lines.slice(0, 5);
+      const which = lines.length < t.blank_results ? "Examples on lines" : lines.length === 1 ? "Check line" : "Check lines";
+      const download = el("button", { type: "button", onclick: () => {
+        const rows = [["line", "competition", "date", "event", "name"], ...t.affected];
+        saved("affected-rows.csv", "\ufeff" + csv(rows), "text/csv");
+      } }, "Download affected rows");
+      const confirm = el("button", { type: "button", class: "main",
+        onclick: () => retry(confirm, () => program.confirmBlanks(t.held)) }, "Count these blanks as DNF");
+      box.append(
+        el("p", { class: "gap" }, el("b", {}, t.name || "This file"), " has ",
+          many(t.blank_results, "blank result"), " in ", many(t.events, "event"), ` with finishers. ${which} ${listed(lines)}.`),
+        el("p", { class: "gap" }, "Confirm only if all affected starters failed to finish. Otherwise, fill in missing results or mark non-starters DNS and open the file again. Events with all results blank stay scheduled."),
+        el("div", { class: "share" }, download, confirm));
+      return { box, first: box };
+    }
     if (t.sure) box.className = "asking";
     const picks = {};
     const choose = (name, some, now, more) => {
@@ -300,7 +334,7 @@
       tell();
       return el("div", { class: "field" }, el("label", { for: list.id }, c === result ? "Result column" : c), list, such);
     };
-    const go = el("button", { type: "button", class: "main", onclick: async () => {
+    const go = el("button", { type: "button", class: "main", onclick: () => {
       const names = {};
       for (const c of t.needed) {
         if (paired(c) && !picks.match.value) return visit(picks.match);
@@ -308,8 +342,7 @@
         if (!picks[c].value || !key) return visit(!picks[c].value ? picks[c] : picks.rule);
         if (key !== picks[c].value) names[key] = picks[c].value;
       }
-      try { show(await program.again(t.held, names, picks.way.value)); }
-      catch (next) { const m = mapping(next); box.replaceWith(m.box); visit(m.first); reveal(m.box); }
+      retry(go, () => program.again(t.held, names, picks.way.value));
     } }, t.sure ? "Yes, read it so" : "Read it so");
     box.append(el("div", { class: "map" }, t.needed.map(field),
       t.match_rules ? el("div", { class: "field" }, el("label", { for: "map-match" }, "How to compare results"),
@@ -339,7 +372,7 @@
   async function openSample(name, note, first) {
     const mine = ++turn;
     try { const back = await program.sample(name); if (mine === turn) show(back, first); }
-    catch (why) { told(note, why); }
+    catch (why) { if (mine === turn) told(note, why); }
   }
 
   /* The file that is open is in the address, so that it is there again when the page is loaded again. */

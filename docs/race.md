@@ -26,7 +26,7 @@ Keep scores on one scale. StatsEye compares the values exactly within each field
 
 A `place` can be written as a number, an ordinal such as `1st` or a tied place such as `T1`, `=1` or `1=`. Give the same place to everyone who tied. An unknown abbreviation stops the import so it cannot give the win to another entrant.
 
-Omit anyone who did not start. Write `DNF` for a starter who did not finish. Leave every result in a field blank to forecast it.
+Omit anyone who did not start or mark them `DNS`. Write `DNF` for a starter who did not finish. Leave every result in a field blank to forecast it.
 
 `statseye race` and the browser use only results from earlier calendar dates for each blank field. Even a race earlier that morning stays out. They skip a field with fewer than ten earlier completed events in its competition. Each needs at least two starters and one finisher.
 
@@ -57,6 +57,30 @@ statseye race swimming.csv "100 m freestyle"
 Each competition learns from its own results. **Check forecasts** needs a completed event on a later date after the first ten. Use the exact label, including capitals. Surrounding spaces are ignored. If no labels are given, the file is one competition. If some are given, fill them in on every row.
 
 Use `on` for conditions that should share a model within one competition, such as road and oval tracks. Use `competition` to keep the models separate.
+
+## Non-starters and missing results
+
+```csv
+date,race,name,elapsed
+2025-03-08,Final,Ana,1:02.13
+2025-03-08,Final,Bea,DNF
+2025-03-08,Final,Cam,DNS
+2025-03-15,Final,Ana,
+2025-03-15,Final,Bea,
+```
+
+Ana won on 8 March. Bea started, so her non-finish counts toward the estimate of dropping out. Cam never started and is excluded before ranking or learning. Both starters on 15 March have blank times, so that event is available for forecasting. A forecast needs at least ten earlier completed events.
+
+If an event with a finisher includes a blank result, first check the source. Missing times and scores can change the winner. Restore the missing value, mark the correct status or remove the incomplete event. Only if every such blank is a non-finisher, use the [browser confirmation](gui.md#missing-race-or-event-results) or run
+
+```sh
+statseye race results.csv --blank-as-dnf
+statseye race swimming.csv "100 m freestyle" --blank-as-dnf
+```
+
+The switch applies only to this run and the selected competition. All-blank fields stay unscored. A field with `DNF` and no finishers cannot supply a winner. If removing `DNS` entries leaves fewer than two starters, correct or omit that field. For an official place file, check any warning about an event whose best place differs from 1. The lowest listed number wins, even if a row is missing.
+
+For Python imports, `any_race.forecasts(rows)` applies these checks. To prepare rows for lower-level readers or replay, use `finishes.checked_results(rows).places`. Both accept `blank_as_dnf=True` for the same explicit convention. The lower-level `any_race.read` and `as_places` helpers still accept partial records from callers that already know which starters finished.
 
 ## A forecast
 

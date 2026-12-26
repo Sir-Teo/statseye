@@ -24,7 +24,6 @@ UTC. A result counts as known at the midnight that ends its day, and a game to c
 written to a disk here. Each thread has its records in memory.
 """
 
-import csv
 import re
 import threading
 from collections import Counter, OrderedDict
@@ -34,12 +33,12 @@ from copy import deepcopy
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from difflib import get_close_matches
-from math import isfinite, sqrt
+from math import sqrt
 from pathlib import PurePath
 
 import numpy as np
 
-from ... import any_season, any_sport, duels
+from ... import any_season, any_sport, duels, result_csv
 from ...adapt import Fitted
 from ...check import doubts
 from ...core import Fact, Scope, canonical, digest, stamp
@@ -216,11 +215,6 @@ def _readable(rows: Sequence[Mapping], lines: Sequence[int]) -> None:
             ) from None
         if r["home"] == r["away"]:
             raise Refused(f"line {n} has {r['home']:.80} on both sides")
-        for c in ("home_score", "away_score"):
-            score = any_sport.number(r, c)
-            if score is not None and not isfinite(score):
-                raise Refused(f"line {n} has the score {r[c].strip():.40}, which is no number. "
-                              "Leave both scores empty for a game still to come")  # fmt: skip
         if any_sport.score(r) is not None and _day(r) > ahead:
             raise Refused(f"line {n} has a score and the date {_day(r):%Y-%m-%d}, which is still "
                           "to come. Look at its date")  # fmt: skip
@@ -1218,31 +1212,15 @@ def place(rows: Iterable[Mapping], *, points: str = "1-0-0", competition: str = 
 
 def read(path) -> tuple[list[dict], list[int]]:
     """The rows of a CSV file, as the commands read them, and the line each begins on."""
-    rows, lines, last = [], [], 0
     try:
-        with open(path, encoding="utf-8-sig", newline="") as f:
-            reader = csv.DictReader(f)
-            try:
-                headings = reader.fieldnames or ()
-                for r in reader:
-                    last = reader.line_num
-                    cells = [x for v in r.values() for x in (v if isinstance(v, list) else [v])]
-                    lines.append(last - sum((x or "").count("\n") for x in cells))
-                    rows.append({k: v or "" for k, v in r.items() if k})
-            except csv.Error as why:
-                raise Refused(
-                    f"line {last + 1} cannot be read as CSV: "
-                    + ("a quote is opened and not closed. Close it" if "limit" in str(why)
-                       else f"{why}. Put it right")
-                    + ", or open the file with statseye gui"
-                ) from None  # fmt: skip
+        rows, lines, _ = result_csv.load(path, any_sport.headings, first_line=True)
     except UnicodeDecodeError:
         raise Refused(f"{PurePath(path).name} is not written in UTF-8. Save it as CSV UTF-8, or open "
                       "it with statseye gui, which reads other files too") from None  # fmt: skip
-    try:
-        duels.rule(headings)
     except ValueError as why:
         raise Refused(str(why)) from None
+    for row in rows:
+        row.pop("", None)
     return rows, lines
 
 

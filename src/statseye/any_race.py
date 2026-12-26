@@ -7,7 +7,10 @@
 Use one row per starter with date (2026-12-22), race, name and one result column.
 Choose place for official rankings, high_score for most points, low_score for fewest
 strokes or elapsed for fastest time (seconds, M:SS.sss or H:MM:SS.sss).
-Equal results tie. Write DNF for a non-finisher. Leave every result blank for a future event.
+Equal results tie. Write DNF for a starter who did not finish. Omit non-starters or
+write DNS. Leave every result blank for an event you want to forecast.
+If your file uses blanks for non-finishers, add --blank-as-dnf only after checking
+that every blank in an event with finishers means DNF. All-blank events stay unscored.
 Keep only final results in that column and omit any other data learned after the start.
 
 Each blank field is forecast from results on earlier dates only. At least ten earlier
@@ -24,13 +27,19 @@ Give nothing that was known only afterwards. A column that is blank for some, wh
 is told of first.
 """
 
-import csv
 import random
 from datetime import UTC, date, datetime, timedelta
 from math import isfinite, log
 from typing import NamedTuple
 
-from statseye.finishes import field_key, result_column, selected_places
+from statseye import result_csv
+from statseye.finishes import (
+    IncompleteResults,
+    checked_results,
+    field_key,
+    result_column,
+    selected_places,
+)
 from statseye.race import LEAST, Field, Race, Ran, doubts, fit
 
 DAY = 86400
@@ -214,16 +223,18 @@ def _batch(fields, tell):
     return ForecastBatch(through, told, not ahead, list(notes(past, found)), [], warnings)
 
 
-def forecasts(rows, about="", tell=None) -> list[ForecastBatch]:
+def forecasts(rows, about="", tell=None, *, blank_as_dnf=False) -> list[ForecastBatch]:
     """Fit once per overlapping event date, and once for all later events.
 
     Keep the original order within and between fields. Place conversions are local
     to one field, but the units of known facts must be chosen after slicing.
     """
-    fields = [
-        (_day(entries), _finished(entries), entries)
-        for entries in _fields(selected_places(rows, about))
-    ]
+    checked = checked_results(rows, about=about, blank_as_dnf=blank_as_dnf)
+    return _forecasts(checked.places, tell)
+
+
+def _forecasts(places, tell=None):
+    fields = [(_day(entries), _finished(entries), entries) for entries in _fields(places)]
     last = max((day for day, done, _ in fields if done), default="")
     targets = {day for day, done, _ in fields if not done}
     batches = []
@@ -238,14 +249,31 @@ def forecasts(rows, about="", tell=None) -> list[ForecastBatch]:
     return batches
 
 
-def main(path=None, about=""):
+def _headings(columns, line):
+    try:
+        result = result_column(columns)
+    except ValueError as exc:
+        raise ValueError(f"Check the headings on line {line}. {exc}") from None
+    if missing := [key for key in ("date", "race", "name") if key not in columns]:
+        raise ValueError(f"Missing {', '.join(missing)} in the header on line {line}.")
+    return result
+
+
+def main(path=None, about="", *, blank_as_dnf=False):
     if path:
-        with open(path, encoding="utf-8-sig", newline="") as f:
-            rows = csv.DictReader(f)
-            result_column(rows.fieldnames or ())
-            batches = forecasts(rows, about)
+        rows, lines, _ = result_csv.load(path, _headings)
     else:
-        batches = forecasts(invented(), about)
+        rows, lines = list(invented()), None
+    try:
+        checked = checked_results(rows, lines, about=about, blank_as_dnf=blank_as_dnf)
+    except IncompleteResults as exc:
+        raise ValueError(
+            f"{exc} Only use --blank-as-dnf if all {len(exc.lines)} affected "
+            "entries are non-finishers."
+        ) from None
+    batches = _forecasts(checked.places)
+    for note in checked.notes():
+        print(note)
     if not any(b.fields for b in batches):
         raise ValueError("\n".join(f"{s['event']} skipped. {s['reason']}" for b in batches for s in b.skipped))
     for batch in batches:

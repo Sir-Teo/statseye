@@ -18,8 +18,9 @@ from datetime import date, datetime
 from heapq import nsmallest
 from math import isfinite
 
-from .. import duels, finishes, who_played
+from .. import duels, finishes, result_csv, who_played
 from ..any_sport import YES
+from ..result_csv import tidy as _tidy
 
 LARGEST = 16 * 1024 * 1024
 """Bytes of a file. Some 200,000 games fit in it."""
@@ -166,10 +167,9 @@ def _parted(text: str, also: list[str]) -> str:
 
 def _table(text: str, between: str) -> list[tuple[int, list[str]]]:
     """Each row with the line it ends on, the column names first."""
-    reader, table, before = csv.reader(io.StringIO(text, newline=""), delimiter=between), [], 0
+    reader, table, before = csv.reader(io.StringIO(text, newline=""), delimiter=between, strict=True), [], 0
     unclosed = ("A quotation mark in the row that begins on line {} is not closed there, so the rows "
                 "after it run into one cell. Close it or take it out, then open the file again.")
-    row = []
     try:
         for row in reader:
             begun, before = before + 1, reader.line_num
@@ -179,15 +179,11 @@ def _table(text: str, between: str) -> list[tuple[int, list[str]]]:
             if before > begun and any(line.count(between) >= wide for cell in row
                                       for line in cell.splitlines()[1:]):  # fmt: skip
                 raise Refused(unclosed.format(begun))
-    except csv.Error:  # A cell too long to be one.
-        raise Refused(unclosed.format(before + 1)) from None
-    if row and row[-1].endswith(("\n", "\r")):  # The file ends inside a cell.
-        raise Refused(unclosed.format(begun))
+    except csv.Error as exc:
+        if "unexpected end" in str(exc) or "limit" in str(exc):
+            raise Refused(unclosed.format(before + 1)) from None
+        raise Refused(f"Check the quotes and delimiters on line {before + 1}.") from None
     return table
-
-
-def _tidy(name: str) -> str:
-    return re.sub(r"[\s-]+", "_", name.strip().lower())
 
 
 def _dated(text: str, way: str) -> tuple[str, str]:
@@ -319,7 +315,10 @@ class _Form:
                        near=dict(near), ways=WAYS, way=way or "", sure=sure, **extra)  # fmt: skip
 
 
-def read(raw: bytes, name: str = "", names: Mapping[str, str] | None = None, way: str = "") -> File:
+def read(
+    raw: bytes, name: str = "", names: Mapping[str, str] | None = None, way: str = "",
+    *, blank_as_dnf: bool = False,
+) -> File:
     """Read a file. ``names`` tells which column is which, and ``way`` how dates are written."""
     if way not in WAYS:
         raise Refused("Dates are written as one of: " + ", ".join(WAYS.values()) + ".")
@@ -380,38 +379,35 @@ def read(raw: bytes, name: str = "", names: Mapping[str, str] | None = None, way
         return file
     try:
         labels = finishes.competitions(file.rows)
-        ranked = finishes.as_places(file.rows, file.lines)
+        checked = finishes.checked_results(file.rows, file.lines, blank_as_dnf=blank_as_dnf)
+    except finishes.IncompleteResults as exc:
+        missing = set(exc.lines)
+        affected = [
+            (line, *finishes.field_key(row), row["name"])
+            for row, line in zip(file.rows, file.lines, strict=True) if line in missing
+        ]
+        raise Refused(
+            "Some events have both results and blank entries.",
+            blank_results=len(exc.lines), lines=exc.lines[:MOST], events=exc.events, affected=affected,
+        ) from None
     except ValueError as exc:
         raise Refused(str(exc)) from None
+    file.also.extend(checked.notes())
+    ranked = checked.places
+    file = replace(file, rows=ranked, lines=checked.lines)
     if form.result == "place":
-        _require_finisher(ranked, file.lines)
-        if ranked != file.rows:
+        if any(a.get("place") != b["place"] and b["place"] != "DNF"
+               for a, b in zip(checked.rows, ranked, strict=True)):
             file.also.append("Places such as T1 and 1st are read as 1. Equal places tie.")
-        return replace(file, rows=ranked)
+        return file
     file.also.append(f"{finishes.MEASURES[form.result]}. Equal results share a place.")
     columns = ["place" if c == form.result else c for c in file.columns]
-    previews = _previews(file.rows, ranked, form.result)
+    previews = _previews(checked.rows, ranked, form.result)
     return replace(
-        file, rows=ranked, columns=columns, ranked_by=form.result,
+        file, columns=columns, ranked_by=form.result,
         preview=next(iter(previews.values()), None) if len(labels) <= 1 else None,
         previews=previews,
     )
-
-
-def _require_finisher(rows: list[dict], lines: list[int]) -> None:
-    """A completed field of non-finishers must never become an upcoming event."""
-    sizes = Counter()
-    first = {}
-    for row, line in zip(rows, lines, strict=True):
-        key = finishes.field_key(row)
-        sizes[key] += 1
-        if row["place"].strip().upper() == "DNF":
-            first.setdefault(key, line)
-        else:
-            first[key] = None
-    for key, line in first.items():
-        if line is not None and sizes[key] >= 2:
-            raise Refused(f"Every starter in the event on line {line} has DNF. Remove this event.")
 
 
 def _starters(rows: list[dict]) -> list[dict]:
@@ -518,20 +514,22 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
         numbers = [c for c in numbers if c not in MATCH_RESULTS and c not in ("line", "total_line")]
     if races:
         numbers = [c for c in numbers if c.startswith("known_")]
-        if form.result == "place":
-            numbers.insert(0, "place")
     if who_played.told([dict(zip(own, cells, strict=False)) for _, cells in table]):
         numbers = [c for c in numbers if c not in who_played.COLUMNS]
-    seen, rows, lines, dates, short, words = set(), [], [], [], [], []
+    seen, rows, lines, dates, short, words = {}, [], [], [], [], []
 
     def tell(what, line):
         wrong.setdefault(what, []).append(line)
 
     for line, cells in table:
-        r = dict(zip(own, (*cells, *[""] * (len(own) - len(cells))), strict=False))
-        r.pop("", None)
         if not any(v.strip() for v in cells):
             continue
+        try:
+            result_csv.check_width(cells, own, line)
+        except ValueError as exc:
+            raise Refused(str(exc)) from None
+        r = dict(zip(own, cells, strict=True))
+        r.pop("", None)
         try:
             as_was, (r["date"], how) = r["date"], _dated(r["date"], way)
         except ValueError:
@@ -542,6 +540,8 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
         elif how == "word":
             words.append((as_was.strip(), r["date"]))
         if any(not r[c].strip() for c in needed):
+            if races:
+                raise Refused(f"Check line {line}. Give the event and entrant names for every starter.")
             tell("name", line)
             continue
         if races:
@@ -549,26 +549,21 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
                 r["competition"] = finishes.competition(r)
             who = (*finishes.field_key(r), r["name"])
             if who in seen:
+                i = seen[who]
+                if rows[i] != r:
+                    raise Refused(
+                        f"Conflicting entries for one starter on lines {lines[i]} and {line}. "
+                        "Check the event, competition and result. Keep one row per starter."
+                    )
                 tell("twice", line)
                 continue
-            seen.add(who)
-        elif not measured:
-            scores = [_score(r[c]) for c in ("home_score", "away_score")]
-            if "odd" in scores:
-                tell("odd", line)
-                continue
-            if "word" in scores:
-                tell("word", line)
-            elif scores.count(None) == 1:
-                tell("half", line)
+            seen[who] = len(rows)
         if not races and r["home"] == r["away"]:
             tell("self", line)
         for c in numbers:
             if _score(r[c]) == "odd":
                 tell(f"bare {c}", line)
                 r[c] = ""
-        if len(cells) != len(own):
-            tell("cells", line)
         rows.append(r)
         lines.append(line)
     if dates:
@@ -583,6 +578,11 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
         if best not in (None, way) and (fits or len(dates) > len(rows)):
             raise form.ask(f"The dates cannot be read yet: line {dates[0][0]} has {bad!r}. Is that "
                            f"written as {WAYS[best]}?", file.kind, near, best, True)  # fmt: skip
+    if races and dates:
+        raise Refused(
+            f"Check the date on line {dates[0][0]}. Write it as {WAYS[way]}. "
+            "Leaving out a starter could change the winner."
+        )
     if not rows:
         raise Refused(f"No row of the file has two names and a date written as {WAYS[way]}.")
     if short:
@@ -602,7 +602,7 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
         if on := wrong.get(f"bare {c}"):
             told.append(dict(said=f"{_many(len(on), 'row')} with no ordinary number in {c}. "
                              "That cell is read as empty.", lines=on))  # fmt: skip
-    if measured:
+    if not races:
         file, rows = _match_results(file, rows, lines, form.pair)
     if hands := None if races else who_played.read(rows):
         told += [dict(said=f"{_many(len(on), 'row')} {what}.", lines=[lines[i] for i in on]) for what, on in hands.wrong]
@@ -617,6 +617,8 @@ def _match_results(file: File, rows: list[dict], lines: list[int], rule: str) ->
         scored = duels.as_scores(rows, lines)
     except ValueError as exc:
         raise Refused(str(exc)) from None
+    if rule == "score":
+        return file, scored
     keys = {f"{side}_{rule}": f"{side}_score" for side in ("home", "away")}
     columns = [keys.get(c, c) for c in file.columns]
     done = (i for i, r in enumerate(scored) if r["home_score"])
@@ -638,12 +640,7 @@ def _match_results(file: File, rows: list[dict], lines: list[int], rule: str) ->
 SAID = {
     "name": " left out, as a name is missing.",
     "twice": " left out, as the same name is in that race already.",
-    "odd": " left out, as a score is no ordinary number.",
-    "word": " with a word where the score should be. These count as games still to come. "
-            "Take them out if they will not be played.",
-    "half": " with only one of the two scores. These count as games still to come.",
     "self": " with the same side twice. Look at the names.",
-    "cells": " with more or fewer cells than there are column names. Look for a comma too many.",
 }  # fmt: skip
 
 

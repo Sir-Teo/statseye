@@ -19,11 +19,11 @@ Ctrl-C stops it, and whatever it was working on. **The file is read in memory, i
 Choose the file format by how the sport is scored.
 
 - **Two sides** can be teams, individual players or pairs. Give one row per match with `date`, `home`, `away` and [a pair of results](#scoring-a-match). On neutral ground set `neutral` to `1`. Put the sides in an order you could have chosen before the match. Check forecasts warns if the winner is always on the same side of the file, since that order can give the result away.
-- **Events with many entrants** take one row per starter with `date`, `race`, `name` and [one result column](race.md#the-result-column). Give official places in `place`, points in `high_score`, strokes or penalties in `low_score`, or times in `elapsed`. Use the same date and event name throughout a field. Omit non-starters, write `DNF` for a non-finisher and leave every result blank for an upcoming event.
+- **Events with many entrants** take one row per starter with `date`, `race`, `name` and [one result column](race.md#the-result-column). Give official places in `place`, points in `high_score`, strokes or penalties in `low_score`, or times in `elapsed`. Use the same date and event name throughout a field. Omit non-starters or mark them `DNS`. Write `DNF` for a non-finisher. Leave every result blank for an upcoming event.
 
 ### Scoring a match
 
-Use the same pair of result columns throughout the file. Leave both results blank for a match still to come.
+Use the same pair of result columns throughout the file. Leave both cells present and blank for a match still to come. For example, `2025-01-25,Ava,Bea,,` has two blank results. A single score, a missing column or a word such as `TBD` stops the import and names the line. If someone never started, leave the match out unless you have an official outcome to record.
 
 | Columns | Who wins | What the model uses |
 |---|---|---|
@@ -64,6 +64,16 @@ If your result column has another heading, choose it under **Result column** and
 The page asks the same functions as the commands, and [the tests](../tests/test_gui.py) compare the two on invented files. How good such forecasts were on real games is in [the study of the filter](../research/climb/README.md) and [contests of many](race.md#how-good-it-is). The page itself adds no knowledge.
 
 **The hundred dots** are a hundred ways the game may end, all as likely, set along the margin. Blue is the home side, orange the away side and grey is level. The middle 80 are filled. Point at a margin, or move there with the arrow keys, to read how many of the hundred go that far. Chances of single percents are drawn as whole dots, so the numbers above are the exact ones.
+
+### Missing race or event results
+
+When a field contains both finishers and blank results, the page pauses before it learns from the file. A missing winning time could otherwise give the win to the runner-up.
+
+1. Choose **Download affected rows** to get a CSV listing each affected line, competition, date, event and name.
+2. Check those entries against the official results. Fill in missing results. Mark a starter who failed to finish `DNF` and a non-starter `DNS`. Save and open the corrected file.
+3. If **every** affected blank means the starter failed to finish, you can choose **Count these blanks as DNF** instead. This applies to this upload only, across all its competitions. It preserves your column and date choices and leaves the original file untouched. Events with all results blank stay scheduled.
+
+See the [example and command-line option](race.md#non-starters-and-missing-results).
 
 ### Which results count
 
@@ -129,7 +139,7 @@ The columns are those of the commands, and the page lists them with an example t
 - **reads other headings.** Where a column it needs has another name, it says which of yours it takes for it, with an example from the file, and asks before it goes on. Two columns with the same name are told apart by their place. Files parted by semicolons or tabs are read.
 - **reads a score that stands in one cell**, such as `2-1`, with that of the home side first.
 - **reads other dates.** It asks whether 03/04/2026 is in March or in April, unless the file itself shows it. A month may be a word, as in 10 Jan 2026. A year of two digits is taken for the latest that is not more than a year ahead, so 99 is 1999, and the page says which years it read.
-- **leaves out a row it cannot read**, such as one with a date that does not exist, and says so with its line. The commands stop at the first such row. Where every row can be read, both read the same rows. A quotation mark that is never closed would swallow all rows after it, so there it stops and names the line.
+- **reports damaged rows.** The page skips a match with an unreadable date or missing name and identifies its line. For ranked events, leaving out one person can change every place. A missing name or date, conflicting entries for one starter, an invalid result or the wrong number of cells stops the import. The page reports and skips exact duplicate entries. The terminal requires one row per starter.
 - **says which columns it does not use.** `home_league` and `away_league` are used only where one competition of several is chosen. The command `statseye sport` cannot be asked about a file that has them and no competition.
 - **says first what looks wrong**: a margin that cannot be true, one side under two names, a column of races that gives the result away. So does a line-up for one side only. A column such as `home_lineup` is not taken for `home_players`, and the page says what to call it. Nothing of it is put right for you. Names are kept as they stand, so with a space or a capital more it is another side.
 
