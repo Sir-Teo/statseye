@@ -28,6 +28,9 @@ def cuts(p):
 
 def moved(close, model, w):
     """The closing chances moved a share ``w`` of the way to the filter's."""
+    if w == 0:
+        # The control must retain even a price below the normal-score cutoff.
+        return tuple(close)
     c, q = cuts(close), cuts(model)
     if len(c) == 1:
         at = [data.norm.cdf(c[0] + w * (q[0] - c[0]))]

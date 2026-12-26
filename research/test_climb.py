@@ -103,6 +103,8 @@ def test_a_blend_runs_from_the_price_to_the_filter():
 
 
 def test_the_control_uses_the_price_alone():
+    tiny = (1e-9, 0.25, 0.75 - 1e-9)
+    assert blend.moved(tiny, (0.8, 0.1, 0.1), 0) == tiny
     assert blend.both((0.3, 0.7), (0.9, 0.1), 0.1, 0) == blend.stretched((0.3, 0.7), 0.1)
     assert blend.stretched((0.3, 0.7), 0.1)[1] > 0.7 > blend.stretched((0.3, 0.7), -0.1)[1]
 
