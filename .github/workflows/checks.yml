@@ -33,6 +33,7 @@ jobs:
           tests/test_engine_contests.py tests/test_table.py
           tests/test_gui.py tests/test_gui_history.py tests/test_who_played.py
           tests/test_race.py tests/test_gui_race_history.py
+          tests/test_engine_season_own.py::test_a_later_result_cannot_change_the_units_of_ranks_in_an_earlier_forecast
           tests/test_season_story.py tests/test_site.py
       - run: node --check site/site.js
       - run: node --check src/statseye/gui/page/app.js

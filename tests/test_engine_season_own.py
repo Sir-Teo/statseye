@@ -214,6 +214,29 @@ def test_an_earlier_day_does_not_change_with_what_came_after(opened):
     assert told[0] == told[1] == told[2]
 
 
+def test_a_later_result_cannot_change_the_units_of_ranks_in_an_earlier_forecast():
+    rows, rng = league(kind="won"), random.Random(1)
+    for i, row in enumerate(rows):
+        a, b = rng.sample(range(1, 10), 2)
+        if i == 70:
+            a = 100  # Only once this game ends are ranks wide enough to take logs.
+        row.update(home_known_rank=str(a), away_known_rank=str(b))
+        if row["home_score"]:
+            row.update(home_score=str(int(a < b)), away_score=str(int(a > b)))
+    rows[60]["date"] += "T12:00"  # The event keeps the time, the season fixture only its day.
+    known = own.Known(frozenset(range(60)))
+    full = own.League(rows)
+    then = own.League(full.stands(known))
+    replay = full.provider(known)
+    original = then.provider(known, replay.held)
+    assert "rank" in replay.held.found.settings.factors
+    assert replay.coming[full.ids[60]].event == rows[60]["date"] + "-60"
+    for i, starts in ((60, None), (60, full.days[60] + timedelta(days=2)), (57, None)):
+        id = full.ids[i]
+        expected = original.forecast(id, starts=starts)[0].home
+        assert replay.forecast(id, starts=starts)[0].home == expected
+
+
 def with_a_cup(home, away):
     """A long league and a cup of the same sides. One game of the league is played on the last day
     of the cup with a result, and ends so."""

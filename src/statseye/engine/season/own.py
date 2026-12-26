@@ -707,7 +707,14 @@ class Own(Provider):
         self.scores, self.wider = league.scores, held.wider
         self.teams = tuple(sorted(league.names.values()))
         self.at = {t: k for k, t in enumerate(self.teams)}
-        every = [(league.ids[i], league.games[i].contest) for i in league.mine if i not in known]
+        # The units of a known factor depend on which scores are visible. Use the same
+        # reading as the model, matching by event since fixture ids omit the time of day.
+        contests = {g.contest.event: g.contest for g in file.past}
+        contests.update((c.event, c) for c in file.ahead)
+        self._fixtures = {
+            id: contests[league.games[i].contest.event] for i, id in league.ids.items()
+        }
+        every = [(id, self._fixtures[id]) for i, id in league.ids.items() if i not in known]
         self.coming = OrderedDict(sorted(every, key=lambda x: (x[1].at, x[1].event)))
         skill = deepcopy(self._skill)
         self.begins = next(iter(self.coming.values())).at if self.coming else self.last.at
@@ -765,7 +772,7 @@ class Own(Provider):
         moved to another day."""
         if id in self.league.index:
             i = self.league.index[id]
-            c, days = self.league.games[i].contest, 0
+            c, days = self._fixtures[id], 0
             if starts is not None:
                 days = (starts - self.league.days[i]).days
             if id in self._told and not days:
@@ -807,7 +814,7 @@ class Own(Provider):
     def _ways(self, id: str, starts):
         """What both sides may have scored in a game, given its margin, and by how much the doubt that all
         games of its sides share may shift that."""
-        league, c = self.league, self.league.games[self.league.index[id]].contest
+        league, c = self.league, self._fixtures[id]
         if self._counts is None:
             return self._lands.ways(None, 0.0), 0.0
         if starts is not None:
@@ -877,7 +884,7 @@ class Own(Provider):
 
     def _luck(self, id: str, told, times: float) -> float:
         """What is left of the spread that tells who wins once strengths and drift are drawn."""
-        c = self.league.games[self.league.index[id]].contest
+        c = self._fixtures[id]
         a, b = (self.at[t] for t in self._sides(c))
         days = max(0.0, (c.at - self.begins) / any_sport.DAY)
         shared = self._cov[a, a] + self._cov[b, b] - 2 * self._cov[a, b] + 2 * self.drift**2 * days
@@ -900,7 +907,7 @@ class Own(Provider):
         """What :meth:`ended` tells, worked out."""
         id = fixture.id
         told, wide = self.forecast(id, starts=fixture.starts)
-        c = self.league.games[self.league.index[id]].contest
+        c = self._fixtures[id]
         times = wide * (self.held.found.settings.long if c.long else 1.0)
         home, away = self._sides(c)
         off = run.strengths[:, self.at[home]] - run.strengths[:, self.at[away]]
