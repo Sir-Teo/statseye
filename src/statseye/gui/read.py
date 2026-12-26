@@ -535,6 +535,7 @@ def summary(file: File) -> dict:
     over = [_score(r["home_score"]) == _score(r["away_score"]) == "number" for r in rows]
     out |= _days([(_on(r["date"]), o) for r, o in zip(rows, over, strict=True)])
     ahead = [r for r, o in zip(rows, over, strict=True) if not o]
+    finished = [r.get("competition") or "" for r, o in zip(rows, over, strict=True) if o]
     competitions = sorted({r["competition"] for r in rows if r.get("competition")})
     if len(competitions) < 2:  # There is none to choose, and leagues take one that is chosen.
         out["extra"] = [c for c in out["extra"] if c not in ("home_league", "away_league")]
@@ -546,6 +547,8 @@ def summary(file: File) -> dict:
         "sides": len({r[c] for r in rows for c in ("home", "away")}),
         "unused": [c.removesuffix(" (not used)") for c in file.columns if c not in known],
         "competitions": competitions, "seasons": _seasons(rows),
+        "scored_competitions": sorted(set(finished) - {""}),
+        "unlabelled_results": finished.count(""),
         "level": any(float(r["home_score"]) == float(r["away_score"])
                      for r, o in zip(rows, over, strict=True) if o),
         "neutral": all(r.get("neutral") in YES for r in rows),
