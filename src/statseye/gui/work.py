@@ -13,7 +13,7 @@ from multiprocessing import get_context
 from threading import Lock, Thread
 from time import monotonic
 
-from . import answer, history
+from . import answer, history, race_history
 
 WORK = {
     "look": answer.look,
@@ -21,6 +21,7 @@ WORK = {
     "rest": answer.rest,
     "race": answer.race,
     "history": history.check,
+    "race_history": race_history.check,
 }
 
 

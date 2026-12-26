@@ -37,7 +37,7 @@
 <div class="top">
 <h1>A file of past scores is enough</h1>
 <div>
-<p class="lead">Forecast the next game, play out the season and see which results matter most. Use your own scores from any two-sided sport or race.</p>
+<p class="lead">Use your own results to forecast a match or a race. Compare <a href="demo/index.html#league">teams</a>, try <a href="demo/index.html#singles">singles</a> or check each rider’s chance of winning a <a href="demo/index.html#races">race</a>.</p>
 <p class="go"><a class="main" href="demo/index.html">Try the demo</a> <a href="#what-if">Change a result</a></p>
 </div>
 </div>
@@ -58,7 +58,7 @@
 <div class="plot" id="plot"></div>
 </div>
 <p class="read" id="read">Each dot is one of 100 ways the game may end, all as likely.</p>
-<p class="small">Choose any two sides. They are invented, and so are the <a href="demo/league.csv" download>504 games</a> it learned from.</p>
+<p class="small">Choose two teams from <a href="demo/league.csv" download>504 invented games</a>. Use <b>Check forecasts</b> in the demo to see how often predictions came true.</p>
 <p class="hidden" id="said" role="status"></p>
 <noscript><p class="needs">The drawings need JavaScript. Nothing is loaded from any other address.</p></noscript>
 </section>
@@ -103,7 +103,7 @@
 </div>
 <div class="card">
 <h3>Races, too</h3>
-<p>Skiing, motor racing, golf. Each dot is a win in 100 races. <a href="demo/index.html#races">Open it</a></p>
+<p>Skiing, motor racing, golf. Each dot is a win in 100 races. <a href="demo/index.html#races">Open the demo</a> and choose <b>Check forecasts</b> to compare predictions with past results.</p>
 <div class="scroll" id="race" tabindex="0" role="region" aria-label="The chances of six riders in one race"></div>
 </div>
 </div>
@@ -151,17 +151,17 @@
 </section>
 
 <section class="part" id="begin">
-<h2>Try it on your own games</h2>
+<h2>Try it on your own results</h2>
 <ol class="commands">
 <li><pre tabindex="0"><code>python -m pip install '.[fit]'</code></pre><p>Needs Python 3.11 or newer. Nothing is offered for download here: you need a copy of the source.</p></li>
-<li><pre tabindex="0"><code>statseye gui</code></pre><p>Opens a page in your browser. Drop a file of 20 games or more on it: date, home, away and the two scores.</p></li>
+<li><pre tabindex="0"><code>statseye gui</code></pre><p>Opens a page in your browser. Drop a CSV with at least 20 games or 10 races. The page shows the columns to use.</p></li>
 </ol>
 <p class="gap2">Your file stays on your computer. It is read in memory and sent nowhere.</p>
 </section>
 </main>
 
 <footer class="foot">
-<p>Every league, team and rider shown here is invented. The counts are of real games.</p>
+<p>The demo uses invented teams, players and riders. The research uses real results.</p>
 <p>These pages load nothing from any other address, set no cookies and have no analytics.</p>
 </footer>
 <script src="invented.js"></script>

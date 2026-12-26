@@ -1,4 +1,4 @@
-"""Record what "statseye gui" answers of its three invented files, for a page that needs no program.
+"""Record what "statseye gui" answers of its invented files, for a page that needs no program.
 
     python -m tools.record_demo --into FOLDER
 
@@ -10,15 +10,15 @@ takes some fifteen seconds and well under 1.5 MB.
 
     index.html style.css spread.css spread.js app.js    the page, from src/statseye/gui/page
     kit.css                                             the colours, from src/statseye/engine/season
-    league.csv season.csv races.csv                     the invented files
+    league.csv season.csv races.csv singles.csv         the invented files
     recorded.js                                         window.STATSEYE_RECORDED = {...};
 
-``index.html#league``, ``#season`` and ``#races`` open with that file. In the program
+``index.html#league``, ``#season``, ``#races`` and ``#singles`` open with that file. In the program
 ``recorded.js`` is served empty; here it is one line of JSON between ``window.STATSEYE_RECORDED = ``
 and ``;``. :func:`load` reads it back and :func:`record` makes it, in this layout:
 
     {"start": {"columns": {...}, "samples": [{"id", "title", "what"}], "largest": n},
-     "files": {"league" | "season" | "races": {
+     "files": {"league" | "season" | "races" | "singles": {
          "file": {"file", "sample", "found": {what the file holds}, "names": [every side]},
          "work": {"jobs": {...}, "doubts": [...], "notes": {"who": [how the settings were found]}},
          "answers": {KEY: answer}}}}
@@ -26,10 +26,10 @@ and ``;``. :func:`load` reads it back and :func:`record` makes it, in this layou
 A KEY is the question and what is told with it, sorted by name, with nothing for what is empty, not
 escaped:
 
-    game?away=Fennick&home=Cindervale              two sides of league or season, both ways round
+    game?away=Fennick&home=Cindervale              two sides of league, season or singles, both orders
     game?away=Fennick&home=Cindervale&neutral=1    the same on neutral ground
     sides                                          strengths
-    history                                        forecasts checked against past games
+    history                                        forecasts checked against past games or races
     coming, one?n=0                                the games to come of season, and each of them
     season?points=3-1-0                            its table at the end, for 1-0-0, 2-1-0 and 3-1-0
     races                                          the two races to come
@@ -75,14 +75,14 @@ class _Done:
 
 def _questions(file: Opened):
     """Everything that the page can ask of a file."""
+    file.learn("history")
+    yield "history", {}
     if file.file.kind == "races":
         file.learn("race")
         yield "races", {}
         return
     file.learn("who")
     yield "sides", {}
-    file.learn("history")
-    yield "history", {}
     names = file.told()["names"]
     for home in names:
         for away in names:

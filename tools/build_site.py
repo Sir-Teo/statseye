@@ -56,7 +56,8 @@ REAL = (
 
 def told(recording: dict) -> dict:
     """What the first page draws: every game of the league, the season and one race."""
-    league, season, races = (recording["files"][name]["answers"] for name in SAMPLES)
+    files = recording["files"]
+    league, season, races = (files[name]["answers"] for name in ("league", "season", "races"))
     wanted = (
         "home",
         "away",
@@ -77,8 +78,8 @@ def told(recording: dict) -> dict:
     }
     return dict(
         first=FIRST,
-        sides=recording["files"]["league"]["file"]["names"],
-        notes=[n.removesuffix(".") for n in recording["files"]["league"]["work"]["notes"]["who"]],
+        sides=files["league"]["file"]["names"],
+        notes=[n.removesuffix(".") for n in files["league"]["work"]["notes"]["who"]],
         games=games,
         season=[
             {k: s[k] for k in ("name", "mean", "places")}
@@ -195,25 +196,34 @@ def faults(
     ]
     if "demo/recorded.js" in files:
         kept = record_demo.load(folder / "demo")["files"]
-        for name in ("league", "season"):
-            sides = kept[name]["file"]["names"]
-            if "history" not in kept[name]["answers"]:
+        for name in SAMPLES:
+            if name not in kept:
+                out.append(f"the demo has no recording for {name}")
+                continue
+            answers = kept[name]["answers"]
+            if "history" not in answers:
                 out.append(f"the demo has no history check for {name}")
+            if kept[name]["file"]["found"]["kind"] == "races":
+                if "races" not in answers:
+                    out.append("the demo has no answer for races")
+                continue
+            if "sides" not in answers:
+                out.append(f"the demo has no strengths for {name}")
+            sides = kept[name]["file"]["names"]
             out += [
-                f"the demo has no answer for {a} at home to {b} in {name}"
+                f"the demo has no answer for {a} {where} {b} in {name}"
                 for a in sides
                 for b in sides
-                if a != b and f"game?away={b}&home={a}" not in kept[name]["answers"]
+                for where, suffix in (
+                    ("at home to", ""),
+                    ("on neutral ground against", "&neutral=1"),
+                )
+                if a != b and f"game?away={b}&home={a}{suffix}" not in answers
             ]
-        out += [
-            f"the demo has no answer for {what}"
-            for name, what in (
-                ("season", "season?points=3-1-0"),
-                ("season", "coming"),
-                ("races", "races"),
-            )
-            if what not in kept[name]["answers"]
-        ]
+            if kept[name]["file"]["found"]["ahead"]:
+                for what in ("coming", "season?points=3-1-0"):
+                    if what not in answers:
+                        out.append(f"the demo has no answer for {what}")
     return out
 
 

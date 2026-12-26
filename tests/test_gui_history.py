@@ -8,6 +8,7 @@ import pytest
 
 pytest.importorskip("numpy")
 
+from statseye.gui import history
 from statseye.gui.history import check, replay
 from statseye.gui.read import read, summary
 
@@ -51,6 +52,32 @@ def test_unscored_games_and_optional_columns_cannot_change_the_replay():
     extra.extend([rows[0] | dict(home_score="", away_score=""), rows[-1] | {"away_score": ""}])
     assert list(replay(extra[::-1])) == plain
     assert list(replay([r | {"line": "-25"} for r in extra])) == plain
+
+
+def test_new_partners_carry_their_earlier_results_on_neutral_ground():
+    # A and B always won, each with someone else. At 32 games Live has
+    # enough repeat pairings to recognise doubles on its next fit.
+    pairs = ("A / X", "C / Z", "B / Y", "D / W")
+    rows = games(32)
+    for i, r in enumerate(rows):
+        r.update(home=pairs[i % 4], away=pairs[(i % 4) ^ 1], neutral="1",
+                 home_score=str(1 - i % 2), away_score=str(i % 2))  # fmt: skip
+    first = dict(date="2025-02-02", home="A / B", away="C / D", neutral="1",
+                 home_score="1", away_score="0")  # fmt: skip
+    second = first | dict(home="C / D", away="A / B", home_score="0", away_score="1")
+    rows.extend([first, second])
+    issued = list(replay(rows))
+    a, b = issued[-2:]
+    assert (a.home, a.away, a.prior, a.outcome) == ("A / B", "C / D", 32, 0)
+    assert (b.home, b.away, b.prior, b.outcome) == ("C / D", "A / B", 32, 2)
+    assert a.prediction[0] > 0.8
+    assert b.prediction == pytest.approx(a.prediction[::-1])
+
+    # A later singles result must not switch off the earlier doubles fit.
+    single = first | dict(date="2025-02-03", home="Ash", away="Elm")
+    assert list(replay([*rows, single]))[:-1] == issued
+    extra = [r | dict(home_players="C;D", away_players="A;B") for r in rows]
+    assert list(replay(extra)) == issued
 
 
 def test_a_future_fixture_cannot_choose_the_competition():
@@ -121,7 +148,7 @@ def test_a_first_draw_counts_as_a_draw_even_if_the_model_never_saw_one():
     json.dumps(check(rows), allow_nan=False)
 
 
-def test_paired_scores_and_home_win_bands_can_be_rebuilt_from_the_games():
+def test_paired_scores_and_calibration_can_be_rebuilt_from_the_games():
     rows = games()
     issued = list(replay(rows[::-1]))
     report = check(rows)
@@ -142,10 +169,71 @@ def test_paired_scores_and_home_win_bands_can_be_rebuilt_from_the_games():
 
     assert report["brier"] == pytest.approx(mean(loss(g.prediction, g.outcome) for g in issued))
     assert report["baseline"] == pytest.approx(mean(loss(g.baseline, g.outcome) for g in issued))
-    assert sum(b["n"] for b in report["bands"]) == len(issued)
-    for b in report["bands"]:
-        band = [g for g in issued if b["low"] <= g.prediction[0] < b["high"]]
-        assert b["n"] == len(band)
-        assert b["wins"] == sum(g.outcome == 0 for g in band)
-        if band:
-            assert b["forecast"] == pytest.approx(mean(g.prediction[0] for g in band))
+    calibration = report["calibration"]
+    assert set(calibration) == {"home", "draw", "away"}
+    for i, name in enumerate(("home", "draw", "away")):
+        assert sum(b["n"] for b in calibration[name]) == len(issued)
+        for b in calibration[name]:
+            assert set(b) == {"low", "high", "n", "forecast", "observed"}
+            band = [
+                g
+                for g in issued
+                if b["low"] <= g.prediction[i] < b["high"] or g.prediction[i] == b["high"] == 1
+            ]
+            assert b["n"] == len(band) > 0
+            assert type(b["observed"]) is int
+            assert b["observed"] == sum(g.outcome == i for g in band)
+            assert b["forecast"] == pytest.approx(mean(g.prediction[i] for g in band))
+    # Earlier clients read home wins under their original keys.
+    assert report["bands"] == [
+        dict(low=b["low"], high=b["high"], n=b["n"], forecast=b["forecast"], wins=b["observed"])
+        for b in calibration["home"]
+    ]
+
+
+def test_no_draws_still_counts_every_game_in_the_zero_chance_band():
+    rows = [r | {"home_score": "2"} if r["home_score"] == r["away_score"] else r for r in games()]
+    report = check(rows)
+    assert report["calibration"]["draw"] == [
+        dict(low=0.0, high=0.2, n=report["scored"], forecast=0.0, observed=0)
+    ]
+
+
+@pytest.mark.parametrize("position", ["home", "away"])
+def test_winner_order_warning_uses_every_date_of_the_selected_competition(position):
+    rows = [r | dict(competition="Singles", neutral="1", home_score="0", away_score="0")
+            | {position + "_score": "1"} for r in games(23)]  # fmt: skip
+    other = [r | dict(competition="League") for r in games()]
+    result = check(rows + other, "Singles")
+    assert result["any_neutral"] and result["winner_position"] == position
+    for i in (0, -1):
+        different = list(rows)
+        different[i] = rows[i] | {"home_score": "1", "away_score": "1"}
+        assert not check(different)["winner_position"]
+
+
+def test_bands_keep_fractional_credit_for_shared_wins():
+    bands = history.Bands()
+    bands.add(0.3, 0.5)
+    bands.add(0.25, 1)
+    assert bands.rows() == [dict(low=0.2, high=0.4, n=2, forecast=0.275, observed=1.5)]
+
+
+@pytest.mark.parametrize("outcome, name", [(0, "home"), (1, "draw"), (2, "away")])
+def test_each_boundary_starts_a_band_except_one_which_ends_the_last(monkeypatch, outcome, name):
+    def issued(*args):
+        for i, p in enumerate((0.0, 0.2, 0.4, 0.6, 0.8, 1.0)):
+            chances = [0.0, 0.0, 0.0]
+            chances[outcome] = p
+            chances[(outcome + 1) % 3] = 1 - p
+            yield history.Checked(
+                "2025-01-31", "Ash", "Elm", 30, tuple(chances), (0.5, 0, 0.5), i % 3
+            )
+
+    monkeypatch.setattr(history, "replay", issued)
+    bands = check([])["calibration"][name]
+    assert [b["low"] for b in bands] == [0.0, 0.2, 0.4, 0.6, 0.8]
+    assert [b["high"] for b in bands] == [0.2, 0.4, 0.6, 0.8, 1.0]
+    assert [b["n"] for b in bands] == [1, 1, 1, 1, 2]
+    assert [b["forecast"] for b in bands] == pytest.approx([0.0, 0.2, 0.4, 0.6, 0.9])
+    assert sum(b["observed"] for b in bands) == 2

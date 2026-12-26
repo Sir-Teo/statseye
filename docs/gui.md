@@ -1,6 +1,6 @@
 # StatsEye in a browser
 
-`statseye gui` opens a page on your own computer. Drop a file of past scores on it and it tells who wins, by how much, and how sure that is. It needs NumPy and nothing else.
+`statseye gui` opens a page on your own computer. Drop a file of past results on it to forecast a match, a league season or a race. You can also check the forecasts against results in your file.
 
 ```sh
 python -m pip install '.[fit]'    # from a checkout
@@ -16,14 +16,21 @@ Ctrl-C stops it, and whatever it was working on. **The file is read in memory, i
 
 ## What it answers
 
+Choose the file format by how the sport is scored.
+
+- **Two sides** can be teams, individual players or pairs. Give one row per match with `date`, `home`, `away`, `home_score` and `away_score`. On neutral ground set `neutral` to `1`. Put the sides in an order you could have chosen before the match. Check forecasts warns if the winner is always on the same side of the file, since that order can give the result away.
+- **Races and other contests with many entrants** take one row per entrant with `date`, `race`, `name` and `place`. Use the same date and race name throughout a field. Write `DNF` for a non-finisher.
+
+If you only know who won a match, give the winner 1 and the loser 0. This supports win forecasts. To forecast margins and totals, give the actual scores. Leave both scores blank for an upcoming match, or every place blank for an upcoming race.
+
 | | What is told | The same as a command |
 |---|---|---|
 | **Two sides** | who wins, level where games end so, the margin, how much is scored, and what the margin adds up from | `statseye sport games.csv Reds Blues` |
 | **Games to come** | every game of the file without a score | `statseye sport games.csv` |
 | **Strengths** | all sides from the best down, with the doubt about each | none, see `strengths()` in [the filter](skill.md) |
 | **Rest of the season** | points at the end, and the chance of every place | `statseye season games.csv 3-1-0` |
-| [**Check forecasts**](#check-forecasts) | how well earlier scores predicted later games in one competition | on the page only |
 | **Races** | to win, the first three, to drop out, and the place to expect | `statseye race results.csv` |
+| [**Check forecasts**](#check-forecasts) | how well earlier results predicted later matches or race winners | on the page only |
 
 The page asks the same functions as the commands, and [the tests](../tests/test_gui.py) compare the two on invented files. How good such forecasts were on real games is in [the study of the filter](../research/climb/README.md) and [contests of many](race.md#how-good-it-is). The page itself adds no knowledge.
 
@@ -43,15 +50,21 @@ If every game in the file is on neutral ground, the box starts checked. The comm
 
 ## Check forecasts
 
-Open a file of games, choose **Check forecasts**, pick a competition if there are several, and press **Run check**. The [replay](../src/statseye/gui/history.py) needs at least 20 results in that competition, including one win, and another scored game on a later date.
+Open a file, choose **Check forecasts** and press **Run check**. The first results are for training only. StatsEye forecasts a whole day before seeing any result from that day, even if the dates include times. It updates ratings after each day and refits the settings when the history has grown by at least 25% since the last fit.
 
-The first results are for training only. From then on, StatsEye forecasts each day's games before it sees any of that day's scores, even if the dates include times. Ratings update after each day. StatsEye fits the settings again when the number of results has grown by at least 25% since the last fit. Until a fit includes a draw, its estimated chance is zero. The other tabs fit the full history.
+**Two sides.** Pick a competition if there are several. The [match replay](../src/statseye/gui/history.py) needs at least 20 results in that competition, including one win, and another scored match on a later date. If any completed games name a competition, the check leaves out unlabelled results.
 
-The replay uses scores, team names, dates, season labels and neutral-ground flags. It leaves out odds, line-ups and extra statistics. It tests individual games and says nothing about the chances of winning a title. If any completed games name a competition, the check leaves out results with no competition name.
+The replay uses scores, side names, dates, season labels and neutral-ground flags. For doubles, write both sides as pairs such as `Ann Lee / Bo Diaz`. With enough repeated pairings in earlier matches, StatsEye can rate each player and use those ratings when partners change. A draw gets zero probability until a fit includes one.
 
-**Lower is better** for the half Brier score. It measures errors in the chances of a home win, a draw and an away win. The comparison, **Earlier result rates**, gives the same chances to every game on a day, using how often each outcome happened before then. Compare the scores to see which approach gave more accurate probabilities over the games checked.
+**Races.** The [race replay](../src/statseye/gui/race_history.py) needs at least 10 completed races and another on a later date, each with at least two entrants and one finisher. It uses entrant names, race names, dates, seasons and places to check each entrant's chance of winning. Joint winners share one win equally.
 
-The table groups games by the forecast chance of a home win. A chance of exactly 60% falls in the 60–80% group. The last group includes 100%. If the forecast averaged 70% in a group, did the home side win about seven in ten? Check how many games went into it. A few results can shift a small group sharply.
+Both checks leave out odds, line-ups and extra statistics. Other tabs can use more information and fit the full history. The checks cover individual events only. They say nothing about the chances of winning a title.
+
+**Lower is better** for the half Brier score. It measures the error across all possible outcomes, giving each match or race equal weight. For matches, compare StatsEye with **Earlier result rates**, which give every match that day the same chances based on how often each outcome happened before then. For races, the comparison gives each entrant an equal chance in that race.
+
+**Read the table** by choosing a win for either side, or **Draw** where matches ended level. For neutral matches, **First side wins** and **Second side wins** follow the order in the file. The overall score stays the same whichever outcome you choose. For races the table groups all entrants by their chance of winning.
+
+If the forecast averaged 70% in a group, did the outcome happen about seven times in ten? A chance of exactly 60% falls in the 60–80% group. The last group includes 100%. Check how many matches or entries went into each group. A few results can shift a small group sharply.
 
 ## The file
 
@@ -84,10 +97,10 @@ Only this computer. It listens on 127.0.0.1, answers no other name than that and
 
 ## Without a program
 
-[`tools/record_demo.py`](../tools/record_demo.py) writes the same page with its answers of the three invented files into a folder. It then opens from any web server or by a double click, and cannot open files of your own.
+[`tools/record_demo.py`](../tools/record_demo.py) saves the page and its answers for four invented files in a folder. It opens from any web server or by a double click, and cannot open files of your own.
 
 ```sh
 python -m tools.record_demo --into FOLDER
 ```
 
-The [project site](site.md) includes this demo. Open **Check forecasts** in **A league** or **Half a season** to see the recorded results.
+The [project site](site.md) includes this demo. Open **Check forecasts** in **A league**, **Half a season**, **Singles** or **Races** to see the recorded results. **Singles** has 112 neutral matches between eight tennis players, with no draws. Only the winners are recorded.

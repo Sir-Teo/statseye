@@ -21,6 +21,8 @@ RIDERS = ("Ada Finch", "Bram Holt", "Cleo Marsh", "Dov Lark", "Esme Thorn", "Fin
           "Greta Vale", "Hugo Pike", "Iris Wren", "Jonah Sedge", "Kit Alder", "Lena Moss",
           "Milo Crane", "Nell Briar")  # fmt: skip
 CREWS = ("Copper", "Slate", "Fern", "Dusk", "Chalk", "Moor", "Tide")
+PLAYERS = ("Ari Brindlewick", "Bea Cindermere", "Caz Fallowden", "Dara Elmwick",
+           "Eli Mosswater", "Flo Quillmere", "Gus Westfern", "Hazel Dellbrook")  # fmt: skip
 
 
 def league() -> Iterator[dict]:
@@ -68,17 +70,29 @@ def season() -> Iterator[dict]:
                        away_score=goals[1] if over else "")  # fmt: skip
 
 
-def _rounds(rng: random.Random) -> Iterator[tuple[str, str]]:
-    """Everybody at home to everybody once, in rounds in which each plays once."""
-    clubs = list(CLUBS)
-    rng.shuffle(clubs)
-    fixed, others, n = clubs[0], clubs[1:], len(clubs)
+def _rounds(rng: random.Random, names: tuple[str, ...] = CLUBS) -> Iterator[tuple[str, str]]:
+    """Each pair in both orders, in rounds in which everybody plays once."""
+    sides = list(names)
+    rng.shuffle(sides)
+    fixed, others, n = sides[0], sides[1:], len(sides)
     for back in range(2):
         for r in range(n - 1):
             row = [fixed, *others[r:], *others[:r]]
             for i in range(n // 2):
                 pair = row[i], row[n - 1 - i]
                 yield pair if (r + i + back) % 2 else pair[::-1]
+
+
+def singles() -> Iterator[dict]:
+    """Eight singles players meet four times each. Only the winner is recorded."""
+    rng, first = random.Random(47), date(2025, 2, 1)
+    good = {name: rng.gauss(0, 1) for name in PLAYERS}
+    matches = (pair for _ in range(2) for pair in _rounds(rng, PLAYERS))
+    for i, (home, away) in enumerate(matches):
+        day = first + timedelta(weeks=i // (len(PLAYERS) // 2))
+        won = int(rng.random() < 1 / (1 + exp(good[away] - good[home])))
+        yield dict(date=str(day), home=home, away=away, home_score=won, away_score=1 - won,
+                   neutral="1")  # fmt: skip
 
 
 def races() -> Iterator[dict]:
@@ -103,6 +117,8 @@ SAMPLES = {
     "season": ("Half a season", "Ten invented clubs with draws, and 40 games still to play.",
                season),
     "races": ("Races", "Sixty invented races of fourteen riders, and two to come.", races),
+    "singles": ("Singles", "Eight invented tennis players. Only the winner of each match is known.",
+                singles),
 }  # fmt: skip
 """Each with its name and what it holds."""
 
@@ -120,4 +136,4 @@ def csv_of(name: str) -> str:
     return written(SAMPLES[name][2]())
 
 
-__all__ = ["SAMPLES", "csv_of", "league", "races", "season", "written"]
+__all__ = ["SAMPLES", "csv_of", "league", "races", "season", "singles", "written"]

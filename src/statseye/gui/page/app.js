@@ -127,6 +127,10 @@
 
   function warning(told, work, about) {
     const selected = work === "rest" ? told.about : about;
+    if (told.winner_position) {
+      const side = told.winner_position === "home" ? "first" : "second";
+      return `The ${side} side won every game, including the training games. Check whether the file lists sides by result. If it does, the order gives away the winner. Use the pre-match order and keep each score with its side.`;
+    }
     if (told.rough) return `Only ${many(told.rough, "game")}${selected ? ` in ${selected}` : ""}. With fewer than 20 results, StatsEye uses starting settings. Treat this forecast as a rough estimate.`;
     if (work === "who" && !selected && open.found.competitions.length > 1)
       return "This forecast combines competitions. Choose a single competition if the rules differ, for example if only some games can end in a draw.";
@@ -159,10 +163,10 @@
     document.title = "StatsEye";
     where.textContent = recorded ? "Recorded answers of invented files" : "Runs on this computer alone";
     const top = el("div", { class: "start" },
-      el("h1", {}, "Who wins, by how much, and how sure that is"),
+      el("h1", {}, "Who’s likely to win?"),
       el("p", { class: "lead" }, recorded
-        ? "This is a recording of the page that opens with the command statseye gui. It answers what can be asked of three invented files."
-        : "Open a file of past scores from any sport. StatsEye finds from the file itself how that sport goes, and tells what may happen next."));
+        ? "Try a league, a season, singles or races. The examples use invented results recorded with statseye gui."
+        : "Open past results from any sport. Use scores for two teams, players or pairs, or finishing places for a field of competitors."));
     const note = el("div", { class: "note" });
     if (why) note.append(mapping(why).box);
     const input = el("input", { type: "file", accept: ".csv,.txt,.tsv,text/csv", onchange: () => input.files[0] && openFile(input.files[0], note) });
@@ -187,7 +191,7 @@
 
   function columns() {
     const box = el("div", { class: "cols" });
-    const buttons = [["games", "Games of two sides", "season.csv"], ["races", "Races", "races.csv"]].map(([kind, title, example]) =>
+    const buttons = [["games", "Teams and players", "season.csv"], ["races", "Races and rankings", "races.csv"]].map(([kind, title, example]) =>
       el("button", { type: "button", onclick: (e) => put(kind, title, example, e.currentTarget) }, title));
     const link = el("a", { download: "" }, "Download an example file");
     function put(kind, title, example, button) {
@@ -196,9 +200,9 @@
       box.replaceChildren(scroll(`Columns of a file: ${title}`, el("table", {}, head(left("Column"), left("Needed"), left("What goes in it")),
         el("tbody", {}, begin.columns[kind].map((c) => el("tr", {}, el("td", { class: "left" }, el("code", {}, c.name)), el("td", {}, c.needed ? "yes" : "no"), el("td", {}, c.what)))))));
     }
-    put("games", "Games of two sides", "season.csv", buttons[0]);
+    put("games", "Teams and players", "season.csv", buttons[0]);
     return el("section", { class: "section" }, el("h2", {}, "What the file holds"),
-      el("p", { class: "gap" }, "One line for each game, or for each who took part in a race, under a line of column names. ", link),
+      el("p", { class: "gap" }, "Use one row per match or one per entrant in a race. Keep the sides in pre-match order. If only the winner is known, use 1 for the winner and 0 for the loser. Set neutral=1 when neither side is at home. ", link),
       el("div", { class: "tabs", role: "group", "aria-label": "Kind of file" }, buttons), box);
   }
 
@@ -212,7 +216,7 @@
       el("input", { type: "text", id: one, list: some, placeholder: "margin, scored", ...said, onchange: (e) => { asked.level = e.target.value.trim(); } }),
       el("datalist", { id: some }, ["margin, scored", "each other, margin, scored", "margin, scored, each other", "wins, margin, scored"].map((v) => el("option", { value: v })))),
     el("div", { class: "field" }, el("label", { for: two }, "Points taken or given"),
-      el("textarea", { id: two, rows: "2", placeholder: "Everton -8 2024-02-26", ...said, onchange: (e) => { asked.adjust = e.target.value.trim(); } }))];
+      el("textarea", { id: two, rows: "2", placeholder: "Ivy Bridge -2 2024-02-26", ...said, onchange: (e) => { asked.adjust = e.target.value.trim(); } }))];
   }
 
   /* The other application. With a file of games open it opens that file's own season, and the invented
@@ -239,7 +243,7 @@
         some.length > 1 ? chooser("Competition", some.map((c) => [c, c]), asked.about, (v) => { asked.about = v; }) : "",
         f.seasons.length > 1 ? chooser("Season", [["", "The one with games to come"], ...f.seasons.map((x) => [x, x])], asked.season, (v) => { asked.season = v; }) : "",
         ...rulesFor(asked));
-      text.append(tools, el("p", { class: "small gap", id: "rules-said" }, "The last two may stay empty. Sides that are level on points are parted by the sum of their margins and then by lot, or in the order you give: each other, margin, scored, wins. \"Each other\" is the points a game in the games between them, and \"scored\" is all the goals or points a side scored. Many soccer leagues use margin, scored. Points go one side to a line, such as Everton -8 2024-02-26. A minus takes them away and a plus gives them. They count from the end of that day, or from the start where no day is given."),
+      text.append(tools, el("p", { class: "small gap", id: "rules-said" }, "The last two may stay empty. Sides that are level on points are parted by the sum of their margins and then by lot, or in the order you give: each other, margin, scored, wins. \"Each other\" is the points a game in the games between them, and \"scored\" is all the goals or points a side scored. Points go one side to a line, such as Ivy Bridge -2 2024-02-26. A minus takes them away and a plus gives them. They count from the end of that day, or from the start where no day is given."),
         el("p", { class: "small gap" }, "The file is handed over in memory and written nowhere. How often such chances came true was never counted for it."));
     }
     const button = (label, more, plain) => el("button", { type: "button", class: plain ? "plain" : undefined, onclick: () => begins(more) }, label);
@@ -342,30 +346,25 @@
       el("p", { class: "ink" }, found(f)), also(f));
     const look = el("div", {}), view = el("div", { class: "view", tabindex: "-1" }), notes = el("div", {});
     open.view = view; open.notes = notes;
-    if (f.kind === "races") {
-      main.replaceChildren(top, look, view, notes, explorer());
-      open.tab = "races";
-    } else {
-      const tabs = Object.keys(TABS).filter((t) => f.ahead || (t !== "coming" && t !== "season"));
-      const bar = el("div", { class: "tabs", role: "tablist", "aria-label": "What to ask" });
-      const pick = (t, focus) => {
-        open.tab = t;
-        for (const b of bar.children) { const on = b.dataset.tab === t; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; if (on) { bar.scrollLeft = b.offsetLeft - bar.offsetLeft - 60; if (focus) b.focus(); } }
-        view.setAttribute("aria-labelledby", `tab-${t}`);
-        render();
-      };
-      open.pick = pick;
-      bar.append(...tabs.map((t) => el("button", { type: "button", role: "tab", id: `tab-${t}`, "data-tab": t, onclick: () => pick(t) }, TABS[t], t === "coming" ? [" ", el("small", {}, String(f.ahead))] : null)));
-      bar.addEventListener("keydown", (e) => {
-        const at = tabs.indexOf(open.tab), last = tabs.length - 1;
-        const to = { ArrowLeft: at ? at - 1 : last, ArrowRight: at < last ? at + 1 : 0, Home: 0, End: last }[e.key];
-        if (to !== undefined) { e.preventDefault(); pick(tabs[to], true); }
-      });
-      view.setAttribute("role", "tabpanel");
-      main.replaceChildren(top, look, bar, view, notes, explorer());
-      pick(told.sample === "season" ? "season" : "game");
-    }
-    if (f.kind === "races") render();
+    const labels = f.kind === "races" ? { races: "Races", history: TABS.history } : TABS;
+    const tabs = Object.keys(labels).filter((t) => f.ahead || (t !== "coming" && t !== "season"));
+    const bar = el("div", { class: "tabs", role: "tablist", "aria-label": "What to ask" });
+    const pick = (t, focus) => {
+      open.tab = t;
+      for (const b of bar.children) { const on = b.dataset.tab === t; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; if (on) { bar.scrollLeft = b.offsetLeft - bar.offsetLeft - 60; if (focus) b.focus(); } }
+      view.setAttribute("aria-labelledby", `tab-${t}`);
+      render();
+    };
+    open.pick = pick;
+    bar.append(...tabs.map((t) => el("button", { type: "button", role: "tab", id: `tab-${t}`, "data-tab": t, onclick: () => pick(t) }, labels[t], t === "coming" ? [" ", el("small", {}, String(f.ahead))] : null)));
+    bar.addEventListener("keydown", (e) => {
+      const at = tabs.indexOf(open.tab), last = tabs.length - 1;
+      const to = { ArrowLeft: at ? at - 1 : last, ArrowRight: at < last ? at + 1 : 0, Home: 0, End: last }[e.key];
+      if (to !== undefined) { e.preventDefault(); pick(tabs[to], true); }
+    });
+    view.setAttribute("role", "tabpanel");
+    main.replaceChildren(top, look, bar, view, notes, explorer());
+    pick(told.sample === "season" ? "season" : tabs[0]);
     doubts(look);
     scrollTo(0, 0);
     if (!first) visit(top.querySelector("h1"));
@@ -767,10 +766,10 @@
     ask();
   }
 
-  /* Check past games ------------------------------------------------------------------------- */
+  /* Check past results ---------------------------------------------------------------------- */
 
   function viewHistory() {
-    const mine = open, some = mine.found.scored_competitions, box = el("div", { class: "replay" });
+    const mine = open, some = mine.found.scored_competitions || [], box = el("div", { class: "replay" });
     if (mine.checkAbout === undefined) mine.checkAbout = some.includes(mine.about) ? mine.about : some[0] || "";
     const run = () => {
       const about = mine.checkAbout;
@@ -784,7 +783,9 @@
     };
     mine.view.append(el("div", {},
       el("h2", {}, "How well did the forecasts hold up?"),
-      el("p", { class: "gap" }, "After at least 20 results, StatsEye predicts each day’s games using only scores from earlier dates. The check covers individual games and leaves out title chances."),
+      el("p", { class: "gap" }, mine.found.kind === "races"
+        ? "After at least 10 races, StatsEye estimates each starter’s chance of winning from places on earlier dates."
+        : "After at least 20 results, StatsEye predicts each day’s games from scores on earlier dates. This checks individual games, leaving out title chances."),
       some.length && mine.found.unlabelled_results ? el("p", { class: "small gap" },
         `Results with no competition name are left out (${mine.found.unlabelled_results}).`) : null,
       some.length > 1 ? el("div", { class: "tools gap" }, chooser("Competition", some.map((c) => [c, c]), mine.checkAbout,
@@ -794,49 +795,82 @@
   }
 
   function putHistory(box, t, about) {
+    const races = t.kind === "race_history", unit = races ? "race" : "game";
     const dateRange = t.first === t.last ? day(t.first) : `${day(t.first)} to ${day(t.last)}`;
-    const sample = `${about ? about + " · " : ""}${many(t.scored, "game")} checked · ${dateRange}`;
+    const sample = `${about ? about + " · " : ""}${many(t.scored, unit)} checked · ${dateRange}`;
+    const model = num(t.brier, 4), simple = num(t.baseline, 4);
+    const reference = races ? "Equal chances" : "Earlier result rates";
+    const comparison = model === simple ? "The scores are equal to four decimal places."
+      : (t.brier < t.baseline ? "StatsEye" : reference) + " had the lower error in this replay.";
+    const options = races ? [["winner", "Winner"]] : [
+      ["home", t.any_neutral ? "First side wins" : "Home wins"],
+      ["draw", "Draw"],
+      ["away", t.any_neutral ? "Second side wins" : "Away wins"],
+    ].filter(([key]) => key !== "draw" || t.calibration.draw.some((b) => b.observed || b.forecast));
+    const table = el("div", {});
+    const choose = (key) => {
+      const title = options.find(([id]) => id === key)[1];
+      const text = [sample, `Half Brier score (lower is better) — StatsEye ${model}, ${reference.toLowerCase()} ${simple}.`];
+      table.replaceChildren(...calibration(t, key, title, about, text));
+    };
+    box.replaceChildren(
+      el("p", { class: "ink" }, sample),
+      el("dl", { class: "facts results" },
+        el("div", {}, el("dt", {}, "StatsEye"), el("dd", {}, model)),
+        el("div", {}, el("dt", {}, reference), el("dd", {}, simple))),
+      el("p", { class: "gap" }, el("b", {}, comparison), ` A lower half Brier score means more accurate probabilities across all outcomes. Each ${unit} counts equally.`),
+      el("p", { class: "small gap" }, races
+        ? "The comparison gives every starter in a race the same chance of winning. In a field of ten, that’s 10% each."
+        : "Earlier result rates give every game on a day the same chances, based on how often each outcome happened before that day."),
+      el("h3", {}, races ? "How often did starters win?" : "How often did the outcome happen?"),
+      el("p", { class: "small gap" }, races
+        ? `${many(t.entries, "start")} across ${many(t.scored, "race")}. Joint winners split one win equally. ${many(t.ties, "race")} with a shared win.`
+        : "Compare the average forecast in each range with the actual rate." + (t.any_neutral ? " First and second follow the order in the file." : "")),
+      races ? "" : el("div", { class: "tools gap" }, chooser("Outcome", options, "home", choose)),
+      table,
+      el("details", { class: "gap" }, el("summary", {}, "How the replay works"),
+        el("p", { class: "gap" }, `The first ${many(t.warmup, unit)} were used for training only. Ratings update after each day. StatsEye refits the settings when the history grows by at least 25%.`,
+          races ? " The replay includes non-finishers in each field and skips races with no recorded finish." : " A draw gets zero probability until a fit includes one."),
+        el("p", { class: "gap" }, races ? "The replay leaves out starting positions, team names and other extra columns."
+          : "The replay leaves out odds, line-ups and extra statistics. Other tabs can use those details and fit their settings on the full history.")));
+    choose(options[0][0]);
+    announce(`${sample}. StatsEye scored ${model}, ${reference.toLowerCase()} scored ${simple}. Lower is better.`);
+  }
+
+  function calibration(t, key, title, about, text) {
+    const bands = t.calibration[key], races = key === "winner";
+    const units = races ? "races" : "games", count = races ? "starts" : "games";
+    const outcome = key === "draw" ? "draws" : races ? "wins" : title.toLowerCase();
+    const chance = { home: t.any_neutral ? "first side" : "home", away: t.any_neutral ? "second side" : "away", draw: "draw", winner: "win" }[key];
     const rates = (p) => `${num(p * 100)}%`;
     const group = (b) => `${Math.round(b.low * 100)}–${pct(b.high)}`;
-    const model = num(t.brier, 4), simple = num(t.baseline, 4);
-    const small = "A few games can shift a small group’s win rate sharply. These results describe this replay only.";
-    const comparison = model === simple ? "The scores are equal to four decimal places."
-      : (t.brier < t.baseline ? "StatsEye" : "The earlier result rates") + " had the lower error in this replay.";
+    const credit = (b) => Number.isInteger(b.observed) ? b.observed : num(b.observed, 2);
+    const small = "A few results can shift a small group’s rate sharply. These results describe this replay only.";
     const mark = (p, type) => {
       const dot = el("i", { class: type });
       dot.style.left = `${p * 100}%`;
       return dot;
     };
-    const rows = t.bands.map((b) => el("tr", {},
+    const rows = bands.map((b) => el("tr", {},
       el("th", { scope: "row" }, group(b)),
       el("td", { class: "scale", "aria-hidden": "true" },
-        el("div", {}, mark(b.forecast, "expected"), mark(b.wins / b.n, "actual"))),
-      el("td", {}, rates(b.forecast)), el("td", {}, rates(b.wins / b.n)),
-      el("td", {}, `${b.wins} / ${b.n}`)));
-    const text = ["Scores-only replay", sample, `Half Brier score (lower is better) — StatsEye ${model}, earlier result rates ${simple}.`,
-      "Home wins by forecast range", ...t.bands.map((b) => `${group(b)} — forecast ${rates(b.forecast)}, won ${b.wins} of ${b.n} (${rates(b.wins / b.n)})`), small];
-    box.replaceChildren(
-      el("p", { class: "ink" }, sample),
-      el("dl", { class: "facts results" },
-        el("div", {}, el("dt", {}, "StatsEye"), el("dd", {}, model)),
-        el("div", {}, el("dt", {}, "Earlier result rates"), el("dd", {}, simple))),
-      el("p", { class: "gap" }, el("b", {}, comparison), " A lower half Brier score means more accurate probabilities for home wins, draws and away wins."),
-      el("p", { class: "small gap" }, "Earlier result rates give every game on a day the same chances, based on how often each outcome happened before that day."),
-      el("h3", {}, "How often did the home side win?"),
-      el("p", { class: "small gap" }, "Compare the average forecast in each range with the win rate. The home side is the first side listed, even on neutral ground."),
-      scroll("Home win forecasts and results", el("table", { class: "calibration gap" },
+        el("div", {}, mark(b.forecast, "expected"), mark(b.observed / b.n, "actual"))),
+      el("td", {}, rates(b.forecast)), el("td", {}, rates(b.observed / b.n)),
+      el("td", {}, `${credit(b)} / ${b.n}`)));
+    text.push(title + " by forecast range", ...bands.map((b) =>
+      `${group(b)} — forecast ${rates(b.forecast)}, actual ${rates(b.observed / b.n)} (${credit(b)} of ${b.n} ${count})`), small);
+    return [
+      scroll(`${title} by forecast range`, el("table", { class: "calibration gap" },
         head("Range", el("th", { class: "scale", "aria-hidden": "true" }, "0–100%"),
           el("th", { scope: "col" }, el("i", { class: "key-dot home" }), "Forecast"),
-          el("th", { scope: "col" }, el("i", { class: "key-dot away" }), "Actual"), "Wins / games"),
+          el("th", { scope: "col" }, el("i", { class: "key-dot away" }), "Actual"),
+          `${key === "draw" ? "Draws" : "Wins"} / ${count}`),
         el("tbody", {}, rows))),
       el("p", { class: "small gap" }, small),
-      el("details", { class: "gap" }, el("summary", {}, "How the replay works"),
-        el("p", { class: "gap" }, `The first ${many(t.warmup, "game")} were used for training only. Ratings update after each day. StatsEye refits the settings when the history grows by at least 25%. It gives draws zero probability until a fit includes one.`),
-        el("p", { class: "gap" }, "The replay leaves out odds, line-ups and extra statistics. The other tabs can use those details and fit their settings on the full history.")),
       share("forecast-check", text.join("\n"),
-        [["competition", "first date", "last date", "games checked", "model half Brier", "baseline half Brier", "home chance from", "home chance to", "mean forecast", "home wins", "games in range"],
-          ...t.bands.map((b) => [about, t.first, t.last, t.scored, four(t.brier), four(t.baseline), b.low, b.high, four(b.forecast), b.wins, b.n])]));
-    announce(`${sample}. StatsEye scored ${model}, earlier result rates scored ${simple}. Lower is better.`);
+        [["competition", "first date", "last date", units + " checked", "model half Brier", "baseline half Brier", chance + " chance from", chance + " chance to", "mean forecast", outcome, count + " in range"],
+          ...bands.map((b) => [about, t.first, t.last, t.scored, four(t.brier), four(t.baseline), b.low, b.high, four(b.forecast), b.observed, b.n])]),
+    ];
   }
 
   /* The rest of the season --------------------------------------------------------------------------- */

@@ -64,7 +64,7 @@ class Opened:
             self.jobs["look"] = self._run("look", self.file.kind, self.file.rows, self.file.lines)
 
     def _job_key(self, what: str, about: str) -> str:
-        kinds = ("race",) if self.file.kind == "races" else ("who", "rest", "history")
+        kinds = ("race", "history") if self.file.kind == "races" else ("who", "rest", "history")
         if what not in kinds:
             raise Refused("There is nothing of that kind to learn from this file.")
         if about and about not in self.found.get("competitions", ()):
@@ -74,10 +74,12 @@ class Opened:
     def learn(self, what: str, about: str = "") -> str:
         """Begin the work that a question needs, unless it is under way or done."""
         key = self._job_key(what, about)
-        given = (self.file.rows,) if what == "race" else (self.file.rows, about)
+        races = self.file.kind == "races"
+        worker = "race_history" if races and what == "history" else what
+        given = (self.file.rows,) if races else (self.file.rows, about)
         with self._one:
             if key not in self.jobs or self.jobs[key].state in ("stopped", "refused"):
-                self.jobs[key] = self._run(what, *given)
+                self.jobs[key] = self._run(worker, *given)
         return key
 
     def stop(self, key: str) -> None:

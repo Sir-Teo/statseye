@@ -15,6 +15,7 @@ from ..adapt import LEAST, Live, Played
 from ..skill import Contest
 
 BANDS = 5
+OUTCOMES = ("home", "draw", "away")
 Chances = tuple[float, float, float]  # home, draw, away
 Tell = Callable[[str], None]
 
@@ -31,6 +32,7 @@ class Checked(NamedTuple):
     prediction: Chances
     baseline: Chances
     outcome: int
+    neutral: bool = False
 
 
 def _order(row: dict) -> tuple:
@@ -40,8 +42,8 @@ def _order(row: dict) -> tuple:
 
 
 def _game(day: str, row: dict, index: int) -> Played:
-    # Use only pregame identifiers here. In particular, converting odds to a line or
-    # inferring pairs from the entire file would let later rows affect earlier games.
+    # Read pairs from this game's names alone. Live decides at each fit whether
+    # earlier results support rating the players individually.
     at = datetime.fromisoformat(day).replace(tzinfo=UTC).timestamp()
     contest = Contest(
         f"{day}-{index:09d}",
@@ -50,6 +52,7 @@ def _game(day: str, row: dict, index: int) -> Played:
         any_sport.side(row["home"]),
         any_sport.side(row["away"]),
         neutral=row.get("neutral") in any_sport.YES,
+        people=any_sport.people(row["home"], row["away"]),
     )
     return Played(contest, any_sport.score(row), at + any_sport.DAY)
 
@@ -89,7 +92,7 @@ def replay(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Iterator[C
                 forecast = live.forecast(g.contest)
                 prediction = (float(forecast.home), float(forecast.draw), float(forecast.away))
                 yield Checked(date, *any_sport.names(g.contest), prior, prediction, baseline,
-                              _outcome(g.margin))  # fmt: skip
+                              _outcome(g.margin), g.contest.neutral)  # fmt: skip
         for g in today:
             counts[_outcome(g.margin)] += 1
             if live is None:
@@ -111,34 +114,63 @@ def _error(chances: Chances, outcome: int) -> float:
     return 0.5 * fsum((p - (i == outcome)) ** 2 for i, p in enumerate(chances))
 
 
+class Bands:
+    """Count forecasts and outcomes by probability, allowing shared wins in a race."""
+
+    def __init__(self):
+        self._totals = [0] * BANDS
+        self._expected = [0.0] * BANDS
+        self._observed: list[int | float] = [0] * BANDS
+
+    def add(self, p: float, observed: int | float) -> None:
+        # Each band includes its lower edge. The final one also includes 100%.
+        i = min(int(p * BANDS), BANDS - 1)
+        self._totals[i] += 1
+        self._expected[i] += p
+        self._observed[i] += observed
+
+    def rows(self, count: str = "observed") -> list[dict]:
+        return [
+            {
+                "low": i / BANDS,
+                "high": (i + 1) / BANDS,
+                "n": n,
+                "forecast": self._expected[i] / n,
+                count: self._observed[i],
+            }
+            for i, n in enumerate(self._totals)
+            if n
+        ]
+
+
 def check(rows: list[dict], about: str = "", tell: Tell = _quiet) -> dict:
     """Compare the model and earlier result frequencies on exactly the same games."""
-    totals = [0] * BANDS
-    expected = [0.0] * BANDS
-    wins = [0] * BANDS
+    calibration = {name: Bands() for name in OUTCOMES}
     score = baseline = 0.0
+    any_neutral = False
+    same_position = True
     # replay either yields a checked game or explains why the file is too short.
     for n, game in enumerate(replay(rows, about, tell), 1):
         if n == 1:
             first, warmup = game.date, game.prior
+        # Some exports always put the winner first or last. Include the warmup
+        # in this check using the result frequencies known before today's games.
+        same_position &= game.baseline[game.outcome] == 1
+        any_neutral |= game.neutral
         score += _error(game.prediction, game.outcome)
         baseline += _error(game.baseline, game.outcome)
-        p = game.prediction[0]
-        band = min(int(p * BANDS), BANDS - 1)
-        totals[band] += 1
-        expected[band] += p
-        wins[band] += game.outcome == 0
+        for i, name in enumerate(OUTCOMES):
+            calibration[name].add(game.prediction[i], game.outcome == i)
     return dict(
         kind="history",
+        any_neutral=any_neutral,
+        winner_position=OUTCOMES[game.outcome] if same_position else "",
         scored=n,
         warmup=warmup,
         first=first,
         last=game.date,
         brier=score / n,
         baseline=baseline / n,
-        bands=[
-            dict(low=i / BANDS, high=(i + 1) / BANDS, n=k, forecast=expected[i] / k, wins=wins[i])
-            for i, k in enumerate(totals)
-            if k
-        ],
+        bands=calibration["home"].rows("wins"),  # Original home-only response.
+        calibration={name: bands.rows() for name, bands in calibration.items()},
     )

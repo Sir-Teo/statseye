@@ -32,6 +32,7 @@ jobs:
           uv run --locked --with playwright==1.62.0 pytest -q
           tests/test_engine_contests.py tests/test_table.py
           tests/test_gui.py tests/test_gui_history.py tests/test_who_played.py
+          tests/test_race.py tests/test_gui_race_history.py
           tests/test_season_story.py tests/test_site.py
       - run: node --check site/site.js
       - run: node --check src/statseye/gui/page/app.js

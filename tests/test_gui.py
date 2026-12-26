@@ -12,6 +12,7 @@ import socket
 import subprocess
 import sys
 import threading
+from collections import Counter
 from datetime import date, timedelta
 from math import log
 from multiprocessing import Pipe
@@ -769,11 +770,15 @@ def test_a_history_check_is_requested_once_per_competition(server):
     assert ask(server, "GET", page) == (202, {"needs": "history", "job": None})
 
 
-def test_a_history_check_refuses_a_file_of_races(server):
+def test_a_history_check_scores_the_race_sample(server):
     file = ask(server, "POST", "/api/sample?name=races")[1]["file"]
-    assert ask(server, "GET", f"/api/ask/history?file={file}")[0] == 422
-    assert ask(server, "POST", f"/api/learn?file={file}&what=history")[0] == 422
-    assert "history" not in server.desk.of(file).jobs
+    page = f"/api/ask/history?file={file}"
+    assert ask(server, "GET", page) == (202, {"needs": "history", "job": None})
+    learned(server, file, "history")
+    status, result = ask(server, "GET", page)
+    assert status == 200 and result["kind"] == "race_history"
+    assert (result["warmup"], result["scored"], result["entries"]) == (10, 50, 700)
+    assert sum(b["n"] for b in result["calibration"]["winner"]) == 700
 
 
 def explored(server, file, **more):
@@ -906,7 +911,7 @@ def test_a_recording_holds_an_answer_to_all_that_the_page_can_ask(recorded):
         found, names, answers = held["file"]["found"], held["file"]["names"], held["answers"]
         assert all(job["state"] == "done" for job in held["work"]["jobs"].values())
         if found["kind"] == "races":
-            assert set(answers) == {"races"}
+            assert set(answers) == {"races", "history"}
             continue
         wanted = {"sides", "history"} | {
             key_of("game", dict(home=a, away=b, neutral=n))
@@ -919,7 +924,26 @@ def test_a_recording_holds_an_answer_to_all_that_the_page_can_ask(recorded):
         assert not found["competitions"] and not found["on"] and not found["long"]
 
 
-@pytest.mark.parametrize("name", ["league", "season"])
+def test_singles_has_only_winners_on_neutral_ground(recorded):
+    folder, _, told = recorded
+    sample = told["files"]["singles"]
+    players = sample["file"]["names"]
+    rows = read((folder / "singles.csv").read_bytes()).rows
+    assert len(players) == 8
+    assert all(r["neutral"] == "1" and {r["home_score"], r["away_score"]} == {"0", "1"}
+               for r in rows)  # fmt: skip
+    assert Counter((r["home"], r["away"]) for r in rows) == {
+        (a, b): 2 for a in players for b in players if a != b
+    }
+    assert sample["file"]["found"]["neutral"] and not sample["file"]["found"]["ahead"]
+    assert sample["answers"]["history"]["scored"] == len(rows) - 20
+    for key, game in sample["answers"].items():
+        if key.startswith("game?"):
+            assert game["level"] is None and not game["margin"] and game["total"] is None
+            assert game["win"] + game["lose"] == pytest.approx(1)
+
+
+@pytest.mark.parametrize("name", list(SAMPLES))
 def test_a_recording_has_the_same_history_check_as_the_page(recorded, name):
     folder, _, told = recorded
     path = folder / f"{name}.csv"

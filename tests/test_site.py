@@ -13,6 +13,7 @@ import pytest
 pytest.importorskip("numpy")
 
 from statseye import any_sport
+from statseye.gui.samples import SAMPLES
 from tools import build_site, make_images, record_demo, season_story
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,13 +71,29 @@ def _compare_venues(page):
     assert "null" not in answer.inner_text()
 
 
+def _check_export(panel, report, outcome, label):
+    """A changed outcome must also change the numbers in the downloaded table."""
+    unit = "starts" if outcome == "winner" else "games"
+    with panel.page.expect_download() as download:
+        panel.get_by_role("button", name="Download CSV").press("Enter")
+    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+        rows = list(csv.DictReader(data))
+    for row, band in zip(rows, report["calibration"][outcome], strict=True):
+        assert int(row[f"{unit} in range"]) == band["n"]
+        assert float(row[label]) == pytest.approx(band["observed"])
+        assert float(row["mean forecast"]) == pytest.approx(band["forecast"], abs=0.000051)
+    assert sum(int(r[f"{unit} in range"]) for r in rows) == report.get("entries", report["scored"])
+    assert panel.get_by_role("region").evaluate("e => e.scrollWidth <= e.clientWidth")
+
+
 @pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
 def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, story):
     from playwright.sync_api import sync_playwright
 
     chrome = shutil.which(os.environ["STATSEYE_BROWSER"])
     assert chrome, "STATSEYE_BROWSER must name a Chrome or Chromium executable"
-    history = record_demo.load(site / "demo")["files"]["season"]["answers"]["history"]
+    samples = record_demo.load(site / "demo")["files"]
+    history = samples["season"]["answers"]["history"]
     files = {ADDRESS + f.relative_to(site).as_posix(): f for f in site.rglob("*") if f.is_file()}
 
     def serve(route):
@@ -112,14 +129,34 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             for element in (page.get_by_role("tablist"), panel.get_by_role("region")):
                 assert element.evaluate("e => e.scrollWidth <= e.clientWidth")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
-            with page.expect_download() as download:
-                panel.get_by_role("button", name="Download CSV").press("Enter")
-            with download.value.path().open(encoding="utf-8-sig", newline="") as data:
-                assert (
-                    sum(int(row["games in range"]) for row in csv.DictReader(data))
-                    == history["scored"]
-                )
+            select = panel.get_by_role("combobox", name="Outcome")
+            for key, label in (("home", "home wins"), ("draw", "draws"), ("away", "away wins")):
+                select.focus()
+                select.select_option(key)
+                assert select.evaluate("e => e === document.activeElement")
+                _check_export(panel, history, key, label)
             _compare_venues(page)
+            page.goto("about:blank")
+            page.goto(ADDRESS + "demo/index.html#singles")
+            assert page.get_by_role("checkbox", name="Neutral ground").is_checked()
+            page.get_by_role("tab", name="Two sides").press("End")
+            assert select.locator("option").all_text_contents() == [
+                "First side wins", "Second side wins"
+            ]
+            select.select_option("away")
+            _check_export(panel, samples["singles"]["answers"]["history"], "away", "second side wins")
+            assert page.evaluate("document.documentElement.scrollWidth") <= width
+            page.goto("about:blank")
+            page.goto(ADDRESS + "demo/index.html#races")
+            page.get_by_role("tab", name="Races").press("ArrowRight")
+            race = samples["races"]["answers"]["history"]
+            panel.get_by_text("50 races checked").wait_for()
+            assert "700 starts" in panel.inner_text() and "Equal chances" in panel.inner_text()
+            assert not re.search(r"\b(null|undefined|NaN|home|away|games)\b", panel.inner_text())
+            assert panel.locator(".results dd").all_inner_texts() == [
+                f"{race[k]:.4f}" for k in ("brier", "baseline")
+            ]
+            _check_export(panel, race, "winner", "wins")
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             assert not errors
             page.close()
@@ -194,8 +231,8 @@ def test_a_demo_that_lacks_something_is_found(site):
     assert "the demo has no answer for Cindervale at home to Fennick in league" in found
 
 
-@pytest.mark.parametrize("name", ["league", "season"])
-def test_the_demo_needs_a_history_check_for_each_file_of_games(site, name):
+@pytest.mark.parametrize("name", SAMPLES)
+def test_the_demo_needs_a_history_check_for_every_sample(site, name):
     data = record_demo.load(site / "demo")
     del data["files"][name]["answers"]["history"]
     script = record_demo.BEFORE + json.dumps(data) + record_demo.AFTER

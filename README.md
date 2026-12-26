@@ -5,9 +5,9 @@
 
 # StatsEye
 
-**A file of past scores is enough: StatsEye tells who wins, by how much and how the season ends, with how sure it is.**
+**Give StatsEye a file of past results to see who's likely to win and check how well those chances held up.**
 
-It works for any sport of two sides, and for races. For the NBA it also forecasts who plays, minutes and box scores, and replays past seasons as the data became available.
+It works across sports. For two teams, players or pairs, enter one match per row. Full scores let you forecast margins and totals too. For races and other contests with many entrants, enter one row per entrant with their finishing place. The NBA tools also forecast who plays, minutes and box scores, and replay past seasons as the data became available.
 
 - **It runs locally on CPU.** Your file is read on your computer and sent nowhere.
 - **20 games are enough to begin**, or 10 races. It finds the settings of the sport from the file.
@@ -29,7 +29,9 @@ statseye gui                                      # a page in your browser. Drop
   <img src="docs/images/gui-light.png" width="880" alt="The page of statseye gui with a file of an invented league: Amberley Vale at home beat Juniper Hill in 52%, level 21%, Juniper Hill win 27%, and a hundred dots along the margin, in blocks from 5 goals for one side to 4 for the other.">
 </picture>
 
-Each dot is one of 100 ways the game may end, all as likely. The clubs are invented, and the page has three such files to try. [The page](docs/gui.md) also shows the games to come, the strengths and the rest of the season. Use [Check forecasts](docs/gui.md#check-forecasts) to see how well earlier scores would have predicted later games in your file.
+Each dot is one of 100 equally likely ways the game may end. [The page](docs/gui.md) has four invented files to try. Open **A league** to compare teams, **Half a season** to see title chances, **Singles** for tennis with only the winners recorded, or **Races** for a field of riders.
+
+Use [Check forecasts](docs/gui.md#check-forecasts) on any example or your own file. It predicts matches or race winners using only results from earlier dates. When forecasts averaged 70%, did they come true about seven times in ten?
 
 **What if one more goal went in?** The [project site](docs/site.md#change-a-result) lets you change a draw to a win or loss and see how the standings and the model each affect the title race. The built demo works offline.
 
