@@ -113,7 +113,9 @@ If every game in the file is on neutral ground, the box starts checked. The comm
 
 ## Check forecasts
 
-Leave the results in the file. Choose **Check forecasts** and press **Run check** to replay completed matches or events. The page shows how many results it used for training only and how many dates it checked. StatsEye forecasts a whole day before seeing any result from that day, even if the dates include times. It updates ratings after each day and refits the settings when the history has grown by at least 25% since the last fit.
+Leave the results in the file. Choose **Check forecasts** and press **Run check** to replay completed matches or events. The page shows how many results it used for training only and how many dates it checked. StatsEye forecasts a whole day before seeing any result from that day, even if the dates include times. It updates ratings after each day and refits the settings when the history grows by at least 25% since the last scheduled fit.
+
+If the first draw in a match or the first non-finish in a field comes after training, StatsEye refits before forecasting the next date. For example, if all ten training races had complete finishes and a runner drops out of Race 11, the next day’s forecast includes the risk of dropping out. The usual fit after 13 races still goes ahead. A first non-finish in a head-to-head match counts as a loss for that side.
 
 **Two sides.** Pick a competition if there are several. The [match replay](../src/statseye/gui/history.py) needs at least 20 results in that competition, including one win, and another scored match on a later date. If any completed games name a competition, the check leaves out unlabelled results.
 
@@ -146,7 +148,9 @@ For example, in **Golf**, Elo has less error across the eight checked rounds. Le
 
 ### Review individual forecasts
 
-Open **Review individual forecasts** to see the largest StatsEye errors first. Look up a team, player, entrant, event name or date (`YYYY-MM-DD`). Use **Review order** to read the results by date. When available, **Show forecasts** lets you narrow the search to one top pick, tied top picks, drawn matches or events with shared first place. The replay number stays the same when you change the order or search. The summary and calibration tables still cover the full check.
+Open **Review individual forecasts** to see the largest StatsEye errors first. Look up a team, player, entrant, event name or date (`YYYY-MM-DD`). Use **Review order** to read the results by date or choose **Largest Elo lead** or **Largest StatsEye lead**. These put the biggest differences in half Brier score in favour of the chosen method first. The replay number stays the same when you change the order or search.
+
+When available, **Show forecasts** narrows the search to one top pick, tied top picks, drawn matches or events with shared first place. When only some events match, the review shows the mean error for each method on that selection. Each event counts once, including when you search for a single entrant in a large field. Searching for drawn matches selects by the result, so those scores cannot tell you which method to trust before a match. The main summary and calibration tables still cover the full check.
 
 Look for **Top pick** and **Actual result**. The table shows the probability each method gave every outcome before seeing the day's results. A large error can make a useful case to investigate, but even a good forecast will miss sometimes.
 

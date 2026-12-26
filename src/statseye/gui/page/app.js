@@ -1011,6 +1011,11 @@
     ];
   }
 
+  function scoreFacts(scores) {
+    return el("dl", { class: "facts results" }, scores.map(([label, value]) =>
+      el("div", {}, el("dt", {}, label), el("dd", {}, num(value, 4)))));
+  }
+
   function scorecard(t, unit, about) {
     const races = t.kind === "race_history";
     const reference = races ? "Equal chances" : "Earlier result rates";
@@ -1041,8 +1046,7 @@
     const card = el("div", {},
       el("p", { class: "ink" }, sample),
       el("p", { class: "small" }, training),
-      el("dl", { class: "facts results" }, methods.map(([key, label]) =>
-        el("div", {}, el("dt", {}, label), el("dd", {}, num(t[key], 4))))),
+      scoreFacts(methods.map(([key, label]) => [label, t[key]])),
       el("p", { class: "gap" }, el("b", {}, comparison)),
       el("p", { class: "small gap" }, `Lower half Brier scores mean more accurate probabilities. Each ${unit} counts equally. Elo ratings track who beats whom. `,
         races ? "The equal-chance comparison gives each of ten starters a 10% chance, for example."
@@ -1147,14 +1151,15 @@
         pick: event.picks.length > 1 ? "tied" : "one",
         sharedOrDrawn: field ? event.credit.some((x) => x > 0 && x < 1) : event.credit[1] === 1,
       }));
-      let matches, position, group = "all";
+      let matches, position, group = "all", order = "error";
       const tied = index.filter((x) => x.pick === "tied").length;
       const results = index.filter((x) => x.sharedOrDrawn).length;
       const groups = [["all", "All forecasts", index.length], ["one", "One top pick", index.length - tied],
         ["tied", "Tied top picks", tied], ["result", field ? "Shared first place" : "Drawn matches", results]]
         .filter(([, , n]) => n).map(([key, name, n]) => [key, `${name} (${n.toLocaleString("en")})`]);
-      const options = [["error", "Biggest errors first"], ["new", "Newest first"], ["old", "Oldest first"]];
-      const count = el("span", { role: "status" }), view = el("div", {});
+      const options = [["error", "Biggest errors first"], ["stats", "Largest StatsEye lead"],
+        ["elo", "Largest Elo lead"], ["new", "Newest first"], ["old", "Oldest first"]];
+      const count = el("span", { role: "status" }), view = el("div", {}), subset = el("div", { class: "subset" });
       const previous = el("button", { type: "button", onclick: () => show(position - 1) }, "Previous");
       const next = el("button", { type: "button", onclick: () => show(position + 1) }, "Next");
       const download = el("button", { type: "button", onclick: () => saveEvents(matches, about, field) }, "Download event CSV");
@@ -1181,23 +1186,40 @@
         const text = query();
         matches = index.filter((entry) => entry.text.includes(text)
           && (group === "all" || group === entry.pick || (group === "result" && entry.sharedOrDrawn)));
-        show(0);
+        subset.hidden = !matches.length || matches.length === index.length;
+        if (!subset.hidden) {
+          const mean = (key) => matches.reduce((sum, entry) => sum + entry.event[key], 0) / matches.length;
+          subset.replaceChildren(
+            el("p", { class: "ink" }, `Mean half Brier score for ${many(matches.length, "matching forecast")}`),
+            scoreFacts([["StatsEye", mean("brier")], ["Elo ratings", mean("rating_error")],
+              [field ? "Equal chances" : "Earlier result rates", mean("baseline_error")]]),
+            el("p", { class: "small gap" }, "Lower is better. Each forecast counts once. Choosing by result can skew this comparison."));
+        }
+        sort(order);
       }
-      function sort(order) {
-        if (order === "error") index.sort((a, b) => b.event.brier - a.event.brier || a.replay - b.replay);
-        else index.sort((a, b) => order === "new" ? b.replay - a.replay : a.replay - b.replay);
-        filter();
+      function sort(value) {
+        order = value;
+        // Only reorder the matching set. Filtering and averaging always use replay order.
+        const key = {
+          error: (x) => -x.event.brier,
+          stats: (x) => x.event.brier - x.event.rating_error,
+          elo: (x) => x.event.rating_error - x.event.brier,
+          new: (x) => -x.replay,
+          old: (x) => x.replay,
+        }[order];
+        matches.sort((a, b) => key(a) - key(b) || a.replay - b.replay);
+        show(0);
       }
       panel.append(
         el("div", { class: "tools gap" }, el("div", { class: "field" }, el("label", { for: id }, "Search forecasts"), search),
           (tied || results) ? chooser("Show forecasts", groups, group, (value) => { group = value; filter(); }) : null,
           chooser("Review order", options, "error", sort)),
-        el("div", { class: "pager" }, previous, count, next), view,
+        subset, el("div", { class: "pager" }, previous, count, next), view,
         el("p", { class: "small gap" }, field ? "Equal gives each starter the same chance of winning. "
-          : "The Rates column shows how often each outcome occurred on earlier dates. ", "The biggest errors have the highest StatsEye half Brier scores."),
+          : "The Rates column shows how often each outcome occurred on earlier dates. ", "The biggest errors have the highest StatsEye half Brier scores. A lead is how much lower one method’s error was than the other’s."),
         el("div", { class: "export gap" }, download,
           el("p", { class: "small" }, "All matching forecasts, one row per outcome. Count each replay’s errors once.")));
-      sort("error");
+      filter();
     });
     return panel;
   }
@@ -1224,8 +1246,8 @@
       table,
       el("details", { class: "gap" }, el("summary", {}, "How the replay works"),
         el("p", { class: "gap" }, "Both models start with the same results and update after each day. StatsEye refits its settings when the history grows by at least 25%. ",
-          races ? "The replay includes non-finishers and skips events with no recorded finish. Elo compares each starter with every other starter, counting non-finishers as tied behind finishers."
-            : "StatsEye gives draws zero probability until a fit includes one. Elo uses the earlier draw rate and adjusts for home advantage except on neutral ground. It rates a pair as one side."),
+          races ? "The first non-finish also triggers a fit before the next day’s forecasts. The replay skips events with no recorded finish. Elo compares each starter with every other starter, counting non-finishers as tied behind finishers."
+            : "StatsEye gives draws zero probability until the first draw triggers a fit before the next day’s forecasts. Elo uses the earlier draw rate and adjusts for home advantage except on neutral ground. It rates a pair as one side."),
         el("p", { class: "gap" }, races ? "The replay leaves out starting positions, team names and other extra columns."
           : "The replay leaves out odds, line-ups and extra statistics. For a blank match, StatsEye can use those details and fits its settings on earlier dates only.")));
     choose("top");

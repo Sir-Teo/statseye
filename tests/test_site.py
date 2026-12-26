@@ -486,6 +486,9 @@ def _check_draw_credit(panel):
         )
         for day in range(1, 22)
     ]
+    # Two draws on the same date give both methods identical errors across the two games.
+    rows[-1]["date"] += "T09:00"
+    rows.append(rows[-1] | {"date": "2025-01-21T16:00"})
     report = check_games(rows, details=True)
     panel.page.evaluate(
         "r => { window.STATSEYE_RECORDED.files.season.answers.history = r; }", report
@@ -495,6 +498,13 @@ def _check_draw_credit(panel):
     review = panel.locator(".review")
     assert "Top pick · Actual result" in review.locator("tbody th").nth(1).inner_text()
     assert "Top pick credit was 100.0%." in review.inner_text()
+    order = review.get_by_role("combobox", name="Review order")
+    for method in ("stats", "elo"):
+        order.select_option("new")
+        assert "Replay #2" in review.inner_text()
+        order.select_option(method)
+        assert "Replay #1" in review.inner_text()
+    review.get_by_role("searchbox", name="Search forecasts").fill("09:00")
     _check_event_csv(
         review.get_by_role("button", name="Download event CSV"), report["events"], [0], ""
     )
@@ -513,6 +523,14 @@ def _check_review(panel, report, competition=""):
     table = review.get_by_role("table")
     status = review.get_by_role("status")
     group = review.get_by_role("combobox", name="Show forecasts")
+    subset = review.locator(".subset")
+    scores = ("brier", "rating_error", "baseline_error")
+
+    def summary(indices):
+        assert subset.is_visible()
+        assert subset.locator("dd").all_inner_texts() == [
+            f"{sum(events[i][k] for i in indices) / len(indices):.4f}" for k in scores
+        ]
 
     def shown(event, position, count):
         assert status.inner_text() == f"{position} of {count}"
@@ -530,16 +548,16 @@ def _check_review(panel, report, competition=""):
                 assert (event["names"][i] or "Draw") in heading
                 assert ("Top pick" in heading) == (i in event["picks"])
                 assert ("Actual result" in heading) == bool(event["credit"][i])
-        assert table.locator("tfoot td").all_inner_texts() == [
-            f"{event[k]:.4f}" for k in ("brier", "rating_error", "baseline_error")
-        ]
+        assert table.locator("tfoot td").all_inner_texts() == [f"{event[k]:.4f}" for k in scores]
         assert panel.page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     assert order.locator("option:checked").inner_text() == "Biggest errors first"
     shown(max(events, key=lambda e: e["brier"]), 1, report["scored"])
+    assert not subset.is_visible()
     assert previous.is_disabled()
     search.fill("no such forecast")
     assert status.inner_text() == "0 of 0" and not table.is_visible() and export.is_disabled()
+    assert not subset.is_visible()
     review.get_by_role("button", name="Clear search").press("Enter")
     assert search.input_value() == "" and search.evaluate("e => e === document.activeElement")
     search.fill(report["first"])
@@ -547,6 +565,7 @@ def _check_review(panel, report, competition=""):
     if competition:
         search.fill("holly wren")
         assert status.inner_text() == f"1 of {len(events)}"
+        assert not subset.is_visible()
         assert "Holly Wren" in table.locator("tbody th").first.inner_text()
         search.fill("Meet 2")
         selected = [i for i, e in enumerate(events) if "Meet 2" in e["event"]]
@@ -557,6 +576,14 @@ def _check_review(panel, report, competition=""):
     assert 1 < len(selected) < len(events)
     order.select_option(label="Newest first")
     shown(events[selected[-1]], 1, len(selected))
+    for method, sign in (("stats", 1), ("elo", -1)):
+        order.select_option(method)
+        ranked = sorted(
+            selected, key=lambda i: (sign * (events[i]["brier"] - events[i]["rating_error"]), i)
+        )
+        shown(events[ranked[0]], 1, len(ranked))
+        summary(ranked)
+        _check_event_csv(export, events, ranked, competition)
     order.select_option(label="Oldest first")
     shown(events[selected[0]], 1, len(selected))
     forward.press("Enter")
@@ -575,18 +602,22 @@ def _check_review(panel, report, competition=""):
     group.select_option(label=f"{label} ({len(special)})")
     matching = [i for i in selected if i in special]
     shown(events[matching[0]], 1, len(matching))
+    summary(matching)
     if not competition:
         assert "The draw gets all the result credit" in review.inner_text()
     order.select_option("new")
     _check_event_csv(export, events, matching[::-1], competition)
     search.fill("no such forecast")
     assert not table.is_visible() and export.is_disabled()
+    assert not subset.is_visible()
     review.get_by_role("button", name="Clear search").press("Enter")
     assert group.input_value() == "result"
     assert order.input_value() == "new" and search.input_value() == ""
     shown(events[special[-1]], 1, len(special))
+    summary(special)
     group.select_option("all")
     shown(events[-1], 1, len(events))
+    assert not subset.is_visible()
     if competition:
         _check_tied_credit(panel, competition)
     else:
