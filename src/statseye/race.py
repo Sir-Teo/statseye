@@ -51,8 +51,6 @@ TRIES, ENOUGH = 20, 0.1
 LUCK = pi / sqrt(6)
 """How wide the luck of one race is, as a normal. The order is learned from as if great days were more common
 than bad ones, as that is quick, but told so, long shots would win too often."""
-NODES, WEIGHTS = np.polynomial.hermite_e.hermegauss(9)
-WEIGHTS = WEIGHTS / WEIGHTS.sum()
 
 
 @dataclass(frozen=True)
@@ -371,7 +369,7 @@ def _logistic(mean, var):
     return 1 / (1 + np.exp(-mean / np.sqrt(1 + pi / 8 * var)))
 
 
-_ANGLES, _ANGLE_WEIGHTS = np.polynomial.legendre.leggauss(16)
+_NODES, _WEIGHTS = np.polynomial.legendre.leggauss(16)
 
 
 def _normal_correction(a: float, b: float, rho: float) -> float:
@@ -390,13 +388,91 @@ def _normal_correction(a: float, b: float, rho: float) -> float:
     while start < limit:
         end = min(limit, (start + pi / 2) / 2)
         half = (end - start) / 2
-        angle = (start + end) / 2 + half * _ANGLES
+        angle = (start + end) / 2 + half * _NODES
         z = (b - a * np.sin(angle)) / np.cos(angle)
-        total += half * float(_ANGLE_WEIGHTS @ np.exp(-0.5 * (a * a + z * z)))
+        total += half * float(_WEIGHTS @ np.exp(-0.5 * (a * a + z * z)))
         if limit - end < 1e-15:
             break
         start = end
     return (-total if rho < 0 else total) / (2 * pi)
+
+
+_erfc = np.vectorize(erfc, otypes=[float])
+
+
+def _cdf(z: np.ndarray) -> np.ndarray:
+    return 0.5 * _erfc(-z / sqrt(2))
+
+
+def _quadrature(edges: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Gauss-Legendre nodes and weights for each interval, concatenated."""
+    half = np.diff(edges)[:, None] / 2
+    return (edges[:-1, None] + half * (1 + _NODES)).ravel(), (half * _WEIGHTS).ravel()
+
+
+def _four_starters(
+    mean: np.ndarray, variance: np.ndarray, stay: np.ndarray, finish: np.ndarray
+) -> tuple[np.ndarray, ...]:
+    """Rank each finisher by counting how many of their three rivals beat them."""
+    # Each row is one starter. Columns cycle through the three pairs of rivals.
+    i = np.arange(4)[:, None]
+    j = (i + np.arange(1, 4)) % 4
+    k = np.roll(j, -1, axis=1)
+    sd = np.sqrt(variance[i, j])
+    z = (mean[j] - mean[i]) / sd
+    cov = (variance[i, j] + variance[i, k] - variance[j, k]) / 2
+    rho = np.clip(cov / (sd * np.roll(sd, -1, axis=1)), -1.0, 1.0)
+
+    # Integrate Plackett's derivative of the three-way normal CDF along the
+    # path from independent comparisons to their actual correlation matrix.
+    # t = 1 - u² gives more resolution near strongly dependent comparisons.
+    steps = int(np.ceil(np.log2(sd.max() / LUCK)))
+    u, weights = _quadrature(np.r_[0.0, np.exp2(np.arange(-steps, 1))])
+    weights *= 2 * u
+    a = rho[:, :, None] * (1 - u**2)
+    b, c = np.roll(a, -1, axis=1), np.roll(a, 1, axis=1)
+    x = z[:, :, None]
+    y, third = np.roll(x, -1, axis=1), np.roll(x, 1, axis=1)
+
+    # For each pair, its joint density times the conditional CDF of the
+    # remaining comparison. Use triangular solves to avoid a small determinant.
+    # Factor 1 - a² so even a correlation rounded to one retains the u² term.
+    absolute = np.abs(rho[:, :, None])
+    width = np.sqrt((1 - absolute + absolute * u**2) * (1 + np.abs(a)))
+    second = (y - a * x) / width
+    density = np.exp(-0.5 * (x * x + second * second)) / (2 * pi * width)
+    slope = (b - a * c) / width
+    residual = np.sqrt(np.maximum(1 - c * c - slope * slope, np.finfo(float).eps))
+    conditional = _cdf((third - c * x - slope * second) / residual)
+    derivative = rho[:, :, None] * density
+    single = _cdf(z)
+    pair = single * np.roll(single, -1, axis=1) + derivative @ weights
+    triple = single.prod(axis=1) + ((derivative * conditional) @ weights).sum(axis=1)
+
+    # Inclusion-exclusion, with each faster rival also required to finish.
+    one = (stay[j] * single).sum(axis=1)
+    two = (stay[j] * stay[k] * pair).sum(axis=1)
+    three = stay[j].prod(axis=1) * triple
+    cutoffs = np.array([1 - one + two - three, 1 - two + 2 * three, 1 - three])
+    return tuple(finish * np.maximum.accumulate(np.clip(cutoffs, 0, 1), axis=0))
+
+
+def _levels(mean: np.ndarray, sd: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Integrate on a common scale without losing resolution around a close group."""
+    lo, hi = mean - 9 * sd, mean + 9 * sd
+    edges = np.array([lo.min(), hi.max()])
+    # Bisect where a density can be appreciable. Gaps between distant groups
+    # and the tails of very uncertain entrants need few points.
+    while True:
+        left, right = edges[:-1, None], edges[1:, None]
+        near = (left < hi) & (right > lo)
+        split = (near & (right - left > 1.5 * sd)).any(axis=1)
+        middle = left + (right - left) / 2
+        split &= ((left < middle) & (middle < right)).ravel()
+        if not split.any():
+            break
+        edges = np.sort(np.concatenate((edges, middle[split, 0])))
+    return _quadrature(edges)
 
 
 @dataclass(frozen=True)
@@ -432,11 +508,24 @@ class Field:
         return np.maximum(v[:, None] + v - self.cov - self.cov.T, 0.0)
 
     @cached_property
+    def _possible(self) -> "Field | None":
+        """Remove certain non-finishers before choosing a method or centring speeds."""
+        keep = np.flatnonzero(self.drops < 1)
+        if len(keep) == len(self.names):
+            return None
+        return Field(
+            self.event, tuple(self.names[i] for i in keep), self.mean[keep],
+            self.cov[np.ix_(keep, keep)], self.drops[keep],
+        )
+
+    @cached_property
     def _small_field(self) -> tuple[np.ndarray, ...]:
-        """Win and top two from the joint normal speeds of at most three entrants."""
+        """Top-place probabilities from the joint normal speeds of up to four entrants."""
         finish, drop = self._finish, self.drops
         stay = 1 - drop
         variance = self._gap_variance() + 2 * LUCK**2
+        if len(self.names) == 4:
+            return _four_starters(self.mean, variance, stay, finish)
         sd = np.sqrt(variance)
         z = (self.mean[:, None] - self.mean) / sd
 
@@ -468,15 +557,15 @@ class Field:
         # Approximate larger fields with independent deviations from the field
         # mean. Uncertainty common to everyone cannot change the order.
         shared = self.cov.mean(axis=1)
-        doubt = np.sqrt(np.maximum(np.diag(self.cov) - 2 * shared + shared.mean(), 0.0))
-        at = self.mean[:, None] + doubt[:, None] * NODES
-        x = np.linspace(at.min() - 5 * LUCK, at.max() + 5 * LUCK, 240)
-        z = (x[None, :, None] - at[:, None, :]) / LUCK
-        weight = -z * z / 2
-        weight -= weight.max(axis=(1, 2), keepdims=True)
-        there = np.exp(weight) @ WEIGHTS
-        there /= there.sum(1, keepdims=True)
-        below = np.cumsum(there, 1) - there / 2
+        variance = np.maximum(np.diag(self.cov) - 2 * shared + shared.mean(), 0.0)
+        # Independent normal strength and race luck add in variance. Evaluate
+        # the CDF directly so an outsider cannot move a whole group into one bin.
+        sd = np.sqrt(variance + LUCK**2)
+        x, weights = _levels(self.mean, sd)
+        z = (x - self.mean[:, None]) / sd[:, None]
+        there = weights * np.exp(-0.5 * z * z) / sd[:, None]
+        there /= there.sum(axis=1, keepdims=True)
+        below = _cdf(z)
         stay = 1 - self.drops[:, None]
         # Once this starter finishes, a finisher is guaranteed. The rivals still
         # drop out independently at the original rates.
@@ -494,7 +583,10 @@ class Field:
             raise ValueError("ask for one place or more")
         if places >= many:
             return dict(zip(self.names, self._finish.tolist(), strict=True))
-        if many <= 3:
+        if self._possible is not None:
+            ranked = self._possible.top(places)
+            return {name: ranked.get(name, 0.0) for name in self.names}
+        if many <= 4:
             return dict(zip(self.names, self._small_field[places - 1].tolist(), strict=True))
         below, there = self._run
         out = np.empty(many)
@@ -550,17 +642,25 @@ class Field:
         The two estimates can differ slightly."""
         return float(self.pairs[self.names.index(one), self.names.index(other)])
 
+    def _ahead_counts(self) -> np.ndarray:
+        """Expected faster finishers, counting zero if this starter drops out."""
+        if self._possible is not None:
+            ahead = np.zeros(len(self.names))
+            ahead[self.drops < 1] = self._possible._ahead_counts()
+            return ahead
+        if len(self.names) == 1:
+            return np.zeros(1)
+        if len(self.names) <= 4:
+            # A finisher in place m misses the first m - 1 cutoffs.
+            return sum(self._finish - top for top in self._small_field)
+        below, there = self._run
+        return there @ (1 - below).sum(0) - self._finish * (1 - self.drops) / 2
+
     @property
     def places(self) -> dict[str, float]:
         """Expected place, splitting the trailing places equally among non-finishers."""
         finish = self._finish
-        if len(self.names) <= 3:
-            # A finisher in place m misses the first m - 1 cutoffs.
-            ahead = sum(finish - top for top in self._small_field)
-        else:
-            # Keep expected places on the same approximation as win and top.
-            below, there = self._run
-            ahead = there @ (1 - below).sum(0) - finish * (1 - self.drops) / 2
+        ahead = self._ahead_counts()
         # With f finishers among n starters, those out share rank (n + 1 + f) / 2.
         # A rival finishing leaves this starter's original drop probability intact.
         trailing = (len(self.names) + 1) * (1 - finish) + self.drops * (finish.sum() - finish)

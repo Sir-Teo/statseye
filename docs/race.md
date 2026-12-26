@@ -7,7 +7,7 @@ statseye race                               # an invented season
 statseye race results.csv                   # date, race, name and one result column
 ```
 
-To see it in a browser instead, drop the file on the page of [`statseye gui`](gui.md).
+The command lists up to 12 favourites and tells you when there are more starters. To [search, sort or export the entire field](gui.md#comparing-entrants), drop the file on the page of `statseye gui`.
 
 The [engine](unified.md#races) asks races the questions it asks games, takes in several who take part at once, and grades them.
 
@@ -122,8 +122,8 @@ The forecast table assumes at least one entrant finishes. For example, suppose t
 
 The [simulation engine](unified.md#races) uses the original dropout rates and can draw an event with no finisher. Its unconditional probabilities can differ from this table.
 
-- **Two or three starters.** The table accounts for how the estimated strengths move together. For example, teammates can share the same uncertainty about their equipment. With two starters, the model uses the normal distribution of the difference in their performances. With three, it integrates the two comparisons needed to beat both rivals. Each method accounts for dropouts and uses the same probabilities for wins, top places and expected place.
-- **Four or more starters.** The table approximates the order by treating each entrant's deviation from the field average as independent. That approximation can affect teams with strongly shared strengths. The [engine](unified.md#races) keeps the full relationships when drawing performances. It also allows an event with no finishers.
+- **Up to four possible finishers.** The table uses the joint distribution of performance differences. Teammates can share uncertainty about equipment, for example. With four starters, the calculation considers each rival, each pair of rivals and all three rivals together to find how often zero, one, two or three finish ahead. A starter who is certain to drop out still shares the trailing places but has no effect on the order of finishers.
+- **Five or more possible finishers.** The table approximates each starter's deviation from the field average as independent. It integrates the resulting normal distributions more finely around closely matched entrants. The independence assumption can still affect teammates with strongly shared strengths. The [engine](unified.md#races) keeps the full relationships when drawing performances and allows an event with no finishers.
 - **`ahead` and `win` use different comparisons.** `ahead` uses the logistic comparison used for learning. `win` uses normal variation in performance. Even with only two starters, these estimates can differ slightly.
 - **The underlying dropout rate is drawn a little towards one half.** On invented races where 15% drop out it was told 1.0 point too high on average. Where a third do it was right, and where 86% do it was 1.5 points too low. Mending that lowered the log loss by .001 at most, and was not tried on real races, so nothing was changed.
 

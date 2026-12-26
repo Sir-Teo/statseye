@@ -85,13 +85,13 @@ def test_almost_no_chance_of_a_finisher_and_none_at_all():
 
 
 def correlated(n):
-    loadings = np.array([[1.5, 0.0], [-1.2, 0.4], [0.6, 1.4], [0.0, 1.7]])[:n]
+    loadings = np.array([[1.5, 0.0], [-1.2, 0.4], [0.6, 1.4], [0.0, 1.7], [1.1, 0.9]])[:n]
     return Field(
         "Cup",
-        tuple("ABCD"[:n]),
-        np.array([1.0, -0.8, 0.4, 2.0])[:n],
+        tuple("ABCDE"[:n]),
+        np.array([1.0, -0.8, 0.4, 2.0, 0.3])[:n],
         loadings @ loadings.T,
-        np.array([0.2, 0.6, 0.4, 0.85])[:n],
+        np.array([0.2, 0.6, 0.4, 0.85, 0.01])[:n],
     )
 
 
@@ -166,12 +166,12 @@ def test_three_starters_retain_every_place_even_with_highly_correlated_speeds():
 def test_larger_fields_use_the_same_approximation_for_wins_and_mean_places():
     # The two fast entrants share a team. Mixing exact mean places with
     # independent win probabilities can give the favourite an impossible rank.
-    team = np.array([[2, 0], [2, 0], [0, 2], [0, 2]], dtype=float)
-    told = replace(forecast([0.0] * 4, [3.0, 0.0, -10.0, -10.0]), cov=team @ team.T)
+    team = np.array([[2, 0], [2, 0], [0, 2], [0, 2], [0, 2]], dtype=float)
+    told = replace(forecast([0.0] * 5, [3.0, 0.0, -10.0, -10.0, -15.0]), cov=team @ team.T)
     assert told.places["A"] >= 2 - told.win["A"]
 
 
-@pytest.mark.parametrize("n", [2, 3, 4])
+@pytest.mark.parametrize("n", [2, 3, 4, 5])
 def test_common_speed_and_common_random_noise_leave_every_rank_unchanged(n):
     told = correlated(n)
     # Adding the same random variable to everyone adds its variance to
@@ -180,3 +180,81 @@ def test_common_speed_and_common_random_noise_leave_every_rank_unchanged(n):
     for k in range(1, n + 1):
         assert shifted.top(k) == pytest.approx(told.top(k), abs=1e-9)
     assert shifted.places == pytest.approx(told.places, abs=1e-9)
+
+
+@pytest.mark.parametrize("team", [0.0, 2.0, 50.0, 1e8])
+def test_three_teammates_and_an_outsider_have_known_first_and_last_chances(team):
+    # The three differences between D and the others have equal correlation.
+    # The probability they are all positive is the Gaussian orthant formula.
+    own = 0.5
+    model = Races(Settings({"own": own, "team": team}, drift=0, keep=1))
+    entries = {n: ["team:Red" if n != "D" else "team:Blue"] for n in "ABCD"}
+    told = model.forecast(Race("Heat", 0, "s", entries))
+    v = own**2 + LUCK**2
+    rho = (2 * team**2 + v) / (2 * team**2 + 2 * v)
+    p = 1 / 8 + 3 * asin(rho) / (4 * pi)
+    tol = 1e-8 if team > 1e6 else 1e-12
+    assert told.win["D"] == pytest.approx(p, abs=tol)
+    assert told.top(2)["D"] == pytest.approx(0.5, abs=tol)
+    assert told.top(3)["D"] == pytest.approx(1 - p, abs=tol)
+    assert sum(told.win.values()) == pytest.approx(1, abs=tol)
+    assert list(told.places.values()) == pytest.approx([2.5] * 4, abs=tol)
+
+
+def test_reassigning_teammates_matters_even_with_the_same_marginal_variances():
+    def pairs(labels):
+        shared = np.equal.outer(list(labels), list(labels))
+        return replace(forecast([0.0] * 4, [2, 0, -4, -6]), cov=4.0 * shared)
+
+    together, apart = pairs("XXYY"), pairs("XYXY")
+    # B must beat A to win. A shared team effect cancels from that comparison.
+    assert together.win["B"] <= faster(together, 1, 0)
+    assert together.win["A"] > apart.win["A"] + 0.1
+    for field in (together, apart):
+        for name in field.names:
+            missed = sum(1 - field.top(k)[name] for k in range(1, 4))
+            assert field.places[name] == pytest.approx(1 + missed, abs=1e-12)
+
+
+def test_four_starters_with_dropouts_match_pairwise_means_and_rank_totals():
+    field = correlated(4)
+    stay = 1 - field.drops
+    some = 1 - prod(field.drops)
+    for i, name in enumerate(field.names):
+        ahead = sum(stay[j] * faster(field, j, i) for j in range(4) if j != i)
+        out = field.drops[i] * (stay.sum() - stay[i]) / some
+        expected = stay[i] / some * (1 + ahead) + (5 * field.out[name] + out) / 2
+        assert field.places[name] == pytest.approx(expected, abs=1e-12)
+    for k in range(1, 4):
+        total = 0.0
+        for subset in product((False, True), repeat=4):
+            chance = prod(p if s else 1 - p for p, s in zip(stay, subset, strict=True))
+            total += chance * min(k, sum(subset)) / some
+        assert sum(field.top(k).values()) == pytest.approx(total, abs=1e-12)
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 5])
+def test_certain_non_finisher_cannot_affect_the_order_of_the_finishers(n):
+    names = tuple("ABCDEF"[:n])
+    mean = np.arange(n, dtype=float)
+    drop = np.linspace(0.1, 0.8, n)
+    cov = np.diag(1 + mean)
+    base = Field("Heat", names, mean, cov, drop)
+    extra = Field(
+        "Heat", (*names, "X"), np.append(mean, 500), np.diag(np.r_[1 + mean, 1e6]),
+        np.append(drop, 1.0),
+    )
+    for k in range(1, n + 1):
+        assert extra.top(k) == pytest.approx(base.top(k) | {"X": 0.0}, abs=1e-12)
+    for name in names:
+        # An additional dropout moves the mean of the shared trailing places by half.
+        assert extra.places[name] == pytest.approx(base.places[name] + base.out[name] / 2)
+    assert sum(extra.places.values()) == pytest.approx((n + 1) * (n + 2) / 2)
+
+
+def test_a_remote_outsider_cannot_collapse_a_close_race_into_a_tie():
+    base = forecast([0.0] * 4, [2, 0, 0, 0])
+    told = forecast([0.0] * 5, [2, 0, 0, 0, -1500])
+    for k in range(1, 5):
+        assert told.top(k) == pytest.approx(base.top(k) | {"E": 0.0}, abs=1e-12)
+    assert told.places == pytest.approx(base.places | {"E": 5.0}, abs=1e-12)
