@@ -222,6 +222,24 @@ def test_the_command_runs_away_from_the_checkout(tmp_path):
     assert (tmp_path / "r" / "index.html").exists()
 
 
+def test_the_season_app_and_benchmark_run_without_resource():
+    """Start in a fresh process without the Unix memory counter, as on Windows."""
+    script = """
+import sys
+sys.modules["resource"] = None
+from statseye.engine.season.__main__ import main
+
+if main(["app", "--sport", "basketball", "--view", "shell", "--select", '{"draws": 100}']):
+    sys.exit(1)
+sys.exit(main(["bench", "--draws", "10"]))
+"""
+    done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    page, bench = done.stdout.split("\n", 1)
+    assert json.loads(page)["view"] == "shell"
+    assert "peak unavailable" in bench and "first draws the same" in bench
+
+
 def test_the_command_says_what_is_missing_on_one_line(tmp_path, capsys):
     assert main(["demo", "--size", "four", "--draws", "50", "--focus", "Nobody"]) == 2
     err = capsys.readouterr().err

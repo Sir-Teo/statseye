@@ -7,7 +7,7 @@ name = "statseye"
 version = "0.1.0"
 description = "Point-in-time sports data and historical replay"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["tzdata; sys_platform == 'win32'"]
 
 [project.optional-dependencies]
 nba = ["duckdb>=1.4.5,<2"]

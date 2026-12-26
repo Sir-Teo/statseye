@@ -20,7 +20,6 @@ python -m statseye.engine.season snapshot .archives/live-nba .archives/follow-nb
 import argparse
 import json
 import platform
-import resource
 import subprocess
 import sys
 import tempfile
@@ -699,6 +698,16 @@ def _asked(team, aim: str):
     return team.finishes(aim[6:]) if aim.startswith("place:") else getattr(team, aim)
 
 
+def _peak_memory() -> str:
+    try:
+        import resource
+    except ImportError:  # Windows
+        return "unavailable"
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    peak /= 2**20 if sys.platform == "darwin" else 2**10
+    return f"{peak:6.0f} MB"
+
+
 def _bench(args) -> int:
     from .synthetic import nba_format
 
@@ -710,12 +719,11 @@ def _bench(args) -> int:
         began = time.perf_counter()
         future = season.simulate(draws, seed=42, workers=args.workers)
         took = time.perf_counter() - began
-        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        peak /= 2**20 if sys.platform == "darwin" else 2**10
+        peak = _peak_memory()
         same = first is None or (future._held["wins"][: len(first)] == first).all()
         first = future._held["wins"][: min(args.draws)].copy()
         print(
-            f"{draws:>9,} draws {took:7.2f} s  peak {peak:6.0f} MB  {future.id[:12]}"
+            f"{draws:>9,} draws {took:7.2f} s  peak {peak}  {future.id[:12]}"
             f"  first draws {'the same' if same else 'DIFFERENT'}"
         )
     return 0
