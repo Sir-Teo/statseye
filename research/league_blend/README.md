@@ -1,6 +1,6 @@
 # Combining two league forecasts
 
-[How to use Blend](../../docs/gui.md#adaptive-league) · [Evaluation plan](plan.md) · [Implementation](../../src/statseye/league_blend.py)
+[0.2.0 results across 433 league-seasons](release.md) · [How to use Blend](../../docs/gui.md#adaptive-league) · [Evaluation plan](plan.md) · [Implementation](../../src/statseye/league_blend.py)
 
 Blend is an experimental option in Adaptive league. The normal Quick replay and Adaptive forecasts are still available. These checks concern match outcomes using scores. They do not evaluate the separate fixture model with extra statistics or the simulation of final standings.
 

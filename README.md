@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
-  <img src="docs/images/banner-light.svg" width="100%" alt="In this example, Cindervale win 73 of 100 simulated outcomes and Fennick win 27.">
+  <img src="docs/images/banner-light.svg" width="100%" alt="In this example, Cindervale win 73 of 100 possible outcomes and Fennick win 27.">
 </picture>
 
 # StatsEye
@@ -73,7 +73,7 @@ For a real round, omit `--practice` and save before kickoff. Fixtures must be af
 
 [Check your own forecasts](docs/gui.md#check-forecasts) against Elo and a simple baseline. Each replay uses only results from earlier dates. Lower half Brier scores mean better probability estimates.
 
-In a historical replay of 433 league-seasons, we restarted each model at the beginning of each season. **Blend helped most with short histories.**
+In a [historical replay of 433 league-seasons](research/league_blend/release.md), we restarted each model at the beginning of each season. **Blend helped most with short histories.**
 
 | Earlier league results | Games | Quick | Adaptive | Blend |
 |---|---:|---:|---:|---:|

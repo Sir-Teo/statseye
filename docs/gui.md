@@ -2,6 +2,8 @@
 
 Run StatsEye locally to forecast a match, explore a season or rank a field of competitors. The app reads your CSV in memory. Any reports you download remain on your computer after you close it.
 
+[First forecast](#first-forecast) · [CSV formats](#what-it-answers) · [Adaptive league](#adaptive-league) · [Track forecasts](#track-forecasts) · [Replay](#check-forecasts) · [Import help](#the-file)
+
 ## First forecast
 
 Use Python 3.11 or newer and a virtual environment. From the repository root, run
@@ -11,11 +13,11 @@ python -m pip install ".[fit]"
 statseye gui examples/first-match.csv
 ```
 
-1. Open **Games to come** and choose **Ashwick vs Laurel**. The [example file](../examples/first-match.csv) has two results and one blank fixture.
-2. Look at the number of **earlier games** for each side. Ashwick has two and Laurel has zero. Check the spelling of any name you expected to see before.
-3. Check the date under **Results through**. The forecast for 6 September uses results through 3 September. A result on 6 September would be too late to use, even if it happened before kickoff.
+1. Under **Games to come**, select **Ashwick – Laurel**. The [example file](../examples/first-match.csv) contains two results and one fixture.
+2. Compare **earlier games**. Ashwick has played twice and Laurel has no recorded results. A spelling change can also make a familiar team look new.
+3. Check **Results through**. The 6 September forecast uses results through 3 September. Even an earlier kickoff on 6 September would be too late to count.
 
-The example demonstrates a first appearance. Two games give little evidence about a league. For a longer history, choose **Open another file** and try **A league**. Open [Check forecasts](#check-forecasts) and select **Run check** to see how well the model predicted later games.
+Two matches give a rough estimate. For a longer history, choose **Open another file** and try **A league**. Select [Check forecasts](#check-forecasts) and **Run check** to see how well past scores predicted later games. To save a prediction before play, try [the three-game practice round](#track-forecasts).
 
 ## Open another file
 
@@ -32,14 +34,18 @@ Press **Ctrl+C** in the terminal to stop the app and any running forecasts.
 
 ## What it answers
 
-Choose the file format by how the sport is scored.
+| Format | Required columns | Minimum history for a forecast |
+|---|---|---|
+| Teams, singles or pairs | `date`, `home`, `away`, [two results](#scoring-a-match) | Two matches including a win |
+| Races and rankings | `date`, `race`, `name`, [one result per starter](#scoring-a-field) | Ten completed events |
 
-- **Two sides** can be teams, individual players or pairs. Give one row per match with `date`, `home`, `away` and [a pair of results](#scoring-a-match). On neutral ground set `neutral` to `1`. Put the sides in an order you could have chosen before the match. With at least 20 decisive matches, **Check forecasts** warns if the same side of the file always wins them, even if other matches ended in draws. Ordering by result can give away the winner.
-- **Events with many entrants** take one row per starter with `date`, `race`, `name` and [one result column](race.md#the-result-column). Give official places in `place`, points in `high_score`, strokes or penalties in `low_score`, or times in `elapsed`. Use the same date and event name throughout a field. Omit non-starters or mark them `DNS`. Write `DNF` for a non-finisher. Leave every result blank for an upcoming event.
+For [historical replay](#check-forecasts), keep later results in the file. For a forecast, leave the upcoming results blank.
 
 ### Scoring a match
 
-Use the same pair of result columns throughout the file. Leave both cells present and blank for a match still to come. For example, `2025-01-25,Ava,Bea,,` has two blank results. A single score, a missing column or a word such as `TBD` stops the import and names the line. If someone never started, leave the match out unless you have an official outcome to record.
+Use one row per match. Choose the home and away order before seeing the result. Set `neutral=1` on neutral ground. Always putting the winner first can reveal the outcome. After 20 decisive matches, **Check forecasts** warns if the same side of the file always wins.
+
+Use the same pair of result columns throughout. Enter both results or leave **both** blank. Keep the trailing commas, as in `2025-01-25,Ava,Bea,,`. A single score, a missing column or `TBD` stops the import and identifies the line.
 
 | Columns | Who wins | What the model uses |
 |---|---|---|
@@ -47,7 +53,10 @@ Use the same pair of result columns throughout the file. Leave both cells presen
 | `home_low_score`, `away_low_score` | Lower score, such as fewer penalties | Wins, draws and losses |
 | `home_elapsed`, `away_elapsed` | Faster time | Wins, draws and losses |
 
-In **Speed climbing**, two climbers race side by side. Neutral ground keeps the order of the lanes from counting as a home advantage. Try the example in the app, then open **Check how a match was scored**. In this shortened example Bea wins the first race by one thousandth of a second. Ava wins the second after Bea falls.
+Use positive seconds, `M:SS` or `H:MM:SS` with optional fractions. Use numbers for strokes and penalties. Equal results draw. A single `DNF` loses. Omit matches without a finisher. If you know only who won, use 1–0, 0–1 or 0–0 for a draw throughout the file.
+
+<details>
+<summary>Example with times, non-finishers and a future fixture</summary>
 
 ```csv
 date,home,away,home_elapsed,away_elapsed,neutral
@@ -56,15 +65,19 @@ date,home,away,home_elapsed,away_elapsed,neutral
 2025-01-25,Ava,Bea,,,1
 ```
 
-Use positive seconds, `M:SS` or `H:MM:SS`, with optional fractions of a second. Enter strokes, penalties and other lower scores as numbers. Equal results draw, even if one time is written in seconds and the other as a clock time. A single `DNF` loses. Remove a match with no finisher. If a tiebreak settled the match or only the winner is known, use `home_score` and `away_score` with 1 for the winner and 0 for the loser throughout the file. Use two zeros for draws.
+Bea wins by one thousandth of a second. Ava wins the next race after Bea falls. Try **Speed climbing** and open **Check how a match was scored**.
 
-When mapping two unfamiliar columns, select **How to compare results**. Use the same column names in the terminal, for example `statseye sport climbing.csv` to forecast the scheduled matches. The time and low-score formats discard the raw results after determining the outcome. Leave `line` and `total_line` empty in these formats. The season table ranks teams by points and breaks ties with model margins, counting a completed win as +1, a draw as 0 and a loss as −1. It cannot break ties on actual times or strokes.
+For unfamiliar column names, set **How to compare results**. In the terminal, use the standard headings with `statseye sport climbing.csv`. Leave `line` and `total_line` empty for times and lower scores. The model keeps outcomes only. The season table uses points, with +1, 0 or −1 as completed margins for tiebreaks.
+
+</details>
 
 ### Scoring a field
 
-For events with two or more entrants, add [`competition`](race.md#separate-competitions) if your file covers different disciplines. Give every starter a label, including in upcoming events. **Competition** above the tabs changes the counts, ranking preview, forecasts, checks and downloads together. Each competition needs its own ten completed events. A field with only one starter is skipped.
+Give each starter a row with the same date and event name. Choose [one result column](race.md#the-result-column) for the file. Use `place` for official places, `high_score` for points, `low_score` for strokes or `elapsed` for times. Mark non-finishers `DNF`. Omit non-starters or mark them `DNS`. Leave every result blank for an upcoming event.
 
-If your result column has another heading, choose it under **Result column** and set **How to rank results**. For a column called `Strokes`, choose **Lowest score wins**. Open **Events** for scores or times, or **Races** for official places. Open **Check how results were ranked** to see up to ten finishers from the latest completed event alongside their original scores or times. Equal results tie. Win chances, top-three chances, dropouts and average places assume at least one finisher. Non-finishers share the remaining places. If a tiebreak decided the winner, give official places instead. Leave out any other columns that give the result away.
+Use `competition` for different disciplines. Each needs ten completed events. **Competition** changes counts, rankings, forecasts, checks and downloads together. StatsEye skips fields with fewer than two starters.
+
+If your column has another name, choose **Result column** and **How to rank results**. For example, choose **Lowest score wins** for strokes. **Check how results were ranked** previews up to ten finishers. Equal results tie. If a tiebreak decided the winner, give official places instead.
 
 ### Forecasts and downloads
 
@@ -72,6 +85,8 @@ If your result column has another heading, choose it under **Result column** and
 |---|---|---|
 | **Two sides** | Win and draw chances, with margins and totals where supported | `statseye sport games.csv Reds Blues` |
 | **Games to come** or **Unscored matches** | Fixtures with blank scores | `statseye sport games.csv` |
+| [**Adaptive league**](#adaptive-league) | Experimental match probabilities for one league | `statseye adaptive games.csv` |
+| [**Track forecasts**](#track-forecasts) | Save four predictions per fixture and score them later | `statseye save-round` and `statseye score-rounds` |
 | **Strengths** | Team ratings and estimated ranges | See [`strengths()`](skill.md) in the Python API |
 | **Rest of the season** | Final points and the chance of each finishing position | `statseye season games.csv 3-1-0` |
 | **Events** or **Races** | Win, top-three and non-finish probabilities, plus expected place | `statseye race results.csv` |
@@ -79,21 +94,26 @@ If your result column has another heading, choose it under **Result column** and
 
 The browser and terminal use the same forecasting functions. See [the comparison tests](../tests/test_gui.py), [match studies](../research/climb/README.md) and [race studies](race.md#how-good-it-is).
 
-**The hundred dots** are a hundred ways the game may end, all as likely, set along the margin. Blue is the home side, orange the away side and grey is level. The middle 80 are filled. Point at a margin, or move there with the arrow keys, to read how many of the hundred go that far. Chances of single percents are drawn as whole dots, so the numbers above are the exact ones.
+**Reading the chart.** Each dot represents one of 100 equally likely outcomes. Blue means home win, orange means away win and gray means draw. Filled dots show the middle 80. Point to a margin or use the arrow keys to count how often a team wins by that much. Use the probabilities above the dots for greater precision.
 
 ### Comparing entrants
 
-Open **Events** or **Races** to see the chance of a win, a top-three finish or a DNF, along with the average place. The [probabilities](race.md#reading-the-probabilities) assume at least one starter finishes. For example, in a field of 120 equally matched finishers, each has a 0.83% chance of winning.
+Open **Events** or **Races** to see the chance of a win, a top-three finish or a DNF, along with the average place. The [probabilities](race.md#reading-the-probabilities) assume at least one starter finishes. Only finishers can place in the top three. Non-finishers share the remaining places for the average. For example, in a field of 120 equally matched finishers, each has a 0.83% chance of winning.
 
 The count below each name includes starts in completed events on earlier dates in this competition. A `DNF` counts as a start. A `DNS` and a blank event do not. Zero means the name has no earlier start in those results. A runner might have competed before the file began or under a different spelling.
 
 With more than 12 starters, use **Find an entrant** to filter names within that field. **Order by** lets you compare win chances, top-three chances, the lowest risk of a DNF, average places or names. Choose **Fewest earlier starts** to find entrants with little history. Search and sorting leave the forecasts unchanged. **Copy as text** and **Download CSV** include everyone in order of win chance.
+
+<details>
+<summary>Download a field or compare two entrants</summary>
 
 The CSV keeps the unrounded probabilities as fractions. Each row includes the event name, calendar date, the date or timestamp from the file under `when`, the event type under `on` and the latest result date used under `results through`. Two sessions with the same name and date can have different start times. With no upcoming event, `repeat` is 1 and `when` is the date of the hypothetical repeat.
 
 Open **Compare two entrants** to see who is more likely to finish ahead. You can choose anyone in that event, even with a search active. The three outcomes are the first entrant ahead, both out, or the second entrant ahead. A finisher beats a non-finisher. The line below gives the first entrant’s chance if **both finish**. An entrant who often drops out can be the favourite on that line and the underdog overall.
 
 The comparison accounts for uncertainty the two entrants share, for example if they use the same equipment. With five or more possible finishers, the table uses an approximation that can give different probabilities. **Download rival CSV** compares the first selection with everyone else in the event. See [how to read the columns](race.md#comparing-a-pair).
+
+</details>
 
 ### Missing race or event results
 
@@ -113,7 +133,7 @@ When several completed matches have the same start time, the model orders their 
 
 **Too few earlier results** lists fixtures skipped for lack of history. A match needs at least two earlier results, including one win. A field needs ten earlier completed events. If you choose a competition, those results must be in it.
 
-**Two sides** lets you choose a new match for the day after the last score. Choose neutral ground, the competition, and what is played on, where the file has them. With no competition chosen, all are learned from alike. With one chosen it is learned apart, as `statseye sport` does when one is named, and that takes a fit of its own.
+**Two sides** forecasts a new matchup on the day after the latest score. Choose a competition, venue and playing surface where available. Selecting a competition fits a model for it. Leaving that choice blank combines results across competitions.
 
 **Rest of the season** plays out all blanks as games still to come. It uses results through the last date listed for that season and competition. If the last score was on 22 January, a blank on 18 January counts as postponed and a blank on the 22nd also uses that day's results. The [season explorer](own.md#what-was-known-when) lets you go back to an earlier day.
 
@@ -135,16 +155,34 @@ If every game in the file is on neutral ground, the box starts checked. The comm
 
 ## Adaptive league
 
-Try this experimental forecast for a scheduled league of teams or individuals. It works best with consistent names and numeric scores. Adaptive and the appearance counts treat each named side as one competitor. The Quick component of Blend can recognize partners in names such as `Ann Lee / Bo Diaz`. Both models ignore odds, line-up columns and extra statistics. Tournament advancement and frequent changes of partners can make appearances informative, so use the regular model for those competitions.
+Use this experimental option for scheduled matches in one league. The first forecast needs two results including a win. Keep every blank fixture on a later date than the last result. For earlier dates, use [Unscored matches](#which-results-count).
 
-1. Open [the example](../examples/adaptive.csv) with `statseye gui examples/adaptive.csv`. Select **Adaptive league**. Laurel has no earlier results. The original Adaptive model is selected initially. For the combined forecast choose **Blend** under **Forecast model**, then select **Soccer** and your draw rule.
-2. Leave **Promotion and relegation** off for ordinary entrants. Turn it on only if your league replaces teams with promoted sides at season boundaries. Use a `season` column for seasons that span two years. Otherwise the calendar year is used. Mark neutral games with `neutral=1`.
-3. Choose **Compare forecasts** to check the model against **Quick replay** on identical games. The check needs at least 20 results including a win, followed by a completed game on a later date. Lower half Brier scores mean better probabilities. Look at the counts too. A single debut can move a small group a long way.
-4. Choose **Save forecasts for later scoring** before the matches begin. The JSON records the method, exact probabilities and last result date. For Blend use `statseye score-saved adaptive-blend.json results.csv`. That file also records the sport, draw rule and promotion setting. For the original model the filename is `adaptive-promotion.json` or `adaptive-league.json` with promotion off.
+1. Open [the practice league](../examples/adaptive.csv) with `statseye gui examples/adaptive.csv`. Choose **Adaptive league**.
+2. Under **Forecast model**, choose **Blend**. Set **Sport** to **Soccer**, keep the **Automatic** draw rule and enable **Promotion and relegation** for this example.
+3. Find Ashwick against Laurel on 6 September 2025. Ashwick has ten results and Laurel has none. Blend estimates a **73.5% home win**, **13.4% draw** and **13.1% away win**.
+4. Select **Compare forecasts** to replay the league against **Quick replay** on the same games. This needs 20 results including a win, plus a later scored match. For a live comparison, [save a round before play](#track-forecasts).
 
-For a file of your own, give both scores for completed matches and leave both blank for upcoming matches. Keep every blank fixture on a later date than the last result in the selected league. The first forecast needs two results including a win. The original Adaptive model gives draws zero probability until it has seen one. Treat forecasts with few games or new teams as rough estimates.
+For your own file, enable promotion only if teams enter from a lower league at season boundaries. Add `season` when a season spans two years. Otherwise StatsEye uses the calendar year. Mark neutral venues with `neutral=1`.
 
-The terminal accepts a file with one competition.
+| Model | How it handles limited history |
+|---|---|
+| [Adaptive](../research/adaptive/README.md) | The initial selection. Combines six estimates that react at different speeds. Long breaks and season changes reduce the influence of older games. Draws receive zero probability until one occurs. |
+| [Blend](../research/league_blend/README.md) | Combines Quick and Adaptive. It starts with sport-specific estimates, learns their weights from past games and tracks how earlier newcomers performed. Repeated surprising margins can change its estimate of team strength. |
+
+These models ignore odds, lineups and extra statistics. Adaptive and the appearance counts treat each named pair as one competitor. The Quick component of Blend can recognize individual partners. For changing partnerships or knockout tournaments, start with the regular match forecast. The league options leave the usual fixture, strength and season models unchanged.
+
+<details>
+<summary>Draw rules, supported sports and terminal commands</summary>
+
+| Draw rule | Command | What it does |
+|---|---|---|
+| Automatic | `--draws auto` | Uses a starting draw rate for the sport and learns from previous games. Basketball and tennis start at zero. |
+| Draws allowed | `--draws allowed` | Gives draws a chance before the first one, even in sports that usually resolve a tie. |
+| No draws | `--draws never` | Gives draws zero probability and rejects any tied result in the selected competition. |
+
+Choose the rule for the recorded scores. Hockey scores at the end of regulation may be tied. If the file includes every overtime or shootout winner, choose **No draws**. Blend defaults to **Automatic**.
+
+Use a file with one competition in the terminal. Choose `soccer`, `handball`, `basketball`, `baseball`, `ice-hockey`, `american-football`, `australian-football`, `tennis` or `other` for `--blend`.
 
 ```sh
 statseye adaptive games.csv
@@ -152,59 +190,76 @@ statseye adaptive examples/adaptive.csv --promotion
 statseye adaptive examples/adaptive.csv --blend soccer --draws allowed --promotion
 ```
 
-**Blend** combines Quick and Adaptive. Its starting estimates depend on the sport. Earlier results tell it which forecast to favor and how much to trust favorites. It learns from other recent entrants in the same competition, with separate estimates for promoted sides. A series of unexpected margins can change the forecast more than a single upset. [Read the comparison and its limitations](../research/league_blend/README.md).
-
-For the command line, `--blend` takes `soccer`, `handball`, `basketball`, `baseball`, `ice-hockey`, `american-football`, `australian-football`, `tennis` or `other`. Use **Other** for an unlisted sport.
-
-| Draw rule | Command | What it does |
-|---|---|---|
-| Automatic | `--draws auto` | Uses a starting draw rate for the sport and learns from previous games. Basketball and tennis start at zero. |
-| Draws allowed | `--draws allowed` | Gives draws a chance before the first one, even in sports that usually resolve a tie. |
-| No draws | `--draws never` | Gives draws zero probability and rejects a file with any tied result in the selected competition. |
-
-Use the rule for the scores in the file. For example, ice hockey scores at the end of regulation may be tied. If the file includes every overtime or shootout winner, choose **No draws**. Automatic is the default when using Blend.
-
-**Adaptive** averages six estimates that differ in how far apart teams usually are and how fast they change. A model that predicted earlier margins more accurately gets more weight. Long absences and a change of season reduce the influence of a team's older results. Later entrants share information, so earlier entrants' results can lift or lower a new team's initial estimate.
-
-In [a comparison using historical football scores](../research/adaptive/README.md), estimates were a little better on average with limited history. For a team's first game the regular model did better. This option only forecasts match outcomes. **Games to come**, strength tables and season forecasts keep their usual models.
+</details>
 
 ## Track forecasts
 
-Save all four models together before a fixture and compare them on the same results. This works in the installed app. The single-model JSON files for `score-saved` use a different format.
+Use **Adaptive league → Blend → Track forecasts** in the installed app to compare Quick, Adaptive, Blend and Debut on the same fixtures. For a one-model download, follow [Score saved forecasts](#score-saved-forecasts).
 
-1. Open a match CSV in **Adaptive league**. Choose **Blend**, the sport and the draw rule. Set promotion only for a league that promotes teams. Check the competition and correct any CSV warnings.
-2. Find **Track forecasts**, choose a fixture date and review Quick, Adaptive, Blend and Debut. Select **Save round JSON**. Keep that file unchanged. Each forecast uses the same completed history, including when you save several dates from one file.
-3. Once results are final, open the updated CSV in **Adaptive league** and choose **Blend**. Under **After play**, select **Choose saved rounds** and open the original JSON files together. The scorer uses the settings saved in those files. It never trains on the new scores. You can use a file containing only the results of the forecast games.
-4. Review scored, unplayed and unmatched fixtures, check the groups and download the score and game tables. Use the original JSON when you repeat the comparison.
+### Practice with three matches
 
-For a practice run, use [the invented league](../examples/adaptive.csv) with Soccer, Automatic and promotion. Tick **Practice with historical dates** before saving. Open [the three invented finals](../examples/adaptive-results.csv) to score the saved round. Only the match involving Laurel qualifies for a Debut adjustment. Here is the same exercise in a terminal.
+1. Open [the practice league](../examples/adaptive.csv) with the [settings above](#adaptive-league). Choose **6 Sep 2025** under **Fixture date**.
+2. Select **Practice with historical dates**, then **Save round JSON**. Keep the downloaded file unchanged.
+3. Open [the three final scores](../examples/adaptive-results.csv). Return to **Adaptive league → Blend**. Under **After play**, select **Choose saved rounds** and open your JSON.
+
+Expect **3 scored, 0 unplayed and 0 unmatched**. Debut changes only the Ashwick–Laurel forecast. StatsEye scores the saved probabilities directly, so a results-only file is enough. Download the score and game tables to review individual decisions.
 
 ```sh
 statseye save-round examples/adaptive.csv --sport soccer --promotion --practice --output practice.json
 statseye score-rounds examples/adaptive-results.csv practice.json
 ```
 
-For live use, omit `--practice`. Add `--competition "League"` to choose one competition in a mixed file. Use `--date YYYY-MM-DD` for one fixture date. The CLI saves all dates by default and creates a new output file each time. To compare several saved rounds run `statseye score-rounds results.csv round1.json round2.json --json`.
+### Before kickoff
 
-**Timing and identity.** Prospective rounds accept only fixtures after today's date in UTC, using completed results through today at the latest. Dates follow the calendar day written in the CSV. If an ISO timestamp includes a UTC offset, StatsEye also rejects a start at or before the save time and a result with a future start. A date or a local time without an offset cannot establish the kickoff instant. Always save before actual play and enter only final results. A digest detects accidental edits. It cannot authenticate the issuer or prove the local clock was right. Practice and prospective rounds must stay separate. Use the same sport, competition, promotion setting and draw rule across rounds. Keep combined uploads under 16 MiB including the browser request.
+Turn off practice mode. Save fixtures dated **after today in UTC** using final results through today at the latest. Update the history before saving each new date. If you save several dates together, all fixtures use the same completed history.
 
-Use the same outcome rule for both files, especially if lower scores or faster times win. Match results by competition, date, home and away in the original order. Keep season and venue consistent when supplied. Ambiguous doubleheaders on the same date with the same ordered opponents cannot be scored this way. If the date changes, leave the original forecast unmatched and record the rescheduling separately. When rounds overlap, the first forecast counts once. Blank scores stay unplayed. Missing matches stay unmatched. Neither contributes to the average.
+```sh
+statseye save-round games.csv --sport soccer --output round-01.json
+statseye score-rounds results.csv round-01.json
+```
 
-**Reading the comparison.** Lower half Brier and log loss are better. Half Brier is half the sum of squared errors across home, draw and away. Log loss uses the natural logarithm and a minimum probability of one in a billion for scoring. Correct picks split credit when outcomes are tied for the highest probability. The four main experience groups use earlier appearances at the time of the forecast. The groups for fewer than 100 earlier league results and for changed probabilities overlap them.
+The terminal saves all fixture dates by default. Use `--date YYYY-MM-DD` to select one, `--competition "League"` for mixed files and a new output filename each time. To compare several rounds together, use `statseye score-rounds results.csv round-01.json round-02.json --json`.
 
-**Debut** is an [experimental comparison](../research/entrants/README.md). It can change Blend only when one side has never appeared in this history and the other has played at least five times. It uses earlier newcomers in the same league and the experienced opponent's recent record. It keeps Blend's draw probability. In a multi-date round the same newcomer can qualify several times because no results were known at the time of saving.
+| Status | Meaning |
+|---|---|
+| Scored | The result matches by competition, calendar date, home and away in order. Keep season and venue consistent when supplied. |
+| Unplayed | The fixture matches, but both scores are blank. |
+| Unmatched | No matching fixture. Check names and dates. For a rescheduled match, keep the original forecast unmatched. |
+| Repeated | Rounds overlap. Only the earliest saved forecast counts. |
 
-If this happens, **First saved date** restricts the comparison to qualifying games on the newcomer’s earliest fixture date in the selected rounds. An earlier missing result still counts as scheduled. No row appears for a group without a scored game. To measure actual first appearances, save one date at a time and update the history after each date. A renamed team can look new. Check the names before saving. If none of the probabilities changed, the results provide no evidence about this adjustment. [Read the forward evaluation plan](../research/rounds/README.md).
+Only scored games affect averages. Lower half Brier and log loss are better. Tied favorites share credit for correct picks.
+
+<details>
+<summary>Timing, matching and file limits</summary>
+
+Dates follow the calendar day written in the CSV. For timestamps with explicit UTC offsets, StatsEye also rejects kickoffs at or before saving and results with future starts. Dates and local times without offsets cannot establish an exact kickoff. Always save before play and enter final results only. A digest detects accidental edits. It cannot authenticate the issuer or verify the computer clock.
+
+Keep practice and prospective rounds separate. Use matching sport, competition, promotion and draw settings across rounds and the same outcome rule in the results CSV. Two games on one date with the same ordered opponents cannot be distinguished. Keep combined browser uploads under 16 MiB including the request.
+
+</details>
+
+<details>
+<summary>Debut, first saved date and comparison groups</summary>
+
+[Debut](../research/entrants/README.md) is experimental. It adjusts Blend only if one side has no earlier appearances and the other has at least five. Earlier newcomers and the experienced opponent's recent results inform the adjustment. Blend's draw chance stays the same. A renamed team may look new. Games with identical probabilities provide no evidence about the adjustment.
+
+If you save several dates together, one newcomer may qualify repeatedly. **First saved date** counts only qualifying games on the newcomer’s earliest fixture date across the selected rounds. Earlier unplayed fixtures still count when finding that date. Groups without scored games are omitted.
+
+The four main experience groups use appearances at forecast time. The groups for fewer than 100 league results and for changed probabilities overlap them. Half Brier is half the sum of squared errors for home, draw and away. Log loss uses the natural logarithm with a minimum probability of one in a billion. [Read the forward evaluation plan](../research/rounds/README.md).
+
+</details>
 
 ## Score saved forecasts
 
-1. In the installed app, open **Games to come** or **Unscored matches**. Expand **Save forecasts for later scoring** and select **Save forecasts JSON**. The browser downloads `forecasts.json` with the match names, competition, date, last result date used, full probabilities, StatsEye version and save time in UTC. Skipped fixtures are excluded.
-2. When the results arrive, save the updated CSV with the same names, dates, competitions and home and away order. Use the standard column headings and unambiguous dates such as `2025-05-10`.
+1. In the installed app, open **Games to come** or **Unscored matches**. Expand **Save forecasts for later scoring** and select **Save forecasts JSON**. The browser downloads `forecasts.json` with the match names, competition, date, last result date used, full probabilities, scoring rule, StatsEye version and save time in UTC. Skipped fixtures are excluded.
+2. When the results arrive, save the updated CSV with the same names, dates, competitions and home and away order. Keep the same scoring rule and use unambiguous dates such as `2025-05-10`. Older exports omit the rule, so check whether higher or lower scores win before grading them.
 3. From the directory containing both files, run the following command.
 
 ```sh
 statseye score-saved forecasts.json results.csv
 ```
+
+For one model from **Adaptive league**, use the same command with `adaptive-blend.json`, `adaptive-league.json` or `adaptive-promotion.json`.
 
 The command reads the saved probabilities directly. It reports each completed match's half Brier score and the mean across those matches. Unplayed and unmatched matches are counted separately. Each combination of calendar date, competition, home and away must identify one game, even if the CSV includes times. For repeated pairings on the same date, use separate files for each round.
 
@@ -212,12 +267,15 @@ The save time comes from your computer. It records when you downloaded the file 
 
 ## Check forecasts
 
-Leave the results in the file. Choose **Check forecasts** and press **Run check** to replay completed matches or events. The page shows how many results it used for training only and how many dates it checked. StatsEye forecasts a whole day before seeing any result from that day, even if the dates include times. The installed app offers two methods for matches.
+Leave the results in the file. Choose **Check forecasts** and press **Run check** to replay completed matches or events. The page shows how many results it used for training only and how many dates it checked. StatsEye forecasts a whole day before seeing any result from that day, even if the dates include times. A match replay needs 20 completed games including one win. A race replay needs ten completed events. Both need at least one scored result on a later date. The installed app offers two methods for matches.
 
 - **Quick replay** uses scores and updates ratings after each day. It refits the settings when the history grows by at least 25% since the last scheduled fit. This is the default and the method shown in the recorded demo.
 - **Refit each date** uses the same model as **Games to come**. For each date it blanks the scores, removes that day's match statistics and fits again from earlier results. It can learn from earlier odds and statistics and use pre-match information such as starting line-ups and known rankings. Include only details you actually knew before play. If you choose a competition, the forecast can learn from earlier results in other competitions too. Elo, the earlier result rates and the training count refer to the selected competition. This method can take considerably longer. You can stop it and run the quick replay instead. Its downloads start with `refit-`.
 
 Both methods reconstruct forecasts from the current file. For example, in **Futsal** the quick replay gives Eastfen a 52.3% chance against Briar on 10 May. Refitting gives 57.9%, the same as leaving both matches on that date blank. To check the probabilities you saved at the time, use [score-saved](#score-saved-forecasts).
+
+<details>
+<summary>Training requirements, new draws and non-finishers</summary>
 
 In quick replay, if the first draw in a match or the first non-finish in a field comes after training, StatsEye refits before forecasting the next date. For example, if all ten training races had complete finishes and a runner drops out of Race 11, the next day’s forecast includes the risk of dropping out. The usual fit after 13 races still goes ahead. A first non-finish in a head-to-head match counts as a loss for that side.
 
@@ -228,6 +286,8 @@ The quick replay uses scores, side names, dates, season labels and neutral-groun
 **Events and races.** The [replay](../src/statseye/gui/race_history.py) needs at least 10 completed events and another on a later date, each with at least two entrants and one finisher. It converts scores and times to places within each field. It uses entrant names, event names, dates, seasons and places to check each entrant's chance of winning. Joint winners share one win equally.
 
 Event checks and quick match replays leave out odds, line-ups and extra statistics. All checks cover individual events only. They say nothing about the chances of winning a title.
+
+</details>
 
 **Lower is better** for the half Brier score. It measures errors across all outcomes. All three methods answer the same questions, with each event counting equally. Compare them on the same events. Shared wins can lower every method’s error. For example, a forecast of 50% for each of two entrants scores 0.25 if one wins outright and zero if they share first place.
 
@@ -244,6 +304,9 @@ Each name starts at zero and carries its rating across seasons. All forecasts an
 
 </details>
 
+<details>
+<summary>Compare dates and see how much a busy day matters</summary>
+
 **Compare earlier and later dates** splits the checked dates in half. Each date stays together and the later half gets any extra date. Learning continues across the split. A single date gives little evidence and has no split. Even a lead in both halves gives no guarantee about future results.
 
 **Does the lead depend on one date?** compares two ways to average the same forecasts. The main score gives each game or event equal weight. The score per date first averages the errors on each date, then averages those daily scores. Dates with no checked events are excluded. If each date has the same number of events, the two scores agree.
@@ -255,6 +318,8 @@ For example, in **Futsal**, 10 of 24 checked games took place on 5 April. That S
 The last table shows the difference in half Brier scores between StatsEye and each alternative, with equal weight per event. Negative means StatsEye had less error. Positive means the other method had less error. The table shows the lowest and highest differences when StatsEye leaves out one date at a time. Select a date in this table to review all the forecasts left out. This clears the other filters and keeps your review order. The remaining forecasts stay fixed, including those that learned from the omitted results. This measures how much each date contributes to the comparison.
 
 For example, in **Golf**, Elo has less error across the eight checked rounds. Leaving out the round on 5 July gives StatsEye less error. **Download comparison CSV** includes both differences and the dates responsible for the extremes overall and within each period. With only one date, the range and date cells are blank.
+
+</details>
 
 ### New and returning names
 
@@ -280,6 +345,9 @@ For example, **Cross-country** includes four such races. Hugo Reed shares first 
 
 Look for **Top pick** and **Actual result**. The table shows the probability each method gave every outcome before seeing the day's results. A large error can make a useful case to investigate, but even a good forecast will miss sometimes.
 
+<details>
+<summary>Event CSV columns and how to reproduce the score</summary>
+
 **Download event CSV** saves every matching replay in the selected order. It includes all outcomes of a match or all starters in a field, even when you search for just one name.
 
 - `prior` counts completed matches or events on earlier dates. `date` is the day used for learning. `when` keeps the imported match date and any start time. For fields, `event` includes the date and any start time.
@@ -288,9 +356,14 @@ Look for **Top pick** and **Actual result**. The table shows the probability eac
 - `pick_weight` is zero for other outcomes, 1 for the only top pick or ½ for each of two tied picks. Multiply it by `credit` to get `pick_credit`. Add these values across the replay to get the top pick’s earned credit. A correctly picked draw earns 1 if the draw alone was most likely.
 - To check the score for one replay, square each difference between probability and credit, add the squares and divide by two. The CSV repeats the three scores (`brier`, `elo_error`, `baseline_error`) on each row of the replay. To reproduce the overall scores, clear the search, select **All forecasts** and **No filter** where available and average **one score per replay** for each method. Counting each row would give larger fields more weight.
 
+</details>
+
 ### Did the top picks come through?
 
 **Most likely outcome** counts one pick per match or event. In a match that can be a win for either side or a draw. In an event it is the starter with the highest chance of winning. Compare the average chance with the actual rate. If the top picks averaged 70% and came through 62% of the time, the actual rate was 8 percentage points lower. Check the individual ranges too. Errors in opposite directions can cancel in the overall average.
+
+<details>
+<summary>Tied favorites, forecast ranges and sensitivity to dates</summary>
 
 Equally likely picks share the credit. For instance, if two runners each had the highest forecast and one won outright, that race earns half a correct pick. If that runner shared first with a third runner, the race earns a quarter. StatsEye averages the chances and the credit across outcomes within `1e-12` of the highest probability. Changing the order of the names cannot break a tie.
 
@@ -306,9 +379,14 @@ Try **Golf** and open **Review individual forecasts**. Choose **Tied top picks**
 
 **Read the ranges** from the lower end, including a chance exactly on that boundary. For top picks, 60% falls in the 60–70% group. The last group includes 100%. Check how many matches or entries went into each group. A few results can shift a small group sharply. The three overall half Brier scores stay the same whichever outcome you choose. **Download CSV** saves the selected table with the actual rate and the gap (actual minus forecast) as fractions, so `0.03` means 3 percentage points.
 
+</details>
+
 ## The file
 
-The start page lists the [match](#scoring-a-match) and [field](#scoring-a-field) columns and includes example downloads. The browser detects the format and offers help with common import issues.
+On the start page, expand **CSV format and examples** for [match](#scoring-a-match) and [field](#scoring-a-field) columns and example downloads. In the offline demo, choose **Use your own CSV** for installation instructions. Only the local app can open your files.
+
+<details>
+<summary>Check column names, date formats and missing rows</summary>
 
 - **Column names and delimiters** · The browser can read comma, semicolon and tab separators. Confirm suggested column matches against the sample values. If two columns have the same name, use their positions.
 - **Combined scores** · A cell such as `2-1` gives the home score first.
@@ -316,6 +394,8 @@ The start page lists the [match](#scoring-a-match) and [field](#scoring-a-field)
 - **Damaged rows** · The browser identifies and skips matches with missing names or unreadable dates. For ranked fields, one missing starter can change every place. Missing names or dates, conflicting entries, invalid results and inconsistent row lengths stop the import. The browser reports and skips exact duplicates. The terminal requires one row per starter.
 - **Unused columns** · Review the list before fitting. For example, `home_lineup` does not replace `home_players`. The `home_league` and `away_league` columns apply when you select one of several competitions. Name the competition when using them with `statseye sport`.
 - **Warnings** · Check unusual scores, inconsistent names and any columns that reveal the result. StatsEye leaves your file unchanged. Extra spaces or different capitalization can create a second team.
+
+</details>
 
 **With fewer than 20 scored games**, the page gives a rough estimate using starting settings. For a selected competition the warning counts its results across seasons. Four cup games still trigger the warning when the same file has 20 league games. The file summary always counts all games. Combining competitions can distort the forecast when, for example, only league games can end in a draw.
 

@@ -10,9 +10,10 @@ Open [StatsEye in your browser](gui.md) with `statseye gui`. Choose **A league**
 |---|---|
 | Prepare a CSV | [Two sides](gui.md#scoring-a-match) · [A field of competitors](gui.md#scoring-a-field) |
 | Estimate the next result | [Match forecasts](skill.md) · [Races and rankings](race.md) |
-| Forecast with little history | [Minimum history and dates](gui.md#which-results-count) · [New and returning competitors](gui.md#new-and-returning-names) |
+| Forecast with little history | [Adaptive league and Blend](gui.md#adaptive-league) · [Minimum history](gui.md#which-results-count) |
+| Save forecasts before play | [Track four models](gui.md#track-forecasts) · [Score a single forecast file](gui.md#score-saved-forecasts) |
 | Check the inputs | [Missing race results](gui.md#missing-race-or-event-results) · [Match history and venues](gui.md#match-details) |
-| Check probability estimates | [Historical replay](gui.md#check-forecasts) · [Review individual games](gui.md#review-individual-forecasts) |
+| Check probability estimates | [Historical replay](gui.md#check-forecasts) · [Individual games](gui.md#review-individual-forecasts) · [New competitors](gui.md#new-and-returning-names) |
 | Explore a season | [Your own league](own.md) · [NBA season explorer](application.md) |
 
 ## The season application
@@ -36,6 +37,7 @@ Start with `python -m statseye.engine.season app`. Choose a season and a date, t
 
 ## Accuracy and reliability
 
+- **League studies** · [0.2.0 results](../research/league_blend/release.md) · [How Blend works](../research/league_blend/README.md) · [First appearances](../research/entrants/README.md) · [Testing before play](../research/rounds/README.md)
 - **Comparisons** · [Matches and market prices](../research/climb/README.md) · [Races and rankings](../research/race/README.md)
 - **Reliability** · [Which questions to trust](trust.md) · [How far ahead](reach.md) · [Whole-season replays](replays.md) · [Cross-sport comparisons](yardstick.md)
 - **Validation** · [Evaluation](evaluation.md) · [Benchmark checks](benchmark.md) · [Study design](study.md) · [Offline rehearsal](season-rehearsal.md)

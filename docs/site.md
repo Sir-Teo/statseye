@@ -1,27 +1,25 @@
 # The project site
 
-A page that says what StatsEye does and how good it is, with a [recording of `statseye gui`](gui.md#without-a-program) as a demo. It needs no server of its own and is made to stand on GitHub Pages.
+The **Forecast explorer** runs offline with fictional results. Choose **Match** to swap home and away, **What if?** to [change a score](#change-a-result), **Season** to compare finishing positions or **Race** to compare win and top-three chances.
 
-The demo includes [Check forecasts](gui.md#check-forecasts) for all ten invented files. Compare win chances in **A league**, switch to draws in **Half a season**, or try **Singles** for 112 tennis matches on neutral ground. **Speed climbing** uses 57 head-to-head races to predict three more. A fall counts as a loss. **Races** uses the riders' finishing places. **Archery** ranks eight archers by their scores in 30 rounds of 72 arrows each. Open **Events** to forecast the next round. Try **Swimming** and switch between backstroke and freestyle. Each stroke uses its own results, even when the swimmers and dates are identical.
+**Evidence** reports historical accuracy. A score of 84% in the market comparison means the model closed 84% of the log-loss gap between equal strength and closing prices. It says nothing about the percentage of winners picked.
 
-In **Futsal**, five clubs play a ten-game tournament. Under **Check forecasts**, open **Does the lead depend on one date?** Elo has the lowest error per game. StatsEye has the lowest error per date. Choose **Review 10 games from 5 Apr 2025** to inspect each forecast. The file records wins, draws and losses only.
-
-In **Golf**, four players compete over nine holes. The lowest stroke count wins. Open **Check forecasts** to see how the two rounds with tied favourites compare with the six rounds with one favourite. Under **Does the lead depend on one date?**, see how the comparison with Elo changes when you leave out 5 July.
-
-In **Cross-country**, select **Check forecasts** and open **New and returning names**. The four races with a new runner give those runners 37.5% of the wins. Choose **Review mixed forecasts** to find the shared win in Week 13 and the outright win in Week 15. Switch to **Events** to see how many earlier starts each runner has before Week 19.
-
-[Pages](../site/index.html) · [Builder](../tools/build_site.py) · [Images](../tools/make_images.py) · [Workflow](../.github/workflows/pages.yml) · [Tests](../tests/test_site.py)
+**Open demo** offers [ten recorded examples](gui.md#without-a-program). Try **Cross-country** → **Check forecasts** → [New and returning names](gui.md#new-and-returning-names) to review first-time runners. To open your own CSV, [run StatsEye locally](gui.md#first-forecast).
 
 ## Look at it on your computer
 
+From the repository root, use a Python 3.11+ virtual environment. The [builder](../tools/build_site.py) needs a new or empty folder.
+
 ```sh
-python -m tools.build_site --into /tmp/pages/statseye
-python -m http.server 8000 --bind 127.0.0.1 --directory /tmp/pages
+python -m pip install ".[fit]"
+preview=$(mktemp -d)
+python -m tools.build_site --into "$preview/statseye"
+python -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
 ```
 
-Then open `http://127.0.0.1:8000/statseye/`. It has to be built first, as `site/` alone has neither the demo nor the answers that the first page draws. Build from a checkout with `.[fit]` installed. The folder has to be new or empty.
+Open [the local preview](http://127.0.0.1:8000/statseye/). Serving `site/` directly skips the generated forecasts and demo. Stop the server with **Ctrl+C**.
 
-The [browser test](../tests/test_site.py) opens the built files offline, tries all three scores by keyboard, opens [Check forecasts](gui.md#check-forecasts) and checks its CSV. To run it with an installed Chrome or Chromium, set `STATSEYE_BROWSER` to the executable name or path. For example, on Linux with Chromium installed, run
+Run the [site tests](../tests/test_site.py) with `uv` and an installed Chrome or Chromium. Set `STATSEYE_BROWSER` to its executable name or path for offline keyboard and mobile checks.
 
 ```sh
 STATSEYE_BROWSER=chromium uv run --locked --with playwright==1.62.0 pytest -q tests/test_site.py
@@ -29,61 +27,48 @@ STATSEYE_BROWSER=chromium uv run --locked --with playwright==1.62.0 pytest -q te
 
 ## Change a result
 
-Open `index.html#what-if` on the built site. In the invented league from **Half a season**, Juniper Hill and Amberley Vale drew 0–0. Choose a goal for either side to see how often Juniper Hill would finish first.
+Open [What if?](http://127.0.0.1:8000/statseye/#what-if) and switch Juniper Hill’s 0–0 draw against Amberley Vale to a win or loss. The [replay](../tools/season_story.py) uses the same seed and 40 remaining fixtures for 10,000 simulated seasons per scenario.
 
-[The builder's replay](../tools/season_story.py) plays out 10,000 seasons per scenario with the same random seed and the same 40 fixtures. Each win earns three points and a draw earns one. It first updates the standings, including goal difference, while keeping the original model. Then it fits the model again with the changed result, including the estimates of uncertainty. The second change is measured from the first step, so the two changes add up to the full difference in simulated titles.
+- **Change from standings** counts the effect of points and goal difference with the original ratings.
+- **Change from refitting** counts the additional effect of updating team strengths and uncertainty.
 
-The results are precomputed. Visitors can switch scores offline. The full [season explorer](own.md) can replay other games with a file of your own.
-
-**The builder looks over what it built** and ends with an error where:
-
-- a link leads nowhere, or a page would load anything from another address
-- the demo lacks a file or an answer
-- it finds source code, a local path, an e-mail address, the name in the address of the repository or in the settings of git, or the names of well-known NBA teams and players
-
-It finds what it was told to look for. Look at the pages yourself before you put them up.
+Add both changes to the original title count. To try other fixtures, use the [season explorer](own.md).
 
 ## Put it up
 
-**The site is public, also where the repository is private.** Everybody with the address can read it. So nothing puts it up by itself: a push does not, and the workflow runs only when it is started by hand.
+**Treat the site as public even if the repository is private.** The Pages URL can reveal the account name. A push never publishes the site.
 
-1. The workflow has to be on the default branch.
-2. In the repository, open Settings, then Pages. Under "Build and deployment", choose **GitHub Actions** as the source. In a private repository this needs a paid GitHub plan.
-3. Open Actions, choose "Project site" and press "Run workflow".
-4. When it is done, the address stands beside the step "deploy". It has the name of the account in it.
+Inspect the built files before publishing. The builder rejects broken links, unexpected external addresses, incomplete recordings and unsupported file types. It also checks for local paths, email addresses, Git identity details, source imports and selected NBA names. These checks can miss sensitive content.
 
-Do step 3 again after a change that should be seen. To take the site down, open Settings, then Pages, and choose "Unpublish site" in the menu beside the address.
+1. Put the [Project site workflow](../.github/workflows/pages.yml) on the default branch.
+2. In **Settings → Pages → Build and deployment**, choose **GitHub Actions**. Private repositories require a paid plan.
+3. In **Actions → Project site**, choose **Run workflow**. Open the URL in the **deploy** job.
 
-While the repository is public, the workflow gives the builder `--source`, and the page links to it and shows how to clone it. In a private one, or built by hand without `--source`, the page says that a copy of the source is needed. That link is the only address elsewhere that the builder lets through.
+Repeat step 3 for each update. To take the site down, select **Unpublish site** beside the URL in **Settings → Pages**.
+
+The workflow supplies `--address` for link previews. Only public repositories get `--source`, which enables the GitHub link and clone command. Omit it for private builds.
 
 ## What is in it
 
-| | |
+| Files | Purpose |
 |---|---|
-| `site/index.html`, `site.css`, `site.js` | the first page, written by hand and kept short |
-| `site/evidence.html` | how good it is, in full, also what went badly |
-| `site/404.html` | shown at any address that does not exist. Its links are the only ones that name `/statseye/`, so change them if the repository is renamed |
-| `site/preview.png`, `icon.svg` | the picture for shared links, and the icon |
-| `site/pictures/` | the season application with an invented league |
-| `demo/` | written by the builder, from [`tools/record_demo.py`](../tools/record_demo.py) |
-| `invented.js` | the demo's answers and the [three versions of the draw](#change-a-result) |
+| [index.html](../site/index.html), [site.css](../site/site.css), [site.js](../site/site.js) | Interactive forecasts and install instructions |
+| [evidence.html](../site/evidence.html) | Historical results and limitations |
+| [404.html](../site/404.html) | Update the `/statseye/` links if the repository moves |
+| `demo/`, `invented.js` | Generated [demo recordings](../tools/record_demo.py), sample CSVs and explorer forecasts |
 
-Colours and the drawing of dots are the files of the program itself, taken from the demo's folder. Every entrant, team and league in the demo is invented. The counts on `evidence.html` are written by hand from [the study](../research/climb/README.md), [the count of 93 seasons](../research/owned/README.md), [races](race.md), [reliability](trust.md), [the count of season ranges](../research/doubted/README.md) and [the player lines](../research/engine.md). When one of those changes, change the page too. The first page repeats some of them. The tests hold the main ones against these files, and the first page against the other.
-
-A shared link shows the picture only where its whole address is known. The workflow gives it with `--address`.
+Keep the homepage and Evidence figures in sync with the [0.2.0 replay](../research/league_blend/release.md), [market comparisons](../research/climb/README.md), [93 seasons](../research/owned/README.md), [races](race.md), [reliability](trust.md), [season ranges](../research/doubted/README.md) and [player forecasts](../research/engine.md). Tests check key figures.
 
 ## How the images were made
 
-The banner of the README and the picture for shared links are drawn from the same game that the site opens with:
-
 ```sh
-python -m tools.make_images                         # docs/images/banner-light.svg and banner-dark.svg
-python -m tools.make_images --preview preview.svg   # opened in Chromium at 1200 by 630, kept as PNG
+python -m tools.make_images
+python -m tools.make_images --preview preview.svg
 ```
 
-The screenshots were taken with Chromium through Playwright, at two pixels to a point, in the light and the dark theme, and brought down to 96 colours:
+The first command regenerates the README banners. Render `preview.svg` in Chromium at 1200 × 630 and save it as `site/preview.png`.
 
-- `docs/images/gui-*.png`: `statseye gui`, the sample "Half a season", "Two sides", 1060 points wide, the upper 930
-- `site/pictures/chance-*.png`: `python -m statseye.engine.season app`, Explore, "What made a chance", 1120 points wide, and 400 for narrow screens
+Refresh screenshots in light and dark themes with Playwright and Chromium at 2× resolution, then reduce to 96 colours.
 
-They do not change by themselves. Take them again when the pages look different.
+- `docs/images/gui-*.png` shows **Half a season → Two sides** in `statseye gui`. Capture the top 1060 × 930 CSS pixels.
+- `site/pictures/chance-*.png` shows **Explore → What made a chance** in `python -m statseye.engine.season app`. Capture widths of 1120 and 400 CSS pixels.
