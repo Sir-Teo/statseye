@@ -1000,7 +1000,13 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
                 assert page.locator("#title-chance").inner_text() == f"{chance:.1%}"
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             page.locator("#what-if a").press("Enter")
-            page.get_by_role("tab", name="Rest of the season").press("End")
+            coming = page.get_by_role("tab", name="Games to come")
+            coming.press("Enter")
+            fixtures = page.get_by_role("tabpanel", name="Games to come")
+            fixtures.get_by_role("button", name="Download CSV").wait_for()
+            assert "Save forecasts" not in fixtures.inner_text()
+            assert not re.search(r"\b(false|null|undefined|NaN)\b", fixtures.inner_text())
+            coming.press("End")
             panel = page.get_by_role("tabpanel", name="Check forecasts")
             panel.get_by_text(f"{history['scored']} games checked").wait_for()
             assert not re.search(r"\b(null|undefined|NaN)\b", panel.inner_text())

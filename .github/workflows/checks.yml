@@ -32,6 +32,11 @@ jobs:
           uv run --locked --with playwright==1.62.0 pytest -q
           tests/test_engine_contests.py tests/test_table.py
           tests/test_gui.py tests/test_gui_history.py tests/test_who_played.py
+          tests/test_saved.py tests/test_fixture_history.py
+          tests/test_adaptive.py tests/test_adaptive_cli.py tests/test_adaptive_gui.py
+          tests/test_rounds.py tests/test_entrants.py tests/test_prospective_gui.py
+          research/test_entrants_study.py
+          tests/test_league_blend.py tests/test_league_blend_integration.py
           tests/test_race.py tests/test_gui_race_history.py tests/test_finishes.py
           tests/test_race_competitions.py tests/test_gui_field_competitions.py
           tests/test_duels.py tests/test_gui_duels.py tests/test_field_probabilities.py
@@ -62,6 +67,7 @@ jobs:
       - name: Open the season explorer from an installed package
         run: >-
           python -m pytest -q
+          tests/test_rounds.py tests/test_entrants.py
           tests/test_engine_season_report.py::test_the_season_app_and_benchmark_run_without_resource
           tests/test_gui.py::test_a_file_s_own_season_opens_beside_the_page
           tests/test_gui.py::test_other_competitions_do_not_hide_a_short_history

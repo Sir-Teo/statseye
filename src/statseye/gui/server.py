@@ -11,10 +11,15 @@ import json
 import sys
 import traceback
 from collections.abc import Mapping
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib.metadata import PackageNotFoundError, version
 from importlib.resources import files
 from urllib.parse import parse_qsl, unquote, urlsplit
 
+from .. import rounds
+from ..core import canonical, parse_json
+from ..league_blend import DRAW_MODES, SPORTS
 from ..race import LEAST as MINIMUM_FIELDS
 from .beside import Beside, check
 from .desk import Desk, Needed
@@ -44,12 +49,18 @@ def page_files() -> dict[str, str]:
 
 def start() -> dict:
     """What the page shows before a file is open."""
+    try:
+        release = version("statseye")
+    except PackageNotFoundError:
+        release = "source"
     return {
+        "version": release,
         "columns": {k: [dict(name=n, needed=need, what=what) for n, need, what in some]
                     for k, some in COLUMNS.items()},
         "samples": [dict(id=k, title=title, what=what) for k, (title, what, _) in SAMPLES.items()],
         "largest": LARGEST,
         "minimum_fields": MINIMUM_FIELDS,
+        "blend": {"sports": SPORTS, "draws": DRAW_MODES},
     }  # fmt: skip
 
 
@@ -100,7 +111,7 @@ class _Handler(BaseHTTPRequestHandler):
     def _get(self, path: str, asked: Mapping[str, str]) -> dict:
         desk = self.server.desk
         if path == "api/start":
-            return start() | {"first": desk.first}
+            return start() | {"first": desk.first, "today": datetime.now(UTC).date().isoformat()}
         if path == "api/explore":
             if "file" not in asked:
                 return self.server.beside.told()
@@ -118,6 +129,32 @@ class _Handler(BaseHTTPRequestHandler):
     def _post(self, path: str, asked: Mapping[str, str], raw: bytes) -> dict:
         desk = self.server.desk
         match path:
+            case "api/round" | "api/score-rounds":
+                opened = desk.of(asked.get("file", ""))
+                try:
+                    if path == "api/score-rounds":
+                        return rounds.grade(opened.file, parse_json(raw.decode("utf-8-sig")))
+                    if raw:
+                        raise ValueError("Use the predictions already calculated for this file")
+                    for field in ("promotion", "practice"):
+                        if asked.get(field, "0") not in ("0", "1"):
+                            raise ValueError(f"Invalid {field} setting")
+                    options = dict(
+                        sport=asked.get("sport", ""), draws=asked.get("draws", "auto")
+                    )
+                    promotion = asked.get("promotion") == "1"
+                    result = opened.ask(
+                        "adaptive_promotion" if promotion else "adaptive",
+                        dict(about=asked.get("about", ""), **options),
+                    )
+                    return rounds.issue(
+                        opened.file, result, **options, promotion=promotion,
+                        practice=asked.get("practice") == "1", day=asked.get("date", ""),
+                    )
+                except Needed:
+                    raise Refused("Finish calculating Blend before saving a round.") from None
+                except (ValueError, RecursionError, OverflowError) as why:
+                    raise Refused(sentence(why)) from None
             case "api/open":
                 return desk.open(raw, unquote(asked.get("name", ""))[:200]).told()
             case "api/again":
@@ -128,7 +165,10 @@ class _Handler(BaseHTTPRequestHandler):
                 return desk.sample(asked.get("name", "")).told()
             case "api/learn":
                 file = desk.of(asked.get("file", ""))
-                return {"key": file.learn(asked.get("what", ""), asked.get("about", ""))}
+                return {"key": file.learn(
+                    asked.get("what", ""), asked.get("about", ""),
+                    sport=asked.get("sport"), draws=asked.get("draws", "auto")
+                )}
             case "api/stop":
                 file = desk.of(asked.get("file", ""))
                 file.stop(asked.get("job", ""))
@@ -159,7 +199,10 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _answer(self, make, *given) -> None:
         try:
-            status, told = 200, json.dumps(make(*given), allow_nan=False)
+            result = make(*given)
+            # Keep the download identical to the CLI record and its reload size check.
+            status = 200
+            told = canonical(result) if given[0] == "api/round" else json.dumps(result, allow_nan=False)
         except Needed as why:
             status, told = 202, {"needs": why.key, "job": why.job}
         except Refused as why:

@@ -211,6 +211,49 @@ align-items:start}
 .scale .actual,.calibration .away{width:9px;height:9px;background:var(--s2)}
 .calibration .key-dot{vertical-align:middle}
 
+/* Saved rounds */
+.rounds{margin-top:32px;padding-block:20px 28px;border-block:1px solid var(--grid)}
+.rounds h3,.rounds h4{font-size:18px;margin:0;overflow-wrap:anywhere}
+.rounds :is(p,.field,button:not(.plain),.file){margin-top:10px}
+.rounds p{max-width:75ch}
+.round-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:18px;align-items:start}
+.round-actions>div{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:18px;min-width:0}
+.round-actions h4{font-size:16px}
+.round-actions p{font-size:14px}
+.round-actions p:empty{display:none}
+.round-receipt:not(:empty){margin-top:14px;border-top:1px solid var(--grid);padding-top:12px}
+.round-receipt p{margin-top:2px}
+.round-actions .field select,.round-report .field select{text-overflow:ellipsis}
+.round-actions .check{margin-top:8px}
+.round-actions .check+p{margin-top:0}
+.round-actions .file{padding-block:8px}
+.round-actions .file:has(input:disabled){opacity:.6;cursor:wait}
+.round-actions summary,.round-report summary{color:var(--ink);font-size:15px;padding-block:11px}
+.round-actions details,.round-report details{margin-top:4px}
+.rounds .refused{margin-bottom:0}
+.round-report{margin-top:24px;scroll-margin-top:16px}
+.round-report h4:focus{outline:none}
+.round-report .facts{gap:12px;margin-bottom:18px}
+.round-report .facts dt{min-height:0}
+.round-report .facts dd{font-size:26px}
+.round-report .field{max-width:400px;margin-block:16px 8px}
+.round-table{table-layout:fixed;font-variant-numeric:tabular-nums}
+.round-table :is(th,td){font-size:14px;white-space:normal;overflow-wrap:anywhere;padding:9px 4px}
+.round-table th:first-child{width:26%;padding-left:0}
+.round-table :last-child:is(th,td){padding-right:0}
+.round-notice{border-left:3px solid var(--warn);padding-left:12px}
+.round-game{padding-block:2px;border-bottom:1px solid var(--grid)}
+.round-game[open]{padding-bottom:16px}
+.round-export{display:flex;flex-wrap:wrap;gap:0 12px}
+@media(max-width:460px){
+.round-actions>div{padding:14px}
+.round-table :is(th,td){font-size:13px;padding-inline:2px}
+.round-report .facts{gap:6px}
+.round-report .facts dt{overflow-wrap:normal;font-size:13px}
+.round-actions :is(.file,button),.round-export button{width:100%;justify-content:center}
+}
+@media print{.round-actions,.round-export{display:none}}
+
 /* Tables */
 .scroll{position:relative}
 .scroll:focus-visible{outline-offset:3px}

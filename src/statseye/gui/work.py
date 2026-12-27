@@ -14,14 +14,25 @@ from multiprocessing import get_context
 from threading import Lock, Thread
 from time import monotonic
 
-from . import answer, history, race_history
+from . import answer, history, league, race_history
+
+
+def _league(function, rows, about="", sport=None, draws="auto", **options):
+    """Map positional worker arguments to the model options on both league questions."""
+    return function(rows, about, sport=sport, draws=draws, **options)
+
 
 WORK = {
     "look": answer.look,
     "who": answer.who,
+    "adaptive": partial(_league, league.forecast),
+    "adaptive_history": partial(_league, league.compare),
+    "adaptive_promotion": partial(_league, league.forecast, promotion=True),
+    "adaptive_promotion_history": partial(_league, league.compare, promotion=True),
     "rest": answer.rest,
     "race": answer.race,
     "history": partial(history.check, details=True),
+    "fixture_history": partial(history.check, details=True, refit=True),
     "race_history": partial(race_history.check, details=True),
 }
 

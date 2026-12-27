@@ -16,9 +16,9 @@ def test_replay_of_the_sample_draw():
         "played": 10_000,
         "remaining": 40,
         "outcomes": {
-            "0-0": {"same": 5748, "refit": 5748},
-            "1-0": {"same": 8083, "refit": 8280},
-            "0-1": {"same": 3199, "refit": 2949},
+            "0-0": {"same": 5754, "refit": 5754},
+            "1-0": {"same": 8080, "refit": 8281},
+            "0-1": {"same": 3197, "refit": 2946},
         },
     }
 

@@ -1119,6 +1119,13 @@ def test_game_answers_round_trip_with_their_own_columns_and_precision(tmp_path, 
         "game?away=Ash&home=Elm": game | dict(home="Elm", away="Ash", win=2 / 3),
         "one?n=0": game | dict(n=0, through="2025-04-01", prior=20),
         "coming": dict(kind="coming", games=[]),
+        "rivals?first=0": dict(
+            kind="rivals", first=0,
+            rivals=[None, dict(ahead=1/3, shared=[]), dict(shared=["A"], ahead=2/3)],
+        ),
+        "rivals?first=1": dict(
+            kind="rivals", first=1, rivals=[dict(ahead=0), None, dict(behind=0)]
+        ),
     }
     data = dict(files={"league": dict(answers=answers)})
     monkeypatch.setattr(record_demo, "record", lambda: json.loads(json.dumps(data)))
@@ -1508,4 +1515,58 @@ def test_download_every_affected_row_and_confirm_only_this_upload(server):
         page.get_by_role("button", name="Open another file").click()
         page.locator("input[type=file]").set_input_files(upload)
         confirm.wait_for()
+        browser.close()
+
+
+@pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
+def test_adaptive_league_promotion_switch_and_paired_scores(server):
+    from playwright.sync_api import sync_playwright
+
+    csv_text = (
+        "date,home,away,home_score,away_score,neutral\n"
+        + "".join(f"2024-12-{n:02d},A,B,{n % 2},{1 - n % 2},1\n" for n in range(1, 23))
+        + "2025-01-01,A,C,,,1\n"
+    )
+    with sync_playwright() as playwright:
+        chrome = shutil.which(os.environ["STATSEYE_BROWSER"])
+        assert chrome
+        browser = playwright.chromium.launch(executable_path=chrome)
+        page = browser.new_page(viewport={"width": 390, "height": 840})
+        page.goto(server.address)
+        page.locator("input[type=file]").set_input_files(
+            {"name": "season.csv", "mimeType": "text/csv", "buffer": csv_text.encode()}
+        )
+        page.get_by_role("tab", name="Adaptive league").click()
+        panel = page.get_by_role("tabpanel")
+        panel.get_by_text("new to these results", exact=True).wait_for()
+        switch = panel.get_by_label("Promotion and relegation")
+        assert not switch.is_checked()
+        original = panel.locator("tbody tr").first.inner_text().strip()
+        switch.check()
+        panel.get_by_text("new to these results", exact=True).wait_for()
+        assert original != panel.locator("tbody tr").first.inner_text().strip()
+        with page.expect_download() as action:
+            panel.get_by_role("button", name="Download CSV").click()
+        with action.value.path().open(encoding="utf-8-sig") as f:
+            (game,) = csv.DictReader(f)
+        assert game["promotion"] == "1" and float(game["home wins"]) > 0.55
+        assert game["away earlier games"] == "0" and game["prior results"] == "22"
+        assert game["results through"] == "2024-12-22" and game["neutral"] == "1"
+        panel.get_by_text("Save forecasts for later scoring").click()
+        with page.expect_download() as saved:
+            panel.get_by_role("button", name="Save forecasts JSON").click()
+        from statseye.saved import _forecasts
+
+        export = json.loads(saved.value.path().read_text())
+        assert export["method"] == "adaptive-promotion"
+        saved_win = _forecasts(export)["2025-01-01", "", "A", "C"][0]
+        assert saved_win == pytest.approx(float(game["home wins"]), abs=0.0001)
+        panel.get_by_role("button", name="Compare forecasts").click()
+        panel.get_by_text("20–99 earlier league games").wait_for()
+        assert "2" in panel.get_by_role("row").filter(has_text="All games").inner_text()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.set_viewport_size({"width": 1200, "height": 850})
+        switch.uncheck()
+        panel.get_by_text("new to these results", exact=True).wait_for()
+        assert original == panel.locator("tbody tr").first.inner_text().strip()
         browser.close()

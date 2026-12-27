@@ -58,9 +58,10 @@ What looks wrong in the file, such as one side under two names, is told first. N
 
 import random
 import sys
+from collections import defaultdict
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
-from math import isfinite, log, sqrt
+from math import fsum, isfinite, log, sqrt
 from statistics import NormalDist
 from typing import NamedTuple
 
@@ -106,6 +107,28 @@ def score(r):
         r = duels.as_scores([r])[0]
     home, away = (number(r, side + "_score") for side in ("home", "away"))
     return None if home is None or away is None else home - away
+
+
+def day_order(row: dict) -> tuple:
+    """Keep updates in a reproducible order without sorting by the outcomes."""
+    return (row["home"], row["away"], row.get("season") or "",
+            row.get("neutral") in YES, row["date"])  # fmt: skip
+
+
+def day_game(day: str, row: dict, index: int) -> Played:
+    # Read pairs from this game's names alone. Live decides at each fit whether
+    # earlier results support rating the players individually.
+    at = datetime.fromisoformat(day).replace(tzinfo=UTC).timestamp()
+    contest = Contest(
+        f"{day}-{index:09d}",
+        at,
+        row.get("season") or day[:4],
+        side(row["home"]),
+        side(row["away"]),
+        neutral=row.get("neutral") in YES,
+        people=people(row["home"], row["away"]),
+    )
+    return Played(contest, score(row), at + DAY)
 
 
 def counted(r, sign=-1):
@@ -164,7 +187,7 @@ def lines(rows):
     """The margin that was expected of each game, from its line or its odds."""
     gaps = [gap for r in rows if (gap := score(r)) is not None]
     # Where only who won is told, a line is in units of that.
-    wide = sqrt(sum(x * x for x in gaps) / max(1, len(gaps)))
+    wide = sqrt(fsum(x * x for x in gaps) / max(1, len(gaps)))
     for r in rows:
         home, away, draw = (number(r, k + "_odds") for k in ("home", "away", "draw"))
         if (line := number(r, "line")) is None and home and away and min(home, away, draw or 2) > 1:
@@ -179,12 +202,46 @@ def read(rows):
     yield from _read(who_played.without(duels.as_scores(list(rows))))
 
 
+def _events(rows):
+    """Break simultaneous training ties by fixture, keeping the source row for diagnostics.
+
+    The filters sort on (time, event). Never use scores or post-match measures to
+    order updates. Leave unscored fixtures in file order with their original IDs.
+    """
+    events = [f"{r['date']}-{i}" for i, r in enumerate(rows)]
+    completed = defaultdict(list)
+    for i, r in enumerate(rows):
+        if score(r) is not None:
+            completed[r["date"]].append(i)
+
+    def fixture(i):
+        r = rows[i]
+        # Start with the pair so a venue switch does not move unrelated games.
+        pair = sorted((r["home"], r["away"]))
+        return (
+            pair, r["home"], r.get("season") or "", r.get("competition") or "",
+            r.get("neutral") in YES, r.get("long") in YES, r.get("on") or "",
+            r.get("home_league") or "", r.get("away_league") or "",
+        )
+
+    for when, indices in completed.items():
+        if len(indices) > 1:
+            for rank, i in enumerate(sorted(indices, key=fixture)):
+                events[i] = f"{when}-{rank:09d}-{i}"
+    return events
+
+
+def row_index(event):
+    """Zero-based file row, unchanged when a result is hidden for an earlier forecast."""
+    return int(event.rsplit("-", 1)[1])
+
+
 def _read(rows):
     # An unnamed pair in a future fixture must not erase the player histories.
     apart = all(any(people(r["home"], r["away"])) for r in rows if score(r) is not None)
-    for i, (r, line, facts) in enumerate(zip(rows, lines(rows), known(rows), strict=True)):
+    for event, r, line, facts in zip(_events(rows), rows, lines(rows), known(rows), strict=True):
         at = datetime.fromisoformat(r["date"]).replace(tzinfo=UTC).timestamp()
-        game = Contest(f"{r['date']}-{i}", at, r.get("season") or r["date"][:4],
+        game = Contest(event, at, r.get("season") or r["date"][:4],
                        side(r["home"], r.get("home_league")), side(r["away"], r.get("away_league")),
                        r.get("neutral") in YES, facts, long=r.get("long") in YES, where=r.get("competition") or "",
                        on=(r["on"],) if r.get("on") else (), people=people(r["home"], r["away"]) if apart else ((), ()))
@@ -363,17 +420,18 @@ def last_seen(past):
     """Each side with its most recent league, even in a newest-first file."""
     latest, seen = {}, {}
     for g in past:
+        when = g.contest.at, g.contest.event
         for team in (g.contest.home, g.contest.away):
             name = next(p for p in team if p.startswith("team:"))
-            if name not in latest or g.contest.at >= latest[name]:
-                latest[name] = g.contest.at
+            if name not in latest or when >= latest[name]:
+                latest[name] = when
                 seen[name] = team
     return seen
 
 
 def ask(past, found, home, away, about="", on="", **more):
     """A game of two sides of the file on the day after its last one."""
-    seen, last = last_seen(past), max(past, key=lambda g: g.contest.at).contest
+    seen, last = last_seen(past), max(past, key=lambda g: (g.contest.at, g.contest.event)).contest
     sides = [seen.get("team:" + x, side(x)) for x in (home, away)]
     if found.settings.each:
         known = {p for g in past for some in g.contest.people for p in some}

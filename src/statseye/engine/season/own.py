@@ -706,12 +706,11 @@ class Own(Provider):
         self.teams = tuple(sorted(league.names.values()))
         self.at = {t: k for k, t in enumerate(self.teams)}
         # The units of a known factor depend on which scores are visible. Use the same
-        # reading as the model, matching by event since fixture ids omit the time of day.
-        contests = {g.contest.event: g.contest for g in file.past}
-        contests.update((c.event, c) for c in file.ahead)
-        self._fixtures = {
-            id: contests[league.games[i].contest.event] for i, id in league.ids.items()
-        }
+        # reading as the model. Hiding a score can change the event's training
+        # order, but its original row always identifies the same fixture.
+        contests = {any_sport.row_index(g.contest.event): g.contest for g in file.past}
+        contests.update((any_sport.row_index(c.event), c) for c in file.ahead)
+        self._fixtures = {id: contests[i] for i, id in league.ids.items()}
         every = [(id, self._fixtures[id]) for i, id in league.ids.items() if i not in known]
         self.coming = OrderedDict(sorted(every, key=lambda x: (x[1].at, x[1].event)))
         skill = deepcopy(self._skill)
