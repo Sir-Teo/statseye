@@ -485,9 +485,11 @@ def _large_fields(page):
         assert section.get_by_role("heading").inner_text() == "Final"
         table = section.get_by_role("table")
         assert table.locator("tbody tr td:first-of-type").all_inner_texts() == ["0.83%"] * 120
-        assert section.locator(".scroll").evaluate(
-            "e => e.scrollHeight > e.clientHeight && e.scrollWidth <= e.clientWidth"
+        height, visible, width, available = section.locator(".scroll").evaluate(
+            "e => [e.scrollHeight, e.clientHeight, e.scrollWidth, e.clientWidth]"
         )
+        assert height > visible
+        assert width <= available
         section.get_by_role("combobox", name="Order by").select_option(label="Name")
         assert "120 of 120 entrants have no earlier start" in section.inner_text()
         assert table.locator("tbody th").first.inner_text().splitlines() == [last, "0 earlier starts"]
