@@ -1,6 +1,6 @@
 # The project site
 
-The **Forecast explorer** runs offline with fictional results. Choose **Match** to swap home and away, **What if?** to [change a score](#change-a-result), **Season** to compare finishing positions or **Race** to compare win and top-three chances.
+The **Forecast explorer** runs offline with fictional results. Choose **Match** to swap home and away, **Round** to [check a saved forecast](#check-a-round), **What if?** to [change a score](#change-a-result), **Season** to compare finishing positions or **Race** to compare win and top-three chances.
 
 **Evidence** reports historical accuracy. A score of 84% in the market comparison means the model closed 84% of the log-loss gap between equal strength and closing prices. It says nothing about the percentage of winners picked.
 
@@ -25,6 +25,12 @@ Run the [site tests](../tests/test_site.py) with `uv` and an installed Chrome or
 STATSEYE_BROWSER=chromium uv run --locked --with playwright==1.62.0 pytest -q tests/test_site.py
 ```
 
+## Check a round
+
+In **Round**, switch between **Before play**, **Date change** and **All on time**. The same four forecasts appear in every view. When a match moves, one game counts, one remains unmatched and one is unplayed. Change the model to compare errors. Three games are too few to evaluate a model.
+
+The [recording](../tools/round_story.py) uses the [practice league](../examples/adaptive.csv), the installed app’s scorer and three versions of the [fictional results](../examples/adaptive-results.csv). No personal files or real forecasts appear on the site.
+
 ## Change a result
 
 Open [What if?](http://127.0.0.1:8000/statseye/#what-if) and switch Juniper Hill’s 0–0 draw against Amberley Vale to a win or loss. The [replay](../tools/season_story.py) uses the same seed and 40 remaining fixtures for 10,000 simulated seasons per scenario.
@@ -46,7 +52,7 @@ Inspect the built files before publishing. The builder rejects broken links, une
 
 Repeat step 3 for each update. To take the site down, select **Unpublish site** beside the URL in **Settings → Pages**.
 
-The workflow supplies `--address` for link previews. Only public repositories get `--source`, which enables the GitHub link and clone command. Omit it for private builds.
+The workflow supplies `--address` for link previews. Only public repositories get `--source`, which links to the stable ZIP and puts developer commands under **Install from source**. Omit it for private builds. Update `STABLE` in the builder after publishing and verifying a new bundle.
 
 ## What is in it
 

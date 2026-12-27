@@ -246,3 +246,38 @@ border-radius:50%;background:var(--s1)}
   .scores [aria-pressed=true],.modes [aria-current]{text-decoration:underline}
 }
 @media print{.mast nav,.skip,.foot{display:none}}
+
+/* A round always shows the same forecasts, even when a result no longer matches. */
+#round-count{display:block;margin:20px 0 6px;color:var(--accent);font-size:32px;line-height:1.15;letter-spacing:-.04em}
+#round label,#round-note{font-size:15px}
+#round-method{font-size:14px;margin-left:4px;min-height:40px}
+#round-cutoff{margin:6px 0}
+.fixture{padding:13px 0;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums}
+.fixture:last-child{border:0;padding-bottom:0}
+.fixture div{display:flex;justify-content:space-between;gap:3px;align-items:baseline}
+.fixture b{font-size:14px}
+.fixture .scored{color:var(--accent)}
+.fixture .unmatched{color:var(--warm)}
+.fixture .odds{margin:6px 0 4px;border-radius:5px;overflow:hidden}
+.fixture i{height:9px;background:var(--axis)}
+.fixture i:first-child{background:var(--s1)}
+.fixture i:last-child{background:var(--s2)}
+.fixture .chance{color:var(--ink-2);font-size:13px}
+.source{grid-column:1/-1;border-top:1px solid var(--grid)}
+.source summary{padding:14px 0 0}
+.source p{margin:12px 0}
+@media(max-width:960px){
+  #round .scores{flex-wrap:wrap}
+  #round .scores button{min-width:86px;font-size:13px}
+}
+@media(max-width:600px){
+  .modes{gap:5px;padding-inline:12px}
+  .modes a{font-size:13px}
+  .modes svg{display:none}
+}
+@media(max-width:365px){
+  .modes a,.fixture .chance{font-size:12px}
+  #round .scores button{min-width:74px;font-size:12px}
+  .fixture strong,.fixture b{font-size:13px}
+}
+@media(forced-colors:active){.fixture .odds{forced-color-adjust:none}}

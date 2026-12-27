@@ -19,6 +19,8 @@ Half Brier is half the sum of squared probability errors for a home win, draw an
 
 The first three rows partition the season restarts. Each season starts from scratch and scoring begins after two results including a win. The form row is a subset. Continuous history reuses the same archives, carrying results across consecutive seasons within a source and scoring from 20 earlier results including a win. All games on a date share the same cutoff.
 
+**Two short team histories.** On 17,381 games where both sides had fewer than five appearances since the restart, Quick averaged 0.284269 half Brier error and Blend 0.279038. Blend had lower error in 27 of 30 competitions. This additional breakdown uses the same season restarts and includes established teams in their opening games. The counts come from the history available before the forecast date. The [app comparison](../../src/statseye/gui/league.py) reports these games as `both_new` within each history range.
+
 **Changing form.** Quick had lower error in 19 of 30 competitions after a large swing. Both teams needed 15 earlier appearances that season. For either team, the last five games had to differ from the preceding ten by at least 40 percentage points, counting a win as one, a draw as half and a loss as zero. A streak can happen by chance, so this comparison cannot tell us whether underlying strength changed.
 
 **New teams.** In 217 additional first appearances against opponents with at least five previous games, Debut reduced half Brier error from 0.311489 to 0.310988 relative to Blend. It picked 102 winners to Blend’s 106. The paired interval ranged from −0.005757 to +0.004617. [Debut remains experimental](../entrants/README.md#recommendation).

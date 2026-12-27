@@ -103,6 +103,27 @@ def _fixture_chances(past: list[dict], today: list[dict], about: str) -> list[Ch
     return [out[i] for i in range(len(today))]
 
 
+def completed_days(
+    rows: list[dict], about: str, *, adaptive: bool = False, refit: bool = False
+) -> tuple[dict[str, list[dict]], dict[str, list[dict]]]:
+    """Group scored matches by calendar date, keeping other leagues only for refits."""
+    finished = [r for r in duels.as_scores(rows) if any_sport.score(r) is not None]
+    competitions = {r.get("competition") or "" for r in finished if adaptive or r.get("competition")}
+    if not about and len(competitions) > 1:
+        raise ValueError("Choose one competition to check")
+    about = about or next(iter(competitions), "")
+    days = defaultdict(list)
+    training = defaultdict(list)
+    for row in finished:
+        # A kick-off time tells us nothing about when a result became available.
+        day = datetime.fromisoformat(row["date"]).date().isoformat()
+        if (row.get("competition") or "") == about:
+            days[day].append(row)
+        if refit:
+            training[day].append(row)
+    return days, training
+
+
 def replay(
     rows: list[dict],
     about: str = "",
@@ -129,21 +150,7 @@ def replay(
         raise ValueError("Promotion applies only to adaptive replay")
     if adaptive and refit:
         raise ValueError("Choose either adaptive or fixture replay")
-    finished = [r for r in duels.as_scores(rows) if any_sport.score(r) is not None]
-    competitions = {r.get("competition") or "" for r in finished if adaptive or r.get("competition")}
-    if not about and len(competitions) > 1:
-        raise ValueError("Choose one competition to check")
-    scope = about
-    about = about or next(iter(competitions), "")
-    days = defaultdict(list)
-    training = defaultdict(list)
-    for row in finished:
-        # A kick-off time tells us nothing about when a result became available.
-        day = datetime.fromisoformat(row["date"]).date().isoformat()
-        if (row.get("competition") or "") == about:
-            days[day].append(row)
-        if refit:
-            training[day].append(row)
+    days, training = completed_days(rows, about, adaptive=adaptive, refit=refit)
     total = sum(map(len, days.values()))
     counts = [0, 0, 0]
     ratings = _Ratings()
@@ -175,7 +182,7 @@ def replay(
             baseline = tuple(n / prior for n in counts)
             if refit:
                 tell(f"Refitting for {date} after {prior:,} of {total:,} results")
-                chances = _fixture_chances(past, ordered, scope)
+                chances = _fixture_chances(past, ordered, about)
             for i, (g, rating, when) in enumerate(today):
                 if refit:
                     prediction = chances[i]

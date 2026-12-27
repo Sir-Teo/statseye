@@ -3,6 +3,23 @@
 import csv
 import re
 from collections.abc import Callable, Sequence
+from datetime import datetime
+
+
+def timestamp(text: str) -> datetime:
+    """Read an ISO timestamp without silently correcting a bad UTC offset."""
+    when = datetime.fromisoformat(text)
+    # A sign immediately after the date looks like a UTC offset. Python
+    # would instead read it as a separator followed by a local time.
+    if len(text) > 8 and re.match(r"(?:\d{4}-\d\d-\d\d|\d{8})[+-]", text):
+        raise ValueError(text)
+    # Python normalizes offsets such as +01:60 to +02:00. A changed offset
+    # can move a kickoff across the cutoff for a prospective forecast.
+    if when.tzinfo is not None and not re.search(
+        r"(?:Z|[+-]\d{2}(?::?[0-5]\d){0,2}(?:[.,]\d+)?)$", text
+    ):
+        raise ValueError(text)
+    return when
 
 
 def tidy(name: str) -> str:

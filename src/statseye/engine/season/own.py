@@ -25,6 +25,7 @@ written to a disk here. Each thread has its records in memory.
 """
 
 import re
+import sys
 import threading
 from collections import Counter, OrderedDict
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -38,7 +39,7 @@ from pathlib import PurePath
 
 import numpy as np
 
-from ... import any_season, any_sport, duels, result_csv
+from ... import any_season, any_sport, duels, match_csv, result_csv
 from ...adapt import Fitted
 from ...check import doubts
 from ...core import Fact, Scope, canonical, digest, stamp
@@ -1212,7 +1213,11 @@ def place(rows: Iterable[Mapping], *, points: str = "1-0-0", competition: str = 
 def read(path) -> tuple[list[dict], list[int]]:
     """The rows of a CSV file, as the commands read them, and the line each begins on."""
     try:
-        rows, lines, _ = result_csv.load(path, any_sport.headings, first_line=True)
+        rows, lines, rule = result_csv.load(path, any_sport.headings, first_line=True)
+        # Keep the source result columns. League handles conversion for both files and mappings.
+        _, notes = match_csv.prepare(rows, lines, rule)
+        for note in notes:
+            print(note, file=sys.stderr)
     except UnicodeDecodeError:
         raise Refused(f"{PurePath(path).name} is not written in UTF-8. Save it as CSV UTF-8, or open "
                       "it with statseye gui, which reads other files too") from None  # fmt: skip

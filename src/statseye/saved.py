@@ -25,7 +25,7 @@ def _day(value):
     return value
 
 
-def _forecasts(data):
+def _forecasts(data, notices: list[str] | None = None):
     if not isinstance(data, dict) or data.get("format") != "statseye-fixtures-v1":
         raise ValueError("Expected a StatsEye match forecast saved as JSON")
     version = data.get("version")
@@ -45,15 +45,23 @@ def _forecasts(data):
             isinstance(game.get(k), str) for k in ("home", "away", "about")
         ):
             raise ValueError(f"Check the names and competition for saved game {n}")
-        home, away = game["home"], game["away"]
-        if not home.strip() or not away.strip() or home == away:
-            raise ValueError(f"Expected two different sides for saved game {n}")
+        # Legacy single-model downloads could preserve padding from the original CSV.
+        # Normalize only the lookup key. Never rewrite the export or its probabilities.
+        original = game["about"], game["home"], game["away"]
+        competition, home, away = (value.strip() for value in original)
+        if not home or not away or home == away:
+            raise ValueError(f"Expected two different sides for saved game {n} after trimming spaces")
+        if notices is not None and original != (competition, home, away):
+            notices.append(
+                f"Saved game {n} has outer spaces in a team or competition name. "
+                "Matching ignores those spaces. The original file is unchanged."
+            )
         day = _day(game.get("date"))
         if _day(game.get("through")) >= day:
             raise ValueError(f"Saved game {n} must use results from earlier dates only")
-        key = day, game["about"], home, away
+        key = day, competition, home, away
         if key in forecasts:
-            raise ValueError(f"Ambiguous saved forecast for {key!r}")
+            raise ValueError(f"Ambiguous saved forecast for {key!r} after trimming spaces")
         level = game.get("level", "")
         chances = game.get("win"), 0 if level is None else level, game.get("lose")
         if (
@@ -67,7 +75,8 @@ def _forecasts(data):
 
 def main(forecast: str, results: str) -> None:
     data = parse_json(Path(forecast).read_text(encoding="utf-8-sig"))
-    forecasts = _forecasts(data)
+    notices = []
+    forecasts = _forecasts(data, notices)
     method = None
     if data.get("method") == "adaptive-blend":
         from .adaptive_cli import blend_label
@@ -101,6 +110,8 @@ def main(forecast: str, results: str) -> None:
         print(method)
     if "result_rule" not in data:
         print(f"No scoring rule saved. Using the results CSV · {MATCH_RULES[file.ranked_by or 'score']}.")
+    for note in notices + file.match_notes:
+        print(note)
     for warning in file.told:
         print(f"Results warning: {warning['said']}")
     errors = []

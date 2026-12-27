@@ -283,3 +283,140 @@ def test_first_saved_date_and_scoring_rule_survive_multiple_rounds(page, rule, t
     track.locator(".refused").wait_for()
     assert title in track.inner_text()
     assert not track.get_by_role("table", name="Model scores").count()
+
+
+def test_practice_walkthrough_uses_the_same_json_for_grading_and_download(page):
+    page.get_by_role("button", name="Try a practice round").press("Enter")
+    tab = page.get_by_role("tab", name="Track rounds")
+    tab.wait_for()
+    assert tab.get_attribute("aria-selected") == "true"
+    table = page.get_by_role("table", name="Forecast probabilities for Ashwick vs Laurel")
+    table.wait_for()
+    responsive(page)
+    with page.expect_download() as action:
+        page.get_by_role("button", name="Save practice JSON").press("Enter")
+    text = action.value.path().read_text()
+    record = json.loads(text)
+    assert record["mode"] == "practice"
+    assert record["sport"] == "soccer" and record["promotion"]
+    assert len(record["games"]) == 3 and record["prior"] == 30
+    with page.expect_request("**/api/score-rounds?*") as request:
+        page.get_by_role("button", name="Reveal practice results").press("Enter")
+    assert request.value.post_data_json == [text]
+    page.get_by_role("heading", name="Practice results").wait_for()
+    assert page.locator(".round-report dd").all_inner_texts() == ["3", "0", "0"]
+    with page.expect_download() as second:
+        page.get_by_role("button", name="Save practice JSON").click()
+    assert second.value.path().read_text() == text
+    with page.expect_download() as results:
+        page.get_by_role("button", name="Download results CSV").click()
+    with results.value.path().open() as f:
+        assert len(list(csv.DictReader(f))) == 3
+    responsive(page)
+    page.get_by_role("button", name="Try your own CSV").press("Enter")
+    page.locator(".drop").wait_for()
+
+
+def test_track_rounds_reopens_folder_then_prepares_next_round(page, tmp_path):
+    page.set_viewport_size({"width": 890, "height": 840})
+    requests = []
+    page.on("request", lambda request: requests.append(request.url))
+
+    def track(rows):
+        page.locator(".drop input").set_input_files(
+            {"name": "weekly.csv", "mimeType": "text/csv", "buffer": (HEADER + rows).encode()}
+        )
+        page.get_by_role("tab", name="Track rounds").click()
+        return page.get_by_role("region", name="Track rounds", exact=True)
+
+    section = track(PAST + DAY1)
+    assert page.locator(".tabs[role=tablist]").evaluate("e => e.scrollWidth <= e.clientWidth")
+    section.get_by_label("Sport").select_option("soccer")
+    section.get_by_label("Draw rule").select_option("allowed")
+    section.get_by_label("Promotion and relegation").check()
+    calculate = section.get_by_role("button", name="Calculate forecasts")
+    calculate.press("Enter")
+    section.get_by_label("Practice with historical dates").check()
+    first, file = save(page, section)
+    folder = tmp_path / "League"
+    folder.mkdir()
+    (folder / file["name"]).write_bytes(file["buffer"])
+    (folder / "copy.json").write_bytes(file["buffer"])
+    (folder / "ignored.txt").write_bytes(b"ignored")
+    nested = folder / "other"
+    nested.mkdir()
+    (nested / "invalid.json").write_bytes(b"ignored in subfolder")
+    page.get_by_role("button", name="Open another file").click()
+    section = track(PAST + DAY1.replace("=F3,A,,", "=F3,A,1,0") + DAY2)
+    upload = section.get_by_label("Choose folder")
+    requests.clear()
+    with page.expect_request("**/api/score-rounds?*") as request:
+        upload.set_input_files(folder)
+    assert request.value.post_data_json == [file["buffer"].decode()] * 2
+    section.get_by_role("heading", name="Practice results · League").wait_for()
+    assert not any("adaptive" in url for url in requests)
+    assert "2 repeats ignored" in section.inner_text()
+    assert "Results through 10 January 2023" in section.inner_text()
+    assert section.locator("dd").all_inner_texts() == ["1", "1", "0"]
+    page.get_by_role("tab", name="Strengths").click()
+    page.get_by_role("tab", name="Track rounds").click()
+    section.get_by_role("button", name="Use these settings for the next round").press("Enter")
+    assert section.get_by_label("Sport").input_value() == "soccer"
+    assert section.get_by_label("Draw rule").input_value() == "allowed"
+    assert section.get_by_label("Promotion and relegation").is_checked()
+    calculate.click()
+    section.get_by_label("Practice with historical dates").check()
+    assert section.get_by_label("Fixture date").input_value() == "2024-02-03"
+    assert "Excluded 1 unscored match on or before the last result date" in section.inner_text()
+    second, _ = save(page, section)
+    assert second["through"] == "2024-02-01"
+    assert second["id"] != first["id"]
+    assert second["sport"] == "soccer" and second["draws"] == "allowed" and second["promotion"]
+    assert (folder / file["name"]).read_bytes() == file["buffer"]
+    responsive(page)
+    upload.set_input_files(nested)
+    section.get_by_text("Check invalid.json").wait_for()
+    assert not section.locator("dd").count()
+    section.get_by_label("Choose saved rounds").set_input_files(file)
+    section.get_by_role("heading", name="Practice results · League").wait_for()
+    assert not section.locator(".refused").count()
+    page.set_viewport_size({"width": 320, "height": 820})
+    responsive(page)
+
+
+def test_rounds_keeps_rescheduled_and_unplayed_games_out_of_the_score(page, tmp_path):
+    page.get_by_role("button", name="Try a practice round").click()
+    with page.expect_download() as action:
+        page.get_by_role("button", name="Save practice JSON").click()
+    original = action.value.path().read_bytes()
+    page.get_by_role("button", name="Open another file").click()
+    data = (
+        "date,home,away,home_score,away_score\n"
+        "2025-09-06,Ashwick,Laurel,2,1\n"
+        "2025-09-13,Cinder,Briar,0,2\n"
+        "2025-09-06,Eastfen,Dunrow,,\n"
+    )
+    page.locator(".drop input").set_input_files(
+        {"name": "partial.csv", "mimeType": "text/csv", "buffer": data.encode()}
+    )
+    page.get_by_role("tab", name="Track rounds").click()
+    report = page.locator(".round-report")
+    assert not report.count()
+    assert not page.get_by_role("button", name="Calculate forecasts").count()
+    page.get_by_label("Choose saved rounds").set_input_files(
+        {"name": "saved.json", "mimeType": "application/json", "buffer": original}
+    )
+    report.wait_for()
+    assert report.locator("dd").all_inner_texts() == ["1", "1", "1"]
+    assert "1 completed game" in report.inner_text()
+    assert "Every fixture has a result" not in report.inner_text()
+    report.get_by_label("Match status").select_option("unmatched")
+    assert "Cinder vs Briar" in report.inner_text()
+    assert "Eastfen vs Dunrow" not in report.inner_text()
+    report.get_by_label("Match status").select_option("unplayed")
+    assert "Eastfen vs Dunrow" in report.inner_text()
+    responsive(page)
+    (tmp_path / "league.csv").write_text(data)
+    page.get_by_label("Choose folder").set_input_files(tmp_path)
+    page.locator(".refused").get_by_text("No round JSON files here", exact=False).wait_for()
+    assert not report.count()

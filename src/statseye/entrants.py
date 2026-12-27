@@ -14,6 +14,16 @@ from .league_blend import Blend
 from .skill import Contest
 
 
+def experience_group(home_games: int, away_games: int) -> str:
+    """One category per fixture, based on appearances before the forecast date."""
+    few, many = sorted((home_games, away_games))
+    if many < 5:
+        return "both_new"
+    if few == 0:
+        return "debut"
+    return "limited" if few < 5 else "established"
+
+
 class _Evidence(NamedTuple):
     home: bool
     promoted: bool
@@ -34,7 +44,7 @@ def _evidence(model: Blend, game: Contest, batch: "DebutForecasts") -> _Evidence
         raise ValueError("Forecast a date after the last result")
     home, away = any_sport.names(game)
     h, a = model.counts[home], model.counts[away]
-    if min(h, a) or max(h, a) < 5:
+    if experience_group(h, a) != "debut":
         return None
     opponent = home if h else away
     promoted = model._adaptive._late() and model._adaptive._opening(game)

@@ -398,3 +398,26 @@ def test_round_cannot_drop_an_invalid_date_or_time(clock, bad):
         save(PAST + FIXTURES.replace("2025-01-10", bad))
     with pytest.raises(ValueError, match="date cannot be read"):
         rounds.grade(file(FINALS.replace("2025-01-10", bad)), [canonical(save(practice=True))])
+
+
+def test_next_round_keeps_unresolved_fixtures_out_of_training_and_issue(tmp_path, clock):
+    from statseye.gui.work import WORK
+
+    old = "2025-01-06,Cup,S1,Old,New,,,0\n2025-01-07,Cup,S1,Other,A,,,0\n"
+    mixed = file(PAST + old + FIXTURES)
+    for job in ("adaptive", "adaptive_promotion"):
+        report = WORK[job](mixed.rows, "Cup", "soccer")
+        clean = WORK[job](file(PAST + FIXTURES).rows, "Cup", "soccer")
+        assert report == clean | {"earlier_blanks": 2}
+        assert WORK[job](file(PAST + old).rows, "Cup", "soccer")["games"] == []
+    # Preserve strict full-file behavior. Selecting a later day must be explicit.
+    with pytest.raises(ValueError, match="after"):
+        forecast(mixed.rows, **SETTINGS)
+    path = tmp_path / "matches.csv"
+    path.write_text(HEADER + PAST + old + FIXTURES, encoding="utf-8")
+    target = tmp_path / "next.json"
+    args = ["save-round", str(path), "--sport", "soccer", "--output", str(target), "--date"]
+    assert cli.main(args + ["2025-01-07"]) == 1
+    assert not target.exists()
+    assert cli.main(args + ["2025-01-10"]) == 0
+    assert json.loads(target.read_text("utf-8")) == save(day="2025-01-10")

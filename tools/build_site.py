@@ -32,7 +32,7 @@ from urllib.parse import unquote, urlsplit
 from statseye.gui.desk import key_of
 from statseye.gui.samples import SAMPLES
 from statseye.gui.server import page_files
-from tools import record_demo, season_story
+from tools import record_demo, round_story, season_story
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
@@ -112,7 +112,12 @@ class _Page(HTMLParser):
 
 # What the first page says of the source where nobody told where it is, and the first command.
 COPY = "Start from a copy of the source."
-STEP = "<code>python -m pip install"
+STEP = '<code>python -m pip install ".[fit]"'
+STABLE = "0.2.0"  # Update only after the stable bundle is published.
+
+
+def _download(source: str) -> str:
+    return f"{source}/releases/download/v{STABLE}/StatsEye-{STABLE}.zip"
 
 
 def _private() -> list[str]:
@@ -150,14 +155,16 @@ def faults(
     """What is wrong with a site that was built, in sentences. None if nothing is.
 
     ``private`` are words that must not be in it, by default those that git and the system know.
-    ``source`` is the one address elsewhere that the first page may link to."""
+    ``source`` permits links to the repository and its published bundle on the first page."""
     folder, out = Path(folder).resolve(), []
     files = {p.relative_to(folder).as_posix(): p for p in sorted(folder.rglob("*")) if p.is_file()}
     pages = {name: _Page(p.read_text("utf-8")) for name, p in files.items() if p.suffix == ".html"}
 
     for name, page in pages.items():
         for link in page.links:
-            if link.startswith("data:") or source and (name, link) == ("index.html", source):
+            if link.startswith("data:") or (
+                source and name == "index.html" and link in {source, _download(source)}
+            ):
                 continue
             here = link.removeprefix(address) if address else link
             if name == "404.html" and here.startswith(SERVED):
@@ -185,7 +192,9 @@ def faults(
         text = path.read_bytes().decode("utf-8", "replace")
         text = text.replace(address, "") if address else text
         if source and name == "index.html":
-            text = text.replace(f'<a href="{source}">', "").replace(f"git clone {source}\n", "")
+            for link in (source, _download(source)):
+                text = text.replace(f'<a href="{link}">', "")
+            text = text.replace(f"git clone {source}\n", "")
         out += [f"{name}: has {word!r} in it" for word in words if word.lower() in text.lower()]
         if path.suffix == ".png":
             continue
@@ -261,6 +270,7 @@ def build(folder: Path, address: str = "", source: str = "") -> dict[str, int]:
     record_demo.write(folder / "demo")
     drawn = told(record_demo.load(folder / "demo"))
     drawn["story"] = season_story.record()
+    drawn["round"] = round_story.record()
     (folder / "invented.js").write_text(
         f"window.STATSEYE_INVENTED = {json.dumps(drawn, separators=(',', ':'), allow_nan=False)};\n",
         "utf-8",
@@ -270,17 +280,24 @@ def build(folder: Path, address: str = "", source: str = "") -> dict[str, int]:
     if source:
         page = folder / "index.html"
         text = page.read_text("utf-8")
-        for old, new in (
-            (COPY, f'The <a href="{source}">source is on GitHub</a>.'),
-            (
-                STEP,
-                f"<code>git clone {source}\ncd {source.rsplit('/', 1)[1]}\npython -m pip install",
-            ),
-        ):
-            if text.count(old) != 1:
-                raise SystemExit(f"index.html no longer has {old!r} once")
-            text = text.replace(old, new)
-        page.write_text(text, "utf-8")
+        if any(text.count(marker) != 1 for marker in (COPY, STEP, "<!-- source -->")):
+            raise SystemExit("Check the installation instructions in index.html")
+        text = text.replace(
+            COPY,
+            f'<a href="{_download(source)}">Download StatsEye {STABLE} (ZIP)</a> '
+            'and extract it. Run these commands in the extracted folder.',
+        )
+        text = text.replace(
+            STEP, f'<code>python -m pip install "./statseye-{STABLE}-py3-none-any.whl[fit]"'
+        )
+        development = (
+            '<details class="source"><summary>Install from source</summary>'
+            f'<p>Get the <a href="{source}">development version</a> for the new '
+            'round controls and early comparisons.</p>'
+            f'<pre tabindex="0"><code>git clone {source}\ncd {source.rsplit("/", 1)[1]}\n'
+            'python -m pip install ".[fit]"\nstatseye gui</code></pre></details>'
+        )
+        page.write_text(text.replace("<!-- source -->", development), "utf-8")
     if address:
         page = folder / "index.html"
         text = page.read_text("utf-8")

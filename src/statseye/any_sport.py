@@ -8,6 +8,7 @@
 
 The file has the columns date (2026-12-22), home, away, home_score and away_score, and may have
 season and neutral (1 where nobody is at home). Without a season, the year of the date is used.
+For doubleheaders give both results distinct game_id values or start times.
 Where sides play in more than one competition, add a column competition, put all the games in, and
 name the one you ask about. The others are learned from where that has helped. Columns home_league
 and away_league may tell which league each side comes from.
@@ -65,7 +66,7 @@ from math import fsum, isfinite, log, sqrt
 from statistics import NormalDist
 from typing import NamedTuple
 
-from statseye import _fast, duels, result_csv, who_played
+from statseye import _fast, duels, match_csv, result_csv, who_played
 from statseye.adapt import Played, fit
 from statseye.check import doubts
 from statseye.scores import Scored
@@ -112,7 +113,7 @@ def score(r):
 def day_order(row: dict) -> tuple:
     """Keep updates in a reproducible order without sorting by the outcomes."""
     return (row["home"], row["away"], row.get("season") or "",
-            row.get("neutral") in YES, row["date"])  # fmt: skip
+            row.get("neutral") in YES, row["date"], row.get("game_id") or "")  # fmt: skip
 
 
 def day_game(day: str, row: dict, index: int) -> Played:
@@ -221,7 +222,7 @@ def _events(rows):
         return (
             pair, r["home"], r.get("season") or "", r.get("competition") or "",
             r.get("neutral") in YES, r.get("long") in YES, r.get("on") or "",
-            r.get("home_league") or "", r.get("away_league") or "",
+            r.get("home_league") or "", r.get("away_league") or "", r.get("game_id") or "",
         )
 
     for when, indices in completed.items():
@@ -481,6 +482,9 @@ def headings(columns, line):
         rule = duels.rule(result_csv.tidy(name) for name in columns)
     except ValueError as exc:
         raise ValueError(f"Check the headings on line {line}. {exc}") from None
+    for i, column in enumerate(columns):
+        if (name := result_csv.tidy(column)) in match_csv.OPTIONAL:
+            columns[i] = name
     needed = ("date", "home", "away", *duels.PAIRS.get(rule, duels.SCORES))
     if missing := [name for name in needed if name not in columns]:
         raise ValueError(
@@ -493,7 +497,10 @@ def headings(columns, line):
 def read_csv(path):
     """Read either game command's file. Count physical lines, including quoted newlines."""
     rows, lines, rule = result_csv.load(path, headings)
-    return duels.as_scores(rows, lines), rule
+    scored, notes = match_csv.prepare(rows, lines, rule)
+    for note in notes:
+        print(note, file=sys.stderr)
+    return scored, rule
 
 
 def main(path=None, home="", away="", about="", on="", home_players="", away_players=""):

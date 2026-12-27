@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "statseye"
-version = "0.2.0"
+version = "0.3.0rc1"
 description = "Local match, season and race forecasts with point-in-time historical replay"
 requires-python = ">=3.11"
 dependencies = ["tzdata; sys_platform == 'win32'"]
@@ -33,6 +33,10 @@ dev = [
     "scipy>=1.13,<2",
     "threadpoolctl>=3.5",
 ]
+
+[tool.hatch.build.targets.wheel.force-include]
+"examples/adaptive.csv" = "statseye/gui/practice/adaptive.csv"
+"examples/adaptive-results.csv" = "statseye/gui/practice/adaptive-results.csv"
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "research"]

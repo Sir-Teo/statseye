@@ -81,6 +81,48 @@
   replay("1-0");
 
 
+  /* Grade three different result files against one saved set of predictions. */
+  const round = told.round;
+  const method = at("round-method");
+  const states = document.querySelectorAll("[data-results]");
+  const dateText = date => new Date(date + "T00:00Z").toLocaleDateString("en-GB", {
+    timeZone: "UTC", day: "numeric", month: "long", year: "numeric"
+  });
+  at("round-day").textContent = dateText(round.games[0].date);
+  at("round-cutoff").textContent =
+    `${round.prior} earlier results through ${dateText(round.through)}.`;
+  let selected = "partial";
+  function review(state) {
+    selected = state;
+    const { scored, errors, statuses } = round.states[state];
+    for (const button of states)
+      button.setAttribute("aria-pressed", String(button.dataset.results === state));
+    at("round-count").textContent = `${scored} of ${round.games.length} scored`;
+    at("round-note").textContent = {
+      pending: "Laurel are new to the league. Switch between Blend and the experimental Debut model to see how their first match changes.",
+      partial: "Cinder’s game moved by a week. It stays unmatched. Eastfen have no score yet. Only Ashwick’s result counts.",
+      final: "All three results match the original fixtures. A single round is too small to choose a model."
+    }[state];
+    at("round-error").textContent = scored
+      ? `Half Brier error ${errors[method.value].toFixed(6)} · Lower is better`
+      : "The error score appears after a result comes in.";
+    at("round-fixtures").replaceChildren(...round.games.map((g, i) => {
+      const ps = g.probabilities[method.value];
+      const result = { scored: g.score, unmatched: "Check date", unplayed: "Unplayed" }[statuses[i]];
+      return make("div", { class: "fixture" },
+        make("div", {}, make("strong", {}, `${g.home} v ${g.away}`),
+          make("b", { class: statuses[i] }, result)),
+        make("div", { class: "odds", "aria-hidden": "true" },
+          ...ps.map(p => make("i", { style: `flex:${p}` }))),
+        make("div", { class: "chance" },
+          ...["Home", "Draw", "Away"].map((label, j) =>
+            make("span", {}, `${label} ${(100 * ps[j]).toFixed(1)}%`))));
+    }));
+  }
+  for (const button of states) button.addEventListener("click", () => review(button.dataset.results));
+  method.addEventListener("change", () => review(selected));
+  review(selected);
+
   /* The season and the race -------------------------------------------------------------------- */
 
   const shades = [[0.5, "h6"], [0.35, "h5"], [0.2, "h4"], [0.1, "h3"], [0.05, "h2"], [0.005, "h1"], [0, "none"]];

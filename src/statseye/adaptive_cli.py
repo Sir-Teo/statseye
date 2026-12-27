@@ -13,6 +13,7 @@ games can end level, or never if they must produce a winner.
 
 Use the columns date, home, away, home_score and away_score. Include at least
 two results with at least one win. Leave both scores blank for upcoming games.
+For doubleheaders give both results distinct game_id values or start times.
 All upcoming games must fall on dates after the last result.
 
 Use --promotion for leagues with promotion and relegation. It starts new
@@ -56,10 +57,6 @@ def blend_label(sport, draws, promotion):
 
 def main(path, *, promotion=False, sport=None, draws="auto"):
     rows, _ = read_csv(path)
-    for row in rows:
-        for key in ("home", "away", "season", "competition"):
-            if key in row:
-                row[key] = row[key].strip()
     games = upcoming(rows, promotion=promotion, sport=sport, draws=draws)
     if sport is not None:
         print(blend_label(sport, draws, promotion))

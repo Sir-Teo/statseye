@@ -134,3 +134,37 @@ def test_score_saved_usage(capsys):
     assert cli.main(["score-saved"]) == 2
     assert cli.main(["score-saved", "--help"]) == 0
     assert "score-saved forecast.json results.csv" in capsys.readouterr().out
+
+
+def test_legacy_padding_is_reported_and_both_files_remain_unchanged(tmp_path, capsys):
+    legacy = GAME | dict(home=" Briar", away="Eastfen ", about=" Cup ")
+    for row in (PLAYED, PLAYED.replace("Briar", "Briar ")):
+        assert run(tmp_path, HEADER + row, [legacy]) == 0
+        out, err = capsys.readouterr()
+        assert not err and "Saved game 1" in out and "outer spaces" in out
+        assert "away win · saved chance 60.00% · half Brier 0.130000" in out
+        assert "1 scored · 0 unplayed · 0 unmatched" in out
+        assert json.loads((tmp_path / "forecast.json").read_text("utf-8"))["games"] == [legacy]
+        assert (tmp_path / "results.csv").read_text("utf-8") == HEADER + row
+
+
+@pytest.mark.parametrize(
+    "games",
+    [
+        [GAME, GAME | dict(about=" Cup")],
+        [GAME, GAME | dict(away="Eastfen ")],
+        [GAME | dict(home=" Eastfen ")],
+    ],
+)
+def test_legacy_padding_cannot_create_ambiguous_or_self_matches(tmp_path, capsys, games):
+    assert run(tmp_path, HEADER + PLAYED, games) == 1
+    out, err = capsys.readouterr()
+    assert not out and "after trimming spaces" in err
+
+
+def test_distinct_result_ids_cannot_disambiguate_legacy_forecasts(tmp_path, capsys):
+    rows = HEADER.rstrip() + ",game_id\n"
+    rows += PLAYED.rstrip() + ",g1\n" + PLAYED.replace("Briar", "Briar ").rstrip() + ",g2\n"
+    assert run(tmp_path, rows, [GAME | dict(about=" Cup")]) == 1
+    out, err = capsys.readouterr()
+    assert not out and "Ambiguous result" in err

@@ -587,12 +587,15 @@ def test_games_that_name_no_competition_are_counted():
     assert found["unnamed"] == sum(r["home_score"] == r["competition"] == "" for r in rows) > 0
 
 
-def test_names_that_differ_in_nothing_one_sees_are_told_with_their_marks():
+def test_outer_spaces_are_reported_with_the_original_spelling_and_line():
     rows = few(60)
+    name = rows[9]["home"]
     rows[9]["home"] += " "
-    (told,) = [t for t in work_of(rows) if "spaces" in t["said"]]
-    name = few(60)[9]["home"]
-    assert f"\u2018{name}\u2019 and \u2018{name} \u2019" in told["said"] and told["lines"] == [11]
+    file = opened(rows)
+    (notice,) = [n for n in file.found["also"] if "spaces" in n]
+    assert f"'{name} '" in notice and f"'{name}'" in notice and "line 11" in notice
+    assert file.file.rows[9]["home"] == name
+    assert file.found["sides"] == 6
 
 
 def test_three_games_on_one_day_are_told_in_words_for_who_made_the_file():
@@ -706,11 +709,21 @@ def learned(server, file, what="who"):
     server.desk.of(file).jobs[what].wait(90)
 
 
+def test_practice_uses_the_same_files_as_the_command_line(server):
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    status, files = ask(server, "GET", "/api/practice?name=ignored")
+    assert status == 200
+    assert files == {
+        "fixtures": (examples / "adaptive.csv").read_text("utf-8"),
+        "results": (examples / "adaptive-results.csv").read_text("utf-8"),
+    }
+
+
 def test_it_listens_on_this_computer_alone(server):
     assert server.server_address[0] == "127.0.0.1"
 
 
-@pytest.mark.parametrize("path", ["/", "/app.js", "/api/start", "/league.csv"])
+@pytest.mark.parametrize("path", ["/", "/app.js", "/api/start", "/api/practice", "/league.csv"])
 def test_only_who_names_this_computer_is_answered(server, path):
     port = server.server_address[1]
     assert send(server, "GET", path)[0].status == 200
@@ -739,6 +752,37 @@ def test_nothing_is_begun_by_a_page_from_elsewhere(server):
     assert server.beside.state == "off"
     # A form of another page can only be read, never sent.
     assert ask(server, "GET", "/api/sample?name=league")[0] == 404
+
+
+@pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
+def test_duplicate_result_cannot_reach_a_forecast_and_can_be_corrected(server):
+    from playwright.sync_api import sync_playwright
+
+    header = "date,home,away,home_score,away_score,game_id\n"
+    game = "2025-09-01,Ashwick,Firth,2,1,"
+    fixture = "2025-09-06,Ashwick,Laurel,,,\n"
+    with sync_playwright() as playwright:
+        chrome = shutil.which(os.environ["STATSEYE_BROWSER"])
+        browser = playwright.chromium.launch(executable_path=chrome)
+        page = browser.new_page(viewport={"width": 320, "height": 760})
+        page.goto(server.address)
+
+        def upload(first, second):
+            raw = f"{header}{game}{first}\n{game}{second}\n{fixture}"
+            page.locator("input[type=file]").set_input_files(
+                {"name": "games.csv", "mimeType": "text/csv", "buffer": raw.encode()}
+            )
+
+        upload("", "")
+        page.locator("main").get_by_text("Duplicate result on lines 2 and 3").wait_for()
+        assert "distinct game_id" in page.locator("main").inner_text()
+        assert not page.get_by_role("tab").count()
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        upload("first", "second")
+        page.get_by_role("tab", name="Adaptive league").click()
+        page.get_by_role("tabpanel").get_by_text("new to these results", exact=True).wait_for()
+        assert "2 games with a score" in page.locator(".head").inner_text()
+        browser.close()
 
 
 @pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
