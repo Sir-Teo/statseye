@@ -76,6 +76,13 @@ def _compare_venues(page):
     assert "null" not in answer.inner_text()
 
 
+def _download_csv(button):
+    """Use real keyboard exports without exceeding Chromium's burst limit on downloads."""
+    with button.page.expect_download() as download:
+        button.press("Enter", delay=125)  # At most eight exports per second, even on fast runners.
+    return download.value
+
+
 def _check_export(panel, report, outcome, label):
     """A changed outcome must also change the numbers in the downloaded table."""
     select = panel.get_by_role("combobox", name="Outcome")
@@ -88,9 +95,8 @@ def _check_export(panel, report, outcome, label):
     if top:
         assert "most likely outcome" in panel.locator(".pick-rate").inner_text()
     bands = report["top"]["bands"] if top else report["calibration"][outcome]
-    with panel.page.expect_download() as download:
-        panel.get_by_role("button", name="Download CSV").press("Enter")
-    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+    download = _download_csv(panel.get_by_role("button", name="Download CSV"))
+    with download.path().open(encoding="utf-8-sig", newline="") as data:
         rows = list(csv.DictReader(data))
     unit = next(k.split()[0] for k in rows[0] if k.endswith(" in range"))
     assert (unit == "starts") == (outcome == "winner")
@@ -164,9 +170,8 @@ def _check_periods(panel, report, competition=""):
 
 
 def _check_daily_csv(panel, report, competition):
-    with panel.page.expect_download() as download:
-        panel.get_by_role("button", name="Download daily CSV").press("Enter")
-    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+    download = _download_csv(panel.get_by_role("button", name="Download daily CSV"))
+    with download.path().open(encoding="utf-8-sig", newline="") as data:
         rows = list(csv.DictReader(data))
     assert len(rows) == report["dates"]
     days = groupby(report["events"], key=lambda e: e["date"])
@@ -192,9 +197,8 @@ def _check_comparison_csv(panel, report, competition=""):
     export = panel.get_by_role("button", name="Download comparison CSV")
     if not export.is_visible():
         panel.get_by_text("Compare earlier and later dates").press("Enter")
-    with panel.page.expect_download() as download:
-        export.press("Enter")
-    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+    download = _download_csv(export)
+    with download.path().open(encoding="utf-8-sig", newline="") as data:
         rows = list(csv.DictReader(data))
     parts = ["Overall", "Earlier", "Later"] if report["periods"] else ["Overall"]
     assert [r["period"] for r in rows] == parts
@@ -344,9 +348,8 @@ def _check_golf(panel, report):
 
 def _field_download(section, event, competition=""):
     """Every starter keeps the original probabilities and the identity of this field."""
-    with section.page.expect_download() as download:
-        section.get_by_role("button", name="Download CSV").press("Enter")
-    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+    download = _download_csv(section.get_by_role("button", name="Download CSV"))
+    with download.path().open(encoding="utf-8-sig", newline="") as data:
         rows = list(csv.DictReader(data))
     for row, entrant in zip(rows, event["field"], strict=True):
         assert row.get("competition", "") == competition
@@ -362,14 +365,13 @@ def _field_download(section, event, competition=""):
         assert float(row["place to expect"]) == entrant["place"]
         assert int(row["earlier starts"]) == entrant["appearances"]
     assert sum(float(r["chance to win"]) for r in rows) == pytest.approx(1, abs=1e-12)
-    return download.value.suggested_filename
+    return download.suggested_filename
 
 
 def _rival_download(panel, event, expected, competition=""):
     """A comparison downloads the selected entrant against everyone else in this event."""
-    with panel.page.expect_download() as download:
-        panel.get_by_role("button", name="Download rival CSV").press("Enter")
-    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+    download = _download_csv(panel.get_by_role("button", name="Download rival CSV"))
+    with download.path().open(encoding="utf-8-sig", newline="") as data:
         rows = list(csv.DictReader(data))
     names = [r["name"] for r in event["field"]]
     names = ["'" + name if name.startswith("=") else name for name in names]
@@ -506,9 +508,8 @@ def _large_fields(page):
 
 def _check_event_csv(button, events, selected, competition):
     """The download includes every outcome of every match or field in the filtered order."""
-    with button.page.expect_download() as download:
-        button.press("Enter")
-    with download.value.path().open(encoding="utf-8-sig", newline="") as data:
+    download = _download_csv(button)
+    with download.path().open(encoding="utf-8-sig", newline="") as data:
         reader = csv.DictReader(data)
         assert (
             reader.fieldnames
