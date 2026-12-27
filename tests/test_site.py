@@ -931,6 +931,33 @@ def _check_review(panel, report, competition=""):
         _check_draw_credit(panel)
 
 
+def _check_spread_roles(page):
+    """A reused chart must drop its slider semantics when only winners are known."""
+    chart = page.locator("#plot")
+    game = page.evaluate(
+        "() => { const t = window.STATSEYE_INVENTED; return t.games[t.first.join(' ')]; }"
+    )
+    draw = "(host, game) => { window.StatsEye.spread(host, game); }"
+    assert chart.get_attribute("role") == "slider"
+    chart.press("ArrowRight")
+    assert "of 100" in chart.get_attribute("aria-valuetext")
+
+    chart.evaluate(draw, game | {"margin": False})
+    assert chart.get_attribute("role") == "img"
+    keys = ("tabindex", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext")
+    for event in (None, "pointermove", "pointerleave", "blur"):
+        if event:
+            chart.dispatch_event(event)
+        for key in keys:
+            assert chart.get_attribute(key) is None, (event, key)
+
+    chart.evaluate(draw, game)
+    assert chart.get_attribute("role") == "slider"
+    assert chart.get_attribute("tabindex") == "0"
+    chart.press("ArrowRight")
+    assert "of 100" in chart.get_attribute("aria-valuetext")
+
+
 @pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
 def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, story):
     from playwright.sync_api import sync_playwright
@@ -963,6 +990,7 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.route("**/*", serve)
             page.goto(ADDRESS + "index.html#what-if")
+            _check_spread_roles(page)
             for score, result in story["outcomes"].items():
                 page.locator(f'[data-score="{score}"]').press("Enter")
                 chance = result["refit"] / story["played"]

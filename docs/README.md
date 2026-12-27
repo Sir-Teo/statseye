@@ -1,198 +1,80 @@
 # Guides
 
-[StatsEye](../README.md) · [Studies](../research/README.md) · [Decisions](../research/decisions.md)
+[Home](../README.md) · [Research](../research/README.md) · [Design decisions](../research/decisions.md)
 
 ## Start here
 
-Any sport, from a file of scores.
+Open [StatsEye in your browser](gui.md) with `statseye gui`. Choose **A league** to explore a match or **Half a season** for the title race. The [first-match example](../examples/first-match.csv) shows how to enter a new team with no results.
 
-- [StatsEye in a browser](gui.md): drop a file on a page
-- [One strength filter for any sport](skill.md): who wins, by how much and how much is scored, and the columns a file can have
-- [Your own league, as a season to explore](own.md): what moved a chance, what if, any earlier day, and its rules for level sides
-- [Races, and any contest of many](race.md)
+| I want to… | Guide |
+|---|---|
+| Prepare a CSV | [Two sides](gui.md#scoring-a-match) · [A field of competitors](gui.md#scoring-a-field) |
+| Estimate the next result | [Match forecasts](skill.md) · [Races and rankings](race.md) |
+| Forecast with little history | [Minimum history and dates](gui.md#which-results-count) · [New and returning competitors](gui.md#new-and-returning-names) |
+| Check the inputs | [Missing race results](gui.md#missing-race-or-event-results) · [Match history and venues](gui.md#match-details) |
+| Check probability estimates | [Historical replay](gui.md#check-forecasts) · [Review individual games](gui.md#review-individual-forecasts) |
+| Explore a season | [Your own league](own.md) · [NBA season explorer](application.md) |
 
 ## The season application
 
-`python -m statseye.engine.season app`, for the NBA or for your own league.
+Start with `python -m statseye.engine.season app`. Choose a season and a date, then explore the games still to play.
 
-- [Every page as one application](application.md): every page behind one selection
-- [Seasons](seasons.md): how a season is played out to seeds, brackets and a title
-- [Every horizon from one place](horizons.md): the next game, the week, the season
-- [Where a season ends](final.md): the final table
-- [Tomorrow: one edition for one day](tomorrow.md)
-- [Before each game](slate.md)
-- [What moved, why, and what matters next](insight.md): why a chance moved, and which game matters next
-- [What it would take](takes.md): what a side needs
-- [Held together](together.md): questions about several things at once
-- [One place to ask](centre.md): eight questions from one place
-- [Questions in words](ask.md)
-- [What you believe, worked back from](beliefs.md): give your own chances and see what follows
-- [Two people, one chance](between.md): where two people differ
-- [Everything predicted, and what follows from it](predictions.md)
-- [A workspace for scenarios](workspace.md): scenarios kept and compared
-- [Several changes at once](studio.md)
-- [A season on one page](chronicle.md): a whole season, day by day
-- [A night on one page](dashboard.md): a whole night of games
-- [Several sports on one page](explorer.md)
-- [Who played, and with whom](people.md)
-- [Players beside the seasons](players.md)
-- [What surrounds a game, and what players have done](context.md)
-- [Starting cold](startup.md): how fast it opens
+- **Standings** · [Season simulations](seasons.md) · [Final table](final.md) · [Playoff paths and requirements](takes.md)
+- **Time ranges** · [Forecast horizons](horizons.md) · [Tomorrow](tomorrow.md) · [Pregame slate](slate.md) · [What changed](insight.md)
+- **Questions** · [Question browser](centre.md) · [Natural language](ask.md) · [Joint outcomes](together.md) · [Prediction details](predictions.md)
+- **Scenarios** · [Saved scenarios](workspace.md) · [Multiple changes](studio.md) · [Personal estimates](beliefs.md) · [Compare opinions](between.md)
+- **Season views** · [Season summary](chronicle.md) · [Game night](dashboard.md) · [Multiple sports](explorer.md)
+- **Players** · [Teammates](people.md) · [Player forecasts](players.md) · [Game context](context.md)
+- **Performance** · [Startup time](startup.md)
 
-## Predict, and be held to it
+## Make and review your own picks
 
-Say what you expect before you are told.
+- **Make picks** · [Start predicting](predict.md) · [Revisit a past date](travel.md) · [Weekly picks](weekon.md) · [Hidden names](blind.md)
+- **Play together** · [Challenges](challenges.md) · [Group rounds](party.md) · [Two-person pilot](pilot-two-people.md)
+- **Review** · [Your record](record.md) · [Progress over time](develop.md) · [Alternate outcomes](otherwise.md)
+- **Available games** · [Data sources](sources.md) · [Season coverage](coverage.md)
 
-- [One place to predict from](predict.md)
-- [A season gone by, from a day in it](travel.md): live through a past season from any day in it
-- [Predict, and again a week on](weekon.md)
-- [A question without a name](blind.md)
-- [A few predictions each week, and what came of them](challenges.md)
-- [Several people on one round](party.md): several people on one round
-- [A result that went another way, and the season with it](otherwise.md)
-- [How you have done so far](record.md)
-- [How your judgment is changing](develop.md)
-- [Which records to predict from](sources.md): which records it takes
-- [Which seasons gone by are here](coverage.md): which past seasons are here
-- [Trying it with people](pilot-two-people.md): a plan for trying it with people
+## Accuracy and reliability
 
-## How good it is
+- **Comparisons** · [Matches and market prices](../research/climb/README.md) · [Races and rankings](../research/race/README.md)
+- **Reliability** · [Which questions to trust](trust.md) · [How far ahead](reach.md) · [Whole-season replays](replays.md) · [Cross-sport comparisons](yardstick.md)
+- **Validation** · [Evaluation](evaluation.md) · [Benchmark checks](benchmark.md) · [Study design](study.md) · [Offline rehearsal](season-rehearsal.md)
+- **Research in progress** · [Changes in team strength](dynamics.md) · [Development results](dynamics-development.md)
 
-What was counted, and what it does not show.
+## Python API and simulation
 
-- [Which questions it answers reliably](trust.md)
-- [How far ahead it sees](reach.md)
-- [Whole seasons, over and over](replays.md): every kind of prediction, over whole seasons
-- [The same questions of every sport](yardstick.md)
-- [Can the grading fail](benchmark.md): whether the grading can fail
-- [Check the whole engine](evaluation.md)
-- [Research held to an order](study.md): studies held to an order
-- [Rehearse a season evaluation offline](season-rehearsal.md): the scoring of a season, rehearsed on invented teams
-- [Strengths that are not sure, and that move (v3.0, in development)](dynamics.md): strengths that are not sure and that move: the plan
-- [Strengths that move: what past seasons show (development)](dynamics-development.md): and what past seasons showed
+Begin with [the Python interface](unified.md). Run `python examples/engine_tour.py` from the source folder for a working example.
 
-## The engine, from code
+- **Data** · [Historical replay and timing](engine.md) · [Game and player forecasts](forecast.md) · [Shared forecast clock](online.md)
+- **Simulation** · [From individual actions to titles](trajectories.md) · [Possessions, drives and service games](units.md)
 
-For programs of your own.
+## Operations
 
-- [One interface for every forecast](unified.md): one interface for every forecast: questions, scenarios, replay and scorecard
-- [Data and historical replay](engine.md): data, time and replay, and adding a feed or sport
-- [From event history to an NBA forecast](forecast.md): NBA games and players, with injury scenarios
-- [A shared forecast clock for games and player stats](online.md): one forecast clock for games and players
-- [From the next action to the champion](trajectories.md)
-- [Possessions, drives, sequences and service games](units.md)
+<details>
+<summary>Live collection, publishing and recovery</summary>
 
-## Kept running
+- [Live NBA collection](live.md) · [Game nights](nights.md) · [Projection timeline](timeline.md) · [Background service](service.md)
+- [Current views](current.md) · [Scheduled editions](issue.md) · [Published forecasts](published.md) · [Forecast history](history.md)
+- [Nightly checks](nightly.md) · [Service recordings](recorded.md) · [Failure rehearsal](rehearsal.md) · [Reliability](reliability.md) · [Recovery](recovery.md)
 
-Live games and services.
+</details>
 
-- [Prospective collection and evaluation](live.md): the NBA collector and its evaluation
-- [Live nights](nights.md)
-- [A projection kept up to date](timeline.md)
-- [A projector left running](service.md)
-- [Kept current](current.md): the pages kept current
-- [Issued on schedule](issue.md): editions issued on schedule
-- [What was published](published.md)
-- [What was said, and when](history.md)
-- [What a watch delivered](nightly.md)
-- [The recorded service, as it stood](recorded.md)
-- [A rehearsal with trouble](rehearsal.md): fifteen games at once with everything going wrong
-- [Every sport, the same way](reliability.md): every sport run the same way
-- [Recovering live data](recovery.md): getting live data back
+## Model reference
 
-## Building blocks
+<details>
+<summary>Model and evaluation reference</summary>
 
-Small modules, each usable alone. Most need the `fit` extra.
+Most of these modules need the `fit` extra.
 
-- [Integer score margins](margins.md)
-- [Joint probability forecasts](joint.md)
-- [Exact distributions and simulations of linked counts](counts.md)
-- [From a total to its contributors](sums.md)
-- [Forecasting related outcomes](events.md)
-- [Inferring relationships between binary forecasts](dependence.md)
-- [One distribution for overlapping predictions](evidence.md)
-- [Combining forecasts for related outcomes](reconcile.md)
-- [Using related forecasts when a market is missing](conditioning.md)
-- [Partial pooling with delayed feedback](sharing.md)
-- [Testing transfer across sports](transfer.md)
-- [Correcting an ordered probability forecast](calibration.md)
-- [How uncertain is a point forecast?](uncertainty.md)
-- [Learning from delayed forecast errors](residual.md)
-- [Updating a binary forecast with new evidence](odds-update.md)
-- [Comparing forecasts as results arrive](sequence.md)
-- [Historical rates when data arrives late](memory.md)
-- [Training on multiple snapshots from each event](checkpoints.md)
-- [Forecasting the rest of a game](finish.md)
-- [Forecast a count during play](remainder.md)
-- [Serve a frozen count model on CPU](count-forest.md)
-- [Separate the number of chances from the pattern of successes](count-tilt.md)
-- [Predict chances and successes together](chances.md)
-- [Forecasting successive events and workload](stages.md)
-- [Replaying a stream at a decision time](feedclock.md)
-- [Pregame roster probabilities](roster.md)
-- [Adjusting forecasts when a player becomes unavailable](allocation.md)
-- [Change a player's remaining workload](exposure.md)
-- [Forecasting with teammates](peers.md)
-- [Forecasting lineup changes and variable choices](substitutions.md)
-- [Link forecasts for two competitors](opponents.md)
-- [Paired forecasts and NBA injury scenarios](paths.md)
-- [Forecast a later consensus price offline](consensus.md)
-- [Threshold forecasts in a stream](ladder.md)
-- [Measuring a price change](discovery.md)
-- [Measuring displayed capacity](depth.md)
-- [Paper execution at delayed observations](execution.md)
-- [Forecasting an outcome when the observation can be missing](observation.md)
+- **Distributions** · [Margins](margins.md) · [Joint forecasts](joint.md) · [Linked counts](counts.md) · [Contributors](sums.md) · [Related events](events.md) · [Dependence](dependence.md)
+- **Combining evidence** · [Overlapping forecasts](evidence.md) · [Reconciliation](reconcile.md) · [Missing markets](conditioning.md) · [Partial pooling](sharing.md) · [Transfer](transfer.md)
+- **Evaluation** · [Calibration](calibration.md) · [Uncertainty](uncertainty.md) · [Delayed errors](residual.md) · [Odds updates](odds-update.md) · [Sequential comparisons](sequence.md) · [Historical rates](memory.md)
+- **In-game forecasts** · [Snapshots](checkpoints.md) · [Game finishes](finish.md) · [Remaining counts](remainder.md) · [CPU inference](count-forest.md) · [Success rates](count-tilt.md) · [Opportunities](chances.md) · [Workload](stages.md) · [Decision timing](feedclock.md)
+- **Players** · [Rosters](roster.md) · [Injury adjustments](allocation.md) · [Exposure](exposure.md) · [Teammates](peers.md) · [Substitutions](substitutions.md) · [Opponents](opponents.md) · [Paired scenarios](paths.md)
+- **Market studies** · [Consensus](consensus.md) · [Thresholds](ladder.md) · [Price changes](discovery.md) · [Depth](depth.md) · [Paper execution](execution.md) · [Missing outcomes](observation.md)
+
+</details>
 
 ## About the project
 
-- [The project site](site.md)
-- [StatsEye implementation brief through v3.0.0](season-simulation-roadmap.md): the brief the season engine was first built to
-
-## What the engine can do, at more length
-
-### Games, actions and histories
-
-- **Other sports.** The same interface replays the NFL and tennis baselines, and an [event grammar](unified.md#describe-a-game-as-actions) rebuilds NBA and NFL scores from play-by-play. The [cross-sport forecasting guide](online.md) has the rating baseline.
-- **From a ledger of actions** the engine derives the state, teaches the in-play tables and forecasts with `game.forecast(as_of=timestamp)`. `engine.audit` reports which stored games break the rules, stop early or rebuild to the wrong score before a model learns from them. `engine.coverage` counts what can be forecast and graded.
-- **Past games.** `engine.history` describes them (lead changes, runs, comebacks, time in the lead) with the same code for basketball and American football. [Questions about those games](unified.md#ask-questions-of-the-past), such as `past.where(lead("4Q 02:00").between(-5, -1)).describe(win_rate)`, return each figure with its sample size, missing count and interval, and a definition that asks it again.
-- **Only possible scores.** Every forecast holds [only the final scores the sport's rules allow](unified.md#only-outcomes-the-rules-allow), whatever the model.
-- **[Tennis](unified.md#a-sport-without-a-clock-tennis)**, with no clock and scoring in points, games and sets, goes through the same actions, reducers, history and forecasts, and its rules [read a public archive of professional matches](unified.md#real-matches) as a second, separate reader does.
-- **[Soccer](unified.md#soccer-added-time-extra-time-and-kicks-from-the-mark)** has rules of its own for added time, extra time, kicks from the mark and sendings off, and they rebuild 1,940 of 1,941 real matches of a public event data set to the recorded score.
-- **[Lineups](unified.md#who-was-on-the-floor)** follow a game's substitutions from its starters to give each player's time on the floor and the score meanwhile, list every place the play list contradicts itself, and agree with published box scores on real games.
-- **[Trajectories](trajectories.md)** play a game out action by action. `python examples/possession_to_title.py` follows one possession to the champion and back, with no data.
-
-### Sources, names and live collection
-
-- An [offline intake](unified.md#take-snapshots-of-a-source) reconciles successive snapshots of a source's play list into insertions, corrections, moves and withdrawals in a ledger of its own, keeping each snapshot's recorded receipt time.
-- An [identity registry](unified.md#who-is-who-across-sources) keeps each source's names for players, teams, competitions and games, and the judgments that say which are one, so two sources' accounts of a season read as one history at any past cutoff.
-- From that, [`merged.of(team_or_player)`](unified.md#one-participants-side-of-the-games) turns every game to face one participant, so a single question covers their home and away games and follows a player through a trade.
-- A [follower](unified.md#follow-a-live-source) polls a live source, keeps every answer and takes it with the time it arrived, in a ledger apart from the collectors.
-- The first game followed while it was played gave a [report on its collection](unified.md#how-a-game-was-collected): half its plays arrived more than 43.5 seconds after the source's own time for them, and the source's scoreboard disagreed with its play list at 54 of 210 answers. Each moment of play is now classed by how the feed came to show it, and a score can be kept to the forecasts that could have been made in time.
-
-### Whole seasons
-
-- **[One application](application.md)** has all of it behind one selection, from a title chance back to a possession and on to another season (`python -m statseye.engine.season app`).
-- **[Seasons](seasons.md)** go from a frozen schedule to seeds, brackets and title chances by each competition's own rules.
-- **Pages:** [a whole night](dashboard.md) of simultaneous games, [a whole season](chronicle.md) day by day, [four sports](explorer.md) asked the same questions, and [who played](people.md), with whom and who was missing.
-- **What if:** [a workspace](workspace.md) keeps and compares scenarios, [several things can be different at once](studio.md), each taken apart from the others, and [questions in words](ask.md) are answered by the same code.
-- **As it goes on:** [a timeline](timeline.md) keeps a projection up to date as actions and corrections arrive, [a service](service.md) keeps projecting and recovers from crashes, and [a rehearsal](rehearsal.md) puts it through fifteen games at once with everything going wrong.
-
-### Predict, and be held to it
-
-- **[Predict](predict.md)** brings upcoming games, season projections and historical challenges together. It takes your own chance of a game that is on, the next ones, a whole season or a season gone by before it tells the forecast.
-- [A season gone by](travel.md) can be lived through from any day in it, with one's own predictions and nothing told before its time, and [a question without a name](blind.md) is dealt from one and told a thing at a time.
-- [Whole seasons](replays.md) are replayed to hold every kind of prediction to what came, [how far ahead it sees](reach.md) is counted from them, season by season, and [which questions it answers reliably](trust.md) is told beside every answer.
-- [Studies](study.md) are held to an order, and [one command](evaluation.md) checks the machinery from end to end.
-- [Rehearse a season evaluation](season-rehearsal.md) runs the paired scoring procedure offline with four invented teams.
-
-### Live NBA trials
-
-The [three-way live trial](../research/race/README.md) runs separately from the collector. In the configured workspace, use `.data/arena-env/bin/python -m research.race.board --watch` to compare the independent, market-informed and outage-trained forecasts with the current prices. The board also shows the route chosen from source health and the latest paired scores.
-
-The [prospective service](live.md) collects injuries, lineups, game prices, two-sided player thresholds and final box scores. Inspect the current player comparisons with `python -m statseye.live props`. It records forecasts before tipoff and scores them at fixed lead times. In the configured workspace, run `python -m statseye.live games` to see the current slate or `python -m statseye.live grade` to inspect the results. The live worker needs a frozen archive, identity catalog and trained model.
-
-### What it is made of
-
-- The core uses Python and SQLite. DuckDB reads NBA archives and NumPy fits compact models. The saved pregame model uses only the standard library for inference. The halftime models use NumPy.
-- The generic engine works with `python -m pip install .`, without any other package.
-- The [engine guide](engine.md) has custom feeds, replay rules, reproducibility, backup and test commands.
+[Project website](site.md) · [Original season simulator brief](season-simulation-roadmap.md)

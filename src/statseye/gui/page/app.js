@@ -175,12 +175,12 @@
     open = null; turn++;
     address("");
     document.title = "StatsEye";
-    where.textContent = recorded ? "Recorded answers of invented files" : "Runs on this computer alone";
+    where.textContent = recorded ? "Demo with fictional results" : "Running locally";
     const top = el("div", { class: "start" },
       el("h1", {}, "Who’s likely to win?"),
       el("p", { class: "lead" }, recorded
-        ? "Compare teams, play out a season or forecast individual events. All examples use invented results recorded with statseye gui."
-        : "Open past results from any sport. Use scores or times for two teams, players or pairs, or times, scores or places for a field of competitors."));
+        ? "Explore a match, a season or a race. Each example uses forecasts recorded in StatsEye."
+        : "Forecast a match, a season or a race from past results. Try a sample or open your own CSV."));
     const note = el("div", { class: "note" });
     const input = el("input", { type: "file", accept: ".csv,.txt,.tsv,text/csv", onchange: () => {
       const file = input.files[0];
@@ -188,18 +188,18 @@
       if (file) openFile(file, note);
     } });
     const drop = el("div", { class: "drop" },
-      el("h2", {}, recorded ? "Opening your own file" : "Drop a CSV file here"),
-      recorded ? el("p", {}, "That works in the installed program, not in this recording. Install it, then run ", el("code", {}, "statseye gui"), ".")
+      el("h2", {}, recorded ? "Use your own data" : "Drop a CSV file here"),
+      recorded ? el("p", {}, "To open your own CSV, install StatsEye and run ", el("code", {}, "statseye gui"), ".")
         : el("label", { class: "file" }, "Choose a file", input),
-      !recorded && el("p", { class: "small" }, "For races and rankings, use DNF for a non-finisher and DNS for a non-starter."),
-      el("p", { class: "small" }, recorded ? "There, the file is read in memory. It is not written anywhere and does not leave your computer."
-        : "The file is read in memory. It is not written anywhere and does not leave this computer."));
+      !recorded && el("p", { class: "small" }, "Use one row per match or one row per starter in a race. Leave both scores blank for an upcoming match."),
+      el("p", { class: "small" }, recorded ? "The installed app reads your file in memory on your computer."
+        : "Your CSV stays on this computer. StatsEye reads it in memory."));
     if (!recorded) {
       drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
       drop.addEventListener("dragleave", () => drop.classList.remove("over"));
       drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0], note); });
     }
-    const picks = el("div", {}, el("h2", {}, recorded ? "Try an invented file" : "Or try an invented one"),
+    const picks = el("div", {}, el("h2", {}, recorded ? "Try a sample" : "Or try a sample"),
       el("ul", { class: "picks" }, begin.samples.map((s) => el("li", {}, el("button", { type: "button", onclick: () => openSample(s.id, note) },
         el("b", {}, s.title), el("span", {}, s.what), el("i", { "aria-hidden": "true" }, "\u2192"))))));
     main.replaceChildren(top, note, el("div", { class: "ways" }, recorded ? [picks, drop] : [drop, picks]), columns(), explorer());
@@ -403,7 +403,7 @@
     document.title = `${f.name}, StatsEye`;
     where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => showStart() }, recorded ? "Try another file" : "Open another file"));
     const top = el("div", { class: "head" }, el("h1", {}, own ? own.title : f.name),
-      own ? el("p", {}, `Invented for trying this out. The file is `, el("a", { href: f.name, download: "" }, f.name), ".") : null,
+      own ? el("p", {}, "Sample data. Download ", el("a", { href: f.name, download: "" }, f.name), ".") : null,
       fileDetails(f));
     const look = el("div", {}), view = el("div", { class: "view", tabindex: "-1" }), notes = el("div", {});
     open.view = view; open.notes = notes;
