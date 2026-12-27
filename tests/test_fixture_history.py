@@ -151,6 +151,7 @@ def test_save_then_score_and_switch_between_replays(tmp_path, capsys):
             path = tmp_path / "forecasts.json"
             action.value.save_as(path)
             data = json.loads(path.read_text())
+            assert data["result_rule"] == "score"
             assert len(data["games"]) == 2
             assert data["games"][1]["lose"] == pytest.approx(0.57861877)
             results = tmp_path / "results.csv"

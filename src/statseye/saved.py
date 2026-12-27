@@ -2,8 +2,9 @@
 
     statseye score-saved forecast.json results.csv
 
-Use JSON from Games to come or Adaptive league (including Blend) and a CSV with the same dates, competitions
-and sides in the same order. Each game must be identifiable without its start time.
+Use JSON from Games to come or Adaptive league (including Blend) and a CSV with
+the same result columns, dates, competitions and sides in the same order.
+Each game must be identifiable without its start time.
 The half Brier score averages over matched, completed games only. Lower is better.
 The save time comes from the file and cannot establish when a prediction was made.
 """
@@ -15,7 +16,7 @@ from pathlib import Path
 from .any_sport import score
 from .core import instant, parse_json
 from .gui.history import _error, _outcome
-from .gui.read import LARGEST, read
+from .gui.read import LARGEST, MATCH_RULES, read
 
 
 def _day(value):
@@ -76,6 +77,15 @@ def main(forecast: str, results: str) -> None:
         file = read(source.read(LARGEST + 1), Path(results).name)
     if file.kind != "games":
         raise ValueError("Expected results for matches between two sides")
+    # Older fixture exports did not record which side of the score wins.
+    if "result_rule" in data:
+        rule = data["result_rule"]
+        if not isinstance(rule, str) or rule not in MATCH_RULES:
+            raise ValueError("Invalid scoring rule in saved forecasts")
+        if rule != (file.ranked_by or "score"):
+            raise ValueError(
+                f"Use the same scoring rule as the saved forecasts. Expected {MATCH_RULES[rule]}."
+            )
     matched = {}
     for row in file.rows:
         day = datetime.fromisoformat(row["date"]).date().isoformat()
@@ -89,6 +99,8 @@ def main(forecast: str, results: str) -> None:
     print(f"StatsEye {data['version']} · saved at {data['saved_at']} (as recorded in the file)")
     if method:
         print(method)
+    if "result_rule" not in data:
+        print(f"No scoring rule saved. Using the results CSV · {MATCH_RULES[file.ranked_by or 'score']}.")
     for warning in file.told:
         print(f"Results warning: {warning['said']}")
     errors = []

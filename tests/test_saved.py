@@ -64,7 +64,22 @@ def test_score_without_refitting_is_independent_of_past_results(tmp_path, capsys
 def test_normalized_head_to_head_times_and_no_competition(tmp_path, capsys):
     rows = "date,home,away,home_elapsed,away_elapsed\n2025-05-10,Briar,Eastfen,DNF,7.3\n"
     assert run(tmp_path, rows, [GAME | dict(about="")]) == 0
-    assert "away win · saved chance 60.00% · half Brier 0.130000" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "No scoring rule saved. Using the results CSV · Fastest time wins." in out
+    assert "away win · saved chance 60.00% · half Brier 0.130000" in out
+
+
+@pytest.mark.parametrize("rule", ["score", "low_score", "elapsed"])
+def test_saved_result_rule_must_match_the_final_scores(tmp_path, capsys, rule):
+    for final in ("score", "low_score", "elapsed"):
+        rows = HEADER.replace("_score", "_" + final) + PLAYED.replace(",0,1", ",8,9")
+        code = run(tmp_path, rows, result_rule=rule)
+        out, err = capsys.readouterr()
+        if final == rule:
+            winner = "away win" if rule == "score" else "home win"
+            assert code == 0 and winner in out and not err
+        else:
+            assert code == 1 and not out and "same scoring rule" in err
 
 
 def test_empty_results_have_no_numeric_score(tmp_path, capsys):
@@ -79,6 +94,9 @@ def test_empty_results_have_no_numeric_score(tmp_path, capsys):
     [
         dict(format="different"),
         dict(version=None),
+        dict(result_rule=None),
+        dict(result_rule=[]),
+        dict(result_rule="unknown"),
         dict(saved_at="yesterday"),
         dict(saved_at="2025-05-04T23:45:00+01:00"),
         dict(games=[]),

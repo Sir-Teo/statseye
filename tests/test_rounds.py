@@ -361,15 +361,18 @@ def test_earlier_match_with_another_newcomer_counts_as_first_scheduled(clock):
     assert not result["games"][-1]["first_scheduled"]
 
 
-def test_offset_start_overrides_a_misleading_calendar_date(clock):
+@pytest.mark.parametrize("day", ["2025-01-10T", "2025-1-10T", "2025/01/10 ", "10 Jan 2025 "])
+def test_offset_start_overrides_a_misleading_calendar_date(clock, day):
     # At 23:00 UTC on the ninth, these games on the tenth have already started.
     for at in ("01:00:00+13:00", "01:00:00+02:00"):
-        fixture = FIXTURES.replace("01-10,", f"01-10T{at},")
+        fixture = FIXTURES.replace("2025-01-10,", f"{day}{at},")
         with pytest.raises(ValueError, match="start time has passed"):
             save(PAST + fixture)
         assert save(PAST + fixture, day="2025-01-11")["mode"] == "prospective"
-        assert save(PAST + fixture, practice=True)["mode"] == "practice"
-    live = save(PAST + FIXTURES.replace("01-10,", "01-10T01:00:01+02:00,"))
+        practice = save(PAST + fixture, practice=True)
+        final = FINALS.splitlines()[0].replace("2025-01-10,", f"{day}{at},")
+        assert rounds.grade(file(final), [canonical(practice)])["scored"] == 1
+    live = save(PAST + FIXTURES.replace("2025-01-10,", f"{day}01:00:01+02:00,"))
     assert live["games"][0]["date"] == "2025-01-10"
     with pytest.raises(ValueError, match="future start"):
         save(PAST.replace("01-07,", "01-09T22:00:00-05:00,") + FIXTURES)
@@ -377,9 +380,21 @@ def test_offset_start_overrides_a_misleading_calendar_date(clock):
     for at, error in [("01:00:00+13:00", "precedes"), ("05:00:00-05:00", "future")]:
         with pytest.raises(ValueError, match=error):
             rounds.grade(
-                file(FINALS.splitlines()[0].replace("01-10,", f"01-10T{at},")), [canonical(live)]
+                file(FINALS.splitlines()[0].replace("2025-01-10,", f"{day}{at},")), [canonical(live)]
             )
     report = rounds.grade(
-        file(FINALS.splitlines()[0].replace("01-10,", "01-10T01:00:01+02:00,")), [canonical(live)]
+        file(FINALS.splitlines()[0].replace("2025-01-10,", f"{day}01:00:01+02:00,")),
+        [canonical(live)],
     )
     assert report["scored"] == 1
+
+
+@pytest.mark.parametrize(
+    "bad",
+    ["2025/02/30 01:00", "2025-01-10T25:00+14:00", "2025/1/10 01:00+01:60", "2025-01-10+14:00"],
+)
+def test_round_cannot_drop_an_invalid_date_or_time(clock, bad):
+    with pytest.raises(ValueError, match="date cannot be read"):
+        save(PAST + FIXTURES.replace("2025-01-10", bad))
+    with pytest.raises(ValueError, match="date cannot be read"):
+        rounds.grade(file(FINALS.replace("2025-01-10", bad)), [canonical(save(practice=True))])

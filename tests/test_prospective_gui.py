@@ -240,6 +240,10 @@ def test_first_saved_date_and_scoring_rule_survive_multiple_rounds(page, rule, t
     past = PAST.replace(",0,", ",2,").replace(",0\n", ",2\n")
     later = "2024-02-03,League,2,B,=F3,,\n2024-02-03,League,2,D,A,,\n"
     track = view(page, past + DAY1 + later, rule)
+    page.get_by_text("Save forecasts for later scoring").click()
+    with page.expect_download() as action:
+        page.get_by_role("button", name="Save forecasts JSON").click()
+    assert json.loads(action.value.path().read_text())["result_rule"] == rule
     track.get_by_label("Practice with historical dates").check()
     assert "zero games in the results used for that forecast" in track.inner_text()
     assert "Add earlier scores and reopen the CSV" in track.inner_text()

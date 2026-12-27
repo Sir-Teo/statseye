@@ -224,6 +224,8 @@ FILES = {
     "season": "any_season",
     "race": "any_race",
     "score-saved": "saved",
+    "save-round": "round_cli",
+    "score-rounds": "round_cli",
 }
 """Commands that read a file of results and need no ledger."""
 
@@ -254,6 +256,8 @@ def _file(what: str, asked: list[str]) -> int:
             raise
         print(f"statseye: {what} needs NumPy. Install statseye[fit]", file=sys.stderr)
         return 1
+    if FILES[what] == "round_cli":
+        return module.main(what, asked, _write)
     if {"-h", "--help"} & set(asked):
         print(module.__doc__)
         return 0
@@ -289,16 +293,6 @@ def main(argv=None) -> int:
     given = sys.argv[1:] if argv is None else list(argv)
     if given and given[0] == "gui":
         return _gui(given[1:])
-    if given and given[0] in ("save-round", "score-rounds"):
-        try:
-            from . import round_cli
-        except ModuleNotFoundError as exc:
-            if exc.name != "numpy":
-                raise
-            print(f"statseye: {given[0]} needs NumPy. Install statseye[fit]", file=sys.stderr)
-            return 1
-
-        return round_cli.main(given[0], given[1:], _write)
     if given and given[0] in FILES:
         return _file(given[0], given[1:])
     args = _parser().parse_args(argv)

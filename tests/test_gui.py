@@ -349,6 +349,20 @@ def test_months_as_words_and_the_year_first_need_no_question(written_as):
     assert [r["date"] for r in file.rows] == dates and file.told == []
 
 
+@pytest.mark.parametrize(
+    "day,way",
+    [("10/01/2025", "dmy"), ("01/10/25", "mdy"), ("2025/1/10", ""), ("Jan 10 2025", "")],
+)
+def test_normalizing_a_date_preserves_the_kickoff_and_offset(day, way):
+    rows = [(day + " 9:25:43.123-04:00", "A", "B", 1, 2), (day + "T18:15Z", "B", "A", 0, 1)]
+    raw = table(rows, "date", "home", "away", "home_score", "away_score")
+    file = read(raw, "games.csv", way=way)
+    assert [r["date"] for r in file.rows] == [
+        "2025-01-10 09:25:43.123-04:00", "2025-01-10T18:15Z"
+    ]
+    assert not file.told
+
+
 def test_dates_that_nothing_can_read_are_refused_with_what_to_do():
     with pytest.raises(Refused, match="have that column written as 2026-12-22") as why:
         read(written([r | {"date": "week 12"} for r in few(20)]).encode(), "x.csv")

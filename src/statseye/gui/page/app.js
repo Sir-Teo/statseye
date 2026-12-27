@@ -179,38 +179,68 @@
 
   /* The start ------------------------------------------------------------------------------- */
 
-  function showStart(why, first) {
-    open = null; turn++;
-    address("");
-    document.title = "StatsEye";
-    where.textContent = recorded ? "Demo with fictional results" : "Running locally";
-    const top = el("div", { class: "start" },
-      el("h1", {}, "Who’s likely to win?"),
-      el("p", { class: "lead" }, recorded
-        ? "Explore a match, a season or a race. Each example uses forecasts recorded in StatsEye."
-        : "Forecast a match, a season or a race from past results. Try a sample or open your own CSV."));
-    const note = el("div", { class: "note" });
+  const pictograms = {
+    league: "M7 3h10v5a5 5 0 0 1-10 0zM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 1v5m-5 3h10m-8 0v-3h6v3",
+    season: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2m2-2v4m10-4v4M3 10h18M8 15l3 3 5-5",
+    races: "M8 17a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zm15 0a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zm-11 0v-4l-4-2 4-5 3 4h4m-2-6a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0",
+    singles: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M5 7a9 9 0 0 1 0 10m14 0a9 9 0 0 1 0-10",
+    archery: "M20 11a8.5 8.5 0 1 1-7-7m3 8a4.5 4.5 0 1 1-5-4m0 5L21 3m-4 0v4h4",
+    swimming: "M2 14q2.5 3 5 0 2.5 3 5 0 2.5 3 5 0 2.5 3 5 0M2 19q2.5 3 5 0 2.5 3 5 0 2.5 3 5 0 2.5 3 5 0M7 11l4-3-4-3 6-2m6 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+    climbing: "M2 20l9-16 5 9 2-3 5 10zM7 11l3 2 2-2 2 1",
+    golf: "M10 18V3l10 4-10 4M6 15c-6 1-5 6 4 6s10-5 4-6",
+    running: "M18 4a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0M5 10l3-3h5l3 4h5m-8-4-3 6 5 2-2 6M8 16l-2 3H2",
+    futsal: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 8l4 3-1.5 5h-5L8 11zM12 8V3m4 8 4-2m-5.5 7 2.5 3.5m-7.5-3.5L7 19.5M8 11 4 9",
+    upload: "M12 15V3m-5 5 5-5 5 5M3 14v4q0 2 2 2h14q2 0 2-2v-4",
+  };
+
+  function icon(name) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", pictograms[name] || pictograms.league);
+    svg.append(path);
+    return svg;
+  }
+
+  function importBox(note) {
     const input = el("input", { type: "file", accept: ".csv,.txt,.tsv,text/csv", onchange: () => {
       const file = input.files[0];
       input.value = "";  // Allow the same file to be chosen again after a correction.
       if (file) openFile(file, note);
     } });
-    const drop = el("div", { class: "drop" },
-      el("h2", {}, recorded ? "Use your own data" : "Drop a CSV file here"),
-      recorded ? el("p", {}, "To open your own CSV, install StatsEye and run ", el("code", {}, "statseye gui"), ".")
-        : el("label", { class: "file" }, "Choose a file", input),
-      !recorded && el("p", { class: "small" }, "Use one row per match or one row per starter in a race. Leave both scores blank for an upcoming match."),
-      el("p", { class: "small" }, recorded ? "The installed app reads your file in memory on your computer."
-        : "Your CSV stays on this computer. StatsEye reads it in memory."));
-    if (!recorded) {
-      drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
-      drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-      drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0], note); });
-    }
-    const picks = el("div", {}, el("h2", {}, recorded ? "Try a sample" : "Or try a sample"),
-      el("ul", { class: "picks" }, begin.samples.map((s) => el("li", {}, el("button", { type: "button", onclick: () => openSample(s.id, note) },
-        el("b", {}, s.title), el("span", {}, s.what), el("i", { "aria-hidden": "true" }, "\u2192"))))));
-    main.replaceChildren(top, note, el("div", { class: "ways" }, recorded ? [picks, drop] : [drop, picks]), columns(), explorer());
+    const drop = el("section", { class: "drop" }, icon("upload"),
+      el("div", {}, el("h2", {}, "Drop a CSV file here"),
+        el("p", { class: "small" }, "Your file stays on this computer.")),
+      el("label", { class: "file" }, "Choose a file", input));
+    drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+    drop.addEventListener("drop", (e) => {
+      e.preventDefault();
+      drop.classList.remove("over");
+      if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0], note);
+    });
+    return drop;
+  }
+
+  function showStart(why, first) {
+    open = null; turn++;
+    address("");
+    document.title = "StatsEye";
+    where.replaceChildren(el("span", { class: "mode" }, recorded ? "Offline demo" : "Running locally"));
+    const top = el("div", { class: "start" },
+      el("h1", {}, "Who’s likely to win?"),
+      el("p", { class: "lead" }, recorded
+        ? "Choose a fictional competition to explore its recorded forecasts."
+        : "Forecast a match, a season or a race from your own results."));
+    const note = el("div", { class: "note" });
+    const picks = el("ul", { class: "picks", "aria-label": "Sample competitions" },
+      begin.samples.map((s) => el("li", {}, el("button", { type: "button", onclick: () => openSample(s.id, note) },
+        icon(s.id), el("b", {}, s.title), el("span", {}, s.what), el("i", { "aria-hidden": "true" }, "→")))));
+    main.replaceChildren(top, note);
+    if (!recorded) main.append(importBox(note), el("h2", { class: "sample-heading" }, "Try a fictional competition"));
+    main.append(picks, columns(), explorer());
     scrollTo(0, 0);
     if (why) told(note, why);
     else if (!first) visit(top.firstChild);
@@ -232,7 +262,8 @@
         el("tbody", {}, begin.columns[kind].map((c) => el("tr", {}, el("td", { class: "left" }, el("code", {}, c.name)), el("td", {}, c.needed === null ? "pick one" : c.needed ? "yes" : "no"), el("td", {}, c.what)))))));
     }
     put("games", "Teams and players", "season.csv", buttons[0]);
-    return el("section", { class: "section" }, el("h2", {}, "What the file holds"),
+    return el("details", { class: "guide" }, el("summary", {}, recorded ? "Use your own CSV" : "CSV format and examples"),
+      recorded ? el("p", { class: "gap" }, "To open a CSV on your computer, install StatsEye and run ", el("code", {}, "statseye gui"), ".") : null,
       el("div", { class: "tabs", role: "group", "aria-label": "Kind of file" }, buttons), hint, box);
   }
 
@@ -253,13 +284,16 @@
      competitions stay one press away. */
   function explorer() {
     const box = el("div", { class: "beside" }), f = open && open.found, mine = f && f.kind === "games";
-    const text = el("div", {}, el("h2", {}, "Explore a whole season"),
-      el("p", { class: "gap" }, mine ? "Your own season in another application: what moved each chance, what if a game ends otherwise, which game matters most, and all of it as it was known on any earlier day. It also answers questions in set phrases, such as: chance that Ivy Bridge wins the title."
-        : "Another application, with four invented competitions: change a result and see the table, the bracket and the title chances that follow. With a file of games open, it opens the season of that file."));
+    const text = el("div", {}, el("p", {}, mine
+      ? "Replay any day, change a result or see which games matter most to the title race."
+      : "Change a result to see its effect on standings, playoff paths and title chances."));
     const side = el("div", { class: "busy" });
-    side.style.flex = "0 1 auto"; side.style.padding = "0";
     box.append(text, side);
-    if (recorded) { side.append(el("p", {}, "It opens from the installed program.")); return el("section", { class: "section" }, box); }
+    const guide = el("details", { class: "guide" }, el("summary", {}, "Explore a whole season"), box);
+    if (recorded) {
+      text.append(el("p", { class: "gap" }, "In the installed app, open a match CSV or try four fictional competitions."));
+      return guide;
+    }
     /* What is chosen here. The rule for points is that of the tab for the rest of the season. */
     const asked = {}, tools = el("div", { class: "tools gap" });
     if (mine) {
@@ -273,11 +307,13 @@
         some.length > 1 ? chooser("Competition", some.map((c) => [c, c]), asked.about, (v) => { asked.about = v; }) : "",
         f.seasons.length > 1 ? chooser("Season", [["", "The one with games to come"], ...f.seasons.map((x) => [x, x])], asked.season, (v) => { asked.season = v; }) : "",
         ...rulesFor(asked));
-      text.append(tools, el("p", { class: "small gap", id: "rules-said" }, "The last two may stay empty. Sides that are level on points are parted by the sum of their margins and then by lot, or in the order you give: each other, margin, scored, wins. \"Each other\" is the points a game in the games between them, and \"scored\" is all the goals or points a side scored. Points go one side to a line, such as Ivy Bridge -2 2024-02-26. A minus takes them away and a plus gives them. They count from the end of that day, or from the start where no day is given."),
-        el("p", { class: "small gap" }, "The file is handed over in memory and written nowhere. How often such chances came true was never counted for it."));
+      text.append(tools, el("p", { class: "small gap", id: "rules-said" },
+        "The last two fields are optional. Ties default to total margin, then drawing lots. Choose the order using each other (head-to-head points per game), margin, scored or wins. ",
+        "Enter one points adjustment per line, for example Ivy Bridge -2 2024-02-26. It applies from the end of that day, or from the start if you omit the date."),
+        el("p", { class: "small gap" }, "The explorer receives your data in memory. Its accuracy on your league is unknown."));
     }
     const button = (label, more, plain) => el("button", { type: "button", class: plain ? "plain" : undefined, onclick: () => begins(more) }, label);
-    const ready = () => side.replaceChildren(...(mine ? [button("Open this season", asked), button("Try four invented competitions", {}, true)] : [button("Start and open it", {})]));
+    const ready = () => side.replaceChildren(...(mine ? [button("Open this season", asked), button("Try four invented competitions", {}, true)] : [button("Open season explorer", {})]));
     const begins = async (more) => {
       /* A window has to be opened by the click itself, or the browser holds it back. */
       const wait = more.file ? "Finding what this sport is like. An ordinary file takes some seconds." : "This takes some seconds.";
@@ -301,7 +337,7 @@
       } catch (why) { if (view) view.close(); ready(); side.prepend(refusal(why)); }
     };
     ready();
-    return el("section", { class: "section" }, box);
+    return guide;
   }
 
   /* A file held for a choice of columns, dates or how to read blank results. */
@@ -380,7 +416,7 @@
   }
   async function openFile(file, note) {
     const mine = ++turn;
-    if (file.size > begin.largest) return told(note, new Refused({ refused: `The file is larger than ${begin.largest / 2 ** 20} MB. Leave out older seasons, or columns that are not in the table below.` }));
+    if (file.size > begin.largest) return told(note, new Refused({ refused: `The file is larger than ${begin.largest / 2 ** 20} MB. Remove unused columns or older seasons and try again.` }));
     note.replaceChildren(el("p", { class: "gap ink" }, `Reading ${file.name}`));
     announce(`Reading ${file.name}`);
     reveal(note);
@@ -888,7 +924,8 @@
     const save = () => {
       const forecasts = games.map(({ date, home, away, about, through, win, level, lose }) =>
         ({ date, home, away, about: about || "", through, win, level: level ?? null, lose }));
-      const data = { format: "statseye-fixtures-v1", version: begin.version, saved_at: new Date().toISOString(), games: forecasts };
+      const data = { format: "statseye-fixtures-v1", version: begin.version, saved_at: new Date().toISOString(),
+        result_rule: open.found.ranked_by || "score", games: forecasts };
       if (method) data.method = method;
       if (blend) Object.assign(data, blend);
       saved(method ? method + ".json" : "forecasts.json", JSON.stringify(data, null, 2) + "\n", "application/json");
