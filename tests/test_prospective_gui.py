@@ -384,7 +384,7 @@ def test_track_rounds_reopens_folder_then_prepares_next_round(page, tmp_path):
     responsive(page)
 
 
-def test_rounds_keeps_rescheduled_and_unplayed_games_out_of_the_score(page, tmp_path):
+def test_rounds_keeps_rescheduled_and_unplayed_games_out_of_the_score(page):
     page.get_by_role("button", name="Try a practice round").click()
     with page.expect_download() as action:
         page.get_by_role("button", name="Save practice JSON").click()
@@ -416,7 +416,21 @@ def test_rounds_keeps_rescheduled_and_unplayed_games_out_of_the_score(page, tmp_
     report.get_by_label("Match status").select_option("unplayed")
     assert "Eastfen vs Dunrow" in report.inner_text()
     responsive(page)
-    (tmp_path / "league.csv").write_text(data)
-    page.get_by_label("Choose folder").set_input_files(tmp_path)
+    # The previous test exercises native directory selection. Deliver the CSV-only
+    # selection synchronously here to check rejection before any scoring request.
+    requests = []
+    page.on("request", lambda request: requests.append(request.url))
+    page.get_by_label("Choose folder").evaluate(
+        """(input, data) => {
+            const csv = new File([data], "league.csv", {type: "text/csv"});
+            Object.defineProperty(csv, "webkitRelativePath", {value: "League/league.csv"});
+            const files = new DataTransfer();
+            files.items.add(csv);
+            input.files = files.files;
+            input.dispatchEvent(new Event("change", {bubbles: true}));
+        }""",
+        data,
+    )
     page.locator(".refused").get_by_text("No round JSON files here", exact=False).wait_for()
     assert not report.count()
+    assert not any("/api/score-rounds" in url for url in requests)
