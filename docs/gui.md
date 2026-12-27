@@ -43,7 +43,9 @@ For [historical replay](#check-forecasts), keep later results in the file. For a
 
 ### Scoring a match
 
-Use one row per match. Choose the home and away order before seeing the result. Set `neutral=1` on neutral ground. Always putting the winner first can reveal the outcome. After 20 decisive matches, **Check forecasts** warns if the same side of the file always wins.
+Use one row per match. If the same home and away teams have two results on one date in the same competition, StatsEye flags duplicate or conflicting scores and shows both line numbers. Remove the accidental copy. For a real doubleheader, give **every** result in that pairing a distinct `game_id` or use distinct kickoff timestamps. If one match has an ID, supply IDs for the entire pairing. When distinguishing games by time, include UTC offsets on all those times or none. The same kickoff written in two time zones still counts as a duplicate even when the local dates differ. The replay still holds out the whole day.
+
+Choose the home and away order before seeing the result. Set `neutral` to `1` or `true` on neutral ground. Use `0`, `false` or a blank for home ground. The reader ignores capitalization and surrounding spaces in this flag and rejects other values. Always putting the winner first can reveal the outcome. After 20 decisive matches, **Check forecasts** warns if the same side of the file always wins.
 
 Use the same pair of result columns throughout. Enter both results or leave **both** blank. Keep the trailing commas, as in `2025-01-25,Ava,Bea,,`. A single score, a missing column or `TBD` stops the import and identifies the line.
 
@@ -155,12 +157,17 @@ If every game in the file is on neutral ground, the box starts checked. The comm
 
 ## Adaptive league
 
-Use this experimental option for scheduled matches in one league. The first forecast needs two results including a win. Keep every blank fixture on a later date than the last result. For earlier dates, use [Unscored matches](#which-results-count).
+Use this experimental option for scheduled matches in one league. The first forecast needs two results including a win. The app leaves unresolved fixtures on or before the latest result out of new forecasts. For earlier dates, use [Unscored matches](#which-results-count).
 
 1. Open [the practice league](../examples/adaptive.csv) with `statseye gui examples/adaptive.csv`. Choose **Adaptive league**.
 2. Under **Forecast model**, choose **Blend**. Set **Sport** to **Soccer**, keep the **Automatic** draw rule and enable **Promotion and relegation** for this example.
 3. Find Ashwick against Laurel on 6 September 2025. Ashwick has ten results and Laurel has none. Blend estimates a **73.5% home win**, **13.4% draw** and **13.1% away win**.
-4. Select **Compare forecasts** to replay the league against **Quick replay** on the same games. This needs 20 results including a win, plus a later scored match. For a live comparison, [save a round before play](#track-forecasts).
+4. Select **Compare forecasts** to replay the league against **Quick replay** on the same games. Use **Earlier league results** to switch between opening games (2–19), 20–99, 100+ and all eligible games. The standard view starts at 20 when available. A shorter league can start at two results including a win, followed by a scored game on a later date.
+5. In this example the first three games provide the initial history. **Opening games** adds 18 comparisons on six dates. The standard view covers the nine later games. Blend has lower error early and Quick leads later. These fictional results illustrate how to read the comparison. For a live comparison, [save a round before play](#track-forecasts).
+
+**Team experience** uses each team’s appearances before the forecast date. Both teams can be under five games. With an opponent on five or more, the other team is grouped as a debut, one to four games, or five or more. A debut in this table describes the team’s history. The experimental Debut model is only available in [saved rounds](#track-forecasts).
+
+**After a change in form** compares the same models in games where both teams had at least 15 earlier appearances that season. At least one team’s win rate over the last five changed by 40 percentage points or more from the preceding ten. Draws count as half a win. For multiple matches on one date, each appearance gets the day’s average. The check uses only earlier dates and can overlap the experience groups. Opponent strength or chance may explain a swing.
 
 For your own file, enable promotion only if teams enter from a lower league at season boundaries. Add `season` when a season spans two years. Otherwise StatsEye uses the calendar year. Mark neutral venues with `neutral=1`.
 
@@ -194,13 +201,13 @@ statseye adaptive examples/adaptive.csv --blend soccer --draws allowed --promoti
 
 ## Track forecasts
 
-Use **Adaptive league → Blend → Track forecasts** in the installed app to compare Quick, Adaptive, Blend and Debut on the same fixtures. For a one-model download, follow [Score saved forecasts](#score-saved-forecasts).
+Open a match CSV and choose **Track rounds** to compare Quick, Adaptive, Blend and Debut on the same fixtures. You can also save and score under **Adaptive league → Blend**. For a one-model download, follow [Score saved forecasts](#score-saved-forecasts).
 
 ### Practice with three matches
 
-1. Open [the practice league](../examples/adaptive.csv) with the [settings above](#adaptive-league). Choose **6 Sep 2025** under **Fixture date**.
-2. Select **Practice with historical dates**, then **Save round JSON**. Keep the downloaded file unchanged.
-3. Open [the three final scores](../examples/adaptive-results.csv). Return to **Adaptive league → Blend**. Under **After play**, select **Choose saved rounds** and open your JSON.
+1. Start `statseye gui` and select **Try a practice round**. StatsEye uses [30 fictional results](../examples/adaptive.csv) with soccer, automatic draws and promotion enabled.
+2. Compare the four estimates for Ashwick against Laurel. Choose **Save practice JSON** to keep a copy. You can score the example without saving a file.
+3. Choose **Reveal practice results**. The app checks those same predictions against [three fictional scores](../examples/adaptive-results.csv).
 
 Expect **3 scored, 0 unplayed and 0 unmatched**. Debut changes only the Ashwick–Laurel forecast. StatsEye scores the saved probabilities directly, so a results-only file is enough. Download the score and game tables to review individual decisions.
 
@@ -211,14 +218,22 @@ statseye score-rounds examples/adaptive-results.csv practice.json
 
 ### Before kickoff
 
-Turn off practice mode. Save fixtures dated **after today in UTC** using final results through today at the latest. Update the history before saving each new date. If you save several dates together, all fixtures use the same completed history.
+Open the league CSV and select **Track rounds**. Under **Prepare a new round**, choose the sport, competition if needed, draw rule and promotion setting. Select **Calculate forecasts**. Review the cutoff and fixture date, leave practice off and choose **Save round JSON**. Keep the original file in a folder for this league and these settings.
+
+Save fixtures dated **after today in UTC** using final results through today at the latest. Update the history before saving each new date. If you save several dates together, all fixtures use the same completed history.
 
 ```sh
 statseye save-round games.csv --sport soccer --output round-01.json
 statseye score-rounds results.csv round-01.json
 ```
 
-The terminal saves all fixture dates by default. Use `--date YYYY-MM-DD` to select one, `--competition "League"` for mixed files and a new output filename each time. To compare several rounds together, use `statseye score-rounds results.csv round-01.json round-02.json --json`.
+The terminal expects all blank dates to follow the last result and saves them together by default. Use `--date YYYY-MM-DD` to select one later date even if an earlier fixture is still blank, `--competition "League"` for mixed files and a new output filename each time. To compare several rounds together, use `statseye score-rounds results.csv round-01.json round-02.json --json`.
+
+### When results come in
+
+1. Open the updated CSV and select **Track rounds**. Click **Choose saved rounds** or **Choose folder** where available. A folder selection reads only JSON files at its top level. Select files individually if the folder also contains unrelated JSON.
+2. Review unresolved games before comparing scores. Selecting the same file twice leaves the averages unchanged.
+3. To forecast again, use a CSV containing the full history plus the new blank fixtures. Choose **Use these settings for the next round** if available. Confirm the settings and calculate again. Save to a new file.
 
 | Status | Meaning |
 |---|---|
@@ -234,7 +249,7 @@ Only scored games affect averages. Lower half Brier and log loss are better. Tie
 
 Dates follow the calendar day written in the CSV. For timestamps with explicit UTC offsets, StatsEye also rejects kickoffs at or before saving and results with future starts. Dates and local times without offsets cannot establish an exact kickoff. Always save before play and enter final results only. A digest detects accidental edits. It cannot authenticate the issuer or verify the computer clock.
 
-Keep practice and prospective rounds separate. Use matching sport, competition, promotion and draw settings across rounds and the same outcome rule in the results CSV. Two games on one date with the same ordered opponents cannot be distinguished. Keep combined browser uploads under 16 MiB including the request.
+Keep practice and prospective rounds separate. Use matching sport, competition, promotion and draw settings across rounds and the same outcome rule in the results CSV. Saved rounds identify matches by calendar date and ordered opponents within a competition. A doubleheader can be used as training history, but its two results cannot be scored as separate forecasts in this format. Keep combined browser uploads under 16 MiB including the request.
 
 </details>
 
@@ -393,7 +408,7 @@ On the start page, expand **CSV format and examples** for [match](#scoring-a-mat
 - **Dates** · Use `YYYY-MM-DD` for clarity. The browser asks about ambiguous dates like `03/04/2026` unless other rows settle the order. It accepts month names and reports how it interpreted two-digit years.
 - **Damaged rows** · The browser identifies and skips matches with missing names or unreadable dates. For ranked fields, one missing starter can change every place. Missing names or dates, conflicting entries, invalid results and inconsistent row lengths stop the import. The browser reports and skips exact duplicates. The terminal requires one row per starter.
 - **Unused columns** · Review the list before fitting. For example, `home_lineup` does not replace `home_players`. The `home_league` and `away_league` columns apply when you select one of several competitions. Name the competition when using them with `statseye sport`.
-- **Warnings** · Check unusual scores, inconsistent names and any columns that reveal the result. StatsEye leaves your file unchanged. Extra spaces or different capitalization can create a second team.
+- **Warnings** · Check unusual scores, inconsistent names and any columns that reveal the result. StatsEye leaves your file unchanged. StatsEye reports when it trims surrounding spaces from team names, competition, season or game IDs. Internal spacing and capitalization can still create two teams. Review the original spellings before fitting.
 
 </details>
 

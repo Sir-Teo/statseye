@@ -12,6 +12,7 @@ from math import fsum, log
 
 from . import any_sport
 from .core import canonical, digest, identifier, instant, parse_json, stamp
+from .entrants import experience_group
 from .gui.history import OUTCOMES, _error, _outcome
 from .gui.read import LARGEST, MATCH_RULES, File
 from .league_blend import DRAW_MODES, SPORTS
@@ -34,12 +35,7 @@ def _identity(game):
 
 
 def _group(game):
-    few, many = sorted((game["home_games"], game["away_games"]))
-    if many < 5:
-        return "both_new"
-    if few == 0:
-        return "debut"
-    return "limited" if few < 5 else "established"
+    return experience_group(game["home_games"], game["away_games"])
 
 
 def _changed(probabilities):
@@ -294,7 +290,7 @@ def grade(file: File, texts: list[str]) -> dict:
         )
     first, repeated = _first(records)
     matched = _outcomes(file, first, settings["about"], now)
-    warnings = []
+    warnings = list(file.match_notes)
     if settings["mode"] == "practice":
         warnings.append("Practice only. These scores cannot measure prospective performance.")
     if repeated:

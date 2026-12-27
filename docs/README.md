@@ -11,7 +11,8 @@ Open [StatsEye in your browser](gui.md) with `statseye gui`. Choose **A league**
 | Prepare a CSV | [Two sides](gui.md#scoring-a-match) · [A field of competitors](gui.md#scoring-a-field) |
 | Estimate the next result | [Match forecasts](skill.md) · [Races and rankings](race.md) |
 | Forecast with little history | [Adaptive league and Blend](gui.md#adaptive-league) · [Minimum history](gui.md#which-results-count) |
-| Save forecasts before play | [Track four models](gui.md#track-forecasts) · [Score a single forecast file](gui.md#score-saved-forecasts) |
+| Save forecasts before play | [Track rounds](gui.md#track-forecasts) · [Score a single forecast file](gui.md#score-saved-forecasts) |
+| Check last week’s predictions | [Score a round and prepare the next](gui.md#when-results-come-in) |
 | Check the inputs | [Missing race results](gui.md#missing-race-or-event-results) · [Match history and venues](gui.md#match-details) |
 | Check probability estimates | [Historical replay](gui.md#check-forecasts) · [Individual games](gui.md#review-individual-forecasts) · [New competitors](gui.md#new-and-returning-names) |
 | Explore a season | [Your own league](own.md) · [NBA season explorer](application.md) |

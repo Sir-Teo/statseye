@@ -19,7 +19,7 @@ from statseye import any_sport
 from statseye.gui import answer
 from statseye.gui.history import check as check_games
 from statseye.gui.samples import SAMPLES
-from tools import build_site, make_images, record_demo, season_story
+from tools import build_site, make_images, record_demo, round_story, season_story
 
 ROOT = Path(__file__).resolve().parents[1]
 ADDRESS = "https://someone.example/statseye/"
@@ -934,6 +934,36 @@ def _check_review(panel, report, competition=""):
         _check_draw_credit(panel)
 
 
+def test_practice_round_does_not_publish_save_times_or_hidden_identifiers():
+    story = round_story.record()
+    assert story == round_story.record()
+    assert story["prior"] == 30 and len(story["games"]) == 3
+    assert story["states"]["partial"]["statuses"] == ["scored", "unmatched", "unplayed"]
+    assert story["states"]["partial"]["errors"]["quick"] == pytest.approx(0.03912401166)
+    assert story["states"]["final"]["errors"]["blend"] == pytest.approx(0.34896567342)
+    assert "saved_at" not in json.dumps(story) and "round_id" not in json.dumps(story)
+
+
+def _check_round(page, width):
+    expected = round_story.record()
+    assert page.locator("#round-day").inner_text() == "6 September 2025"
+    assert page.locator("#round-fixtures .unmatched").inner_text() == "Check date"
+    for method in ("quick", "adaptive", "blend", "challenger"):
+        page.locator("#round-method").select_option(method)
+        chances = page.locator(".fixture .chance").all_text_contents()
+        assert len(chances) == 3
+        for name, state in expected["states"].items():
+            page.locator(f'[data-results="{name}"]').press("Enter")
+            assert page.locator("#round-count").inner_text() == f"{state['scored']} of 3 scored"
+            assert page.locator(".fixture .scored").count() == state["scored"]
+            assert chances == page.locator(".fixture .chance").all_text_contents()
+            if state["scored"]:
+                assert f"{state['errors'][method]:.6f}" in page.locator("#round-error").inner_text()
+            else:
+                assert "Half Brier" not in page.locator("#round-error").inner_text()
+            assert page.evaluate("document.documentElement.scrollWidth") <= width
+
+
 def _check_explorer(page, width):
     """Follow the real links and check the active forecast fits inside the card."""
     page.goto(ADDRESS + "index.html")
@@ -945,7 +975,7 @@ def _check_explorer(page, width):
             assert page.locator(f"#{side}").input_value() == name
             assert page.locator(f"#{side}-badge").get_attribute("href") == "#" + name
     _check_spread_roles(page)
-    for view in ("stage", "season", "race", "what-if"):
+    for view in ("stage", "round", "season", "race", "what-if"):
         page.locator(f'.modes a[href="#{view}"]').press("Enter")
         page.locator("#" + view).wait_for()
         assert page.locator(".panel:visible").count() == 1
@@ -953,6 +983,8 @@ def _check_explorer(page, width):
         assert page.evaluate("document.documentElement.scrollWidth") <= width
         assert page.locator(".board").evaluate("e => e.scrollHeight <= e.clientHeight + 1")
         assert page.evaluate("document.body.scrollHeight") < 1500
+        if view == "round":
+            _check_round(page, width)
     assert page.locator("#places tbody tr").count() == 10
     assert page.locator("#riders tbody tr").count() == 6
     page.go_back()
@@ -1184,6 +1216,9 @@ def test_the_source_is_linked_only_where_it_was_told(tmp_path, recorded):
     text = (tmp_path / "site/index.html").read_text("utf-8")
     assert f'<a href="{source}">' in text and f"git clone {source}\ncd statseye\n" in text
     assert build_site.COPY not in text
+    stable = build_site.STABLE
+    assert f'{source}/releases/download/v{stable}/StatsEye-{stable}.zip' in text
+    assert f'./statseye-{stable}-py3-none-any.whl[fit]' in text
     assert build_site.faults(tmp_path / "site", private=["someone"], source=source) == []
     assert build_site.faults(tmp_path / "site", private=["someone"])  # nobody said it may be named
     with (tmp_path / "site/site.js").open("a", encoding="utf-8") as file:

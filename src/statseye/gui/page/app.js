@@ -68,6 +68,7 @@
     again: (held, names, way) => call("POST", "again", { held, names: JSON.stringify(names), way }),
     confirmBlanks: (held) => call("POST", "again", { held, blank_as_dnf: "1" }),
     sample: (name) => call("POST", "sample", { name }),
+    practice: () => call("GET", "practice"),
     file: (file) => call("GET", "file", { file }),
     work: (file) => call("GET", "work", { file }),
     round: asked => call("POST", "round", asked, undefined, true),
@@ -239,11 +240,27 @@
       begin.samples.map((s) => el("li", {}, el("button", { type: "button", onclick: () => openSample(s.id, note) },
         icon(s.id), el("b", {}, s.title), el("span", {}, s.what), el("i", { "aria-hidden": "true" }, "→")))));
     main.replaceChildren(top, note);
-    if (!recorded) main.append(importBox(note), el("h2", { class: "sample-heading" }, "Try a fictional competition"));
+    if (!recorded) main.append(importBox(note),
+      el("div", { class: "try-round" },
+        el("p", {}, el("b", {}, "Track rounds"), " · Save forecasts before play and check them against the results."),
+        el("button", { type: "button", class: "plain", onclick: () => openPractice(note) }, "Try a practice round")),
+      el("h2", { class: "sample-heading" }, "Try a fictional competition"));
     main.append(picks, columns(), explorer());
     scrollTo(0, 0);
     if (why) told(note, why);
     else if (!first) visit(top.firstChild);
+  }
+
+  // Use the same reader, forecast jobs and round scorer as a user's files.
+  async function openPractice(note) {
+    const mine = ++turn;
+    note.replaceChildren(el("p", { role: "status" }, "Opening the practice league…"));
+    try {
+      const { fixtures, results } = await program.practice();
+      if (mine !== turn) return;
+      const back = await program.open(new File([fixtures], "adaptive.csv", { type: "text/csv" }));
+      if (mine === turn) show({ ...back, practice: results });
+    } catch (why) { if (mine === turn) told(note, why); }
   }
 
   function columns() {
@@ -436,7 +453,8 @@
 
   /* An open file ------------------------------------------------------------------------------ */
 
-  const TABS = { game: "Two sides", coming: "Games to come", sides: "Strengths", season: "Rest of the season",
+  const TABS = { game: "Two sides", coming: "Games to come", ...(recorded ? {} : { rounds: "Track rounds" }),
+    sides: "Strengths", season: "Rest of the season",
     ...(recorded ? {} : { adaptive: "Adaptive league" }), history: "Check forecasts" };
 
   function show(told, first) {
@@ -444,10 +462,10 @@
     const f = told.found, own = begin.samples.find((s) => s.id === told.sample);
     open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, home_players: "", away_players: "", chosen: null, warning: "",
              points: f.kind === "games" && told.sample === "season" ? "3-1-0" : "", tab: "game", checked: new Set() };
-    address(told.file);
+    address(told.practice ? "practice" : told.file);
     document.title = `${f.name}, StatsEye`;
     where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => showStart() }, recorded ? "Try another file" : "Open another file"));
-    const top = el("div", { class: "head" }, el("h1", {}, own ? own.title : f.name),
+    const top = el("div", { class: "head" }, el("h1", {}, told.practice ? "Practice league" : own ? own.title : f.name),
       own ? el("p", {}, "Sample data. Download ", el("a", { href: f.name, download: "" }, f.name), ".") : null,
       fileDetails(f));
     const look = el("div", {}), view = el("div", { class: "view", tabindex: "-1" }), notes = el("div", {});
@@ -471,7 +489,7 @@
     });
     view.setAttribute("role", "tabpanel");
     main.replaceChildren(top, look, bar, view, notes, explorer());
-    pick(told.sample === "season" ? "season" : tabs[0]);
+    pick(told.practice ? "rounds" : told.sample === "season" ? "season" : tabs[0]);
     doubts(look);
     scrollTo(0, 0);
     if (!first) visit(top.querySelector("h1"));
@@ -647,7 +665,7 @@
       open.view.append(el("p", { class: "rough" }, more, check, "Each event needs at least two starters and one finisher."));
       return;
     }
-    ({ game: viewGame, coming: viewComing, sides: viewSides, season: viewSeason, adaptive: viewAdaptive, history: viewHistory, races: viewRaces })[tab]();
+    ({ game: viewGame, coming: viewComing, sides: viewSides, season: viewSeason, adaptive: viewAdaptive, rounds: viewRounds, history: viewHistory, races: viewRaces })[tab]();
   }
 
   /* Two sides ----------------------------------------------------------------------------------- */
@@ -985,8 +1003,8 @@
 
   /* Adaptive league ------------------------------------------------------------------------------- */
 
-  function viewAdaptive() {
-    const mine = open, f = mine.found, choices = f.competitions;
+  function leagueFields(mine, update, tracking = false) {
+    const f = mine.found, choices = f.competitions;
     const first = f.to_come.find(name => f.scored_competitions.includes(name));
     mine.league ??= mine.about || first || f.scored_competitions[0] || choices[0] || "";
     mine.leagueOptions ??= new Map();
@@ -995,44 +1013,58 @@
         mine.leagueOptions.set(mine.league, { model: "adaptive", sport: "other", draws: "auto", promotion: false });
       return mine.leagueOptions.get(mine.league);
     };
-    const panel = el("div", {});
     const change = key => value => {
       options()[key] = value;
       refresh();
     };
     const title = s => s[0].toUpperCase() + s.slice(1).replaceAll("-", " ");
     const drawLabels = { auto: "Automatic", allowed: "Draws allowed", never: "No draws" };
-    const model = chooser("Forecast model", [["adaptive", "Adaptive"], ["blend", "Blend"]], options().model, change("model"));
+    const model = tracking ? null : chooser("Forecast model", [["adaptive", "Adaptive"], ["blend", "Blend"]], options().model, change("model"));
     const sport = chooser("Sport", begin.blend.sports.map(s => [s, title(s)]), options().sport, change("sport"));
     const draws = chooser("Draw rule", begin.blend.draws.map(d => [d, drawLabels[d]]), options().draws, change("draws"));
     const option = ticked("Promotion and relegation", options().promotion, change("promotion"));
-    const hint = el("p", { class: "small gap" });
+    const competition = choices.length > 1 ? chooser("Competition", choices.map(c => [c, c]), mine.league,
+      value => { mine.league = value; refresh(); }) : null;
     function refresh() {
-      const settings = options(), blend = settings.model === "blend";
-      model.querySelector("select").value = settings.model;
+      const settings = options(), blend = tracking || settings.model === "blend";
+      if (model) model.querySelector("select").value = settings.model;
       sport.querySelector("select").value = settings.sport;
       draws.querySelector("select").value = settings.draws;
       sport.hidden = draws.hidden = !blend;
       option.control.checked = settings.promotion;
+      update(settings, blend);
+    }
+    const fields = el("div", { class: "tools gap" }, competition, model, sport, draws, option);
+    return { fields, refresh, restore: ({ about, sport, draws, promotion }) => {
+      mine.league = about;
+      if (competition) competition.querySelector("select").value = about;
+      Object.assign(options(), { sport, draws, promotion });
+      refresh();
+    } };
+  }
+
+  function viewAdaptive() {
+    const mine = open, f = mine.found;
+    const panel = el("div", {}), hint = el("p", { class: "small gap" });
+    const { fields, refresh } = leagueFields(mine, (settings, blend) => {
       hint.textContent = blend ?
         "Blend uses the sport to estimate chances when there are few results. Automatic draws use the sport and earlier scores. Choose Other for an unlisted sport." :
-        "Adaptive starts new teams at league average until earlier entrants give evidence otherwise. Choose Blend to save and check rounds across four models.";
+        "Adaptive starts new teams at league average until earlier entrants give evidence otherwise. Open Track rounds to save and check forecasts across four models.";
       showAdaptive(panel, mine.league, settings);
-    }
+    });
     mine.view.append(
       el("h2", {}, "Adaptive league · Experimental"),
       el("p", { class: "gap" }, "For scheduled matches in one league. StatsEye tracks changes in strength from names and scores. Odds, line-ups and extra statistics are left out."),
       mine.league && (f.unlabelled_results || f.unnamed) ? el("p", { class: "small gap" }, "Games with no competition name are left out.") : "",
-      el("div", { class: "tools gap" }, choices.length > 1 ? chooser("Competition", choices.map(c => [c, c]), mine.league,
-        value => { mine.league = value; refresh(); }) : null, model, sport, draws, option),
-      hint,
+      fields, hint,
       el("p", { class: "small" }, "With promotion enabled and enough history, new teams joining near the start of a season start below average. ",
         "Use a ", el("code", {}, "season"), " column for seasons spanning two years. Otherwise each calendar year counts as a season."),
       panel);
     refresh();
   }
 
-  async function showAdaptive(panel, about, { model, sport, draws, promotion }) {
+  async function showAdaptive(panel, about, settings) {
+    const { model, sport, draws, promotion } = settings;
     const mine = open, method = promotion ? "adaptive_promotion" : "adaptive";
     const blend = model === "blend" ? { sport, draws, promotion } : null;
     const asked = blend ? { about, sport, draws } : { about };
@@ -1050,19 +1082,26 @@
     const result = el("div", { class: "gap" });
     const run = () => {
       mine.checked.add(key);
-      answer(result, method + "_history", asked, groups => putComparison(result, groups, blend));
+      answer(result, method + "_bands", asked, groups => putComparison(result, groups, blend, settings));
     };
-    check.append(el("h3", {}, "How did it compare with quick replay?"),
-      el("p", { class: "gap" }, "Both models predict the same games from earlier dates, starting after at least 20 league results including a win."),
+    check.append(el("h3", {}, "Compare with Quick replay"),
+      el("p", { class: "gap" }, "Both models use results from earlier dates in this league. ",
+        prior > 20 ? "Counts continue across seasons." :
+          "Early comparisons need two results including a win."),
       result);
     if (mine.checked.has(key)) return run();
-    if (prior > 20) result.append(el("button", { type: "button", class: "main", onclick: run }, "Compare forecasts"));
-    else result.append(el("p", { class: "small" }, "Add a scored game on a later date after those 20 results to run the comparison."));
+    if (prior > 2) result.append(el("button", { type: "button", class: "main", onclick: run }, "Compare forecasts"));
+    else result.append(el("p", { class: "small" }, "Add a scored game on a later date to run the comparison."));
   }
 
-  function putAdaptive(fixtures, { games, prior }, about, promotion, blend) {
+  function earlierBlanks(n) {
+    return n ? el("p", { class: "small round-notice gap" },
+      "Excluded " + many(n, "unscored match", "unscored matches") + " on or before the last result date. Saved rounds can still be checked.") : "";
+  }
+
+  function putAdaptive(fixtures, { games, prior, earlier_blanks }, about, promotion, blend) {
     if (!games.length) return fixtures.replaceChildren(el("p", { class: "ink" },
-      "To forecast a match, add it with both scores blank on a date after the last result."));
+      "To forecast a match, add it with both scores blank on a date after the last result."), earlierBlanks(earlier_blanks));
     const body = el("tbody", { class: "rows" }), more = el("div", { class: "gap" });
     const before = n => n ? many(n, "earlier game") : "new to these results";
     const side = (name, n) => el("td", { class: "name" }, name, el("span", { class: "small" }, before(n)));
@@ -1078,6 +1117,7 @@
     fixtures.replaceChildren(
       el("p", { class: prior < 20 ? "rough" : "ink" }, `Based on ${source}.`,
         prior < 20 ? " With so few results, treat these chances as rough estimates." : ""),
+      earlierBlanks(earlier_blanks),
       games.some(g => !g.home_games || !g.away_games) ?
         el("p", { class: "small gap" }, "For a debut, check the spelling of both names. The model has little evidence about a new team, and first-game forecasts can be less accurate.") : "",
       games.length > 12 ? el("div", { class: "tools gap" }, searched("Find a side", draw)) : "",
@@ -1108,27 +1148,164 @@
   const roundPct = p => p > 0 && p < 0.0005 ? "<0.1%" : p < 1 && p >= 0.9995 ? ">99.9%" : num(100 * p, 1) + "%";
   const differs = g => g.probabilities.challenger.some((p, i) => Math.abs(p - g.probabilities.blend[i]) > 1e-12);
 
+  function viewRounds() {
+    const mine = open, f = mine.found;
+    const box = el("section", { class: "rounds workspace", "aria-label": "Track rounds" });
+    const actions = el("div", { class: "round-actions" }), report = el("div", {});
+    mine.view.append(box);
+    box.append(el("h2", {}, "Track rounds"),
+      el("p", {}, mine.practice
+        ? "Three fictional matches. Inspect the forecasts before revealing the scores."
+        : "Check the original forecasts against this CSV, or save a new round with Quick, Adaptive, Blend and Debut."),
+      actions, report);
+    if (mine.practice) return practiceRound(mine, actions, report);
+
+    // Grading never needs a forecast job, even if this CSV has only one final score.
+    const setup = el("div", {}, el("h3", {}, "Prepare a new round"));
+    const preview = el("div", {}), prepare = el("button", { type: "button", class: "main" }, "Calculate forecasts");
+    const controls = leagueFields(mine, ({ sport, draws, promotion }) => {
+      ++turn;  // A new request or edited settings invalidate any unfinished preview.
+      preview.replaceChildren();
+      prepare.hidden = false;
+      const about = mine.league;
+      prepare.onclick = async () => {
+        prepare.hidden = true;
+        await answer(preview, promotion ? "adaptive_promotion" : "adaptive", { about, sport, draws }, data => {
+          const games = data.round_games;
+          const skipped = earlierBlanks(data.earlier_blanks);
+          if (!games.length) {
+            preview.replaceChildren(el("p", {}, "No eligible fixtures for this competition. Add a match with both scores blank after the last result."), skipped);
+            return;
+          }
+          const through = data.games[0].through;
+          preview.replaceChildren(el("p", { class: data.prior < 20 ? "round-notice" : "ink" },
+            many(data.prior, "result") + " through " + day(through) + ".",
+            data.prior < 20 ? " Treat these chances as rough estimates." : ""),
+            skipped,
+            ...prepareRound(mine.file, about, { sport, draws, promotion }, games, through));
+          visit(preview);
+          reveal(preview);
+        });
+        if (preview.querySelector(".refused")) prepare.hidden = false;
+      };
+    }, true);
+    const later = roundFiles(mine, report, checked);
+    actions.append(later, setup);
+    const mixed = f.competitions.length > 1 || (f.competitions.length && f.unlabelled_results);
+    const upcoming = mixed ? f.ahead : f.ahead > f.late;
+    if (upcoming) {
+      setup.append(controls.fields, prepare, preview);
+      controls.refresh();
+    } else {
+      setup.append(earlierBlanks(f.late), el("p", {}, "Add the next fixtures to your full results CSV. Leave both scores blank, then reopen it and choose Track rounds."),
+        el("button", { type: "button", onclick: () => showStart() }, "Open updated CSV"));
+    }
+    function checked(data) {
+      const available = upcoming && (data.about ? f.to_come.includes(data.about) : !f.competitions.length);
+      const next = available ? el("button", { type: "button", onclick: () => {
+        controls.restore(data);
+        visit(prepare);
+        reveal(setup);
+        announce("Saved sport, draw rule and promotion setting restored. Check the CSV and calculate new forecasts.");
+      } }, "Use these settings for the next round") : null;
+      putRoundScores(report, data, next);
+    }
+    if (mine.roundReport) checked(mine.roundReport);
+  }
+
+  function practiceRound(mine, actions, report) {
+    const settings = { sport: "soccer", draws: "auto" };
+    const before = el("div", {}), after = el("div", {}, el("h3", {}, "After play"),
+      el("p", {}, "Use the same four forecasts to score every game. You can also download the JSON and results CSV to repeat the check yourself."));
+    actions.append(before, after);
+    // The practice JSON stays byte-for-byte identical for preview, scoring and download.
+    answer(before, "adaptive_promotion", settings, data => {
+      const { through, day: date } = data.games[0], games = data.round_games;
+      const preview = roundPreview(games, games.find(differs) || games[0]);
+      preview.open = true;
+      before.replaceChildren(el("h3", {}, "Before play · " + brief(date)),
+        el("p", {}, many(data.prior, "league result") + " through " + brief(through) + ". Soccer, automatic draws, promotion on."),
+        preview);
+      const message = el("div", { role: "status" });
+      const save = el("button", { type: "button", onclick: () => use(false) }, "Save practice JSON");
+      const score = el("button", { type: "button", class: "main", onclick: () => use(true) }, "Reveal practice results");
+      const resultsFile = el("button", { type: "button", onclick: () =>
+        saved("adaptive-results.csv", mine.practice, "text/csv") }, "Download results CSV");
+      after.append(score, el("div", { class: "round-export" }, save, resultsFile), message);
+      async function use(check) {
+        score.disabled = save.disabled = true;
+        try {
+          mine.sampleRound ??= await issueRound({ ...settings, file: mine.file, promotion: 1, date, practice: 1 });
+          if (!score.isConnected) return;
+          if (!check) {
+            downloadRound(mine.sampleRound, date);
+            message.textContent = "Practice round ready. Keep this JSON with the results CSV.";
+            return;
+          }
+          if (!mine.practiceReport) {
+            const file = new File([mine.practice], "adaptive-results.csv", { type: "text/csv" });
+            const results = await program.open(file);
+            if (!score.isConnected) return;
+            mine.practiceReport = await program.scoreRounds(results.file, JSON.stringify([mine.sampleRound]));
+          }
+          if (score.isConnected) showResults();
+        } catch (why) {
+          if (score.isConnected) message.replaceChildren(refusal(why));
+        } finally { score.disabled = save.disabled = false; }
+      }
+      function showResults() {
+        score.hidden = true;
+        message.replaceChildren();
+        putRoundScores(report, mine.practiceReport, el("button", { type: "button", onclick: () => showStart() }, "Try your own CSV"));
+        visit(report.querySelector("h3, h4"));
+        reveal(report);
+      }
+      if (mine.practiceReport) showResults();
+    });
+  }
+
   function roundTracker(mine, about, blend) {
-    const setup = el("div", { hidden: true }), report = el("div", {}), message = el("p", { class: "small", role: "status" });
-    const input = el("input", { type: "file", accept: ".json,application/json", multiple: true, onchange: grade });
-    const later = el("div", {},
-      el("h4", {}, "After play"),
-      el("p", {}, "Open your updated results CSV, then choose one or more round JSON files with the same settings."),
-      el("p", {}, "Results file ", el("b", {}, mine.found.name)),
-      el("label", { class: "file" }, "Choose saved rounds", input), message,
-      el("p", {}, "StatsEye uses the competition and settings saved in the rounds. It checks the whole CSV without refitting the models."));
+    const setup = el("div", { hidden: true }), report = el("div", {});
+    const later = roundFiles(mine, report, data => putRoundScores(report, data));
     const box = el("section", { class: "rounds", "aria-label": "Track forecasts" },
       el("h3", {}, "Track forecasts"),
       el("p", {}, "Compare Quick, Adaptive, Blend and the experimental Debut model on the same fixtures. Debut means zero games in the results used for that forecast. The model can adjust Blend only against a side with at least five games."),
       el("div", { class: "round-actions" }, setup, later), report);
-    async function grade() {
-      const files = Array.from(input.files);
-      if (!files.length) return;
-      input.value = "";
-      input.disabled = true;
+    return { box, prepare: data => {
+      const games = data.round_games;
+      if (!games.length) return;
+      setup.hidden = false;
+      setup.replaceChildren(el("h4", {}, "Before play"),
+        ...prepareRound(mine.file, about, blend, games, data.games[0].through));
+    } };
+  }
+
+  function roundFiles(mine, report, checked) {
+    const message = el("p", { class: "small", role: "status" });
+    const input = el("input", { type: "file", accept: ".json,application/json", multiple: true, onchange: grade });
+    const folder = el("input", { type: "file", webkitdirectory: true, onchange: grade });
+    const folders = "webkitdirectory" in input;
+    const box = el("div", {},
+      el(mine.tab === "rounds" ? "h3" : "h4", {}, "Check saved rounds"),
+      el("p", {}, "Results file ", el("b", {}, mine.found.name), ". Choose round JSON files for the same competition and settings. Keep practice separate."),
+      el("div", { class: "round-export" },
+        el("label", { class: "file" }, "Choose saved rounds", input),
+        folders ? el("label", { class: "file folder" }, "Choose folder", folder) : null),
+      message,
+      el("p", {}, folders ? "A folder checks only its top-level JSON files. " : "",
+        "Original files stay on this computer. No models are refitted."));
+    async function grade(event) {
+      const source = event.currentTarget;
+      if (!source.files.length) return;
+      const files = Array.from(source.files).filter(file => source !== folder ||
+        (file.webkitRelativePath.split("/").length === 2 && /\.json$/i.test(file.name)));
+      source.value = "";
+      input.disabled = folder.disabled = true;
+      mine.roundReport = null;
       report.replaceChildren();
       message.textContent = "Checking saved rounds…";
       try {
+        if (!files.length) throw new Refused({ refused: "No round JSON files here. Choose the folder containing the files, or select them individually." });
         const tooLarge = new Refused({ refused: "Select fewer rounds at a time. The combined request must fit in " + (begin.largest >> 20) + " MB." });
         if (files.reduce((n, file) => n + file.size, 0) > begin.largest) throw tooLarge;
         const texts = [];
@@ -1142,25 +1319,40 @@
         if (!box.isConnected) return;
         const data = await program.scoreRounds(mine.file, body);
         if (!box.isConnected) return;
-        putRoundScores(report, data);
+        mine.roundReport = data;
+        checked(data);
         message.textContent = many(data.rounds, "round") + " checked.";
-        visit(report.querySelector("h4"));
+        visit(report.querySelector("h3, h4"));
         reveal(report);
       } catch (why) {
         if (box.isConnected) {
-          message.textContent = "";
+          const index = /^Round (\d+) could not be read/.exec(why.message);
+          const issue = index && files[Number(index[1]) - 1];
+          message.textContent = issue ? "Check " + issue.name : "";
           const problem = refusal(why);
           report.replaceChildren(problem);
           visit(problem);
           reveal(problem);
         }
-      } finally { input.disabled = false; }
+      } finally { input.disabled = folder.disabled = false; }
     }
-    return { box, prepare: data => {
-      if (!data.round_games?.length) return;
-      setup.hidden = false;
-      setup.replaceChildren(...prepareRound(mine.file, about, blend, data.round_games, data.games[0].through));
-    } };
+    return box;
+  }
+
+  async function issueRound(chosen) {
+    const text = await program.round(chosen);
+    const r = JSON.parse(text);
+    if (!r?.id || !r.games?.length)
+      throw new Refused({ refused: "No round was saved. Wait for the Blend forecasts to finish and try again." });
+    return text;
+  }
+
+  function downloadRound(text, date) {
+    const r = JSON.parse(text);
+    const filename = `statseye-${r.mode}-${date}-${r.id.slice(0, 12)}.json`;
+    saved(filename, text, "application/json");
+    return [el("b", {}, roundMode(r.mode) + " round · " + roundSize(r.games.length)),
+      el("p", {}, roundDate(r)), el("p", {}, filename)];
   }
 
   function prepareRound(file, about, blend, games, through) {
@@ -1207,15 +1399,8 @@
       for (const c of controls) c.disabled = true;
       receipt.textContent = "Preparing round…";
       try {
-        const text = await program.round(chosen);
-        if (!button.isConnected) return;
-        const r = JSON.parse(text);
-        if (!r?.id || !r.games?.length)
-          throw new Refused({ refused: "No round was saved. Wait for the Blend forecasts to finish and try again." });
-        const filename = `statseye-${r.mode}-${date}-${r.id.slice(0, 12)}.json`;
-        saved(filename, text, "application/json");
-        receipt.replaceChildren(el("b", {}, roundMode(r.mode) + " round · " + roundSize(r.games.length)),
-          el("p", {}, roundDate(r)), el("p", {}, filename));
+        const text = await issueRound(chosen);
+        if (button.isConnected) receipt.replaceChildren(...downloadRound(text, date));
       } catch (why) {
         if (button.isConnected) receipt.replaceChildren(refusal(why));
       } finally {
@@ -1223,7 +1408,7 @@
       }
     }
     selectDate(date);
-    return [el("h4", {}, "Before play"), choice,
+    return [choice,
       all.length > 1 ? el("p", {}, "All dates use results through ", day(through),
         ". Add earlier scores and reopen the CSV before saving each new date. Otherwise the same side can count as a debut more than once.") : "",
       preview, practice, note, button, receipt];
@@ -1250,7 +1435,7 @@
           game.probabilities[key].map(p => el("td", {}, roundPct(p)))))));
   }
 
-  function putRoundScores(report, t) {
+  function putRoundScores(report, t, next = null) {
     const ids = new Map(t.games.map(g => [g.round_id, roundDate(g)]));
     const outcome = g => ({ home: "First won", away: "Second won", draw: "Draw" }[g.outcome] ||
       (g.status === "unmatched" ? "Unmatched" : "Unplayed"));
@@ -1292,19 +1477,24 @@
           t.sport, t.draws, Number(t.promotion), t.result_rule, t.model_set, Number(differs(g)), Number(g.first_scheduled)])];
       saved("statseye-" + t.mode + "-games.csv", "\ufeff" + csv(rows), "text/csv");
     }
+    const cutoffs = Array.from(new Set(t.games.map(g => g.through))).sort();
+    const through = cutoffs.length === 1 ? "Results through " + day(cutoffs[0]) :
+      "Result cutoffs from " + brief(cutoffs[0]) + " to " + brief(cutoffs.at(-1));
     const counts = [["Scored", t.scored], ["Unplayed", t.unplayed], ["Unmatched", t.unmatched]];
     report.replaceChildren(el("div", { class: "round-report" },
-      el("h4", {}, roundMode(t.mode) + " results" + (t.about ? " · " + t.about : "")),
+      el(open.tab === "rounds" ? "h3" : "h4", {}, roundMode(t.mode) + " results" + (t.about ? " · " + t.about : "")),
       el("p", {}, [many(t.rounds, "round"), t.sport, roundRules[t.result_rule], "draws " + t.draws,
         "promotion " + (t.promotion ? "on" : "off")].join(" · ")),
+      el("p", { class: "small" }, through, ". ", t.unmatched || t.unplayed ? "Only scored fixtures count." : "Every fixture has a result."),
       el("dl", { class: "facts results" }, counts.map(([name, n]) => el("div", {}, el("dt", {}, name), el("dd", {}, n.toLocaleString("en"))))),
       t.repeated ? el("p", { class: "small" }, many(t.repeated, "repeat") + " ignored.") : null,
       t.warnings.map(s => el("p", { class: "round-notice" }, s)),
+      next,
       t.scored ? [
         el("p", {}, "The Debut model differed from Blend on " + many(t.changed, "scored game") + "."),
         chooser("Scored games to compare", choices, "all", choose), group,
       ] : el("p", {}, "No completed games matched. Open an updated results CSV and choose these rounds again."),
-      roundGames(t.games, outcome),
+      roundGames(t.games, outcome, open.tab === "rounds"),
       el("details", {}, el("summary", {}, "Round IDs and recorded times"),
         el("p", { class: "small" }, "These rounds supplied the forecasts for the games above. File checks can detect edits. The recorded time alone cannot prove when forecasts were made."),
         Array.from(ids, ([id, when]) => el("p", { class: "small" }, when, " · ", el("code", {}, id)))),
@@ -1314,7 +1504,7 @@
     if (t.scored) choose("all");
   }
 
-  function roundGames(games, outcome) {
+  function roundGames(games, outcome, expanded) {
     const list = el("div", {}), more = el("div", {});
     let status = "all";
     function show() {
@@ -1337,24 +1527,64 @@
     }
     const choices = [["all", "All games"], ["scored", "Scored"], ["unplayed", "Unplayed"], ["unmatched", "Unmatched"]]
       .filter(([key]) => key === "all" || games.some(g => g.status === key));
-    const details = el("details", {}, el("summary", {}, "Review all saved games"),
+    const details = el("details", { open: expanded }, el("summary", {}, "Review all saved games"),
       chooser("Match status", choices, status, key => { status = key; show(); }), list, more);
-    details.addEventListener("toggle", () => { if (details.open && !list.childElementCount) show(); });
+    if (expanded) show();
+    else details.addEventListener("toggle", () => { if (details.open && !list.childElementCount) show(); });
     return details;
   }
 
-  function putComparison(result, groups, blend) {
-    const labels = { all: "All games", early: "20–99 earlier league games", debut: "Debut vs 5+ games",
-      limited: "1–4 vs 5+ games", established: "Both with 5+ games" };
-    result.replaceChildren(scroll("Half Brier scores", el("table", {},
-      head(left("Games checked"), "Count", blend ? "Blend" : "Adaptive", "Quick replay"),
-      el("tbody", {}, Object.entries(labels).filter(([key]) => groups[key]).map(([key, label]) => {
-        const g = groups[key];
-        return el("tr", {}, el("th", { scope: "row", class: "name" }, label),
-          el("td", {}, g.n.toLocaleString("en")), el("td", {}, num(g.adaptive, 4)), el("td", {}, num(g.quick, 4)));
-      })))),
-      el("p", { class: "small gap" }, "Lower half Brier scores mean more accurate probabilities. Each side’s count uses earlier dates only. Groups can overlap, and a few games can be misleading."));
-    announce(`Compared forecasts for ${many(groups.all.n, "game")}.`);
+  function putComparison(result, groups, blend, settings) {
+    const choices = [
+      ["standard", "20+ · Standard replay"], ["2-19", "2–19 · Opening games"],
+      ["20-99", "20–99"], ["100+", "100+"], ["all", "2+ · All eligible games"],
+    ].filter(([key]) => groups[key] && (key !== "all" || (groups.standard && groups["2-19"])));
+    const sample = el("p", { class: "small" }), note = el("p", { class: "small gap" });
+    const model = blend ? "Blend" : "Adaptive";
+    const body = el("tbody", {}), readout = el("p", { class: "small gap" });
+    const labels = { "2-19": "2–19 earlier league games", "20-99": "20–99 earlier league games",
+      "100+": "100+ earlier league games" };
+    const sides = { both_new: "Both under 5 games", debut: "Debut vs 5+ games", limited: "1–4 vs 5+ games", established: "Both with 5+ games" };
+    function show(key) {
+      // Keep the same range when comparing another model in this league.
+      settings.range = key;
+      const group = groups[key], extra = groups.all.n - group.n;
+      const count = `${many(group.n, "game")} on ${many(group.dates, "date")}`;
+      sample.replaceChildren(el("b", { class: "ink" }, count), ` · ${many(groups.warmup, "game")} used only for training`,
+        extra ? ` · ${extra.toLocaleString("en")} outside this range` : "");
+      const rows = [["All games", group]], shared = [];
+      // When all games fall in one band, label the sample instead of repeating the scores.
+      const add = (label, g) => {
+        if (!g) return;
+        if (g.n === group.n) shared.push(label);
+        else rows.push([label, g]);
+      };
+      if (key === "standard" || key === "all") {
+        for (const [band, label] of Object.entries(labels))
+          if (key === "all" || band !== "2-19") add(label, groups[band]);
+      }
+      for (const [kind, label] of Object.entries(sides)) add(label, group.experience[kind]);
+      add("After a change in form", group.swing);
+      body.replaceChildren(...rows.map(([label, g]) =>
+        el("tr", {}, el("th", { scope: "row", class: "name" }, label),
+          el("td", {}, g.n.toLocaleString("en")), el("td", {}, num(g.adaptive, 6)), el("td", {}, num(g.quick, 6)))));
+      note.hidden = !shared.length;
+      note.textContent = shared.join(" · ");
+      const lead = num(group.quick, 6) === num(group.adaptive, 6) ? "The scores match to six decimals." :
+        (group.quick < group.adaptive ? "Quick" : model) + " had lower error in this range.";
+      readout.replaceChildren(el("b", { class: "ink" }, lead), " A few games can be misleading.",
+        rows.length > 1 ? " Groups can overlap." : "",
+        group.swing ? " The form comparison requires 15 earlier games this season for both teams. At least one team’s win rate shifted by 40 percentage points or more over the last five games compared with the previous ten. Draws count as half a win. A swing can happen by chance." : "");
+      announce(`Compared forecasts for ${count}. ${lead}`);
+    }
+    const start = choices.some(([key]) => key === settings.range) ? settings.range : choices[0][0];
+    result.replaceChildren(el("div", { class: "fields" },
+      chooser("Earlier league results", choices, start, show), sample),
+      el("p", { class: "small gap" }, "Lower half Brier scores mean more accurate probabilities."),
+      scroll("Half Brier scores", el("table", { class: "league-scores" },
+        head(left("Games checked"), "Count", model, "Quick replay"), body)),
+      note, readout);
+    show(start);
   }
 
   /* Strengths -------------------------------------------------------------------------------------- */
@@ -2268,6 +2498,10 @@
   (async () => {
     try { begin = await program.start(); } catch (why) { return main.replaceChildren(refusal(why)); }
     const wish = location.hash.slice(1);
+    if (!recorded && wish === "practice") {
+      showStart(null, true);
+      return openPractice(main.querySelector(".note"));
+    }
     if (begin.samples.some((s) => s.id === wish)) return openSample(wish, main, true);
     const first = /^[0-9a-f]{16}$/.test(wish) ? wish : begin.first && begin.first.file;
     if (first && !recorded) {

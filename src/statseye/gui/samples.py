@@ -11,7 +11,9 @@ import io
 import random
 from collections.abc import Iterator
 from datetime import date, datetime, timedelta
+from importlib.resources import files
 from math import exp
+from pathlib import Path
 
 TOWNS = ("Aldermoor", "Brackwell", "Cindervale", "Dunmarrow", "Eastquay", "Fennick",
          "Gullhaven", "Hollowmere")  # fmt: skip
@@ -314,3 +316,15 @@ __all__ = [
     "SAMPLES", "archery", "climbing", "csv_of", "golf", "league", "races", "running", "season", "singles",
     "swimming", "written",
 ]  # fmt: skip
+
+
+def practice() -> dict[str, str]:
+    """Read the same two fictional CSVs in an installed wheel or a source checkout."""
+    base = files(__package__) / "practice"
+    if not base.is_dir():
+        # Editable installs use the original examples beside src/.
+        base = Path(__file__).resolve().parents[3] / "examples"
+    return {
+        "fixtures": (base / "adaptive.csv").read_text("utf-8"),
+        "results": (base / "adaptive-results.csv").read_text("utf-8"),
+    }

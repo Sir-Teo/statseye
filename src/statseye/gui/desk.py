@@ -25,7 +25,10 @@ from .work import Job, sentence
 
 OPEN = 4
 """How many files are held at once. The one opened first is let go."""
-_LEAGUE = ("adaptive", "adaptive_history", "adaptive_promotion", "adaptive_promotion_history")
+_LEAGUE = (
+    "adaptive", "adaptive_history", "adaptive_bands",
+    "adaptive_promotion", "adaptive_promotion_history", "adaptive_promotion_bands",
+)
 _DIRECT = ("history", "fixture_history", *_LEAGUE)
 """Jobs that return their answer directly, keyed by method and competition."""
 ASKS = {

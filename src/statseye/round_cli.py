@@ -116,8 +116,13 @@ def main(command, args, write):
         if command == "save-round":
             if file.kind != "games":
                 raise ValueError("Choose a match CSV with two sides")
+            for note in file.match_notes:
+                print(note, file=sys.stderr)
             settings = dict(sport=options.sport, draws=options.draws, promotion=options.promotion)
-            result = forecast(file.rows, about=options.competition, **settings)
+            # An explicit fixture date lets an unresolved earlier match stay in the CSV.
+            result = forecast(
+                file.rows, about=options.competition, future_only=bool(options.date), **settings
+            )
             record = issue(file, result, **settings, day=options.date, practice=options.practice)
             write([record], options.output)
             print(

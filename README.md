@@ -7,11 +7,11 @@
 
 Forecast a match, a season or a race from a CSV. Save predictions before play, then compare them with the results. StatsEye runs locally on your CPU and keeps your data on your computer.
 
-[Quickstart](#start-with-any-sport) · [Commands](#what-do-you-want-to-do) · [Accuracy](#how-good-it-is) · [NBA](#start-with-the-nba) · [All guides](docs/README.md)
+[Forecast explorer](https://teozeng.dev/statseye/) · [Quickstart](#start-with-any-sport) · [Track rounds](#save-and-score-a-round) · [Commands](#what-do-you-want-to-do) · [Accuracy](#how-good-it-is) · [NBA](#start-with-the-nba) · [All guides](docs/README.md)
 
 ## Start with any sport
 
-Use Python 3.11 or newer in a virtual environment. From the repository root, run
+[Download the stable release](https://github.com/Sir-Teo/statseye/releases/latest) for the offline demo and installation instructions. To try the **0.3.0 release candidate** with round tracking and early comparisons, use Python 3.11 or newer in a virtual environment. From the repository root, run
 
 ```sh
 python -m pip install ".[fit]"
@@ -43,11 +43,13 @@ date,home,away,home_score,away_score
 
 Ashwick has played twice. Laurel has no results yet. The first estimate needs two completed matches including a win. With fewer than 20 results, treat it as a rough guide.
 
-Use consistent names and leave **both** scores blank for fixtures. Zero counts as a score. For [races and rankings](docs/gui.md#scoring-a-field), use one row per starter and at least ten completed events.
+Keep team names consistent and leave **both** scores blank for fixtures. If the same opponents play twice on one day, [identify both matches](docs/gui.md#scoring-a-match). Zero counts as a score. For [races and rankings](docs/gui.md#scoring-a-field), use one row per starter and at least ten completed events.
 
 ### Save and score a round
 
-Try [a full league example](examples/adaptive.csv) with 30 results and three fixtures. These commands save Quick, Adaptive, Blend and Debut predictions, then score them against [three fictional results](examples/adaptive-results.csv).
+In the installed app, choose **Try a practice round**. Compare the predictions for Ashwick against newcomers Laurel, then **Reveal practice results**. To use your own league, open its CSV and choose [**Track rounds**](docs/gui.md#track-forecasts).
+
+Prefer the terminal? These commands use [30 results and three fixtures](examples/adaptive.csv) to save Quick, Adaptive, Blend and Debut predictions, then score them against [three fictional results](examples/adaptive-results.csv).
 
 ```sh
 statseye save-round examples/adaptive.csv --sport soccer --promotion --practice --output practice.json
@@ -56,7 +58,7 @@ statseye score-rounds examples/adaptive-results.csv practice.json
 
 Expect **3 scored, 0 unplayed and 0 unmatched**. Debut changes only Laurel’s match. Use a new filename each time.
 
-For a real round, omit `--practice` and save before kickoff. Fixtures must be after today in UTC. You can also [track forecasts in the app](docs/gui.md#track-forecasts) under **Adaptive league → Blend**.
+For a real round, omit `--practice` and save before kickoff. Fixtures must be after today in UTC.
 
 ## What do you want to do?
 
@@ -73,6 +75,8 @@ For a real round, omit `--practice` and save before kickoff. Fixtures must be af
 
 [Check your own forecasts](docs/gui.md#check-forecasts) against Elo and a simple baseline. Each replay uses only results from earlier dates. Lower half Brier scores mean better probability estimates.
 
+For opening games, choose **Adaptive league → Compare forecasts → Earlier league results**. The 2–19 range begins after at least two completed games including a win.
+
 In a [historical replay of 433 league-seasons](research/league_blend/release.md), we restarted each model at the beginning of each season. **Blend helped most with short histories.**
 
 | Earlier league results | Games | Quick | Adaptive | Blend |
@@ -81,7 +85,9 @@ In a [historical replay of 433 league-seasons](research/league_blend/release.md)
 | 20–99 | 34,053 | 0.276085 | 0.275998 | **0.274266** |
 | 100 or more | 202,693 | **0.251499** | 0.252732 | 0.251520 |
 
-Quick also led narrowly in 53,342 games after a large swing in recent form. These games overlap the table. A run of wins or losses can reflect the opponents as well as a change in strength.
+When **both teams had fewer than five appearances**, Blend averaged 0.279038 against Quick’s 0.284269 across 17,381 games. These teams can be established competitors at the start of a season.
+
+Quick led narrowly in 53,342 games after a large swing in recent form. These games overlap the table. A run of wins or losses can reflect the opponents as well as a change in strength.
 
 **Debut is experimental.** In 217 first appearances from additional archives, Debut slightly reduced probability error but picked four fewer winners than Blend. The difference in error was too uncertain to recommend switching.
 

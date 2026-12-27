@@ -239,6 +239,7 @@ def projections(
     sport: str | None = None,
     draws: str = "auto",
     compare: bool = False,
+    future_only: bool = False,
 ) -> tuple[list[dict], list[dict]]:
     """Return the usual fixtures and, on request, four views from the same fit."""
     if compare and sport is None:
@@ -276,6 +277,10 @@ def projections(
     if model.prior < 2 or model.draws == model.prior:
         raise ValueError("Give at least two results including a win")
     through = max(days)
+    if future_only:
+        # A partial matchday can still be scored, but an unresolved game cannot be
+        # forecast from a model that has already learned results from that date.
+        fixtures = [(day, row) for day, row in fixtures if day > through]
     if compare:
         from .entrants import DebutForecasts
 

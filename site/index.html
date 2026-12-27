@@ -55,6 +55,7 @@
 <div class="board">
 <nav class="modes" aria-label="Forecast views">
 <a href="#stage" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V8m8 11V4m8 15v-7"/></svg>Match</a>
+<a href="#round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5H3v16h18V5h-3M8 3h8v5H8zM8 14l3 3 5-6"/></svg>Round</a>
 <a href="#what-if"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-4c0-4 4-5 7-5s7-1 7-5V3m-4 4 4-4 4 4M1 7l4-4 4 4M5 3v5m10 6 4 4v2"/></svg>What if?</a>
 <a href="#season"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v4a6 6 0 0 1-12 0zM6 6H2q0 6 6 6m10-6h4q0 6-6 6m-4 2v6m-5 0h10"/></svg>Season</a>
 <a href="#race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4c6-4 10 4 16 0v10c-6 4-10-4-16 0"/></svg>Race</a>
@@ -85,6 +86,32 @@
 <p class="caption" id="read">Each dot represents one possible result.</p>
 </div>
 <p class="hidden" id="said" role="status"></p>
+</section>
+
+<section class="panel columns" id="round" hidden aria-labelledby="round-title">
+<div>
+<h2 id="round-title">Check a saved round</h2>
+<p class="caption">Try three results files for the same fictional soccer fixtures. The forecasts stay fixed.</p>
+<div class="scores" role="group" aria-label="Practice results">
+<button type="button" data-results="pending">Before play</button>
+<button type="button" data-results="partial">Date change</button>
+<button type="button" data-results="final">All on time</button>
+</div>
+<div id="round-summary" role="status" aria-atomic="true">
+<strong id="round-count"></strong>
+<p id="round-note"></p>
+<p class="caption" id="round-error"></p>
+</div>
+</div>
+<div>
+<div class="chart-head"><h2 id="round-day"></h2>
+<label>Model <select id="round-method" autocomplete="off">
+<option value="quick">Quick</option><option value="adaptive">Adaptive</option>
+<option value="blend">Blend</option><option value="challenger">Debut</option>
+</select></label></div>
+<p class="caption" id="round-cutoff"></p>
+<div id="round-fixtures"></div>
+</div>
 </section>
 
 <section class="panel columns" id="what-if" hidden aria-labelledby="story-heading">
@@ -172,8 +199,9 @@
 <p>Use Python 3.11 or newer in a virtual environment. Start from a copy of the source.</p>
 <p>Open a CSV with at least two completed games including one win, or ten races. Your data stays on your computer.</p>
 </div>
-<pre tabindex="0"><code>python -m pip install '.[fit]'
+<pre tabindex="0"><code>python -m pip install ".[fit]"
 statseye gui</code></pre>
+<!-- source -->
 </div>
 </details>
 </main>

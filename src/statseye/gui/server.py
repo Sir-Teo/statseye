@@ -24,7 +24,7 @@ from ..race import LEAST as MINIMUM_FIELDS
 from .beside import Beside, check
 from .desk import Desk, Needed
 from .read import COLUMNS, LARGEST, Refused
-from .samples import SAMPLES, csv_of
+from .samples import SAMPLES, csv_of, practice
 from .work import sentence
 
 PORT = 8766
@@ -112,6 +112,8 @@ class _Handler(BaseHTTPRequestHandler):
         desk = self.server.desk
         if path == "api/start":
             return start() | {"first": desk.first, "today": datetime.now(UTC).date().isoformat()}
+        if path == "api/practice":
+            return practice()
         if path == "api/explore":
             if "file" not in asked:
                 return self.server.beside.told()

@@ -18,7 +18,7 @@ from datetime import date, datetime
 from heapq import nsmallest
 from math import isfinite
 
-from .. import duels, finishes, result_csv, who_played
+from .. import duels, finishes, match_csv, result_csv, who_played
 from ..any_sport import YES
 from ..result_csv import tidy as _tidy
 
@@ -40,7 +40,8 @@ COLUMNS = {
         ("home_low_score, away_low_score", None, "Fewer strokes or penalties win. Outcomes only."),
         ("home_elapsed, away_elapsed", None, "Faster time wins. Use seconds, M:SS or H:MM:SS. Outcomes only."),
         ("season", False, "Without it, the year of the date is used."),
-        ("neutral", False, "1 where nobody is at home."),
+        ("neutral", False, "Use 1 or true on neutral ground. Use 0, false or blank otherwise."),
+        ("game_id", False, "Distinct IDs for two results with the same teams, date and competition."),
         ("competition", False, "Where sides play in more than one."),
         ("on", False, "What it is played on, such as clay or grass."),
         ("long", False, "1 for a longer contest, such as best of five among best of three."),
@@ -126,6 +127,8 @@ class File:
     """One example of the conversion, kept apart from rows sent to the model."""
     previews: dict[str, dict] = field(default_factory=dict, repr=False)
     """The latest conversion in each competition with a completed event."""
+    match_notes: list[str] = field(default_factory=list)
+    """Name and ID notices shown both at import and when scoring saved rounds."""
 
 
 def _text(raw: bytes, also: list[str]) -> str:
@@ -186,26 +189,12 @@ def _table(text: str, between: str) -> list[tuple[int, list[str]]]:
     return table
 
 
-def _check_timestamp(text: str) -> None:
-    when = datetime.fromisoformat(text)
-    # A sign immediately after the date looks like a UTC offset. Python
-    # would instead read it as a separator followed by a local time.
-    if len(text) > 8 and re.match(r"(?:\d{4}-\d\d-\d\d|\d{8})[+-]", text):
-        raise ValueError(text)
-    # Python normalizes offsets such as +01:60 to +02:00. A changed offset
-    # can move a kickoff across the cutoff for a prospective forecast.
-    if when.tzinfo is not None and not re.search(
-        r"(?:Z|[+-]\d{2}(?::?[0-5]\d){0,2}(?:[.,]\d+)?)$", text
-    ):
-        raise ValueError(text)
-
-
 def _dated(text: str, way: str) -> tuple[str, str]:
     """A date as the commands read it, and how it was written: ``short`` with a year of two digits,
     ``word`` or ``told`` where they would not have read it, and else nothing."""
     text = text.strip()
     try:
-        _check_timestamp(text)
+        result_csv.timestamp(text)
         return text, ""
     except ValueError:
         pass
@@ -236,7 +225,7 @@ def _dated(text: str, way: str) -> tuple[str, str]:
     if clock := m["clock"]:
         # Normalize the date alone. Never discard a kickoff or a UTC offset.
         value += re.sub(r"^([T ])(\d):", r"\g<1>0\2:", clock)
-        _check_timestamp(value)
+        result_csv.timestamp(value)
     return value, "short" if len(year) == 2 else "told" if way else "word"
 
 
@@ -343,7 +332,7 @@ def read(
         raise Refused("Dates are written as one of: " + ", ".join(WAYS.values()) + ".")
     also: list[str] = []
     text = _text(raw, also)
-    (_, heads), *rows = _table(text, _parted(text, also))
+    (headline, heads), *rows = _table(text, _parted(text, also))
     form, names = _Form(heads, rows), dict(names or {})
     own = _columns(form, names, also)
     try:
@@ -366,6 +355,12 @@ def read(
         if names:
             kind = _kind(names)
             near = {k: v for k, v in near.items() if k in form.needed(kind) and v not in names.values()}
+    if kind == "games":
+        for column, count in Counter(map(_tidy, heads)).items():
+            if column in match_csv.OPTIONAL and count > 1:
+                raise Refused(
+                    f"The column {column!r} appears twice on line {headline}. Rename one."
+                )
     if kind == "races":
         try:
             # Keep the original headings for unselected columns. Even a heading
@@ -479,7 +474,7 @@ def _columns(form: _Form, names: Mapping[str, str], also: list[str]) -> list[str
             raise form.ask(f"{c} was chosen for {_and(wants)}. Choose another column for "
                            f"{'one' if len(wants) == 2 else 'all but one'} of them.",
                            kind, names, None)  # fmt: skip
-    known = every | {"season", "neutral", "competition", "on", "long", "line", "total_line", *who_played.COLUMNS}
+    known = every | {*match_csv.OPTIONAL, "on", "long", "line", "total_line", *who_played.COLUMNS}
     for c in columns:
         if c in told:
             own.append(told[c])
@@ -577,8 +572,6 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
                 tell("twice", line)
                 continue
             seen[who] = len(rows)
-        if not races and r["home"] == r["away"]:
-            tell("self", line)
         for c in numbers:
             if _score(r[c]) == "odd":
                 tell(f"bare {c}", line)
@@ -633,7 +626,8 @@ def _rows(file: File, own: list[str], form: _Form, table: list[tuple[int, list[s
 def _match_results(file: File, rows: list[dict], lines: list[int], rule: str) -> tuple[File, list[dict]]:
     """Keep one example for inspection and only outcomes for the model."""
     try:
-        scored = duels.as_scores(rows, lines)
+        scored, notes = match_csv.prepare(rows, lines, rule)
+        file.match_notes.extend(notes)
     except ValueError as exc:
         raise Refused(str(exc)) from None
     if rule == "score":
@@ -659,7 +653,6 @@ def _match_results(file: File, rows: list[dict], lines: list[int], rule: str) ->
 SAID = {
     "name": " left out, as a name is missing.",
     "twice": " left out, as the same name is in that race already.",
-    "self": " with the same side twice. Look at the names.",
 }  # fmt: skip
 
 
@@ -744,8 +737,9 @@ def summary(file: File) -> dict:
         out["extra"] = [c for c in out["extra"] if c not in ("home_league", "away_league")]
     if players := who_played.told(rows):
         out["extra"] = [c for c in out["extra"] if c not in who_played.COLUMNS]
-    known = {*GAMES, "season", "neutral", "competition", "on", "long", *out["extra"], *(who_played.COLUMNS if players else ())}
+    known = {*GAMES, *match_csv.OPTIONAL, "on", "long", *out["extra"], *(who_played.COLUMNS if players else ())}
     return out | {
+        "also": [*file.also, *file.match_notes],
         "games": len(rows), "over": sum(over), "ahead": len(ahead),
         "sides": len({r[c] for r in rows for c in ("home", "away")}),
         "unused": [c.removesuffix(" (not used)") for c in file.columns if c not in known],
