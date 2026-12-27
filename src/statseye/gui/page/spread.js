@@ -121,7 +121,7 @@
     return { ways: out, d, ticks: [], zero: line, stops: [], half: d / 2, plain: true };
   }
 
-  function draw(host, a, made, read) {
+  function draw(host, a, made) {
     const width = Math.max(240, Math.floor(host.clientWidth));
     const plan = layout(a, width);
     const rows = Math.max(...plan.ways.map((w) => w.row)) + 1;
@@ -206,7 +206,7 @@
       if (made.at === null) {
         made.dots.forEach((d) => d.classList.remove("dim"));
         made.cut.setAttribute("visibility", "hidden");
-        host.setAttribute("aria-valuetext", "nothing pointed at");
+        if (stops.length) host.setAttribute("aria-valuetext", "nothing pointed at");
         return made.read(null);
       }
       const s = stops[k], way = Math.sign(s.n), n = Math.abs(s.n), edge = a.edge || 0;
@@ -241,7 +241,9 @@
       host.setAttribute("aria-valuenow", Math.round((made.plan.stops.length - 1) / 2));
       host.setAttribute("aria-valuetext", "nothing pointed at");
     } else {
-      host.removeAttribute("tabindex");
+      for (const name of ["tabindex", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"]) {
+        host.removeAttribute(name);
+      }
       host.setAttribute("role", "img");
     }
     made.dots.forEach((d) => d.classList.remove("dim"));

@@ -253,8 +253,8 @@ background:var(--plane);z-index:1}
 .race{margin-top:40px;max-width:820px}
 .race table{table-layout:fixed}
 .race thead{position:sticky;top:0;background:var(--plane)}
-.race th{white-space:normal;width:116px}
-.race th:first-child{width:auto;overflow-wrap:anywhere}
+.race th{white-space:normal;overflow-wrap:anywhere;width:116px}
+.race th:first-child{width:auto}
 .race .tools{margin-bottom:12px}
 .race .scroll{margin-top:12px;max-height:30rem;overflow:auto}
 .rivals{max-width:696px}
@@ -326,6 +326,7 @@ th{white-space:normal}
 .sides{min-width:460px}
 .sides td.name{width:46%}
 .race th{width:clamp(52px,16vw,86px)}
+.race th:last-child{width:clamp(64px,18vw,96px)}
 .race :is(th,td){padding-inline:2px;font-size:13px}
 th,td{padding:9px 8px}
 .cols td:first-child{width:38%}

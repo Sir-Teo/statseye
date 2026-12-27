@@ -1,18 +1,34 @@
 # StatsEye in a browser
 
-`statseye gui` opens a page on your own computer. Drop a file of past results on it to forecast a match, a league season or a race. You can also check the forecasts against results in your file.
+Run StatsEye locally to forecast a match, explore a season or rank a field of competitors. The app reads your CSV in memory. Any reports you download remain on your computer after you close it.
+
+## First forecast
+
+Use Python 3.11 or newer and a virtual environment. From the repository root, run
 
 ```sh
-python -m pip install '.[fit]'    # from a checkout
-statseye gui                     # drop a file on the page, or try an invented one
-statseye gui games.csv           # with a file open
-statseye gui --port 9000         # on this port. Without it, 8766 or any that is free
-statseye gui --no-browser        # only print the address
+python -m pip install ".[fit]"
+statseye gui examples/first-match.csv
 ```
 
-Ctrl-C stops it, and whatever it was working on. **The file is read in memory, is not written anywhere and does not leave your computer.** Nothing is kept once the program ends.
+1. Open **Games to come** and choose **Ashwick vs Laurel**. The [example file](../examples/first-match.csv) has two results and one blank fixture.
+2. Look at the number of **earlier games** for each side. Ashwick has two and Laurel has zero. Check the spelling of any name you expected to see before.
+3. Check the date under **Results through**. The forecast for 6 September uses results through 3 September. A result on 6 September would be too late to use, even if it happened before kickoff.
 
-[Module](../src/statseye/gui/__init__.py) · [Tests](../tests/test_gui.py) · [The strength filter](skill.md) · [Contests of many](race.md) · [Your own season](own.md)
+The example demonstrates a first appearance. Two games give little evidence about a league. For a longer history, choose **Open another file** and try **A league**. Open [Check forecasts](#check-forecasts) and select **Run check** to see how well the model predicted later games.
+
+## Open another file
+
+| Command | What happens |
+|---|---|
+| `statseye gui` | Open the start page with ten sample files. |
+| `statseye gui games.csv` | Load a local CSV directly. |
+| `statseye gui --port 9000` | Use port 9000. By default, StatsEye tries 8766 and then a free port. |
+| `statseye gui --no-browser` | Print the local address without opening a tab. |
+
+Press **Ctrl+C** in the terminal to stop the app and any running forecasts.
+
+[Match forecasts](skill.md) · [Races](race.md) · [Seasons](own.md) · [Source](../src/statseye/gui/__init__.py) · [Tests](../tests/test_gui.py)
 
 ## What it answers
 
@@ -52,16 +68,16 @@ If your result column has another heading, choose it under **Result column** and
 
 ### Forecasts and downloads
 
-| | What is told | The same as a command |
+| View | What it shows | Terminal equivalent |
 |---|---|---|
-| **Two sides** | who wins, level where games end so, the margin, how much is scored, and what the margin adds up from | `statseye sport games.csv Reds Blues` |
-| **Games to come** or **Unscored matches** | every game in the file without a score | `statseye sport games.csv` |
-| **Strengths** | all sides from the best down, with the doubt about each | none, see `strengths()` in [the filter](skill.md) |
-| **Rest of the season** | points at the end, and the chance of every place | `statseye season games.csv 3-1-0` |
-| **Events** or **Races** | to win, the first three, to drop out, and the place to expect | `statseye race results.csv` |
-| [**Check forecasts**](#check-forecasts) | how well earlier results predicted later matches or event winners | on the page only |
+| **Two sides** | Win and draw chances, with margins and totals where supported | `statseye sport games.csv Reds Blues` |
+| **Games to come** or **Unscored matches** | Fixtures with blank scores | `statseye sport games.csv` |
+| **Strengths** | Team ratings and estimated ranges | See [`strengths()`](skill.md) in the Python API |
+| **Rest of the season** | Final points and the chance of each finishing position | `statseye season games.csv 3-1-0` |
+| **Events** or **Races** | Win, top-three and non-finish probabilities, plus expected place | `statseye race results.csv` |
+| [**Check forecasts**](#check-forecasts) | Accuracy on past games and events | Browser only |
 
-The page asks the same functions as the commands, and [the tests](../tests/test_gui.py) compare the two on invented files. How good such forecasts were on real games is in [the study of the filter](../research/climb/README.md) and [contests of many](race.md#how-good-it-is). The page itself adds no knowledge.
+The browser and terminal use the same forecasting functions. See [the comparison tests](../tests/test_gui.py), [match studies](../research/climb/README.md) and [race studies](race.md#how-good-it-is).
 
 **The hundred dots** are a hundred ways the game may end, all as likely, set along the margin. Blue is the home side, orange the away side and grey is level. The middle 80 are filled. Point at a margin, or move there with the arrow keys, to read how many of the hundred go that far. Chances of single percents are drawn as whole dots, so the numbers above are the exact ones.
 
@@ -105,7 +121,7 @@ See the [example and command-line option](race.md#non-starters-and-missing-resul
 
 Under each win chance, **earlier games** counts completed matches on previous dates for that exact side name in the selected results. Home and away games count together. Two experienced doubles partners can have zero games as a pair. The fixture list flags sides with zero games and exports counts under `home earlier games` and `away earlier games`. Skipped matches leave those cells blank.
 
-**Who starts can be told too**, where the file has [the columns `home_players` and `away_players`](skill.md#who-played-in-a-file). Write the names of both sides with `;` between them. A line above the answer says whether it goes by them. Without them, or with those of one side only, it goes by the sides alone. A game to come takes its line-ups from the file. The rest of the season never uses them.
+**Starting lineups.** Use [`home_players` and `away_players`](skill.md#who-played-in-a-file). Separate player names with a semicolon. StatsEye needs both lineups to use them. Check the message above the forecast to see whether they contributed. Upcoming fixtures use the lineups in the file. Season simulations use team ratings alone.
 
 **Compare venues.** In **Two sides**, wait for the forecast, then switch **Neutral ground** on or off. The page compares the first side’s chance of winning at home and on neutral ground. Both chances come from the model. A change smaller than one percentage point is described in words because the displayed percentages are rounded. Changing a side, line-up or other setting clears the comparison.
 
@@ -208,14 +224,14 @@ Try **Golf** and open **Review individual forecasts**. Choose **Tied top picks**
 
 ## The file
 
-The columns are those of the commands, and the page lists them with an example to download. It finds out by itself whether they are games or races. Beyond the commands it also:
+The start page lists the [match](#scoring-a-match) and [field](#scoring-a-field) columns and includes example downloads. The browser detects the format and offers help with common import issues.
 
-- **reads other headings.** Where a column it needs has another name, it says which of yours it takes for it, with an example from the file, and asks before it goes on. Two columns with the same name are told apart by their place. Files parted by semicolons or tabs are read.
-- **reads a score that stands in one cell**, such as `2-1`, with that of the home side first.
-- **reads other dates.** It asks whether 03/04/2026 is in March or in April, unless the file itself shows it. A month may be a word, as in 10 Jan 2026. A year of two digits is taken for the latest that is not more than a year ahead, so 99 is 1999, and the page says which years it read.
-- **reports damaged rows.** The page skips a match with an unreadable date or missing name and identifies its line. For ranked events, leaving out one person can change every place. A missing name or date, conflicting entries for one starter, an invalid result or the wrong number of cells stops the import. The page reports and skips exact duplicate entries. The terminal requires one row per starter.
-- **says which columns it does not use.** `home_league` and `away_league` are used only where one competition of several is chosen. The command `statseye sport` cannot be asked about a file that has them and no competition.
-- **says first what looks wrong**: a margin that cannot be true, one side under two names, a column of races that gives the result away. So does a line-up for one side only. A column such as `home_lineup` is not taken for `home_players`, and the page says what to call it. Nothing of it is put right for you. Names are kept as they stand, so with a space or a capital more it is another side.
+- **Column names and delimiters** · The browser can read comma, semicolon and tab separators. Confirm suggested column matches against the sample values. If two columns have the same name, use their positions.
+- **Combined scores** · A cell such as `2-1` gives the home score first.
+- **Dates** · Use `YYYY-MM-DD` for clarity. The browser asks about ambiguous dates like `03/04/2026` unless other rows settle the order. It accepts month names and reports how it interpreted two-digit years.
+- **Damaged rows** · The browser identifies and skips matches with missing names or unreadable dates. For ranked fields, one missing starter can change every place. Missing names or dates, conflicting entries, invalid results and inconsistent row lengths stop the import. The browser reports and skips exact duplicates. The terminal requires one row per starter.
+- **Unused columns** · Review the list before fitting. For example, `home_lineup` does not replace `home_players`. The `home_league` and `away_league` columns apply when you select one of several competitions. Name the competition when using them with `statseye sport`.
+- **Warnings** · Check unusual scores, inconsistent names and any columns that reveal the result. StatsEye leaves your file unchanged. Extra spaces or different capitalization can create a second team.
 
 **With fewer than 20 scored games**, the page gives a rough estimate using starting settings. For a selected competition the warning counts its results across seasons. Four cup games still trigger the warning when the same file has 20 league games. The file summary always counts all games. Combining competitions can distort the forecast when, for example, only league games can end in a draw.
 
@@ -223,17 +239,21 @@ The season table needs results from the competition in the remaining fixtures. I
 
 **The lines on Strengths show the model's estimated 80% ranges.** These can be too narrow. In [simulated leagues](skill.md#a-whole-season), where the true strengths were known, the raw ranges contained them only 33–49% of the time. That check concerns team strength. The season simulations make a separate adjustment for uncertainty.
 
-A file can have 16 MB. Four are held at once, and the one opened first is let go.
+Each file can be up to 16 MiB. The app keeps up to four files in memory. Opening another releases the oldest one.
 
 ## While it works
 
-Learning from a file takes from a second to minutes. It runs in a process of its own, so the page can still be used. What is told meanwhile is what it is doing and how long it has been at it. How long it still takes is not known, so nothing is said of that. It can be stopped and begun again. Each date with blanks among recorded results needs a separate fit if there is enough history. Fixtures after the last result share a fit. The season table and each competition you choose have their own fits.
+The model fits in a separate process. You can keep using the page, stop a fit or start again. The app shows the current step and elapsed time. A large file can take several minutes.
 
-**Explore a whole season** opens [your own season](own.md) in [another application](application.md) beside the page: what moved each chance, what if a game ends otherwise, which game matters most, questions in words, and any earlier day as it was known then. Choose the points, the competition and the season there. Two more fields can stay empty: [what parts sides that are level](own.md#sides-that-are-level), such as `margin, scored`, and [points taken or given](own.md#points-taken-or-given), one side to a line, such as `Everton -8 2024-02-26`. It gets the file through a pipe, holds it in memory and writes it nowhere. One such season is open at a time. Without a file of games, or with a press on "Try four invented competitions", it opens invented ones. Both end with the page.
+Each historical date with blank fixtures needs its own fit if enough history is available. Fixtures after the last result share a fit. The season table and each competition you select use separate fits.
+
+**Explore a whole season** opens [the season explorer](application.md) alongside the page. Choose the competition, season and points system. You can also set [tiebreak rules](own.md#sides-that-are-level) such as `margin, scored` and [points adjustments](own.md#points-taken-or-given) such as `Everton -8 2024-02-26`, one per line. Use [your own league](own.md) or try four built-in competitions.
+
+The explorer receives your data in memory. One season can be open at a time. Stopping the app also closes the explorer.
 
 ## Who can reach it
 
-Only this computer. It listens on 127.0.0.1, answers no other name than that and `localhost`, and refuses requests that a page from elsewhere sends. It opens no path that is asked for, and the page loads nothing from outside. Another user of the same computer could open the address while it runs.
+StatsEye listens on `127.0.0.1`. It accepts that address and `localhost`, rejects requests from other origins and loads no external resources. Another user on the same computer could open the address while the app is running.
 
 ## Without a program
 

@@ -29,6 +29,7 @@ import threading
 from collections import OrderedDict
 from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import Future, wait
+from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from functools import cached_property
@@ -129,6 +130,20 @@ class Place:
         if not hasattr(self._own, "records"):
             self._own.records = self.open()
         return self._own.records
+
+    def close(self) -> None:
+        """Release this thread's connections and cached readings without opening any new ones."""
+        records = self._own.__dict__.pop("records", None)
+        self._own.__dict__.pop("read", None)
+        if records is None:
+            return
+        ledgers = [db for source in records.sources for db in (source.ledger, source.plays)]
+        if records.identity is not None:
+            ledgers.append(records.identity.ledger)
+        with ExitStack() as cleanup:
+            for ledger in dict.fromkeys(ledgers):
+                if ledger is not None:
+                    cleanup.callback(ledger.close)
 
     def read(self, cutoff: datetime, watermarks=None):
         """The season at a cutoff, for this thread. The last few are kept."""

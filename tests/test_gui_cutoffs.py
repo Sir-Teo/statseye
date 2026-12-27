@@ -1,6 +1,7 @@
 """The list, the detail and the forecast made with only prior games must agree."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -171,3 +172,21 @@ def test_a_name_on_a_skipped_match_is_in_the_file_but_has_no_results():
     fitted = answer.who(rows)
     with pytest.raises(SystemExit, match="Newcomer has no game with a score yet.*Unscored matches"):
         fitted.game("Newcomer", "Emma Rill")
+
+
+def test_first_match_example_uses_only_the_history_before_laurels_debut():
+    path = Path(__file__).resolve().parents[1] / "examples" / "first-match.csv"
+    rows, _ = any_sport.read_csv(path)
+    first = answer.who(rows).one(0)
+    assert (first["home"], first["away"]) == ("Ashwick", "Laurel")
+    assert first["through"] == "2025-09-03"
+    assert first["appearances"] == [2, 0]
+    assert first["prior"] == first["rough"] == 2
+    assert first["win"] + (first["level"] or 0) + first["lose"] == pytest.approx(1)
+
+    # Even a decisive result for Laurel on the same day must stay out of this forecast.
+    for day in ("2025-09-06", "2025-09-07"):
+        result = dict(date=day, home="Laurel", away="Briar", home_score="8", away_score="0")
+        replay = answer.who([*rows, result]).one(0)
+        for key in ("through", "appearances", "prior", "rough", "win", "level", "lose"):
+            assert replay[key] == first[key]
