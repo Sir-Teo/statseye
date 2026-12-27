@@ -21,25 +21,34 @@
   function game() {
     const a = told.games[`${home.value} ${away.value}`];
     const by = (x) => `${x >= 0 ? a.home : a.away} by ${Math.max(1, Math.round(Math.abs(x)))}`;
-    const usual = `Each dot is one of 100 ways the game may end, all as likely. The filled ones are the middle 80: from ${by(a.low)} to ${by(a.high)}.`;
+    const usual = `The middle 80 outcomes range from ${by(a.low)} to ${by(a.high)}.`;
+    for (const role of ["home", "away"]) {
+      at(role + "-key").textContent = a[role];
+      at(role + "-badge").setAttribute("href", "#" + a[role]);
+    }
+    at("share").style.width = 100 * a.win + "%";
     at("win").textContent = pct(a.win);
     at("lose").textContent = pct(a.lose);
     read.textContent = usual;
     StatsEye.spread(at("plot"), a, { read: (said) => { read.textContent = said ? `${said}.` : usual; } });
     return a;
   }
-  /* A side cannot play itself: whoever was chosen takes the place of the other. */
-  const last = {};
-  const keep = () => { last.home = home.value; last.away = away.value; };
-  for (const [list, other, name] of [[home, away, "home"], [away, home, "away"]])
+  let previous = game();
+  function update() {
+    previous = game();
+    const { home, away, win, lose } = previous;
+    at("said").textContent = `${home} at home win ${pct(win)}, ${away} win ${pct(lose)}.`;
+  }
+  for (const [list, other] of [[home, away], [away, home]]) {
     list.addEventListener("change", () => {
-      if (list.value === other.value) other.value = last[name];
-      keep();
-      const a = game();
-      at("said").textContent = `${a.home} at home win ${pct(a.win)}, ${a.away} win ${pct(a.lose)}.`;
+      if (list.value === other.value) other.value = previous[list.id];
+      update();
     });
-  keep();
-  game();
+  }
+  at("swap").addEventListener("click", () => {
+    [home.value, away.value] = [away.value, home.value];
+    update();
+  });
 
   /* One result, with the same draws for the remaining fixtures throughout. */
   const story = told.story;
@@ -51,7 +60,7 @@
   const change = (count) => count === 0 ? "No change"
     : `${count > 0 ? "+" : "−"}${titles(Math.abs(count))}`;
   const date = new Date(story.date).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "UTC" });
-  at("fixture").textContent = `On ${date}, ${story.home} drew 0–0 at home to ${story.away} in our invented league. Change the score and see how often ${story.home} finish first.`;
+  at("fixture").textContent = `${story.home} drew 0–0 against ${story.away} on ${date}. What would one more goal change?`;
   at("choose-score").textContent = `Result for ${story.home}`;
   at("club").textContent = story.home;
   at("original").textContent = titles(original);
@@ -70,7 +79,7 @@
   }
   for (const button of scores) button.addEventListener("click", () => replay(button.dataset.score));
   replay("1-0");
-  at("what-if").hidden = false;
+
 
   /* The season and the race -------------------------------------------------------------------- */
 
@@ -78,16 +87,40 @@
   const place = (p) => make("td", { class: `cell ${shades.find(([least]) => p >= least)[1]}` },
     p === 0 ? "\u00b7" : p < 0.005 ? "<1" : String(Math.round(p * 100)));
   const nth = (n) => n + (["st", "nd", "rd"][n - 1] || "th");
-  at("season").append(make("table", { class: "heat" },
+  at("places").append(make("table", { class: "heat" },
     head(["Club", "Points", ...told.season.map((_, k) => nth(k + 1))]),
     make("tbody", {}, ...told.season.map((s) => make("tr", {},
       make("th", { scope: "row" }, s.name), make("td", {}, s.mean.toFixed(1)), ...s.places.map(place))))));
 
-  at("race").append(make("table", {},
-    head(["Rider", "Wins, of 100 races", "To win"]),
+  at("riders").append(make("table", {},
+    head(["Rider", "Win probability", "Win", "Top 3"]),
     make("tbody", {}, ...told.race.map((r) => make("tr", {},
       make("th", { scope: "row" }, r.name),
-      make("td", { class: "left" }, make("div", { class: "hundred", "aria-hidden": "true" },
-        ...Array.from({ length: r.dots }, () => make("i")))),
-      make("td", {}, pct(r.win)))))));
+      make("td", {}, make("div", { class: "win-bar", "aria-hidden": "true" },
+        make("i", { style: `width:${100 * r.win}%` }))),
+      make("td", {}, pct(r.win)), make("td", {}, pct(r.three)))))));
+
+  // Use real links so each example can be shared and the Back button works offline.
+  const links = document.querySelectorAll(".modes a");
+  function navigate() {
+    const hash = location.hash.slice(1);
+    const requested = at(hash);
+    if (requested instanceof HTMLDetailsElement) {
+      requested.open = true;
+      requested.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const view = requested?.classList.contains("panel") ? hash : "stage";
+    for (const link of links) {
+      const panel = at(link.hash.slice(1));
+      panel.hidden = panel.id !== view;
+      if (panel.hidden) link.removeAttribute("aria-current");
+      else link.setAttribute("aria-current", "location");
+    }
+  }
+  document.querySelector('a[href="#begin"]').addEventListener("click", () => {
+    at("begin").open = true;
+  });
+  window.addEventListener("hashchange", navigate);
+  navigate();
 })();

@@ -1,0 +1,24 @@
+# First appearances in a scheduled league
+
+## Comparison decided before the new evaluation
+
+Study a single optional variation of Blend for a team with zero previous appearances against an opponent with at least five. Require at least two earlier league results including a win for forecasting, as in Adaptive league. Evaluate the scheduled comparisons on the existing 20-result continuous replay for a direct comparison to the previous Blend study. Record earlier eligible debuts separately. Keep every fixture on a date behind the same cutoff. The model may use only earlier scores, identities, season, venue, the existing three predictions and the sport and promotion settings. Make no change to the learning schedule or to any other matchup. Keep the original models available, with unchanged defaults.
+
+* Develop on the original 213 league-seasons. Use the earlier simulation generator for exploratory checks as needed. The previous study already characterized the controls on all of these samples. Settle the challenger and any comparisons before computing its scores on the additional archives.
+* Check the fixed rule on the 98 additional European soccer division-seasons and 122 additional North American league-seasons. Keep those samples separate and report their combined result as the primary check. Keep the 22 soccer division-seasons shared with the original roster out of these scores. Earlier overlapping results in the same source can supply training data. Carry training across consecutive seasons only within a source and league. Report differences in the 16 soccer competitions absent from the original sample. These archives have been studied before and are retrospective.
+* Reserve synthetic seeds 2400 to 2591 of the earlier generator for a separate stress test after fixing the model. Report all newcomers and weaker, average and stronger cohorts. Do not give those labels to the model. Synthetic evidence checks assumptions and may disagree with real leagues.
+* The primary metric is game-weighted half Brier error on debuts against established opponents. Compare with Blend first and also show Quick and Adaptive. Secondary measures are natural log loss with scoring floor 1e-9 and top-pick correctness with fractional ties. Check how many predictions and top picks actually change. Separate promotion-enabled histories from the others. Report descriptive paired 95% intervals using 20,000 samples of whole competitions or synthetic seeds and show sensitivity to disabling each new effect. A favorable average alone cannot establish a dependable improvement.
+* Verify all sampled original scores against the released tables. A job with missing seasons, inconsistent counts, incomplete controls, probabilities outside [0, 1], or a failed cutoff check must stop. Rerunning after a software fix is permitted. Report all results, including any adverse outcomes. Keep the protected trial observations out of this study.
+
+The extended checks are distinct from collecting a prediction before play. Only future outcomes can show how an issued forecast performed prospectively.
+
+## Model fixed before extension and new simulation scoring
+
+The initial single-game implementation in `src/statseye/entrants.py` had SHA256 `7d8e6013d920b8c69783a59a3ad2a8d403fe854cf5d9790f3c4affc260d9834c`. Keep Blend's draw probability. For a decisive game, give equal weight to Blend and a venue-neutral odds estimate. Divide prior entrant win odds by the opponent's recent win odds.
+
+* Use earlier, late-entering teams from the same competition with the same promotion classification. Include each entrant's first 12 appearances only when the opponent has at least five prior games. Start with four wins and eight losses for promotion or six of each otherwise.
+* Use the experienced opponent's last 30 appearances with five prior wins and five prior losses. Count only wins and losses in both ratios. A draw still consumes an appearance. Include all fixtures on the boundary date of either window.
+* For component checks replace the cohort's actual record by its initial counts, replace the opponent's actual record by equal odds, disable the promotion-specific starting assumption or use the venue-neutral estimate alone. These are secondary diagnostics.
+* Development examined alternate strengths of the priors, history lengths, opponent discounts, venue effects, draw rates and mixture weights on the original 213 seasons, overlapping season pairs and synthetic seeds 0–47. A second venue correction and replacing Blend's draw rate were unhelpful in that comparison. We retained even starting odds outside explicit promotion to avoid automatically treating new names as weaker. The development averages are optimistic.
+
+Before the replay, a batch API was added to reuse a history summary across games at the same cutoff, with no change in the projection. The evaluated source SHA256 is `fa9efeef0cf48a3cc8680ff1c8ce638bc9a536d01f78b07c356d3e3cf6d1c226`.

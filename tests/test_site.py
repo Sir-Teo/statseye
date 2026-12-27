@@ -934,6 +934,44 @@ def _check_review(panel, report, competition=""):
         _check_draw_credit(panel)
 
 
+def _check_explorer(page, width):
+    """Follow the real links and check the active forecast fits inside the card."""
+    page.goto(ADDRESS + "index.html")
+    assert page.locator("#win").inner_text() == "73%"
+    assert page.locator("#lose").inner_text() == "27%"
+    for expected in (build_site.FIRST[::-1], build_site.FIRST):
+        page.locator("#swap").press("Enter")
+        for side, name in zip(("home", "away"), expected, strict=True):
+            assert page.locator(f"#{side}").input_value() == name
+            assert page.locator(f"#{side}-badge").get_attribute("href") == "#" + name
+    _check_spread_roles(page)
+    for view in ("stage", "season", "race", "what-if"):
+        page.locator(f'.modes a[href="#{view}"]').press("Enter")
+        page.locator("#" + view).wait_for()
+        assert page.locator(".panel:visible").count() == 1
+        assert page.locator(".modes [aria-current]").get_attribute("href") == "#" + view
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        assert page.locator(".board").evaluate("e => e.scrollHeight <= e.clientHeight + 1")
+        assert page.evaluate("document.body.scrollHeight") < 1500
+    assert page.locator("#places tbody tr").count() == 10
+    assert page.locator("#riders tbody tr").count() == 6
+    page.go_back()
+    page.locator("#race").wait_for()
+    page.get_by_role("link", name="Evidence").press("Enter")
+    page.locator(".study").wait_for()
+    assert page.evaluate("document.body.scrollHeight") < 1500
+    for section in page.locator("summary").all():
+        section.press("Enter")
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+    for _ in range(2):
+        page.get_by_role("link", name="Install").press("Enter")
+        page.locator("#begin code").wait_for()
+        page.locator("#begin summary").press("Enter")
+        assert not page.locator("#begin code").is_visible()
+    page.goto(ADDRESS + "index.html#what-if")
+    page.locator("#what-if").wait_for()
+
+
 def _check_spread_roles(page):
     """A reused chart must drop its slider semantics when only winners are known."""
     chart = page.locator("#plot")
@@ -992,15 +1030,20 @@ def test_the_offline_demo_can_be_used_by_keyboard_on_a_phone_and_desktop(site, s
             )
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.route("**/*", serve)
-            page.goto(ADDRESS + "index.html#what-if")
-            _check_spread_roles(page)
+            _check_explorer(page, width)
             for score, result in story["outcomes"].items():
                 page.locator(f'[data-score="{score}"]').press("Enter")
                 chance = result["refit"] / story["played"]
                 assert page.locator("#title-chance").inner_text() == f"{chance:.1%}"
             assert page.evaluate("document.documentElement.scrollWidth") <= width
             page.locator("#what-if a").press("Enter")
-            page.get_by_role("tab", name="Rest of the season").press("End")
+            coming = page.get_by_role("tab", name="Games to come")
+            coming.press("Enter")
+            fixtures = page.get_by_role("tabpanel", name="Games to come")
+            fixtures.get_by_role("button", name="Download CSV").wait_for()
+            assert "Save forecasts" not in fixtures.inner_text()
+            assert not re.search(r"\b(false|null|undefined|NaN)\b", fixtures.inner_text())
+            coming.press("End")
             panel = page.get_by_role("tabpanel", name="Check forecasts")
             panel.get_by_text(f"{history['scored']} games checked").wait_for()
             assert not re.search(r"\b(null|undefined|NaN)\b", panel.inner_text())
@@ -1300,8 +1343,8 @@ def test_the_counts_on_the_page_are_those_of_the_documents():
     assert "women's tennis 50% and 61%" in readme
     assert "the NHL 81%, the NFL 68% and baseball 53%" in readme
     ranges = (ROOT / "research/doubted/README.md").read_text("utf-8")
-    assert re.search(r"\| 85% \| \*\*81%\*\* \|", ranges) and "said 85% and held 81%" in page
-    assert re.search(r"\| 2026 \|.*\| 76% \|", ranges) and "held 76%" in page
+    assert re.search(r"\| 85% \| \*\*81%\*\* \|", ranges) and "85% intervals covered the final total 81%" in page
+    assert re.search(r"\| 2026 \|.*\| 76% \|", ranges) and "Coverage fell to 76%" in page
     assert "28,100 forecasts" in (ROOT / "docs/race.md").read_text("utf-8") and "28,100" in page
 
 
@@ -1313,6 +1356,22 @@ def rows(name):
         (plain(head), [plain(c) for c in re.findall(r"<td.*?>(.*?)</td>", rest)], rest)
         for head, rest in re.findall(r'<tr><th scope="row">(.*?)</th>(.*?)</tr>', text)
     ]
+
+
+def test_the_explorer_and_readme_report_the_release_replay():
+    study = (ROOT / "research/league_blend/release.md").read_text("utf-8")
+    readme = (ROOT / "README.md").read_text("utf-8").replace("**", "")
+    evidence = (ROOT / "site/evidence.html").read_text("utf-8")
+    reported = rows("evidence.html")[:3]
+    assert [name for name, _, _ in reported] == ["2–19", "20–99", "100+"]
+    for bucket, (count, quick, blend), _ in reported:
+        label = "100 or more" if bucket == "100+" else bucket
+        assert f"| {label} earlier results | {count} | {quick} | {blend} |" in study
+        prefix = re.escape(f"| {label} | {count} | {quick} |")
+        assert re.search(prefix + rf" 0\.\d{{6}} \| {re.escape(blend)} \|", readme)
+    _, quick, blend = reported[0][1]
+    improvement = f"{1 - float(blend) / float(quick):.2%}"
+    assert improvement in evidence and improvement in study
 
 
 def test_the_first_page_has_the_numbers_of_the_evidence():
@@ -1371,7 +1430,7 @@ def anchors(path: Path) -> set[str]:
 GUIDES = sorted(f"docs/{p.name}" for p in (ROOT / "docs").glob("*.md"))
 
 
-@pytest.mark.parametrize("name", ["README.md", "research/README.md", *GUIDES])
+@pytest.mark.parametrize("name", ["README.md", "research/README.md", "research/league_blend/release.md", *GUIDES])
 def test_links_of_a_document_lead_somewhere(name):
     path = ROOT / name
     text = re.sub(r"^```.*?^```", "", path.read_text("utf-8"), flags=re.S | re.M)

@@ -23,12 +23,12 @@ from tools.build_site import FIRST, ROOT
 from tools.record_demo import _Done
 
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,'Helvetica Neue',Arial,sans-serif"
-KIT = ROOT / "src/statseye/engine/season/kit.css"
+PALETTE = ROOT / "site/site.css"
 
 
 def colours(dark: bool) -> dict[str, str]:
-    """The colours of the light or the dark set of ``kit.css``."""
-    sets = re.findall(r"color-scheme:(light|dark);(.*?)\}", KIT.read_text("utf-8"), re.S)
+    """The colours of the light or the dark set of ``site.css``."""
+    sets = re.findall(r"color-scheme:(light|dark);(.*?)\}", PALETTE.read_text("utf-8"), re.S)
     wanted = dict(sets)["dark" if dark else "light"]
     return dict(re.findall(r"--([\w-]+):(#\w+)", wanted))
 
@@ -106,7 +106,7 @@ def drawing(width: int, height: int, title: str, inside: list[str], plane: str |
 
 def title(answer: dict) -> str:
     return (
-        f"100 ways an invented game may end: {answer['home']} win {answer['win'] * 100:.0f} "
+        f"In 100 possible outcomes, {answer['home']} win {answer['win'] * 100:.0f} "
         f"and {answer['away']} {answer['lose'] * 100:.0f}"
     )
 
@@ -121,8 +121,8 @@ def banner(answer: dict, dark: bool) -> str:
         dots,
         *sides(answer, ink, 0, width, 16, 104),
         text(level, ground + 38, "level", 24, ink["ink"], 'text-anchor="middle"'),
-        text(0, ground + 38, "An invented game", 24, ink["ink-2"]),
-        text(width, ground + 38, "100 ways it may end", 24, ink["ink-2"], 'text-anchor="end"'),
+        text(0, ground + 38, "Fictional match", 24, ink["ink-2"]),
+        text(width, ground + 38, "100 possible outcomes", 24, ink["ink-2"], 'text-anchor="end"'),
     ]
     return drawing(width, ground + 52, title(answer), inside, None)
 
@@ -131,22 +131,25 @@ def preview(answer: dict) -> str:
     ink, width, ground = colours(False), 1200, 566
     dots, level, high = spread(answer, 90, ground, width - 180, ink)
     inside = [
+        f'<g fill="{ink["accent"]}"><rect x="64" y="94" width="12" height="22" rx="3"/>'
+        '<rect x="82" y="82" width="12" height="34" rx="3"/>'
+        '<rect x="100" y="68" width="12" height="48" rx="3"/></g>',
         text(
-            64,
+            128,
             116,
-            "A file of past scores is enough",
+            "StatsEye",
             66,
             ink["ink"],
             'font-weight="700" letter-spacing="-2.4"',
         ),
-        text(66, 166, "StatsEye: who wins, by how much, and how sure that is", 30, ink["ink-2"]),
+        text(66, 166, "Forecast a match, a season or a race from past results.", 30, ink["ink-2"]),
         f'<path d="M64 {ground}H{width - 64}" stroke="{ink["axis"]}" stroke-width="1.5"/>',
         f'<path d="M{level:.1f} {ground - high - 16:.0f}V{ground + 8}" stroke="{ink["ink"]}" '
         'stroke-width="1.5"/>',
         dots,
         *sides(answer, ink, 64, width - 64, 236, 108),
         text(level, ground + 32, "level", 22, ink["ink"], 'text-anchor="middle"'),
-        text(64, ground + 32, "An invented game, and 100 ways it may end", 22, ink["ink-2"]),
+        text(64, ground + 32, "100 possible outcomes", 22, ink["ink-2"]),
     ]
     return drawing(width, 630, title(answer), inside, ink["plane"])
 

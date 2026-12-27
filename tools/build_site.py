@@ -40,7 +40,7 @@ SERVED = "/statseye/"
 FIRST = "Cindervale", "Fennick"
 """The two sides of the game that the first page opens with."""
 BACK = """<footer class="mast" style="border:0;padding-bottom:40px">
-<a href="../index.html">About StatsEye</a>
+<a href="../index.html">Forecast explorer</a>
 <a href="../index.html#what-if">Change a result</a>
 </footer>"""
 """The way back from the demo, which the program's own page does not need."""
@@ -111,7 +111,7 @@ class _Page(HTMLParser):
 
 
 # What the first page says of the source where nobody told where it is, and the first command.
-COPY = "Nothing is offered for download here: you need a copy of the source."
+COPY = "Start from a copy of the source."
 STEP = "<code>python -m pip install"
 
 

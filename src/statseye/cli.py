@@ -1,7 +1,7 @@
 """Command-line entry point. Machine-readable JSON Lines on stdout, diagnostics on stderr.
 
-The commands ``sport``, ``season`` and ``race`` tell of a file of scores in plain text, and ``gui``
-answers the same in a browser on this computer.
+The commands ``sport``, ``adaptive``, ``season`` and ``race`` tell of a file of scores in plain text, and ``gui``
+answers the same in a browser on this computer. Use ``score-saved`` to grade forecasts saved there.
 """
 
 import argparse
@@ -24,14 +24,26 @@ from .replay import Deadline, timeline
 
 def _parser():
     root = argparse.ArgumentParser(
-        prog="statseye", description=__doc__,
-        epilog="Without a ledger: 'statseye sport games.csv HOME AWAY' forecasts any sport of two "
-               "sides from a file of its scores, 'statseye season games.csv' the rest of its season, "
-               "and 'statseye race results.csv' any contest of many. 'statseye gui' answers the "
-               "same in a browser on this computer. Give --help after each.",
-    )  # fmt: skip
+        prog="statseye",
+        usage=(
+            "%(prog)s gui [games.csv]\n"
+            "       %(prog)s sport games.csv [HOME AWAY]\n"
+            "       %(prog)s adaptive games.csv [--blend SPORT [--draws MODE]] [--promotion]"
+            "  (experimental)\n"
+            "       %(prog)s season games.csv [3-1-0]\n"
+            "       %(prog)s race results.csv\n"
+            "       %(prog)s score-saved forecasts.json results.csv\n"
+            "       %(prog)s save-round games.csv --sport SPORT --output round.json\n"
+            "       %(prog)s score-rounds results.csv round.json [more.json ...]\n"
+            "       %(prog)s --db DB COMMAND ..."
+        ),
+        description="Open the local app with 'statseye gui'. Only the ledger commands below "
+        "require --db. Use --help after any command for details.",
+    )
     root.add_argument("--db", type=Path, required=True, help="local SQLite ledger")
-    cmds = root.add_subparsers(dest="action", required=True)
+    cmds = root.add_subparsers(
+        prog="statseye --db DB", title="ledger commands", dest="action", required=True
+    )
     cmds.add_parser("init", help="create an empty ledger")
     cmds.add_parser("verify", help="check SQLite, hashes and index fields")
     backup = cmds.add_parser("backup", help="write a verified SQLite backup to a new file")
@@ -206,7 +218,15 @@ def _write(records: Iterable[dict], output: Path | None):
         output.hardlink_to(tmp)
 
 
-FILES = {"sport": "any_sport", "season": "any_season", "race": "any_race"}
+FILES = {
+    "sport": "any_sport",
+    "adaptive": "adaptive_cli",
+    "season": "any_season",
+    "race": "any_race",
+    "score-saved": "saved",
+    "save-round": "round_cli",
+    "score-rounds": "round_cli",
+}
 """Commands that read a file of results and need no ledger."""
 
 
@@ -236,10 +256,18 @@ def _file(what: str, asked: list[str]) -> int:
             raise
         print(f"statseye: {what} needs NumPy. Install statseye[fit]", file=sys.stderr)
         return 1
+    if FILES[what] == "round_cli":
+        return module.main(what, asked, _write)
     if {"-h", "--help"} & set(asked):
         print(module.__doc__)
         return 0
     options = {}
+    if what == "adaptive":
+        try:
+            path, options = module.arguments(asked)
+        except SystemExit as exc:
+            return exc.code
+        asked = [path]
     if what == "race" and "--blank-as-dnf" in asked:
         positional = [arg for arg in asked if arg != "--blank-as-dnf"]
         if asked.count("--blank-as-dnf") > 1 or not positional or not positional[0]:

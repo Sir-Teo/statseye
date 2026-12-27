@@ -1,13 +1,15 @@
 """A blank match can use only the results available before its calendar date."""
 
 from datetime import UTC, datetime
+from itertools import groupby
 
 import pytest
 
 pytest.importorskip("numpy")
 
 from statseye import any_sport, cli
-from statseye.gui.samples import written
+from statseye.gui import answer
+from statseye.gui.samples import season, written
 
 
 def game(day, result=None, competition="Cup", *, time="", home="A", away="B"):
@@ -21,6 +23,41 @@ def game(day, result=None, competition="Cup", *, time="", home="A", away="B"):
         away_score=a,
         neutral="1",
     )
+
+
+def test_reordering_simultaneous_results_preserves_each_unrounded_forecast():
+    rows = list(season())
+    shuffled = []
+    for _, matches in groupby(rows, key=lambda r: r["date"]):
+        day = list(matches)
+        shuffled.extend(reversed(day) if day[0]["home_score"] != "" else day)
+
+    first, second = answer.who(rows), answer.who(shuffled)
+    assert len(first.ahead) == 40
+    assert first.coming() == second.coming()
+    assert first.game("Juniper Hill", "Coldwater") == second.game("Juniper Hill", "Coldwater")
+
+
+def test_training_order_ignores_outcomes_and_preserves_lineups_and_source_rows():
+    rows = [
+        game(1, (1, 2), home="C", away="D"),
+        game(2, home="C", away="A"),
+        game(1, (4, 3)),
+        game(2, home="B", away="D"),
+    ]
+    for row in rows:
+        row.update(home_players=row["home"] + " captain", away_players=row["away"] + " captain")
+    file = any_sport.split(rows)
+    assert [any_sport.names(c) for c in file.ahead] == [("C", "A"), ("B", "D")]
+    assert [any_sport.row_index(g.contest.event) for g in file.past] == [0, 2]
+    assert [any_sport.row_index(c.event) for c in file.ahead] == [1, 3]
+    assert [total for total, *_ in file.sums] == [3, 7]
+    past, ahead = file.hands
+    assert past == [(("C captain",), ("D captain",)), (("A captain",), ("B captain",))]
+    assert ahead == [(("C captain",), ("A captain",)), (("B captain",), ("D captain",))]
+    for r in rows:
+        r["home_score"], r["away_score"] = r["away_score"], r["home_score"]
+    assert [g.contest for g in any_sport.split(rows).past] == [g.contest for g in file.past]
 
 
 def test_windows_keep_input_order_only_earlier_results_and_selected_fixtures():

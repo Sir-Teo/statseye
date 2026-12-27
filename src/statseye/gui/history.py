@@ -1,4 +1,4 @@
-"""Check the scores-only model on completed games, one date at a time.
+"""Check the scores-only model or refit the fixture model on each date.
 
 The file has dates but no release times. Every forecast on a day therefore precedes
 every result from that day, including when a team plays twice.
@@ -8,13 +8,16 @@ from bisect import bisect_right
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime
 from math import fsum
 from typing import NamedTuple
 
 from .. import any_sport, duels
-from ..adapt import LEAST, Live, Played
+from ..adapt import LEAST, Live
+from ..adaptive import Adaptive
+from ..league_blend import Blend
 from ..skill import Contest
+from . import answer
 
 OUTCOMES = ("home", "draw", "away")
 Chances = tuple[float, float, float]  # home, draw, away
@@ -37,26 +40,8 @@ class Checked(NamedTuple):
     rating: Chances
 
 
-def _order(row: dict) -> tuple:
-    """Keep updates in a reproducible order without sorting by the outcomes."""
-    return (row["home"], row["away"], row.get("season") or "",
-            row.get("neutral") in any_sport.YES, row["date"])  # fmt: skip
-
-
-def _game(day: str, row: dict, index: int) -> Played:
-    # Read pairs from this game's names alone. Live decides at each fit whether
-    # earlier results support rating the players individually.
-    at = datetime.fromisoformat(day).replace(tzinfo=UTC).timestamp()
-    contest = Contest(
-        f"{day}-{index:09d}",
-        at,
-        row.get("season") or day[:4],
-        any_sport.side(row["home"]),
-        any_sport.side(row["away"]),
-        neutral=row.get("neutral") in any_sport.YES,
-        people=any_sport.people(row["home"], row["away"]),
-    )
-    return Played(contest, any_sport.score(row), at + any_sport.DAY)
+_game = any_sport.day_game
+_order = any_sport.day_order
 
 
 def _outcome(margin: float) -> int:
@@ -95,6 +80,29 @@ class _Ratings:
             self.away += outcome == 2
 
 
+def _fixture_chances(past: list[dict], today: list[dict], about: str) -> list[Chances]:
+    """Ask Games to come once, withholding the whole day's results and box scores."""
+    known = {
+        "date", "home", "away", "competition", "season", "neutral", "on", "long",
+        "home_league", "away_league", "home_players", "away_players",
+    }
+    # The fixture table returns games in start order. Keep their original
+    # positions too, as the same sides can meet more than once on a date.
+    order = sorted(range(len(today)), key=lambda i: datetime.fromisoformat(
+        today[i]["date"]
+    ).replace(tzinfo=None))
+    fixtures = []
+    for i in order:
+        row = {k: v for k, v in today[i].items()
+               if k in known or k.startswith(("home_known_", "away_known_"))}
+        fixtures.append(row | {"home_score": "", "away_score": ""})
+    games = answer.who(past + fixtures, about).coming()["games"]
+    out = {}
+    for i, game in zip(order, games, strict=True):
+        out[i] = (game["win"], game["level"] or 0.0, game["lose"])
+    return [out[i] for i in range(len(today))]
+
+
 def replay(
     rows: list[dict],
     about: str = "",
@@ -102,59 +110,97 @@ def replay(
     *,
     timestamps: bool = False,
     appearances: Counter[str] | None = None,
+    refit: bool = False,
+    adaptive: bool = False,
+    promotion: bool = False,
+    sport: str | None = None,
+    draws: str = "auto",
 ) -> Iterator[Checked]:
     """Issue forecasts from earlier dates only. Optionally retain start times for display.
 
     At each yield the optional counter holds games per side up to the previous day.
+    With adaptive=True, naming a sport selects Blend with the requested draw rule.
     """
+    if sport is not None and not adaptive:
+        raise ValueError("Choose adaptive replay to use Blend")
+    if sport is None and draws != "auto":
+        raise ValueError("Choose a sport for Blend before setting the draw rule")
+    if promotion and not adaptive:
+        raise ValueError("Promotion applies only to adaptive replay")
+    if adaptive and refit:
+        raise ValueError("Choose either adaptive or fixture replay")
     finished = [r for r in duels.as_scores(rows) if any_sport.score(r) is not None]
-    competitions = {r["competition"] for r in finished if r.get("competition")}
+    competitions = {r.get("competition") or "" for r in finished if adaptive or r.get("competition")}
     if not about and len(competitions) > 1:
         raise ValueError("Choose one competition to check")
+    scope = about
     about = about or next(iter(competitions), "")
     days = defaultdict(list)
+    training = defaultdict(list)
     for row in finished:
+        # A kick-off time tells us nothing about when a result became available.
+        day = datetime.fromisoformat(row["date"]).date().isoformat()
         if (row.get("competition") or "") == about:
-            # The reader accepts ISO timestamps as well as dates. A kick-off time
-            # tells us nothing about when that game's result became available.
-            day = datetime.fromisoformat(row["date"]).date().isoformat()
             days[day].append(row)
+        if refit:
+            training[day].append(row)
     total = sum(map(len, days.values()))
     counts = [0, 0, 0]
     ratings = _Ratings()
     warmup = []
     live = None
-    for date in sorted(days):
+    past = []
+    started = False
+    for date in sorted(training if refit else days):
+        if date not in days:
+            past.extend(training[date])
+            continue
         prior = sum(counts)
         draw = counts[1] / prior if prior else 0.0
         today = []
-        for i, row in enumerate(sorted(days[date], key=_order)):
+        ordered = sorted(days[date], key=_order)
+        for i, row in enumerate(ordered):
             game = _game(date, row, i)
             today.append((game, ratings.forecast(game.contest, draw), row["date"]))
-        if live is None and prior >= LEAST and counts[0] + counts[2]:
+        if not started and prior >= LEAST and counts[0] + counts[2]:
+            started = True
             tell(f"Learning from the first {prior:,} results")
-            live = Live(warmup)
-            warmup.clear()
-        if live is not None:
+            if not refit:
+                if sport is not None:
+                    live = Blend(warmup, sport=sport, promotion=promotion, draws=draws)
+                else:
+                    live = Adaptive(warmup, promotion=promotion) if adaptive else Live(warmup)
+                warmup.clear()
+        if started:
             baseline = tuple(n / prior for n in counts)
-            for g, rating, when in today:
-                forecast = live.forecast(g.contest)
-                prediction = (float(forecast.home), float(forecast.draw), float(forecast.away))
+            if refit:
+                tell(f"Refitting for {date} after {prior:,} of {total:,} results")
+                chances = _fixture_chances(past, ordered, scope)
+            for i, (g, rating, when) in enumerate(today):
+                if refit:
+                    prediction = chances[i]
+                else:
+                    forecast = live.forecast(g.contest)
+                    prediction = (float(forecast.home), float(forecast.draw), float(forecast.away))
                 yield Checked(when if timestamps else date, *any_sport.names(g.contest), prior, prediction, baseline,
                               _outcome(g.margin), g.contest.neutral, rating)  # fmt: skip
+        if adaptive and live is not None:
+            live.learn_day([g for g, _, _ in today])
         for g, rating, _ in today:
             outcome = _outcome(g.margin)
             counts[outcome] += 1
             if appearances is not None:
                 appearances.update(set(any_sport.names(g.contest)))
             ratings.learn(g.contest, outcome, rating)
-            if live is None:
-                warmup.append(g)
-            else:
+            if live is not None and not adaptive:
                 live.learn(g)
+            elif live is None and not refit:
+                warmup.append(g)
+        if refit:
+            past.extend(training[date])
         if prior // 100 < sum(counts) // 100:
             tell(f"Replaying results in order ({sum(counts):,} of {total:,})")
-    if live is None:
+    if not started:
         unit = "game" if total == 1 else "games"
         raise ValueError(
             f"Found {total:,} completed {unit}. The check needs at least {LEAST} results "
@@ -393,7 +439,19 @@ class Scores:
         return _period(days, top) | {"periods": periods}
 
 
-def check(rows: list[dict], about: str = "", tell: Tell = _quiet, *, details: bool = False) -> dict:
+def winner_order(home: int, draws: int, away: int) -> dict | None:
+    # A draw need not rule out a winner-first export. Require a full training
+    # sample of decisive results before warning about their order.
+    order = None
+    if min(home, away) == 0 and home + away >= LEAST:
+        order = dict(position="home" if home else "away", wins=home + away, draws=draws)
+    return order
+
+
+def check(
+    rows: list[dict], about: str = "", tell: Tell = _quiet, *,
+    details: bool = False, refit: bool = False,
+) -> dict:
     """Compare all methods on the same games, optionally keeping each scored forecast."""
     calibration = {name: Bands() for name in OUTCOMES}
     scores = Scores()
@@ -401,11 +459,10 @@ def check(rows: list[dict], about: str = "", tell: Tell = _quiet, *, details: bo
     any_neutral = False
     # replay either yields a checked game or explains why the file is too short.
     appearances = Counter() if details else None
-    issued = (
-        replay(rows, about, tell, timestamps=True, appearances=appearances)
-        if details
-        else replay(rows, about, tell)
-    )
+    options = {"timestamps": True, "appearances": appearances} if details else {}
+    if refit:
+        options["refit"] = True
+    issued = replay(rows, about, tell, **options)
     for n, game in enumerate(issued, 1):
         if n == 1:
             warmup = game.prior
@@ -432,13 +489,10 @@ def check(rows: list[dict], about: str = "", tell: Tell = _quiet, *, details: bo
                 brier=score, rating_error=rating, baseline_error=baseline,
             ))  # fmt: skip
     home, draws, away = counts
-    # A draw need not rule out a winner-first export. Require a full training
-    # sample of decisive results before warning about their order.
-    order = None
-    if min(home, away) == 0 and home + away >= LEAST:
-        order = dict(position="home" if home else "away", wins=home + away, draws=draws)
+    order = winner_order(home, draws, away)
     return dict(
         kind="history",
+        **({"refit": True} if refit else {}),
         any_neutral=any_neutral,
         winner_order=order,
         winner_position=order["position"] if order and not draws else "",

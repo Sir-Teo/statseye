@@ -146,8 +146,12 @@ def climbing() -> Iterator[dict]:
                 else:
                     b = "DNF"
         yield dict(
-            date=str(first + timedelta(weeks=i // 3)), home=home, away=away,
-            home_elapsed=a, away_elapsed=b, neutral="1",
+            date=str(first + timedelta(weeks=i // 3)),
+            home=home,
+            away=away,
+            home_elapsed=a,
+            away_elapsed=b,
+            neutral="1",
         )
 
 
@@ -279,20 +283,16 @@ def running() -> Iterator[dict]:
 
 
 SAMPLES = {
-    "league": ("A league", "Three seasons of eight invented sides. Any two of them can meet.",
-               league),
-    "season": ("Half a season", "Ten invented clubs with draws, and 40 games still to play.",
-               season),
-    "races": ("Races", "Sixty invented races of fourteen riders, and two to come.", races),
-    "singles": ("Singles", "Eight invented tennis players. Only the winner of each match is known.",
-                singles),
-    "archery": ("Archery", "Eight archers shoot 72 arrows each. Highest total wins.", archery),
-    "swimming": ("Swimming", "Compare the same eight swimmers in backstroke and freestyle.", swimming),
-    "climbing": ("Speed climbing", "Six climbers race in pairs. Faster time wins. A fall counts as a loss.", climbing),
-    "golf": ("Golf", "Four play nine holes. The lowest stroke count wins. Tied leaders share first.", golf),
-    "running": ("Cross-country", "New runners join the regulars for a weekly 5 km race.", running),
-    "futsal": ("Futsal", "Five clubs play ten games one Saturday. Only wins, draws and losses are recorded.",
-               futsal),
+    "league": ("A league", "Pick any two of eight teams after three seasons.", league),
+    "season": ("Half a season", "Ten clubs chase the title with 40 games left.", season),
+    "races": ("Races", "Fourteen riders, 60 races complete and two to go.", races),
+    "singles": ("Singles", "Eight tennis players, with only the winners recorded.", singles),
+    "archery": ("Archery", "Rank eight archers by total score over 72 arrows.", archery),
+    "swimming": ("Swimming", "Compare eight swimmers in backstroke and freestyle.", swimming),
+    "climbing": ("Speed climbing", "Six climbers race in pairs. A fall means a loss.", climbing),
+    "golf": ("Golf", "Four play nine holes. A tie for lowest score stands.", golf),
+    "running": ("Cross-country", "New runners join a weekly 5 km race.", running),
+    "futsal": ("Futsal", "Five clubs, ten games. Wins, draws and losses only.", futsal),
 }  # fmt: skip
 """Each with its name and what it holds."""
 

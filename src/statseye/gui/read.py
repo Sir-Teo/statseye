@@ -186,16 +186,30 @@ def _table(text: str, between: str) -> list[tuple[int, list[str]]]:
     return table
 
 
+def _check_timestamp(text: str) -> None:
+    when = datetime.fromisoformat(text)
+    # A sign immediately after the date looks like a UTC offset. Python
+    # would instead read it as a separator followed by a local time.
+    if len(text) > 8 and re.match(r"(?:\d{4}-\d\d-\d\d|\d{8})[+-]", text):
+        raise ValueError(text)
+    # Python normalizes offsets such as +01:60 to +02:00. A changed offset
+    # can move a kickoff across the cutoff for a prospective forecast.
+    if when.tzinfo is not None and not re.search(
+        r"(?:Z|[+-]\d{2}(?::?[0-5]\d){0,2}(?:[.,]\d+)?)$", text
+    ):
+        raise ValueError(text)
+
+
 def _dated(text: str, way: str) -> tuple[str, str]:
     """A date as the commands read it, and how it was written: ``short`` with a year of two digits,
     ``word`` or ``told`` where they would not have read it, and else nothing."""
     text = text.strip()
     try:
-        datetime.fromisoformat(text)
+        _check_timestamp(text)
         return text, ""
     except ValueError:
         pass
-    rest = r"(?:[T ].*)?"
+    rest = r"(?P<clock>[T ].*)?"
     if m := re.fullmatch(rf"(\d{{4}})([-/. ])(\d{{1,2}})\2(\d{{1,2}}){rest}", text):
         year, month, day = m[1], int(m[3]), int(m[4])
         way = ""
@@ -218,7 +232,12 @@ def _dated(text: str, way: str) -> tuple[str, str]:
     full = int(year)
     if len(year) == 2:  # Nobody has games to come of more than a year from now.
         full += 2000 if full + 2000 <= date.today().year + 1 else 1900
-    return date(full, month, day).isoformat(), "short" if len(year) == 2 else "told" if way else "word"
+    value = date(full, month, day).isoformat()
+    if clock := m["clock"]:
+        # Normalize the date alone. Never discard a kickoff or a UTC offset.
+        value += re.sub(r"^([T ])(\d):", r"\g<1>0\2:", clock)
+        _check_timestamp(value)
+    return value, "short" if len(year) == 2 else "told" if way else "word"
 
 
 def _readable(text: str, way: str) -> bool:

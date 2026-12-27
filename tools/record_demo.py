@@ -148,6 +148,13 @@ def load(folder: Path) -> dict:
             for key, row in file["answers"].items():
                 if isinstance(row, list):
                     file["answers"][key] = dict(zip(layouts[row[0]], row[1:], strict=True))
+    for file in data["files"].values():
+        for answer in file["answers"].values():
+            if keys := answer.pop("rival_keys", None):
+                answer["rivals"] = [
+                    None if row is None else dict(zip(keys, row, strict=True))
+                    for row in answer["rivals"]
+                ]
     for report in _histories(data):
         if keys := report.pop("event_keys", None):
             report["events"] = [dict(zip(keys, row, strict=True)) for row in report["events"]]
@@ -168,6 +175,15 @@ def write(folder: Path) -> dict[str, int]:
     layouts = []
     for file in data["files"].values():
         for key, answer in file["answers"].items():
+            if answer.get("kind") == "rivals":
+                # Keep every probability at full precision. The self-comparison is null.
+                rows = answer["rivals"]
+                keys = next((list(row) for row in rows if row), [])
+                if keys and all(row is None or row.keys() == set(keys) for row in rows):
+                    answer["rival_keys"] = keys
+                    answer["rivals"] = [
+                        None if row is None else [row[k] for k in keys] for row in rows
+                    ]
             if answer.get("kind") == "game":
                 columns = list(answer)
                 if columns not in layouts:

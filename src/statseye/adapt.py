@@ -26,6 +26,7 @@ and say which one you ask about: ``fit(past, about="FA Cup")``.
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import nullcontext
+from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from itertools import islice
 from math import erf, exp, isfinite, log, sqrt
@@ -460,6 +461,11 @@ class Live:
             raise ValueError("a result is out after its contest was asked of")
         self.model.learn(game.contest, game.margin, game.line, game.measures or {}, game.did)
         self.games.append(game)
+
+    def snapshot(self) -> Skill:
+        """Refit if due and copy the filter for questions that may arrive out of order."""
+        self._look()
+        return deepcopy(self.model)
 
     def forecast(self, contest: Contest) -> Forecast:
         self._look()

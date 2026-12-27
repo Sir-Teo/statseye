@@ -17,6 +17,7 @@ from threading import Lock
 from typing import NamedTuple
 
 from .. import finishes
+from ..league_blend import DRAW_MODES, SPORTS
 from . import answer
 from .read import File, Refused, everybody, read, summary
 from .samples import SAMPLES, csv_of
@@ -24,13 +25,16 @@ from .work import Job, sentence
 
 OPEN = 4
 """How many files are held at once. The one opened first is let go."""
+_LEAGUE = ("adaptive", "adaptive_history", "adaptive_promotion", "adaptive_promotion_history")
+_DIRECT = ("history", "fixture_history", *_LEAGUE)
+"""Jobs that return their answer directly, keyed by method and competition."""
 ASKS = {
     "game": ("who", ("about", "home", "away", "on", "neutral", "long", "home_players", "away_players")),
     "coming": ("who", ("about",)),
     "one": ("who", ("about", "n")),
     "sides": ("who", ("about",)),
     "season": ("rest", ("about", "points")),
-    "history": ("history", ("about",)),
+    **{m: (m, ("about", "sport", "draws") if m in _LEAGUE else ("about",)) for m in _DIRECT},
     "races": ("race", ("about",)),
     "rivals": ("race", ("about", "n", "first")),
 }
@@ -66,8 +70,8 @@ class Opened:
         with self._one:
             self.jobs["look"] = self._run("look", self.file.kind, self.file.rows, self.file.lines)
 
-    def _job_key(self, what: str, about: str) -> str:
-        kinds = ("race", "history") if self.file.kind == "races" else ("who", "rest", "history")
+    def _job_key(self, what: str, about: str, sport: str | None, draws: str) -> str:
+        kinds = ("race", "history") if self.file.kind == "races" else ("who", "rest", *_DIRECT)
         if what not in kinds:
             raise Refused("There is nothing of that kind to learn from this file.")
         choices = self.found.get("competitions", ())
@@ -77,11 +81,20 @@ class Opened:
             about = choices[0]
         if about and about not in choices:
             raise Refused(f"The file has no competition called {about}.")
+        if sport is not None:
+            if what not in _LEAGUE or sport not in SPORTS or draws not in DRAW_MODES:
+                raise Refused("Choose a valid sport and draw rule for Blend in Adaptive league.")
+            # Both options have a fixed vocabulary. Keep arbitrary competition text last.
+            what = f"{what}:{sport}:{draws}"
+        elif draws != "auto":
+            raise Refused("Choose a sport for Blend before setting the draw rule.")
         return f"{what}|{about}" if about else what
 
-    def learn(self, what: str, about: str = "") -> str:
+    def learn(
+        self, what: str, about: str = "", *, sport: str | None = None, draws: str = "auto"
+    ) -> str:
         """Begin the work that a question needs, unless it is under way or done."""
-        key = self._job_key(what, about)
+        key = self._job_key(what, about, sport, draws)
         races = self.file.kind == "races"
         worker = "race_history" if races and what == "history" else what
         with self._one:
@@ -89,6 +102,8 @@ class Opened:
                 # Keep other fields out of both the forecast and the history worker.
                 rows = self.file.rows
                 given = (finishes.select(rows, about),) if races else (rows, about)
+                if sport is not None:
+                    given += (sport, draws)
                 self.jobs[key] = self._run(worker, *given)
         return key
 
@@ -107,7 +122,9 @@ class Opened:
         work, takes = ASKS[what]
         if strange := sorted(set(asked) - set(takes)):
             raise Refused(f"This question takes no {strange[0]}.")
-        key = self._job_key(work, asked.get("about", ""))
+        key = self._job_key(
+            work, asked.get("about", ""), asked.get("sport"), asked.get("draws", "auto")
+        )
         job = self.jobs.get(key)
         if job is None or job.state != "done":
             raise Needed(key, job and job.told())
@@ -131,6 +148,8 @@ class Opened:
             n = asked.get(key, "")
             return int(n) if n.isdecimal() and len(n) < 9 else -1
 
+        if what in _DIRECT:
+            return held
         match what:
             case "game":
                 return held.game(asked.get("home", ""), asked.get("away", ""), asked.get("on", ""),
@@ -146,8 +165,6 @@ class Opened:
                 return held.ranked()
             case "season":
                 return held.end(asked.get("points") or "1-0-0")
-            case "history":
-                return held
             case _:
                 return held.told()
 

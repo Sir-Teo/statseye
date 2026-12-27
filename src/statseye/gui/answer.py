@@ -123,7 +123,7 @@ def look(kind: str, rows: list[dict], lines: list[int], tell: Tell = _quiet) -> 
             out.append(_crowded(rows, lines))
             continue
         if d.what in ("margin", "fact"):
-            on = [int(e.rsplit("-", 1)[1]) for e in d.about]
+            on = [any_sport.row_index(e) for e in d.about]
             if d.what == "margin":
                 r = rows[on[0]]
                 said = f"Look at {r['home']} against {r['away']} on {r['date']}: {d.why}."
