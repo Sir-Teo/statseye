@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import threading
 from collections import Counter
@@ -46,6 +47,30 @@ GAME = "1-4-game-2"
 @pytest.fixture(scope="module")
 def place(tmp_path_factory):
     return league(tmp_path_factory.mktemp("four") / "four.sqlite")
+
+
+def test_closing_a_place_releases_its_ledger_and_cached_readings(place):
+    opened = []
+
+    def open_records():
+        opened.append(place.open())
+        return opened[-1]
+
+    local = replace(place, open=open_records)
+    local.close()
+    assert not opened
+    first = local.read(local.start)
+    local.close()
+    local.close()
+    assert len(opened) == 1
+    with pytest.raises(sqlite3.ProgrammingError):
+        opened[0].watermarks()
+
+    try:
+        assert local.read(local.start) is not first
+        assert len(opened) == 2
+    finally:
+        local.close()
 
 
 @pytest.fixture(scope="module")

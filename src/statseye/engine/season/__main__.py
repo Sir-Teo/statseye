@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import ExitStack
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -879,11 +880,12 @@ def _studio(args) -> int:
 
     if args.nba and args.sport:
         raise ValueError("give one of --nba and --sport")
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory() as folder, ExitStack() as cleanup:
         place = (
             archived(Path(folder) / "nba.sqlite", args.nba, data=args.data, plays=args.plays)
             if args.nba else invented(folder, (args.sport or "basketball",))[0]
         )  # fmt: skip
+        cleanup.callback(place.close)
         app = Application([place], folder=None, patience=None)
         asked = {"draws": args.draws, "seed": args.seed}
         if args.as_of:
@@ -1079,7 +1081,7 @@ def _app(args) -> int:
     if args.file and (args.doubt or args.exact):
         raise ValueError("--doubt and --exact do not go with --file: its forecast always keeps the "
                          "doubt about each side")  # fmt: skip
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory() as folder, ExitStack() as cleanup:
         files, opener = dict(data=args.data, plays=args.plays), None
         if sum(map(bool, (args.file, args.nba, args.night, args.sport, args.recorded,
                           args.watch))) > 1:  # fmt: skip
@@ -1120,6 +1122,8 @@ def _app(args) -> int:
 
             frozen[places[0].key] = Frozen.read(args.frozen, bundle=args.bundle)
         places = _by_name(args, places)
+        for place in places:
+            cleanup.callback(place.close)
         app = Application(places, folder=args.keep, studies=args.studies, service=args.service,
                           patience=None if args.view else 0.8, editions=args.editions,
                           frozen=frozen, watch=args.watch, opener=opener,
@@ -1167,7 +1171,7 @@ def _travel(args) -> int:
         raise ValueError("give --nba, --recorded, --soccer, --tennis or --sport")
     if args.nba and args.recorded:
         raise ValueError("give --nba or --recorded, and not both: they are one competition")
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory() as folder, ExitStack() as cleanup:
         places = []
         for year in dict.fromkeys(args.nba):
             places.append(archived(Path(folder) / f"nba-{year}.sqlite", year, data=args.data,
@@ -1186,6 +1190,8 @@ def _travel(args) -> int:
             places += invented(Path(folder) / "invented", args.sport)
         if args.exact:
             places = exactly(places)
+        for place in places:
+            cleanup.callback(place.close)
         cases = json.loads(args.cases.read_text(encoding="utf-8"))["cases"] if args.cases else ()
         serve(Traveller(places, folder=args.keep, patience=0.8, cases=cases,
                         measured=args.measured), args.port)  # fmt: skip
@@ -1281,7 +1287,7 @@ def _predict(args) -> int:
             raise ValueError("a chance of something to come is one number")
         said.append({"do": "call", "text": what, "chance": low, "why": args.why})
     said += [{"do": "show", "text": what} for what in args.show]
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory() as folder, ExitStack() as cleanup:
         files, folder = dict(data=args.data, plays=args.plays), Path(folder)
         now, source, gone = args.now, None, None
         if args.auto:
@@ -1302,6 +1308,8 @@ def _predict(args) -> int:
             places = invented(folder / "now", args.sport or ("basketball", "soccer", "tennis",
                                                              "football"))  # fmt: skip
         gone, wait = _gone(args, folder) if gone is None else gone, None if once else 0.8
+        for place in (*places, *gone):
+            cleanup.callback(place.close)
         past = (
             Traveller(gone, folder=args.keep, patience=wait, measured=args.measured)
             if gone
@@ -1487,7 +1495,7 @@ def _issue(args) -> int:
         raise ValueError("--frozen goes with --nba, and --bundle with --frozen")
     if not args.every > 0:
         raise ValueError("--every is a number of minutes above 0")
-    with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory() as folder, ExitStack() as cleanup:
         files = dict(data=args.data, plays=args.plays)
         if args.recorded:
             from . import recorded
@@ -1505,6 +1513,8 @@ def _issue(args) -> int:
 
             frozen[places[0].key] = Frozen.read(args.frozen, bundle=args.bundle)
         places = _by_name(args, places)
+        for place in places:
+            cleanup.callback(place.close)
         app = Application(places, patience=None, editions=args.editions, frozen=frozen)
         issuer = Issuer(app, args.editions, draws=args.draws, seed=args.seed,
                         replay=bool(args.at))  # fmt: skip
