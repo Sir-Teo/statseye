@@ -142,6 +142,10 @@ This runs the linter, the page scripts and every test on your computer, split ac
 
 [Project site](docs/site.md) · [Examples](examples) · [All guides](docs/README.md) · [Research](research/README.md)
 
+## License
+
+The code is under the [MIT License](LICENSE). Data from other sources keeps its own terms, listed below.
+
 ## Data notice
 
 <details>
