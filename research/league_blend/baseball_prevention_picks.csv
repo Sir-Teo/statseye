@@ -1,0 +1,13 @@
+sample,history,switched,games,base_picks,trial_picks,net_picks,half_brier_change,log_loss_change
+recent,restart,both,9,5,4,-1,-0.000000465574,-0.000000932010
+recent,restart,this_history_only,51,28,23,-5,0.000019494481,0.000038996604
+recent,restart,unchanged,2305,1271,1271,0,-0.000202472639,-0.000405179685
+recent,continuous,both,9,5,4,-1,-0.000000480478,-0.000000961820
+recent,continuous,this_history_only,40,19,21,2,-0.000008790228,-0.000017579027
+recent,continuous,unchanged,2316,1284,1284,0,-0.000163456086,-0.000326611627
+transfer,restart,both,23,13,10,-3,0.000007658542,0.000015319888
+transfer,restart,this_history_only,110,54,56,2,-0.000006871942,-0.000013743575
+transfer,restart,unchanged,4609,2572,2572,0,-0.000036293802,-0.000068667144
+transfer,continuous,both,23,13,10,-3,0.000007626105,0.000015254504
+transfer,continuous,this_history_only,84,38,46,8,-0.000002357719,-0.000004718740
+transfer,continuous,unchanged,4635,2604,2604,0,-0.000038340924,-0.000068071895

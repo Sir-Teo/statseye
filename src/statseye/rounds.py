@@ -19,7 +19,96 @@ from .league_blend import DRAW_MODES, SPORTS
 from .saved import _day
 
 FORMAT = "statseye-round-v1"
-MODEL_SET = "league-debut-v1"
+MODEL_SET = "league-debut-v4"
+SOCCER_SET = "league-debut-soccer-v5"
+COLLEGE_SET = "league-debut-college-football-v6"
+TENNIS_SET = "league-debut-tennis-v6"
+CONFIDENCE_SET = "league-debut-tennis-v8"
+PROMOTION_SET = "league-debut-soccer-v7"
+RECORD_SET = "league-debut-basketball-v7"
+OPENING_SET = "league-debut-american-football-v9"
+UNKNOWN_SET = "league-debut-other-v10"
+MIXTURE_SET = "league-debut-other-v11"
+SPACING_SET = "league-debut-other-v12"
+WIDTH_SET = "league-debut-other-v13"
+BALANCE_SET = "league-debut-soccer-v14"
+PROMOTED_BALANCE_SET = "league-debut-promoted-soccer-v14"
+DRAW_HOME_SET = "league-debut-soccer-v15"
+PROMOTED_DRAW_HOME_SET = "league-debut-promoted-soccer-v15"
+WORKLOAD_SET = "league-debut-basketball-v16"
+COVERAGE_SET = "league-debut-college-football-v17"
+COLLEGE_MIX_SET = "league-debut-college-football-v18"
+SURPRISE_SET = "league-debut-basketball-v19"
+OPPONENT_GAPS_SET = "league-debut-tennis-v20"
+TOUR_RECORDS_SET = "league-debut-tennis-v21"
+DRAW_ODDS_SET = "league-debut-soccer-v22"
+PROMOTED_DRAW_ODDS_SET = "league-debut-promoted-soccer-v22"
+SOCCER_HISTORY_SET = "league-debut-soccer-v23"
+PROMOTED_SOCCER_HISTORY_SET = "league-debut-promoted-soccer-v23"
+HOCKEY_SPLIT_SET = "league-debut-ice-hockey-v24"
+BASEBALL_RECORDS_SET = "league-debut-baseball-v25"
+AFL_DRAW_ODDS_SET = "league-debut-australian-football-v26"
+HOCKEY_ODDS_SET = "league-debut-ice-hockey-v27"
+TOUR_FIELD_SET = "league-debut-tennis-v28"
+AFL_MONTH_SET = "league-debut-australian-football-v29"
+BASKETBALL_GAPS_SET = "league-debut-basketball-v30"
+TOUR_LOSSES_SET = "league-debut-tennis-v31"
+COLLEGE_HOME_SET = "league-debut-college-football-v32"
+NFL_EXPERIENCE_SET = "league-debut-american-football-v33"
+BASKETBALL_STANDINGS_SET = "league-debut-basketball-v34"
+BASKETBALL_AGREEMENT_SET = "league-debut-basketball-v35"
+BASEBALL_SCHEDULE_SET = "league-debut-baseball-v36"
+HOCKEY_LOSSES_SET = "league-debut-ice-hockey-v37"
+TOUR_BREAKS_SET = "league-debut-tennis-v38"
+TOUR_ACTIVITY_SET = "league-debut-tennis-v39"
+SOCCER_PACE_SET = "league-debut-soccer-v40"
+PROMOTED_SOCCER_PACE_SET = "league-debut-promoted-soccer-v40"
+SOCCER_ROLES_SET = "league-debut-soccer-v41"
+PROMOTED_SOCCER_ROLES_SET = "league-debut-promoted-soccer-v41"
+HOCKEY_PACE_SET = "league-debut-ice-hockey-v42"
+TOUR_BALANCE_SET = "league-debut-tennis-v43"
+SOCCER_SPREAD_SET = "league-debut-soccer-v44"
+PROMOTED_SOCCER_SPREAD_SET = "league-debut-promoted-soccer-v44"
+OTHER_PACE_SET = "league-debut-other-v45"
+TOUR_FREQUENCY_SET = "league-debut-tennis-v46"
+TOUR_RUNS_SET = "league-debut-tennis-v47"
+TOUR_FOLLOW_SET = "league-debut-tennis-v48"
+OTHER_SCHEDULE_SET = "league-debut-other-v49"
+OTHER_HISTORY_SET = "league-debut-other-v50"
+TOUR_EXITS_SET = "league-debut-tennis-v51"
+NFL_MONDAY_SET = "league-debut-american-football-v52"
+HOCKEY_CONFIDENCE_SET = "league-debut-ice-hockey-v53"
+COLLEGE_GAPS_SET = "league-debut-college-football-v54"
+AFL_BALANCE_SET = "league-debut-australian-football-v55"
+BASEBALL_CONFIDENCE_SET = "league-debut-baseball-v56"
+# Save the latest version, retaining older versions for grading.
+AUTO_DRAW_SETS = {
+    "baseball": (BASEBALL_CONFIDENCE_SET,),
+    "college-football": (COLLEGE_GAPS_SET,),
+    "american-football": (NFL_MONDAY_SET,),
+    "other": (
+        UNKNOWN_SET,
+        SPACING_SET,
+        WIDTH_SET,
+        OTHER_PACE_SET,
+        OTHER_SCHEDULE_SET,
+        OTHER_HISTORY_SET,
+    ),
+    "ice-hockey": (HOCKEY_SPLIT_SET, HOCKEY_ODDS_SET, HOCKEY_PACE_SET, HOCKEY_CONFIDENCE_SET),
+    "australian-football": (AFL_DRAW_ODDS_SET, AFL_MONTH_SET, AFL_BALANCE_SET),
+}
+SPORT_SETS = {
+    "baseball": BASEBALL_SCHEDULE_SET,
+    "ice-hockey": HOCKEY_LOSSES_SET,
+    "other": MIXTURE_SET,
+    "american-football": NFL_EXPERIENCE_SET,
+    "basketball": BASKETBALL_AGREEMENT_SET,
+    "college-football": COLLEGE_HOME_SET,
+    "tennis": TOUR_EXITS_SET,
+}
+MARGIN_SET = "league-debut-v3"
+ORIGINAL_SET = "league-debut-v1"
+BASKETBALL_SET = "league-debut-basketball-v2"
 METHODS = ("quick", "adaptive", "blend", "challenger")
 CONFIG = ("mode", "about", "sport", "draws", "promotion", "model_set", "result_rule")
 FIELDS = {"date", "season", "neutral", "home", "away", "home_games", "away_games", "probabilities"}
@@ -79,7 +168,89 @@ def _check_game(game, prior, draws):
 def _check(record, now):
     if not isinstance(record, dict) or record.get("format") != FORMAT:
         raise ValueError("Choose a comparison round JSON saved from Blend")
-    if record.keys() != HEAD or record["model_set"] != MODEL_SET:
+    if record.keys() != HEAD or not (
+        (
+            record["sport"] != "college-football"
+            and record["model_set"] in (MODEL_SET, MARGIN_SET, ORIGINAL_SET)
+        )
+        or (
+            record["model_set"] == PROMOTION_SET
+            and record["sport"] == "soccer"
+            and record["promotion"] is True
+        )
+        or (
+            record["sport"] == "soccer"
+            and record["model_set"]
+            in (
+                SOCCER_SET,
+                PROMOTED_SOCCER_HISTORY_SET if record["promotion"] else SOCCER_HISTORY_SET,
+                PROMOTED_SOCCER_ROLES_SET if record["promotion"] else SOCCER_ROLES_SET,
+            )
+        )
+        or (
+            record["sport"] == "soccer"
+            and record["draws"] in ("auto", "allowed")
+            and record["model_set"]
+            in (
+                (
+                    PROMOTED_BALANCE_SET,
+                    PROMOTED_DRAW_HOME_SET,
+                    PROMOTED_DRAW_ODDS_SET,
+                    PROMOTED_SOCCER_PACE_SET,
+                    PROMOTED_SOCCER_SPREAD_SET,
+                )
+                if record["promotion"]
+                else (BALANCE_SET, DRAW_HOME_SET, DRAW_ODDS_SET, SOCCER_PACE_SET, SOCCER_SPREAD_SET)
+            )
+        )
+        or (
+            record["draws"] == "auto"
+            and any(
+                record["sport"] == sport and record["model_set"] in versions
+                for sport, versions in AUTO_DRAW_SETS.items()
+            )
+        )
+        or (record["sport"] == "american-football" and record["model_set"] == OPENING_SET)
+        or (record["sport"] == "baseball" and record["model_set"] == BASEBALL_RECORDS_SET)
+        or (
+            record["model_set"] in (COLLEGE_SET, COVERAGE_SET, COLLEGE_MIX_SET)
+            and record["sport"] == "college-football"
+        )
+        or (
+            record["model_set"]
+            in (
+                TENNIS_SET,
+                CONFIDENCE_SET,
+                OPPONENT_GAPS_SET,
+                TOUR_RECORDS_SET,
+                TOUR_FIELD_SET,
+                TOUR_LOSSES_SET,
+                TOUR_BREAKS_SET,
+                TOUR_ACTIVITY_SET,
+                TOUR_BALANCE_SET,
+                TOUR_FREQUENCY_SET,
+                TOUR_RUNS_SET,
+                TOUR_FOLLOW_SET,
+            )
+            and record["sport"] == "tennis"
+        )
+        or (
+            record["model_set"]
+            in (
+                BASKETBALL_SET,
+                RECORD_SET,
+                WORKLOAD_SET,
+                SURPRISE_SET,
+                BASKETBALL_GAPS_SET,
+                BASKETBALL_STANDINGS_SET,
+            )
+            and record["sport"] == "basketball"
+        )
+        or any(
+            record["sport"] == sport and record["model_set"] == version
+            for sport, version in SPORT_SETS.items()
+        )
+    ):
         raise ValueError("Incomplete round or unsupported forecast models")
     if (
         record["sport"] not in SPORTS
@@ -170,9 +341,17 @@ def issue(
     now = _now()
     if not practice:
         _check_times(file, first["about"], day, now)
+    model_set = SPORT_SETS.get(sport, MODEL_SET)
+    if sport == "soccer":
+        if draws == "never":
+            model_set = PROMOTED_SOCCER_ROLES_SET if promotion else SOCCER_ROLES_SET
+        else:
+            model_set = PROMOTED_SOCCER_SPREAD_SET if promotion else SOCCER_SPREAD_SET
+    if draws == "auto" and sport in AUTO_DRAW_SETS:
+        model_set = AUTO_DRAW_SETS[sport][-1]
     record = dict(
         format=FORMAT,
-        model_set=MODEL_SET,
+        model_set=model_set,
         saved_at=stamp(now),
         version=release,
         mode="practice" if practice else "prospective",
@@ -205,11 +384,13 @@ def _load(texts, now):
             _check(record, now)
         except (ValueError, OverflowError, RecursionError) as exc:
             raise ValueError(f"Round {i} could not be read. {exc}") from None
-        if records and any(record[k] != records[0][k] for k in CONFIG):
+        if records and any(record[k] != records[0][k] for k in CONFIG if k != "model_set"):
             raise ValueError(
                 "Use the same competition, sport, result columns, draw rule and promotion setting. "
                 "Score practice rounds separately from prospective rounds."
             )
+        if records and record["model_set"] != records[0]["model_set"]:
+            raise ValueError("Score rounds from different model versions separately.")
         records.append(record)
     return sorted(records, key=lambda r: (instant(r["saved_at"]), r["id"]))
 

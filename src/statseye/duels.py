@@ -1,7 +1,7 @@
 """Read head-to-head times and lower-is-better scores as wins, draws and losses."""
 
 from collections.abc import Iterable, Sequence
-from decimal import Decimal
+from decimal import Decimal, DecimalException
 from math import isfinite
 
 from . import finishes
@@ -35,6 +35,23 @@ def _text(cell) -> str:
     return "" if cell is None else str(cell).strip()
 
 
+def margin(home, away) -> float | None:
+    """Subtract CSV scores before rounding to the model's floating-point units."""
+    try:
+        if isinstance(home, str) and isinstance(away, str):
+            if not home or not away:
+                return None
+            home, away = Decimal(home), Decimal(away)
+        elif type(home) is not int or type(away) is not int:
+            home, away = float(home), float(away)
+        value = float(home - away)
+    except (TypeError, ValueError, DecimalException):
+        return None
+    if not isfinite(value) or (not value and home != away):
+        raise ValueError("Score difference outside the supported range")
+    return value
+
+
 def _check_scores(row: dict, line: int) -> None:
     """Only two blank cells denote a fixture. A numeric zero is a result."""
     if not all(key in row for key in SCORES):
@@ -56,6 +73,13 @@ def _check_scores(row: dict, line: int) -> None:
         raise ValueError(
             f"Check line {line}. Give both scores or leave both blank for a future game."
         )
+    if all(cells):
+        try:
+            gap = margin(*cells)
+        except ValueError:
+            gap = None
+        if gap is None:
+            raise ValueError(f"Check line {line}. Rescale the scores so their difference fits.")
 
 
 def _scores(row: dict, kind: str) -> tuple[str, str]:

@@ -1,6 +1,6 @@
 # StatsEye 0.2.0 forecast results
 
-[How Blend works](README.md#how-earlier-results-enter-the-forecast) · [First appearances](../entrants/README.md) · [Reproduce the results](#reproduce-the-results)
+[Current archive comparison](archive.md) · [How Blend works](README.md#how-earlier-results-enter-the-forecast) · [First appearances](../entrants/README.md) · [Reproduce the results](#reproduce-the-results)
 
 **Blend helped most with limited history.** After 2–19 earlier league results, it reduced half Brier error by 2.71% relative to Quick and improved top picks from 50.38% to 52.00%. It had lower error in 27 of 30 competitions. With continuous history, the difference was small enough that the interval included zero.
 
@@ -64,7 +64,7 @@ import numpy as np
 from research.entrants.sources import america, original, soccer
 from research.league_blend.report import clusters, scores
 from statseye import adapt, any_sport
-from statseye.league_blend import Blend
+from research.league_blend.replay import ReleaseBlend as Blend
 
 nba, nfl, football = (Path(os.environ[k]) for k in ("NBA", "NFL", "SOCCER"))
 adapt.AHEAD = 1

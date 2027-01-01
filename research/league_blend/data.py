@@ -13,13 +13,17 @@ from statseye.nba import STANDARD_GAMES, archive_files
 
 def recent(folder: Path, year: int) -> list[dict]:
     """Check team logs against the schedule before extracting regular-season scores."""
-    import duckdb
-
     if year not in range(2022, 2027):
         raise ValueError("Expected an NBA season ending in 2022 through 2026")
     files = archive_files(folder, year)
     schedule = str(folder / files["schedule"]["name"])
     logs = str(folder / files["team_game_logs"]["name"])
+    return _nba_scores(schedule, logs, year, STANDARD_GAMES)
+
+
+def _nba_scores(schedule: str, logs: str, year: int, expected: int) -> list[dict]:
+    import duckdb
+
     with duckdb.connect(config={"threads": 1}) as db:
         n = db.execute(
             "SELECT count(*) FROM read_parquet(?) WHERE game_id LIKE '002%'", [logs]
@@ -43,11 +47,7 @@ def recent(folder: Path, year: int) -> list[dict]:
         """,
             [schedule, logs, logs, year],
         ).fetchall()
-    if (
-        n != 2 * STANDARD_GAMES
-        or len(matches) != STANDARD_GAMES
-        or len({m[0] for m in matches}) != STANDARD_GAMES
-    ):
+    if n != 2 * expected or len(matches) != expected or len({m[0] for m in matches}) != expected:
         raise ValueError(f"Missing, inconsistent or duplicated games in {year}")
     rows = [
         dict(
@@ -62,8 +62,8 @@ def recent(folder: Path, year: int) -> list[dict]:
         for _, day, h, a, hp, ap, neutral in matches
     ]
     counts = Counter(r[side] for r in rows for side in ("home", "away"))
-    if len(counts) != 30 or set(counts.values()) != {82}:
-        raise ValueError(f"Expected 30 distinct teams and 82 appearances in {year}")
+    if len(counts) != 30 or (expected == STANDARD_GAMES and set(counts.values()) != {82}):
+        raise ValueError(f"Unexpected teams or appearance counts in {year}")
     if len({(r["date"], r[side]) for r in rows for side in ("home", "away")}) != n:
         raise ValueError(f"Duplicate team on same date in {year}")
     return rows

@@ -39,6 +39,7 @@ escaped:
 
 On disk each history stores the keys of its event rows once as ``event_keys``.
 Game answers start with an index into ``game_keys``, followed by their values in that order.
+Scalar fields common to all games in a file are stored once in its ``game_defaults``.
 Both the page and :func:`load` restore the dictionaries without rounding the data.
 
 A ``game`` or ``one`` has the chances ``win``, ``level`` (null where nothing ends level) and
@@ -145,9 +146,11 @@ def load(folder: Path) -> dict:
     data = json.loads(text.removeprefix(BEFORE).removesuffix(AFTER))
     if layouts := data.pop("game_keys", None):
         for file in data["files"].values():
+            defaults = file.pop("game_defaults", {})
             for key, row in file["answers"].items():
                 if isinstance(row, list):
-                    file["answers"][key] = dict(zip(layouts[row[0]], row[1:], strict=True))
+                    values = dict(zip(layouts[row[0]], row[1:], strict=True))
+                    file["answers"][key] = defaults | values
     for file in data["files"].values():
         for answer in file["answers"].values():
             if keys := answer.pop("rival_keys", None):
@@ -159,6 +162,19 @@ def load(folder: Path) -> dict:
         if keys := report.pop("event_keys", None):
             report["events"] = [dict(zip(keys, row, strict=True)) for row in report["events"]]
     return data
+
+
+def _game_defaults(answers: dict) -> dict:
+    """Share only immutable fields. In particular, false and zero must remain distinct."""
+    games = [answer for answer in answers.values() if answer.get("kind") == "game"]
+    if len(games) < 2:
+        return {}
+    return {
+        key: value
+        for key, value in games[0].items()
+        if not isinstance(value, list | dict)
+        and all(key in game and type(game[key]) is type(value) and game[key] == value for game in games)
+    }
 
 
 def write(folder: Path) -> dict[str, int]:
@@ -174,6 +190,9 @@ def write(folder: Path) -> dict[str, int]:
     # A scheduled game has extra fields compared with a hypothetical pairing.
     layouts = []
     for file in data["files"].values():
+        defaults = _game_defaults(file["answers"])
+        if defaults:
+            file["game_defaults"] = defaults
         for key, answer in file["answers"].items():
             if answer.get("kind") == "rivals":
                 # Keep every probability at full precision. The self-comparison is null.
@@ -185,10 +204,10 @@ def write(folder: Path) -> dict[str, int]:
                         None if row is None else [row[k] for k in keys] for row in rows
                     ]
             if answer.get("kind") == "game":
-                columns = list(answer)
+                columns = [k for k in answer if k not in defaults]
                 if columns not in layouts:
                     layouts.append(columns)
-                file["answers"][key] = [layouts.index(columns), *answer.values()]
+                file["answers"][key] = [layouts.index(columns), *(answer[k] for k in columns)]
     if layouts:
         data["game_keys"] = layouts
     told = json.dumps(data, ensure_ascii=True, separators=(",", ":"), allow_nan=False)

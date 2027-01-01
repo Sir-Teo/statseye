@@ -192,7 +192,8 @@ def test_clean_release_example_retains_exact_probabilities_and_original_rows(tmp
     assert file.rows == list(csv.DictReader(io.StringIO(source)))
     assert not file.match_notes
     (game,) = forecast(file.rows, sport="soccer")["games"]
-    assert game["win"] == pytest.approx(0.474882289592629, abs=1e-13)
+    # Laurel is making its debut. Soccer v15 through v23 agree here.
+    assert game["win"] == pytest.approx(0.5109296290807519, abs=1e-13)
 
 
 def test_bad_timestamp_cannot_silently_shift_kickoff_in_the_commands(tmp_path):
@@ -212,3 +213,24 @@ def test_season_explorer_checks_other_seasons_before_training(tmp_path):
     path.write_text(HEADER + "\n" + PAST + PAST + FIXTURE, "utf-8")
     with pytest.raises(own.Refused, match="Duplicate result on lines 2 and 4"):
         own.read(path)
+
+
+def test_decimal_scores_keep_the_winner_and_equal_margins_across_readers(tmp_path):
+    source = (
+        HEADER + "\n2025-01-01,A,B,0.3,0.2\n2025-01-02,B,A,0.1,0.2\n"
+        "2025-01-03,A,B,100.000000000000001,100\n2025-01-04,A,B,,\n"
+    )
+    file = _load(tmp_path, source)
+    assert [g.margin for g in any_sport.read(file.rows)] == [0.1, -0.1, 1e-15, None]
+    assert not summary(file)["level"]
+    options = dict(sport="tennis", draws="never")
+    issued = rounds.issue(file, forecast(file.rows, **options), practice=True, **options)
+    final = read((HEADER + "\n2025-01-04,A,B,100,100.000000000000001\n").encode())
+    result = rounds.grade(final, [canonical(issued)])
+    assert result["games"][0]["outcome"] == "away"
+    _refused(tmp_path, source + "2025-01-03,A,B,100,100\n", "Conflicting results")
+
+
+@pytest.mark.parametrize("scores", ["1e308,-1e308", "1e-400,0"])
+def test_unrepresentable_margin_is_never_a_draw_or_fixture(tmp_path, scores):
+    _refused(tmp_path, HEADER + f"\n2025-01-01,A,B,{scores}\n", "line 2.*difference")

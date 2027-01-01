@@ -6,11 +6,11 @@ every result from that day, including when a team plays twice.
 
 from bisect import bisect_right
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from math import fsum
-from typing import NamedTuple
+from typing import NamedTuple, Protocol
 
 from .. import any_sport, duels
 from ..adapt import LEAST, Live
@@ -267,17 +267,24 @@ class TopPicks:
 
     def add(self, outcomes: list[tuple[float, float]]) -> _Pick:
         """Score the pick once and reuse it in the date and individual event reports."""
+        pick = self.score(outcomes)
+        self.record(pick)
+        return pick
+
+    @staticmethod
+    def score(outcomes: list[tuple[float, float]]) -> _Pick:
         # Never break a tie by name or file order. Average over all choices,
         # including apparent ties separated only by numerical noise.
         best = max(p for p, _ in outcomes)
         top = [i for i, (p, _) in enumerate(outcomes) if best - p <= 1e-12]
         k = len(top)
-        self._tied += k > 1
-        pick = _Pick(
+        return _Pick(
             top, fsum(outcomes[i][0] for i in top) / k, fsum(outcomes[i][1] for i in top) / k
         )
+
+    def record(self, pick: _Pick) -> None:
+        self._tied += len(pick.indices) > 1
         self._bands.add(pick.forecast, pick.credit)
-        return pick
 
     def summary(self) -> dict:
         bands = self._bands.rows()
@@ -336,7 +343,14 @@ class _Day:
         return self.single.credit + self.tied.credit
 
 
-def _omissions(days: list[_Day], totals: list[float], *, dates: bool = False) -> dict | None:
+class ScoredDate(Protocol):
+    date: str
+
+    @property
+    def scored(self) -> int: ...
+
+
+def omissions(days: Sequence[ScoredDate], totals: list[float], *, dates: bool = False) -> dict | None:
     """Range of event means when each date is omitted in turn, holding forecasts fixed."""
     if len(days) < 2:
         return None
@@ -378,7 +392,7 @@ def _period(days: list[_Day], top: dict | None = None) -> dict:
         )
 
     def comparison(deltas: list[float]) -> dict:
-        return dict(difference=fsum(deltas) / n, omission=_omissions(days, deltas, dates=True))
+        return dict(difference=fsum(deltas) / n, omission=omissions(days, deltas, dates=True))
 
     return dict(
         first=days[0].date,
@@ -441,7 +455,7 @@ class Scores:
         cut = len(days) // 2
         periods = [_period(days[:cut]), _period(days[cut:])] if cut else []
         top = self._top.summary() | {
-            "leave_one_date": _omissions(days, [d.credit - d.expected for d in days])
+            "leave_one_date": omissions(days, [d.credit - d.expected for d in days])
         }
         return _period(days, top) | {"periods": periods}
 

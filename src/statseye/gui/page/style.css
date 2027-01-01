@@ -203,6 +203,59 @@ align-items:start}
 /* Earlier forecasts. A ring and a solid dot remain distinct when the two rates coincide. */
 .replay{margin-top:24px}
 .replay h3{margin-top:32px;font-size:18px}
+.league-lead{display:grid;gap:3px;margin-top:16px;padding:14px 16px;background:var(--tint);
+border-left:3px solid var(--accent);border-radius:0 8px 8px 0}
+.league-lead b{color:var(--ink);font-variant-numeric:tabular-nums}
+.short-rest{display:block;color:var(--accent);font-size:13px;font-weight:600}
+.league-picks{max-width:696px;margin-top:24px}
+.league-picks h4{font-size:16px;color:var(--ink);margin:0}
+.pick-rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.pick-rates>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;
+gap:4px 8px;padding:12px 16px;background:var(--surface);border:1px solid var(--grid);
+border-radius:10px;font-variant-numeric:tabular-nums}
+.pick-rates strong{font-size:24px;color:var(--ink);letter-spacing:-.03em}
+.pick-meter{position:relative;flex:0 0 100%;background:var(--grid);height:8px;border-radius:4px;margin:8px 0}
+.pick-meter i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:4px}
+.pick-meter i+i{width:3px;top:-4px;bottom:-4px;margin-left:-1.5px;background:var(--ink);outline:1px solid var(--surface)}
+.pick-bands summary{padding-block:10px;color:var(--ink);font-weight:600}
+.pick-bands .field{max-width:240px}
+.pick-bands .plain{margin-top:8px;color:var(--accent);font-size:14px}
+@media(max-width:520px){
+.pick-rates{gap:8px}
+.pick-rates>div{padding:10px;gap:2px}
+.pick-rates strong{flex-basis:100%;font-size:22px}
+.pick-rates .small{font-size:13px}
+}
+.replay .periods{margin-top:12px}
+.replay .periods summary{font-weight:600;color:var(--ink);padding-block:10px}
+.replay .periods .plain{color:var(--accent)}
+.replay .periods td{font-variant-numeric:tabular-nums}
+.date-inspector{margin-top:16px;padding:16px 20px;border:1px solid var(--grid);
+background:var(--surface);border-radius:10px}
+.date-heading,.date-slider{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.date-heading{min-height:32px;flex-wrap:wrap;gap:0 8px}
+.replay .date-heading .plain{margin:0}
+.date-slider{margin:6px 0 12px}
+.date-slider input{accent-color:var(--accent);cursor:pointer;flex:1 1 0;min-width:0;height:36px}
+.date-slider button{width:44px;padding:0;font-size:20px}
+.date-slider button:disabled{opacity:.45;cursor:default}
+.date-error{display:grid;align-items:center;grid-template-columns:9ch minmax(0,1fr) 9ch;
+gap:10px;font-size:14px;font-variant-numeric:tabular-nums;margin-top:6px}
+.date-error b{text-align:right;color:var(--ink)}
+.date-error span,.date-error i{display:block;height:9px;border-radius:3px;background:var(--grid)}
+.date-error i{background:var(--accent)}
+.date-error+.date-error i{background:var(--ink-2)}
+.date-inspector h4{font-size:17px;color:var(--ink);margin:3px 0;overflow-wrap:anywhere}
+.date-inspector table th:first-child{width:40%}
+.date-inspector tr.focus :is(th,td){background:var(--tint)}
+.date-inspector table td{font-variant-numeric:tabular-nums}
+@media(max-width:520px){
+.date-inspector{padding:12px 9px}
+.date-inspector table th:first-child{width:33%}
+.date-inspector .date-error{gap:6px;font-size:13px}
+.replay .date-inspector.outcomes :is(th,td){font-size:13px;padding-inline:2px}
+}
+@media(forced-colors:active){.date-error span,.date-error i{forced-color-adjust:none}}
 .league-scores tbody tr:first-child{background:var(--tint);font-weight:600}
 .league-scores tr :is(th,td){padding-inline:8px}
 .league-scores th{white-space:normal}
@@ -341,6 +394,31 @@ tbody tr:last-child th{border-bottom:0}
 .view h2+.gap{margin-top:8px}
 .tools{display:flex;gap:16px 24px;flex-wrap:wrap;align-items:end;margin-bottom:28px}
 .tools .field{flex:0 1 260px}
+.fixtures .tools{gap:8px 20px;margin-bottom:10px}
+.fixture-count{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+gap:8px 16px;padding-bottom:8px;border-bottom:1px solid var(--grid)}
+.fixture-pages:not([hidden]){display:flex;gap:8px}
+.fixture-pages button{font-size:14px;min-width:84px}
+.fixture-pages button:disabled{opacity:.5;cursor:default}
+.meet .chance span{display:none}
+.meet .visual .plain{color:var(--accent);font-size:14px;font-weight:600;margin-top:4px}
+.match-detail{width:min(516px,calc(100% - 24px));max-height:90dvh;overflow:auto;
+box-sizing:border-box;background:var(--surface);color:var(--ink);border:1px solid var(--grid);
+border-radius:16px;padding:20px 24px;margin:auto;box-shadow:0 18px 60px #08122338}
+.match-detail::backdrop{background:#07142685}
+.match-detail h2{margin-top:12px;overflow-wrap:anywhere}
+.match-detail strong{font-size:20px;letter-spacing:-.02em;color:var(--accent);overflow-wrap:anywhere}
+.match-detail .bar3{width:100%;height:12px;margin:14px 0 10px}
+.match-detail .focus :is(td,th){background:var(--tint);font-weight:650}
+.match-detail .round-table :is(td,th){padding-inline:6px}
+.match-history{background:var(--plane);border-radius:10px;padding:14px 16px;margin-top:16px}
+.match-history p{margin-top:5px}
+.match-history .small,.match-detail .date-heading{color:var(--ink-2)}
+@media(max-width:520px){
+.match-detail{padding:12px}
+.match-detail .round-table :is(td,th){padding-inline:2px;font-size:13px}
+.match-history{padding:10px 12px}
+}
 .bar3{display:flex;gap:2px;height:10px;width:180px}
 .bar3 i{display:block;min-width:0}
 .bar3 .home{background:var(--s1);border-radius:3px 0 0 3px}
@@ -397,6 +475,26 @@ margin:24px 0 0;overflow:visible}
 .tabs [role=tab]:last-child:nth-child(odd){grid-column:1/-1}
 .tabs [role=tab][aria-selected=true]{background:var(--wash)}
 }
+/* Keep the matchup and all of its probabilities together on narrow screens. */
+@media (max-width:780px){
+.meet,.meet tbody{display:block;width:100%}
+.meet thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.meet tbody tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 10px;
+padding:16px 0;border-bottom:1px solid var(--grid);align-items:start}
+.meet tbody td{grid-column:span 3;padding:0;min-width:0;max-width:none;border:0;
+white-space:normal;overflow-wrap:anywhere;font-size:14px}
+.meet tbody td.competition{grid-row:1;grid-column:4/-1;text-align:right}
+.meet tbody td.matchup,.meet tbody td.visual{grid-column:1/-1}
+.meet .matchup button{overflow-wrap:anywhere}
+.meet tbody td.name{grid-row:2;font-size:16px}
+.meet tbody td.name+.name{text-align:right}
+.meet tbody td.chance{grid-row:3;grid-column:span 2;text-align:center;font-weight:600;font-size:16px}
+.meet tbody td.chance.two-way{grid-column:span 3}
+.meet tbody td.first{text-align:left}
+.meet tbody td.last{text-align:right}
+.meet .chance span{display:block;font-size:13px;font-weight:400;color:var(--ink-2)}
+.meet .bar3{height:7px;width:100%;gap:0;overflow:hidden;border-radius:4px}
+}
 @media (max-width:600px){
 .mast,main{width:calc(100% - 36px)}
 .start{padding-top:24px}
@@ -417,8 +515,6 @@ padding:12px 4px;min-height:72px;text-align:center;font-size:14px}
 .ask .right,.ask .right input{text-align:left}
 .ask .right{grid-column:1;grid-row:2}
 .swap{grid-column:2;grid-row:1/3;align-self:center;margin-top:20px;transform:rotate(90deg)}
-.year{display:none}
-.meet .stamp{display:block}
 th{white-space:normal}
 .heat td.cell{min-width:36px}
 .heat tbody th{min-width:0;max-width:130px}
@@ -440,8 +536,6 @@ th{white-space:normal}
 .review .pager button{font-size:14px;padding:0 10px}
 .outcomes :is(td,th),.outcomes tfoot :is(td,th){padding-inline:3px;font-size:13px}
 .outcomes small{font-size:12px}
-/* The three numbers beside it say the same. */
-.meet th:last-child,.meet td:last-child{display:none}
 /* The drawing goes below the name, in place of a column that would be out of sight. */
 .drawn{display:none}
 .under.under{display:block}

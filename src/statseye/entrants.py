@@ -112,14 +112,16 @@ class DebutForecasts:
             raise ValueError("Create a new batch after adding results")
         base = components[2]
         evidence = _evidence(self._model, game, self)
-        return base if evidence is None else _adjust(base, evidence)
+        if evidence is None:
+            return base
+        return _adjust(base, evidence, promoted_wins=self._model._mix.profile.promoted_wins)
 
 
-def _adjust(base: Chances, evidence: _Evidence) -> Chances:
+def _adjust(base: Chances, evidence: _Evidence, *, promoted_wins: int = 4) -> Chances:
     """Average Blend with a regularized, venue-neutral odds estimate."""
-    # Twelve pseudo-games. Only leagues with explicit promotion have a
-    # below-average prior for newcomers at a season boundary.
-    initial = 4 if evidence.promoted else 6
+    # Blend already discounts promotions. Use a smaller second discount
+    # in soccer, where new names can also arrive from higher divisions.
+    initial = promoted_wins if evidence.promoted else 6
     wins = evidence.wins + initial
     losses = evidence.losses + 12 - initial
     # Divide entrant win odds by opponent win odds, with five prior wins

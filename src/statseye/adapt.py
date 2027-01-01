@@ -144,6 +144,8 @@ class Played(NamedTuple):
     did: Mapping[str, Mapping[str, float]] | None = None
     """What each person did in it, such as ``{"Ann Lee": {"points": 21, "minutes": 33}}``, by the names in
     ``Contest.people``. It says how good they are when they start another game."""
+    total: float | None = None
+    """Combined score when recorded. A result with only a margin leaves this unset."""
 
 
 def replay(games: Iterable[Played], settings: Settings, *, forget: float | None = None,

@@ -106,8 +106,7 @@ def score(r):
     """Home winning margin, or None if it is not played yet."""
     if "home_score" not in r or "away_score" not in r:
         r = duels.as_scores([r])[0]
-    home, away = (number(r, side + "_score") for side in ("home", "away"))
-    return None if home is None or away is None else home - away
+    return duels.margin(r.get("home_score"), r.get("away_score"))
 
 
 def day_order(row: dict) -> tuple:
@@ -129,7 +128,15 @@ def day_game(day: str, row: dict, index: int) -> Played:
         neutral=row.get("neutral") in YES,
         people=people(row["home"], row["away"]),
     )
-    return Played(contest, score(row), at + DAY)
+    return Played(contest, score(row), at + DAY, total=_score_total(row))
+
+
+def _score_total(row):
+    """Only a complete pair of nonnegative scores supplies a match total."""
+    home, away = number(row, "home_score"), number(row, "away_score")
+    if home is not None and away is not None and min(home, away) >= 0 and isfinite(home + away):
+        return home + away
+    return None
 
 
 def counted(r, sign=-1):
@@ -247,7 +254,7 @@ def _read(rows):
                        r.get("neutral") in YES, facts, long=r.get("long") in YES, where=r.get("competition") or "",
                        on=(r["on"],) if r.get("on") else (), people=people(r["home"], r["away"]) if apart else ((), ()))
         # Only the day is known, so a result teaches from the next day on.
-        yield Played(game, score(r), at + DAY, line, counted(r))
+        yield Played(game, score(r), at + DAY, line, counted(r), total=_score_total(r))
 
 
 def outcome_line(told, home, away):

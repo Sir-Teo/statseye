@@ -6,6 +6,19 @@ Debut is an optional comparison for a team with no results in this history playi
 
 ## Recommendation
 
+[Revising the soccer promotion prior](promotion.md) improved both losses
+relative to the previous Debut and picked one more winner across the 217
+additional games. Blend still picked three more winners. For soccer with
+promotion enabled, the peer estimate now starts with five wins and seven
+losses for a qualifying promotion. Other settings are unchanged.
+
+In a [separate tennis trial](../league_blend/tour_debuts.md), reducing
+Blend’s confidence in strong favorites helped Blend across the two
+tours but raised both Debut losses over 156 first appearances with
+continuous history. The proposed adjustment was rejected.
+
+## Original evaluation
+
 **Keep Debut experimental.** On the 217 eligible games in the additional archives, it reduced average half Brier error by 0.000501 and log loss from 1.013399 to 1.012801. It changed the favorite in 22 games and made four fewer correct top picks, falling from 106 to 102. The paired 95% interval for the error difference spans both gains and losses. Additional soccer accounted for 188 of the games and worsened on all three measures. Only three North American leagues contributed eligible debuts.
 
 | Sample | Debuts | Quick | Adaptive | Blend | Debut | 95% interval for Debut minus Blend |
@@ -23,7 +36,7 @@ These are game-weighted half Brier errors. Soccer and North America partition th
 
 **Simulated leagues.** Compared with Blend, Debut increased error by 0.002261 for weaker newcomers (398 games), reduced it by 0.000789 for average newcomers (414 games) and reduced it by 0.005172 for stronger newcomers (404 games). Adaptive had the lowest overall error in this exercise. The mix of entrants in an actual competition could lead to quite different results.
 
-## What changes in a forecast
+## How the original forecast worked
 
 Blend still forecasts each game. For a qualifying matchup, Debut gives half of the weight on a decisive result to Blend and half to a venue-neutral estimate. The latter compares the win odds of earlier newcomers with the win odds of the experienced opponent. Draw probability stays exactly as in Blend. A second appearance or a debut against an opponent with fewer than five previous games gets the original Blend forecast.
 

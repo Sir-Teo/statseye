@@ -49,6 +49,8 @@ Choose the home and away order before seeing the result. Set `neutral` to `1` or
 
 Use the same pair of result columns throughout. Enter both results or leave **both** blank. Keep the trailing commas, as in `2025-01-25,Ava,Bea,,`. A single score, a missing column or `TBD` stops the import and identifies the line.
 
+For decimal scores, StatsEye subtracts the recorded values before rounding the margin for the model. A win by 0.3 to 0.2 has the same margin as a win by 0.2 to 0.1. Keep the original precision when exporting from a spreadsheet.
+
 | Columns | Who wins | What the model uses |
 |---|---|---|
 | `home_score`, `away_score` | Higher score | The score difference and, where supported, totals |
@@ -141,6 +143,8 @@ When several completed matches have the same start time, the model orders their 
 
 **CSV downloads** for listed matches, events and season tables give the date of the latest result used under `results through`. The match list also gives the fixture `date`, the number of `prior results` in the chosen competition and the reason for any match `skipped`.
 
+With more than 12 fixtures, use **Find a side** or sort by **Closest win chances** to see the smallest gaps between the two sides’ win probabilities. **Highest outcome chance** includes draws. When some fixtures involve a team with zero earlier appearances, **Only fixtures with a newcomer** isolates those matches. The table shows up to 60 fixtures per page. Filtering and sorting leave downloads in the original forecast order with all fixtures included.
+
 ### Match details
 
 Under each win chance, **earlier games** counts completed matches on previous dates for that exact side name in the selected results. Home and away games count together. Two experienced doubles partners can have zero games as a pair. The fixture list flags sides with zero games and exports counts under `home earlier games` and `away earlier games`. Skipped matches leave those cells blank.
@@ -161,9 +165,25 @@ Use this experimental option for scheduled matches in one league. The first fore
 
 1. Open [the practice league](../examples/adaptive.csv) with `statseye gui examples/adaptive.csv`. Choose **Adaptive league**.
 2. Under **Forecast model**, choose **Blend**. Set **Sport** to **Soccer**, keep the **Automatic** draw rule and enable **Promotion and relegation** for this example.
-3. Find Ashwick against Laurel on 6 September 2025. Ashwick has ten results and Laurel has none. Blend estimates a **73.5% home win**, **13.4% draw** and **13.1% away win**.
+3. Find Ashwick against Laurel on 6 September 2025. Ashwick has ten results and Laurel has none. Blend estimates a **71.5% home win**, **15.8% draw** and **12.7% away win**.
 4. Select **Compare forecasts** to replay the league against **Quick replay** on the same games. Use **Earlier league results** to switch between opening games (2–19), 20–99, 100+ and all eligible games. The standard view starts at 20 when available. A shorter league can start at two results including a win, followed by a scored game on a later date.
 5. In this example the first three games provide the initial history. **Opening games** adds 18 comparisons on six dates. The standard view covers the nine later games. Blend has lower error early and Quick leads later. These fictional results illustrate how to read the comparison. For a live comparison, [save a round before play](#track-forecasts).
+
+**View matchup** opens a Blend fixture alongside Quick and Adaptive. The largest difference is the widest gap between any two estimates for the same outcome. It can be a draw. In lists of more than 12 fixtures, use **Order by → Largest model disagreement** to find those games first. Close the view with Escape to return to the same fixture.
+
+**Similar Blend picks** uses all eligible earlier games in the league, grouped by the probability assigned to the top pick. It includes different opponents and seasons. It shows a rate only when the range contains at least ten games. This describes historical performance and leaves the current forecast unchanged.
+
+**Correct top picks** compares the most likely outcomes from both models. A draw can be the pick. Each bar shows the share of correct picks, splitting credit for ties. The line marks the average probability assigned to those picks. A model can pick fewer winners and still have a better half Brier score because that score uses all three probabilities.
+
+Use **Check confidence by range** to see how often, for example, picks given a 60–70% chance actually happened. Switch between models or download both sets of ranges in one CSV. Changing the history range updates the cards, table and download together.
+
+**Compare by date** shows how busy dates affect the comparison. The main table gives each game equal weight. The per-date score averages the games on each date first, then gives each date equal weight. When you choose Blend, the app keeps the comparison from the same calculation that produced the fixtures. You can open it without training the league again.
+
+StatsEye also checks the lead by leaving out each date in turn while keeping every forecast fixed. In the practice league, select **All eligible games**. Blend has lower error overall. Quick leads if you omit 14 September 2024. This check tells you how much one date matters. It cannot establish which model will do better next season.
+
+Use the slider or the arrow buttons to inspect a date. The bars show mean half Brier scores across that day’s games. Shorter bars indicate lower error. Below them, the highlighted result comes from the game with the largest absolute difference in error between the models. For example, Eastfen drew with Ashwick on 14 September. Blend gave a draw a 22.3% chance and Quick gave it 0%. This example was selected after the results were known, so use the full comparison to judge performance.
+
+**Download daily scores CSV** includes only the selected range. Each row gives the date’s game count, earlier result count and both mean scores. It also identifies the highlighted game, including its time or ID when available, the actual outcome, both models’ original probabilities and the error for each forecast. The game columns refer to that one match.
 
 **Team experience** uses each team’s appearances before the forecast date. Both teams can be under five games. With an opponent on five or more, the other team is grouped as a debut, one to four games, or five or more. A debut in this table describes the team’s history. The experimental Debut model is only available in [saved rounds](#track-forecasts).
 
@@ -174,9 +194,91 @@ For your own file, enable promotion only if teams enter from a lower league at s
 | Model | How it handles limited history |
 |---|---|
 | [Adaptive](../research/adaptive/README.md) | The initial selection. Combines six estimates that react at different speeds. Long breaks and season changes reduce the influence of older games. Draws receive zero probability until one occurs. |
-| [Blend](../research/league_blend/README.md) | Combines Quick and Adaptive. It starts with sport-specific estimates, learns their weights from past games and tracks how earlier newcomers performed. Repeated surprising margins can change its estimate of team strength. |
+| [Blend](../research/league_blend/schedule.md) | Combines Quick and Adaptive. In team sports, it also estimates how well each team played relative to its opponents. Its weight falls as results accumulate, with a floor of 50% in baseball. Tennis uses earlier appearances. For neutral matches between returning players it also considers recent activity and the strength of opponents faced in the past year. |
 
 These models ignore odds, lineups and extra statistics. Adaptive and the appearance counts treat each named pair as one competitor. The Quick component of Blend can recognize individual partners. For changing partnerships or knockout tournaments, start with the regular match forecast. The league options leave the usual fixture, strength and season models unchanged.
+
+**Tennis.** Use `neutral=1` for neutral matches and keep player names consistent. Blend uses the ratings that opponents had when the matches were played. For two returning players, it also adjusts [confidence in the favorite](../research/league_blend/confidence.md) based on the shorter match history. It gives less weight to strong odds when one player has few recorded matches. Blend also checks [how recently earlier opponents had played](../research/league_blend/opponent_gaps.md) when each player faced them. It gives a small boost to the player who faced more recently active opponents. This adjustment leaves the favorite unchanged. Missing matches can make opponents look less active than they were.
+
+When one player has [one to four earlier matches](../research/league_blend/tour_records.md) and the other has at least as many, Blend also compares how often they have played. More matches can indicate that a player advanced further in past tournaments. This can strengthen a small advantage for an experienced player or reduce confidence in a heavy favorite. It keeps the same favorite and draw probability. First appearances are unaffected.
+
+Blend also looks back one year to see how often each player faced [opponents making their first appearance in the file](../research/league_blend/tour_field.md). It gives a small advantage to the player who faced fewer such opponents relative to their match count. This adjustment keeps the same favorite and draw probability. Gaps in the file can make experienced players look new.
+
+A [quick return after a loss](../research/league_blend/tour_losses.md) can change the favorite. In neutral matches between returning players, Blend lowers a player's win probability if they lost in the last four days and recorded no win or draw in the last seven. If both qualify, the effects cancel. Only results from earlier dates count. Missing scores can make a win disappear from this comparison. Most of the improvement in the historical replay came from the WTA.
+
+For two returning players on neutral ground, Blend also checks [earlier matches after a break](../research/league_blend/tour_breaks.md). It looks back one year at matches where the player had no result in the preceding three days. It raises the chance of the player who more often faced an opponent active in those three days, allowing for short records. This adjustment keeps the favorite and draw probability fixed. Late or missing scores can distort this comparison.
+
+Blend then checks whether [both players played recently](../research/league_blend/tour_activity.md). If both have a recorded result in the previous four calendar days, it raises the favorite’s chance. If neither does, it lowers that chance. If only one does, the forecast stays the same. The window crosses seasons and uses the date played. The adjustment preserves the favorite and draw probability. In the 2026 replay, Blend was too confident when both players had played recently.
+
+Blend also uses [both players’ records](../research/league_blend/tour_balance.md) from the preceding 365 days. For each player, it divides wins minus losses by matches played plus four, which limits the effect of short records. A positive sum raises confidence in the favorite and a negative sum lowers it. This applies only to neutral matches between returning players. The favorite and draw chance stay the same.
+
+[Tennis v46](../research/league_blend/tour_frequency.md) gives a small advantage to the player who more often returned after a break. It counts matches in the last 90 days where the player had no result in the preceding four days, including first appearances in the file. It divides that count by matches played in the window plus two. This adjustment applies only to neutral matches between returning players and preserves the favorite and draw chance. Missing results can look like breaks.
+
+[Tennis v47](../research/league_blend/tour_runs.md) compares how many matches each player had played since a break before each earlier win. A break means four calendar days without a recorded match. Beating someone who had played more matches earns extra credit. Beating someone who had played fewer earns less. Blend uses wins in the preceding year. This can change the favorite in neutral matches between returning players. It keeps the draw probability fixed. The count can cross tournament boundaries.
+
+[Tennis v48](../research/league_blend/tour_follow.md) looks at the opponents each player faced in the last 90 days. For each opponent, it counts wins and losses after that meeting date and before today. If those opponents have generally won more than they lost, Blend increases confidence in the favorite. Losing records reduce confidence. The adjustment applies only to neutral matches between returning players and keeps every favorite and draw probability unchanged.
+
+[Tennis v51](../research/league_blend/tour_exits.md) compares the same match counts as v47 before losses over the last 365 days. A loss to an opponent who had played more matches since a break counts less against the player. The reverse applies when the opponent had played fewer. This adjustment has less influence when both players have long records. It applies only to neutral matches between returning players and preserves the favorite and draw chance.
+
+For US college football, choose **College football** when the file covers the whole competition. This [setting](../research/league_blend/football.md) revisits earlier opponents as their results come in and uses home and road appearances. When both teams have played this season, Blend gives a smaller chance to the team that hosted more [visitors with short records](../research/league_blend/coverage.md), relative to its own game count. The adjustment shrinks as those visitors catch up. Missing games can bias the comparison. Use `neutral=1` for neutral sites and a consistent `season` label through postseason games.
+
+In the first college season in the file, Blend [increases confidence](../research/league_blend/college_mix.md) in the team it favors. When earlier seasons are available, this adjustment fades and Quick gets more weight as both teams accumulate games. In the historical comparison, this improved probability scores but cost four correct picks with continuous history.
+
+Once both college teams have played this season, Blend [reduces home advantage](../research/league_blend/college_home.md) if either team has played only at home. The reduction is larger if both qualify. A neutral game ends a team's run of home games. The adjustment skips neutral fixtures, leaves draw probabilities unchanged and can change the favorite. Missing road games can make it apply too often.
+
+With **automatic draws**, [college football v54](../research/league_blend/college_gaps.md) also checks every earlier opponent this season, at any venue. A team gets less credit when its opponents have played fewer games than it has. Larger scoring gaps count more, whether the team won or lost. The effect shrinks as opponents catch up. This can change the favorite while keeping the draw chance fixed. It skips neutral fixtures and each team's first game of the season.
+
+For the NFL, choose **American football**. While both teams have fewer than 20 previous games in the file, Blend gives [opponent-adjusted scoring margins](../research/league_blend/openings.md) extra weight. After both teams have played this season, [v33](../research/league_blend/nfl_experience.md) also checks confidence against the teams’ season point differentials and Quick. Quick gets more weight when both teams have longer records from previous seasons. This adjustment leaves the favorite and draw chance alone. It improved both probability scores overall in the 2015–25 NFL replay but worsened them in restarted games with fewer than 100 earlier results.
+
+With **automatic draws**, [American football v52](../research/league_blend/football_weekday.md) gives a small boost to the team with more Monday wins in its last three games this season. Both teams must have played this season. The adjustment preserves the favorite and draw chance. It improved probability scores in the regular season overall and worsened them in the playoffs. The weekday comes from NFL schedules and may be less useful in other leagues.
+
+**Soccer winners.** For teams that have both played before, Blend uses [the number of earlier team and league results](../research/league_blend/soccer_history.md) to adjust the home and away win probabilities. With little league history it gives Adaptive more weight for teams with short records and scoring margins more weight for teams with longer records. As the league history grows, Quick and Adaptive have more influence together. This adjustment leaves the draw probability unchanged and can change the favorite.
+
+When both teams have played this season, [v41](../research/league_blend/soccer_roles.md) also checks whether either has played only at home or only away. For example, when the host has played only away and the visitor only at home, Blend reduces the host’s win odds. Teams with more past results receive smaller adjustments. A team’s contribution ends after playing both roles or playing on neutral ground. Neutral fixtures skip this adjustment. It can change the favorite and keeps the draw probability unchanged. Include a season column for leagues that span calendar years.
+
+**Soccer draws.** For league matches that can end level, choose **Soccer** and **Automatic**. After the first draw, Blend accounts for [home advantage](../research/league_blend/draw_edge.md) at non-neutral venues and [how closely the teams are matched](../research/league_blend/balance.md). In an earlier [comparison across 22 divisions](../research/league_blend/settings.md) with season restarts, Soccer lowered half Brier and log loss in every division compared with Other. It added 74 correct picks over 40,963 matches. With continuous history the gains were smaller and varied by division. Promotion had no effect on the single-season forecasts in this replay.
+
+When both teams have played before, Soccer also checks [the win probabilities before the history adjustment](../research/league_blend/draw_odds.md) after accounting for earlier scoring margins. In a home fixture this can shift the chance of a draw by up to 2.5 percentage points. The adjustment leaves the favorite unchanged. It skips neutral games, games before the first recorded draw and draws already assigned at least one third probability.
+
+For those same fixtures, [v40](../research/league_blend/soccer_pace.md) also compares the total goals in each team’s earlier matches with the league average. Higher scoring tends to lower the draw estimate. Blend counts the previous season at half weight. The adjustment keeps the same favorite. In the historical replay it improved draw estimates overall but raised errors with fewer than 20 earlier results.
+
+[Soccer v44](../research/league_blend/soccer_spread.md) also uses the size of earlier wins and losses. If the favorite’s matches have had wider margins than its opponent’s, the draw estimate falls. If the opponent’s margins have been wider, it rises. The change is at most 2.5 percentage points and keeps the same favorite. The calculation uses the current season and half weight for the previous one. It skips neutral fixtures, first appearances, games through the first draw and draw probabilities of one third or more.
+
+Once the league has recorded a draw, Blend uses the sport’s usual draw rate to steady the estimate in short histories. This adjustment fades as results accumulate. It leaves the relative chances of the two teams winning unchanged. See the [22-division comparison](../research/league_blend/draws.md).
+
+**Baseball records.** Blend uses [season wins and losses](../research/league_blend/baseball_records.md) alongside run margins. It also [accounts for opponent strength](../research/league_blend/baseball_schedule.md) when assessing that record. The previous season counts one third as much as the current one. Include a season column to mark the boundary. Both adjustments preserve the draw probability and the set of favorites.
+
+With **Automatic**, [baseball v56](../research/league_blend/baseball_confidence.md) also compares the runs each team allowed five, ten and fifteen games ago with the league average this season. It uses a score only if the dates fit the expected interval. Doubleheaders count toward the game numbers, but Blend skips both scores for that team. This adjusts confidence without changing the favorite or draw probability. It skips neutral fixtures and season debuts.
+
+**Australian football.** With **Automatic**, Blend uses a 1% starting draw rate and [the estimated winner odds](../research/league_blend/afl_draw_odds.md) to calculate the chance of a tie once both teams have played. It then checks [each team's fixtures over the past month](../research/league_blend/afl_month.md). If both teams played in the last 11 days this season, it gives a small advantage to the team with fewer recent games. This can change the favorite. The draw probability stays fixed. Missing results can make a team look better rested.
+
+With **Automatic**, [Australian football v55](../research/league_blend/afl_balance.md) then checks how often each team has played at home and away this season. It gives shorter records less weight. A combined surplus of home games increases confidence in the favorite. A surplus of away games reduces it. This step preserves the favorite and draw chance. It skips neutral games and requires an earlier non-neutral game for each team this season.
+
+Choose **Draws allowed** to use the earlier draw calculation or **No draws** if the recorded scores always identify a winner. Both settings skip the monthly adjustment.
+
+**Basketball records.** Once both teams have played, Blend uses [wins and losses in the last 60 games](../research/league_blend/records.md) alongside scoring margins. The record can carry across seasons.
+
+**Basketball season records.** Include the season column. Once both teams have played this season, Blend makes a [separate adjustment](../research/league_blend/basketball_standings.md) for each team with more than 30 games. It raises the chances of teams near a 50% win rate and lowers them near 30%. The effect grows up to 70 games. It can change the favorite while leaving the draw chance unchanged. The recent NBA replay showed better probability estimates and fewer correct winner picks.
+
+**Basketball form.** Blend tracks [how far teams beat or miss expectations](../research/league_blend/surprises.md) within the current season. A narrow win can count against a strong favorite. Beyond half the league’s typical margin, a larger win adds no more credit. This adjustment improved both probability scores in the recent NBA replay but reduced correct picks. Include a season column to reset form between seasons.
+
+**Earlier basketball matchups.** Blend adds up the [gaps between the two teams’ pregame win probabilities](../research/league_blend/basketball_gaps.md) for each team this season. Once both have a forecast on record, the smaller total gets a slight advantage. For example, a 70% to 30% forecast adds 0.40 to each team’s total, whoever wins. Missing games can make one team’s total artificially low.
+
+**Basketball home advantage.** On non-neutral fixtures, Blend uses [both teams’ scoring margins](../research/league_blend/basketball_agreement.md) over their last 20 games this season. If both teams have been winning by large margins, the host can get a small boost. If both have been losing heavily, the visitor can get the boost. Blend skips it when Quick and Adaptive both favor that side or either team has yet to play this season. This can change the favorite while keeping the draw probability fixed.
+
+**Basketball workload.** If both teams played in the previous seven days of the current season, Blend gives a small advantage to the team with fewer [closely contested games](../research/league_blend/workload.md). It counts narrow margins more heavily than wide ones. Final scores give no direct measure of fatigue or player minutes. Include the full schedule so missing games do not distort the counts.
+
+**Ice hockey draws.** Choose **No draws** when your scores always include an overtime or shootout winner. Choose **Draws allowed** when you know a tie is possible. With **Automatic**, after more than 60 results without a tie, Blend [reduces the draw estimate](../research/league_blend/hockey_split.md) for two returning teams and splits the difference equally between them. This preserves the favorite. The estimate stays positive, and the adjustment ends after the first recorded tie. Once a tie is recorded, Blend uses [the win odds after accounting for rest](../research/league_blend/hockey_odds.md) to refine the draw estimate for returning teams. This has more influence early in the league history. An incomplete file can make a tie look less likely than it is.
+
+With **Automatic** after a tie, [v42](../research/league_blend/hockey_pace.md) also uses the goals scored by both sides in earlier games. A low-scoring matchup tends to raise the draw estimate. This adjustment moves the draw probability by at most 2.5 percentage points and preserves the favorite and the relative chances of either team winning.
+
+**Ice hockey losses.** Once both teams have played this season, Blend lowers the win chance of the team with the higher [rate of heavy losses](../research/league_blend/hockey_losses.md). A defeat counts if the margin exceeds 1.5 times the league’s earlier root mean square margin. Each team's game count includes ten extra games without a heavy loss to limit the effect of short records. This can change the favorite. With automatic draws, the scoring adjustment uses the revised win odds.
+
+**Ice hockey confidence.** With **Automatic**, [v53](../research/league_blend/hockey_confidence.md) gives a small boost to the side whose games have fewer goals this season. It counts both teams’ goals and adds five games at the league average to each record. This applies before and after the first tie. It leaves the favorite and draw chance unchanged. Both teams need an earlier game with scores this season. Neutral fixtures are unchanged.
+
+**Basketball and ice hockey on consecutive days.** Open the [basketball example](../examples/basketball-rest.csv), select **Blend** and choose **Basketball**. Ashwick and Laurel played the previous day against different opponents. Their next opponents last played two days earlier. Blend lowers the win chances of Ashwick and Laurel. Eastfen and Cinder both played the previous day, so their fixture gets no consecutive-day adjustment.
+
+The **Back-to-back** label identifies the side whose chance was lowered. The opponent must have a result 2–9 days earlier, and both results must come from the current season in the selected league. Keep the schedule complete and include a season column for leagues that span New Year. Missing games can distort the comparison. **Compare forecasts** shows the half Brier score with and without the consecutive-day adjustment on affected games only. Both forecasts keep the same basketball records, form, earlier matchup gaps, home advantage adjustment and weekly workload. In ice hockey, both forecasts keep the same adjustment for heavy losses. The [NBA replay](../research/league_blend/README.md#basketball-on-consecutive-days) found mixed results across seasons. The [hockey replay](../research/league_blend/schedule.md) found lower probability error with a smaller adjustment. You can still score older saved rounds. Score each model version separately.
 
 <details>
 <summary>Draw rules, supported sports and terminal commands</summary>
@@ -187,13 +289,24 @@ These models ignore odds, lineups and extra statistics. Adaptive and the appeara
 | Draws allowed | `--draws allowed` | Gives draws a chance before the first one, even in sports that usually resolve a tie. |
 | No draws | `--draws never` | Gives draws zero probability and rejects any tied result in the selected competition. |
 
-Choose the rule for the recorded scores. Hockey scores at the end of regulation may be tied. If the file includes every overtime or shootout winner, choose **No draws**. Blend defaults to **Automatic**.
+For **Other**, once both teams have played, Blend uses [earlier predictions and results](../research/league_blend/shifts.md) to adjust the relative chances of the two teams winning. It gives Adaptive more weight when the league’s earlier forecasts were good at separating favorites from underdogs. This applies under all three draw rules and leaves the draw estimate unchanged.
 
-Use a file with one competition in the terminal. Choose `soccer`, `handball`, `basketball`, `baseball`, `ice-hockey`, `american-football`, `australian-football`, `tennis` or `other` for `--blend`.
+For **Other** with **Automatic** draws, Blend uses [earlier winning margins](../research/league_blend/spacing.md) as well as the number of ties. When every win has nearly the same margin, the file may record only winners. Until a draw occurs, Blend reduces the chance of a tie but keeps it above zero. After the first draw, Blend [estimates how often a game could finish level](../research/league_blend/width.md) using the smallest winning margin and the spread of earlier margins. If a team repeatedly wins or loses by unexpected margins, Blend may lower the chance of a draw.
+
+[Other v45](../research/league_blend/other_pace.md) also uses team scoring totals and margins when draws are common and the smallest winning margin is large relative to typical margins. High combined scores and wider margins for the favorite lower the draw estimate. It needs earlier scores and at least one previous match for each team. The adjustment moves the draw chance by at most 2.5 percentage points and keeps the same favorite. Choose **Draws allowed** to use the standard starting draw rate without these automatic adjustments.
+
+[Other v49](../research/league_blend/other_schedule.md) adjusts the two win chances after calculating the draw chance. It uses previous scoring margins, the strength of earlier opponents and repeated unexpected results. Both teams must have played before. A shorter break reduces the adjustment. With less than a week since either team played, the adjustment keeps the same team ahead. It skips neutral fixtures and applies only to **Other** with **Automatic** draws.
+
+[Other v50](../research/league_blend/other_history.md) then updates the draw chance using those win odds and the average combined score in the league. When total scores are low, a clear favorite makes a draw less likely. Once the league has more than 200 results, repeated surprises have less influence on this update. It needs earlier scores, at least one prior draw and a previous game for each team. This step can move the draw chance by up to 2.5 percentage points. It keeps the same favorite and the same odds between the teams.
+
+Choose the rule for the recorded scores. For example, hockey scores at the end of regulation may be tied. Blend defaults to **Automatic**.
+
+Use a file with one competition in the terminal. Choose `soccer`, `handball`, `basketball`, `baseball`, `ice-hockey`, `american-football`, `college-football`, `australian-football`, `tennis` or `other` for `--blend`.
 
 ```sh
 statseye adaptive games.csv
 statseye adaptive examples/adaptive.csv --promotion
+statseye adaptive examples/adaptive.csv --blend soccer --draws auto --promotion
 statseye adaptive examples/adaptive.csv --blend soccer --draws allowed --promotion
 ```
 
@@ -202,6 +315,30 @@ statseye adaptive examples/adaptive.csv --blend soccer --draws allowed --promoti
 ## Track forecasts
 
 Open a match CSV and choose **Track rounds** to compare Quick, Adaptive, Blend and Debut on the same fixtures. You can also save and score under **Adaptive league → Blend**. For a one-model download, follow [Score saved forecasts](#score-saved-forecasts).
+
+Previous rounds still score using their saved probabilities. Load one model version at a time so that a comparison uses consistent methods. New rounds record the following versions.
+
+| Sport and settings | Saved model version |
+| --- | --- |
+| American football, automatic draws | `league-debut-american-football-v52` |
+| American football, draws allowed or disabled | `league-debut-american-football-v33` |
+| Australian football, automatic draws | `league-debut-australian-football-v55` |
+| Baseball, automatic draws | `league-debut-baseball-v56` |
+| Baseball, allowed or disabled draws | `league-debut-baseball-v36` |
+| Basketball | `league-debut-basketball-v35` |
+| College football, automatic draws | `league-debut-college-football-v54` |
+| College football, draws allowed or disabled | `league-debut-college-football-v32` |
+| Ice hockey, automatic draws | `league-debut-ice-hockey-v53` |
+| Ice hockey, draws allowed or disabled | `league-debut-ice-hockey-v37` |
+| Soccer, automatic or allowed draws, promotion off | `league-debut-soccer-v44` |
+| Soccer, automatic or allowed draws, promotion on | `league-debut-promoted-soccer-v44` |
+| Soccer, draws disabled, promotion off | `league-debut-soccer-v41` |
+| Soccer, draws disabled, promotion on | `league-debut-promoted-soccer-v41` |
+| Tennis | `league-debut-tennis-v51` |
+| Other, automatic draws | `league-debut-other-v50` |
+| Other, draws allowed or disabled | `league-debut-other-v11` |
+| Australian football, draws allowed or disabled | `league-debut-v4` |
+| Handball, all draw settings | `league-debut-v4` |
 
 ### Practice with three matches
 
@@ -256,7 +393,7 @@ Keep practice and prospective rounds separate. Use matching sport, competition, 
 <details>
 <summary>Debut, first saved date and comparison groups</summary>
 
-[Debut](../research/entrants/README.md) is experimental. It adjusts Blend only if one side has no earlier appearances and the other has at least five. Earlier newcomers and the experienced opponent's recent results inform the adjustment. Blend's draw chance stays the same. A renamed team may look new. Games with identical probabilities provide no evidence about the adjustment.
+[Debut](../research/entrants/README.md) is experimental. It adjusts Blend only if one side has no earlier appearances and the other has at least five. Earlier newcomers and the experienced opponent's recent results inform the adjustment. For soccer with promotion enabled, the [revised starting estimate](../research/entrants/promotion.md) gives a newcomer near the start of a season five wins and seven losses before counting how earlier newcomers performed. Blend's draw chance stays the same. A renamed team may look new. Games with identical probabilities provide no evidence about the adjustment.
 
 If you save several dates together, one newcomer may qualify repeatedly. **First saved date** counts only qualifying games on the newcomer’s earliest fixture date across the selected rounds. Earlier unplayed fixtures still count when finding that date. Groups without scored games are omitted.
 

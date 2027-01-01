@@ -4,7 +4,7 @@
 
 The default model is Adaptive. To use Blend, choose a sport with --blend.
 Use other, soccer, handball, basketball, baseball, ice-hockey, american-football,
-australian-football or tennis. For example, run
+college-football, australian-football or tennis. For example, run
 
     statseye adaptive games.csv --blend soccer --draws allowed --promotion
 

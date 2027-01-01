@@ -17,9 +17,456 @@ import numpy as np
 
 from research.adaptive.simulation import league
 from statseye import adapt, any_sport
+from statseye.football_ratings import CollegeRatings, CollegeScheduleRatings
 from statseye.league_blend import Blend, _Adjustments
 
 from .data import histories, season
+
+
+class AflBalanceBlend(Blend):
+    """Round v55, before baseball confidence used runs allowed at five-game intervals."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._runs_allowed = None
+
+
+class CollegeGapsBlend(AflBalanceBlend):
+    """Round v54, before Australian football used season home and away counts."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(afl_balance=False)
+
+
+class HockeyConfidenceBlend(CollegeGapsBlend):
+    """Round v53, before college football weighted short records by margin."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        if sport == "college-football":
+            self._football = CollegeScheduleRatings()
+
+
+class NflMondayBlend(HockeyConfidenceBlend):
+    """Round v52, before scoring rates adjusted hockey win probabilities."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(hockey_confidence=False)
+
+
+class TourExitsBlend(NflMondayBlend):
+    """Round v51, before American football used recent Monday wins."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._monday = None
+
+
+class OtherHistoryBlend(TourExitsBlend):
+    """Round v50, before tennis confidence used run lengths before losses."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(tour_exits=False)
+
+
+class OtherScheduleBlend(OtherHistoryBlend):
+    """Round v49, before refining automatic draws using final winner odds."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(draw_totals=False)
+
+
+class TourFollowBlend(OtherScheduleBlend):
+    """Round v48, before adjusting Other winner odds for previous opponents."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._other_schedule = None
+
+
+class TourRunsBlend(TourFollowBlend):
+    """Round v47, before adjusting confidence using opponents' later records."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(tour_follow=False)
+
+
+class TourFrequencyBlend(TourRunsBlend):
+    """Round v46, before comparing the lengths of tennis runs at earlier wins."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(tour_runs=False)
+
+
+class OtherPaceBlend(TourFrequencyBlend):
+    """Round v45, before using the frequency of tennis returns after breaks."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(tour_frequency=False)
+
+
+class SoccerSpreadBlend(OtherPaceBlend):
+    """Round v44, before using team scoring for automatic draws in Other."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._other_scoring = None
+
+
+class TourBalanceBlend(SoccerSpreadBlend):
+    """Round v43, before adjusting soccer draws for squared margins."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._soccer_margins = None
+
+
+class HockeyPaceBlend(TourBalanceBlend):
+    """Round v42, before adjusting tennis confidence using both records."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(tour_balance=False)
+
+
+class SoccerRolesBlend(HockeyPaceBlend):
+    """Round v41, before using goal totals for automatic hockey draws."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._hockey_pace = None
+
+
+class SoccerPaceBlend(SoccerRolesBlend):
+    """Round v40, before allowing for one-sided soccer schedules."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._soccer_roles = None
+
+
+class TourActivityBlend(SoccerPaceBlend):
+    """Round v39, before adjusting soccer draws for relative scoring."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._soccer_pace = None
+        self._mix.profile = self._mix.profile._replace(soccer_pace=False)
+
+
+class TourBreaksBlend(TourActivityBlend):
+    """Round v38, before using both tennis players' recent activity."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(tour_activity=False)
+
+
+class HockeyLossesBlend(TourBreaksBlend):
+    """Round v37, before adjusting tennis confidence after breaks."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(tour_breaks=False)
+
+
+class BaseballScheduleBlend(HockeyLossesBlend):
+    """Round v36, before counting heavy hockey losses."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._hockey = None
+
+
+class BasketballAgreementBlend(BaseballScheduleBlend):
+    """Round v35, before adjusting baseball records for opponent strength."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        if self._baseball is not None:
+            self._baseball.use_schedule = False
+
+
+class BasketballStandingsBlend(BasketballAgreementBlend):
+    """Round v34, before varying home advantage with both teams' margins."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._venue = None
+
+
+class NflExperienceBlend(BasketballStandingsBlend):
+    """Round v33, before using basketball season win rates."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._standings = None
+
+
+class CollegeHomeBlend(NflExperienceBlend):
+    """Round v32, before the American football confidence adjustment."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._nfl = None
+
+
+class TourLossesBlend(CollegeHomeBlend):
+    """Round v31, before reducing home advantage after all-home college starts."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(college_home=False)
+
+
+class BasketballGapsBlend(TourLossesBlend):
+    """Round v30, before adjusting for quick returns after losses in tennis."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(tour_losses=False)
+
+
+class AflMonthBlend(BasketballGapsBlend):
+    """Round v29, before accounting for earlier basketball mismatches."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._gaps = None
+
+
+class TourFieldBlend(AflMonthBlend):
+    """Round v28, before the monthly AFL schedule adjustment."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._afl = None
+
+
+class HockeyOddsBlend(TourFieldBlend):
+    """Round v27, before the first-appearance adjustment for earlier tennis opponents."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(tour_field=False)
+
+
+class AflDrawOddsBlend(HockeyOddsBlend):
+    """Round v26, before using final win odds for hockey draws."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(hockey_odds=False)
+
+
+class BaseballRecordsBlend(AflDrawOddsBlend):
+    """Round v25, before using final win odds for Australian football draws."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(afl_draw_odds=False)
+
+
+class HockeySplitBlend(BaseballRecordsBlend):
+    """Round v24, before incorporating baseball season records."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._baseball = None
+
+
+class SoccerHistoryBlend(HockeySplitBlend):
+    """Round v23, before splitting excess draw probability in ice hockey."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(hockey_split=False)
+
+
+class DrawOddsBlend(SoccerHistoryBlend):
+    """Round v22, before adapting soccer win odds to both history lengths."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(soccer_history=False)
+
+
+class TourRecordsBlend(DrawOddsBlend):
+    """Round v21, before using the final winner odds for soccer draws."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(draw_odds=False)
+
+
+class OpponentGapsBlend(TourRecordsBlend):
+    """Round v20, before the short tennis record adjustment."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(tour_records=False)
+
+
+class SurpriseBlend(OpponentGapsBlend):
+    """Round v19, before timing the gaps in earlier tennis opponents' records."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(opponent_gaps=False)
+
+
+class CollegeMixBlend(SurpriseBlend):
+    """Round v18, before the basketball correction for earlier forecast errors."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._form = None
+
+
+class CoverageBlend(CollegeMixBlend):
+    """Round v17, before adjusting college confidence and the Quick weight."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(college_mix=False)
+
+
+class WorkloadBlend(CoverageBlend):
+    """Round v16, before checking earlier college visitors' game counts."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        if sport == "college-football":
+            self._football = CollegeRatings()
+
+
+class DrawHomeBlend(WorkloadBlend):
+    """Round v15, before accounting for a week of close basketball games."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._workload = None
+
+
+class BalanceBlend(DrawHomeBlend):
+    """Round v14, before centering the soccer draw prior on home advantage."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(draw_home=False)
+
+
+class WidthBlend(BalanceBlend):
+    """Round v13, before the steeper soccer draw adjustment."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(draw_balance=False)
+
+
+class SpacingBlend(WidthBlend):
+    """Round v12, before the draw width and margin surprise adjustment."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(draw_width=False)
+
+
+class MixtureBlend(SpacingBlend):
+    """Round v11, before using the smallest winning margin for automatic draws."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(draw_spacing=False)
+
+
+class UnknownBlend(MixtureBlend):
+    """Round v10, before the decisive odds adjustment for Other."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(recalibration_weight=0.0)
+
+
+class OpeningBlend(UnknownBlend):
+    """Round v9, before inferring the draw rate for Other."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(infer_draw_rate=False)
+
+
+class ConfidenceBlend(OpeningBlend):
+    """Round v8, before American football's short-record margin adjustment."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(opening_margin=0.0)
+
+
+class RecordBlend(ConfidenceBlend):
+    """Round v7, before the tennis confidence adjustment."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(tour_confidence=False)
+
+
+class OpponentBlend(RecordBlend):
+    """Round v6, before promotion and basketball record changes."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._records = None
+        self._mix.profile = self._mix.profile._replace(promoted_wins=4)
+
+
+class DrawBlend(OpponentBlend):
+    """Round v5, before the year of tennis opponent ratings."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(opposition=0.0)
+
+
+class ScheduleBlend(DrawBlend):
+    """Round v4, before stronger pooling of soccer draws."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._mix.profile = self._mix.profile._replace(draw_pool=0)
+
+
+class MarginBlend(ScheduleBlend):
+    """Round v3, before hockey rest, baseball's floor and recent tour opponents."""
+
+    def __init__(self, *, sport, **options):
+        super().__init__(sport=sport, **options)
+        self._tour = None
+        self._mix.profile = self._mix.profile._replace(
+            rest=0.25 if sport == "basketball" else 0.0, margin_floor=0.0
+        )
+
+
+class RestBlend(MarginBlend):
+    """The previous Blend, including basketball rest but no margin or tour adjustment."""
+
+    def _context(self, game, seen):
+        return None, 0.0
+
+
+class ReleaseBlend(RestBlend):
+    """Reproduce the published 0.2.0 controls before the basketball adjustment."""
+
+    def rest_edge(self, game):
+        return 0
 
 
 class _NoCalibration(_Adjustments):
@@ -48,7 +495,7 @@ class _Equal(_Adjustments):
 
 
 class _NoDrawPrior(_Adjustments):
-    def _draw(self, m, win):
+    def _draw(self, m, win, *, prior_games=32):
         w = self._weight(m)
         return (1 - w) * m.quick.draw + w * m.adaptive.draw
 
@@ -65,9 +512,13 @@ METHODS = ("quick", "adaptive", "blend", *VARIANTS)
 COLUMNS = ("year", "prior", "few", "many", "returning", "first_draw", "jump", "outcome")
 
 
-def compare(rows, sport, *, opening=False, recent=()):
-    model = Blend(sport=sport, promotion=sport in {"soccer", "handball"})
+def compare(rows, sport, *, opening=False, recent=(), model_type=Blend):
+    model = model_type(sport=sport, promotion=sport in {"soccer", "handball"})
     variants = [cls(sport, "auto") for cls in VARIANTS.values()]
+    for variant in variants:
+        variant.profile = model._mix.profile
+        if isinstance(variant, _NoDrawPrior):
+            variant.profile = variant.profile._replace(afl_draw_odds=False, hockey_odds=False)
     seen = Counter()
     metadata, forecasts = [], []
     for day, group in groupby(sorted(rows, key=lambda r: r["date"]), lambda r: r["date"]):
@@ -150,7 +601,9 @@ def compute(job):
                 "sha256": hashlib.sha256(json.dumps(records, sort_keys=True).encode()).hexdigest(),
             }
             rows.extend(records)
-    meta, p = compare(rows, sport, opening=args.mode == "opening", recent=recent)
+    meta, p = compare(
+        rows, sport, opening=args.mode == "opening", recent=recent, model_type=ReleaseBlend
+    )
     name = f"{key}-{years[0]}-{years[-1]}"
     dest = args.out / args.mode / name
     np.savez(dest, meta=meta, p=p)

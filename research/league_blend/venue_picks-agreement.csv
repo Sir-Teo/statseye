@@ -1,0 +1,16 @@
+sample,history,change,changed_picks,net_picks
+nba_recent,restart,both,30,-2
+nba_recent,restart,this_history_only,59,-1
+nba_recent,continuous,both,30,-2
+nba_recent,continuous,this_history_only,55,-1
+nba_recent,continuous,extra_games,0,0
+nba,restart,both,68,4
+nba,restart,this_history_only,158,14
+nba,continuous,both,68,4
+nba,continuous,this_history_only,132,-2
+nba,continuous,extra_games,0,0
+wnba,restart,both,14,6
+wnba,restart,this_history_only,50,6
+wnba,continuous,both,14,6
+wnba,continuous,this_history_only,45,-3
+wnba,continuous,extra_games,0,0

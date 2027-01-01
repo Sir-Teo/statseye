@@ -170,3 +170,27 @@ def test_delayed_results_must_be_available_before_a_debut():
     parts = model.components(q)
     with pytest.raises(ValueError, match="after"):
         challenger(model, replace(q, at=13 * any_sport.DAY), parts)
+
+
+@pytest.mark.parametrize(
+    "sport,promotion,season,initial",
+    [
+        ("soccer", True, "2", 5),
+        ("soccer", False, "2", 6),
+        ("soccer", True, "1", 6),
+        ("handball", True, "2", 4),
+        ("other", True, "2", 4),
+    ],
+)
+def test_promotion_discount_is_specific_to_the_sport_and_season(sport, promotion, season, initial):
+    model = Blend(sample(24), sport=sport, promotion=promotion)
+    debut = game(24, "N", "A", season)
+    parts = model.components(debut)
+    base = parts[2]
+    p = challenger(model, debut, parts)
+    # No earlier peer results. The opponent is 12–12.
+    assert p.home == pytest.approx((base.home + (1 - base.draw) * initial / 12) / 2)
+    assert p.draw == base.draw
+    model.learn_day([result(24, 1, "N", "A", season)])
+    next_match = game(25, "N", "A", season)
+    assert challenger(model, next_match, model.components(next_match)) == model.forecast(next_match)

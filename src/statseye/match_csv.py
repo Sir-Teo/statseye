@@ -6,6 +6,7 @@ columns for comparing two matches even when the model sees only a win or loss.
 
 from collections.abc import Sequence
 from datetime import date, datetime
+from decimal import Decimal
 from unicodedata import normalize
 
 from . import duels, finishes, result_csv
@@ -59,7 +60,7 @@ def _values(row, rule):
     def value(column):
         text = row[column].strip()
         if rule not in duels.PAIRS:
-            return float(text)
+            return Decimal(text)
         return None if text.upper() == "DNF" else finishes.value(text, rule)
 
     return tuple(value(c) for c in duels.PAIRS.get(rule, duels.SCORES))

@@ -7,16 +7,19 @@ The only input to the weights is evidence from earlier dates.
 """
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime
 from itertools import groupby
 from math import erfc, exp, fsum, isfinite, log, sqrt
 from statistics import NormalDist
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from . import any_sport, duels
 from .adapt import Played
 from .skill import Contest
+
+if TYPE_CHECKING:
+    from .league_blend import Blend
 
 
 class Chances(NamedTuple):
@@ -134,6 +137,14 @@ class Adaptive:
         # Require five prior appearances per known team on average.
         return self.prior >= 2.5 * len(self.counts) and self.prior > 0
 
+    def days_since(self, team: str, game: Contest) -> float | None:
+        """Elapsed days since the team's last completed game in this season."""
+        # All filters see the same results, including the warm-up dates.
+        previous = self._filters[0].teams.get(team)
+        if previous is None or previous.season != game.season:
+            return None
+        return (game.at - previous.at) / any_sport.DAY
+
     def _opening(self, game: Contest) -> bool:
         # About two rounds, based solely on the teams seen so far.
         return self._promotion and (
@@ -218,6 +229,21 @@ def _check(game: Contest) -> None:
         raise ValueError("Give two different team names")
 
 
+class MatchDay(NamedTuple):
+    """Keep source identifiers alongside the exact order used to update the league."""
+
+    date: str
+    rows: list[dict]
+    games: list[Played]
+
+
+def league_days(days: dict[str, list[dict]]) -> Iterator[MatchDay]:
+    for date, rows in sorted(days.items()):
+        ordered = sorted(rows, key=any_sport.day_order)
+        games = [any_sport.day_game(date, row, i) for i, row in enumerate(ordered)]
+        yield MatchDay(date, ordered, games)
+
+
 def upcoming(
     rows: list[dict],
     about: str = "",
@@ -240,6 +266,7 @@ def projections(
     draws: str = "auto",
     compare: bool = False,
     future_only: bool = False,
+    before_day: Callable[["Adaptive | Blend", MatchDay], None] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Return the usual fixtures and, on request, four views from the same fit."""
     if compare and sport is None:
@@ -267,13 +294,10 @@ def projections(
         from .league_blend import Blend
 
         model = Blend(sport=sport, promotion=promotion, draws=draws)
-    for day, past in sorted(days.items()):
-        model.learn_day(
-            [
-                any_sport.day_game(day, row, i)
-                for i, row in enumerate(sorted(past, key=any_sport.day_order))
-            ]
-        )
+    for today in league_days(days):
+        if before_day is not None:
+            before_day(model, today)
+        model.learn_day(today.games)
     if model.prior < 2 or model.draws == model.prior:
         raise ValueError("Give at least two results including a win")
     through = max(days)
@@ -330,4 +354,6 @@ def projections(
                 away_games=model.counts[away],
             )
         )
+        if sport is not None and (edge := model.rest_edge(g.contest)):
+            out[-1]["back_to_back"] = "home" if edge < 0 else "away"
     return out, paired

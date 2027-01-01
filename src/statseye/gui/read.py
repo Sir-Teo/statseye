@@ -19,7 +19,7 @@ from heapq import nsmallest
 from math import isfinite
 
 from .. import duels, finishes, match_csv, result_csv, who_played
-from ..any_sport import YES
+from ..any_sport import YES, score
 from ..result_csv import tidy as _tidy
 
 LARGEST = 16 * 1024 * 1024
@@ -746,8 +746,7 @@ def summary(file: File) -> dict:
         "competitions": competitions, "seasons": _seasons(rows),
         "scored_competitions": sorted(set(finished) - {""}),
         "unlabelled_results": finished.count(""),
-        "level": any(float(r["home_score"]) == float(r["away_score"])
-                     for r, o in zip(rows, over, strict=True) if o),
+        "level": any(score(r) == 0 for r, o in zip(rows, over, strict=True) if o),
         "neutral": all(r.get("neutral") in YES for r in rows),
         "long": any(r.get("long") in YES for r in rows), "players": players,
         "late": sum(_on(r["date"]) <= out["to"] for r in ahead),

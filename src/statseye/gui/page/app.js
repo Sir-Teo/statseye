@@ -94,7 +94,8 @@
       }
       if (Array.isArray(told)) {
         const [index, ...values] = told;
-        return Object.fromEntries(recorded.game_keys[index].map((k, i) => [k, values[i]]));
+        const game = Object.fromEntries(recorded.game_keys[index].map((k, i) => [k, values[i]]));
+        return { ...recorded.files[file].game_defaults, ...game };
       }
       if (told.rival_keys) {
         const { rival_keys: keys, rivals, ...answer } = told;
@@ -906,19 +907,77 @@
     const id = `seek-${++ids}`;
     return el("div", { class: "field" }, el("label", { for: id }, label), el("input", { type: "text", id, autocomplete: "off", oninput: (e) => draw(plain(e.target.value.trim())) }));
   }
-  /* The first so many rows, and the rest when asked for. */
-  function long(body, rows, more, first = 60) {
-    body.replaceChildren(...rows.slice(0, first));
-    more.replaceChildren(rows.length > first ? el("button", { type: "button", onclick: () => long(body, rows, more, rows.length) }, `Show all ${rows.length}`) : "");
+  // Construct only the visible rows. Keep the original order and indices for exports and drill-down.
+  function fixtureList(games, title, headers, row) {
+    const body = el("tbody", { class: "rows" });
+    const table = scroll(title, el("table", { class: "meet" }, headers, body));
+    if (games.length <= 12) {
+      body.append(...games.map(row));
+      return table;
+    }
+    const indexed = games.map(g => ({
+      game: g, home: plain(g.home), away: plain(g.away),
+      debut: g.appearances ? g.appearances.includes(0) : !g.home_games || !g.away_games,
+      gap: Math.abs(g.win - g.lose), favourite: Math.max(g.win, g.level ?? 0, g.lose),
+      disagreement: g.probabilities && modelGap(g.probabilities).size,
+    }));
+    const size = 60;
+    let text = "", order = "date", newcomers = false, found, start;
+    const status = el("p", { class: "small", role: "status" });
+    const previous = el("button", { type: "button", onclick: () => page(start - size) }, "Previous");
+    const next = el("button", { type: "button", onclick: () => page(start + size) }, "Next");
+    const pager = el("div", { class: "fixture-pages" }, previous, next);
+    function page(offset) {
+      start = offset;
+      const end = Math.min(start + size, found.length);
+      const active = document.activeElement;
+      if (table.scrollLeft) table.scrollLeft = 0;
+      body.replaceChildren(...found.slice(start, end).map(item => row(item.game)));
+      table.hidden = !found.length;
+      pager.hidden = found.length <= size;
+      previous.disabled = !start;
+      next.disabled = end === found.length;
+      if (active === next && next.disabled) visit(previous);
+      if (active === previous && previous.disabled) visit(next);
+      const range = found.length > size ? `Showing ${start + 1}–${end} of ` : "";
+      const count = found.length ? range + many(found.length, "fixture") + "." : "No fixtures match. Try another name or filter.";
+      status.textContent = count + (found.length < games.length || !pager.hidden ? " Downloads include all fixtures." : "");
+    }
+    function draw() {
+      found = indexed.filter(item => (!newcomers || item.debut) &&
+        (!text || item.home.includes(text) || item.away.includes(text)));
+      if (order === "close") found.sort((a, b) => a.gap - b.gap);
+      if (order === "favourite") found.sort((a, b) => b.favourite - a.favourite);
+      if (order === "disagreement") found.sort((a, b) => b.disagreement - a.disagreement);
+      page(0);
+    }
+    const choices = [["date", "Fixture date"], ["close", "Closest win chances"], ["favourite", "Highest outcome chance"]];
+    if (games[0].probabilities) choices.push(["disagreement", "Largest model disagreement"]);
+    draw();
+    return el("div", { class: "fixtures gap" },
+      el("div", { class: "tools" },
+        searched("Find a side", value => { text = value; draw(); }),
+        chooser("Order by", choices, order, value => { order = value; draw(); }),
+        indexed.some(item => item.debut) && indexed.some(item => !item.debut)
+          ? ticked("Only fixtures with a newcomer", false, value => { newcomers = value; draw(); }) : null),
+      el("div", { class: "fixture-count" }, status, pager), table);
+  }
+
+  function previewList(body, items, more, render, first = 60) {
+    body.replaceChildren(...items.slice(0, first).map(render));
+    more.replaceChildren(items.length > first ? el("button", { type: "button", onclick: () => {
+      items.slice(first).forEach((item, i) => body.append(render(item, first + i)));
+      more.replaceChildren();
+    } }, `Show all ${items.length}`) : "");
   }
 
   function unavailable(items) {
     if (!items.length) return null;
     const list = el("ul", { class: "notes" }), more = el("div", { class: "gap" });
-    long(list, items.map((g) => {
+    previewList(list, items, more, g => {
       const name = g.event ? g.event.replace(/^\d{4}-\S+ /, "") : `${g.home} – ${g.away}`;
       return el("li", {}, `${day(g.date)} · ${name}${g.about ? " · " + g.about : ""}. ${g.reason}`);
-    }), more, 6);
+    }, 6);
     return el("section", { class: "unavailable" }, el("h2", {}, "Too few earlier results"), list, more);
   }
 
@@ -931,6 +990,21 @@
       return part;
     });
     return el("div", { class: "bar3", "aria-hidden": "true" }, parts);
+  }
+
+  function fixtureChances(game, { showDraw = true, sideLabels = true, format = pct, inspect }) {
+    const chance = (label, value, position) => el("td", {
+      class: `chance ${position}${showDraw ? "" : " two-way"}`,
+    }, el("span", { "aria-hidden": "true" }, label), format(value));
+    return [
+      chance(sideLabels ? "First wins" : "Home wins", game.win, "first"),
+      showDraw ? chance("Draw", game.level ?? 0, "soft") : null,
+      chance(sideLabels ? "Second wins" : "Away wins", game.lose, "last"),
+      el("td", { class: "visual" }, chanceBar(game.win, game.level, game.lose),
+        inspect && el("button", { class: "plain", type: "button", "aria-haspopup": "dialog",
+          "aria-label": "View matchup " + game.home + " vs " + game.away + " on " + brief(game.day),
+          onclick: () => inspect(game) }, "View matchup")),
+    ];
   }
 
   function saveFixtures(games, method = "", blend = null) {
@@ -958,7 +1032,7 @@
   function viewComing() {
     const box = el("div", {}), tools = el("div", { class: "tools" }, competition(() => ask()));
     const ask = () => answer(box, "coming", { about: open.about }, (t) => {
-      const level = t.games.some((g) => g.level !== null), two = t.games.some((g) => g.about), body = el("tbody", { class: "rows" }), more = el("div", { class: "gap" });
+      const level = t.games.some((g) => g.level !== null), two = t.games.some((g) => g.about);
       const neutral = t.games.some((g) => g.neutral);
       const mixed = neutral && t.games.some((g) => !g.neutral);
       const historical = t.games.some((g) => g.late);
@@ -975,22 +1049,21 @@
         historical || skipped ? "each forecast uses only earlier dates" : "");
       if (!t.games.length) return box.replaceChildren(skipped, download);
       const [one, other] = neutral ? ["First side wins", "Second side wins"] : ["Home wins", "Away wins"];
-      const draw = (text) => long(body, t.games.filter((g) => !text || plain(g.home).includes(text) || plain(g.away).includes(text)).map((g) => {
-        const bar = chanceBar(g.win, g.level, g.lose);
-        return el("tr", {}, el("td", { class: "soft left" }, brief(g.date).slice(0, -5), el("span", { class: historical ? "stamp" : "year" }, g.date.slice(0, 4).padStart(5))),
-          el("td", { class: "name" }, el("button", { type: "button", class: "plain", onclick: () => { open.chosen = { about: open.about, n: String(g.n) }; open.pick("game", true); } }, `${g.home} \u2013 ${g.away}`),
+      const row = g => {
+        return el("tr", {}, el("td", { class: "soft left" }, brief(g.date)),
+          el("td", { class: "name matchup" }, el("button", { type: "button", class: "plain", onclick: () => { open.chosen = { about: open.about, n: String(g.n) }; open.pick("game", true); } }, `${g.home} \u2013 ${g.away}`),
             historical ? el("p", { class: "small" }, `Results through ${brief(g.through)}${g.rough ? " · Rough estimate" : ""}`) : null,
             mixed ? el("p", { class: "small" }, g.neutral ? "Neutral ground" : g.home + " at home") : null,
             g.appearances.includes(0) ? el("p", { class: "small" }, newSides(g)) : null,
             g.warning ? el("p", { class: "small" }, g.warning + ".") : null),
-          two ? el("td", { class: "soft left" }, g.about) : null,
-          el("td", {}, pct(g.win)), level ? el("td", { class: "soft" }, pct(g.level)) : null, el("td", {}, pct(g.lose)), el("td", {}, bar));
-      }), more);
-      draw("");
+          two ? el("td", { class: "soft left competition" }, g.about) : null,
+          fixtureChances(g, { showDraw: level, sideLabels: neutral }));
+      };
       box.replaceChildren(
         historical ? el("p", { class: "ink gap" }, "Each match uses only results from earlier days. Results on the match date are excluded, even when the file gives start times.") : "",
-        t.games.length > 12 ? el("div", { class: "tools" }, searched("Find a side", draw)) : "",
-        scroll(name, el("table", { class: "meet" }, head(left("Date"), left(neutral ? "Match" : "At home and away"), two ? left("Competition") : null, one, level ? "Level" : null, other, el("th", { scope: "col" }, el("span", { class: "hidden" }, "The same as a bar"))), body)), more,
+        fixtureList(t.games, name, head(left("Date"), left(neutral ? "Match" : "At home and away"),
+          two ? left("Competition") : null, one, level ? "Level" : null, other,
+          el("th", { scope: "col" }, el("span", { class: "hidden" }, "The same as a bar"))), row),
         el("p", { class: "small gap" }, neutral && !mixed ? "All matches are on neutral ground. " : "",
           "Choose a match for details.", historical ? "" : ` Results through ${day(t.games[0].through)}.`),
         download,
@@ -1072,17 +1145,18 @@
     const fixtures = el("div", { class: "gap" }), check = el("div", { class: "replay" });
     const tracker = blend && roundTracker(mine, about, blend);
     panel.replaceChildren(fixtures, ...(tracker ? [tracker.box] : []), check);
-    let prior = mine.found.over;
+    let prior, canCompare;
     await answer(fixtures, method, asked, data => {
       prior = data.prior;
+      canCompare = data.can_compare;
       putAdaptive(fixtures, data, about, promotion, blend);
       tracker?.prepare(data);
     });
-    if (!check.isConnected) return;
+    if (!check.isConnected || prior === undefined) return;
     const result = el("div", { class: "gap" });
     const run = () => {
       mine.checked.add(key);
-      answer(result, method + "_bands", asked, groups => putComparison(result, groups, blend, settings));
+      answer(result, method + "_bands", asked, groups => putComparison(result, groups, blend, settings, about));
     };
     check.append(el("h3", {}, "Compare with Quick replay"),
       el("p", { class: "gap" }, "Both models use results from earlier dates in this league. ",
@@ -1090,7 +1164,7 @@
           "Early comparisons need two results including a win."),
       result);
     if (mine.checked.has(key)) return run();
-    if (prior > 2) result.append(el("button", { type: "button", class: "main", onclick: run }, "Compare forecasts"));
+    if (canCompare) result.append(el("button", { type: "button", class: "main", onclick: run }, "Compare forecasts"));
     else result.append(el("p", { class: "small" }, "Add a scored game on a later date to run the comparison."));
   }
 
@@ -1099,38 +1173,90 @@
       "Excluded " + many(n, "unscored match", "unscored matches") + " on or before the last result date. Saved rounds can still be checked.") : "";
   }
 
-  function putAdaptive(fixtures, { games, prior, earlier_blanks }, about, promotion, blend) {
+  // Compare the three models on the same fixture. Keep the top pick separate from
+  // the outcome with the greatest disagreement, which can also be a draw.
+  function modelGap({ quick, adaptive, blend }) {
+    const gaps = blend.map((p, i) => Math.max(p, quick[i], adaptive[i]) - Math.min(p, quick[i], adaptive[i]));
+    const size = Math.max(...gaps);
+    return { size, index: gaps.indexOf(size) };
+  }
+
+  function matchupDialog(bands) {
+    const dialog = el("dialog", { class: "match-detail", "aria-label": "Matchup forecasts" });
+    const close = el("button", { type: "button", onclick: () => dialog.close() }, "Close");
+    function history(best) {
+      const band = bands?.find(b => best >= b.low && (best < b.high || b.high === 1));
+      if (!band) return "No earlier Blend picks in this probability range.";
+      const count = many(band.n, "earlier game");
+      if (band.n < 10) return "Only " + count + " in the " + rangeLabel(band) +
+        " range. Too few to judge how reliable these chances are.";
+      return ["In " + count + " in the " + rangeLabel(band) + " range, Blend averaged ",
+        el("b", {}, rate(band.forecast)), " confidence and earned ",
+        el("b", {}, rate(band.observed / band.n)), " of the available credit."];
+    }
+    function inspect(g) {
+      const ps = g.probabilities, gap = modelGap(ps);
+      const labels = [g.home + " win", "Draw", g.away + " win"];
+      const best = Math.max(...ps.blend);
+      const picks = labels.filter((_, i) => best - ps.blend[i] <= 1e-12);
+      const rows = [["blend", "Blend"], ["quick", "Quick"], ["adaptive", "Adaptive"]].map(([key, label]) =>
+        el("tr", { class: key === "blend" && "focus" }, el("th", { scope: "row" }, label),
+          ps[key].map(p => el("td", {}, roundPct(p)))));
+      dialog.replaceChildren(
+        el("div", { class: "date-heading" }, el("span", { class: "small" }, brief(g.day), g.neutral && " · Neutral ground"), close),
+        el("h2", {}, g.home + " vs " + g.away),
+        el("p", { class: "gap" }, picks.length > 1 ? "Joint top picks" : "Blend’s top pick"),
+        el("strong", {}, listed(picks) + " · " + roundPct(best)),
+        chanceBar(...ps.blend),
+        el("table", { class: "round-table", "aria-label": "Match probabilities" },
+          head(left("Model"), ...labels), el("tbody", {}, rows)),
+        el("p", { class: "small gap" }, gap.size < 0.001 ? "All chances agree within 0.1 percentage points." :
+          "Largest difference · " + labels[gap.index] + " · " + num(gap.size * 100) + " percentage points."),
+        el("div", { class: "match-history" }, el("b", {}, "Similar Blend picks"),
+          el("p", {}, history(best)),
+          el("p", { class: "small" }, "All eligible games in this league through " + brief(g.through) +
+            ". Tied picks split credit. Small groups can be misleading.")));
+      dialog.showModal();
+    }
+    return { dialog, inspect };
+  }
+
+  function putAdaptive(fixtures, { games, prior, earlier_blanks, round_games, pick_bands }, about, promotion, blend) {
     if (!games.length) return fixtures.replaceChildren(el("p", { class: "ink" },
       "To forecast a match, add it with both scores blank on a date after the last result."), earlierBlanks(earlier_blanks));
-    const body = el("tbody", { class: "rows" }), more = el("div", { class: "gap" });
     const before = n => n ? many(n, "earlier game") : "new to these results";
-    const side = (name, n) => el("td", { class: "name" }, name, el("span", { class: "small" }, before(n)));
-    const draw = text => long(body, games.filter(g => plain(g.home).includes(text) || plain(g.away).includes(text)).map(g =>
+    const side = (g, key) => el("td", { class: "name" }, g[key],
+      el("span", { class: "small" }, before(g[key + "_games"])),
+      g.back_to_back === key && el("span", { class: "short-rest" }, "Back-to-back"));
+    const detail = blend && matchupDialog(pick_bands);
+    const listedGames = blend ? games.map((g, i) => ({ ...g, probabilities: round_games[i].probabilities })) : games;
+    const row = g =>
       el("tr", {}, el("td", { class: "soft left" }, brief(g.date.slice(0, 10))),
-        side(g.home, g.home_games), side(g.away, g.away_games),
-        el("td", {}, pct(g.win)), el("td", { class: "soft" }, pct(g.level)), el("td", {}, pct(g.lose)),
-        el("td", {}, chanceBar(g.win, g.level, g.lose)))), more);
-    draw("");
+        side(g, "home"), side(g, "away"),
+        fixtureChances(g, { format: roundPct, inspect: detail?.inspect }));
     const source = `${many(prior, "earlier result")}${about ? " in " + about : ""} through ${day(games[0].through)}`;
     const method = blend ? "adaptive-blend" : promotion ? "adaptive-promotion" : "adaptive-league";
+    const showRest = ["basketball", "ice-hockey"].includes(blend?.sport);
     const label = blend ? `Blend · ${blend.sport} · draws ${blend.draws}` : "Adaptive league";
     fixtures.replaceChildren(
       el("p", { class: prior < 20 ? "rough" : "ink" }, `Based on ${source}.`,
         prior < 20 ? " With so few results, treat these chances as rough estimates." : ""),
       earlierBlanks(earlier_blanks),
+      games.some(g => g.back_to_back) && el("p", { class: "small gap" },
+        "Back-to-back teams played the previous day. Blend lowers their win chance when the opponent last played 2–9 days earlier. Only completed games in this season count."),
       games.some(g => !g.home_games || !g.away_games) ?
         el("p", { class: "small gap" }, "For a debut, check the spelling of both names. The model has little evidence about a new team, and first-game forecasts can be less accurate.") : "",
-      games.length > 12 ? el("div", { class: "tools gap" }, searched("Find a side", draw)) : "",
-      scroll(blend ? "Blend forecasts" : "Adaptive forecasts", el("table", { class: "meet gap" },
+      fixtureList(listedGames, blend ? "Blend forecasts" : "Adaptive forecasts",
         head(left("Date"), left("First side"), left("Second side"), "First wins", "Draw", "Second wins",
-          el("th", { scope: "col" }, el("span", { class: "hidden" }, "The same as a bar"))), body)), more,
+          el("th", { scope: "col" }, el("span", { class: "hidden" }, "The same as a bar"))), row),
       share(method, [label + " · Experimental" + (promotion ? " · Promotion and relegation" : ""), ...games.map(g =>
-        `${g.date} ${g.home} ${pct(g.win)} · Draw ${pct(g.level)} · ${g.away} ${pct(g.lose)}`)].join("\n"),
+        `${g.date} ${g.home} ${roundPct(g.win)} · Draw ${roundPct(g.level)} · ${g.away} ${roundPct(g.lose)}`)].join("\n"),
         [["date", "competition", "home", "away", "home wins", "level", "away wins", "prior results", "home earlier games", "away earlier games", "promotion", "results through", "neutral",
-          ...(blend ? ["method", "sport", "draws"] : [])],
+          ...(blend ? ["method", "sport", "draws"] : []), ...(showRest ? ["back-to-back side"] : [])],
           ...games.map(g => [g.date, about, g.home, g.away, four(g.win), four(g.level), four(g.lose), g.prior, g.home_games, g.away_games, Number(promotion), g.through, Number(g.neutral),
-            ...(blend ? [method, blend.sport, blend.draws] : [])])], source),
-      saveFixtures(games.map(g => ({ ...g, date: g.day })), method, blend));
+            ...(blend ? [method, blend.sport, blend.draws] : []), ...(showRest ? [g.back_to_back || ""] : [])])], source),
+      saveFixtures(games.map(g => ({ ...g, date: g.day })), method, blend),
+      ...(detail ? [detail.dialog] : []));
     announce(`${blend ? "Blend" : "Adaptive"} forecasts for ${many(games.length, "game")}.`);
   }
 
@@ -1534,14 +1660,165 @@
     return details;
   }
 
-  function putComparison(result, groups, blend, settings) {
+  function inspectLeagueDates(dates, model, initial) {
+    const info = el("p", { class: "small" }), view = el("div", {});
+    const label = el("b", { class: "ink", "aria-live": "polite" });
+    const index = dates.findIndex(d => d.date === initial);
+    const slider = el("input", { type: "range", min: 0, max: dates.length - 1, step: 1,
+      "aria-label": "Date to inspect", oninput: () => show(slider.valueAsNumber) });
+    const move = (step, name) => el("button", { type: "button", "aria-label": name,
+      onclick: () => show(slider.valueAsNumber + step) }, step < 0 ? "←" : "→");
+    const previous = move(-1, "Previous date"), next = move(1, "Next date");
+    const controls = el("div", { class: "date-slider" }, previous, slider, next);
+    const reset = el("button", { type: "button", class: "plain", onclick: () => show(index),
+      "aria-label": "Reset date to " + brief(initial) }, "Reset date");
+    const bar = (name, value) => {
+      const fill = el("i", {});
+      fill.style.width = value * 100 + "%";
+      return el("div", { class: "date-error" }, name,
+        el("span", { "aria-hidden": "true" }, fill), el("b", {}, num(value, 6)));
+    };
+    function show(i) {
+      const d = dates[i], g = d.example;
+      label.textContent = day(d.date);
+      slider.value = i;
+      slider.setAttribute("aria-valuetext", label.textContent);
+      const active = document.activeElement;
+      previous.disabled = !i;
+      next.disabled = i === dates.length - 1;
+      if ((previous.disabled && active === previous) || (next.disabled && active === next) ||
+          (i === index && active === reset)) visit(slider);
+      reset.hidden = i === index;
+      info.textContent = many(d.n, "game") + " · " + many(d.prior, "earlier result") + " · Mean half Brier";
+      const identity = [g.game_id && "Game " + g.game_id, g.when !== d.date && g.when,
+        g.neutral && "Neutral ground"].filter(Boolean).join(" · ");
+      const outcome = g.outcome === 1 ? "Draw" : (g.outcome === 0 ? g.home : g.away) + " won";
+      const row = (name, j) => el("tr", { class: j === g.outcome && "focus" },
+        el("th", { class: "name", scope: "row" }, name, j === g.outcome && el("small", {}, "Actual result")),
+        el("td", {}, roundPct(g.selected[j])), el("td", {}, roundPct(g.quick[j])));
+      view.replaceChildren(bar(model, d.adaptive), bar("Quick", d.quick),
+        el("p", { class: "small gap" }, d.n === 1 ? "Only game on this date" :
+          "Game with the largest difference in half Brier scores"),
+        el("h4", {}, g.home + " vs " + g.away + " · " + outcome),
+        identity && el("p", { class: "small" }, identity),
+        el("table", { "aria-label": "Forecasts for " + g.home + " vs " + g.away },
+          head(left("Outcome"), model, "Quick"),
+          el("tbody", {}, row(g.home + " win", 0), row("Draw", 1), row(g.away + " win", 2)),
+          el("tfoot", {}, el("tr", {}, el("th", { class: "name", scope: "row" }, "Half Brier"),
+            el("td", {}, num(g.selected_error, 6)), el("td", {}, num(g.quick_error, 6))))));
+    }
+    show(index);
+    return el("div", { class: "date-inspector outcomes" },
+      el("div", { class: "date-heading" }, label, dates.length > 1 && reset),
+      dates.length > 1 && controls, info, view);
+  }
+
+  function leagueDates(group, daily, model, about, blend, promotion) {
+    const gap = group.adaptive - group.quick, range = group.omission;
+    const lead = num(gap, 6) === "0.000000" ? "The average errors are within 0.000001." :
+      `${gap < 0 ? model : "Quick"} had lower error by ${num(Math.abs(gap), 6)} per game.`;
+    let sensitivity = "Only one date was checked. Add later results to check whether the lead holds.";
+    if (range) {
+      const opposite = gap < 0 ? "high" : "low";
+      const without = brief(range[opposite + "_date"]);
+      if (num(gap, 6) === "0.000000") sensitivity = "The difference is too small to call a lead.";
+      else if (num(range[opposite], 6) === "0.000000")
+        sensitivity = `Leaving out ${without} brings the average errors within 0.000001.`;
+      else if (gap * range[opposite] < 0)
+        sensitivity = `Leaving out ${without} puts ${gap < 0 ? "Quick" : model} ahead.`;
+      else sensitivity = "The same model leads after leaving out any one date.";
+    }
+    // Open on the date cited in the lead, then browse only this history range.
+    const initial = range ? (gap < 0 ? range.high_date : range.low_date) : group.first;
+    const inspector = el("div", {});
+    const selected = () => daily.filter(d => d.date >= group.first && d.date <= group.last);
+    const download = () => {
+      const rows = [["competition", "date", "earlier results", "games", model + " half Brier", "Quick half Brier",
+        "sport", "draw rule", "promotion", "largest gap home", "largest gap away", "when", "game ID",
+        "neutral", "actual outcome", ...[model, "Quick"].flatMap(m =>
+          ["home", "draw", "away", "half Brier"].map(k => "game " + m + " " + k))],
+        ...selected().map(d => {
+          const g = d.example;
+          return [about, d.date, d.prior, d.n, d.adaptive, d.quick, blend?.sport, blend?.draws,
+            Number(promotion), g.home, g.away, g.when, g.game_id, Number(g.neutral),
+            ["home", "draw", "away"][g.outcome], ...g.selected, g.selected_error, ...g.quick, g.quick_error];
+        })];
+      saved(model.toLowerCase() + "-dates.csv", "\ufeff" + csv(rows), "text/csv");
+    };
+    const scores = (label, g) => el("tr", {}, el("th", { class: "name", scope: "row" }, label),
+      el("td", {}, num(g.adaptive, 6)), el("td", {}, num(g.quick, 6)));
+    const details = el("details", { class: "periods" }, el("summary", {}, "Compare by date"),
+      range ? [
+        el("p", { class: "small" }, "Each game counts equally in the main table. Giving each date equal weight reduces the influence of busy days."),
+        el("table", { "aria-label": "Half Brier by game and by date" },
+          head(left("Equal weight"), model, "Quick"), el("tbody", {},
+            scores("Per game", group), scores("Per date", group.by_date))),
+        el("p", { class: "small gap" }, "Leaving out one date at a time keeps the original forecasts fixed. ",
+          `The difference (${model} minus Quick) ranges from ${num(range.low, 6)} without ${brief(range.low_date)} to ${num(range.high, 6)} without ${brief(range.high_date)}. Negative values favour ${model}.`),
+      ] : null,
+      inspector,
+      el("button", { type: "button", class: "plain", onclick: download }, "Download daily scores CSV"));
+    details.addEventListener("toggle", () => {
+      if (details.open && !inspector.childElementCount)
+        inspector.append(inspectLeagueDates(selected(), model, initial));
+    });
+    return { lead, sensitivity, details };
+  }
+
+  function leaguePicks(model, about, blend, promotion) {
+    const models = [["selected", model], ["quick", "Quick"]];
+    const cards = el("div", { class: "pick-rates" }), table = el("div", {});
+    let group, chosen = "selected";
+    function card(key, name) {
+      const p = group.picks[key], actual = pickActual(p);
+      const bar = el("i", {}), marker = el("i", {});
+      bar.style.width = actual * 100 + "%";
+      marker.style.left = p.forecast * 100 + "%";
+      return el("div", {}, el("b", {}, name), el("strong", {}, rate(actual)),
+        el("div", { class: "pick-meter", "aria-hidden": "true" }, bar, marker),
+        el("span", { class: "small" }, credit(p.observed) + " / " + p.n.toLocaleString("en")),
+        el("span", { class: "small" }, "Forecast " + rate(p.forecast)));
+    }
+    function show(key) {
+      chosen = key;
+      const name = key === "quick" ? "Quick" : model;
+      table.replaceChildren(calibrationTable(name + " top picks", group.picks[key].bands, "Credit / games"));
+    }
+    function download() {
+      const rows = [["competition", "first date", "last date", "model", "chance from", "chance to",
+        "games", "mean forecast", "correct credit", "actual rate", "sport", "draw rule", "promotion"],
+        ...models.flatMap(([key, name]) => group.picks[key].bands.map(b =>
+          [about, group.first, group.last, name, b.low, b.high, b.n, b.forecast, b.observed, b.observed / b.n,
+            blend?.sport, blend?.draws, Number(promotion)]))];
+      saved(model.toLowerCase() + "-picks.csv", "\ufeff" + csv(rows), "text/csv");
+    }
+    const details = el("details", { class: "pick-bands" }, el("summary", {}, "Check confidence by range"),
+      chooser("Show top picks for", models, chosen, show), table,
+      el("p", { class: "small gap" }, rangeNote),
+      el("button", { type: "button", class: "plain", onclick: download }, "Download both models’ picks CSV"));
+    details.addEventListener("toggle", () => { if (details.open) show(chosen); });
+    const box = el("section", { class: "league-picks", "aria-label": "Correct top picks" },
+      el("h4", {}, "Correct top picks"), cards,
+      el("p", { class: "small" }, "The bar shows how often the most likely outcome happened. The line marks its average forecast chance. Tied picks split credit."),
+      details);
+    return { box, update(value) {
+      group = value;
+      cards.replaceChildren(...models.map(([key, name]) => card(key, name)));
+      if (details.open) show(chosen);
+    } };
+  }
+
+  function putComparison(result, groups, blend, settings, about) {
     const choices = [
       ["standard", "20+ · Standard replay"], ["2-19", "2–19 · Opening games"],
       ["20-99", "20–99"], ["100+", "100+"], ["all", "2+ · All eligible games"],
     ].filter(([key]) => groups[key] && (key !== "all" || (groups.standard && groups["2-19"])));
     const sample = el("p", { class: "small" }), note = el("p", { class: "small gap" });
     const model = blend ? "Blend" : "Adaptive";
-    const body = el("tbody", {}), readout = el("p", { class: "small gap" });
+    const picks = leaguePicks(model, about, blend, settings.promotion);
+    const rest = el("p", { class: "small gap" });
+    const body = el("tbody", {}), readout = el("div", { class: "league-lead" });
+    const dates = el("div", {}), caution = el("p", { class: "small gap" });
     const labels = { "2-19": "2–19 earlier league games", "20-99": "20–99 earlier league games",
       "100+": "100+ earlier league games" };
     const sides = { both_new: "Both under 5 games", debut: "Debut vs 5+ games", limited: "1–4 vs 5+ games", established: "Both with 5+ games" };
@@ -1565,25 +1842,32 @@
       }
       for (const [kind, label] of Object.entries(sides)) add(label, group.experience[kind]);
       add("After a change in form", group.swing);
+      const effect = group.back_to_back;
+      rest.hidden = !effect;
+      if (effect) rest.replaceChildren(el("b", { class: "ink" }, "Back-to-back adjustment. "),
+        `Across ${many(effect.n, "affected game")}, Blend’s half Brier score was ${num(effect.after, 6)} with the adjustment and ${num(effect.before, 6)} without it.`);
+      picks.update(group);
       body.replaceChildren(...rows.map(([label, g]) =>
         el("tr", {}, el("th", { scope: "row", class: "name" }, label),
           el("td", {}, g.n.toLocaleString("en")), el("td", {}, num(g.adaptive, 6)), el("td", {}, num(g.quick, 6)))));
       note.hidden = !shared.length;
       note.textContent = shared.join(" · ");
-      const lead = num(group.quick, 6) === num(group.adaptive, 6) ? "The scores match to six decimals." :
-        (group.quick < group.adaptive ? "Quick" : model) + " had lower error in this range.";
-      readout.replaceChildren(el("b", { class: "ink" }, lead), " A few games can be misleading.",
+      const { lead, sensitivity, details } = leagueDates(group, groups.daily, model, about, blend, settings.promotion);
+      readout.replaceChildren(el("b", {}, lead), el("span", { class: "small" }, sensitivity));
+      details.open = !!dates.querySelector("details[open]");
+      dates.replaceChildren(details);
+      caution.replaceChildren("A few games can be misleading.",
         rows.length > 1 ? " Groups can overlap." : "",
         group.swing ? " The form comparison requires 15 earlier games this season for both teams. At least one team’s win rate shifted by 40 percentage points or more over the last five games compared with the previous ten. Draws count as half a win. A swing can happen by chance." : "");
-      announce(`Compared forecasts for ${count}. ${lead}`);
+      announce(`Compared forecasts for ${count}. ${lead} ${sensitivity}`);
     }
     const start = choices.some(([key]) => key === settings.range) ? settings.range : choices[0][0];
     result.replaceChildren(el("div", { class: "fields" },
-      chooser("Earlier league results", choices, start, show), sample),
+      chooser("Earlier league results", choices, start, show), sample), readout,
       el("p", { class: "small gap" }, "Lower half Brier scores mean more accurate probabilities."),
       scroll("Half Brier scores", el("table", { class: "league-scores" },
         head(left("Games checked"), "Count", model, "Quick replay"), body)),
-      note, readout);
+      note, rest, caution, picks.box, dates);
     show(start);
   }
 
@@ -1596,8 +1880,8 @@
       const low = Math.min(0, ...ends), high = Math.max(0, ...ends), at = (x) => `${((x - low) / (high - low || 1)) * 100}%`;
       const level = t.sides.some((s) => s.level), body = el("tbody", {}), more = el("div", { class: "gap" });
       const places = Math.max(t.digits, Math.max(...t.sides.map((s) => Math.abs(s.strength))) < 3 ? 2 : 1), sign = (x) => { const s = num(x, places); return x > 0 && +s ? "+" + s : s; };
-      const draw = (text) => long(body, t.sides.map((s, k) => {
-        if (text && !plain(s.name).includes(text)) return null;
+      const ranked = t.sides.map((s, k) => ({ s, k, name: plain(s.name) }));
+      const draw = text => previewList(body, text ? ranked.filter(item => item.name.includes(text)) : ranked, more, ({ s, k }) => {
         const reach = (more) => {
           const line = el("i", { class: "line" }), dot = el("i", { class: "dot" }), axis = el("i", { class: "axis" });
           axis.style.left = at(0); dot.style.left = at(s.strength); line.style.left = at(s.strength - HELD * s.doubt); line.style.right = `calc(100% - ${at(s.strength + HELD * s.doubt)})`;
@@ -1606,7 +1890,7 @@
         /* On a narrow page the drawing stands below the name, where all of it is in view. */
         return el("tr", {}, el("td", { class: "soft left" }, String(k + 1)), el("td", { class: "name" }, s.name, reach("under")), el("td", {}, sign(s.strength)), el("td", { class: "soft" }, `\u00b1${num(HELD * s.doubt, places)}`),
           el("td", { class: "drawn" }, reach("own")), el("td", { class: "soft" }, String(s.games)), el("td", { class: "soft" }, level ? `${s.won}\u2013${s.level}\u2013${s.lost}` : `${s.won}\u2013${s.lost}`), el("td", { class: "soft" }, brief(s.last)));
-      }).filter(Boolean), more);
+      });
       draw("");
       const caution = "The model’s 80% strength ranges can be too narrow. In simulated leagues they often missed the true team strength.";
       box.replaceChildren(
@@ -2206,15 +2490,35 @@
       el("p", { class: "small gap" }, note));
   }
 
+  const edgePercent = (p) => +(p * 100).toFixed(1);
+  const rangeLabel = (b) => `${edgePercent(b.low)}–${edgePercent(b.high)}%`;
+  const rangeNote = "Each range includes its lower end. A range ending at 100% includes that too. A few results can shift a small group’s rate sharply.";
+  function calibrationTable(title, bands, last) {
+    const mark = (p, type) => {
+      const dot = el("i", { class: type });
+      dot.style.left = `${p * 100}%`;
+      return dot;
+    };
+    const rows = bands.map((b) => el("tr", {},
+      el("th", { scope: "row" }, rangeLabel(b)),
+      el("td", { class: "scale", "aria-hidden": "true" },
+        el("div", {}, mark(b.forecast, "expected"), mark(b.observed / b.n, "actual"))),
+      el("td", {}, rate(b.forecast)), el("td", {}, rate(b.observed / b.n)),
+      el("td", {}, `${credit(b.observed)} / ${b.n}`)));
+    return scroll(`${title} by forecast range`, el("table", { class: "calibration gap" },
+        head("Range", el("th", { class: "scale", "aria-hidden": "true" }, "0–100%"),
+          el("th", { scope: "col" }, el("i", { class: "key-dot home" }), "Forecast"),
+          el("th", { scope: "col" }, el("i", { class: "key-dot away" }), "Actual"),
+          last),
+        el("tbody", {}, rows)));
+  }
+
   function calibration(t, key, title, about, text) {
     const top = key === "top", starters = key === "winner";
     const bands = top ? t.top.bands : t.calibration[key];
     const unit = unitOf(open.found), units = unit + "s", count = starters ? "starts" : units;
     const outcome = top ? "top pick credit" : key === "draw" ? "draws" : starters ? "wins" : title.toLowerCase();
     const chance = { top: "top pick", home: t.any_neutral ? "first side" : "home", away: t.any_neutral ? "second side" : "away", draw: "draw", winner: "win" }[key];
-    const edge = (p) => +(p * 100).toFixed(1);
-    const group = (b) => `${edge(b.low)}–${edge(b.high)}%`;
-    const small = "Each range includes its lower end. A range ending at 100% includes that too. A few results can shift a small group’s rate sharply.";
     const notes = [];
     if (top) {
       notes.push(t.kind === "race_history"
@@ -2227,29 +2531,13 @@
       if (t.ties) notes.push(`Joint winners split one win equally in ${many(t.ties, unit)}.`);
     }
     const summary = top ? pickSummary(t, unit, text) : null;
-    const mark = (p, type) => {
-      const dot = el("i", { class: type });
-      dot.style.left = `${p * 100}%`;
-      return dot;
-    };
-    const rows = bands.map((b) => el("tr", {},
-      el("th", { scope: "row" }, group(b)),
-      el("td", { class: "scale", "aria-hidden": "true" },
-        el("div", {}, mark(b.forecast, "expected"), mark(b.observed / b.n, "actual"))),
-      el("td", {}, rate(b.forecast)), el("td", {}, rate(b.observed / b.n)),
-      el("td", {}, `${credit(b.observed)} / ${b.n}`)));
     text.push(title + " by forecast range", ...notes, ...bands.map((b) =>
-      `${group(b)} — forecast ${rate(b.forecast)}, actual ${rate(b.observed / b.n)} (${credit(b.observed)} of ${b.n} ${count})`), small);
+      `${rangeLabel(b)} — forecast ${rate(b.forecast)}, actual ${rate(b.observed / b.n)} (${credit(b.observed)} of ${b.n} ${count})`), rangeNote);
     return [
       summary,
       notes.length ? el("p", { class: "small gap" }, notes.join(" ")) : null,
-      scroll(`${title} by forecast range`, el("table", { class: "calibration gap" },
-        head("Range", el("th", { class: "scale", "aria-hidden": "true" }, "0–100%"),
-          el("th", { scope: "col" }, el("i", { class: "key-dot home" }), "Forecast"),
-          el("th", { scope: "col" }, el("i", { class: "key-dot away" }), "Actual"),
-          `${top ? "Credit" : key === "draw" ? "Draws" : "Wins"} / ${count}`),
-        el("tbody", {}, rows))),
-      el("p", { class: "small gap" }, small),
+      calibrationTable(title, bands, `${top ? "Credit" : key === "draw" ? "Draws" : "Wins"} / ${count}`),
+      el("p", { class: "small gap" }, rangeNote),
       share(t.refit ? "refit-check" : "forecast-check", text.join("\n"),
         [["competition", "first date", "last date", units + " checked", "model half Brier", "baseline half Brier", chance + " chance from", chance + " chance to", "mean forecast", outcome, count + " in range", "Elo half Brier", "dates checked", "training events", "actual rate", "actual minus forecast", "events with tied top picks"],
           ...bands.map((b) => [about, t.first, t.last, t.scored, t.brier, t.baseline, b.low, b.high, b.forecast, b.observed, b.n, t.rating, t.dates, t.warmup, b.observed / b.n, b.observed / b.n - b.forecast, t.top.tied])]),
@@ -2455,7 +2743,8 @@
     open.view.append(box);
     const { found: f, about } = open, unit = unitOf(f);
     answer(box, "races", { about }, (t) => {
-      const more = el("div", { class: "gap" }), all = t.races.map((r, n) => {
+      const more = el("div", { class: "gap" });
+      const race = (r, n) => {
         const title = r.title || r.event.replace(/^\d{4}-\S+ /, ""), when = r.when || r.date;
         const stamp = fieldTime(r.date, when);
         const columns = ["name", "chance to win", "chance of the first three", "chance to be out",
@@ -2478,12 +2767,12 @@
           compareEntrants(r, n, about, t.again, fileName),
           fieldTable(r.field, label),
           share(fileName, copy, [columns, ...rows], "results through " + day(r.through)));
-      });
+      };
       const skipped = unavailable(t.skipped);
-      if (!all.length && skipped) return box.replaceChildren(skipped);
+      if (!t.races.length && skipped) return box.replaceChildren(skipped);
       box.replaceChildren(el("p", {}, "Forecasts assume at least one finisher. Only finishers count for the top three. Non-finishers (DNF) share the remaining places when calculating average place."));
       const list = el("div", { class: "gap" });
-      long(list, all, more, 6);
+      previewList(list, t.races, more, race, 6);
       box.append(list, more);
       if (skipped) box.append(skipped);
     });

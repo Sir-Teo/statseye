@@ -245,3 +245,82 @@ def test_blend_in_browser_switches_model_and_exports_choices():
             browser.close()
         finally:
             server.shutdown()
+
+
+def test_basketball_matchup_history_agrees_for_future_games_and_replay():
+    from statseye.adaptive import league_days
+    from statseye.league_blend import Blend
+
+    rows = list(csv.DictReader(io.StringIO(GAMES)))[:-1]
+    rows[-1]["away"] = "C"
+    fixture = rows[0] | dict(date="2025-01-23", home_score="", away_score="")
+    options = dict(sport="basketball", draws="never")
+    (future,) = upcoming([*rows, fixture], **options)
+    completed = fixture | dict(home_score=101, away_score=99)
+    scored = list(history.replay([*rows, completed], adaptive=True, **options))[-1]
+    assert scored.prediction == (future["win"], future["level"], future["lose"])
+    days = list(league_days({r["date"]: [r] for r in [*rows, completed]}))
+    model = Blend([g for day in days[:-1] for g in day.games], **options)
+    game = days[-1].games[0].contest
+    assert model._match(game).basketball_gap < 0
+    assert scored.prediction == model.forecast(game)
+
+
+def test_tennis_return_after_loss_matches_replay_and_expires_on_future_dates():
+    from statseye.adaptive import league_days
+    from statseye.league_blend import Blend
+
+    rows = list(csv.DictReader(io.StringIO(HEADER + PAST)))
+    rows.append(rows[0] | dict(date="2025-01-23", away="C", home_score=1, away_score=0))
+    fixtures = [
+        rows[0] | dict(date=f"2025-01-{day}", home="C", home_score="", away_score="")
+        for day in (27, 28)
+    ]
+    options = dict(sport="tennis", draws="never")
+    near, far = upcoming([*rows, *fixtures[::-1]], **options)
+    model = Blend(
+        [g for day in league_days({r["date"]: [r] for r in rows}) for g in day.games], **options
+    )
+    for row, forecast, edge in zip(fixtures, (near, far), (-1, 0), strict=True):
+        complete = row | dict(home_score=1, away_score=0)
+        game = next(league_days({row["date"]: [complete]})).games[0].contest
+        assert model._match(game).tour_loss_edge == edge
+        played = list(history.replay([*rows, complete], adaptive=True, **options))[-1]
+        assert played.prediction == (forecast["win"], forecast["level"], forecast["lose"])
+        assert played.prediction == model.forecast(game)
+
+
+def test_college_home_adjustment_matches_upcoming_and_replay_on_the_same_date():
+    from statseye import any_sport
+    from statseye.league_blend import Blend
+
+    rows = list(
+        csv.DictReader(
+            io.StringIO(
+                HEADER + "2025-09-01,League,1,A,X,21,7,0\n"
+                "2025-09-01,League,1,B,Y,14,17,0\n"
+                "2025-09-08,League,1,A,B,,,0\n"
+            )
+        )
+    )
+    # The app starts historical scoring after 20 earlier results.
+    rows[2:2] = [rows[0] | dict(home=f"H{i:02}", away=f"V{i:02}") for i in range(18)]
+    fixture = rows[-1]
+    model = Blend(
+        [any_sport.day_game(r["date"], r, i) for i, r in enumerate(rows[:-1])],
+        sport="college-football",
+    )
+    c = any_sport.day_game(fixture["date"], fixture | dict(home_score=0, away_score=1), 0).contest
+    assert model._match(c).football.home_reduction == 0.40
+    expected = model.forecast(c)
+    (p,) = upcoming(rows, sport="college-football")
+    assert (p["win"], p["level"], p["lose"]) == expected
+    for score in ("0", "35"):
+        same_day = fixture | dict(home="Y", away="A", home_score=score, away_score="7")
+        completed = fixture | dict(home_score="14", away_score="3")
+        games = list(
+            history.replay(
+                [*rows[:-1], same_day, completed], adaptive=True, sport="college-football"
+            )
+        )
+        assert next(g.prediction for g in games if g.home == "A" and g.away == "B") == expected

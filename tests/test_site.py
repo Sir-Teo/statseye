@@ -940,7 +940,17 @@ def test_practice_round_does_not_publish_save_times_or_hidden_identifiers():
     assert story["prior"] == 30 and len(story["games"]) == 3
     assert story["states"]["partial"]["statuses"] == ["scored", "unmatched", "unplayed"]
     assert story["states"]["partial"]["errors"]["quick"] == pytest.approx(0.03912401166)
-    assert story["states"]["final"]["errors"]["blend"] == pytest.approx(0.34896567342)
+    # Soccer v44, with promotion. Outcomes in display order are home, away, draw.
+    probabilities = [g["probabilities"]["blend"] for g in story["games"]]
+    expected = (
+        sum(
+            sum((value - (i == result)) ** 2 for i, value in enumerate(p)) / 2
+            for p, result in zip(probabilities, (0, 2, 1), strict=True)
+        )
+        / 3
+    )
+    assert expected == pytest.approx(0.33581036727)
+    assert story["states"]["final"]["errors"]["blend"] == pytest.approx(expected)
     assert "saved_at" not in json.dumps(story) and "round_id" not in json.dumps(story)
 
 
@@ -1399,11 +1409,19 @@ def test_the_explorer_and_readme_report_the_release_replay():
     evidence = (ROOT / "site/evidence.html").read_text("utf-8")
     reported = rows("evidence.html")[:3]
     assert [name for name, _, _ in reported] == ["2–19", "20–99", "100+"]
+    with (ROOT / "research/league_blend/archive-v56.csv").open() as f:
+        current = {
+            r["sample"]: float(r["half_brier"])
+            for r in csv.DictReader(f)
+            if r["model"] == "Blend"
+        }
     for bucket, (count, quick, blend), _ in reported:
         label = "100 or more" if bucket == "100+" else bucket
         assert f"| {label} earlier results | {count} | {quick} | {blend} |" in study
         prefix = re.escape(f"| {label} | {count} | {quick} |")
-        assert re.search(prefix + rf" 0\.\d{{6}} \| {re.escape(blend)} \|", readme)
+        updated = f"{current[bucket.replace('–', '-')]:.6f}"
+        suffix = rf" 0\.\d{{6}} \| {re.escape(blend)} \| {re.escape(updated)} \|"
+        assert re.search(prefix + suffix, readme)
     _, quick, blend = reported[0][1]
     improvement = f"{1 - float(blend) / float(quick):.2%}"
     assert improvement in evidence and improvement in study
@@ -1465,7 +1483,170 @@ def anchors(path: Path) -> set[str]:
 GUIDES = sorted(f"docs/{p.name}" for p in (ROOT / "docs").glob("*.md"))
 
 
-@pytest.mark.parametrize("name", ["README.md", "research/README.md", "research/league_blend/release.md", *GUIDES])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "README.md",
+        "research/README.md",
+        "research/league_blend/release.md",
+        "research/league_blend/archive.md",
+        "research/league_blend/records.md",
+        "research/league_blend/carry.md",
+        "research/league_blend/confidence.md",
+        "research/league_blend/openings.md",
+        "research/league_blend/unknown.md",
+        "research/league_blend/spacing.md",
+        "research/league_blend/width.md",
+        "research/league_blend/gap.md",
+        "research/league_blend/pooling.md",
+        "research/league_blend/other_odds.md",
+        "research/league_blend/draw_frequency.md",
+        "research/league_blend/other_pace.md",
+        "research/league_blend/other_steps.md",
+        "research/league_blend/other_history.md",
+        "research/league_blend/other_interval.md",
+        "research/league_blend/settings.md",
+        "research/league_blend/balance.md",
+        "research/league_blend/draw_edge.md",
+        "research/league_blend/draw_odds.md",
+        "research/league_blend/soccer_totals.md",
+        "research/league_blend/soccer_pace.md",
+        "research/league_blend/soccer_venue.md",
+        "research/league_blend/soccer_roles.md",
+        "research/league_blend/soccer_curve.md",
+        "research/league_blend/soccer_spread.md",
+        "research/league_blend/soccer_scoring.md",
+        "research/league_blend/soccer_hosts.md",
+        "research/league_blend/soccer_attack.md",
+        "research/league_blend/soccer_follow.md",
+        "research/league_blend/soccer_dates.md",
+        "research/league_blend/decisive.md",
+        "research/league_blend/short.md",
+        "research/league_blend/visitors.md",
+        "research/league_blend/coverage.md",
+        "research/league_blend/college_mix.md",
+        "research/league_blend/college_home.md",
+        "research/league_blend/college_hosts.md",
+        "research/league_blend/college_gaps.md",
+        "research/league_blend/college_margins.md",
+        "research/league_blend/returns.md",
+        "research/league_blend/field.md",
+        "research/league_blend/handball.md",
+        "research/league_blend/shifts.md",
+        "research/league_blend/stability.md",
+        "research/league_blend/other_schedule.md",
+        "research/league_blend/form.md",
+        "research/league_blend/workload.md",
+        "research/league_blend/rematches.md",
+        "research/league_blend/swing.md",
+        "research/league_blend/close.md",
+        "research/league_blend/surprises.md",
+        "research/league_blend/switches.md",
+        "research/league_blend/home_week.md",
+        "research/league_blend/basketball_yesterday.md",
+        "research/league_blend/basketball_gaps.md",
+        "research/league_blend/basketball_standings.md",
+        "research/league_blend/standings_picks.md",
+        "research/league_blend/basketball_venue.md",
+        "research/league_blend/basketball_agreement.md",
+        "research/league_blend/basketball_openers.md",
+        "research/league_blend/basketball_variance.md",
+        "research/league_blend/basketball_road.md",
+        "research/league_blend/basketball_margin_size.md",
+        "research/league_blend/basketball_day_off.md",
+        "research/league_blend/basketball_rematches.md",
+        "research/league_blend/opponent_gaps.md",
+        "research/league_blend/tour_records.md",
+        "research/league_blend/tour_field.md",
+        "research/league_blend/tour_week.md",
+        "research/league_blend/tour_losses.md",
+        "research/league_blend/tour_breaks.md",
+        "research/league_blend/tour_activity.md",
+        "research/league_blend/tour_balance.md",
+        "research/league_blend/tour_dates.md",
+        "research/league_blend/tour_rank.md",
+        "research/league_blend/tour_starts.md",
+        "research/league_blend/tour_frequency.md",
+        "research/league_blend/tour_runs.md",
+        "research/league_blend/tour_entries.md",
+        "research/league_blend/tour_exits.md",
+        "research/league_blend/tour_advancement.md",
+        "research/league_blend/tour_spacing.md",
+        "research/league_blend/tour_follow.md",
+        "research/league_blend/tour_shared.md",
+        "research/league_blend/tour_weekends.md",
+        "research/league_blend/tour_upsets.md",
+        "research/league_blend/tour_wins.md",
+        "research/league_blend/tour_debuts.md",
+        "research/league_blend/nfl_form.md",
+        "research/league_blend/nfl_history.md",
+        "research/league_blend/nfl_experience.md",
+        "research/league_blend/nfl_breaks.md",
+        "research/league_blend/nfl_points.md",
+        "research/league_blend/nfl_venue.md",
+        "research/league_blend/football_weekday.md",
+        "research/league_blend/afl.md",
+        "research/league_blend/afl_margins.md",
+        "research/league_blend/afl_breaks.md",
+        "research/league_blend/soccer_mix.md",
+        "research/league_blend/soccer_history.md",
+        "research/league_blend/soccer_ratings.md",
+        "research/league_blend/soccer_gap.md",
+        "research/league_blend/soccer_entry.md",
+        "research/league_blend/error_parts.md",
+        "research/league_blend/rare_draws.md",
+        "research/league_blend/afl_draw_odds.md",
+        "research/league_blend/afl_month.md",
+        "research/league_blend/afl_favorites.md",
+        "research/league_blend/afl_shared.md",
+        "research/league_blend/afl_venue.md",
+        "research/league_blend/afl_balance.md",
+        "research/league_blend/afl_scoring.md",
+        "research/league_blend/handball_confidence.md",
+        "research/league_blend/handball_margins.md",
+        "research/league_blend/handball_schedule.md",
+        "research/league_blend/handball_away.md",
+        "research/league_blend/handball_goals.md",
+        "research/league_blend/handball_expectations.md",
+        "research/league_blend/handball_balance.md",
+        "research/league_blend/handball_shared.md",
+        "research/league_blend/handball_quality.md",
+        "research/league_blend/handball_rematches.md",
+        "research/league_blend/handball_draws.md",
+        "research/league_blend/favorites.md",
+        "research/league_blend/density.md",
+        "research/league_blend/venues.md",
+        "research/league_blend/hockey.md",
+        "research/league_blend/hockey_split.md",
+        "research/league_blend/hockey_odds.md",
+        "research/league_blend/hockey_pace.md",
+        "research/league_blend/hockey_close.md",
+        "research/league_blend/hockey_parity.md",
+        "research/league_blend/hockey_totals.md",
+        "research/league_blend/hockey_rates.md",
+        "research/league_blend/hockey_conceded.md",
+        "research/league_blend/hockey_share.md",
+        "research/league_blend/hockey_confidence.md",
+        "research/league_blend/hockey_form.md",
+        "research/league_blend/hockey_losses.md",
+        "research/league_blend/baseball_records.md",
+        "research/league_blend/baseball_load.md",
+        "research/league_blend/baseball_stage.md",
+        "research/league_blend/baseball_cycle.md",
+        "research/league_blend/baseball_schedule.md",
+        "research/league_blend/baseball_weights.md",
+        "research/league_blend/baseball_quick.md",
+        "research/league_blend/baseball_runs.md",
+        "research/league_blend/baseball_high.md",
+        "research/league_blend/baseball_streak.md",
+        "research/league_blend/baseball_road.md",
+        "research/league_blend/baseball_hosts.md",
+        "research/league_blend/baseball_one_run.md",
+        "research/league_blend/baseball_prevention.md",
+        "research/league_blend/baseball_confidence.md",
+        *GUIDES,
+    ],
+)
 def test_links_of_a_document_lead_somewhere(name):
     path = ROOT / name
     text = re.sub(r"^```.*?^```", "", path.read_text("utf-8"), flags=re.S | re.M)

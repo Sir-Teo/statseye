@@ -1173,9 +1173,9 @@ def recorded(tmp_path_factory):
 def test_game_answers_round_trip_with_their_own_columns_and_precision(tmp_path, monkeypatch):
     game = dict(kind="game", home="Ash", away="Elm", win=1 / 3, level=None, appearances=[0, 7])
     answers = {
-        "game?away=Elm&home=Ash": game,
-        "game?away=Ash&home=Elm": game | dict(home="Elm", away="Ash", win=2 / 3),
-        "one?n=0": game | dict(n=0, through="2025-04-01", prior=20),
+        "game?away=Elm&home=Ash": game | dict(edge=0),
+        "game?away=Ash&home=Elm": game | dict(home="Elm", away="Ash", win=2 / 3, edge=False),
+        "one?n=0": game | dict(n=0, through="2025-04-01", prior=20, edge=0),
         "coming": dict(kind="coming", games=[]),
         "rivals?first=0": dict(
             kind="rivals", first=0,
@@ -1185,10 +1185,15 @@ def test_game_answers_round_trip_with_their_own_columns_and_precision(tmp_path, 
             kind="rivals", first=1, rivals=[dict(ahead=0), None, dict(behind=0)]
         ),
     }
-    data = dict(files={"league": dict(answers=answers)})
+    data = dict(files={
+        "league": dict(answers=answers),
+        "singles": dict(answers={"game": game, "one": game | dict(n=1)}),
+    })
     monkeypatch.setattr(record_demo, "record", lambda: json.loads(json.dumps(data)))
     record_demo.write(tmp_path)
-    assert record_demo.load(tmp_path) == data
+    restored = record_demo.load(tmp_path)
+    assert restored == data
+    assert restored["files"]["league"]["answers"]["game?away=Ash&home=Elm"]["edge"] is False
 
 
 def test_a_recording_holds_an_answer_to_all_that_the_page_can_ask(recorded):
@@ -1599,10 +1604,12 @@ def test_adaptive_league_promotion_switch_and_paired_scores(server):
         panel.get_by_text("new to these results", exact=True).wait_for()
         switch = panel.get_by_label("Promotion and relegation")
         assert not switch.is_checked()
-        original = panel.locator("tbody tr").first.inner_text().strip()
+        # The mobile layout stacks cells and adds visible labels above the percentages.
+        cells = panel.locator(".meet tbody tr").first.locator("td")
+        original = cells.all_text_contents()
         switch.check()
         panel.get_by_text("new to these results", exact=True).wait_for()
-        assert original != panel.locator("tbody tr").first.inner_text().strip()
+        assert original != cells.all_text_contents()
         with page.expect_download() as action:
             panel.get_by_role("button", name="Download CSV").click()
         with action.value.path().open(encoding="utf-8-sig") as f:
@@ -1626,5 +1633,58 @@ def test_adaptive_league_promotion_switch_and_paired_scores(server):
         page.set_viewport_size({"width": 1200, "height": 850})
         switch.uncheck()
         panel.get_by_text("new to these results", exact=True).wait_for()
-        assert original == panel.locator("tbody tr").first.inner_text().strip()
+        assert original == cells.all_text_contents()
+        browser.close()
+
+
+@pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
+def test_fixture_filters_keep_exports_and_match_details_in_sync(server):
+    from playwright.sync_api import sync_playwright
+
+    raw = (
+        "date,home,away,home_score,away_score\n"
+        "2025-01-01,A,B,2,1\n2025-01-02,B,A,1,1\n2025-01-03,A,B,,\n"
+        + "".join(f"2025-01-04,A,Café {i},,\n" for i in range(62))
+    )
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=shutil.which(os.environ["STATSEYE_BROWSER"])
+        )
+        page = browser.new_page(viewport={"width": 340, "height": 800})
+        page.goto(server.address)
+        page.locator("input[type=file]").set_input_files(
+            {"name": "league.csv", "mimeType": "text/csv", "buffer": raw.encode()}
+        )
+        panel = page.get_by_role("tabpanel")
+        for tab in ("Adaptive league", "Games to come"):
+            page.get_by_role("tab", name=tab).click()
+            rows = panel.locator(".meet tbody tr")
+            search = panel.get_by_label("Find a side")
+            search.wait_for()
+            assert rows.count() == 60
+            panel.get_by_role("button", name="Next", exact=True).click()
+            assert rows.count() == 3
+            panel.get_by_label("Only fixtures with a newcomer").check()
+            assert rows.count() == 60
+            assert "1–60 of 62 fixtures" in panel.inner_text()
+            search.fill("missing")
+            assert rows.count() == 0 and "No fixtures match" in panel.inner_text()
+            search.fill("CAFE 61")
+            panel.get_by_label("Order by").select_option("close")
+            assert rows.count() == 1 and "Café 61" in rows.inner_text()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert panel.locator(".meet").evaluate("e => e.scrollWidth <= e.clientWidth")
+            assert rows.evaluate("""row => {
+                const names = Array.from(row.querySelectorAll(".name"), e => e.getBoundingClientRect());
+                const odds = Array.from(row.querySelectorAll(".chance"), e => e.getBoundingClientRect());
+                return names.every(n => n.top === names[0].top && n.bottom <= odds[0].top)
+                    && odds.every(o => o.top === odds[0].top);
+            }""")
+            with page.expect_download() as action:
+                panel.get_by_role("button", name="Download CSV").click()
+            with action.value.path().open(encoding="utf-8-sig") as source:
+                games = list(csv.DictReader(source))
+            assert len(games) == 63 and games[0]["away"] == "B" and games[-1]["away"] == "Café 61"
+        rows.get_by_role("button").click()
+        assert "Café 61" in panel.locator(".three").inner_text()
         browser.close()

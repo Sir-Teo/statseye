@@ -77,6 +77,15 @@ def scores(p, y):
     return np.stack((brier, loss, correct), axis=2)
 
 
+def brier_parts(p, y):
+    """Split half Brier into draw error and error in home minus away probability."""
+    draw = p[:, :, 1] - (y == 1)[:, None]
+    # Home and away errors sum to minus the draw error. Their difference
+    # has target +1 for a home win, 0 for a draw and -1 for an away win.
+    gap = p[:, :, 0] - p[:, :, 2] - (1.0 - y[:, None])
+    return np.stack((0.75 * draw**2, 0.25 * gap**2), axis=2)
+
+
 def summary(values):
     averages = values.mean(0)
     return dict(

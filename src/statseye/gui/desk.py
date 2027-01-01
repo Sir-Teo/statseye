@@ -87,6 +87,13 @@ class Opened:
         if sport is not None:
             if what not in _LEAGUE or sport not in SPORTS or draws not in DRAW_MODES:
                 raise Refused("Choose a valid sport and draw rule for Blend in Adaptive league.")
+            # A completed Blend fit can also answer its own paired replay.
+            # Look up the exact competition, draw rule, sport and promotion option.
+            if what.endswith("_bands"):
+                fit = self._job_key(what.removesuffix("_bands"), about, sport, draws)
+                job = self.jobs.get(fit)
+                if job is not None and job.state == "done" and "_bands" in job.value:
+                    return fit
             # Both options have a fixed vocabulary. Keep arbitrary competition text last.
             what = f"{what}:{sport}:{draws}"
         elif draws != "auto":
@@ -152,6 +159,14 @@ class Opened:
             return int(n) if n.isdecimal() and len(n) < 9 else -1
 
         if what in _DIRECT:
+            # Send daily errors only when the comparison is opened.
+            if "_bands" in held:
+                if what.endswith("_bands"):
+                    return held["_bands"]
+                fixtures = {k: v for k, v in held.items() if k != "_bands"}
+                # Match details only need the small aggregate table, never all dates.
+                fixtures["pick_bands"] = held["_bands"]["all"]["picks"]["selected"]["bands"]
+                return fixtures
             return held
         match what:
             case "game":

@@ -9,10 +9,10 @@ from pathlib import Path
 
 from research.adaptive.simulation import league
 from research.entrants.sources import History, america, original, soccer
+from research.league_blend.replay import ReleaseBlend
 from statseye import adapt, any_sport
 from statseye.adaptive import Chances
 from statseye.entrants import DebutForecasts, _adjust, _evidence
-from statseye.league_blend import Blend
 
 METHODS = ("quick", "adaptive", "blend", "debut", "no_peers", "no_opponent", "even_prior", "alone")
 
@@ -25,11 +25,12 @@ def alternatives(batch, game, components):
         if p != base:
             raise ValueError("Unexpected adjustment")
         return p, None
+    prior = batch._model._mix.profile.promoted_wins
     values = (
         *components,
         p,
-        _adjust(base, e._replace(wins=0, losses=0)),
-        _adjust(base, e._replace(opponent_wins=0, opponent_losses=0)),
+        _adjust(base, e._replace(wins=0, losses=0), promoted_wins=prior),
+        _adjust(base, e._replace(opponent_wins=0, opponent_losses=0), promoted_wins=prior),
         _adjust(base, e._replace(promoted=False)),
         Chances(*(max(0, 2 * a - b) for a, b in zip(p, base, strict=True))),
     )
@@ -38,9 +39,10 @@ def alternatives(batch, game, components):
     return p, (e, values)
 
 
-def replay(history: History):
+def replay(history: History, *, model_type=ReleaseBlend):
+    """Keep the study on its original release unless explicitly comparing another fit."""
     source, key, sport, rows, years = history
-    model = Blend(sport=sport, promotion=sport in ("soccer", "handball"))
+    model = model_type(sport=sport, promotion=sport in ("soccer", "handball"))
     rows = sorted(rows, key=lambda r: (r["date"], r["home"], r["away"]))
     events = []
     coverage = Counter()
