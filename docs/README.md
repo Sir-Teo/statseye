@@ -82,4 +82,4 @@ Most of these modules need the `fit` extra.
 
 ## About the project
 
-[Project website](site.md) · [Original season simulator brief](season-simulation-roadmap.md)
+[Project website](site.md)

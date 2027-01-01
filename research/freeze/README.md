@@ -11,7 +11,7 @@ the past cannot say whether they help. Only games that have not been played can.
 
 ## What is needed to tell them apart
 
-Change in half Brier on past games, with a 95% interval. Below zero favors the first version named.
+Change in half Brier on past games, with a 95% interval. Below zero favors v56.
 The last column is the number of games needed to see a gain of that size with 80% power.
 
 | League | Games | v56 against v7 | v56 against Quick | Games needed, v7 · Quick |
@@ -33,9 +33,9 @@ as the default. The rounds can still show whether a version has become worse.
 | [2027-01-01 05:09](rounds/nfl-2027-01-01.json) | NFL | 31 | 2026-12-31 |
 | [2027-01-01 22:00](rounds/nhl-2027-01-02.json) | NHL | 14 | 2026-12-31 |
 
-Files saved since are named for the league and the day of the games. Once this is on the default
-branch, [a daily workflow](../../.github/workflows/rounds.yml) saves the next day's games to the
-`forecasts` branch, so that they stay out of the history of the code.
+Files saved since are named for the league and the day of the games. Nothing saves them by itself:
+run the two commands below the day before, after last night's games have ended. Days that are missed
+stay out of the comparison.
 
 Sources: the [nflverse schedule](https://github.com/nflverse/nflverse-data) (CC BY 4.0), the NHL's
 public schedule, whose terms apply, and [OpenLigaDB](https://www.openligadb.de)
@@ -51,6 +51,5 @@ python -m research.freeze.matchday grade research/freeze/rounds
 python -m research.freeze.compare power .data/freeze/nhl.csv --sport ice-hockey --since 2022
 ```
 
-Push each round before its first game. The push is the only outside evidence of when it was saved.
-To include the daily rounds in the score, check out the `forecasts` branch in another folder and name
-its `rounds` folder after the first one.
+Commit and push each round before its first game. The push is the only outside evidence of when it
+was saved.

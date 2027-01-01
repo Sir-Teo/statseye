@@ -27,12 +27,10 @@ and archived pilot ledgers available. It reproduces the export and checks
 in memory. It prints the identities that the live process must use.
 This command never launches a writer.
 
-For this slate only, the current macOS login session uses
-`python -m research.price_trial.launch` once. The equivalent foreground
-entry point is `python -m research.price_trial.pilot --record`. A file
-lock prevents a second writer. The process closes at 19:00 UTC December 15.
-There is no automatic restart after logout. The local files under
+The trial ran for this slate only, with
+`python -m research.price_trial.pilot --record`. A file lock prevented a
+second writer. It closed at 19:00 UTC December 15 and no longer starts. The local files under
 `.data/price_trial/` include `status.json` (heartbeat, errors and issue
 count), `grade.json` (coverage and scores), `dec14.sqlite` (issued records),
-and the launcher logs `pilot.log` and `pilot.err`. An empty grade before
+and the logs `pilot.log` and `pilot.err`. An empty grade before
 the first deadline supplies no evidence about forecast quality.

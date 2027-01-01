@@ -78,7 +78,7 @@ def test_engine_tour_runs_without_local_data(tmp_path, monkeypatch):
 
 def test_any_sport_reads_a_file_of_scores(tmp_path, monkeypatch, capsys):
     monkeypatch.syspath_prepend(str(EXAMPLES))
-    from any_sport import invented, main
+    from statseye.any_sport import invented, main
 
     path = tmp_path / "games.csv"
     rows = [r for _, r in zip(range(90), invented(), strict=False)]
@@ -93,7 +93,7 @@ def test_any_sport_reads_a_file_of_scores(tmp_path, monkeypatch, capsys):
 
 def test_any_sport_learns_from_lines_or_odds(monkeypatch):
     monkeypatch.syspath_prepend(str(EXAMPLES))
-    from any_sport import invented, read
+    from statseye.any_sport import invented, read
 
     rows = [r for _, r in zip(range(60), invented(), strict=False)]
     assert all(g.line is None for g in read(rows))
@@ -105,7 +105,7 @@ def test_any_sport_learns_from_lines_or_odds(monkeypatch):
 
 def test_any_sport_takes_other_pairs_of_columns_as_what_was_counted(monkeypatch):
     monkeypatch.syspath_prepend(str(EXAMPLES))
-    from any_sport import counted
+    from statseye.any_sport import counted
 
     row = dict(date="2026-12-22", home="Reds", away="Blues", home_score="3", away_score="1", home_shots="9", away_shots="4",
                home_note="x", away_note="y", home_half="", away_half="0", home_alone="5", home_league="a", away_league="b")
@@ -115,7 +115,7 @@ def test_any_sport_takes_other_pairs_of_columns_as_what_was_counted(monkeypatch)
 
 def test_any_sport_learns_what_a_game_is_played_on(tmp_path, capsys, monkeypatch):
     monkeypatch.syspath_prepend(str(EXAMPLES))
-    from any_sport import main
+    from statseye.any_sport import main
 
     rng, path = random.Random(4), tmp_path / "matches.csv"
     names = [f"p{i}" for i in range(12)]
@@ -138,7 +138,7 @@ def test_any_sport_learns_what_a_game_is_played_on(tmp_path, capsys, monkeypatch
 
 def test_any_sport_learns_from_what_is_known_and_tells_the_games_to_come(tmp_path, capsys, monkeypatch):
     monkeypatch.syspath_prepend(str(EXAMPLES))
-    from any_sport import main
+    from statseye.any_sport import main
 
     rng, path = random.Random(8), tmp_path / "matches.csv"
     good = {f"p{i}": rng.gauss(0, 8) for i in range(150)}
@@ -160,7 +160,7 @@ def test_any_sport_learns_from_what_is_known_and_tells_the_games_to_come(tmp_pat
 
 def test_any_sport_learns_that_a_longer_contest_favours_the_better(tmp_path, capsys, monkeypatch):
     monkeypatch.syspath_prepend(str(EXAMPLES))
-    from any_sport import main
+    from statseye.any_sport import main
 
     rng, path = random.Random(9), tmp_path / "matches.csv"
     good = {f"p{i}": rng.gauss(0, 1) for i in range(20)}
@@ -181,7 +181,7 @@ def test_any_sport_learns_that_a_longer_contest_favours_the_better(tmp_path, cap
 
 def test_any_sport_tells_the_total_where_there_are_scores_and_not_where_only_who_won_is_told(tmp_path, capsys, monkeypatch):
     monkeypatch.syspath_prepend(str(EXAMPLES))
-    from any_sport import invented, main
+    from statseye.any_sport import invented, main
 
     main()
     said = capsys.readouterr().out
@@ -197,7 +197,7 @@ def test_any_sport_tells_the_total_where_there_are_scores_and_not_where_only_who
 
 def test_any_sport_learns_how_much_is_scored_from_what_else_was_counted(tmp_path, capsys, monkeypatch):
     monkeypatch.syspath_prepend(str(EXAMPLES))
-    from any_sport import main
+    from statseye.any_sport import main
 
     rng = random.Random(4)
     fast = {name: rng.gauss(0, 5) for name in ("Reds", "Blues", "Greens", "Golds", "Grays", "Pinks", "Tans", "Limes")}
@@ -216,7 +216,7 @@ def test_any_sport_learns_how_much_is_scored_from_what_else_was_counted(tmp_path
 
 def test_any_sport_knows_the_two_of_a_new_pair(tmp_path, capsys, monkeypatch):
     monkeypatch.syspath_prepend(str(EXAMPLES))
-    from any_sport import main
+    from statseye.any_sport import main
 
     rng, path = random.Random(2), tmp_path / "doubles.csv"
     good = {f"P{i} Lee": rng.gauss(0, 5) for i in range(16)}
@@ -242,7 +242,7 @@ def test_any_sport_knows_the_two_of_a_new_pair(tmp_path, capsys, monkeypatch):
 
 def test_any_race_reads_a_file_of_results(tmp_path, monkeypatch, capsys):
     monkeypatch.syspath_prepend(str(EXAMPLES))
-    from any_race import invented, main
+    from statseye.any_race import invented, main
 
     rows = [r | {"known_grid": i % 12 + 1} for i, r in enumerate(invented())]
     path = tmp_path / "results.csv"
@@ -260,7 +260,7 @@ def test_any_race_reads_a_file_of_results(tmp_path, monkeypatch, capsys):
 
 def test_any_race_needs_no_file(monkeypatch, capsys):
     monkeypatch.syspath_prepend(str(EXAMPLES))
-    from any_race import main
+    from statseye.any_race import main
 
     main()
     assert "chance to win" in capsys.readouterr().out
