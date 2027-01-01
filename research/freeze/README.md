@@ -31,6 +31,7 @@ as the default. The rounds can still show whether a version has become worse.
 | Saved (UTC) | League | Games | Results used through |
 |---|---|---:|---|
 | [2027-01-01 05:09](rounds/nfl-2027-01-01.json) | NFL | 31 | 2026-12-31 |
+| [2027-01-01 22:00](rounds/nhl-2027-01-02.json) | NHL | 14 | 2026-12-31 |
 
 Files saved since are named for the league and the day of the games. Once this is on the default
 branch, [a daily workflow](../../.github/workflows/rounds.yml) saves the next day's games to the

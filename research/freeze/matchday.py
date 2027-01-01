@@ -11,8 +11,9 @@ import argparse
 import csv
 import json
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -122,20 +123,24 @@ def fetch(today):
         print(f"{league} {len(path.read_text('utf-8').splitlines()) - 1} games")
 
 
+def _save(league, folder, now):
+    tomorrow = (now.date() + timedelta(days=1)).isoformat()
+    rows = compare._read(DATA / f"{league}.csv")
+    path = folder / f"{league}-{tomorrow}.json"
+    if path.exists() or not any(r["date"] == tomorrow for r in rows):
+        return f"{league} nothing to save for {tomorrow}"
+    record = compare.issue(rows, LEAGUES[league][0], now, last=tomorrow)
+    with path.open("x", encoding="utf-8") as f:
+        f.write(canonical(record) + "\n")
+    return f"{league} saved {len(record['games'])} games for {tomorrow}"
+
+
 def save(folder, now):
     """One new file for each league that plays tomorrow (UTC). Saved files are never replaced."""
-    tomorrow = (now.date() + timedelta(days=1)).isoformat()
     folder.mkdir(parents=True, exist_ok=True)
-    for league, (sport, _) in LEAGUES.items():
-        rows = compare._read(DATA / f"{league}.csv")
-        path = folder / f"{league}-{tomorrow}.json"
-        if path.exists() or not any(r["date"] == tomorrow for r in rows):
-            print(f"{league} nothing to save for {tomorrow}")
-            continue
-        record = compare.issue(rows, sport, now, last=tomorrow)
-        with path.open("x", encoding="utf-8") as f:
-            f.write(canonical(record) + "\n")
-        print(f"{league} saved {len(record['games'])} games for {tomorrow}")
+    with ProcessPoolExecutor() as pool:
+        for said in pool.map(partial(_save, folder=folder, now=now), LEAGUES):
+            print(said)
 
 
 def grade(folders):
