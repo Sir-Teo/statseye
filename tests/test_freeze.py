@@ -73,7 +73,11 @@ def test_the_earliest_forecast_counts_and_an_edited_round_is_refused():
     old, new = (first["games"][0]["probabilities"][v] for v in ("v7", "v56"))
     gap = sum((x - y) ** 2 for x, y in zip(new, (1, 0, 0), strict=True)) / 2
     gap -= sum((x - y) ** 2 for x, y in zip(old, (1, 0, 0), strict=True)) / 2
-    assert report["half_brier"][0] == pytest.approx(gap)
+    assert report["v56 minus v7"]["half_brier"][0] == pytest.approx(gap)
+    # The first NFL round has no Quick forecast. It still counts for v7 against v56.
+    del first["games"][0]["probabilities"]["quick"]
+    report = compare.grade(rows, [first])
+    assert report["games"] == 1 and "v56 minus quick" not in report
 
 
 def test_the_installed_package_does_not_need_the_study_models():

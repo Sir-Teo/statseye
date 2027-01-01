@@ -134,9 +134,9 @@ Neither exercise contributes prospective evidence. The December 14
 preflight separately processed 691 public quotes from 11 games. It is
 excluded from the forward journal.
 
-The current [local status](../../.data/courtside/status.json) shows
+The current local status in `.data/courtside/status.json` shows
 missing inputs, pending decisions, quote failures and paired summaries.
-The [local preflight](../../.data/courtside/preflight/status.json) has
+The local preflight in `.data/courtside/preflight/status.json` has
 the raw-response coverage. Both are machine-local. The journal is
 `.data/courtside/forward.sqlite`. It is hash chained and verified against
 the original source ledgers. Keep the ledger files and model versions

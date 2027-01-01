@@ -87,7 +87,7 @@ Half Brier across 433 league-seasons, each started from scratch. Lower is better
 | 20–99 | 34,053 | 0.276085 | 0.275998 | 0.274266 | **0.272813** |
 | 100 or more | 202,693 | 0.251499 | 0.252732 | 0.251520 | **0.250513** |
 
-**Limits.** Blend was developed on these same games, so expect less from it in future. Its edge over Quick is clear with fewer than 20 results and very small after 100. In the first [217 appearances of new teams](research/entrants/promotion.md), Debut picked three fewer winners than Blend. No model here has beaten closing prices. Blend is now [frozen](research/freeze/README.md) while v7 and v56 are compared on games saved before play.
+**Limits.** Blend was developed on these same games, so expect less from it in future. Its edge over Quick is clear with fewer than 20 results and very small after 100. In the first [217 appearances of new teams](research/entrants/promotion.md), Debut picked three fewer winners than Blend. No model here has beaten closing prices. Blend is now [frozen](research/freeze/README.md) while v7, v56 and Quick are compared on NFL, NHL and German soccer games saved before play. Quick stays the default unless Blend beats it there.
 
 [How Blend works](research/league_blend/README.md) · [Blend changelog](research/league_blend/changelog.md) · [First appearances](research/entrants/README.md) · [Testing before play](research/rounds/README.md)
 
