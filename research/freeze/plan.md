@@ -18,3 +18,19 @@ Written on 1 January 2027, before the first round was saved.
   also goes back to v7.
 
 With several sports, one may pass by luck. Read a single pass with that in mind.
+
+## Added on 1 January 2027, before any round of this part was saved
+
+NFL games alone are too few, and the plan above never asks whether Blend beats Quick, the default.
+
+- **Leagues.** The NHL, with history from 2021–22, and Germany's top two soccer leagues, with history
+  from 2015–16. NHL playoffs count. Scores include overtime and shootouts, as in the NFL, so NHL
+  games have no draws. The two soccer leagues are forecast apart and scored together.
+- **Left out.** Germany's third league, as its source lacks many scores of 2022–23.
+- **When.** Once a day, for games dated tomorrow (UTC) only. Forecasts for a whole season saved at
+  once would go stale, and the earliest counts. This now holds for the NFL too. Days that were
+  missed are never filled in. The NFL round saved before this part stands.
+- **Quick.** Saved beside v7 and v56, and compared with both. The first NFL round lacks it.
+- **Default.** At the review, after the decision above, Quick stays the default in a sport unless the
+  version of Blend that was kept beats it by the same rule: the whole interval for half Brier below
+  zero, and a lower mean log loss.

@@ -1,6 +1,6 @@
 # Blend is frozen at v56
 
-[Plan](plan.md) · [Code](compare.py) · [Saved rounds](rounds) · [Blend changelog](../league_blend/changelog.md)
+[Plan](plan.md) · [Comparison](compare.py) · [Daily rounds](matchday.py) · [Saved rounds](rounds) · [Blend changelog](../league_blend/changelog.md)
 
 No new Blend versions until the review in the plan. Bug fixes are allowed. A fix that changes a
 probability starts a new set of rounds, and `tests/test_freeze.py` fails until that is recorded.
@@ -11,28 +11,45 @@ the past cannot say whether they help. Only games that have not been played can.
 
 ## What is needed to tell them apart
 
-On 3,002 NFL games from 2016 to 2026, with history from 2015, v56 changed half Brier by −0.000143
-(95% interval −0.000294 to +0.000009) and log loss by −0.000307 (−0.000652 to +0.000035). These
-games include those v56 was developed on. A gain of that size would take about **5,700 NFL games**,
-some 20 seasons, to see with 80% power. NFL rounds alone cannot settle the question by the review.
-Rounds from sports with more games are needed, and even then no clear difference is likely.
+Change in half Brier on past games, with a 95% interval. Below zero favors the first version named.
+The last column is the number of games needed to see a gain of that size with 80% power.
+
+| League | Games | v56 against v7 | v56 against Quick | Games needed, v7 · Quick |
+|---|---:|---:|---:|---:|
+| NFL, 2016–2026 | 3,002 | −0.000143 (−0.000294 to +0.000009) | −0.000286 (−0.000850 to +0.000279) | 5,683 · 22,767 |
+| NHL, 2022–2026 | 6,241 | +0.000045 (−0.000080 to +0.000170) | −0.000587 (−0.001051 to −0.000131) | no gain · 7,757 |
+| Bundesliga, 2016–2026 | 3,186 | −0.000083 (−0.000285 to +0.000120) | −0.000055 (−0.000651 to +0.000538) | 37,972 · 649,592 |
+| 2. Bundesliga, 2016–2026 | 3,204 | −0.000138 (−0.000290 to +0.000019) | −0.000596 (−0.001037 to −0.000161) | 8,428 · 3,679 |
+
+Seasons are named by the year they start. Blend was developed on some of these games, so expect less.
+By the review there will be about 1,200 more NHL games, 600 of soccer and 300 of the NFL. **No
+clear difference is the likely result**, and then the simpler version stays: v7 over v56, and Quick
+as the default. The rounds can still show whether a version has become worse.
 
 ## Rounds
 
-| Saved (UTC) | Sport | Games | Results used through |
+| Saved (UTC) | League | Games | Results used through |
 |---|---|---:|---|
 | [2027-01-01 05:09](rounds/nfl-2027-01-01.json) | NFL | 31 | 2026-12-31 |
 
-The source is the [nflverse schedule](https://github.com/nflverse/nflverse-data) (CC BY 4.0).
+Files saved since are named for the league and the day of the games. Once this is on the default
+branch, [a daily workflow](../../.github/workflows/rounds.yml) saves the next day's games to the
+`forecasts` branch, so that they stay out of the history of the code.
+
+Sources: the [nflverse schedule](https://github.com/nflverse/nflverse-data) (CC BY 4.0), the NHL's
+public schedule, whose terms apply, and [OpenLigaDB](https://www.openligadb.de)
+([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)). Downloaded results are not kept in
+the repository.
 
 ## Run it
 
 ```sh
-python -m research.freeze.compare nfl games.csv nfl.csv
-python -m research.freeze.compare issue nfl.csv --sport american-football --output research/freeze/rounds/NAME.json
-python -m research.freeze.compare grade nfl.csv research/freeze/rounds/*.json
-python -m research.freeze.compare power nfl.csv --sport american-football --since 2016
+python -m research.freeze.matchday fetch
+python -m research.freeze.matchday save research/freeze/rounds
+python -m research.freeze.matchday grade research/freeze/rounds
+python -m research.freeze.compare power .data/freeze/nhl.csv --sport ice-hockey --since 2022
 ```
 
-Commit and push each round before its first game. The push is the only outside evidence of when it
-was saved.
+Push each round before its first game. The push is the only outside evidence of when it was saved.
+To include the daily rounds in the score, check out the `forecasts` branch in another folder and name
+its `rounds` folder after the first one.

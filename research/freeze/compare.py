@@ -1,11 +1,12 @@
-"""Save Blend v7 and v56 before play, then score them on the same games.
+"""Save Blend v7, Blend v56 and Quick before play, then score them on the same games.
 
     python -m research.freeze.compare nfl nflverse-games.csv nfl.csv
     python -m research.freeze.compare power nfl.csv --sport american-football
     python -m research.freeze.compare issue nfl.csv --sport american-football --output round.json
     python -m research.freeze.compare grade nfl.csv round.json [more.json ...]
 
-The rules were fixed in plan.md before the first round was saved.
+The rules were fixed in plan.md before the first round was saved. To fetch results and save
+tomorrow's games in every league of the plan, use research.freeze.matchday.
 """
 
 import argparse
@@ -38,6 +39,7 @@ CODE = (
     "src/statseye/skill.py",
 )
 FIELDS = ("date", "season", "home", "away", "home_score", "away_score", "neutral")
+PAIRS = (("v7", "v56"), ("quick", "v7"), ("quick", "v56"))
 RESAMPLES = 20_000
 
 
@@ -112,15 +114,22 @@ def _outcome(margin):
     return 0 if margin > 0 else 2 if margin < 0 else 1
 
 
-def issue(rows, sport, now):
-    """Forecast every fixture dated after today in UTC from results on earlier dates."""
+def _forecasts(models, contest):
+    """Both versions, and the Quick forecast that each of them starts from."""
+    ps = {name: list(model.forecast(contest)) for name, model in models.items()}
+    return ps | {"quick": list(models["v56"].components(contest)[0])}
+
+
+def issue(rows, sport, now, last=None):
+    """Forecast every fixture after today in UTC, up to the date `last`, from earlier results."""
     today = now.date().isoformat()
     days, ahead = _days(rows)
     if days and max(days) > today:
         raise ValueError("A result is dated in the future")
     # Results from today may still be partial, so leave the whole date out.
     days.pop(today, None)
-    ahead = [r for r in ahead if r["date"] > today]
+    overdue = sum(r["date"] < today for r in ahead)
+    ahead = [r for r in ahead if r["date"] > today and (last is None or r["date"] <= last)]
     if not days or not ahead:
         raise ValueError("Give earlier results and at least one game after today (UTC)")
     models = {name: cls(sport=sport) for name, cls in MODELS.items()}
@@ -134,7 +143,7 @@ def issue(rows, sport, now):
             raise ValueError(f"Two games have the same date and sides {key}")
         seen.add(key)
         contest = any_sport.day_game(row["date"], row, i).contest
-        ps = {name: list(model.forecast(contest)) for name, model in models.items()}
+        ps = _forecasts(models, contest)
         games.append(dict(date=key[0], home=key[1], away=key[2], probabilities=ps))
     record = dict(
         format=FORMAT,
@@ -142,6 +151,7 @@ def issue(rows, sport, now):
         saved_at=stamp(now),
         through=max(days),
         prior=sum(map(len, days.values())),
+        overdue=overdue,
         behaviour=behaviour(),
         code=code(),
         games=games,
@@ -162,7 +172,7 @@ def load(text):
 
 
 def paired(pairs):
-    """Mean v56 minus v7, resampling whole dates. Negative favors v56."""
+    """Mean of the second forecast minus the first, resampling whole dates."""
     by_day = defaultdict(list)
     for day, old, new, outcome in pairs:
         by_day[day].append(
@@ -185,6 +195,16 @@ def paired(pairs):
     )
 
 
+def _compared(scored):
+    """Every pair of the plan. The first NFL round was saved without Quick."""
+    report = {"games": len(scored)}
+    for old, new in PAIRS:
+        pairs = [(day, p[old], p[new], y) for day, p, y in scored if old in p]
+        if pairs:
+            report[f"{new} minus {old}"] = paired(pairs)
+    return report
+
+
 def grade(rows, records):
     """Score the earliest saved forecast of each game that has a result."""
     if len({r["sport"] for r in records}) != 1:
@@ -203,26 +223,28 @@ def grade(rows, records):
     for record in sorted(records, key=lambda r: (instant(r["saved_at"]), r["id"])):
         for g in record["games"]:
             first.setdefault((g["date"], g["home"], g["away"]), g["probabilities"])
-    pairs = [(k[0], p["v7"], p["v56"], results[k]) for k, p in first.items() if k in results]
-    return (paired(pairs) if pairs else {"games": 0}) | {"waiting": len(first) - len(pairs)}
+    scored = [(k[0], p, results[k]) for k, p in first.items() if k in results]
+    return _compared(scored) | {"waiting": len(first) - len(scored)}
 
 
 def power(rows, sport, since):
     """How many games are needed to see a gain of the size found in the past."""
     days, _ = _days(rows)
     models = {name: cls(sport=sport) for name, cls in MODELS.items()}
-    pairs = []
+    scored = []
     for day in league_days(days):
         for g in day.games if day.games[0].contest.season >= since else ():
-            old, new = (list(m.forecast(g.contest)) for m in models.values())
-            pairs.append((day.date, old, new, _outcome(g.margin)))
+            scored.append((day.date, _forecasts(models, g.contest), _outcome(g.margin)))
         for model in models.values():
             model.learn_day(day.games)
-    found = paired(pairs)
-    gaps = [_half_brier(new, y) - _half_brier(old, y) for _, old, new, y in pairs]
-    sd, mean = float(np.std(gaps, ddof=1)), found["half_brier"][0]
-    # 80% power for a two-sided 5% test, taking games as independent.
-    return found | dict(sd=sd, games_needed=round(((1.96 + 0.84) * sd / mean) ** 2))
+    report = _compared(scored)
+    for old, new in PAIRS:
+        gaps = [_half_brier(p[new], y) - _half_brier(p[old], y) for _, p, y in scored]
+        sd, mean = float(np.std(gaps, ddof=1)), float(np.mean(gaps))
+        # 80% power for a two-sided 5% test, taking games as independent.
+        needed = round(((1.96 + 0.84) * sd / mean) ** 2) if mean else None
+        report[f"{new} minus {old}"] |= dict(sd=sd, games_needed=needed)
+    return report
 
 
 def _read(path):
@@ -233,11 +255,16 @@ def _read(path):
 
 
 def _show(report):
-    for name in ("half_brier", "log_loss"):
-        if name in report:
-            mean, low, high = report[name]
-            print(f"{name:10} v56 minus v7 {mean:+.6f}   95% interval {low:+.6f} to {high:+.6f}")
-    print(" · ".join(f"{k} {v}" for k, v in report.items() if not isinstance(v, list)))
+    for pair, found in report.items():
+        if not isinstance(found, dict):
+            print(f"{pair} {found}")
+            continue
+        print(f"\n{pair} · {found['games']} games on {found['dates']} dates")
+        for name in ("half_brier", "log_loss"):
+            mean, low, high = found[name]
+            print(f"  {name:10} {mean:+.6f}   95% interval {low:+.6f} to {high:+.6f}")
+        if "games_needed" in found:
+            print(f"  games needed to see this half Brier gap {found['games_needed']}")
 
 
 def main():

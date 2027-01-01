@@ -1,0 +1,54 @@
+# Saves forecasts of tomorrow's games to the branch `forecasts`, by the rules in
+# research/freeze/plan.md. It never writes to the branch with the code.
+#
+# GitHub runs a schedule from the default branch only. To stop it, disable this workflow.
+name: Save forecasts before play
+
+on:
+  schedule:
+    # Late enough for last night's NHL results, hours before any game of tomorrow (UTC).
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rounds
+  cancel-in-progress: false
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install '.[fit]'
+      - name: Open the branch with the saved rounds
+        run: |
+          if git fetch origin forecasts; then
+            git worktree add -B forecasts saved FETCH_HEAD
+          else
+            git worktree add --orphan -b forecasts saved
+          fi
+      - uses: actions/cache@v4
+        with:
+          path: .data/freeze/seasons
+          key: seasons-${{ hashFiles('research/freeze/matchday.py') }}
+      - run: python -m research.freeze.matchday fetch
+      - run: python -m research.freeze.matchday save saved/rounds
+      - name: Publish the new rounds
+        working-directory: saved
+        run: |
+          git add rounds
+          if git diff --cached --quiet; then echo "No games tomorrow"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Forecasts saved $(date -u +%FT%H:%MZ)"
+          git push origin forecasts
+      - name: Score what has been played
+        run: |
+          python -m research.freeze.matchday grade research/freeze/rounds saved/rounds | tee -a "$GITHUB_STEP_SUMMARY"
