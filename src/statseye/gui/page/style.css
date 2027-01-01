@@ -54,7 +54,7 @@ text-decoration-color:var(--axis);text-underline-offset:3px;text-align:left}
 .start h1{font-size:clamp(32px,5vw,46px);font-weight:720;letter-spacing:-.046em}
 .lead{font-size:17px;line-height:1.4;margin-top:10px}
 .drop{margin-top:24px;border:1px dashed var(--accent);border-radius:12px;padding:20px 24px;
-display:flex;gap:16px;align-items:center;background:var(--surface)}
+display:flex;flex-wrap:wrap;gap:16px;align-items:center;background:var(--surface)}
 .drop.over{background:var(--tint);outline:2px solid var(--accent)}
 .drop h2,.sample-heading{font-size:18px}
 .sample-heading{margin-top:28px}
@@ -64,6 +64,8 @@ background:var(--accent);color:var(--on-accent);font-weight:600}
 .drop .file{align-self:center;justify-content:center;margin-left:auto}
 .file:focus-within{outline:2px solid var(--accent);outline-offset:3px}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
+.drop .paste{flex-basis:100%}
+.paste textarea{margin:8px 0;font-family:ui-monospace,monospace}
 .drop svg,.picks svg{fill:none;stroke:var(--accent);stroke-width:1.7;stroke-linecap:round;
 stroke-linejoin:round;width:38px;flex:none}
 .picks{list-style:none;margin:28px 0;padding:0;background:var(--surface);border:1px solid var(--grid);
@@ -501,7 +503,7 @@ white-space:normal;overflow-wrap:anywhere;font-size:14px}
 .mast,main{width:calc(100% - 36px)}
 .start{padding-top:24px}
 .lead{font-size:15px}
-.drop{margin-top:16px;padding:12px 16px;gap:10px;flex-wrap:wrap}
+.drop{margin-top:16px;padding:12px 16px;gap:10px}
 .drop h2,.sample-heading{font-size:16px}
 .drop svg{width:26px}
 .drop .file{width:100%}

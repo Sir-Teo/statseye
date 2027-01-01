@@ -21,6 +21,8 @@ Two matches give a rough estimate. For a longer history, choose **Open another f
 
 ## Open another file
 
+Choose a file, drop it on the page, or select **Or paste from a spreadsheet** and paste the copied cells with their column names.
+
 | Command | What happens |
 |---|---|
 | `statseye gui` | Open the start page with ten sample files. |

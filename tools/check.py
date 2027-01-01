@@ -22,7 +22,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = "src/statseye/gui/page"
-SCRIPTS = ("site/site.js", *(f"{PAGE}/{name}.js" for name in ("app", "picture", "spread")))
+SCRIPTS = ("site/site.js", "web/engine.js", "web/worker.js", *(f"{PAGE}/{name}.js" for name in ("app", "picture", "spread")))
 GROUP = 4
 
 

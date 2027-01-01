@@ -4,7 +4,7 @@ The **Forecast explorer** runs offline with fictional results. Choose **Match** 
 
 **Evidence** reports historical accuracy. A score of 84% in the market comparison means the model closed 84% of the log-loss gap between equal strength and closing prices. It says nothing about the percentage of winners picked.
 
-**Open demo** offers [ten recorded examples](gui.md#without-a-program). Try **Cross-country** → **Check forecasts** → [New and returning names](gui.md#new-and-returning-names) to review first-time runners. To open your own CSV, [run StatsEye locally](gui.md#first-forecast).
+**Open demo** offers [ten recorded examples](gui.md#without-a-program). Try **Cross-country** → **Check forecasts** → [New and returning names](gui.md#new-and-returning-names) to review first-time runners. To open your own CSV, use [the app in the browser](#add-the-app) or [run StatsEye locally](gui.md#first-forecast).
 
 ## Look at it on your computer
 
@@ -24,6 +24,23 @@ Run the [site tests](../tests/test_site.py) with `uv` and an installed Chrome or
 ```sh
 STATSEYE_BROWSER=chromium uv run --locked --with playwright==1.62.0 pytest -q tests/test_site.py
 ```
+
+## Add the app
+
+`--app` adds StatsEye itself as a page, and puts a **Forecast your league** button on the first page. Visitors open a CSV or paste cells from a spreadsheet, with nothing to install.
+
+```sh
+python -m tools.build_site --into "$preview/statseye" --app
+```
+
+To build the page alone, run `python -m tools.build_app --into FOLDER`. Serve either over HTTP. A double click will not open it.
+
+- **Where files go.** Python and NumPy run in the visitor's browser through [Pyodide](https://pyodide.org). No server receives the file. The page's security policy blocks requests to any other site, and the [tests](../tests/test_web.py) try to break it from the page and from its workers.
+- **The same numbers.** The page runs the same code as the installed app. The tests compare match, season, race and replay answers with the installed program.
+- **Size and speed.** The first visit loads about 10 MB when the server compresses files. Long calculations took about twice as long as installed in one comparison.
+- **Left out.** The season explorer needs the installed app. Very long files can run out of memory on a phone.
+
+The [builder](../tools/build_app.py) downloads the pinned runtime once into `.data` and stops if a checksum differs. The app holds the package's source, so the workflow adds it only while the repository is public.
 
 ## Check a round
 
@@ -58,6 +75,7 @@ The workflow supplies `--address` for link previews. Only public repositories ge
 
 | Files | Purpose |
 |---|---|
+| [`web/`](../web) | How the page runs the program inside the browser |
 | [index.html](../site/index.html), [site.css](../site/site.css), [site.js](../site/site.js) | Interactive forecasts and install instructions |
 | [evidence.html](../site/evidence.html) | Historical results and limitations |
 | [404.html](../site/404.html) | Update the `/statseye/` links if the repository moves |

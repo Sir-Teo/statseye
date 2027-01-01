@@ -1,9 +1,10 @@
 /* The page of "statseye gui". It holds no number of its own: every one comes from the program, or from
-   a recording of what the program said (window.STATSEYE_RECORDED, see tools/record_demo.py). Whatever
-   comes from a file is put in as text and never as markup. */
+   a recording of what the program said (window.STATSEYE_RECORDED, see tools/record_demo.py). The
+   program answers from this computer or, where there is a window.STATSEYE_INSIDE, from within the
+   page (see web/engine.js). Whatever comes from a file is put in as text and never as markup. */
 (function () {
   "use strict";
-  const recorded = window.STATSEYE_RECORDED || null;
+  const recorded = window.STATSEYE_RECORDED || null, inside = window.STATSEYE_INSIDE || null;
   const main = document.getElementById("main"), where = document.getElementById("where");
   const status = document.getElementById("said");
 
@@ -51,6 +52,13 @@
 
   async function call(method, path, asked = {}, body, raw = false) {
     let back;
+    if (inside) {
+      try { back = await inside(method, path, asked, body); } catch (why) { throw new Refused({ refused: why.message }); }
+      if (raw && back.status < 400) return back.text;
+      const told = JSON.parse(back.text);
+      if (back.status >= 400) throw new Refused(told);
+      return told;
+    }
     try {
       back = await fetch(`api/${path}?${query(asked)}`, { method, body, headers: method === "POST" ? { "X-StatsEye": "1" } : {} });
     } catch {
@@ -113,7 +121,7 @@
 
   /* What is open ---------------------------------------------------------------------------- */
 
-  let begin = null, open = null, turn = 0;
+  let begin = null, open = null, turn = 0, ready = false;   /* Whether the program has answered of a file. */
   const saved = (name, text, kind) => {
     const link = el("a", { href: URL.createObjectURL(new Blob([text], { type: kind })), download: name });
     link.click();
@@ -212,10 +220,16 @@
       input.value = "";  // Allow the same file to be chosen again after a correction.
       if (file) openFile(file, note);
     } });
+    /* Cells copied from a spreadsheet come with tabs between them, which the reader knows. */
+    const cells = el("textarea", { id: "paste", rows: "6", autocomplete: "off", autocapitalize: "off", spellcheck: "false", wrap: "off",
+      placeholder: "date\thome\taway\thome_score\taway_score" });
+    const paste = el("details", { class: "paste" }, el("summary", {}, "Or paste from a spreadsheet"),
+      el("label", { for: "paste", class: "small" }, "Copy the cells with their column names, then paste them here."), cells,
+      el("button", { type: "button", onclick: () => (cells.value.trim() ? openFile(new File([cells.value], "Pasted results"), note) : visit(cells)) }, "Use these results"));
     const drop = el("section", { class: "drop" }, icon("upload"),
       el("div", {}, el("h2", {}, "Drop a CSV file here"),
-        el("p", { class: "small" }, "Your file stays on this computer.")),
-      el("label", { class: "file" }, "Choose a file", input));
+        el("p", { class: "small" }, inside ? "It is read in your browser and sent nowhere." : "Your file stays on this computer.")),
+      el("label", { class: "file" }, "Choose a file", input), paste);
     drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
     drop.addEventListener("dragleave", () => drop.classList.remove("over"));
     drop.addEventListener("drop", (e) => {
@@ -230,7 +244,7 @@
     open = null; turn++;
     address("");
     document.title = "StatsEye";
-    where.replaceChildren(el("span", { class: "mode" }, recorded ? "Offline demo" : "Running locally"));
+    where.replaceChildren(el("span", { class: "mode" }, recorded ? "Offline demo" : inside ? "Running in your browser" : "Running locally"));
     const top = el("div", { class: "start" },
       el("h1", {}, "Who’s likely to win?"),
       el("p", { class: "lead" }, recorded
@@ -308,7 +322,7 @@
     const side = el("div", { class: "busy" });
     box.append(text, side);
     const guide = el("details", { class: "guide" }, el("summary", {}, "Explore a whole season"), box);
-    if (recorded) {
+    if (recorded || inside) {
       text.append(el("p", { class: "gap" }, "In the installed app, open a match CSV or try four fictional competitions."));
       return guide;
     }
@@ -432,17 +446,22 @@
     visit(m.first);
     reveal(m.box);
   }
+  function reading(note, name) {
+    const first = inside && !ready ? ". The first time, StatsEye itself has to load, about 10 MB" : "";
+    note.replaceChildren(el("p", { class: "gap ink" }, `Reading ${name}${first}`));
+    announce(`Reading ${name}`);
+    reveal(note);
+  }
   async function openFile(file, note) {
     const mine = ++turn;
     if (file.size > begin.largest) return told(note, new Refused({ refused: `The file is larger than ${begin.largest / 2 ** 20} MB. Remove unused columns or older seasons and try again.` }));
-    note.replaceChildren(el("p", { class: "gap ink" }, `Reading ${file.name}`));
-    announce(`Reading ${file.name}`);
-    reveal(note);
+    reading(note, file.name);
     try { const back = await program.open(file); if (mine === turn) show(back); }
     catch (why) { if (mine === turn) told(note, why); }
   }
   async function openSample(name, note, first) {
     const mine = ++turn;
+    if (inside) reading(note, begin.samples.find((s) => s.id === name).title);
     try { const back = await program.sample(name); if (mine === turn) show(back, first); }
     catch (why) { if (mine === turn) told(note, why); }
   }
@@ -459,7 +478,7 @@
     ...(recorded ? {} : { adaptive: "Adaptive league" }), history: "Check forecasts" };
 
   function show(told, first) {
-    turn++;
+    turn++; ready = true;
     const f = told.found, own = begin.samples.find((s) => s.id === told.sample);
     open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, home_players: "", away_players: "", chosen: null, warning: "",
              points: f.kind === "games" && told.sample === "season" ? "3-1-0" : "", tab: "game", checked: new Set() };

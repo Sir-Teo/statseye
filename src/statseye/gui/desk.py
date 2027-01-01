@@ -213,7 +213,10 @@ class _Held(NamedTuple):
 
 
 class Desk:
-    def __init__(self):
+    """``run`` does the long work on every file, as for :class:`Opened`."""
+
+    def __init__(self, run: Callable = Job):
+        self._run = run
         self.files: OrderedDict[str, Opened] = OrderedDict()
         self.first: dict | None = None
         """What the program was started with: a file, or why it was refused."""
@@ -224,7 +227,7 @@ class Desk:
              way: str = "") -> Opened:  # fmt: skip
         """Hold a file while its columns, dates or blank results need a decision."""
         try:
-            return self._keep(Opened(read(raw, name, names, way)))
+            return self._keep(Opened(read(raw, name, names, way), run=self._run))
         except Refused as why:
             if "needed" in why.more or "blank_results" in why.more:
                 chosen = dict(names or {}) if "blank_results" in why.more else None
@@ -251,7 +254,7 @@ class Desk:
                 del self._held[held]
         if blank_as_dnf:
             file = read(item.raw, item.name, item.names, item.way, blank_as_dnf=True)
-            opened = self._keep(Opened(file))
+            opened = self._keep(Opened(file, run=self._run))
         else:
             opened = self.open(item.raw, item.name, names, way)
         with self._one:
@@ -263,7 +266,7 @@ class Desk:
     def sample(self, name: str) -> Opened:
         if name not in SAMPLES:
             raise Refused("There is no such sample.")
-        return self._keep(Opened(read(csv_of(name).encode(), f"{name}.csv"), name))
+        return self._keep(Opened(read(csv_of(name).encode(), f"{name}.csv"), name, self._run))
 
     def _keep(self, opened: Opened) -> Opened:
         gone = []

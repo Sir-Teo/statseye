@@ -39,6 +39,11 @@ h2{font-size:21px;font-weight:680;line-height:1.25;letter-spacing:-.035em}
 h3{font-size:16px;margin-top:22px;letter-spacing:-.02em}
 .intro{margin:46px 0 30px}
 .intro p{margin-top:9px;font-size:18px}
+.own{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-top:22px;
+padding:16px 20px;border:1px solid var(--accent);border-radius:12px;background:var(--surface)}
+.own p{margin:0;font-size:16px;flex:1 1 300px}
+.own .button{padding:11px 18px;background:var(--accent);color:var(--surface);border-radius:9px;font-weight:600;text-decoration:none}
+.own .button:hover{background:var(--hover)}
 .foot{font-size:13px;color:var(--ink-2);padding:24px 0 32px}
 .caption,.chart-head span,.legend,.panel a{font-size:14px;color:var(--ink-2)}
 .caption{margin-top:14px}

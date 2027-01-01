@@ -1,0 +1,307 @@
+"""StatsEye inside a browser page: the same answers, and nothing leaves the browser."""
+
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import zipfile
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+
+import pytest
+
+pytest.importorskip("numpy")
+
+from statseye.gui import samples, within
+from statseye.gui.desk import Opened
+from statseye.gui.read import read
+from statseye.gui.work import WORK
+from tools import build_app, build_site
+
+BROWSER = pytest.mark.skipif(
+    not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome"
+)
+
+
+class Page:
+    """Both workers in one process. What is begun waits until :meth:`work` is called."""
+
+    def __init__(self):
+        self.waiting, self.ended = {}, []
+        self.front = within.Front(self.waiting.__setitem__, self.ended.append)
+
+    def work(self):
+        while self.waiting:
+            id = next(iter(self.waiting))
+            within.labour(self.waiting.pop(id), partial(self.front.heard, id))
+
+    def ask(self, method, path, raw=b"", **asked):
+        status, text = self.front.answer(method, f"api/{path}", json.dumps(asked), raw)
+        return status, json.loads(text)
+
+
+class Now:
+    """The work on a file, done at once in this process."""
+
+    state = "done"
+
+    def __init__(self, what, *given):
+        self.value = WORK[what](*given, tell=lambda said: None)
+
+
+def native(name, what, **asked):
+    opened = Opened(read(samples.csv_of(name).encode(), f"{name}.csv"), run=Now)
+    opened.learn({"game": "who", "season": "rest", "races": "race"}.get(what, what))
+    return json.loads(json.dumps(opened.ask(what, asked)))
+
+
+def test_the_front_answers_as_the_server_does():
+    page, raw = Page(), samples.csv_of("season").encode()
+    status, told = page.ask("POST", "open", raw, name="my%20league.csv")
+    assert status == 200 and told["found"]["name"] == "my league.csv"
+    file, (home, away) = told["file"], told["names"][:2]
+    page.work()
+    assert page.ask("GET", "work", file=file)[1]["jobs"]["look"]["state"] == "done"
+
+    asked = dict(file=file, home=home, away=away)
+    assert page.ask("GET", "ask/game", **asked) == (202, {"needs": "who", "job": None})
+    assert page.ask("POST", "learn", file=file, what="who", about=None) == (200, {"key": "who"})
+    status, told = page.ask("GET", "ask/game", **asked)
+    assert status == 202 and told["job"]["state"] == "running"
+    page.work()
+    assert page.ask("GET", "ask/game", **asked) == (200, native("season", "game", home=home, away=away))
+
+
+def test_what_is_refused_is_told_in_the_same_words():
+    page = Page()
+    status, told = page.ask("POST", "open", b"when,red,blue,r,b\n2025-01-01,A,B,1,2\n", name="x.csv")
+    assert status == 422 and told["held"]
+    assert page.ask("GET", "file", file="gone")[0] == 422
+    assert page.ask("GET", "nothing")[0] == 404
+    # A league with nothing to come has no rest of the season. The worker says so, not the desk.
+    file = page.ask("POST", "sample", name="league")[1]["file"]
+    page.ask("POST", "learn", file=file, what="rest")
+    page.work()
+    job = page.ask("GET", "work", file=file)[1]["jobs"]["rest"]
+    assert job["state"] == "refused" and job["said"].startswith("No game to come")
+
+
+def test_work_that_was_stopped_is_called_off_and_can_begin_again():
+    page = Page()
+    file = page.ask("POST", "sample", name="season")[1]["file"]
+    page.work()
+    page.ask("POST", "learn", file=file, what="who")
+    ((id, work),) = page.waiting.items()
+    page.waiting.clear()
+    assert page.ask("POST", "stop", file=file, job="who")[1]["jobs"]["who"]["state"] == "stopped"
+    assert page.ended == [id]
+    within.labour(work, partial(page.front.heard, id))  # Its last words came too late.
+    assert page.ask("GET", "work", file=file)[1]["jobs"]["who"]["state"] == "stopped"
+    page.ask("POST", "learn", file=file, what="who")
+    page.work()
+    assert page.ask("GET", "work", file=file)[1]["jobs"]["who"]["state"] == "done"
+
+
+def test_the_program_is_whole_without_the_rest_of_the_package(tmp_path):
+    packed = build_app.program()
+    assert packed == build_app.program()
+    with zipfile.ZipFile(io.BytesIO(packed)) as some:
+        assert not [n for n in some.namelist() if "/engine/" in n or n.endswith((".pyc", ".so"))]
+        some.extractall(tmp_path)
+    code = (
+        "import sys; sys.path[:0] = sys.argv[1:]\n"
+        "import statseye; from statseye.gui import samples, within\n"
+        "from statseye.gui.routes import start\n"
+        "assert statseye.__file__.startswith(sys.argv[1])\n"
+        "assert samples.practice()['fixtures']\n"
+        "print(start()['version'])"
+    )
+    import numpy as np
+
+    numpy = os.path.dirname(os.path.dirname(np.__file__))
+    done = subprocess.run([sys.executable, "-I", "-S", "-c", code, str(tmp_path), numpy],
+                          capture_output=True, text=True)  # fmt: skip
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == build_app.start()["version"]
+
+
+def test_a_runtime_that_was_changed_is_refused(tmp_path):
+    (tmp_path / next(iter(build_app.RUNTIME))).write_text("something else")
+    with pytest.raises(SystemExit, match="not the file that was pinned"):
+        build_app.runtime(tmp_path)
+
+
+class _Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+class _Elsewhere(_Quiet):
+    """Somebody else's server, which would take anything from anybody."""
+
+    def do_GET(self):
+        self.server.heard.append(self.path)
+        self.send_response(200)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("site") / "site"
+    build_site.build(folder, app=True)
+    return folder
+
+
+@pytest.fixture
+def served(site):
+    servers = [ThreadingHTTPServer(("127.0.0.1", 0), h)
+               for h in (partial(_Quiet, directory=str(site)), _Elsewhere)]  # fmt: skip
+    servers[1].heard = []
+    for server in servers:
+        Thread(target=server.serve_forever, daemon=True).start()
+    yield [f"http://127.0.0.1:{s.server_address[1]}/" for s in servers], servers[1].heard
+    for server in servers:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.fixture
+def browser():
+    from playwright.sync_api import sync_playwright
+
+    chrome = shutil.which(os.environ["STATSEYE_BROWSER"])
+    assert chrome, "STATSEYE_BROWSER must name a Chrome or Chromium executable"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=chrome)
+        yield browser
+        browser.close()
+
+
+ASK = """async ([path, asked]) => {
+  const call = async (method, path, asked) => {
+    const told = await window.STATSEYE_INSIDE(method, path, asked);
+    if (told.status >= 400) throw new Error(told.text);
+    return JSON.parse(told.text);
+  };
+  for (;;) {
+    const told = await call("GET", `ask/${path}`, asked);
+    if (!told.needs) return told;
+    if (!told.job) await call("POST", "learn", { file: asked.file, what: told.needs });
+    else if (told.job.state !== "running") throw new Error(JSON.stringify(told.job));
+    await new Promise((go) => setTimeout(go, 100));
+  }
+}"""
+
+
+def near(a, b, at=""):
+    """The same but for the last digits, which the mathematics of another platform may round apart."""
+    if isinstance(a, dict):
+        assert a.keys() == b.keys(), at
+        for k in a:
+            near(a[k], b[k], f"{at}.{k}")
+    elif isinstance(a, list):
+        assert len(a) == len(b), at
+        for n, (x, y) in enumerate(zip(a, b, strict=True)):
+            near(x, y, f"{at}[{n}]")
+    elif isinstance(a, float):
+        assert a == pytest.approx(b, rel=1e-6, abs=1e-9), at
+    else:
+        assert a == b, at
+
+
+@BROWSER
+def test_the_browser_gives_the_numbers_of_the_installed_program(served, browser):
+    (here, _), _ = served
+    page = browser.new_page()
+    page.goto(here + "app/index.html")
+    for name, what, asked in (
+        ("season", "game", dict(home="Amberley Vale", away="Juniper Hill")),
+        ("season", "season", dict(points="3-1-0")),
+        ("season", "history", {}),
+        ("races", "races", {}),
+    ):
+        text = page.evaluate(
+            "async (name) => (await window.STATSEYE_INSIDE('POST', 'sample', { name })).text", name
+        )
+        told = page.evaluate(ASK, [what, asked | {"file": json.loads(text)["file"]}])
+        near(told, native(name, what, **asked), f"{name} {what}")
+
+
+@BROWSER
+def test_nothing_can_be_sent_elsewhere_from_the_page_or_its_workers(served, browser):
+    (here, elsewhere), heard = served
+    page, asked = browser.new_page(), []
+    page.on("request", lambda request: asked.append(request.url))
+    page.goto(here + "app/index.html#season")
+    page.get_by_text("played out 10,000 times").wait_for()
+    assert asked and all(url.startswith((here, "blob:", "data:")) for url in asked)
+    send = f"fetch('{elsewhere}x').then(() => 'sent', () => 'blocked')"
+    workers = page.workers
+    assert len(workers) >= 2
+    assert [w.evaluate(send) for w in workers] == ["blocked"] * len(workers)
+    assert page.evaluate(send) == "blocked"
+    assert heard == []
+
+
+@BROWSER
+@pytest.mark.parametrize("width", [320, 1024])
+def test_somebody_pastes_a_league_and_gets_a_forecast(served, browser, width):
+    (here, _), _ = served
+    page, errors = browser.new_page(viewport=dict(width=width, height=850)), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(here + "index.html")
+    page.get_by_role("link", name="Forecast your league").click()
+    page.get_by_text("Or paste from a spreadsheet").click()
+    cells = samples.practice()["fixtures"].replace(",", "\t")
+    page.get_by_label("Copy the cells").fill(cells)
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    page.get_by_role("button", name="Use these results").click()
+    page.get_by_role("heading", name="Pasted results").wait_for()
+    page.get_by_text("middle 80 of 100").first.wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    assert not errors
+
+
+@BROWSER
+def test_work_in_the_browser_can_be_stopped_and_begun_again(served, browser):
+    (here, _), _ = served
+    page = browser.new_page()
+    page.goto(here + "app/index.html#league")
+    page.get_by_text("middle 80 of 100").first.wait_for()
+    page.get_by_role("tab", name="Check forecasts").or_(
+        page.get_by_role("button", name="Check forecasts")).first.click()  # fmt: skip
+    page.get_by_role("button", name="Run check").click()
+    page.get_by_role("button", name="Stop", exact=True).click()
+    page.get_by_role("button", name="Start again").click()
+    page.get_by_role("button", name="Stop", exact=True).wait_for()
+    page.get_by_role("button", name="Stop", exact=True).wait_for(state="detached")
+    assert not page.get_by_role("button", name="Start again").count()
+    assert "%" in page.locator("main").inner_text()
+
+
+@BROWSER
+def test_a_practice_round_is_scored_in_the_browser(served, browser):
+    (here, _), _ = served
+    page = browser.new_page()
+    page.goto(here + "app/index.html#practice")
+    page.get_by_role("button", name="Reveal practice results").click()
+    page.get_by_role("heading", name="Practice results").wait_for()
+    assert page.locator(".round-report dd").all_inner_texts() == ["3", "0", "0"]
+
+
+@BROWSER
+def test_the_site_with_the_app_has_no_faults(site):
+    assert build_site.faults(site) == []
+    worker = site / "app/runtime/pyodide.mjs"
+    before = worker.read_bytes()
+    worker.write_bytes(before + b"\n")
+    try:
+        assert build_site.faults(site) == [
+            "app/runtime/pyodide.mjs is not the file that was pinned"
+        ]
+    finally:
+        worker.write_bytes(before)

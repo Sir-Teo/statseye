@@ -9,22 +9,17 @@ comes as the bytes of a request.
 
 import json
 import sys
-import traceback
 from collections.abc import Mapping
-from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from importlib.metadata import PackageNotFoundError, version
 from importlib.resources import files
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
-from .. import rounds
-from ..core import canonical, parse_json
-from ..league_blend import DRAW_MODES, SPORTS
-from ..race import LEAST as MINIMUM_FIELDS
+from . import routes
 from .beside import Beside, check
-from .desk import Desk, Needed
-from .read import COLUMNS, LARGEST, Refused
-from .samples import SAMPLES, csv_of, practice
+from .desk import Desk
+from .read import LARGEST, Refused
+from .routes import start
+from .samples import SAMPLES, csv_of
 from .work import sentence
 
 PORT = 8766
@@ -45,34 +40,6 @@ def page_files() -> dict[str, str]:
     out = {name: (here / name).read_text("utf-8") for name in PAGE}
     kit = files("statseye.engine.season") / "kit.css"
     return out | {"kit.css": kit.read_text("utf-8")}
-
-
-def start() -> dict:
-    """What the page shows before a file is open."""
-    try:
-        release = version("statseye")
-    except PackageNotFoundError:
-        release = "source"
-    return {
-        "version": release,
-        "columns": {k: [dict(name=n, needed=need, what=what) for n, need, what in some]
-                    for k, some in COLUMNS.items()},
-        "samples": [dict(id=k, title=title, what=what) for k, (title, what, _) in SAMPLES.items()],
-        "largest": LARGEST,
-        "minimum_fields": MINIMUM_FIELDS,
-        "blend": {"sports": SPORTS, "draws": DRAW_MODES},
-    }  # fmt: skip
-
-
-def _names(text: str) -> dict[str, str]:
-    """Which column is which, as the page tells it."""
-    try:
-        found = json.loads(text or "{}")
-    except ValueError:
-        found = None
-    if not isinstance(found, dict) or not all(isinstance(v, str) for v in found.values()):
-        raise Refused("Say which column is which once more.")
-    return {k: v for k, v in found.items() if v}
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -109,78 +76,21 @@ class _Handler(BaseHTTPRequestHandler):
         self._answer(self._post, at.path.removeprefix("/"), asked, raw)
 
     def _get(self, path: str, asked: Mapping[str, str]) -> dict:
-        desk = self.server.desk
-        if path == "api/start":
-            return start() | {"first": desk.first, "today": datetime.now(UTC).date().isoformat()}
-        if path == "api/practice":
-            return practice()
         if path == "api/explore":
             if "file" not in asked:
                 return self.server.beside.told()
             if asked["file"] != self.server.shown:
                 return dict(state="off", address=None, said="Another file was opened in it since.")
             return self.server.mine.told()
-        if path in ("api/file", "api/work") or path.startswith("api/ask/"):
-            asked = dict(asked)
-            file = desk.of(asked.pop("file", ""))
-            if path == "api/file":
-                return file.told()
-            return file.working() if path == "api/work" else file.ask(path[8:], asked)
-        raise LookupError
+        return routes.get(self.server.desk, path, asked)
 
     def _post(self, path: str, asked: Mapping[str, str], raw: bytes) -> dict:
-        desk = self.server.desk
-        match path:
-            case "api/round" | "api/score-rounds":
-                opened = desk.of(asked.get("file", ""))
-                try:
-                    if path == "api/score-rounds":
-                        return rounds.grade(opened.file, parse_json(raw.decode("utf-8-sig")))
-                    if raw:
-                        raise ValueError("Use the predictions already calculated for this file")
-                    for field in ("promotion", "practice"):
-                        if asked.get(field, "0") not in ("0", "1"):
-                            raise ValueError(f"Invalid {field} setting")
-                    options = dict(
-                        sport=asked.get("sport", ""), draws=asked.get("draws", "auto")
-                    )
-                    promotion = asked.get("promotion") == "1"
-                    result = opened.ask(
-                        "adaptive_promotion" if promotion else "adaptive",
-                        dict(about=asked.get("about", ""), **options),
-                    )
-                    return rounds.issue(
-                        opened.file, result, **options, promotion=promotion,
-                        practice=asked.get("practice") == "1", day=asked.get("date", ""),
-                    )
-                except Needed:
-                    raise Refused("Finish calculating Blend before saving a round.") from None
-                except (ValueError, RecursionError, OverflowError) as why:
-                    raise Refused(sentence(why)) from None
-            case "api/open":
-                return desk.open(raw, unquote(asked.get("name", ""))[:200]).told()
-            case "api/again":
-                return desk.again(asked.get("held", ""), _names(asked.get("names", "")),
-                                  asked.get("way", ""),
-                                  blank_as_dnf=asked.get("blank_as_dnf") == "1").told()  # fmt: skip
-            case "api/sample":
-                return desk.sample(asked.get("name", "")).told()
-            case "api/learn":
-                file = desk.of(asked.get("file", ""))
-                return {"key": file.learn(
-                    asked.get("what", ""), asked.get("about", ""),
-                    sport=asked.get("sport"), draws=asked.get("draws", "auto")
-                )}
-            case "api/stop":
-                file = desk.of(asked.get("file", ""))
-                file.stop(asked.get("job", ""))
-                return file.working()
-            case "api/explore":
-                if "file" not in asked:
-                    self.server.beside.start()
-                    return self.server.beside.told()
-                return self._own(asked["file"], asked)
-        raise LookupError
+        if path != "api/explore":
+            return routes.post(self.server.desk, path, asked, raw)
+        if "file" not in asked:
+            self.server.beside.start()
+            return self.server.beside.told()
+        return self._own(asked["file"], asked)
 
     def _own(self, id: str, asked: Mapping[str, str]) -> dict:
         """The file's own season in the season application, once it is sure to be one."""
@@ -200,27 +110,11 @@ class _Handler(BaseHTTPRequestHandler):
         return self.server.mine.told()
 
     def _answer(self, make, *given) -> None:
-        try:
-            result = make(*given)
-            # Keep the download identical to the CLI record and its reload size check.
-            status = 200
-            told = canonical(result) if given[0] == "api/round" else json.dumps(result, allow_nan=False)
-        except Needed as why:
-            status, told = 202, {"needs": why.key, "job": why.job}
-        except Refused as why:
-            status, told = 422, {"refused": str(why), **why.more}
-        except LookupError as why:
-            if type(why) is not LookupError:  # Ours, and no fault of who asked.
-                return self._broke(why)
-            status, told = 404, {"refused": "There is nothing here."}
-        except Exception as why:
-            return self._broke(why)
-        told = told if isinstance(told, str) else json.dumps(told)
-        self._send(status, "application/json", told.encode())
-
-    def _broke(self, why: Exception) -> None:
-        traceback.print_exc(file=sys.stderr)
-        self._refuse(500, f"This went wrong inside StatsEye: {type(why).__name__}: {why}.")
+        status, told = routes.respond(make, *given)
+        if status == 500:
+            self.close_connection = True
+        self._send(status, "application/json", told.encode(),
+                   {"Connection": "close"} if status == 500 else None)  # fmt: skip
 
     def _ours(self) -> bool:
         """Whether the request names this computer and comes from no page of another place."""

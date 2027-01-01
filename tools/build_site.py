@@ -13,6 +13,10 @@ would load something from another address, where the demo lacks an answer, or wh
 it that the public should not see: see :func:`faults`. The same version of StatsEye and numpy always
 write the same bytes.
 
+``--app`` adds ``FOLDER/app``, the program itself as a page that reads anybody's own file in their
+browser, and has the first page lead to it: see :mod:`tools.build_app`. It holds the source of
+StatsEye, so it belongs on the site only where that is public.
+
 ``--source`` is where the public source is. Without it the page says that a copy is needed.
 ``--address`` is where the site will stand. Services that show a preview of a link only take a
 picture with its whole address, so it is put before the picture's name. Without it the name stays as
@@ -20,11 +24,13 @@ it is, and nothing else changes. ``FOLDER`` has to be new or empty.
 """
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -32,7 +38,7 @@ from urllib.parse import unquote, urlsplit
 from statseye.gui.desk import key_of
 from statseye.gui.samples import SAMPLES
 from statseye.gui.server import page_files
-from tools import record_demo, round_story, season_story
+from tools import build_app, record_demo, round_story, season_story
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
@@ -44,6 +50,15 @@ BACK = """<footer class="mast" style="border:0;padding-bottom:40px">
 <a href="../index.html#what-if">Change a result</a>
 </footer>"""
 """The way back from the demo, which the program's own page does not need."""
+APP = """<div class="own">
+<p><b>Have your own results?</b> Open a CSV or paste them from a spreadsheet. They stay in your browser.</p>
+<a class="button" href="app/index.html">Forecast your league</a>
+</div>"""
+"""The way from the first page to the program in the browser."""
+NO_INSTALL = (
+    '<p>You can <a href="app/index.html">use StatsEye in your browser</a> with nothing to install. '
+    "The installed version also has the season explorer and works offline.</p>"
+)
 KINDS = {".html", ".css", ".js", ".svg", ".png", ".csv"}
 NAMESPACES = "http://www.w3.org/2000/svg", "http://www.w3.org/1999/xlink"
 
@@ -149,6 +164,32 @@ def _missing_rivals(answers: dict, name: str, label: str) -> list[str]:
     return missing
 
 
+def _app_faults(app: Path, words: list[str]) -> list[str]:
+    """What is wrong with the program in the browser, beyond what every page is looked over for."""
+    out = [
+        f"app/runtime/{name} is not the file that was pinned"
+        for name, pinned in build_app.RUNTIME.items()
+        if not (kept := app / "runtime" / name).is_file()
+        or hashlib.sha256(kept.read_bytes()).hexdigest() != pinned
+    ]
+    if build_app.POLICY not in (app / "index.html").read_text("utf-8"):
+        out.append("app/index.html lacks the policy that keeps files in the browser")
+    for packed in app.glob(build_app.PROGRAM.format("*")):
+        with zipfile.ZipFile(packed) as some:
+            for name in some.namelist():
+                text = some.read(name).decode("utf-8", "replace").lower()
+                out += [f"app/{packed.name}: {name} has {w!r} in it" for w in words if w.lower() in text]
+    return out
+
+
+def _bundled(name: str) -> bool:
+    """Whether this is a file that :func:`_app_faults` looks over, and not a page of ours."""
+    path = Path(name)
+    return path.parent.as_posix() == "app/runtime" and path.name in build_app.RUNTIME or (
+        path.parent.as_posix() == "app" and path.match(build_app.PROGRAM.format("*"))
+    )
+
+
 def faults(
     folder: Path, address: str = "", private: list[str] | None = None, source: str = ""
 ) -> list[str]:
@@ -186,7 +227,11 @@ def faults(
                     out.append(f"{name}: {link} names no place in that page")
 
     words = _private() if private is None else private
+    if any(name.startswith("app/") for name in files):
+        out += _app_faults(folder / "app", words)
     for name, path in files.items():
+        if _bundled(name):
+            continue
         if path.suffix not in KINDS:
             out.append(f"{name}: a file of this kind does not belong on the site")
         text = path.read_bytes().decode("utf-8", "replace")
@@ -208,6 +253,8 @@ def faults(
             "source code": r"(?m)^\s*(?:from statseye|import statseye|import numpy)\b.*",
             "a real name": rf"\b(?:{'|'.join(REAL)})\b",
         }.items():
+            if what == "source code" and name == "app/worker.js":
+                continue  # It begins the program, and has to name it.
             if found := re.search(pattern, text):
                 out.append(f"{name}: has {what} in it, {found[0][:80]!r}")
         if path.suffix in (".css", ".html"):
@@ -261,7 +308,9 @@ def faults(
     return out
 
 
-def build(folder: Path, address: str = "", source: str = "") -> dict[str, int]:
+def build(
+    folder: Path, address: str = "", source: str = "", app: bool = False
+) -> dict[str, int]:
     """Write the site. Gives each file with its size."""
     folder = Path(folder)
     if folder.exists() and any(folder.iterdir()):
@@ -277,6 +326,16 @@ def build(folder: Path, address: str = "", source: str = "") -> dict[str, int]:
     )
     demo = folder / "demo/index.html"
     demo.write_text(demo.read_text("utf-8").replace("</main>", "</main>\n" + BACK, 1), "utf-8")
+    if app:
+        build_app.write(folder / "app")
+        page = folder / "app/index.html"
+        page.write_text(page.read_text("utf-8").replace("</main>", "</main>\n" + BACK, 1), "utf-8")
+        page = folder / "index.html"
+        text = page.read_text("utf-8")
+        if any(text.count(marker) != 1 for marker in ("<!-- app -->", "<!-- no install -->")):
+            raise SystemExit("Check the links to the app in index.html")
+        text = text.replace("<!-- app -->", APP).replace("<!-- no install -->", NO_INSTALL)
+        page.write_text(text, "utf-8")
     if source:
         page = folder / "index.html"
         text = page.read_text("utf-8")
@@ -315,12 +374,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--into", type=Path, required=True, metavar="FOLDER")
     parser.add_argument("--address", default="", help="where it will stand, for link previews")
     parser.add_argument("--source", default="", help="where the public source is, to link to it")
+    parser.add_argument("--app", action="store_true", help="add the program itself as a page")
     asked = parser.parse_args(argv)
     source = asked.source.rstrip("/")
     if source and not re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+", source):
         parser.error("--source is the address of a repository on GitHub")
     address = asked.address.rstrip("/") + "/" if asked.address else ""
-    sizes = build(asked.into, address, source)
+    sizes = build(asked.into, address, source, asked.app)
     for name, size in sizes.items():
         print(f"{size:>9,}  {name}")
     print(f"{sum(sizes.values()):>9,}  in all")
