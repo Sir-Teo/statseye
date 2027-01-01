@@ -53,6 +53,7 @@ jobs:
       - run: node --check site/site.js
       - run: node --check src/statseye/gui/page/app.js
       - run: node --check src/statseye/gui/page/spread.js
+      - run: node --check src/statseye/gui/page/picture.js
 
   python311:
     runs-on: ubuntu-latest

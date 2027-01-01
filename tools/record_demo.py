@@ -8,7 +8,7 @@ from elsewhere. The same version of StatsEye and numpy always write the same byt
 made if it is not there; files of these names in it are written over, and no other is touched. It
 takes less than 1.5 MB.
 
-    index.html style.css spread.css spread.js app.js    the page, from src/statseye/gui/page
+    index.html style.css spread.css spread.js picture.js app.js    the page, from src/statseye/gui/page
     kit.css                                             the colours, from src/statseye/engine/season
     league.csv season.csv races.csv singles.csv archery.csv swimming.csv climbing.csv golf.csv running.csv futsal.csv   the invented files
     recorded.js                                         window.STATSEYE_RECORDED = {...};

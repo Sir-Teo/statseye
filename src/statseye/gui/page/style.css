@@ -197,6 +197,8 @@ align-items:start}
 .parts .rail .away{left:50%;background:var(--s2);border-radius:0 3px 3px 0;margin-left:2px}
 .share{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px;align-items:center}
 .share button{font-size:15px}
+.picture canvas{display:block;width:100%;max-width:540px;height:auto;margin-top:16px;border:1px solid var(--grid);border-radius:10px}
+.picture .field{max-width:540px}
 .answer > * + .unavailable{margin-top:36px}
 .share span{font-size:14px;color:var(--ink-2)}
 

@@ -1688,3 +1688,48 @@ def test_fixture_filters_keep_exports_and_match_details_in_sync(server):
         rows.get_by_role("button").click()
         assert "Café 61" in panel.locator(".three").inner_text()
         browser.close()
+
+
+@pytest.mark.skipif(not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome")
+def test_a_picture_of_the_next_week_shows_the_same_chances_as_the_list(server):
+    from playwright.sync_api import sync_playwright
+
+    teams = ["A very long name for a side that goes on and on", "Ünion", "Cee", "Dee"]
+    lines = ["date,home,away,home_score,away_score"]
+    for n in range(24):
+        home, away = teams[n % 4], teams[(n + 1 + n // 4 % 3) % 4]
+        lines.append(f"2026-09-{n + 1:02},{home},{away},{n * 7 % 5},{n * 3 % 4}")
+    # Twelve within seven days of the first, and one on the eighth day.
+    for n in range(13):
+        day = 1 + n // 2 if n < 12 else 8
+        home, away = (teams[0], teams[1]) if n % 2 else (teams[2], teams[3])
+        lines.append(f"2026-10-{day:02},{home},{away},,")
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=shutil.which(os.environ["STATSEYE_BROWSER"]))
+        page = browser.new_page(viewport={"width": 320, "height": 800})
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(server.address)
+        page.locator("input[type=file]").set_input_files(
+            {"name": "week.csv", "mimeType": "text/csv", "buffer": "\n".join(lines).encode()}
+        )
+        page.get_by_role("tab", name="Games to come").click()
+        page.get_by_text("Make a picture to share").click()
+        picture = page.locator(".picture canvas")
+        page.get_by_label("Title").fill("Cup")
+        told = picture.get_attribute("aria-label")
+        assert told.startswith("Cup. 1 Oct 2026, ") and told.count("draw") == 10
+        assert "2 more games in these seven days not shown." in told and "8 Oct" not in told
+        assert "From 24 earlier results." in told and "rough" not in told
+        for said in re.findall(r"(\d+)%, draw (\d+)%, .*? (\d+)%", told):
+            assert sum(map(int, said)) == 100
+        with page.expect_download() as action:
+            page.get_by_role("button", name="Save picture").click()
+        assert action.value.suggested_filename == "games-2026-10-01.png"
+        raw = action.value.path().read_bytes()
+        assert raw.startswith(b"\x89PNG") and int.from_bytes(raw[16:20]) == 1080
+        assert page.evaluate("document.documentElement.scrollWidth") <= 320
+        assert page.evaluate("StatsEye.whole([1/3, 1/3, 1/3])") == [34, 33, 33]
+        assert page.evaluate("StatsEye.told([0.999, 0, 0.001])") == [">99%", "0%", "<1%"]
+        assert errors == []
+        browser.close()

@@ -21,7 +21,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ("site/site.js", "src/statseye/gui/page/app.js", "src/statseye/gui/page/spread.js")
+PAGE = "src/statseye/gui/page"
+SCRIPTS = ("site/site.js", *(f"{PAGE}/{name}.js" for name in ("app", "picture", "spread")))
 GROUP = 4
 
 

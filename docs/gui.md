@@ -96,6 +96,8 @@ If your column has another name, choose **Result column** and **How to rank resu
 | **Events** or **Races** | Win, top-three and non-finish probabilities, plus expected place | `statseye race results.csv` |
 | [**Check forecasts**](#check-forecasts) | Accuracy on past games and events | Browser only |
 
+Under **Games to come**, open **Make a picture to share** for a PNG of the next seven days of games, ten at most. Give it a title, then save or copy it. It is drawn in your browser and sent nowhere.
+
 The browser and terminal use the same forecasting functions. See [the comparison tests](../tests/test_gui.py), [match studies](../research/climb/README.md) and [race studies](race.md#how-good-it-is).
 
 **Reading the chart.** Each dot represents one of 100 equally likely outcomes. Blue means home win, orange means away win and gray means draw. Filled dots show the middle 80. Point to a margin or use the arrow keys to count how often a team wins by that much. Use the probabilities above the dots for greater precision.

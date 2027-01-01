@@ -1029,6 +1029,42 @@
       el("button", { type: "button", class: "gap", onclick: save }, "Save forecasts JSON"));
   }
 
+  function weekPicture(games, rough) {
+    const picked = window.StatsEye.week(games);
+    if (!picked.games.length) return null;
+    const canvas = el("canvas", { role: "img" }), done = el("span", { role: "status" });
+    const title = el("input", { type: "text", maxlength: "60", value: (picked.games[0].about || "Next games").slice(0, 60) });
+    const note = [`From ${many(picked.games[0].prior, "earlier result")}. These are chances, not promises.`];
+    if (rough) note.unshift("Only a few results so far, so treat this as a rough guide.");
+    if (picked.left) note.unshift(`${many(picked.left, "more game")} in these seven days not shown.`);
+    const put = () => {
+      const name = title.value.trim() || "Next games";
+      window.StatsEye.picture(canvas, { title: name, games: picked.games, note, font: getComputedStyle(document.body).fontFamily });
+      canvas.setAttribute("aria-label", `${name}. ` + picked.games.map((g) => {
+        const level = g.level !== null, p = window.StatsEye.told(level ? [g.win, g.level, g.lose] : [g.win, g.lose]);
+        return `${brief(g.date)}, ${g.home} ${p[0]}, ${level ? `draw ${p[1]}, ` : ""}${g.away} ${p[p.length - 1]}`;
+      }).join(". ") + `. ${note.join(" ")}`);
+      done.textContent = "";
+    };
+    const png = () => new Promise((go, no) => canvas.toBlob((b) => (b ? go(b) : no(new Error("empty"))), "image/png"));
+    title.addEventListener("input", put);
+    const copies = window.ClipboardItem && navigator.clipboard?.write;
+    const box = el("details", { class: "picture gap", ontoggle: () => { if (box.open) put(); } },
+      el("summary", {}, "Make a picture to share"),
+      el("p", { class: "small gap" }, `The next ${many(picked.games.length, "game")}, to post in a chat. It is made on this computer. Change the title if you like.`),
+      el("label", { class: "field gap" }, "Title", title), canvas,
+      el("div", { class: "share" },
+        el("button", { type: "button", class: "main", onclick: async () => {
+          try { saved(`games-${picked.games[0].date}.png`, await png(), "image/png"); done.textContent = "Saved."; }
+          catch { done.textContent = "The browser could not make the picture."; }
+        } }, "Save picture"),
+        copies ? el("button", { type: "button", onclick: async () => {
+          try { await navigator.clipboard.write([new ClipboardItem({ "image/png": png() })]); done.textContent = "Copied."; }
+          catch { done.textContent = "The browser does not allow copying. Save the picture instead."; }
+        } }, "Copy picture") : null, done));
+    return box;
+  }
+
   function viewComing() {
     const box = el("div", {}), tools = el("div", { class: "tools" }, competition(() => ask()));
     const ask = () => answer(box, "coming", { about: open.about }, (t) => {
@@ -1066,6 +1102,7 @@
           el("th", { scope: "col" }, el("span", { class: "hidden" }, "The same as a bar"))), row),
         el("p", { class: "small gap" }, neutral && !mixed ? "All matches are on neutral ground. " : "",
           "Choose a match for details.", historical ? "" : ` Results through ${day(t.games[0].through)}.`),
+        weekPicture(t.games.filter((g) => !g.late), t.rough) || "",
         download,
         recorded ? "" : saveFixtures(t.games),
         skipped || "");

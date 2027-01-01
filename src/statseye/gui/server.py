@@ -29,7 +29,7 @@ from .work import sentence
 
 PORT = 8766
 KINDS = {"html": "text/html", "css": "text/css", "js": "text/javascript"}
-PAGE = ("index.html", "style.css", "spread.css", "spread.js", "app.js")
+PAGE = ("index.html", "style.css", "spread.css", "spread.js", "picture.js", "app.js")
 """The files of the page. A recording is these, ``kit.css`` and a full ``recorded.js``."""
 POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
           "img-src 'self' data:; base-uri 'none'; form-action 'none'; "
