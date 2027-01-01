@@ -208,7 +208,7 @@ def test_a_first_draw_does_not_change_another_match_on_the_same_date():
 
 def test_paired_scores_and_calibration_can_be_rebuilt_from_the_games():
     rows = games()
-    issued = list(replay(rows[::-1]))
+    issued = list(replay(rows[::-1], shown=True))
     report = check(rows)
     json.dumps(report, allow_nan=False)
     assert (report["warmup"], report["scored"]) == (20, 7)
@@ -255,7 +255,7 @@ def test_periods_keep_dates_together_and_weight_each_game_equally():
     for row, d in zip(rows[20:], (21, 21, 21, 21, 21, 23, 25), strict=True):
         row["date"] = f"2025-01-{d}"
     report = check(rows[::-1])
-    issued = list(replay(rows))
+    issued = list(replay(rows, shown=True))
     early, late = report["periods"]
     assert report["dates"] == 3
     assert (early["dates"], early["scored"]) == (1, 5)
@@ -413,7 +413,7 @@ def test_game_details_use_the_same_replay_and_keep_start_times_only_for_display(
     rows.append(rows[0] | dict(home_score="", away_score=""))
     plain = check(rows)
     assert "events" not in plain
-    issued = list(replay(rows))
+    issued = list(replay(rows, shown=True))
     passes = []
 
     def tracked(*args, **kwargs):
@@ -464,7 +464,10 @@ def test_appearances_follow_the_side_across_venues_in_one_competition():
 
 def test_no_draws_still_counts_every_game_in_the_zero_chance_band():
     rows = [r | {"home_score": "2"} if r["home_score"] == r["away_score"] else r for r in games()]
-    report = check(rows)
+    (band,) = check(rows)["calibration"]["draw"]
+    # Without a draw so far one stays possible, until the file says that it is not.
+    assert band["n"] == 7 and 0 < band["forecast"] < 0.02 and band["observed"] == 0
+    report = check([r | {"decided": "1"} for r in rows])
     assert report["calibration"]["draw"] == [
         dict(low=0.0, high=0.2, n=report["scored"], forecast=0.0, observed=0)
     ]
@@ -535,7 +538,7 @@ def test_top_pick_can_be_a_draw_and_the_bands_reconstruct_the_match_totals():
     for row in rows[:21]:
         row.update(home_score="0", away_score="0")
     rows[5]["home_score"] = "1"
-    issued = list(replay(rows))
+    issued = list(replay(rows, shown=True))
     top = check(rows[::-1])["top"]
     # Rebuild from the probabilities, including draws as possible top choices.
     picks = [(max(g.prediction), g.prediction[g.outcome] == max(g.prediction)) for g in issued]
@@ -552,7 +555,7 @@ def test_top_pick_can_be_a_draw_and_the_bands_reconstruct_the_match_totals():
 
 @pytest.mark.parametrize("outcome, name", [(0, "home"), (1, "draw"), (2, "away")])
 def test_each_boundary_starts_a_band_except_one_which_ends_the_last(monkeypatch, outcome, name):
-    def issued(*args):
+    def issued(*args, **options):
         for i, p in enumerate((0.0, 0.2, 0.4, 0.6, 0.8, 1.0)):
             chances = [0.0, 0.0, 0.0]
             chances[outcome] = p

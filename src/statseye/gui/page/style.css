@@ -76,6 +76,8 @@ padding:20px 24px;border:1px solid var(--accent);border-radius:12px;background:v
 border-radius:6px;background:var(--surface);color:var(--ink)}
 .add [type=submit]{align-self:end}
 input.score{text-align:center;padding:0 4px;font-variant-numeric:tabular-nums}
+.tick{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:8px}
+.tick input{width:20px;height:20px}
 .ready{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:16px 0}
 .typed{list-style:none;margin:0;padding:0}
 .typed li{padding:10px 0;border-top:1px solid var(--grid)}

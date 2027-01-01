@@ -36,6 +36,9 @@ more than others. Then name last what the next one is played on.
 A column long may say 1 where a contest is longer than others, such as best of five among best of three. The
 better side then wins more often, and how much more is found.
 
+A column decided may say 1 where a game cannot end level, such as in basketball. With few results a draw is
+given a chance otherwise, as nobody could tell yet.
+
 Numbers known before a game go in pairs of columns such as home_known_rank and away_known_rank. Those
 that would have told past games better are used. Put the games to come in the file as well, with these
 and without a score. Give nothing here that is known only afterwards.
@@ -109,6 +112,12 @@ def score(r):
     if "home_score" not in r or "away_score" not in r:
         r = duels.as_scores([r])[0]
     return duels.margin(r.get("home_score"), r.get("away_score"))
+
+
+def decided(rows):
+    """Whether the file says of every result that somebody always wins, and none is level."""
+    some = [r for r in rows if score(r) is not None]
+    return bool(some) and all(r.get("decided") in YES and score(r) != 0 for r in some)
 
 
 def day_order(row: dict) -> tuple:
@@ -571,6 +580,10 @@ def _forecast(rows, home, away, about, on, home_players, away_players, through):
     if not both and len({abs(g.margin) for g in games_of(past, about) if g.margin}) <= 1:
         tell = outcome_line
     who = by_names(file, both, found)
+    if not (who and who.used):
+        from .starter import early  # It is built on this module.
+
+        model = early(past, found, model, decided(duels.as_scores(rows)))
     if who:
         print(note_names(who, found, about))
     if not home:

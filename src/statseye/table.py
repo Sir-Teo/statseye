@@ -14,7 +14,7 @@ it should. The table goes by points, then by the sum of the margins, then by lot
 such as games between those who are level, groups or play-offs, are for ``statseye.engine.season``.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
 
@@ -22,7 +22,7 @@ import numpy as np
 
 from .adapt import Fitted, Played
 from .doubt import Wider, learn
-from .skill import DAY, Contest
+from .skill import DAY, Contest, Forecast
 
 
 def _name(side) -> str:
@@ -69,12 +69,13 @@ class End:
 
 def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *,
              points: Sequence[float] = (1, 0, 0), wider: Wider | None = None, times: int = 10_000,
-             seed: int = 1) -> End:
+             seed: int = 1, settle: Callable[[Contest, Forecast], Forecast] | None = None) -> End:
     """Play out the games ``coming``, which are of one season, on top of those of it in ``past``.
 
     ``points`` are for a win, a level game and a loss. ``found`` is what ``statseye.adapt.fit`` found from
     ``past``, which may hold earlier seasons and other competitions too: only games of the same season and
-    competition as those to come count for the table. ``wider`` is worked out if it is not given."""
+    competition as those to come count for the table. ``wider`` is worked out if it is not given.
+    ``settle`` may change what is told of each game, see :mod:`statseye.starter`."""
     past, coming = list(past), sorted(coming, key=lambda c: (c.at, c.event))
     if len({(c.season, c.where) for c in coming}) != 1:
         raise ValueError("give the games to come of one season and one competition")
@@ -124,8 +125,12 @@ def play_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *
         at = c.at
         a, b = (place[_name(side)] for side in (c.home, c.away))
         longer = s.long if c.long else 1.0
-        margin = ahead.forecast(c).mean + longer * (off[:, a] - off[:, b]) + luck * rng.standard_normal(times)
-        came = np.where(np.abs(margin) <= wide, 0, np.sign(margin)) if s.draws else np.sign(margin)
+        told = ahead.forecast(c)
+        if settle:
+            told = settle(c, told)
+            wide = told.level
+        margin = told.mean + longer * (off[:, a] - off[:, b]) + luck * rng.standard_normal(times)
+        came = np.where(np.abs(margin) <= wide, 0, np.sign(margin)) if s.draws or settle else np.sign(margin)
         for i, way in ((a, 1), (b, -1)):
             totals[:, i] += np.where(came == way, win, np.where(came == 0, level, lose))
             sums[:, i] += way * np.where(came == 0, 0.0, margin)

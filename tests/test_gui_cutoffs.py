@@ -88,7 +88,8 @@ def test_same_day_and_later_goals_cannot_create_totals_or_draw_support():
     new = fixture | dict(date="2025-02-22")
     fitted = answer.who([*rows, new])
     earlier_game, later_game = fitted.one(0), fitted.one(1)
-    assert earlier_game["total"] is None and earlier_game["level"] is None
+    assert earlier_game["total"] is None
+    assert earlier_game["level"] < 0.005 < later_game["level"]
     assert not earlier_game["margin"] and earlier_game["through"] == "2025-02-20"
     assert later_game["total"] and later_game["level"] > 0 and later_game["margin"]
     assert later_game["through"] == "2025-02-21"

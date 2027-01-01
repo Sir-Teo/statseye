@@ -24,11 +24,12 @@ sport``. Nothing is changed.
 import sys
 from datetime import UTC, datetime
 
-from . import _fast
+from . import _fast, duels
 from .adapt import fit
-from .any_sport import games_of, look_at, read, read_csv, score
+from .any_sport import decided, games_of, look_at, read, read_csv, score
 from .any_sport import invented as games
 from .check import doubts
+from .starter import settler
 from .table import play_out
 
 
@@ -192,7 +193,8 @@ def main(path=None, points="1-0-0", about=""):
     look_at([d for d in doubts(past) if d.what != "apart"])
     if len(some := meet(past, coming)) > 1:
         tell_apart(some)
-    end = play_out(past, coming, fit(past, about=about), points=each)
+    found = fit(past, about=about)
+    end = play_out(past, coming, found, points=each, settle=settler(past, found, decided(duels.as_scores(rows))))
     if quicker := _fast.missing(len(past)):
         print(quicker, file=sys.stderr)
     for line in table(games_of(past, about), coming, end):

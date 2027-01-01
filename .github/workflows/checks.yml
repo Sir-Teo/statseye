@@ -31,7 +31,7 @@ jobs:
         run: >-
           uv run --locked --with playwright==1.62.0 pytest -q
           tests/test_engine_contests.py tests/test_table.py
-          tests/test_gui.py tests/test_gui_history.py tests/test_who_played.py
+          tests/test_gui.py tests/test_gui_history.py tests/test_who_played.py tests/test_starter.py
           tests/test_saved.py tests/test_fixture_history.py
           tests/test_adaptive.py tests/test_adaptive_cli.py tests/test_adaptive_gui.py
           tests/test_rounds.py tests/test_entrants.py tests/test_prospective_gui.py

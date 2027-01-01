@@ -41,6 +41,7 @@ COLUMNS = {
         ("home_elapsed, away_elapsed", None, "Faster time wins. Use seconds, M:SS or H:MM:SS. Outcomes only."),
         ("season", False, "Without it, the year of the date is used."),
         ("neutral", False, "Use 1 or true on neutral ground. Use 0, false or blank otherwise."),
+        ("decided", False, "Use 1 or true where a game cannot end level, such as in basketball."),
         ("game_id", False, "Distinct IDs for two results with the same teams, date and competition."),
         ("competition", False, "Where sides play in more than one."),
         ("on", False, "What it is played on, such as clay or grass."),
@@ -474,7 +475,7 @@ def _columns(form: _Form, names: Mapping[str, str], also: list[str]) -> list[str
             raise form.ask(f"{c} was chosen for {_and(wants)}. Choose another column for "
                            f"{'one' if len(wants) == 2 else 'all but one'} of them.",
                            kind, names, None)  # fmt: skip
-    known = every | {*match_csv.OPTIONAL, "on", "long", "line", "total_line", *who_played.COLUMNS}
+    known = every | {*match_csv.OPTIONAL, "on", "long", "decided", "line", "total_line", *who_played.COLUMNS}
     for c in columns:
         if c in told:
             own.append(told[c])
@@ -737,7 +738,7 @@ def summary(file: File) -> dict:
         out["extra"] = [c for c in out["extra"] if c not in ("home_league", "away_league")]
     if players := who_played.told(rows):
         out["extra"] = [c for c in out["extra"] if c not in who_played.COLUMNS]
-    known = {*GAMES, *match_csv.OPTIONAL, "on", "long", *out["extra"], *(who_played.COLUMNS if players else ())}
+    known = {*GAMES, *match_csv.OPTIONAL, "on", "long", "decided", *out["extra"], *(who_played.COLUMNS if players else ())}
     return out | {
         "also": [*file.also, *file.match_notes],
         "games": len(rows), "over": sum(over), "ahead": len(ahead),

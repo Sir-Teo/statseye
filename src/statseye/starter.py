@@ -13,15 +13,20 @@ Chances of a draw are those of Blend, which starts from what is usual and not fr
 How it was chosen and tested is in ``research/small``. ``weight`` says how much it counts for.
 """
 
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from math import copysign, exp, log, sqrt
 from statistics import NormalDist
 
 import numpy as np
 
+from . import any_sport
 from .adapt import Played
 from .adaptive import Chances
 from .league_blend import Blend
-from .skill import Contest
+from .skill import Contest, Forecast
 
 WHOLE, NONE = 60, 100
 """Up to so many results it counts alone, and from so many on not at all."""
@@ -107,20 +112,108 @@ class Starter:
         """All games of one date at once, so that none is told from another."""
         self._blend.learn_day(games)
         for game in games:
-            self._gaps.learn(*_sides(game.contest), game.contest.neutral, game.margin)
+            self._gaps.learn(*any_sport.names(game.contest), game.contest.neutral, game.margin)
 
     def forecast(self, contest: Contest) -> Chances:
         """Chances for a contest after the last date learned. It needs one result at least."""
         told = self._blend.forecast(contest)
         n, draws = self._blend.prior, self._blend.draws
         usual = (draws + 3) / (n + 12)
-        win = self._gaps.win(*_sides(contest), contest.neutral, usual)
+        win = self._gaps.win(*any_sport.names(contest), contest.neutral, usual)
         win = (win + told.home / (told.home + told.away)) / 2
         return Chances((1 - told.draw) * win, told.draw, (1 - told.draw) * (1 - win))
 
 
-def _sides(contest: Contest) -> tuple[str, str]:
-    return " / ".join(contest.home), " / ".join(contest.away)
+def _day(at: float) -> datetime:
+    return datetime.fromtimestamp(at, UTC).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-__all__ = ["Starter", "weight"]
+PART = "usual of a new league"
+"""What :func:`moved` adds to the parts of a margin."""
+
+
+def moved(told: Forecast, chances: Chances) -> Forecast:
+    """The margin told, moved so that exactly these chances are read off it.
+
+    Its spread stays. At the edges of a level game the spread is ``close``, so the margin to expect and
+    the width of a level game follow from the two chances of a win."""
+    home, away = (_NORMAL.inv_cdf(min(1 - 1e-9, max(1e-9, p))) for p in (chances.home, chances.away))
+    mean = told.close * (home - away) / 2
+    level = max(0.0, -told.close * (home + away) / 2) if chances.draw else 0.0
+    return replace(told, mean=mean, level=level, parts={**told.parts, PART: mean - told.mean})
+
+
+def never_level(p: Chances) -> Chances:
+    """These chances where somebody always wins."""
+    return Chances(p.home / (p.home + p.away), 0.0, p.away / (p.home + p.away))
+
+
+class Early:
+    """The forecasts of a model in a league with few results, settled by :class:`Starter`."""
+
+    def __init__(self, past: list[Played], model, decided: bool = False):
+        self.model, self.decided, self._starter, days = model, decided, Starter(), defaultdict(list)
+        for g in past:
+            days[_day(g.contest.at)].append(g)
+        for day, games in sorted(days.items()):
+            ready = (day + timedelta(days=1)).timestamp()
+            self._starter.learn_day([
+                g._replace(contest=replace(_plain(g.contest, day), event=f"{day:%Y-%m-%d}-{i:09d}"), ready=ready)
+                for i, g in enumerate(sorted(games, key=_order))])  # fmt: skip
+        self._next = max(days) + timedelta(days=1)
+
+    def settle(self, contest: Contest, told: Forecast) -> Forecast:
+        """What the model told of this contest, by the chances that are best with so few results."""
+        if len(set(any_sport.names(contest))) < 2:
+            return told  # Two games of one name are a slip, which the page warns of.
+        ours = self._starter.forecast(_plain(contest, max(self._next, _day(contest.at))))
+        share, theirs = weight(self._starter.prior), (told.home, told.draw, told.away)
+        both = (share * a + (1 - share) * b for a, b in zip(ours, theirs, strict=True))
+        both = Chances(*both)
+        return moved(told, never_level(both) if self.decided else both)
+
+    def forecast(self, contest: Contest):
+        told = self.model.forecast(contest)
+        if isinstance(told, Forecast):
+            return self.settle(contest, told)
+        return told._replace(winner=self.settle(contest, told.winner))
+
+
+def _order(g: Played) -> tuple:
+    """As :func:`statseye.any_sport.day_order`, by what is known before a game and never by its score."""
+    c = g.contest
+    return *any_sport.names(c), c.season, c.neutral, c.at, c.event
+
+
+def _plain(contest: Contest, day: datetime) -> Contest:
+    """It on the first moment of its day, as no result of a day is known before that day is over."""
+    return replace(contest, at=day.timestamp())
+
+
+def suits(past: Iterable[Played], found) -> bool:
+    """Whether these results are few, and tell of nothing but who met whom and how it ended.
+
+    Where a file tells more, such as what was known beforehand, or has other competitions to learn from,
+    the usual model goes by that and is left alone. Starter was not tested there."""
+    past = list(past)
+    return len(past) < NONE and not found.settings.each and all(
+        len(g.contest.home) == len(g.contest.away) == 1 and g.contest.where == past[0].contest.where
+        and not (g.contest.factors or g.contest.on or g.contest.long or g.measures or g.did)
+        and g.contest.home.keys() != g.contest.away.keys() and g.line is None for g in past)  # fmt: skip
+
+
+def early(past: Iterable[Played], found, model, decided: bool = False):
+    """The model itself, or with few results one whose chances Starter settles.
+
+    ``decided`` says that no game can end level, see :func:`statseye.any_sport.decided`."""
+    past = list(past)
+    return Early(past, model, decided) if suits(past, found) else model
+
+
+def settler(past: Iterable[Played], found, decided: bool = False):
+    """The same for :func:`statseye.table.play_out`, or None where the usual model is left alone."""
+    past = list(past)
+    return Early(past, None, decided).settle if suits(past, found) else None
+
+
+__all__ = ["Early", "Starter", "early", "moved", "never_level", "settler", "suits", "weight"]

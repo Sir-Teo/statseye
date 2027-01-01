@@ -103,7 +103,7 @@ def singles() -> Iterator[dict]:
         day = first + timedelta(weeks=i // (len(PLAYERS) // 2))
         won = int(rng.random() < 1 / (1 + exp(good[away] - good[home])))
         yield dict(date=str(day), home=home, away=away, home_score=won, away_score=1 - won,
-                   neutral="1")  # fmt: skip
+                   neutral="1", decided="1")  # fmt: skip
 
 
 def futsal() -> Iterator[dict]:

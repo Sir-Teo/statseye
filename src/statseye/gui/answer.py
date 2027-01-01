@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from math import floor, isfinite, log10
 from threading import Lock
 
-from .. import _fast, any_race, any_season, any_sport, finishes, who_played
+from .. import _fast, any_race, any_season, any_sport, duels, finishes, who_played
 from ..adapt import Fitted, Played, fit
 from ..check import doubts
 from ..doubt import Wider
@@ -23,6 +23,7 @@ from ..doubt import learn as widen
 from ..race import Field, Race
 from ..race import doubts as race_doubts
 from ..skill import HOME, Contest, Forecast
+from ..starter import PART, early, settler
 from ..table import play_out
 
 DOTS = 100
@@ -334,6 +335,7 @@ def _short(x: float, wide: float, level: float) -> float:
 
 
 SEEN = {
+    PART: "Few results so far, so nearer to what is usual in a new league",
     HOME: "Playing at home",
     "factor:people seen before": "How often their people were seen before",
     "factor:side seen before": "How often each side was seen before",
@@ -432,6 +434,8 @@ def _fit_matches(rows: list[dict], about: str, tell: Tell) -> Who:
     if file.hands:
         tell("Looking at whether it helps to know who played")
     by = any_sport.by_names(file, both, found)
+    if not (by and by.used):
+        model = early(file.past, found, model, any_sport.decided(duels.as_scores(rows)))
     if some := [c for c in file.ahead if c.where == about or not about]:
         tell(f"Forecasting {len(some):,} games to come")
         other = deepcopy(model)
@@ -485,13 +489,16 @@ class Rest:
     found: Fitted
     wider: Wider
     groups: list[list[str]]
+    decided: bool = False
+    """Whether somebody always wins."""
 
     def end(self, points: str) -> dict:
         """The table at the end, as ``statseye season`` tells it."""
         worth = any_season.worth(points)
         if not all(map(isfinite, worth)):
             raise SystemExit("points are ordinary numbers, such as 3-1-0")
-        end = play_out(self.past, self.coming, self.found, points=worth, wider=self.wider)
+        end = play_out(self.past, self.coming, self.found, points=worth, wider=self.wider,
+                       settle=settler(self.past, self.found, self.decided))
         chance = {t: [float((end.places[:, i] == k + 1).mean()) for k in range(len(end.teams))]
                   for i, t in enumerate(end.teams)}  # fmt: skip
         teams = []
@@ -524,7 +531,7 @@ def rest(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Rest:
                          "Ask for the games to come instead")  # fmt: skip
     tell("Looking at how unsure strengths were in the past")
     return Rest(past, coming, about, found, widen(past, found.settings),
-                any_season.meet(past, coming))  # fmt: skip
+                any_season.meet(past, coming), any_sport.decided(duels.as_scores(rows)))  # fmt: skip
 
 
 # Races.

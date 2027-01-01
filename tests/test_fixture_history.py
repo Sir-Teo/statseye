@@ -50,8 +50,8 @@ def test_every_refit_matches_the_fixture_table_and_keeps_the_quick_comparisons()
             assert event["prior"] == g["prior"]
         assert not expected
     assert rows == original
-    assert refit["events"][-1]["prediction"][2] == pytest.approx(0.57861877)
-    assert quick["events"][-1]["prediction"][2] == pytest.approx(0.52303276)
+    assert refit["events"][-1]["prediction"][2] == pytest.approx(0.5341981)
+    assert quick["events"][-1]["prediction"][2] == pytest.approx(0.5341981)
 
 
 def test_refit_masks_same_day_scores_and_statistics_but_retains_pregame_inputs(monkeypatch):
@@ -153,16 +153,16 @@ def test_save_then_score_and_switch_between_replays(tmp_path, capsys):
             data = json.loads(path.read_text())
             assert data["result_rule"] == "score"
             assert len(data["games"]) == 2
-            assert data["games"][1]["lose"] == pytest.approx(0.57861877)
+            assert data["games"][1]["lose"] == pytest.approx(0.5341981)
             results = tmp_path / "results.csv"
             results.write_text(samples.csv_of("futsal"), encoding="utf-8")
             assert cli.main(["score-saved", str(path), str(results)]) == 0
-            assert "saved chance 57.86%" in capsys.readouterr().out
+            assert "saved chance 53.42%" in capsys.readouterr().out
             page.get_by_role("button", name="Open another file").click()
             page.locator("input[type=file]").set_input_files(results)
             page.get_by_role("tab", name="Check forecasts").click()
             method = page.get_by_label("Replay method")
-            for mode, probability in (("quick", 0.52303276), ("refit", 0.57861877)):
+            for mode, probability in (("quick", 0.5341981), ("refit", 0.5341981)):
                 method.select_option(mode)
                 page.get_by_role("button", name="Run check").press("Enter")
                 page.get_by_text("Review individual forecasts", exact=True).press("Enter")

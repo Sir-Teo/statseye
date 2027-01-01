@@ -15,8 +15,10 @@ from typing import NamedTuple, Protocol
 from .. import any_sport, duels
 from ..adapt import LEAST, Live
 from ..adaptive import Adaptive
+from ..adaptive import Chances as Mixed
 from ..league_blend import Blend
 from ..skill import Contest
+from ..starter import Starter, never_level, weight
 from . import answer
 
 OUTCOMES = ("home", "draw", "away")
@@ -83,7 +85,7 @@ class _Ratings:
 def _fixture_chances(past: list[dict], today: list[dict], about: str) -> list[Chances]:
     """Ask Games to come once, withholding the whole day's results and box scores."""
     known = {
-        "date", "home", "away", "competition", "season", "neutral", "on", "long",
+        "date", "home", "away", "competition", "season", "neutral", "on", "long", "decided",
         "home_league", "away_league", "home_players", "away_players",
     }
     # The fixture table returns games in start order. Keep their original
@@ -136,10 +138,12 @@ def replay(
     promotion: bool = False,
     sport: str | None = None,
     draws: str = "auto",
+    shown: bool = False,
 ) -> Iterator[Checked]:
     """Issue forecasts from earlier dates only. Optionally retain start times for display.
 
     At each yield the optional counter holds games per side up to the previous day.
+    With ``shown``, the scores-only model is helped by Starter under 100 results, as the app shows it.
     With adaptive=True, naming a sport selects Blend with the requested draw rule.
     """
     if sport is not None and not adaptive:
@@ -156,6 +160,8 @@ def replay(
     ratings = _Ratings()
     warmup = []
     live = None
+    starter = Starter() if shown and not (adaptive or refit) else None
+    won = starter is not None and any_sport.decided(duels.as_scores(rows))
     past = []
     started = False
     for date in sorted(training if refit else days):
@@ -189,10 +195,18 @@ def replay(
                 else:
                     forecast = live.forecast(g.contest)
                     prediction = (float(forecast.home), float(forecast.draw), float(forecast.away))
+                    if starter and (share := weight(prior)):
+                        prediction = Mixed(*(share * p + (1 - share) * q for p, q in zip(
+                            starter.forecast(g.contest), prediction, strict=True)))  # fmt: skip
+                        prediction = tuple(never_level(prediction) if won else prediction)
                 yield Checked(when if timestamps else date, *any_sport.names(g.contest), prior, prediction, baseline,
                               _outcome(g.margin), g.contest.neutral, rating)  # fmt: skip
         if adaptive and live is not None:
             live.learn_day([g for g, _, _ in today])
+        if starter and any(g.contest.home == g.contest.away for g, _, _ in today):
+            starter = None  # Its models take two sides. The page warns of such a slip.
+        if starter and weight(prior):
+            starter.learn_day([g for g, _, _ in today])
         for g, rating, _ in today:
             outcome = _outcome(g.margin)
             counts[outcome] += 1
@@ -480,7 +494,9 @@ def check(
     any_neutral = False
     # replay either yields a checked game or explains why the file is too short.
     appearances = Counter() if details else None
-    options = {"timestamps": True, "appearances": appearances} if details else {}
+    options = {"shown": True}
+    if details:
+        options |= {"timestamps": True, "appearances": appearances}
     if refit:
         options["refit"] = True
     issued = replay(rows, about, tell, **options)

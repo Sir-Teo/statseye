@@ -351,6 +351,15 @@ def test_a_league_is_typed_in_and_still_there_later(served, browser, width):
     page.get_by_role("heading", name="Friday chess").wait_for()
     page.get_by_text("Home wins").first.wait_for()
     assert page.evaluate("document.documentElement.scrollWidth") <= width
+    # It is one season, whatever the year, and a draw counts where there was one.
+    page.evaluate("""() => { const l = JSON.parse(localStorage.getItem("statseye-league"));
+      l.games.slice(0, 2).forEach((g) => { g.date = "2020-12-31"; }); localStorage.setItem("statseye-league", JSON.stringify(l)); }""")
+    page.reload()
+    go.click()
+    page.get_by_role("tab", name="Rest of the season").click()
+    page.get_by_text("This season: 1 game to come").wait_for()
+    assert page.get_by_label("Points").input_value() == "3-1-0"
+    assert sorted(page.locator("tbody th, tbody td:first-child").all_inner_texts()[:3]) == ['Alex "Al", Jr', "Jo", "Sam"]
     page.get_by_role("button", name="Add or change scores").click()
     for score in games.first.locator("input").all():
         score.fill("1")
@@ -360,6 +369,50 @@ def test_a_league_is_typed_in_and_still_there_later(served, browser, width):
     page.get_by_role("button", name="Start over").click()
     page.get_by_role("button", name="Press again").click()
     assert games.count() == 0 and go.is_disabled()
+    assert not errors
+
+
+@BROWSER
+@pytest.mark.parametrize("width", [320, 1024])
+def test_a_league_is_shared_by_a_link(served, browser, width):
+    (here, _), _ = served
+    size, home = dict(width=width, height=850), here + "app/index.html"
+    context = browser.new_context(viewport=size, permissions=["clipboard-read", "clipboard-write"])
+    page = context.new_page()
+    games = [dict(date=f"2026-01-0{i + 1}", home=a, away=b, one=x, two=y) for i, (a, b, x, y) in
+             enumerate([("Zo\u00eb <b>", "Jo, Jr", "3", "1"), ("Jo, Jr", "Al", "0", "2"), ("Al", "Zo\u00eb <b>", "", "")])]  # fmt: skip
+    games[2]["date"] = "2099-01-01"
+    page.goto(home)
+    page.evaluate("(l) => localStorage.setItem('statseye-league', JSON.stringify(l))", dict(name="Friday", games=games))
+    page.goto(home + "?a#mine")
+    page.get_by_label("Every game has a winner").check()
+    page.get_by_role("button", name="Share a link").click()
+    page.get_by_text("Link copied").wait_for()
+    link = page.evaluate("navigator.clipboard.readText()").replace("?a", "")
+    assert link.startswith(home + "#league=") and len(link) < len(home) + 250
+
+    # Somebody else has a league already, which stays theirs until they say otherwise.
+    other, errors = browser.new_page(viewport=size), []
+    other.on("pageerror", lambda error: errors.append(str(error)))
+    other.goto(home)
+    own = dict(name="Mine", games=games[:1])
+    other.evaluate("(l) => localStorage.setItem('statseye-league', JSON.stringify(l))", own)
+    other.goto(link)
+    other.get_by_role("heading", name="Friday").wait_for()
+    other.get_by_text("Home wins").first.wait_for()
+    assert other.evaluate("document.documentElement.scrollWidth") <= width
+    assert other.evaluate("JSON.parse(localStorage.getItem('statseye-league'))") == own
+    other.get_by_role("button", name="Keep a copy").click()
+    other.get_by_role("button", name="This replaces Mine").click()
+    other.get_by_role("button", name="See forecasts").wait_for()
+    kept = other.evaluate("JSON.parse(localStorage.getItem('statseye-league'))")
+    assert kept == dict(name="Friday", decided=True, games=games)
+    assert other.get_by_label("Every game has a winner").is_checked()
+
+    for bad in (link[:-9], home + "#league=!", home + "#league="):
+        other.goto("about:blank")
+        other.goto(bad)
+        other.get_by_text("This link is broken").first.wait_for()
     assert not errors
 
 

@@ -23,7 +23,11 @@ Two matches give a rough estimate. For a longer history, choose **Open another f
 
 Drop a file on the start page. Or open **Use a spreadsheet or CSV file** to choose one or paste copied cells with their column names.
 
-No file? Choose **Add scores** under **Your own league** and type in each game. Leave the score empty for a game to come. The first forecast needs two results including a win. Scores are kept in your browser. Use **Save a copy** to keep a CSV.
+No file? Choose **Add scores** under **Your own league** and type in each game. Leave the score empty for a game to come. The first forecast needs two results including a win. Scores are kept in your browser. Use **Save a copy** to keep a CSV. Tick **Every game has a winner** for a sport without draws. Otherwise a draw keeps some chance, as nobody can tell from a few results.
+
+All games you type in count as one season, also over New Year. To begin a new season, choose **Start over**.
+
+On the website, **Share a link** puts the whole league in a link. Whoever opens it sees the same scores and forecasts without an account. The scores are in the part of the link after `#`, which browsers do not send to a server, but anybody who has the link can read them. A link is a copy: later scores need a new one.
 
 | Command | What happens |
 |---|---|
@@ -202,7 +206,7 @@ For your own file, enable promotion only if teams enter from a lower league at s
 | [Adaptive](../research/adaptive/README.md) | The initial selection. Combines six estimates that react at different speeds. Long breaks and season changes reduce the influence of older games. Draws receive zero probability until one occurs. |
 | [Blend](../research/league_blend/schedule.md) | Combines Quick and Adaptive. In team sports, it also estimates how well each team played relative to its opponents. Its weight falls as results accumulate, with a floor of 50% in baseball. Tennis uses earlier appearances. For neutral matches between returning players it also considers recent activity and the strength of opponents faced in the past year. |
 
-These models ignore odds, lineups and extra statistics. Adaptive and the appearance counts treat each named pair as one competitor. The Quick component of Blend can recognize individual partners. For changing partnerships or knockout tournaments, start with the regular match forecast. The league options leave the usual fixture, strength and season models unchanged.
+These models ignore odds, lineups and extra statistics. Adaptive and the appearance counts treat each named pair as one competitor. The Quick component of Blend can recognize individual partners. For changing partnerships or knockout tournaments, start with the regular match forecast. With fewer than 100 results the regular forecast is settled by [Starter](../research/small/README.md), while **Quick** in these comparisons is without it. The league options leave the usual fixture, strength and season models unchanged.
 
 **Tennis.** Use `neutral=1` for neutral matches and keep player names consistent. Blend uses the ratings that opponents had when the matches were played. For two returning players, it also adjusts [confidence in the favorite](../research/league_blend/confidence.md) based on the shorter match history. It gives less weight to strong odds when one player has few recorded matches. Blend also checks [how recently earlier opponents had played](../research/league_blend/opponent_gaps.md) when each player faced them. It gives a small boost to the player who faced more recently active opponents. This adjustment leaves the favorite unchanged. Missing matches can make opponents look less active than they were.
 
@@ -430,7 +434,7 @@ Leave the results in the file. Choose **Check forecasts** and press **Run check*
 - **Quick replay** uses scores and updates ratings after each day. It refits the settings when the history grows by at least 25% since the last scheduled fit. This is the default and the method shown in the recorded demo.
 - **Refit each date** uses the same model as **Games to come**. For each date it blanks the scores, removes that day's match statistics and fits again from earlier results. It can learn from earlier odds and statistics and use pre-match information such as starting line-ups and known rankings. Include only details you actually knew before play. If you choose a competition, the forecast can learn from earlier results in other competitions too. Elo, the earlier result rates and the training count refer to the selected competition. This method can take considerably longer. You can stop it and run the quick replay instead. Its downloads start with `refit-`.
 
-Both methods reconstruct forecasts from the current file. For example, in **Futsal** the quick replay gives Eastfen a 52.3% chance against Briar on 10 May. Refitting gives 57.9%, the same as leaving both matches on that date blank. To check the probabilities you saved at the time, use [score-saved](#score-saved-forecasts).
+Both methods reconstruct forecasts from the current file. For example, in **Futsal** both give Eastfen a 53.4% chance against Briar on 10 May, the same as leaving both matches on that date blank. They can differ where the file tells more than scores, or from 60 results on. To check the probabilities you saved at the time, use [score-saved](#score-saved-forecasts).
 
 <details>
 <summary>Training requirements, new draws and non-finishers</summary>

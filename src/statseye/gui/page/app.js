@@ -274,9 +274,46 @@
     try {
       const was = JSON.parse(localStorage.getItem(KEPT));
       const games = was.games.filter((g) => ["date", "home", "away", "one", "two"].every((k) => typeof g[k] === "string"));
-      return { name: String(was.name), games };
+      return { name: String(was.name), games, decided: was.decided === true };
     } catch { return { name: "My league", games: [] }; }
   };
+  const keepLeague = (kept) => { try { localStorage.setItem(KEPT, JSON.stringify(kept)); return true; } catch { return false; } };
+
+  /* A whole league in a link. It stands after the #, which a browser never sends to a server. */
+  const LINKED = "league=", MOST_LINKED = 2000, through = (bytes, how) => new Response(new Blob([bytes]).stream().pipeThrough(how));
+  async function leagueLink(kept) {
+    const sides = [...new Set(kept.games.flatMap((g) => [g.home, g.away]))], at = new Map(sides.map((s, i) => [s, i]));
+    const told = JSON.stringify([1, kept.name, kept.decided ? 1 : 0, sides, kept.games.map((g) => [g.date, at.get(g.home), at.get(g.away), g.one, g.two])]);
+    const small = new Uint8Array(await through(told, new CompressionStream("deflate-raw")).arrayBuffer());
+    let raw = "";
+    for (const b of small) raw += String.fromCharCode(b);
+    return `${location.origin}${location.pathname}#${LINKED}${btoa(raw).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "")}`;
+  }
+  /* Anybody can write such a link, so only what the form itself could hold is taken from it. */
+  async function linkedLeague(packed) {
+    const bytes = Uint8Array.from(atob(packed.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+    const reader = through(bytes, new DecompressionStream("deflate-raw")).body.getReader(), parts = [];
+    for (let size = 0, part; !(part = await reader.read()).done; parts.push(part.value)) {
+      if ((size += part.value.length) > 1e6) { reader.cancel(); throw new Error("too long"); }
+    }
+    const [kind, name, decided, sides, games] = JSON.parse(await new Blob(parts).text());
+    const word = (x) => typeof x === "string" && x.trim() !== "" && x.length <= 60 && !/[\u0000-\u001f]/.test(x);
+    const day = (x) => /^\d{4}-\d\d-\d\d$/.test(x) && !Number.isNaN(Date.parse(x)), number = (x) => typeof x === "string" && /^\d{0,4}$/.test(x);
+    if (kind !== 1 || typeof name !== "string" || name.length > 60 || !sides.every(word) || games.length > MOST_LINKED) throw new Error("not a league");
+    return { name: name.replace(/[\u0000-\u001f]/g, " "), decided: decided === 1, games: games.map(([date, home, away, one, two]) => {
+      if (!day(date) || ![home, away].every((i) => Number.isInteger(i) && sides[i]) || home === away || !number(one) || !number(two) || (one === "") !== (two === "")) throw new Error("not a game");
+      return { date, home: sides[home], away: sides[away], one, two };
+    }) };
+  }
+  async function openLinked(packed) {
+    showStart(null, true);
+    const note = main.querySelector(".note");
+    let kept;
+    try { kept = await linkedLeague(packed); }
+    catch { return told(note, new Refused({ refused: "This link is broken or cut short. Ask for it again." })); }
+    const own = typedIn(), same = JSON.stringify([own.name, own.games]) === JSON.stringify([kept.name, kept.games]);
+    return openTyped(kept, note, same ? null : packed);
+  }
   const isoDay = (ahead = 0) => { const d = new Date(Date.now() + ahead * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   const scored = (g) => g.one !== "" && g.two !== "";
 
@@ -289,9 +326,10 @@
     const lack = el("p", { class: "small", role: "status" }), names = el("datalist", { id: "typed-names" });
     const go = el("button", { type: "button", class: "main", onclick: () => openTyped(kept, note) }, "See forecasts");
     const keep = () => {
-      let held = true;
-      try { localStorage.setItem(KEPT, JSON.stringify(kept)); } catch { held = false; }
-      const over = kept.games.filter(scored), won = over.some((g) => +g.one !== +g.two), more = Math.max(0, 2 - over.length);
+      const over = kept.games.filter(scored), won = over.some((g) => +g.one !== +g.two);
+      if (over.some((g) => +g.one === +g.two)) kept.decided = false;   /* One did end level. */
+      always.checked = kept.decided === true;
+      const held = keepLeague(kept), more = Math.max(0, 2 - over.length);
       go.disabled = more > 0 || !won;
       lack.textContent = (more ? `Add ${many(more, over.length ? "more result" : "result")} to get a forecast.` : !won ? "Add a result with a winner to get a forecast."
         : `${many(over.length, "result")}. ${over.length < 20 ? "A rough forecast for now. It gets better with more." : ""}`)
@@ -345,32 +383,50 @@
     el("label", { class: "small", for: "typed-date" }, "Played on ", date),
     el("button", { type: "submit" }, "Add game"));
     const again = el("button", { type: "button", class: "plain", onclick: () => {
-      if (again.dataset.sure) { kept.games = []; kept.name = "My league"; keep(); return showLeague(); }
+      if (again.dataset.sure) { kept.games = []; kept.name = "My league"; kept.decided = false; keep(); return showLeague(); }
       again.dataset.sure = "1"; again.textContent = "Remove all games? Press again to confirm";
     } }, "Start over");
+    const done = el("span", { role: "status" });
+    const send = el("button", { type: "button", onclick: async () => {
+      const url = await leagueLink(kept), title = kept.name.trim() || "My league";
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        try { await navigator.share({ title, url }); return; } catch (why) { if (why.name === "AbortError") return; }
+      }
+      try { await navigator.clipboard.writeText(url); done.textContent = "Link copied. Whoever opens it sees these scores and forecasts."; }
+      catch { done.replaceChildren(el("input", { type: "text", readonly: true, value: url, "aria-label": "Link to this league", onfocus: (e) => e.target.select() })); }
+    } }, "Share a link");
     const tools = el("div", { class: "share" },
+      inside && window.CompressionStream ? [send, done] : null,
       el("button", { type: "button", onclick: () => saved("my-league.csv", typedText(kept), "text/csv") }, "Save a copy"), again);
+    const always = el("input", { type: "checkbox", id: "typed-decided", onchange: (e) => {
+      const level = kept.games.find((g) => scored(g) && +g.one === +g.two);
+      kept.decided = e.target.checked && !level;
+      note.replaceChildren(e.target.checked && level ? refusal(new Refused({ refused: `${level.home} against ${level.away} ended level, so a draw can happen.` })) : "");
+      keep();
+    } });
     const called = el("input", { type: "text", id: "typed-name", value: kept.name, maxlength: "60", autocomplete: "off", oninput: (e) => { kept.name = e.target.value; keep(); } });
     const top = el("div", { class: "start" }, el("h1", {}, "Your league"),
       el("p", { class: "lead" }, "Add a few scores. Leave the score empty for games still to come."));
     list.append(...kept.games.map(row).reverse());
-    main.replaceChildren(top, el("div", { class: "field" }, el("label", { for: "typed-name" }, "Name"), called), form, names, note,
+    main.replaceChildren(top, el("div", { class: "field" }, el("label", { for: "typed-name" }, "Name"), called),
+      el("label", { class: "tick", for: "typed-decided" }, always, "Every game has a winner, as in basketball"), form, names, note,
       el("div", { class: "ready" }, go, lack), list, tools,
       el("p", { class: "small gap" }, "Your scores are kept in this browser only. Clearing its data removes them, so save a copy now and then."));
     keep();
     scrollTo(0, 0);
     if (why) told(note, why); else visit(kept.games.length ? top.firstChild : home);
   }
+  /* It is one season, also where it goes on over New Year. */
   function typedText(kept) {
     const quoted = (x) => `"${String(x).replaceAll('"', '""')}"`;
-    const rows = kept.games.map((g, n) => [g.date, g.home, g.away, scored(g) ? g.one : "", scored(g) ? g.two : "", n + 1])
+    const rows = kept.games.map((g, n) => [g.date, g.home, g.away, scored(g) ? g.one : "", scored(g) ? g.two : "", n + 1, kept.decided ? 1 : 0, "This season"])
       .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[5] - b[5]));
-    return [["date", "home", "away", "home_score", "away_score", "game_id"], ...rows].map((r) => r.map(quoted).join(",")).join("\r\n") + "\r\n";
+    return [["date", "home", "away", "home_score", "away_score", "game_id", "decided", "season"], ...rows].map((r) => r.map(quoted).join(",")).join("\r\n") + "\r\n";
   }
-  async function openTyped(kept, note) {
+  async function openTyped(kept, note, linked) {
     const mine = ++turn, name = kept.name.trim() || "My league";
     reading(note, name);
-    try { const back = await program.open(new File([typedText(kept)], name)); if (mine === turn) show({ ...back, typed: true }); }
+    try { const back = await program.open(new File([typedText(kept)], name)); if (mine === turn) show({ ...back, typed: true, linked: linked && { packed: linked, kept } }); }
     catch (why) { if (mine === turn) told(note, why); }
   }
 
@@ -617,18 +673,28 @@
     sides: "Strengths", season: "Rest of the season",
     ...(recorded ? {} : { adaptive: "Adaptive league" }), history: "Check forecasts" };
 
+  /* A league that came by link is not kept until somebody asks for it, as it would replace their own. */
+  function sharedWith(kept) {
+    const own = typedIn(), button = el("button", { type: "button", onclick: () => {
+      if (own.games.length && !button.dataset.sure) { button.dataset.sure = "1"; button.textContent = `This replaces ${own.name.trim() || "My league"}. Press again to confirm`; return; }
+      keepLeague(kept);
+      showLeague();
+    } }, "Keep a copy and add scores");
+    return el("div", { class: "share" }, el("p", {}, "Somebody shared this league with you."), button);
+  }
+
   function show(told, first) {
     turn++; ready = true; dropped = null;
     const f = told.found, own = begin.samples.find((s) => s.id === told.sample);
     open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, home_players: "", away_players: "", chosen: null, warning: "",
-             points: told.real ? told.real.points : f.kind === "games" && told.sample === "season" ? "3-1-0" : "", tab: "game", checked: new Set() };
-    address(told.practice ? "practice" : told.typed ? "mine" : told.real ? told.real.id : told.file);
+             points: told.real ? told.real.points : f.kind === "games" && (told.sample === "season" || (told.typed && f.level)) ? "3-1-0" : "", tab: "game", checked: new Set() };
+    address(told.practice ? "practice" : told.linked ? LINKED + told.linked.packed : told.typed ? "mine" : told.real ? told.real.id : told.file);
     document.title = `${f.name}, StatsEye`;
-    where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => (told.typed ? showLeague() : showStart()) },
-      recorded ? "Try another file" : told.typed ? "Add or change scores" : told.real ? "All leagues" : "Open another file"));
+    where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => (told.typed && !told.linked ? showLeague() : showStart()) },
+      recorded ? "Try another file" : told.linked ? "Back to the start" : told.typed ? "Add or change scores" : told.real ? "All leagues" : "Open another file"));
     const top = el("div", { class: "head" }, el("h1", {}, told.practice ? "Practice league" : own ? own.title : f.name),
       own ? el("p", {}, "Sample data. Download ", el("a", { href: f.name, download: "" }, f.name), ".") : null,
-      fileDetails(f));
+      told.linked ? sharedWith(told.linked.kept) : null, fileDetails(f));
     const look = el("div", {}), view = el("div", { class: "view", tabindex: "-1" }), notes = el("div", {});
     open.view = view; open.notes = notes;
     const labels = f.kind === "races" ? { races: f.ranked_by ? "Events" : "Races", history: TABS.history }
@@ -2979,6 +3045,8 @@
   /* ----------------------------------------------------------------------------------------------------- */
 
   document.getElementById("home").addEventListener("click", () => showStart());
+  /* A link to a league that is opened where the page is open already. */
+  addEventListener("hashchange", () => { const wish = location.hash.slice(1); if (begin && !recorded && wish.startsWith(LINKED)) openLinked(wish.slice(LINKED.length)); });
   addEventListener("dragover", (e) => e.preventDefault());
   addEventListener("drop", (e) => {   /* The browser would open the file in place of the page. */
     e.preventDefault();
@@ -2993,6 +3061,7 @@
       return openPractice(main.querySelector(".note"));
     }
     if (!recorded && wish === "mine") return showLeague();
+    if (!recorded && wish.startsWith(LINKED)) return openLinked(wish.slice(LINKED.length));
     const league = (begin.leagues || []).find((l) => l.id === wish);
     if (league) { showStart(null, true); return openLeague(league, main.querySelector(".note"), true); }
     if (begin.samples.some((s) => s.id === wish)) return openSample(wish, main, true);

@@ -1,0 +1,27 @@
+
+2-19 earlier results, 1667 games in 95 leagues
+  quick    half Brier 0.31534 log loss 1.4377 picks 0.4655
+  blend    half Brier 0.30563 log loss 1.0099 picks 0.4505
+  starter  half Brier 0.30235 log loss 1.0019 picks 0.4721
+  starter less quick, half Brier -0.01299 [-0.01915, -0.00805]
+  starter less quick, log loss -0.43575 [-0.59026, -0.29725]
+  starter less blend, half Brier -0.00328 [-0.00512, -0.00158]
+  starter less blend, log loss -0.00803 [-0.01226, -0.00404]
+
+20-99 earlier results, 4835 games in 99 leagues
+  quick    half Brier 0.28834 log loss 0.9771 picks 0.5301
+  blend    half Brier 0.28594 log loss 0.9523 picks 0.5382
+  starter  half Brier 0.28583 log loss 0.9539 picks 0.5384
+  starter less quick, half Brier -0.00251 [-0.00363, -0.00149]
+  starter less quick, log loss -0.02324 [-0.03829, -0.01152]
+  starter less blend, half Brier -0.00011 [-0.00097, +0.00071]
+  starter less blend, log loss +0.00153 [-0.00180, +0.00557]
+
+2-99 earlier results, 6502 games in 100 leagues
+  quick    half Brier 0.29527 log loss 1.0952 picks 0.5135
+  blend    half Brier 0.29099 log loss 0.9671 picks 0.5157
+  starter  half Brier 0.29007 log loss 0.9662 picks 0.5214
+  starter less quick, half Brier -0.00520 [-0.00711, -0.00357]
+  starter less quick, log loss -0.12900 [-0.16847, -0.09235]
+  starter less blend, half Brier -0.00092 [-0.00174, -0.00018]
+  starter less blend, log loss -0.00092 [-0.00374, +0.00237]

@@ -91,6 +91,8 @@ Half Brier across 433 league-seasons, each started from scratch. Lower is better
 
 **Limits.** Blend was developed on these same games, so expect less from it in future. Its edge over Quick is clear with fewer than 20 results and very small after 100. In the first [217 appearances of new teams](research/entrants/promotion.md), Debut picked three fewer winners than Blend. No model here has beaten closing prices. Blend is now [frozen](research/freeze/README.md) while v7, v56 and Quick are compared on NFL, NHL and German soccer games saved before play. Quick stays the default unless Blend beats it there.
 
+**Small leagues.** With fewer than 100 results, `statseye sport` and the app now settle Quick's chances with [Starter](research/small/README.md). In 100 league-seasons that no model here had seen, half Brier fell from 0.2953 to 0.2901 and log loss from 1.10 to 0.97. Four in five of them were soccer. The Quick column above is without it.
+
 [How Blend works](research/league_blend/README.md) · [Blend changelog](research/league_blend/changelog.md) · [First appearances](research/entrants/README.md) · [Testing before play](research/rounds/README.md)
 
 <details>
