@@ -25,7 +25,6 @@ are ignored. Prior games count completed results only, so a new team has zero.
 """
 
 import argparse
-import sys
 
 from .adaptive import upcoming
 from .any_sport import read_csv
@@ -61,7 +60,6 @@ def main(path, *, promotion=False, sport=None, draws="auto"):
     games = upcoming(rows, promotion=promotion, sport=sport, draws=draws)
     if sport is not None:
         print(blend_label(sport, draws, promotion))
-    print("Experimental. The default forecast is: statseye sport games.csv", file=sys.stderr)
     if not games:
         print("No upcoming games. Add a later match with both scores blank.")
     for game in games:
