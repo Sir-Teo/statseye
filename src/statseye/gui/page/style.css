@@ -64,6 +64,25 @@ background:var(--accent);color:var(--on-accent);font-weight:600}
 .drop .file{align-self:center;justify-content:center;margin-left:auto}
 .file:focus-within{outline:2px solid var(--accent);outline-offset:3px}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
+.mine{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-top:24px;
+padding:20px 24px;border:1px solid var(--accent);border-radius:12px;background:var(--surface)}
+.mine h2{font-size:18px}
+.add,.typed li{display:grid;gap:8px;align-items:center}
+.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.typed li{grid-template-columns:minmax(0,1fr) 60px 60px minmax(0,1fr)}
+.add{margin-top:16px;padding:16px;border:1px solid var(--grid);border-radius:12px;background:var(--surface)}
+.add label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;white-space:nowrap}
+.add [type=date]{min-width:0;flex:1 1 130px;min-height:44px;font:inherit;font-size:16px;padding:0 8px;border:1px solid var(--axis);
+border-radius:6px;background:var(--surface);color:var(--ink)}
+.add [type=submit]{align-self:end}
+input.score{text-align:center;padding:0 4px;font-variant-numeric:tabular-nums}
+.ready{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:16px 0}
+.typed{list-style:none;margin:0;padding:0}
+.typed li{padding:10px 0;border-top:1px solid var(--grid)}
+.typed b{overflow-wrap:anywhere;font-weight:600}
+.typed li>b:first-child{text-align:right}
+.typed small{grid-column:1/4}
+.typed .plain{justify-self:end}
 .drop .paste{flex-basis:100%}
 .paste textarea{margin:8px 0;font-family:ui-monospace,monospace}
 .drop svg,.picks svg{fill:none;stroke:var(--accent);stroke-width:1.7;stroke-linecap:round;

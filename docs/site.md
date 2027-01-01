@@ -27,15 +27,19 @@ STATSEYE_BROWSER=chromium uv run --locked --with playwright==1.62.0 pytest -q te
 
 ## Add the app
 
-`--app` adds StatsEye itself as a page, and puts a **Forecast your league** button on the first page. Visitors open a CSV or paste cells from a spreadsheet, with nothing to install.
+`--app` adds StatsEye itself as a page, and puts a **Start forecasting** button on the first page. Visitors pick a real league or type in their own scores, with no file and nothing to install. A CSV or cells from a spreadsheet work too.
 
 ```sh
-python -m tools.build_site --into "$preview/statseye" --app
+python -m tools.leagues --into "$preview/leagues"
+python -m tools.build_site --into "$preview/statseye" --app --leagues "$preview/leagues"
 ```
+
+`--leagues` adds the Bundesliga, 2. Bundesliga and NFL, with this season and the two before it. Their forecasts are calculated during the build, so they open quickly. **They stay as old as the build.** Run the workflow again for newer results. The page shows the date of the last result. Scores come from [OpenLigaDB](https://www.openligadb.de) (ODbL 1.0) and [nflverse](https://github.com/nflverse/nflverse-data) (CC BY 4.0). The NHL is left out because its terms are unclear.
 
 To build the page alone, run `python -m tools.build_app --into FOLDER`. Serve either over HTTP. A double click will not open it.
 
 - **Where files go.** Python and NumPy run in the visitor's browser through [Pyodide](https://pyodide.org). No server receives the file. The page's security policy blocks requests to any other site, and the [tests](../tests/test_web.py) try to break it from the page and from its workers.
+- **Typed scores.** They are kept in that browser only. Clearing its data removes them. **Save a copy** downloads them as a CSV.
 - **The same numbers.** The page runs the same code as the installed app. The tests compare match, season, race and replay answers with the installed program.
 - **Size and speed.** The first visit loads about 10 MB when the server compresses files. Long calculations took about twice as long as installed in one comparison.
 - **Left out.** The season explorer needs the installed app. Very long files can run out of memory on a phone.

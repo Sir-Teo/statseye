@@ -77,6 +77,7 @@
     confirmBlanks: (held) => call("POST", "again", { held, blank_as_dnf: "1" }),
     sample: (name) => call("POST", "sample", { name }),
     practice: () => call("GET", "practice"),
+    known: (file, what, body) => call("POST", "known", { file, what }, body),
     file: (file) => call("GET", "file", { file }),
     work: (file) => call("GET", "work", { file }),
     round: asked => call("POST", "round", asked, undefined, true),
@@ -121,7 +122,7 @@
 
   /* What is open ---------------------------------------------------------------------------- */
 
-  let begin = null, open = null, turn = 0, ready = false;   /* Whether the program has answered of a file. */
+  let begin = null, open = null, turn = 0, dropped = null, ready = false;   /* Whether the program has answered of a file. */
   const saved = (name, text, kind) => {
     const link = el("a", { href: URL.createObjectURL(new Blob([text], { type: kind })), download: name });
     link.click();
@@ -227,21 +228,154 @@
       el("label", { for: "paste", class: "small" }, "Copy the cells with their column names, then paste them here."), cells,
       el("button", { type: "button", onclick: () => (cells.value.trim() ? openFile(new File([cells.value], "Pasted results"), note) : visit(cells)) }, "Use these results"));
     const drop = el("section", { class: "drop" }, icon("upload"),
-      el("div", {}, el("h2", {}, "Drop a CSV file here"),
+      el("div", {}, el("h2", {}, "Drop a file anywhere on this page"),
         el("p", { class: "small" }, inside ? "It is read in your browser and sent nowhere." : "Your file stays on this computer.")),
       el("label", { class: "file" }, "Choose a file", input), paste);
     drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
     drop.addEventListener("dragleave", () => drop.classList.remove("over"));
     drop.addEventListener("drop", (e) => {
-      e.preventDefault();
-      drop.classList.remove("over");
-      if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0], note);
+      drop.classList.remove("over");   /* The page itself takes the file, wherever it is let go. */
     });
-    return drop;
+    dropped = (file) => openFile(file, note);
+    return el("details", { class: "guide" }, el("summary", {}, "Use a spreadsheet or CSV file"), drop);
+  }
+
+  /* Real leagues, where the page was built with some. Each is a file beside this page. */
+  function realLeagues(note) {
+    const some = begin.leagues || [];
+    if (!some.length) return null;
+    return [el("h2", { class: "sample-heading" }, "Pick a league"),
+      el("ul", { class: "picks", "aria-label": "Real leagues" }, some.map((l) => el("li", {},
+        el("button", { type: "button", onclick: () => openLeague(l, note) }, icon("league"), el("b", {}, l.title),
+          el("span", {}, `Results through ${brief(l.through)}`), el("i", { "aria-hidden": "true" }, "→"))))),
+      el("p", { class: "small" }, `Scores from ${listed([...new Set(some.map((l) => `${l.source} (${l.license})`))])}.`)];
+  }
+  async function openLeague(l, note, first) {
+    const mine = ++turn;
+    reading(note, l.title);
+    try {
+      const back = await fetch(`leagues/${l.id}.csv`);
+      if (!back.ok) throw new Refused({ refused: `${l.title} could not be loaded. Reload the page and try again.` });
+      const told = await program.open(new File([await back.blob()], l.title));
+      /* What everybody would wait for was learned when the site was built. Without it, it is learned here. */
+      await Promise.all(l.learned.map(async (what) => {
+        try {
+          const kept = await fetch(`leagues/${l.id}-${what}.bin`);
+          if (kept.ok) await program.known(told.file, what, await kept.blob());
+        } catch (why) { console.warn(why); }
+      }));
+      if (mine === turn) show({ ...told, real: l }, first);
+    } catch (why) { if (mine === turn) toldLeague(note, why); }
+  }
+  const toldLeague = (note, why) => told(note, why instanceof Refused ? why : new Refused({ refused: "The league could not be loaded. Check your connection and try again." }));
+
+  /* A league that is typed in. It is kept in this browser only, and read as any file is. */
+  const KEPT = "statseye-league", typedIn = () => {
+    try {
+      const was = JSON.parse(localStorage.getItem(KEPT));
+      const games = was.games.filter((g) => ["date", "home", "away", "one", "two"].every((k) => typeof g[k] === "string"));
+      return { name: String(was.name), games };
+    } catch { return { name: "My league", games: [] }; }
+  };
+  const isoDay = (ahead = 0) => { const d = new Date(Date.now() + ahead * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const scored = (g) => g.one !== "" && g.two !== "";
+
+  function showLeague(why) {
+    open = null; turn++; dropped = null;
+    address("mine");
+    document.title = "Your league, StatsEye";
+    where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => showStart() }, "Back to the start"));
+    const kept = typedIn(), note = el("div", { class: "note" }), list = el("ul", { class: "typed", "aria-label": "Games" });
+    const lack = el("p", { class: "small", role: "status" }), names = el("datalist", { id: "typed-names" });
+    const go = el("button", { type: "button", class: "main", onclick: () => openTyped(kept, note) }, "See forecasts");
+    const keep = () => {
+      let held = true;
+      try { localStorage.setItem(KEPT, JSON.stringify(kept)); } catch { held = false; }
+      const over = kept.games.filter(scored), won = over.some((g) => +g.one !== +g.two), more = Math.max(0, 2 - over.length);
+      go.disabled = more > 0 || !won;
+      lack.textContent = (more ? `Add ${many(more, over.length ? "more result" : "result")} to get a forecast.` : !won ? "Add a result with a winner to get a forecast."
+        : `${many(over.length, "result")}. ${over.length < 20 ? "A rough forecast for now. It gets better with more." : ""}`)
+        + (held ? "" : " This browser does not keep the scores. Save a copy before you leave.");
+      names.replaceChildren(...sides().map((n) => el("option", { value: n })));
+      tools.hidden = !kept.games.length;
+    };
+    const sides = () => [...new Set(kept.games.flatMap((g) => [g.home, g.away]))].sort();
+    /* The same side however it was typed this time. */
+    const same = (name) => { const n = name.trim().replace(/\s+/g, " "); return sides().find((s) => plain(s) === plain(n)) || n; };
+    const box = (label, more) => el("input", { type: "text", "aria-label": label, autocomplete: "off", ...more });
+    const score = (label, more) => box(label, { class: "score", inputmode: "numeric", maxlength: "4", placeholder: "–", ...more });
+    const number = (input) => { input.value = input.value.replace(/\D/g, ""); return input.value; };
+
+    const row = (g) => {
+      const when = el("small", {}), put = () => { when.textContent = scored(g) ? brief(g.date) : `${brief(g.date)}, to come`; };
+      const change = (key) => (e) => {
+        g[key] = number(e.target);
+        if (scored(g) && g.date > isoDay()) g.date = isoDay();   /* It was played sooner than was written. */
+        put(); keep();
+      };
+      const vs = `${g.home} against ${g.away}`;
+      const item = el("li", {}, el("b", {}, g.home),
+        score(`${g.home}, score in ${vs}`, { value: g.one, oninput: change("one") }), score(`${g.away}, score in ${vs}`, { value: g.two, oninput: change("two") }),
+        el("b", {}, g.away), when,
+        el("button", { type: "button", class: "plain", "aria-label": `Remove ${vs}`, onclick: () => { kept.games.splice(kept.games.indexOf(g), 1); item.remove(); keep(); visit(home); } }, "Remove"));
+      put();
+      return item;
+    };
+    const home = box("Home side or player", { id: "typed-home", list: "typed-names", placeholder: "Home", maxlength: "60", autocapitalize: "words" });
+    const away = box("Away side or player", { id: "typed-away", list: "typed-names", placeholder: "Away", maxlength: "60", autocapitalize: "words" });
+    const one = score("Home score"), two = score("Away score"), date = el("input", { type: "date", id: "typed-date", value: isoDay(), required: true });
+    const form = el("form", { class: "add", onsubmit: (e) => {
+      e.preventDefault();
+      const g = { date: date.value || isoDay(), home: same(home.value), away: same(away.value), one: number(one), two: number(two) };
+      const wrong = !g.home ? [home, "Name the home side."] : !g.away ? [away, "Name the away side."]
+        : plain(g.home) === plain(g.away) ? [away, "A side cannot play itself. Name two."]
+        : (g.one === "") !== (g.two === "") ? [g.one === "" ? one : two, "Enter both scores, or leave both empty for a game to come."] : null;
+      if (wrong) { note.replaceChildren(refusal(new Refused({ refused: wrong[1] }))); return visit(wrong[0]); }
+      if (!scored(g) && g.date <= isoDay()) g.date = isoDay(1);
+      if (scored(g) && g.date > isoDay()) g.date = isoDay();
+      note.replaceChildren();
+      kept.games.push(g);
+      list.prepend(row(g));
+      keep();
+      announce(`Added ${g.home} against ${g.away}.`);
+      for (const x of [home, away, one, two]) x.value = "";
+      visit(home);
+    } },
+    home, away, one, two,
+    el("label", { class: "small", for: "typed-date" }, "Played on ", date),
+    el("button", { type: "submit" }, "Add game"));
+    const again = el("button", { type: "button", class: "plain", onclick: () => {
+      if (again.dataset.sure) { kept.games = []; kept.name = "My league"; keep(); return showLeague(); }
+      again.dataset.sure = "1"; again.textContent = "Remove all games? Press again to confirm";
+    } }, "Start over");
+    const tools = el("div", { class: "share" },
+      el("button", { type: "button", onclick: () => saved("my-league.csv", typedText(kept), "text/csv") }, "Save a copy"), again);
+    const called = el("input", { type: "text", id: "typed-name", value: kept.name, maxlength: "60", autocomplete: "off", oninput: (e) => { kept.name = e.target.value; keep(); } });
+    const top = el("div", { class: "start" }, el("h1", {}, "Your league"),
+      el("p", { class: "lead" }, "Add a few scores. Leave the score empty for games still to come."));
+    list.append(...kept.games.map(row).reverse());
+    main.replaceChildren(top, el("div", { class: "field" }, el("label", { for: "typed-name" }, "Name"), called), form, names, note,
+      el("div", { class: "ready" }, go, lack), list, tools,
+      el("p", { class: "small gap" }, "Your scores are kept in this browser only. Clearing its data removes them, so save a copy now and then."));
+    keep();
+    scrollTo(0, 0);
+    if (why) told(note, why); else visit(kept.games.length ? top.firstChild : home);
+  }
+  function typedText(kept) {
+    const quoted = (x) => `"${String(x).replaceAll('"', '""')}"`;
+    const rows = kept.games.map((g, n) => [g.date, g.home, g.away, scored(g) ? g.one : "", scored(g) ? g.two : "", n + 1])
+      .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[5] - b[5]));
+    return [["date", "home", "away", "home_score", "away_score", "game_id"], ...rows].map((r) => r.map(quoted).join(",")).join("\r\n") + "\r\n";
+  }
+  async function openTyped(kept, note) {
+    const mine = ++turn, name = kept.name.trim() || "My league";
+    reading(note, name);
+    try { const back = await program.open(new File([typedText(kept)], name)); if (mine === turn) show({ ...back, typed: true }); }
+    catch (why) { if (mine === turn) told(note, why); }
   }
 
   function showStart(why, first) {
-    open = null; turn++;
+    open = null; turn++; dropped = null;
     address("");
     document.title = "StatsEye";
     where.replaceChildren(el("span", { class: "mode" }, recorded ? "Offline demo" : inside ? "Running in your browser" : "Running locally"));
@@ -249,18 +383,24 @@
       el("h1", {}, "Who’s likely to win?"),
       el("p", { class: "lead" }, recorded
         ? "Choose a fictional competition to explore its recorded forecasts."
-        : "Forecast a match, a season or a race from your own results."));
+        : begin.leagues ? "Pick a league, or add your own scores." : "Add your own scores to see who is likely to win."));
     const note = el("div", { class: "note" });
     const picks = el("ul", { class: "picks", "aria-label": "Sample competitions" },
       begin.samples.map((s) => el("li", {}, el("button", { type: "button", onclick: () => openSample(s.id, note) },
         icon(s.id), el("b", {}, s.title), el("span", {}, s.what), el("i", { "aria-hidden": "true" }, "→")))));
     main.replaceChildren(top, note);
-    if (!recorded) main.append(importBox(note),
+    const own = !recorded && typedIn().games.length, real = !recorded && realLeagues(note);
+    if (!recorded) main.append(...[real].flat(Infinity).filter(Boolean),
+      el("section", { class: "mine" }, el("div", {}, el("h2", {}, "Your own league"),
+        el("p", { class: "small" }, own ? `${many(own, "game")} kept in this browser.` : "Friends, a club or a school. Type in a few scores, no file needed.")),
+        el("button", { type: "button", class: "main", onclick: () => showLeague() }, own ? `Open ${typedIn().name.trim() || "My league"}` : "Add scores")),
+      importBox(note),
       el("div", { class: "try-round" },
         el("p", {}, el("b", {}, "Track rounds"), " · Save forecasts before play and check them against the results."),
-        el("button", { type: "button", class: "plain", onclick: () => openPractice(note) }, "Try a practice round")),
-      el("h2", { class: "sample-heading" }, "Try a fictional competition"));
-    main.append(picks, columns(), explorer());
+        el("button", { type: "button", class: "plain", onclick: () => openPractice(note) }, "Try a practice round")));
+    if (real) main.append(el("details", { class: "guide" }, el("summary", {}, "Try a fictional competition"), picks));
+    else main.append(recorded ? "" : el("h2", { class: "sample-heading" }, "Try a fictional competition"), picks);
+    main.append(columns(), explorer());
     scrollTo(0, 0);
     if (why) told(note, why);
     else if (!first) visit(top.firstChild);
@@ -478,13 +618,14 @@
     ...(recorded ? {} : { adaptive: "Adaptive league" }), history: "Check forecasts" };
 
   function show(told, first) {
-    turn++; ready = true;
+    turn++; ready = true; dropped = null;
     const f = told.found, own = begin.samples.find((s) => s.id === told.sample);
     open = { ...told, home: "", away: "", about: "", on: "", neutral: !!f.neutral, long: false, home_players: "", away_players: "", chosen: null, warning: "",
-             points: f.kind === "games" && told.sample === "season" ? "3-1-0" : "", tab: "game", checked: new Set() };
-    address(told.practice ? "practice" : told.file);
+             points: told.real ? told.real.points : f.kind === "games" && told.sample === "season" ? "3-1-0" : "", tab: "game", checked: new Set() };
+    address(told.practice ? "practice" : told.typed ? "mine" : told.real ? told.real.id : told.file);
     document.title = `${f.name}, StatsEye`;
-    where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => showStart() }, recorded ? "Try another file" : "Open another file"));
+    where.replaceChildren(el("button", { type: "button", class: "plain", onclick: () => (told.typed ? showLeague() : showStart()) },
+      recorded ? "Try another file" : told.typed ? "Add or change scores" : told.real ? "All leagues" : "Open another file"));
     const top = el("div", { class: "head" }, el("h1", {}, told.practice ? "Practice league" : own ? own.title : f.name),
       own ? el("p", {}, "Sample data. Download ", el("a", { href: f.name, download: "" }, f.name), ".") : null,
       fileDetails(f));
@@ -492,7 +633,8 @@
     open.view = view; open.notes = notes;
     const labels = f.kind === "races" ? { races: f.ranked_by ? "Events" : "Races", history: TABS.history }
       : f.late ? { ...TABS, coming: "Unscored matches" } : TABS;
-    const tabs = Object.keys(labels).filter((t) => f.ahead || (t !== "coming" && t !== "season"));
+    const simple = told.typed || told.real;   /* No file was prepared, so only what needs no explaining. */
+    const tabs = (simple ? ["coming", "game", "season", "sides", "history"] : Object.keys(labels)).filter((t) => f.ahead || (t !== "coming" && t !== "season"));
     const bar = el("div", { class: "tabs", role: "tablist", "aria-label": "What to ask" });
     const pick = (t, focus) => {
       open.tab = t;
@@ -2838,7 +2980,10 @@
 
   document.getElementById("home").addEventListener("click", () => showStart());
   addEventListener("dragover", (e) => e.preventDefault());
-  addEventListener("drop", (e) => e.preventDefault());   /* Beside the box, a file is not opened in place of the page. */
+  addEventListener("drop", (e) => {   /* The browser would open the file in place of the page. */
+    e.preventDefault();
+    if (dropped && e.dataTransfer.files[0]) dropped(e.dataTransfer.files[0]);
+  });
 
   (async () => {
     try { begin = await program.start(); } catch (why) { return main.replaceChildren(refusal(why)); }
@@ -2847,6 +2992,9 @@
       showStart(null, true);
       return openPractice(main.querySelector(".note"));
     }
+    if (!recorded && wish === "mine") return showLeague();
+    const league = (begin.leagues || []).find((l) => l.id === wish);
+    if (league) { showStart(null, true); return openLeague(league, main.querySelector(".note"), true); }
     if (begin.samples.some((s) => s.id === wish)) return openSample(wish, main, true);
     const first = /^[0-9a-f]{16}$/.test(wish) ? wish : begin.first && begin.first.file;
     if (first && !recorded) {

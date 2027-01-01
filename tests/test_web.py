@@ -19,7 +19,7 @@ from statseye.gui import samples, within
 from statseye.gui.desk import Opened
 from statseye.gui.read import read
 from statseye.gui.work import WORK
-from tools import build_app, build_site
+from tools import build_app, build_site, leagues
 
 BROWSER = pytest.mark.skipif(
     not os.getenv("STATSEYE_BROWSER"), reason="set STATSEYE_BROWSER to run Chrome"
@@ -54,7 +54,7 @@ class Now:
 
 def native(name, what, **asked):
     opened = Opened(read(samples.csv_of(name).encode(), f"{name}.csv"), run=Now)
-    opened.learn({"game": "who", "season": "rest", "races": "race"}.get(what, what))
+    opened.learn({"game": "who", "season": "rest", "races": "race", "coming": "who"}.get(what, what))
     return json.loads(json.dumps(opened.ask(what, asked)))
 
 
@@ -151,8 +151,12 @@ class _Elsewhere(_Quiet):
 
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
+    """With invented scores in the place of the real leagues, so that nothing is fetched."""
+    real = tmp_path_factory.mktemp("leagues")
+    for name in leagues.LEAGUES:
+        (real / f"{name}.csv").write_text(samples.csv_of("season"), encoding="utf-8", newline="")
     folder = tmp_path_factory.mktemp("site") / "site"
-    build_site.build(folder, app=True)
+    build_site.build(folder, app=True, real=real)
     return folder
 
 
@@ -254,7 +258,8 @@ def test_somebody_pastes_a_league_and_gets_a_forecast(served, browser, width):
     page, errors = browser.new_page(viewport=dict(width=width, height=850)), []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(here + "index.html")
-    page.get_by_role("link", name="Forecast your league").click()
+    page.get_by_role("link", name="Start forecasting").click()
+    page.get_by_text("Use a spreadsheet or CSV file").click()
     page.get_by_text("Or paste from a spreadsheet").click()
     cells = samples.practice()["fixtures"].replace(",", "\t")
     page.get_by_label("Copy the cells").fill(cells)
@@ -263,6 +268,98 @@ def test_somebody_pastes_a_league_and_gets_a_forecast(served, browser, width):
     page.get_by_role("heading", name="Pasted results").wait_for()
     page.get_by_text("middle 80 of 100").first.wait_for()
     assert page.evaluate("document.documentElement.scrollWidth") <= width
+    assert not errors
+
+
+def test_what_was_learned_before_gives_the_answers_of_learning_it_now():
+    page, raw = Page(), samples.csv_of("season").encode()
+    file = page.ask("POST", "open", raw, name="x.csv")[1]["file"]
+    page.work()
+    assert page.ask("GET", "ask/coming", file=file)[0] == 202
+    for name, learned in leagues.known({"bl1": raw.decode()}).items():
+        what = name.removeprefix("bl1-").removesuffix(".bin")
+        assert page.ask("POST", "known", learned, file=file, what=what) == (200, {})
+    assert not page.waiting
+    assert page.ask("GET", "ask/coming", file=file) == (200, native("season", "coming"))
+    asked = page.ask("GET", "ask/season", file=file, points="3-1-0")
+    assert asked == (200, native("season", "season", points="3-1-0"))
+
+
+def test_real_leagues_are_read_in_the_form_of_the_page():
+    head = "gameday,season,home_team,away_team,home_score,away_score,location\n"
+    text = head + "2026-09-14,2026,KC,LA,20,17,Home\n2027-01-10,2026,GB,SF,,,Neutral\n2020-09-14,2020,KC,LA,1,2,Home\n"
+    rows = leagues.nfl_games(text, 2024)
+    assert rows[0] == ("2026-09-14", 2026, "Kansas City Chiefs", "Los Angeles Rams", "20", "17", 0)
+    assert rows[1][-3:] == ("", "", 1) and len(rows) == 2 and len(leagues.TEAMS) == 32
+    (told,) = leagues.told({"nfl": leagues.written(rows)})
+    assert told["through"] == "2026-09-14" and told["learned"] == ["who", "rest"]
+
+
+@BROWSER
+def test_a_real_league_is_one_tap_away_and_needs_no_learning(served, browser):
+    (here, _), _ = served
+    page = browser.new_page()
+    page.goto(here + "app/index.html")
+    page.get_by_role("list", name="Real leagues").get_by_role("button", name="NFL").click()
+    page.get_by_role("tab", name="Games to come", selected=True).wait_for()
+    page.get_by_text("Home wins").first.wait_for()
+    jobs = page.evaluate("""async () => {
+      const file = JSON.parse((await window.STATSEYE_INSIDE("POST", "sample", { name: "season" })).text).file;
+      return JSON.parse((await window.STATSEYE_INSIDE("GET", "work", { file })).text).jobs;
+    }""")
+    assert "who" not in jobs  # A file that was not learned before is learned only when asked.
+    page.get_by_role("tab", name="Rest of the season").click()
+    page.get_by_text("played out 10,000 times").wait_for(timeout=10_000)
+    assert page.evaluate("location.hash") == "#nfl"
+    page.reload()
+    page.get_by_text("Home wins").first.wait_for()
+
+
+@BROWSER
+@pytest.mark.parametrize("width", [320, 1024])
+def test_a_league_is_typed_in_and_still_there_later(served, browser, width):
+    (here, _), _ = served
+    page, errors = browser.new_page(viewport=dict(width=width, height=850)), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(here + "app/index.html")
+    page.get_by_role("button", name="Add scores").click()
+    go, games = page.get_by_role("button", name="See forecasts"), page.locator(".typed li")
+
+    def add(home, away, one="", two=""):
+        for label, text in (("Home side", home), ("Away side", away), ("Home score", one), ("Away score", two)):
+            page.get_by_label(label).fill(text)
+        page.keyboard.press("Enter")
+
+    add("Sam", "sam ", "1", "0")
+    page.get_by_text("cannot play itself").first.wait_for()
+    add("Sam", "Alex", "1")
+    page.get_by_text("Enter both scores").first.wait_for()
+    add("Sam", 'Alex "Al", Jr', "3", "1")
+    assert go.is_disabled()
+    add("Sam", "ALEX \"al\", jr", "2", "2")  # The same two on the same day, typed differently.
+    assert go.is_enabled()
+    add("sam", "Jo")
+    assert games.count() == 3
+    assert games.first.locator("b").all_inner_texts() == ["Sam", "Jo"]
+    assert "to come" in games.first.inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+
+    page.reload()
+    assert games.count() == 3
+    page.get_by_label("Name", exact=True).fill("Friday chess")
+    go.click()
+    page.get_by_role("heading", name="Friday chess").wait_for()
+    page.get_by_text("Home wins").first.wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    page.get_by_role("button", name="Add or change scores").click()
+    for score in games.first.locator("input").all():
+        score.fill("1")
+    assert "to come" not in games.first.inner_text()
+    page.goto(here + "app/index.html")
+    page.get_by_role("button", name="Open Friday chess").click()
+    page.get_by_role("button", name="Start over").click()
+    page.get_by_role("button", name="Press again").click()
+    assert games.count() == 0 and go.is_disabled()
     assert not errors
 
 

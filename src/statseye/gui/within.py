@@ -7,7 +7,7 @@ process. Both halves are told how to reach the other by the page, ``web/engine.j
 knows nothing of browsers, so that it can be tested without one.
 
 What goes from one worker to the other is pickled, as it is between processes. Both are the same
-program in the same page, and nothing from a file is ever unpickled.
+program in the same page, and nothing from a file of somebody's is ever unpickled.
 """
 
 import json
@@ -18,7 +18,8 @@ from time import monotonic
 
 from . import routes
 from .desk import Desk
-from .work import _run
+from .read import File
+from .work import WORK, _run
 
 
 class Errand:
@@ -78,9 +79,25 @@ class Front:
     def answer(self, method: str, path: str, asked: str, raw: bytes = b"") -> tuple[int, str]:
         """The status and the JSON that the server would send. ``asked`` is an object in JSON."""
         told = {k: str(v) for k, v in json.loads(asked).items() if v is not None}
+        if path == "api/known":
+            return routes.respond(lambda path: self._known(told["file"], told["what"], raw), path)
         if method == "POST":
             return routes.respond(lambda path: routes.post(self.desk, path, told, raw), path)
         return routes.respond(lambda path: routes.get(self.desk, path, told), path)
+
+
+    def _known(self, file: str, what: str, learned: bytes) -> dict:
+        """Take work that was done when the site was built. It comes with the program, from the same
+        place, and is trusted as the program is."""
+        errand = Errand(lambda: None)
+        errand.heard("done", pickle.loads(learned))
+        self.desk.of(file).jobs[what] = errand
+        return {}
+
+
+def learned(what: str, file: File) -> bytes:
+    """What :class:`Front` takes as known of a file: the work, done now."""
+    return pickle.dumps(WORK[what](file.rows, tell=lambda said: None))
 
 
 class _Pipe:
@@ -104,4 +121,4 @@ def labour(work: bytes, tell: Callable[[str, str | bytes], None]) -> None:
     _run(_Pipe(tell), what, given)
 
 
-__all__ = ["Errand", "Front", "labour"]
+__all__ = ["Errand", "Front", "labour", "learned"]

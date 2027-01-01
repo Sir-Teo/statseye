@@ -21,7 +21,9 @@ Two matches give a rough estimate. For a longer history, choose **Open another f
 
 ## Open another file
 
-Choose a file, drop it on the page, or select **Or paste from a spreadsheet** and paste the copied cells with their column names.
+Drop a file on the start page. Or open **Use a spreadsheet or CSV file** to choose one or paste copied cells with their column names.
+
+No file? Choose **Add scores** under **Your own league** and type in each game. Leave the score empty for a game to come. The first forecast needs two results including a win. Scores are kept in your browser. Use **Save a copy** to keep a CSV.
 
 | Command | What happens |
 |---|---|

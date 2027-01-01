@@ -38,7 +38,7 @@ from urllib.parse import unquote, urlsplit
 from statseye.gui.desk import key_of
 from statseye.gui.samples import SAMPLES
 from statseye.gui.server import page_files
-from tools import build_app, record_demo, round_story, season_story
+from tools import build_app, leagues, record_demo, round_story, season_story
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
@@ -51,8 +51,8 @@ BACK = """<footer class="mast" style="border:0;padding-bottom:40px">
 </footer>"""
 """The way back from the demo, which the program's own page does not need."""
 APP = """<div class="own">
-<p><b>Have your own results?</b> Open a CSV or paste them from a spreadsheet. They stay in your browser.</p>
-<a class="button" href="app/index.html">Forecast your league</a>
+<p><b>Who’s likely to win?</b> Pick a league or type in your own scores. Nothing to install.</p>
+<a class="button" href="app/index.html">Start forecasting</a>
 </div>"""
 """The way from the first page to the program in the browser."""
 NO_INSTALL = (
@@ -185,8 +185,11 @@ def _app_faults(app: Path, words: list[str]) -> list[str]:
 def _bundled(name: str) -> bool:
     """Whether this is a file that :func:`_app_faults` looks over, and not a page of ours."""
     path = Path(name)
-    return path.parent.as_posix() == "app/runtime" and path.name in build_app.RUNTIME or (
-        path.parent.as_posix() == "app" and path.match(build_app.PROGRAM.format("*"))
+    learned = {f"{name}-{what}.bin" for name in leagues.LEAGUES for what in leagues.LEARNED}
+    return (
+        path.parent.as_posix() == "app/runtime" and path.name in build_app.RUNTIME
+        or path.parent.as_posix() == "app/leagues" and path.name in learned
+        or path.parent.as_posix() == "app" and path.match(build_app.PROGRAM.format("*"))
     )
 
 
@@ -309,7 +312,8 @@ def faults(
 
 
 def build(
-    folder: Path, address: str = "", source: str = "", app: bool = False
+    folder: Path, address: str = "", source: str = "", app: bool = False,
+    real: Path | None = None,
 ) -> dict[str, int]:
     """Write the site. Gives each file with its size."""
     folder = Path(folder)
@@ -327,7 +331,7 @@ def build(
     demo = folder / "demo/index.html"
     demo.write_text(demo.read_text("utf-8").replace("</main>", "</main>\n" + BACK, 1), "utf-8")
     if app:
-        build_app.write(folder / "app")
+        build_app.write(folder / "app", leagues=real)
         page = folder / "app/index.html"
         page.write_text(page.read_text("utf-8").replace("</main>", "</main>\n" + BACK, 1), "utf-8")
         page = folder / "index.html"
@@ -375,12 +379,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--address", default="", help="where it will stand, for link previews")
     parser.add_argument("--source", default="", help="where the public source is, to link to it")
     parser.add_argument("--app", action="store_true", help="add the program itself as a page")
+    parser.add_argument("--leagues", type=Path, help="real leagues for the app, from tools.leagues")
     asked = parser.parse_args(argv)
+    if asked.leagues and not asked.app:
+        parser.error("--leagues needs --app")
     source = asked.source.rstrip("/")
     if source and not re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+", source):
         parser.error("--source is the address of a repository on GitHub")
     address = asked.address.rstrip("/") + "/" if asked.address else ""
-    sizes = build(asked.into, address, source, asked.app)
+    sizes = build(asked.into, address, source, asked.app, asked.leagues)
     for name, size in sizes.items():
         print(f"{size:>9,}  {name}")
     print(f"{sum(sizes.values()):>9,}  in all")

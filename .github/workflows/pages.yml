@@ -37,7 +37,10 @@ jobs:
       - name: Build the site and look it over
         # The source is named, and the program put up as a page, only while everybody can read it. Previews want https, which Pages serves.
         run: |
-          if [ "$PRIVATE" = "false" ]; then set -- --source "$SOURCE" --app; fi
+          if [ "$PRIVATE" = "false" ]; then
+            python -m tools.leagues --into _leagues
+            set -- --source "$SOURCE" --app --leagues _leagues
+          fi
           python -m tools.build_site --into _site --address "https://${ADDRESS#*://}" "$@"
         env:
           ADDRESS: ${{ steps.pages.outputs.base_url }}

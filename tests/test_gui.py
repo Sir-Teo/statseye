@@ -1198,7 +1198,7 @@ def test_game_answers_round_trip_with_their_own_columns_and_precision(tmp_path, 
 
 def test_a_recording_holds_an_answer_to_all_that_the_page_can_ask(recorded):
     folder, sizes, told = recorded
-    assert sum(sizes.values()) < 1_500_000
+    assert sum(sizes.values()) < 1_550_000
     assert {p.name for p in folder.iterdir()} == set(sizes)
     assert set(told["files"]) == set(SAMPLES) == {s["id"] for s in told["start"]["samples"]}
     for name, held in told["files"].items():

@@ -1,6 +1,7 @@
 """Put StatsEye in a folder as a web page that needs no installation.
 
     python -m tools.build_app --into FOLDER
+    python -m tools.build_app --into FOLDER --leagues LEAGUES
     python -m http.server 8000 --bind 127.0.0.1 --directory FOLDER
 
 It is the page of ``statseye gui`` with the program inside it. Python and NumPy run in the browser as
@@ -11,6 +12,7 @@ receive it. The page's own policy lets it reach only the place it was loaded fro
     recorded.js                                web/engine.js, with what was known when it was built
     worker.js                                  web/worker.js
     program-HASH.zip                           src/statseye without what the page never uses
+    leagues/                                   the real leagues of ``--leagues``, see tools/leagues.py
     runtime/                                   Pyodide with NumPy, each file as pinned below
 
 The runtime is downloaded once, into ``.data/pyodide-VERSION``, and is refused unless its bytes are
@@ -29,6 +31,7 @@ from urllib.request import Request, urlopen
 from statseye.gui.routes import start
 from statseye.gui.samples import SAMPLES, csv_of
 from statseye.gui.server import page_files
+from tools import leagues as real
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB, PACKAGE = ROOT / "web", ROOT / "src/statseye"
@@ -98,14 +101,17 @@ def program() -> bytes:
     return out.getvalue()
 
 
-def write(folder: Path, cache: Path = CACHE) -> dict[str, int]:
-    """Write the page with the program in it. Gives each file with its size."""
+def write(folder: Path, cache: Path = CACHE, leagues: Path | None = None) -> dict[str, int]:
+    """Write the page with the program in it. Gives each file with its size. ``leagues`` is a folder
+    that :mod:`tools.leagues` wrote."""
     folder = Path(folder)
     if folder.exists() and any(folder.iterdir()):
         raise SystemExit(f"{folder} is not empty")
     packed = program()
     name = PROGRAM.format(hashlib.sha256(packed).hexdigest()[:12])
-    built = json.dumps({"start": start(), "app": {"program": name, "numpy": NUMPY}},
+    some = {k: (leagues / f"{k}.csv").read_text("utf-8") for k in real.LEAGUES} if leagues else {}
+    known = start() | ({"leagues": real.told(some)} if some else {})
+    built = json.dumps({"start": known, "app": {"program": name, "numpy": NUMPY}},
                        separators=(",", ":"), allow_nan=False)  # fmt: skip
     page = page_files()
     policy = f'<meta http-equiv="Content-Security-Policy" content="{POLICY}">\n'
@@ -116,8 +122,12 @@ def write(folder: Path, cache: Path = CACHE) -> dict[str, int]:
         "worker.js": (WEB / "worker.js").read_text("utf-8"),
     }  # fmt: skip
     files = {k: v.encode() for k, v in texts.items()} | {name: packed}
+    files |= {f"leagues/{k}.csv": v.encode() for k, v in some.items()}
+    files |= {f"leagues/{k}": v for k, v in real.known(some).items()}
     files |= {f"runtime/{k}": v for k, v in runtime(cache).items()}
     (folder / "runtime").mkdir(parents=True, exist_ok=True)
+    if some:
+        (folder / "leagues").mkdir()
     for name, raw in files.items():
         (folder / name).write_bytes(raw)
     return {name: len(raw) for name, raw in files.items()}
@@ -128,7 +138,9 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--into", type=Path, required=True, metavar="FOLDER")
-    sizes = write(parser.parse_args(argv).into)
+    parser.add_argument("--leagues", type=Path, help="a folder that tools.leagues wrote")
+    asked = parser.parse_args(argv)
+    sizes = write(asked.into, leagues=asked.leagues)
     for name, size in sizes.items():
         print(f"{size:>11,}  {name}")
     print(f"{sum(sizes.values()):>11,}  in all")

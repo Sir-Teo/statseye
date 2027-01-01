@@ -314,6 +314,7 @@ def test_practice_walkthrough_uses_the_same_json_for_grading_and_download(page):
         assert len(list(csv.DictReader(f))) == 3
     responsive(page)
     page.get_by_role("button", name="Try your own CSV").press("Enter")
+    page.get_by_text("Use a spreadsheet or CSV file").click()
     page.locator(".drop").wait_for()
 
 
