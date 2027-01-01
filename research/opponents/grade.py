@@ -10,8 +10,8 @@ from research.reconcile.transfer import windows
 from research.stages.paired import compare
 from research.walkforward.clock import monday
 from statseye.copula import RankCopula, ranks
-from statseye.efficiency import workload_joint
-from statseye.orderstats import couple, fit_strength, likelihood_ratios, order_laws
+from statseye_lab.efficiency import workload_joint
+from statseye_lab.orderstats import couple, fit_strength, likelihood_ratios, order_laws
 
 from .source import PANELS, PLAN, ROOT, inputs
 

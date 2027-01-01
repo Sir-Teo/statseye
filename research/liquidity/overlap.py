@@ -11,7 +11,7 @@ from research.combinations.source import write
 from research.signals.cross import forecasts as game_forecasts
 from research.trust.games import panels, prepare
 from research.universal.data import SOCCER
-from statseye.sequence import ConcurrentScores
+from statseye_lab.sequence import ConcurrentScores
 
 from .hurdle import forecasts
 from .sequence import clock

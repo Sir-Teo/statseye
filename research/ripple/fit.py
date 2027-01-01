@@ -4,7 +4,7 @@ import numpy as np
 
 from research.arena.data import require
 from research.lateprops.grade import paired
-from statseye.peers import peer_totals
+from statseye_lab.peers import peer_totals
 
 from .data import ARMS, audit, rolling
 

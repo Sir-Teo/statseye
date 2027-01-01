@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .remainder import _mass, _observed
+from statseye.remainder import _mass, _observed
 
 
 def _distributions(workload, production):

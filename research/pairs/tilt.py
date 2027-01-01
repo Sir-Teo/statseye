@@ -14,7 +14,7 @@ from research.reconcile.transfer import observations, windows
 from research.stages.paired import compare
 from research.walkforward.clock import monday
 from statseye.calibration import RankCalibration
-from statseye.efficiency import workload_joint
+from statseye_lab.efficiency import workload_joint
 
 from .grade import HERE, INPUT, ROOT
 

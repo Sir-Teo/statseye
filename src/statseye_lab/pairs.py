@@ -4,7 +4,7 @@ from numbers import Real
 
 import numpy as np
 
-from .remainder import _mass
+from statseye.remainder import _mass
 
 
 def paired_joint(opportunities, rates, dependence):

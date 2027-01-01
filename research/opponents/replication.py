@@ -9,7 +9,7 @@ from research.combinations.source import write
 from research.conversion.fit import predict
 from research.stages.paired import compare
 from research.walkforward.clock import monday
-from statseye.efficiency import WorkloadAdjustment
+from statseye_lab.efficiency import WorkloadAdjustment
 
 from .four import NAMES, PAIRS, trial
 from .history import DAY, PLAN, TOURS, VALIDATION, load

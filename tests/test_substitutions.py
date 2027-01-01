@@ -2,7 +2,7 @@ from collections import Counter
 
 import pytest
 
-from statseye.substitutions import Change, substitutions
+from statseye_lab.substitutions import Change, substitutions
 
 
 def test_overlap_and_continuation_are_distinct():

@@ -24,7 +24,7 @@ from statseye import scores
 from statseye.adapt import Played
 from statseye.scores import Scored, Total, fit
 from statseye.skill import DAY, Contest
-from statseye.totals import Totals
+from statseye_lab.totals import Totals
 
 from . import asked
 from .newcomers import ROOT, _day

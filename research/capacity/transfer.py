@@ -13,9 +13,9 @@ import numpy as np
 
 from research.arena.data import checksum, require
 from research.execution.depth_check import PIN
-from statseye.depth import PRICE, UNITS, Book
 from statseye.journal import Journal
-from statseye.stages import categorical_replay
+from statseye_lab.depth import PRICE, UNITS, Book
+from statseye_lab.stages import categorical_replay
 
 from . import collect as c
 from .archive import snapshots

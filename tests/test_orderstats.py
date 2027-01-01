@@ -3,7 +3,7 @@ from itertools import product
 import numpy as np
 import pytest
 
-from statseye.orderstats import couple, fit_strength, likelihood_ratios, order_laws, superiority
+from statseye_lab.orderstats import couple, fit_strength, likelihood_ratios, order_laws, superiority
 
 
 @pytest.mark.parametrize("draws", [2, 3, 4, 5])

@@ -13,7 +13,7 @@ from research.discovery.model import STATS, peers
 from research.flow.archive import VOL
 from research.walkforward.clock import monday
 from statseye.discovery import quote_change
-from statseye.stages import StageForecast, categorical_replay, stage_replay
+from statseye_lab.stages import StageForecast, categorical_replay, stage_replay
 
 from .paired import compare
 

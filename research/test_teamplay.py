@@ -8,7 +8,7 @@ from research.teamplay.games import bridge, weights
 from research.teamplay.players import scale, update
 from research.teamplay.scenario import simulate
 from statseye.joint import ScoreGrid
-from statseye.team import TeamAllocation
+from statseye_lab.team import TeamAllocation
 
 
 def test_updates_wait_for_release_including_simultaneous_decisions():

@@ -12,8 +12,8 @@ from research.lateprops.grade import paired
 from research.memory.data import load
 from research.memory.personal import saved
 from research.stints.source import YEARS, file
-from statseye.choice import ConditionalChoice
-from statseye.substitutions import substitutions
+from statseye_lab.choice import ConditionalChoice
+from statseye_lab.substitutions import substitutions
 
 from .data import HERE, ROOT, archive, check
 from .links import streams

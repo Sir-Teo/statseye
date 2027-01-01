@@ -5,7 +5,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from statseye.allocation import Workload, allocate
+from statseye_lab.allocation import Workload, allocate
 
 
 def test_withdrawal_fixes_probabilities_and_preserves_input():

@@ -471,7 +471,7 @@ Times 10 it is never found in basketball with 50 past games or fewer. With 100 i
 With settings tuned by hand, for football and the NFL:
 
 ```python
-from statseye.totals import Totals, preset
+from statseye_lab.totals import Totals, preset
 
 model = Totals(**preset("soccer"))           # or "nfl", or Totals(typical=225, scale=18)
 told = model.forecast("g1", at=0.0, season="2026", home="Reds", away="Blues")

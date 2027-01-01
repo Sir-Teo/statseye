@@ -7,7 +7,7 @@ from heapq import heappop, heappush
 from math import exp, fsum, isfinite, log, log1p, sqrt
 from numbers import Real
 
-from .core import identifier, instant
+from statseye.core import identifier, instant
 
 FRACTIONS = (0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 0.75, 0.95)
 

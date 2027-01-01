@@ -1,6 +1,6 @@
 # Comparing forecasts as results arrive
 
-The [score monitor](../src/statseye/sequence.py) and the
+The [score monitor](../src/statseye_lab/sequence.py) and the
 [categorical baseline](../src/statseye/backoff.py) use the Python
 standard library. Both accept timezone-aware timestamps. Keep the
 issued probabilities, frozen features, outcome versions and actual
@@ -18,7 +18,7 @@ time in one call, including simultaneous lines on the same game.
 
 ```python
 from datetime import UTC, datetime, timedelta
-from statseye.sequence import ConcurrentScores
+from statseye_lab.sequence import ConcurrentScores
 
 t = datetime(2026, 12, 1, 18, tzinfo=UTC)
 hour = timedelta(hours=1)

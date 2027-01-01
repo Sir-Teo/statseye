@@ -10,7 +10,7 @@ If the competition allows a variable number of players, split the
 timeline into constant-size stretches before applying this function.
 
 ```python
-from statseye.substitutions import substitutions
+from statseye_lab.substitutions import substitutions
 
 shifts = [("a", 0, 10), ("b", 0, 4), ("c", 4, 10)]
 moves = substitutions(shifts, slots=2, end=10)
@@ -37,7 +37,7 @@ and three alternatives.
 
 ```python
 import numpy as np
-from statseye.choice import ConditionalChoice
+from statseye_lab.choice import ConditionalChoice
 
 model = ConditionalChoice.fit(
     sizes=[2, 3],

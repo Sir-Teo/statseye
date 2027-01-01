@@ -11,8 +11,8 @@ from research.halftime import persistence, pilot
 from research.halftime.inputs import verify_game
 from research.intermission import receipts
 from statseye.core import canonical, parse_json
-from statseye.depth import Book
 from statseye.journal import Journal
+from statseye_lab.depth import Book
 
 from . import collect as c
 

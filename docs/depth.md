@@ -1,6 +1,6 @@
 # Measuring displayed capacity
 
-[Observed NBA study](../research/capacity/README.md) · [Source](../src/statseye/depth.py)
+[Observed NBA study](../research/capacity/README.md) · [Source](../src/statseye_lab/depth.py)
 
 Use this standard-library component with any two complementary contracts
 that pay a combined dollar. It is independent of sport, book and clock.
@@ -8,7 +8,7 @@ A feed adapter supplies bids in dollars and sizes in contracts. A bid for
 one side implies an ask for the other at the complementary price.
 
 ```python
-from statseye.depth import Book, UNITS, price_ticks
+from statseye_lab.depth import Book, UNITS, price_ticks
 
 book = Book.from_bids(yes=[("0.55", "10")],
                       no=[("0.40", "1.41"), ("0.41", "0.75")])

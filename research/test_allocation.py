@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from research.allocation import counts, data, market, minutes, nfl, roles, scenario, transfer
-from statseye.allocation import Workload, allocate
+from statseye_lab.allocation import Workload, allocate
 
 
 @pytest.mark.parametrize("cap", [48, 100])

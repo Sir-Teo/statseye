@@ -12,8 +12,8 @@ from research.combinations.source import write
 from research.intermission.model import learn
 from research.linked.data import compare
 from research.walkforward.clock import monday
-from statseye.exposure import tilt_workloads
 from statseye.remainder import replay_remainder
+from statseye_lab.exposure import tilt_workloads
 
 from . import history
 from .calendar import HERE, PANELS, ROOT, group, panel, sample

@@ -79,7 +79,7 @@ a standardized slope and dividing it by the local scale floor gave
 an outsized effect later. At zero delay the worst partition error
 fell from .08713 to .05122 cents squared after holding every locally
 constant feature at its training value. With a one-minute delay it
-fell from .13525 to .05968. The [guard](../../src/statseye/support.py)
+fell from .13525 to .05968. The [guard](../../src/statseye_lab/support.py)
 uses only released training examples. A separate variant clips
 all columns to observed extrema.
 
@@ -106,7 +106,7 @@ For each game estimate a single signed adjustment from pregame
 changes. The target uses actual over/under payouts. Scale the
 adjustment by 4q(1−q) at midpoint q and cap it at eight cents.
 Project the resulting probabilities onto a nonincreasing curve.
-The [projection](../../src/statseye/survival.py) is also evaluated
+The [projection](../../src/statseye_lab/survival.py) is also evaluated
 alone. Each game has equal weight. Refit at each decision using
 only scheduled results released after 24 or 72 hours. The later
 comparison uses a fixed December 11 cutoff. Two earlier NHL games

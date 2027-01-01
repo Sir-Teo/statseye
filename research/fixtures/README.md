@@ -31,7 +31,7 @@ The primary full model reduced complete-season closing error by 0.74%. Its resul
 
 ## W33 · Isolate the useful part of history
 
-[Plan](driver.md) · [Reusable Python feature](../../src/statseye/movement.py) · [Results](driver.json)
+[Plan](driver.md) · [Reusable Python feature](../../src/statseye_lab/movement.py) · [Results](driver.json)
 
 For each previous match, calculate how much the closing probability difference between the two sides moved from its early value. Credit the signed change to one competitor and its negative to the other. Decay at a 120-day half-life with four neutral prior matches. Subtract the two competitors’ estimates for the next matchup. The implementation matched the original soccer history within 7 × 10⁻¹⁷.
 

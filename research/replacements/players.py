@@ -10,7 +10,7 @@ from research.memory.data import load
 from research.memory.fit import adjust
 from research.memory.personal import saved
 from research.redistribution.score import comparison, distributions
-from statseye.peers import peer_totals
+from statseye_lab.peers import peer_totals
 
 from .data import HERE, PLAN, ROOT
 

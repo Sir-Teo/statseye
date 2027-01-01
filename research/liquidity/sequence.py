@@ -8,7 +8,7 @@ import numpy as np
 from research.arena.data import checksum, require
 from research.combinations.source import write
 from research.flow.features import mid
-from statseye.sequence import ScoreSequence
+from statseye_lab.sequence import ScoreSequence
 
 from .hurdle import forecasts
 from .source import HERE, ROOT, panel

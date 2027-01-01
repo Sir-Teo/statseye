@@ -2,7 +2,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from statseye.survival import project_survival
+from statseye_lab.survival import project_survival
 
 
 @given(st.lists(st.floats(0, 1), max_size=28))

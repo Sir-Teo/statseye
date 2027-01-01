@@ -47,7 +47,7 @@ on the same team at one decision.
 
 ```python
 import numpy as np
-from statseye.peers import peer_totals
+from statseye_lab.peers import peer_totals
 
 group = ["game1/home/WR", "game1/home/RB", "game1/home/WR"]
 p = np.array([0.8, 0.95, 0.5])

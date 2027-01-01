@@ -3,7 +3,7 @@
 import numpy as np
 
 from statseye.remainder import _mass
-from statseye.survival import project_survival
+from statseye_lab.survival import project_survival
 
 
 def anchor_counts(prior, rows, strikes, tails, *, reserve=0.0):

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from statseye.rankgrid import conditional_counts, observed_ranks, rank_mass
+from statseye_lab.rankgrid import conditional_counts, observed_ranks, rank_mass
 
 
 @pytest.mark.parametrize("bins", [(3, 3), (6, 1), (1, 6), (2, 4)])

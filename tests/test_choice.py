@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from statseye.choice import ConditionalChoice
+from statseye_lab.choice import ConditionalChoice
 
 
 def test_unit_mass_offsets_and_singletons():

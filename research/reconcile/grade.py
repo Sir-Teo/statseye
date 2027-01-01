@@ -11,8 +11,8 @@ from research.combinations.source import write
 from research.conversion import data, grade
 from research.stages.paired import compare
 from research.walkforward.clock import monday
-from statseye.efficiency import workload_joint
-from statseye.reconcile import anchor_success, feasible_success, reconcile_counts
+from statseye_lab.efficiency import workload_joint
+from statseye_lab.reconcile import anchor_success, feasible_success, reconcile_counts
 
 from .source import HERE, PANELS, ROOT, load
 

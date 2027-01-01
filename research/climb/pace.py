@@ -13,7 +13,7 @@ import numpy as np
 from scipy.optimize import minimize
 
 from statseye.adapt import fit, replay, surprise
-from statseye.totals import Totals
+from statseye_lab.totals import Totals
 
 from . import kin, newcomers, relations, windows
 from .newcomers import ROOT

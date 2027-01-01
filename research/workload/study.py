@@ -8,7 +8,7 @@ from research.arena.data import checksum, require
 from research.calibration.props import STATS, score
 from research.combinations.source import write
 from research.linked.data import compare, interval, resample
-from statseye.exposure import ExposureBridge, tilt_workloads
+from statseye_lab.exposure import ExposureBridge, tilt_workloads
 
 from .calendar import HERE, PANELS, ROOT, sample
 

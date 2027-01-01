@@ -74,6 +74,8 @@ from statseye.scores import fit as fit_scores
 from statseye.skill import Contest
 
 DAY = 86400
+ROUGH = 20
+"""With fewer results than this, the starting settings are used."""
 YES = ("1", "TRUE", "True", "true")
 
 
@@ -563,6 +565,8 @@ def _forecast(rows, home, away, about, on, home_players, away_players, through):
         print(quicker, file=sys.stderr)
     for said in notes(past, both, found, about, on):
         print(said)
+    if len(games_of(past, about)) < ROUGH:
+        print(f"Fewer than {ROUGH} results. Treat this as a rough guide. Other models may differ a lot")
     model, tell = (both or found).model(), line_both if both else line
     if not both and len({abs(g.margin) for g in games_of(past, about) if g.margin}) <= 1:
         tell = outcome_line

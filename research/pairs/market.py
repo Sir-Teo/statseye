@@ -13,8 +13,8 @@ from research.reconcile.threes import join
 from research.stages.paired import compare
 from research.walkforward.clock import monday
 from research.workload.calendar import sample
-from statseye.efficiency import workload_joint
 from statseye.remainder import _shift
+from statseye_lab.efficiency import workload_joint
 
 from .grade import HERE, INPUT, ROOT
 from .tilt import replay

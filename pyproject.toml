@@ -34,13 +34,16 @@ dev = [
     "threadpoolctl>=3.5",
 ]
 
+[tool.hatch.build.targets.wheel]
+packages = ["src/statseye"]
+
 [tool.hatch.build.targets.wheel.force-include]
 "examples/adaptive.csv" = "statseye/gui/practice/adaptive.csv"
 "examples/adaptive-results.csv" = "statseye/gui/practice/adaptive-results.csv"
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "research"]
-pythonpath = [".", "tests", "research"]
+pythonpath = [".", "src", "tests", "research"]
 addopts = "-ra --strict-markers --import-mode=importlib"
 
 [tool.ruff]

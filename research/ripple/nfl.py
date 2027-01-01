@@ -11,7 +11,7 @@ from research.combinations.source import write
 from research.linked.data import interval, resample
 from research.memory.snaps import adjusted, signals
 from research.walkforward.clock import blocks
-from statseye.peers import peer_totals
+from statseye_lab.peers import peer_totals
 
 from .data import HERE, ROOT
 

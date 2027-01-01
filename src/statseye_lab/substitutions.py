@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from math import isfinite
 from numbers import Real
 
-from .core import identifier
+from statseye.core import identifier
 
 
 @dataclass(frozen=True, slots=True)

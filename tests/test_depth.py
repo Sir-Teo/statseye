@@ -2,7 +2,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from statseye.depth import PRICE, Book, Level, price_ticks
+from statseye_lab.depth import PRICE, Book, Level, price_ticks
 
 
 def test_mirror_and_fractional_display():

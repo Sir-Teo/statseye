@@ -2,7 +2,7 @@
 
 The research examples below run from the repository root in the development environment.
 
-[Multi-sport results](../research/reconcile/README.md) · [Conditional workload model](stages.md) · [Count reconciliation](../src/statseye/reconcile.py)
+[Multi-sport results](../research/reconcile/README.md) · [Conditional workload model](stages.md) · [Count reconciliation](../src/statseye_lab/reconcile.py)
 
 Use the fit extra. These examples run locally on CPU. Keep one model per population, train from released labels and save issued forecasts before joining outcomes.
 
@@ -12,8 +12,8 @@ Suppose we have a forecast of the number of shots, a separate forecast of shots 
 
 ```python
 import numpy as np
-from statseye.efficiency import workload_joint
-from statseye.reconcile import anchor_success, feasible_success, reconcile_counts
+from statseye_lab.efficiency import workload_joint
+from statseye_lab.reconcile import anchor_success, feasible_success, reconcile_counts
 
 attempts = np.array([[.3, .5, .2]])
 on_target = np.array([[.6, .3, .1]])
@@ -35,7 +35,7 @@ Each row of the output table is an attempt count. Each column is a success count
 
 ```python
 import numpy as np
-from statseye.reconcile import feasible_success
+from statseye_lab.reconcile import feasible_success
 
 adjusted = feasible_success([[.7, .2, .1]], [[.1, .3, .6]], reserve=0)
 np.testing.assert_allclose(adjusted, [[.7, .2, .1]])

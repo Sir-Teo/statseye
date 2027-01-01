@@ -7,7 +7,7 @@ from hypothesis import strategies as st
 
 np = pytest.importorskip("numpy")
 from statseye.sums import SumBridge, include_absence, split_absence  # noqa: E402
-from statseye.team import TeamAllocation, playing_time  # noqa: E402
+from statseye_lab.team import TeamAllocation, playing_time  # noqa: E402
 
 
 @given(

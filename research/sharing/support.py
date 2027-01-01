@@ -9,7 +9,7 @@ from research.combinations.source import write
 from research.crossclock.totals import features
 from research.lateprops.grade import paired
 from research.walkforward.clock import monday
-from statseye.support import FeatureRange
+from statseye_lab.support import FeatureRange
 
 from .evaluate import later
 from .walk import FREEZE, HERE, ROOT, Fit, history, panels, predict

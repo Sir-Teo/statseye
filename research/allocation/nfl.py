@@ -15,7 +15,7 @@ from research.arena.data import checksum, require
 from research.arena.metrics import weeks
 from research.combinations.source import write
 from research.walkforward.clock import blocks
-from statseye.allocation import Workload, allocate
+from statseye_lab.allocation import Workload, allocate
 
 from .data import HERE, ROOT
 from .minutes import covered, first, total

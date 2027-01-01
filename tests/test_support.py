@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from statseye.sharing import SharedRidge
-from statseye.support import FeatureRange
+from statseye_lab.support import FeatureRange
 
 
 def test_incremental_feature_limits_and_prediction_modes():

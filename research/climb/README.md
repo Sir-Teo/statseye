@@ -60,7 +60,7 @@ The first sealed games were spent, so new ideas were tuned on development games 
 - **Second round less the earlier model:** the adjusted intervals are below zero in NFL, soccer and tennis. In the NBA it is −.0097 [−.0203, +.0008].
 - In the 287 playoff games the point estimate is ahead of the closing price, .6273 against .6355. The interval [−.0242, +.0076] includes zero, so nothing is claimed.
 
-**Totals.** The same filter over the sum of two scores captures 62% (soccer) and 67% (NFL) of what the closing total knows, in squared error on the fresh games. No claim was planned for this. It ships as `statseye.totals`.
+**Totals.** The same filter over the sum of two scores captures 62% (soccer) and 67% (NFL) of what the closing total knows, in squared error on the fresh games. No claim was planned for this. It ships as `statseye_lab.totals`.
 
 ## New information (W593)
 

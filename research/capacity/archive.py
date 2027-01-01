@@ -9,7 +9,7 @@ from research.arena.data import checksum, require
 from research.execution.depth_check import PIN
 from research.next.depth import ROOT, levels, walk
 from statseye.core import parse_json
-from statseye.depth import PRICE, UNITS, Book
+from statseye_lab.depth import PRICE, UNITS, Book
 
 
 def snapshots():

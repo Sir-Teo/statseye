@@ -1,6 +1,6 @@
 # Change a player's remaining workload
 
-[Minutes lab](../research/workload/scenario.html) · [NBA evidence](../research/workload/README.md) · [Implementation](../src/statseye/exposure.py) · [Tests](../tests/test_exposure.py)
+[Minutes lab](../research/workload/scenario.html) · [NBA evidence](../research/workload/README.md) · [Implementation](../src/statseye_lab/exposure.py) · [Tests](../tests/test_exposure.py)
 
 Suppose a player has two assists and the coach says the player can
 return for at most one more stint. Put the current workload forecast
@@ -10,7 +10,7 @@ Only the first grid represents remaining activity.
 
 ```python
 import numpy as np
-from statseye.exposure import ExposureBridge
+from statseye_lab.exposure import ExposureBridge
 
 stints = [[.1, .3, .4, .2]]
 assists = [[0., .01, .24, .35, .30, .10]]

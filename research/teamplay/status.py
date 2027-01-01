@@ -5,7 +5,7 @@ import numpy as np
 from research.arena.data import checksum, require
 from research.combinations.source import write
 from research.lateprops.grade import paired
-from statseye.team import TeamAllocation
+from statseye_lab.team import TeamAllocation
 
 from .data import HERE, ROOT, load
 from .games import rosters, saved

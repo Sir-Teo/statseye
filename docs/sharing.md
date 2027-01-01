@@ -15,7 +15,7 @@ observations whose labels are already available at the fit boundary.
 from dataclasses import asdict
 import json
 from statseye.sharing import LinearForecast, SharedRidge
-from statseye.support import FeatureRange
+from statseye_lab.support import FeatureRange
 
 trainer = SharedRidge(2)
 limits = {}
@@ -66,7 +66,7 @@ external-only benchmark.
 
 ## Limit extrapolation
 
-[FeatureRange](../src/statseye/support.py) copies its input matrix.
+[FeatureRange](../src/statseye_lab/support.py) copies its input matrix.
 The default transformation fixes each constant column to the only
 value observed locally. This matters when a shared effect is divided
 by a very small local standard deviation. The optional `mode="clip"`
@@ -79,11 +79,11 @@ checks or probability bounds.
 ## Keep threshold forecasts consistent
 
 For increasing levels of one statistic the probability of exceeding a
-level cannot increase. [project_survival](../src/statseye/survival.py)
+level cannot increase. [project_survival](../src/statseye_lab/survival.py)
 merges adjacent violations using an unweighted least-squares fit.
 
 ```python
-from statseye.survival import project_survival
+from statseye_lab.survival import project_survival
 
 p = project_survival([20.5, 21.5, 22.5], [.60, .64, .40])
 assert p == (.62, .62, .40)

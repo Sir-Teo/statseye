@@ -12,8 +12,8 @@ from research.reconcile.source import HERE as INPUT
 from research.reconcile.source import PANELS, load
 from research.stages.paired import compare
 from research.walkforward.clock import monday
-from statseye.efficiency import workload_joint
-from statseye.pairs import paired_joint
+from statseye_lab.efficiency import workload_joint
+from statseye_lab.pairs import paired_joint
 
 HERE = Path(__file__).parent
 ROOT = Path(".data/pairs")

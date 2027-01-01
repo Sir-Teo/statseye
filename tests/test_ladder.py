@@ -2,8 +2,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from statseye.blend import Blend, Candidates
 from statseye.ladder import COLUMNS, Ladder, PriceChange, Quote
+from statseye_lab.blend import Blend, Candidates
 
 T = datetime(2026, 1, 1, tzinfo=UTC)
 M = timedelta(minutes=1)

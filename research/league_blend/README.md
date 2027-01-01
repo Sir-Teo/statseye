@@ -2,6 +2,8 @@
 
 [Current results across 433 league-seasons](archive.md) · [0.2.0 results](release.md) · [How to use Blend](../../docs/gui.md#adaptive-league) · [Evaluation plan](plan.md) · [Implementation](../../src/statseye/league_blend.py)
 
+**Blend is [frozen at v56](../freeze/README.md)** until it has been compared with v7 on games saved before play. [Changelog](changelog.md).
+
 Blend is an experimental option in Adaptive league. The normal Quick replay and Adaptive forecasts are still available. These checks concern match outcomes using scores. They do not evaluate the separate fixture model with extra statistics or the simulation of final standings.
 
 [Baseball v56](baseball_confidence.md) adjusts confidence using earlier runs allowed while preserving every favorite with automatic draws. Both losses fell in all six comparisons, even when omitting any one evaluation season from scoring. The season-based intervals include zero. In the wider archive both losses rose slightly with 20–99 earlier results.

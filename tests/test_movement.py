@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from statseye.movement import Movement
+from statseye_lab.movement import Movement
 
 T = datetime(2025, 1, 1, tzinfo=UTC)
 DAY = timedelta(days=1)

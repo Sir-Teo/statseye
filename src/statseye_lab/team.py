@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .sums import SumBridge, include_absence, split_absence
+from statseye.sums import SumBridge, include_absence, split_absence
 
 
 @dataclass(frozen=True)

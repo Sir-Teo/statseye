@@ -11,8 +11,8 @@ from research.conversion.fit import predict
 from research.stages.efficiency import predict as adjust
 from research.stages.paired import compare
 from research.walkforward.clock import monday
-from statseye.efficiency import workload_joint
-from statseye.reconcile import reconcile_counts
+from statseye_lab.efficiency import workload_joint
+from statseye_lab.reconcile import reconcile_counts
 
 from .fixtures import load
 from .grade import blend

@@ -9,7 +9,7 @@ from research.arena.data import checksum, require
 from research.arena.metrics import weeks
 from research.trust.games import panels, prepare
 from research.trust.transfer import load, normalize, price, ridge
-from statseye.movement import Movement
+from statseye_lab.movement import Movement
 
 from .archive import HERE, TRUST, save
 from .replay import archive, design, evaluate

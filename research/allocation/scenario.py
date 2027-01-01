@@ -8,7 +8,7 @@ from math import fsum
 import numpy as np
 from scipy.special import ndtr
 
-from statseye.allocation import Workload, allocate
+from statseye_lab.allocation import Workload, allocate
 
 from .counts import scale
 from .data import load

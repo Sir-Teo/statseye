@@ -5,8 +5,8 @@ import pytest
 
 from statseye.backoff import Backoff
 from statseye.conversion import conversion_joint
-from statseye.efficiency import WorkloadAdjustment, workload_joint
-from statseye.stages import StageForecast, categorical_replay, stage_replay
+from statseye_lab.efficiency import WorkloadAdjustment, workload_joint
+from statseye_lab.stages import StageForecast, categorical_replay, stage_replay
 
 
 def test_delayed_categories_match_streaming_reference():

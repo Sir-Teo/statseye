@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .copula import ranks
+from statseye.copula import ranks
 
 
 def _table(values):

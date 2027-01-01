@@ -2,7 +2,7 @@
 
 Written before the count. Seen before it: how many games each history has, what a usual total is, and how many have a closing total.
 
-`statseye.totals` says how much two sides will score between them. It has settings for football and the NFL, and for any other sport asks for two numbers. `statseye.scores.fit` finds the settings from the sport's own past scores, as `adapt.fit` does for who wins, and gives both together.
+`statseye_lab.totals` says how much two sides will score between them. It has settings for football and the NFL, and for any other sport asks for two numbers. `statseye.scores.fit` finds the settings from the sport's own past scores, as `adapt.fit` does for who wins, and gives both together.
 
 **What it does.** The same filter as before, over totals. Five numbers are looked for, each by itself, three times round, with a pull towards what is usual. Then:
 

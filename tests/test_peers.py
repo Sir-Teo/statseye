@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from statseye.peers import peer_totals
+from statseye_lab.peers import peer_totals
 
 
 def test_interleaved_sides_and_singleton():

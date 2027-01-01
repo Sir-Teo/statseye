@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from statseye.efficiency import workload_joint
-from statseye.pairs import paired_joint
+from statseye_lab.efficiency import workload_joint
+from statseye_lab.pairs import paired_joint
 
 
 def test_endpoints_and_odd_trial():

@@ -6,7 +6,7 @@ import numpy as np
 
 from research.arena.data import checksum
 from research.combinations.source import write
-from statseye.sequence import FRACTIONS, ScoreSequence, advantages
+from statseye_lab.sequence import FRACTIONS, ScoreSequence, advantages
 
 from .source import HERE, ROOT
 

@@ -6,8 +6,8 @@ from research.arena.data import require
 from research.flow.archive import OFFSETS
 from research.flow.features import mid, quotes, width
 from statseye.sharing import SharedRidge
-from statseye.support import FeatureRange
-from statseye.survival import project_survival
+from statseye_lab.support import FeatureRange
+from statseye_lab.survival import project_survival
 
 from .walk import FREEZE
 

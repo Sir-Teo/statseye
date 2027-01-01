@@ -5,9 +5,9 @@ import pytest
 
 from research.reconcile.form import RelativeForm
 from research.reconcile.price_path import price_path
-from statseye.efficiency import workload_joint
 from statseye.execution import PaperCosts
-from statseye.reconcile import anchor_success, feasible_success, reconcile_counts
+from statseye_lab.efficiency import workload_joint
+from statseye_lab.reconcile import anchor_success, feasible_success, reconcile_counts
 
 
 def test_conditional_odds_and_feasible_bounds():

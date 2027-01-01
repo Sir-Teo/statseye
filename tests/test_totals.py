@@ -6,7 +6,7 @@ pytest.importorskip("numpy")
 import numpy as np
 
 from statseye.skill import DAY
-from statseye.totals import Totals, preset
+from statseye_lab.totals import Totals, preset
 
 
 def game(n, home="a", away="b"):

@@ -7,7 +7,7 @@ from scipy.optimize import minimize
 
 from research.arena.data import checksum, require
 from research.walkforward.clock import blocks, monday
-from statseye.blend import Blend, Candidates
+from statseye_lab.blend import Blend, Candidates
 
 from .meta import HERE, save
 from .transfer import build, economic, features, instant_pivot, timestamp, train
@@ -42,7 +42,7 @@ def replay(q, test, a, b, delay=0, corrupt=False):
 
 
 def check():
-    from statseye.blend import _Fit
+    from statseye_lab.blend import _Fit
 
     rng = np.random.default_rng(217)
     worst = 0.0

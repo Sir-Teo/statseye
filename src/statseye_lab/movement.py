@@ -3,8 +3,8 @@
 from datetime import timedelta
 from math import isfinite
 
-from .core import identifier, instant
-from .online import _probabilities
+from statseye.core import identifier, instant
+from statseye.online import _probabilities
 
 
 def _pair(first, second):

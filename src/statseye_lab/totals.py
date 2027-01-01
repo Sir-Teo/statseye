@@ -1,6 +1,6 @@
 """How many two sides score between them, by the same filter that says who is better.
 
-    from statseye.totals import Totals, preset
+    from statseye_lab.totals import Totals, preset
 
     model = Totals(**preset("soccer"))
     told = model.forecast("g1", at=0.0, season="2026", home="Reds", away="Blues")
@@ -13,7 +13,7 @@ field moves too. As with strengths, the current game's line is never read.
 
 from dataclasses import replace
 
-from .skill import Contest, Forecast, Kind, Settings, Skill
+from statseye.skill import Contest, Forecast, Kind, Settings, Skill
 
 
 class Totals:

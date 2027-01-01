@@ -3,7 +3,7 @@ from math import exp, log, sqrt
 
 import pytest
 
-from statseye.sequence import FRACTIONS, ScoreSequence, advantages
+from statseye_lab.sequence import FRACTIONS, ScoreSequence, advantages
 
 START = datetime(2026, 1, 1, tzinfo=UTC)
 LATER = START + timedelta(hours=1)
@@ -83,7 +83,7 @@ def test_bad_probabilities(value):
 
 
 def test_concurrent_uses_first_free_and_weights_by_blocks():
-    from statseye.sequence import ConcurrentScores
+    from statseye_lab.sequence import ConcurrentScores
 
     scores = ConcurrentScores(rho=0.1)
     t = [START + timedelta(days=i) for i in range(5)]
@@ -105,7 +105,7 @@ def test_concurrent_uses_first_free_and_weights_by_blocks():
 
 
 def test_concurrent_timestamps_and_failed_resolution_preserve_tickets():
-    from statseye.sequence import ConcurrentScores
+    from statseye_lab.sequence import ConcurrentScores
 
     s = ConcurrentScores(rho=0.1)
     a = s.issue(START, dict(x=0.4), dict(x=0.3))

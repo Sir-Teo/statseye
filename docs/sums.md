@@ -1,6 +1,6 @@
 # From a total to its contributors
 
-The [sum model](../src/statseye/sums.py) and [team model](../src/statseye/team.py)
+The [sum model](../src/statseye/sums.py) and [team model](../src/statseye_lab/team.py)
 use the NumPy `fit` extra. They work on nonnegative integer counts.
 Each probability vector starts at zero. Outcomes can include unused
 values with zero probability. Components can have different supports.
@@ -49,7 +49,7 @@ floating-point range. The code does not add a tail silently.
 
 ```python
 import numpy as np
-from statseye.team import TeamAllocation, playing_time
+from statseye_lab.team import TeamAllocation, playing_time
 
 rng = np.random.default_rng(7)
 team = TeamAllocation([.75, 1], [[.6, .4], [.55, .45]], [.8, .2])

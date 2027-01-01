@@ -1,6 +1,6 @@
 # Link forecasts for two competitors
 
-[Results across sports](../research/opponents/README.md) · [Order statistics](../src/statseye/orderstats.py) · [Two counts per side](../src/statseye/rankgrid.py)
+[Results across sports](../research/opponents/README.md) · [Order statistics](../src/statseye_lab/orderstats.py) · [Two counts per side](../src/statseye_lab/rankgrid.py)
 
 These components use NumPy from the `fit` extra. They accept already
 issued probabilities and preserve structural zeros. They contain no
@@ -21,7 +21,7 @@ interval of each discrete outcome. It uses no simulation.
 
 ```python
 import numpy as np
-from statseye.orderstats import (
+from statseye_lab.orderstats import (
     order_laws, likelihood_ratios, fit_strength, couple, superiority,
 )
 
@@ -68,7 +68,7 @@ discrete outcome can span more than one cell.
 ```python
 import numpy as np
 from statseye.copula import RankCopula
-from statseye.rankgrid import observed_ranks, rank_mass, conditional_counts
+from statseye_lab.rankgrid import observed_ranks, rank_mass, conditional_counts
 
 # Rows are unconverted chances. Columns are successes.
 first = np.array([[.25, .20], [.15, .40]])

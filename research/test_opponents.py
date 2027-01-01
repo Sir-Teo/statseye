@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 
 from research.opponents import four, grade, history, source, winner
-from statseye.efficiency import workload_joint
-from statseye.orderstats import couple, order_laws
+from statseye_lab.efficiency import workload_joint
+from statseye_lab.orderstats import couple, order_laws
 
 
 def test_halftime_incomplete_teams_and_tie_breaks():

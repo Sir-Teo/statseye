@@ -10,9 +10,9 @@ from statistics import fmean, median
 
 from research.arena.data import require
 from statseye.core import canonical
-from statseye.depth import PRICE, UNITS, Book, price_ticks
 from statseye.execution import PaperCosts
 from statseye.journal import Journal
+from statseye_lab.depth import PRICE, UNITS, Book, price_ticks
 
 from . import collect as c
 from .verify import observe, origins

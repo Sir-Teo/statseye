@@ -2,7 +2,7 @@
 
 The research examples below run from the repository root in the development environment.
 
-[Cross-sport results](../research/pairs/README.md) · [Count calibration](../research/pairs/count_tilt.py) · [Dependent trials](../src/statseye/pairs.py)
+[Cross-sport results](../research/pairs/README.md) · [Count calibration](../research/pairs/count_tilt.py) · [Dependent trials](../src/statseye_lab/pairs.py)
 
 Use the `fit` extra. A row is a normalized vector over 0 through M
 opportunities, for example remaining passes, shots or attempts. The
@@ -12,8 +12,8 @@ workload in that row. Include all possible workloads at prediction time.
 ```python
 import numpy as np
 from research.pairs.count_tilt import CountTilt
-from statseye.pairs import paired_joint
-from statseye.efficiency import workload_joint
+from statseye_lab.pairs import paired_joint
+from statseye_lab.efficiency import workload_joint
 
 # Use archived, out-of-sample forecasts and only results already released.
 past = np.array([[.1, .4, .5], [.2, .6, .2], [.1, .3, .6]])

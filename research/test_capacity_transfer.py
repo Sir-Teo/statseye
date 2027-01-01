@@ -4,7 +4,7 @@ from dataclasses import replace
 import numpy as np
 
 from research.capacity.transfer import Case, examples, metrics, predictions
-from statseye.depth import Book
+from statseye_lab.depth import Book
 
 
 def test_screen_only_from_first_snapshot_and_keep_missing():

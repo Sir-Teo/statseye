@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from math import isfinite
 
-from .core import identifier, instant
+from statseye.core import identifier, instant
 
 
 def _prob(v):

@@ -14,10 +14,10 @@ from research.combinations.source import write
 from research.conditional.forecast import surface
 from research.joint.model import configuration
 from research.joint.overtime import group
-from statseye.allocation import Workload, allocate
 from statseye.copula import _portions
 from statseye.counts import balanced_subset
-from statseye.team import TeamAllocation, playing_time
+from statseye_lab.allocation import Workload, allocate
+from statseye_lab.team import TeamAllocation, playing_time
 
 from .data import HERE, ROOT, load
 from .games import pool, rosters, team

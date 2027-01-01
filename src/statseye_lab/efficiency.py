@@ -5,8 +5,8 @@ from math import lgamma
 
 import numpy as np
 
-from .offset import OddsUpdate
-from .remainder import _mass
+from statseye.offset import OddsUpdate
+from statseye.remainder import _mass
 
 
 def workload_joint(opportunities, rates):

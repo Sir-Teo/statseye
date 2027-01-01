@@ -1,6 +1,6 @@
 # Forecasting successive events and workload
 
-[Results across sports](../research/stages/README.md) · [Stage model](../src/statseye/stages.py) · [Workload model](../src/statseye/efficiency.py)
+[Results across sports](../research/stages/README.md) · [Stage model](../src/statseye_lab/stages.py) · [Workload model](../src/statseye_lab/efficiency.py)
 
 Both APIs run on CPU with NumPy from the fit extra. Keep separate populations for different sports, meanings and horizons.
 
@@ -10,7 +10,7 @@ Suppose a player can miss the game, play without starting, or start. Use outcome
 
 ```python
 import numpy as np
-from statseye.stages import stage_replay
+from statseye_lab.stages import stage_replay
 
 availability = [[0], [0], [0], [1]]
 role = [[2], [1], [2], [2]]
@@ -33,7 +33,7 @@ A player with more attempts than forecast may convert them at a different rate. 
 
 ```python
 import numpy as np
-from statseye.efficiency import WorkloadAdjustment, workload_joint
+from statseye_lab.efficiency import WorkloadAdjustment, workload_joint
 
 attempts = [[.1, .5, .4], [.2, .5, .3]]
 made = [[.6, .3, .1], [.5, .4, .1]]

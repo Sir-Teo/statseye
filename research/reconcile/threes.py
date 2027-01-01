@@ -12,9 +12,9 @@ from research.realtime.grade import revise
 from research.stages.paired import compare
 from research.walkforward.clock import monday
 from research.workload.calendar import sample
-from statseye.efficiency import workload_joint
-from statseye.reconcile import reconcile_counts
 from statseye.remainder import _shift
+from statseye_lab.efficiency import workload_joint
+from statseye_lab.reconcile import reconcile_counts
 
 from .grade import blend
 from .source import HERE, ROOT, load

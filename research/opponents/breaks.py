@@ -10,8 +10,8 @@ from research.combinations.source import write
 from research.stages.paired import compare
 from research.walkforward.clock import monday
 from statseye.copula import RankCopula, ranks
-from statseye.orderstats import couple, likelihood_ratios, order_laws, superiority
-from statseye.rankgrid import rank_mass
+from statseye_lab.orderstats import couple, likelihood_ratios, order_laws, superiority
+from statseye_lab.rankgrid import rank_mass
 
 from . import winner
 from .grade import convert, totals, weights

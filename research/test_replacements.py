@@ -11,7 +11,7 @@ from research.replacements.impact import select
 from research.replacements.links import HALF, probabilities, streams
 from research.replacements.opening import PROTOCOL, target
 from research.replacements.players import missing
-from statseye.substitutions import Change
+from statseye_lab.substitutions import Change
 
 
 def test_directed_target_prior_and_unknown():

@@ -13,7 +13,7 @@ from research.halftime import pilot
 from research.reconcile.limits import cap
 from research.test_capacity_capture import info
 from research.test_halftime import GAME, mark, setup, summary
-from statseye.depth import Book
+from statseye_lab.depth import Book
 
 
 def fake(h=2):

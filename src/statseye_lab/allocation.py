@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from math import fsum, isfinite
 from numbers import Real
 
-from .core import identifier
+from statseye.core import identifier
 
 
 def _number(x):

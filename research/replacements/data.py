@@ -10,7 +10,7 @@ from research.arena.data import checksum, require
 from research.combinations.source import write
 from research.stints import history
 from research.stints.source import YEARS, file
-from statseye.substitutions import substitutions
+from statseye_lab.substitutions import substitutions
 
 HERE = Path(__file__).parent
 ROOT = Path(".data/replacements")

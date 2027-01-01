@@ -30,7 +30,7 @@ from statseye.football import Form as Passers
 from statseye.hockey import Form as Skaters
 from statseye.presets import TUNED, WITHOUT_ODDS, untuned
 from statseye.refresh import NBA, SOCCER, refresh
-from statseye.totals import Totals, preset
+from statseye_lab.totals import Totals, preset
 
 HERE = Path(__file__).parent / "climb"
 

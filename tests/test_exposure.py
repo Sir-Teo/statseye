@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from statseye.exposure import ExposureBridge, tilt_workloads
+from statseye_lab.exposure import ExposureBridge, tilt_workloads
 
 
 def test_discrete_coupling_preserves_both_forecasts_and_monotonicity():

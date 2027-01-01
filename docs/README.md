@@ -17,6 +17,8 @@ Open [StatsEye in your browser](gui.md) with `statseye gui`. Choose **A league**
 | Check probability estimates | [Historical replay](gui.md#check-forecasts) · [Individual games](gui.md#review-individual-forecasts) · [New competitors](gui.md#new-and-returning-names) |
 | Explore a season | [Your own league](own.md) · [NBA season explorer](application.md) |
 
+Guides that import `statseye_lab` describe models from past studies. They need a checkout of the repository, as the installed package leaves them out.
+
 ## The season application
 
 Start with `python -m statseye.engine.season app`. Choose a season and a date, then explore the games still to play.

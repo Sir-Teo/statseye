@@ -11,7 +11,7 @@ from research.conversion import data, tennis
 from research.universal.tour import TOURS
 from research.walkforward.clock import monday
 from statseye.conversion import conversion_joint
-from statseye.efficiency import WorkloadAdjustment, workload_joint
+from statseye_lab.efficiency import WorkloadAdjustment, workload_joint
 
 from .paired import compare
 from .study import HERE, ROOT

@@ -10,7 +10,7 @@ from research.combinations.source import write
 from research.lateprops.grade import paired
 from research.walkforward.clock import Ridge, blocks, monday
 from statseye.offset import OddsUpdate
-from statseye.peers import peer_totals
+from statseye_lab.peers import peer_totals
 
 from .data import HERE, ROOT, chances, inputs
 from .fit import peer_features

@@ -1488,6 +1488,9 @@ GUIDES = sorted(f"docs/{p.name}" for p in (ROOT / "docs").glob("*.md"))
     [
         "README.md",
         "research/README.md",
+        "research/freeze/README.md",
+        "research/freeze/plan.md",
+        "research/league_blend/changelog.md",
         "research/league_blend/release.md",
         "research/league_blend/archive.md",
         "research/league_blend/records.md",

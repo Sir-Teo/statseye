@@ -11,7 +11,7 @@ from research.trust.margins import anchors
 from research.universal import tour
 from research.walkforward.clock import monday
 from statseye.offset import OddsUpdate
-from statseye.orderstats import likelihood_ratios, order_laws, superiority
+from statseye_lab.orderstats import likelihood_ratios, order_laws, superiority
 
 from .grade import convert, weights
 from .source import HERE, ROOT, inputs

@@ -1,12 +1,12 @@
 # Adjusting forecasts when a player becomes unavailable
 
-The [workload API](../src/statseye/allocation.py) uses only the Python standard library.
+The [workload API](../src/statseye_lab/allocation.py) uses only the Python standard library.
 Give it a mapping of participants to forecasts and a target for the team.
 Use a single unit throughout. Minutes, touches, shifts and snaps each work
 when the proposed total and individual bounds make sense for the sport.
 
 ```python
-from statseye.allocation import Workload, allocate
+from statseye_lab.allocation import Workload, allocate
 
 players = {
     "regular": Workload(participation=1, conditional=30, capacity=36, flexibility=1),

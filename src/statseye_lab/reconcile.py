@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .remainder import _mass
+from statseye.remainder import _mass
 
 
 def _inputs(joint, successes):

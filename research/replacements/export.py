@@ -7,8 +7,8 @@ import numpy as np
 
 from research.arena.data import checksum, require
 from research.combinations.source import write
-from statseye.choice import ConditionalChoice
 from statseye.core import identifier
+from statseye_lab.choice import ConditionalChoice
 
 from .balance import PLAN, project, rebalance, sources
 from .data import HERE, ROOT

@@ -10,6 +10,7 @@ Run `uv run --locked pytest -q` to collect the engine and research tests togethe
 
 ## Any sport from a file of scores
 
+- [Blend is frozen: v7 against v56 on games not yet played](freeze/README.md)
 - [Scoring forecasts saved before play](rounds/README.md)
 - [A separate check for first appearances](entrants/README.md)
 - [Adaptive league forecasts with short histories, new teams and changing strengths](adaptive/README.md) · [Guide](../docs/gui.md#adaptive-league)

@@ -49,10 +49,10 @@ Forecasts estimate the next midpoint on a probability scale. The correction is c
 
 ## Learn how much weight to give two forecasts
 
-The [combiner](../src/statseye/blend.py) learns from earlier decisions with observed targets. Keep a distinct state per task and horizon. It starts at the anchor. Each learned weight is nonnegative and the remaining weight belongs to the anchor. Each group shrinks toward the global fit. Five running sums per fit suffice. Use a stable group vocabulary.
+The [combiner](../src/statseye_lab/blend.py) learns from earlier decisions with observed targets. Keep a distinct state per task and horizon. It starts at the anchor. Each learned weight is nonnegative and the remaining weight belongs to the anchor. Each group shrinks toward the global fit. Five running sums per fit suffice. Use a stable group vocabulary.
 
 ```python
-from statseye.blend import Blend, Candidates
+from statseye_lab.blend import Blend, Candidates
 
 mix = Blend()
 question = Candidates(at, "pts-tight", .495, .500, .512)
