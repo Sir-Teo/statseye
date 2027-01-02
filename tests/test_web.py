@@ -590,6 +590,10 @@ def test_a_shared_link_shows_what_the_site_is(tmp_path):
         assert text.count("<title>") == text.count('property="og:title"') == text.count('name="description"') == 1
         assert "Who wins next?</title>" in text and "CSV" not in text.split("</head>")[0]
         assert 'property="og:image" content="https://example.com/statseye/preview.png"' in text
+    assert build_site.faults(site, "https://example.com/statseye/", private=[]) == []
+    (site / "preview.png").unlink()
+    wrong = build_site.faults(site, "https://example.com/statseye/", private=[])
+    assert [x.split(":")[0] for x in wrong if "preview.png" in x] == ["app/index.html", "index.html"]
 
 
 @BROWSER

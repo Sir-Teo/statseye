@@ -269,7 +269,8 @@ def faults(
             if parts.scheme or parts.netloc:
                 out.append(f"{name}: {link} leads to another address")
                 continue
-            to = (folder / name).parent / unquote(parts.path) if parts.path else folder / name
+            start = folder if here != link else (folder / name).parent  # A whole address begins at the top.
+            to = start / unquote(parts.path) if parts.path else folder / name
             to = to / "index.html" if to.is_dir() else to
             goal = to.resolve().relative_to(folder).as_posix() if to.is_file() else None
             if goal not in files:
