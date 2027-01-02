@@ -55,7 +55,16 @@ knows the table and the format. Mean Brier score of 108 chances each:
 The rule was met, so the app shows these chances. For the last 16 the gain is small, and by log loss there was none
 (0.4322 against 0.4310). The chances of the sides of one cup hang together, so these are three cases, not 108, and no
 interval is given. Nothing is claimed of how good the chance to win a cup is. The [output](title.txt) has the
-favourites of each. It tells a cup only until its league phase is over.
+favourites of each.
+
+Later the same day it was carried on through the ties. What is known is kept: who meets whom, the first game of a tie and
+who went through. This was not scored. It was run over the three cups at up to twelve dates from February to June, where
+every real tie fitted the bracket, every round summed to its number of sides, and no side that was out had a chance left.
+
+**What that run found.** The app's source, OpenLigaDB, had five scores of these seasons wrong, and seven games of 2024/25
+with the score after extra time or penalties in the place of that after 90 minutes. It also gave the games of Athletic Club
+to Ajax, whose name its number has now. All are put right in `tools/leagues.py`, and every score of the three cups then agrees with openfootball.
+The tests above never used that source, so their numbers stand. What the site told of these two cups until then, and the locks of it, came from the wrong scores.
 
 ```bash
 python -m research.europe.title

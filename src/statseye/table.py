@@ -249,27 +249,40 @@ ROUNDS = "last 16", "quarter-final", "semi-final", "final", "cup"
 
 
 def europe_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted, *, wider: Wider | None = None,
-               times: int = 10_000, seed: int = 1, settle: Callable[[Contest, Forecast], Forecast] | None = None) -> dict[str, list[float]]:
+               times: int = 10_000, seed: int = 1, settle: Callable[[Contest, Forecast], Forecast] | None = None,
+               order: Sequence[str] | None = None, since: float = 0.0) -> dict[str, list[float]]:
     """Play a European cup of 36 sides out from its league phase: everybody's chance to reach the last 16, the
     quarter-final, the semi-final and the final, and to win the cup.
 
     The first eight are in the last 16. Places 9 to 24 play for the rest, 9 and 10 with 23 and 24 and so on. Who of
     each two meets whom is drawn each time, and from there the bracket is fixed as UEFA has it: 1 and 2 can meet in
     the final only. Ties have two games, of which the better placed side has the second at home, and the final has
-    one on neutral ground. A level tie is played on for half an hour, and then decided by lot."""
+    one on neutral ground. A level tie is played on for half an hour, and then decided by lot.
+
+    ``order`` is the table once the league phase is over. ``past`` and ``coming`` then hold the ties too, with those
+    of this cup alone under the name of its last game. Its ties are the games from ``since`` on. What is known of them is kept: who meets whom, the first game
+    of a tie, and who went through."""
     past, coming = list(past), list(coming)
-    end = play_out(past, coming, found, points=(3, 1, 0), wider=wider, times=times, seed=seed, settle=settle)
-    n, all_of, rng = len(end.teams), np.arange(times), np.random.default_rng(seed + 1)
-    if n != 36:
+    wider = learn(past, found.settings) if wider is None else wider
+    all_of, rng, model = np.arange(times), np.random.default_rng(seed + 1), found.model()
+    last = max((*coming, *(g.contest for g in past)) if order else coming, key=lambda c: c.at)
+    own = [g for g in past if (g.contest.season, g.contest.where) == (last.season, last.where)]
+    parts = {_name(side): side for c in (*(g.contest for g in own), *coming) for side in (c.home, c.away)}
+    if len(parts) != 36 or (order and set(order) != set(parts)):
         raise ValueError("a league phase has 36 sides")
-    last, model = max(coming, key=lambda c: c.at), found.model()
     model.move(last.at + DAY, last.season)
-    own = [c for c in (*(g.contest for g in past), *coming) if (c.season, c.where) == (last.season, last.where)]
-    parts = {_name(side): side for c in own for side in (c.home, c.away)}
-    luck, draws = end.wider.luck(model.luck), found.settings.draws or settle is not None
-    home, ground = (_pairs(model, [parts[t] for t in end.teams], last.at + DAY, last.season, last.where, neutral, settle,
+    if order:
+        teams, (_, cov) = tuple(order), model.joint([parts[t] for t in order])
+        root = np.linalg.cholesky(cov + 1e-9 * np.eye(36) * max(1e-9, np.trace(cov)))
+        off = wider.times * rng.standard_normal((times, 36)) @ root.T
+        places = np.tile(np.arange(1, 37), (times, 1))
+        pairs, through = _ties([g for g in own if g.contest.at >= since], coming, teams)
+    else:
+        end = play_out(past, coming, found, points=(3, 1, 0), wider=wider, times=times, seed=seed, settle=settle)
+        teams, off, places, pairs, through = end.teams, end.off, end.places, {}, {}
+    luck, draws = wider.luck(model.luck), found.settings.draws or settle is not None
+    home, ground = (_pairs(model, [parts[t] for t in teams], last.at + DAY, last.season, last.where, neutral, settle,
                            draws, 1 / 3) for neutral in (False, True))  # fmt: skip
-    off, places = end.off, end.places
     by_place = np.argsort(places, axis=1)  # The side on each place.
 
     def play(a, b, middle, near, after):
@@ -280,19 +293,27 @@ def europe_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted,
         """Two games. The better placed has the second at home."""
         better = places[all_of, a] < places[all_of, b]
         a, b = np.where(better, a, b), np.where(better, b, a)
-        gap = 2 * (off[all_of, a] - off[all_of, b]) + home[0][a, b] - home[0][b, a] + luck * 2**0.5 * rng.standard_normal(times)
-        return play(a, b, gap, home[1][a, b], home[2][a, b])
+        apart = off[all_of, a] - off[all_of, b]
+        legs = [home[0][a, b] + apart + luck * rng.standard_normal(times), apart - home[0][b, a] + luck * rng.standard_normal(times)]
+        for (x, y), (_, games) in pairs.items():
+            here = (a == x) & (b == y)
+            for leg, held in enumerate(games):
+                if held is not None and here.any():
+                    legs[leg][here] = held
+        out = play(a, b, legs[0] + legs[1], home[1][a, b], home[2][a, b])
+        for (x, y), won in through.items():
+            out[(a == x) & (b == y)] = won
+        return out
 
-    def two(first):
-        """The sides on two places beside each other, in an order that is drawn."""
-        turn = rng.random(times) < 0.5
-        one, other = by_place[:, first - 1], by_place[:, first]
-        return np.where(turn, one, other), np.where(turn, other, one)
-
+    fits = _brackets(pairs)
+    if not len(fits):
+        raise ValueError("these ties do not fit the bracket")
+    turns = fits[rng.integers(len(fits), size=times)]
     halves = [[], []]
-    for top, middle, low in ((1, 15, 17), (7, 9, 23), (3, 13, 19), (5, 11, 21)):
-        for half, seed_, better, worse in zip(halves, two(top), two(middle), two(low), strict=True):
-            half.append((seed_, tie(better, worse)))
+    for n, tops in enumerate(_GROUPS):
+        for h, half in enumerate(halves):
+            top, middle, low = (by_place[all_of, first - 1 + (turns[:, 3 * n + k] ^ h)] for k, first in enumerate(tops))
+            half.append((top, tie(middle, low)))
     reached = [[x for half in halves for pair in half for x in pair]]
     here = [[tie(a, b) for a, b in half] for half in halves]
     reached.append([x for half in here for x in half])
@@ -302,8 +323,48 @@ def europe_out(past: Iterable[Played], coming: Iterable[Contest], found: Fitted,
     reached.append([a, b])
     middle = ground[0][a, b] + off[all_of, a] - off[all_of, b] + luck * rng.standard_normal(times)
     reached.append([play(a, b, middle, ground[1][a, b], ground[2][a, b])])
-    counts = [np.bincount(np.concatenate(some), minlength=n) / times for some in reached]
-    return {t: [float(c[i]) for c in counts] for i, t in enumerate(end.teams)}
+    counts = [np.bincount(np.concatenate(some), minlength=36) / times for some in reached]
+    return {t: [float(c[i]) for c in counts] for i, t in enumerate(teams)}
+
+
+_GROUPS = (1, 15, 17), (7, 9, 23), (3, 13, 19), (5, 11, 21)
+"""The first of each two places that go to different halves: one in the last 16, and the two that play for the other
+side of its tie. The first and the last two groups meet in the quarter-final."""
+
+
+def _ties(own: list[Played], coming: list[Contest], order: Sequence[str]) -> tuple[dict, dict]:
+    """The ties after the league phase by the two places from 0, the better first: the round and the margins for the
+    better in the game at its home and in the other. And who went through, where a later tie tells it."""
+    place, pairs, met = {t: i for i, t in enumerate(order)}, {}, {t: [] for t in order}
+    for c, margin in sorted([(g.contest, g.margin) for g in own] + [(c, None) for c in coming], key=lambda x: (x[0].at, x[0].event)):
+        one, two = _name(c.home), _name(c.away)
+        x, y = sorted((place[one], place[two]))
+        if (x, y) not in pairs:
+            begun = {len(met[t]) + (place[t] < 8) for t in (one, two)}
+            if len(begun) != 1:
+                raise ValueError("these ties do not fit the bracket")
+            pairs[x, y] = begun.pop(), [None, None]
+            met[one].append((x, y))
+            met[two].append((x, y))
+        if margin is not None:
+            pairs[x, y][1][0 if place[one] == x else 1] = margin if place[one] == x else -margin
+    return pairs, {pair: place[t] for t, some in met.items() for pair in some[:-1]}
+
+
+def _brackets(pairs: Mapping[tuple[int, int], tuple[int, list]]) -> np.ndarray:
+    """Every way to put the places in the two halves that has the ties that are known."""
+    turns = (np.arange(4096)[:, None] >> np.arange(12)) & 1
+    where = {first - 1 + i: (n, 3 * n + k, i) for n, tops in enumerate(_GROUPS) for k, first in enumerate(tops) for i in (0, 1)}
+    good = np.ones(len(turns), bool)
+    for (x, y), (stage, _) in pairs.items():
+        if x not in where or y not in where:
+            return turns[:0]
+        (n, k, i), (m, j, e) = where[x], where[y]
+        same = (turns[:, k] ^ i) == (turns[:, j] ^ e)
+        # Play-offs and the last 16 are within a group, quarter-finals within two, and semi-finals within a half.
+        fits = {0: n == m and x > 7, 1: n == m and x <= 7 < y, 2: n != m and n // 2 == m // 2, 3: n // 2 != m // 2, 4: True}
+        good &= (~same if stage == 4 else same) if fits.get(stage) else False
+    return turns[good]
 
 
 def still_in(past: Iterable[Played], coming: Sequence[Contest]) -> list[str | None] | None:

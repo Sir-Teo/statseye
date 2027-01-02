@@ -131,3 +131,13 @@ def test_a_single_tie_that_went_to_extra_time_was_level():
     assert {g.id: g.home_score for g in leagues.open_games(told)}["2"] == 2 and leagues.open_games(
         told
     )[0].away_score == 7
+
+
+def test_a_score_that_the_source_has_wrong_is_put_right_once():
+    from tools.leagues import WRONG, Game, righted
+
+    (day, home, away), (was, now) = next(iter(WRONG.items()))
+    g = Game("1", "", day, 2024, home, away, *was, 0, ((1, 0),))
+    assert righted(g)[6:] == (*now, 0, ())
+    for other in (g._replace(home_score=7), g._replace(date="2024-10-03")):
+        assert righted(other) == other

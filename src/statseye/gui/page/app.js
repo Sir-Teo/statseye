@@ -3242,7 +3242,7 @@
       const order = [...Array(rounds).keys()].reverse();
       box.replaceChildren(el("h2", {}, lead),
         el("p", { class: "small gap" }, t.phase
-          ? `Played out 10,000 times: the rest of the league phase, the play-offs, ties of two games and a final on neutral ground. ${level} ${t.missing ? "One game without a score is taken to be still to come. " : ""}Checked on only three past cups. Results through ${day(t.through)}.`
+          ? `Played out 10,000 times: ${t.tied ? "the ties that are set, with the first games played, and the rest of the bracket" : "the rest of the league phase, the play-offs, ties of two games"} and a final on neutral ground. ${level} ${t.missing ? "One game without a score is taken to be still to come. " : ""}Checked on only three past cups. Results through ${day(t.through)}.`
           : real
           ? `Played out 10,000 times from the games that are set. Later rounds are drawn anew each time, with the side drawn first at home and the final on neutral ground. ${level} Results through ${day(t.through)}.`
           : `${missing ? "The next round is not drawn yet, or its source leaves open who went through. So this is a cup between the strongest sides. " : ""}Played out 10,000 times on neutral ground. ${level} Results through ${day(t.through)}.`),

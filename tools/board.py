@@ -44,7 +44,7 @@ def board(leagues: Path) -> list[dict]:
             cup = _kept(leagues / f"{name}-cup.bin").played("", real=True, extra=league["sport"] == "Soccer")
             if cup["real"]:
                 held["cup"] = sorted(([s, round(p[-1], 4)] for s, p in cup["chances"].items()), key=lambda x: -x[1])
-        if some or "season" in held:
+        if some or "season" in held or "cup" in held:
             out.append(held)
     return out
 

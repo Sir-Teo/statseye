@@ -587,6 +587,10 @@ class Cup:
     """The round that is being played, where the file is of a cup."""
     phase: list[Contest] | None = None
     """What is left of its league phase, where it is a European cup."""
+    order: list[str] | None = None
+    """The table of that phase once it is over."""
+    since: float = 0.0
+    """When its ties begin."""
 
     def played(self, sides: str, real: bool = False, extra: bool = False) -> dict:
         """Everybody's chance in each round. ``sides`` are named in order of seeding, one to a line.
@@ -606,10 +610,10 @@ class Cup:
         if len(named) > CUP or len(set(named)) != len(named) or len(named) == 1:
             raise SystemExit(f"Name from 2 to {CUP} sides, each once")
         named = named or best[: 8 if len(best) >= 8 else 4 if len(best) >= 4 else 2]
-        if real and not sides and self.phase:
-            told = europe_out(self.past, self.phase, self.found, wider=self.wider,
+        if real and not sides and self.phase is not None:
+            told = europe_out(self.past, self.phase, self.found, wider=self.wider, order=self.order, since=self.since,
                               settle=settler(self.past, self.found, self.decided))  # fmt: skip
-            return dict(kind="cup", real=True, phase=True, draw=[], chances=told, best=best, most=CUP,
+            return dict(kind="cup", real=True, phase=True, tied=bool(self.order), draw=[], chances=told, best=best, most=CUP,
                         missing=any(c.event == "missing" for c in self.phase),
                         through=_day(max(g.contest.at for g in self.past)), rough=_rough(any_sport.games_of(self.past, self.about)))  # fmt: skip
         real = real and not sides and bool(self.now) and all(n is None or n in own for n in self.now)
@@ -635,8 +639,39 @@ def cup(rows: list[dict], about: str = "", tell: Tell = _quiet) -> Cup:
         raise SystemExit("A cup needs two sides")
     tell("Looking at how unsure strengths were in the past")
     own, coming = any_sport.games_of(past, about), [c for c in file.ahead if not about or c.where == about]
-    return Cup(past, about, found, widen(past, found.settings), any_sport.decided(duels.as_scores(rows)),
+    held = Cup(past, about, found, widen(past, found.settings), any_sport.decided(duels.as_scores(rows)),
                still_in(own, coming), phase_left(own, coming))  # fmt: skip
+    if held.phase is None and (table := _phase_table(rows, about)):
+        held.phase, held.order, held.since = coming, *table
+        try:
+            held.played("", real=True)
+        except ValueError:  # A source that has a tie wrong tells no bracket.
+            held.phase = held.order = None
+    return held
+
+
+def _phase_table(rows: list[dict], about: str) -> tuple[list[str], float] | None:
+    """The table of the league phase of a European cup that is over, by the rules of UEFA as far as scores tell them,
+    and when its ties begin. None where there is none, or where the cup itself is over."""
+    own = [r for r in rows if not about or r.get("competition") == about]
+    now = max(r["season"] for r in own) if own and all(r.get("season") for r in own) else None
+    own = sorted((r for r in own if r["season"] == now), key=lambda r: r["date"]) if now else []
+    if not own:
+        return None
+    cut = f"{int(own[0]['date'][:4]) + 1}-02-05"
+    phase = [r for r in own if r["date"] < cut]
+    table = {r[k]: [0] * 6 for r in phase for k in ("home", "away")}
+    if len(table) != 36 or len(phase) not in (143, 144) or any(r["home_score"] == "" for r in phase):
+        return None
+    late = [r for r in own if r["date"] >= cut]
+    if len(late) == 45 and all(r["home_score"] != "" for r in late):
+        return None
+    for r in phase:
+        x, y = int(r["home_score"]), int(r["away_score"])
+        for side, a, b, away in ((r["home"], x, y, 0), (r["away"], y, x, 1)):
+            for i, by in enumerate((3 * (a > b) + (a == b), a - b, a, a * away, a > b, (a > b) * away)):
+                table[side][i] += by
+    return sorted(table, key=lambda t: [-x for x in table[t]]), datetime.fromisoformat(cut).replace(tzinfo=UTC).timestamp()
 
 
 # Races.

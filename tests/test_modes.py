@@ -267,3 +267,40 @@ def test_one_lost_game_of_a_league_phase_is_still_played_and_two_are_too_many():
     assert len(one.phase) == 37 and one.played("", real=True)["missing"]
     assert answer.cup(phase_rows({0, 1})).phase is None
     assert answer.cup(ROWS).phase is None
+
+
+def tied_rows(until):
+    """The same cup after its league phase. The better placed of each tie wins both games, up to the round ``until``,
+    of which only the first games are played."""
+    rows = [r | ({} if r["home_score"] else dict(home_score="1", away_score="1")) for r in phase_rows()]
+    order, _ = answer._phase_table(rows, "")
+    rounds = [[(15, 16), (14, 17), (8, 23), (9, 22), (12, 19), (13, 18), (10, 21), (11, 20)],
+              [(0, 15), (1, 14), (6, 8), (7, 9), (2, 12), (3, 13), (4, 10), (5, 11)], [(0, 6), (1, 7), (2, 4), (3, 5)], [(0, 2), (1, 3)]]  # fmt: skip
+    for n, ties in enumerate(rounds[: until + 1]):
+        for x, y in ties:
+            last = n == until
+            rows.append(dict(date=f"2027-0{n + 2}-10", season="2026", home=order[y], away=order[x], home_score="0", away_score="2"))
+            rows.append(dict(date=f"2027-0{n + 2}-20", season="2026", home=order[x], away=order[y],
+                             home_score="" if last else "2", away_score="" if last else "0"))  # fmt: skip
+    return rows, order
+
+
+@pytest.mark.parametrize("stage", range(4))
+def test_a_european_cup_goes_on_through_its_ties(stage):
+    rows, order = tied_rows(stage)
+    told = answer.cup(rows).played("", real=True)
+    assert told["phase"] and told["tied"]
+    rounds = np.array([told["chances"][t] for t in order])
+    assert rounds.sum(0) == pytest.approx([16, 8, 4, 2, 1]) and (np.diff(rounds, axis=1) <= 1e-9).all()
+    assert (rounds[24:] == 0).all()
+    if stage:
+        assert (rounds[:16, 0] == 1).all() and (rounds[:16 >> stage, stage - 1] == 1).all()
+    # Two goals ahead after the first game, most go through.
+    ahead = {0: range(8, 16), 1: range(8), 2: range(4), 3: range(2)}[stage]
+    assert min(rounds[i, stage] for i in ahead) > 0.75
+
+
+def test_ties_that_no_bracket_has_are_not_told():
+    rows, order = tied_rows(0)
+    rows[-2:] = [r | dict(home=order[0] if r["home"] == order[11] else r["home"], away=order[0] if r["away"] == order[11] else r["away"]) for r in rows[-2:]]
+    assert answer.cup(rows).phase is None

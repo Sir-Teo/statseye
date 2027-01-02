@@ -111,6 +111,25 @@ CLUBS = dict(
 )
 """One name for each club of other countries, which OpenLigaDB has under several and in German."""
 CUPS = "ucl", "uel"
+ATHLETIC = 1135, "Athletic Bilbao"
+"""The number that Athletic Club had at OpenLigaDB until the season of 2025. It has been Ajax since."""
+WRONG = {
+    ("2024-10-02", "Sturm Graz", "Club Brugge"): ((2, 1), (0, 1)),
+    ("2025-03-04", "Real Madrid", "Atlético Madrid"): ((1, 0), (2, 1)),
+    ("2026-01-20", "FK Kairat", "Club Brugge"): ((0, 0), (1, 4)),
+    ("2026-01-21", "Chelsea", "Paphos FC"): ((0, 0), (1, 0)),
+    ("2026-01-21", "Marseille", "Liverpool"): ((0, 0), (0, 3)),
+    # These went on after 90 minutes, and the source has the last score of all.
+    ("2025-02-20", "Bodø/Glimt", "Twente"): ((5, 2), (3, 2)),
+    ("2025-02-20", "Ajax", "Union Saint-Gilloise"): ((1, 2), (0, 2)),
+    ("2025-03-11", "Liverpool", "Paris Saint-Germain"): ((1, 5), (0, 1)),
+    ("2025-03-12", "Atlético Madrid", "Real Madrid"): ((3, 4), (1, 0)),
+    ("2025-03-13", "Rangers", "Fenerbahçe"): ((3, 4), (0, 2)),
+    ("2025-04-17", "Lazio", "Bodø/Glimt"): ((5, 4), (2, 0)),
+    ("2025-04-17", "Manchester United", "Lyon"): ((5, 4), (2, 2)),
+}
+"""Scores of the European cups that OpenLigaDB had wrong on 2 January 2027, and those after 90 minutes by openfootball
+(CC0), with which all others of the seasons 2024 and 2025 agree. One that is put right at the source is left alone."""
 POKAL = "bl1", "bl2", "bl3"
 """The leagues that the German Cup is told from, see ``research/pokal``."""
 ABROAD = "pl", *CUPS
@@ -261,6 +280,12 @@ def written(games: Iterable[Game]) -> str:
     return out.getvalue()
 
 
+def righted(g: Game) -> Game:
+    """The game with its score as in ``WRONG``, if it is there and the source still has the wrong one."""
+    was, now = WRONG.get((g.date, g.home, g.away), (None, None))
+    return g._replace(home_score=now[0], away_score=now[1], stages=()) if was == (g.home_score, g.away_score) else g
+
+
 def _league(league: str, today: date) -> list[Game]:
     now = season_of(today)
     years = range(now - SEASONS + 1, now + 1)
@@ -271,10 +296,19 @@ def _league(league: str, today: date) -> list[Game]:
     asked, code = ASKED.get(league, {}), CODES.get(league)
     last = asked.get(max(asked)) if asked else None
     known = {y: asked.get(y, last if y > max(asked) else None) for y in years} if asked else {}
-    newer = open_games({y: json.loads(_get(f"{GERMANY}{name}/{y}")) for y, name in known.items() if name},
-                       LEAGUES[league].get("once", False))
+    seasons = {y: json.loads(_get(f"{GERMANY}{name}/{y}")) for y, name in known.items() if name}
+    if league in CUPS:
+        for m in (m for y, some in seasons.items() if y < 2026 for m in some):
+            for side in ("team1", "team2"):
+                if m[side]["teamId"] == ATHLETIC[0]:
+                    m[side]["teamName"] = ATHLETIC[1]
+    newer = open_games(seasons, LEAGUES[league].get("once", False))
     if league in ABROAD:
         newer = [g._replace(home=CLUBS.get(g.home, g.home), away=CLUBS.get(g.away, g.away)) for g in newer]
+    if league in CUPS:
+        newer = [righted(g) for g in newer]
+    if league in (*CUPS, "dfb"):  # Only finals are played so late, and always on neutral ground.
+        newer = [g._replace(neutral=1) if "05-15" <= g.date[5:] <= "06-30" else g for g in newer]
     if not code:
         return newer
     older = [g for y in years if not known.get(y)
