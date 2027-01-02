@@ -16,6 +16,7 @@ import argparse
 import json
 import math
 import pickle
+import zlib
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -48,13 +49,17 @@ def _games(leagues: Path) -> dict[str, dict[str, dict]]:
     return {k: {g[0]: dict(zip(names, g, strict=True)) for g in some} for k, some in told.items()}
 
 
+def _kept(path: Path):
+    return pickle.loads(zlib.decompress(path.read_bytes()))
+
+
 def lock(leagues: Path, now: str) -> dict:
     """The chances of all games that begin after ``now``, read off the work that the site is given too."""
     until, out = f"{datetime.strptime(now, WHEN) + timedelta(days=AHEAD):%Y-%m-%d}", {}
     games = _games(leagues)
     for league in json.loads((leagues / "leagues.json").read_text("utf-8")):
         name = league["id"]
-        who = pickle.loads((leagues / f"{name}-who.bin").read_bytes())
+        who = _kept(leagues / f"{name}-who.bin")
         told = {}
         for c, f in who.ahead:
             told[_day(c.at), *any_sport.names(c)] = f.winner if who.both else f
@@ -66,11 +71,11 @@ def lock(leagues: Path, now: str) -> dict:
             some.append({k: g[k] for k in ("id", "start", "date", "home", "away")}
                         | {"chances": [round(x, 5) for x in (f.home, f.draw, f.away)]}
                         | {k: round(getattr(f, k), 5) for k in KEPT})  # fmt: skip
-        ends = [(g.margin > 0) - (g.margin < 0) for g in who.past]
+        ends = [(g.margin > 0) - (g.margin < 0) for g in any_sport.games_of(who.past, who.about)]
         plain = [round((ends.count(s) + 1) / (len(ends) + 3), 5) for s in (1, 0, -1)]
         held = {"through": league["through"], "sport": league["sport"], "plain": plain, "games": some}
         if "rest" in league["learned"]:
-            end = pickle.loads((leagues / f"{name}-rest.bin").read_bytes()).end(league["points"])
+            end = _kept(leagues / f"{name}-rest.bin").end(league["points"])
             held["season"] = {t["name"]: [round(t["mean"], 2), round(t["places"][0], 4)] for t in end["teams"]}
         if some:
             out[name] = held

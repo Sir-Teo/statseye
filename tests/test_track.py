@@ -132,7 +132,7 @@ def test_sources_are_read_and_joined():
     assert by["3"][6:] == (2, 1, 0, ())
     told = {"matches": [dict(date="2025-08-16", team1="Aston Villa FC", team2="Arsenal FC", score={"ft": [1, 2], "ht": [0, 1]}),
                         dict(date="2025-08-17", team1="Burnley FC", team2="Aston Villa FC", score=[0, 0])]}  # fmt: skip
-    older = leagues.football_games(told, 2025, "pl")
+    older = leagues.football_games(told, 2025)
     assert older[0].stages == ((0, 1),) and older[1][6:8] == (0, 0)
     newer = [older[0]._replace(season=2026, home="Aston Villa", away="FC Arsenal")]
     assert [(g.home, g.away) for g in leagues.joined(older, newer)][:2] == [("Aston Villa", "FC Arsenal"), ("Burnley FC", "Aston Villa")]

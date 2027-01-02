@@ -1,7 +1,7 @@
 """European cups and the leagues their clubs play in, from openfootball (CC0).
 
-    python -m research.europe.data fetch    # into .data/europe, once
-    python -m research.europe.data show     # what is there, and how many clubs are found in their league
+python -m research.europe.data fetch    # into .data/europe, once
+python -m research.europe.data show     # what is there, and how many clubs are found in their league
 """
 
 import argparse
@@ -32,8 +32,16 @@ def season(year):
 
 def fetch():
     DATA.mkdir(parents=True, exist_ok=True)
-    wanted = {f"{c}-{y}.txt": f"{RAW}champions-league/master/{season(y)}/{c}.txt" for c in CUPS for y in YEARS}
-    wanted |= {f"{k}-{y}.json": f"{RAW}football.json/master/{season(y)}/{k}.json" for k in LEAGUES for y in YEARS}
+    wanted = {
+        f"{c}-{y}.txt": f"{RAW}champions-league/master/{season(y)}/{c}.txt"
+        for c in CUPS
+        for y in YEARS
+    }
+    wanted |= {
+        f"{k}-{y}.json": f"{RAW}football.json/master/{season(y)}/{k}.json"
+        for k in LEAGUES
+        for y in YEARS
+    }
 
     def one(item):
         name, url = item
@@ -50,13 +58,17 @@ def fetch():
 
 
 DAY = re.compile(r"^\s*(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[ ,]+(\w{3})[ /](\d+)(?: (\d{4}))?\s*$")
-GAME = re.compile(r"^\s+(?:\d\d:\d\d\s+)?(\S.*?) \((\w{3})\)\s+v\s+(\S.*?) \((\w{3})\)\s+(\d+-\d+.*)$")
+GAME = re.compile(
+    r"^\s+(?:\d\d:\d\d\s+)?(\S.*?) \((\w{3})\)\s+v\s+(\S.*?) \((\w{3})\)\s+(\d+-\d+.*)$"
+)
 
 
 def ninety(text):
     """The score after 90 minutes: where there was more, it stands in the brackets before that at half-time."""
     first = re.match(r"(\d+)-(\d+)", text)
-    told = re.search(r"a\.e\.t\. \((\d+)-(\d+)", text) or re.search(r"pen\. (?:\d+-\d+ a\.e\.t\. )?\((\d+)-(\d+)", text)
+    told = re.search(r"a\.e\.t\. \((\d+)-(\d+)", text) or re.search(
+        r"pen\. (?:\d+-\d+ a\.e\.t\. )?\((\d+)-(\d+)", text
+    )
     if "pen." in text or "a.e.t" in text:
         return (int(told[1]), int(told[2])) if told else None
     return int(first[1]), int(first[2])
@@ -106,7 +118,12 @@ SAME = {"PSV": "PSV Eindhoven", "NEC": "NEC Nijmegen", "Vitesse": "SBV Vitesse",
 
 
 def words(name):
-    flat = unicodedata.normalize("NFKD", name.replace("ø", "o")).encode("ascii", "ignore").decode().lower()
+    flat = (
+        unicodedata.normalize("NFKD", name.replace("ø", "o"))
+        .encode("ascii", "ignore")
+        .decode()
+        .lower()
+    )
     return frozenset(re.findall(r"[a-z0-9]+", flat.replace(".", "")))
 
 
@@ -131,16 +148,23 @@ def unified():
         for g in cups + homes:
             for side in ("home", "away"):
                 g[side] = SAME.get(g[side], g[side])
-    for _, homes in raw.values():  # A league itself has written some clubs in two ways over the years.
+    for (
+        _,
+        homes,
+    ) in raw.values():  # A league itself has written some clubs in two ways over the years.
         for g in homes:
             for side in ("home", "away"):
                 known[g["home_league"]].add(g[side])
     one = {}
     for land, names in known.items():
         for n in sorted(names, key=lambda n: (-len(words(n)), n)):
-            like = [m for m in one.values() if m[1] == land and words(m[0]) - PLAIN and words(m[0]) - PLAIN == words(n) - PLAIN]
+            like = [
+                m
+                for m in one.values()
+                if m[1] == land and words(m[0]) - PLAIN and words(m[0]) - PLAIN == words(n) - PLAIN
+            ]
             one[n, land] = like[0] if len({x[0] for x in like}) == 1 else (n, land)
-    for y, (cups, homes) in raw.items():
+    for cups, homes in raw.values():
         for g in homes:
             for side in ("home", "away"):
                 g[side] = one[g[side], g["home_league"]][0]
@@ -166,10 +190,24 @@ def main():
     if parser.parse_args().what == "fetch":
         return fetch()
     for y, (cups, homes) in unified().items():
-        here, lands = {(g["home"], g["home_league"]) for g in homes}, {g["home_league"] for g in homes}
+        here, lands = (
+            {(g["home"], g["home_league"]) for g in homes},
+            {g["home_league"] for g in homes},
+        )
         sides = {(g["home"], g["home_league"]) for g in cups}
         lost = sorted(s for s in sides if s[1] in lands and s not in here)
-        print(y, dict(Counter(g["cup"] for g in cups)), len(homes), "league games;", len(sides), "clubs,", len(sides & here), "in a league;", "lost", lost[:9])
+        print(
+            y,
+            dict(Counter(g["cup"] for g in cups)),
+            len(homes),
+            "league games;",
+            len(sides),
+            "clubs,",
+            len(sides & here),
+            "in a league;",
+            "lost",
+            lost[:9],
+        )
 
 
 if __name__ == "__main__":

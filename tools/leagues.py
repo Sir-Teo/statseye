@@ -23,11 +23,14 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
+from urllib.error import HTTPError
 from zoneinfo import ZoneInfo
 
 from research.freeze.matchday import GERMANY, NFL, _get, season_of
 from statseye.gui.read import read
 from statseye.gui.within import learned
+
+from . import europe
 
 FIELDS = "date", "season", "home", "away", "home_score", "away_score", "neutral"
 LEARNED = "who", "rest", "cup"
@@ -103,7 +106,8 @@ CLUBS = dict(
     ).split("|")
 )
 """One name for each club of other countries, which OpenLigaDB has under several and in German."""
-ABROAD = "pl", "ucl", "uel"
+CUPS = "ucl", "uel"
+ABROAD = "pl", *CUPS
 TEAMS = dict(
     part.split(" ", 1)
     for part in (
@@ -181,7 +185,7 @@ def open_games(seasons: dict[int, list[dict]]) -> list[Game]:
     return sorted(out, key=lambda g: g[2:6])
 
 
-def football_games(told: dict, year: int, league: str) -> list[Game]:
+def football_games(told: dict, year: int) -> list[Game]:
     """The games of one season of football.json."""
     out = []
     for m in told["matches"]:
@@ -260,17 +264,42 @@ def _league(league: str, today: date) -> list[Game]:
     if not code:
         return newer
     older = [g for y in years if not known.get(y)
-             for g in football_games(json.loads(_get(FOOTBALL.format(f"{y}-{(y + 1) % 100:02}", code))), y, league)]  # fmt: skip
+             for g in football_games(json.loads(_get(FOOTBALL.format(f"{y}-{(y + 1) % 100:02}", code))), y)]  # fmt: skip
     return joined(older, newer) if newer else older
 
 
-def fetch(today: date) -> dict[str, tuple[list[Game], int]]:
-    """The games of each league that is up to date, and how many were left out as they have no score."""
+def _home(code: str, today: date) -> list[Game]:
+    """A league that is only learned from. Its newest season may not be there yet."""
+    out, now = [], season_of(today)
+    for y in range(now - SEASONS + 1, now + 1):
+        try:
+            out += football_games(json.loads(_get(FOOTBALL.format(f"{y}-{(y + 1) % 100:02}", code), 1)), y)
+        except HTTPError as why:
+            if why.code != 404:
+                raise
+    return out
+
+
+def fetch(today: date) -> tuple[dict[str, tuple[list[Game], int]], dict[str, list[Game]]]:
+    """The games of each league that is up to date, and how many were left out as they have no score. And
+    the games of each country's league that the European cups are told from, old or not."""
     with ThreadPoolExecutor(6) as pool:
-        got = dict(zip(LEAGUES, pool.map(lambda k: tidy(_league(k, today), today), LEAGUES), strict=True))
+        raw = dict(zip(LEAGUES, pool.map(lambda k: _league(k, today), LEAGUES), strict=True))
+        more = dict(zip(europe.MORE.values(), pool.map(lambda k: _home(k, today), europe.MORE), strict=True))
+    got = {k: tidy(v, today) for k, v in raw.items()}
     for league in (k for k, v in got.items() if v is None):
         print(f"{LEAGUES[league]['title']} is left out: its source has fallen behind")
-    return {k: v for k, v in got.items() if v}
+    return {k: v for k, v in got.items() if v}, {land: raw[k] for k, land in europe.HOME.items()} | more
+
+
+def _heard(homes: dict[str, list[Game]], today: date) -> str:
+    """What the page says of a cup that was learned with the clubs' leagues."""
+    last = {land: max(g.date for g in games if g.home_score != "") for land, games in homes.items()}
+    old = sorted(x for x, day in last.items() if day < f"{today - timedelta(days=45)}")
+    said = f"These forecasts also learn from the national leagues of {len(homes)} countr{'y' if len(homes) == 1 else 'ies'}."
+    if old:
+        said += f" For {len(old)} of them no scores of the last weeks are known."
+    return said + " Check forecasts uses the games of this competition alone."
 
 
 def told(files: dict[str, str], lost: dict[str, int] | None = None) -> list[dict]:
@@ -285,26 +314,36 @@ def told(files: dict[str, str], lost: dict[str, int] | None = None) -> list[dict
     return out
 
 
-def _learn(league: str, title: str, what: str, text: str) -> tuple[str, bytes]:
-    return f"{league}-{what}.bin", learned(what, read(text.encode(), title))
+def _learn(league: str, title: str, what: str, text: str, more: list[dict]) -> tuple[str, bytes]:
+    if more:
+        return f"{league}-{what}.bin", learned(what, more, title)
+    return f"{league}-{what}.bin", learned(what, read(text.encode(), title).rows)
 
 
-def known(files: dict[str, str]) -> dict[str, bytes]:
-    """What was learned of each league, so that its forecasts are there at once."""
-    work = [(x["id"], x["title"], what, files[x["id"]]) for x in told(files) for what in x["learned"]]
+def known(files: dict[str, str], more: list[dict] | None = None) -> dict[str, bytes]:
+    """What was learned of each league, so that its forecasts are there at once. The cups of Europe are
+    learned from ``more``, the rows of :func:`.europe.rows`."""
+    work = [(x["id"], x["title"], what, files[x["id"]], more if more and x["id"] in CUPS else [])
+            for x in told(files) for what in x["learned"]]  # fmt: skip
+    work.sort(key=lambda w: -len(w[4]))  # The long ones first, so that none is waited for alone.
     with ProcessPoolExecutor(4) as pool:
         return dict(pool.map(_learn, *zip(*work, strict=True)))
 
 
-def save(folder: Path, got: dict[str, tuple[list[Game], int]], today: date) -> list[dict]:
-    """Write the files of the leagues, and what was learned of each. Gives what the page shows of them."""
+def save(folder: Path, got: dict[str, tuple[list[Game], int]], today: date,
+         homes: dict[str, list[Game]] | None = None) -> list[dict]:  # fmt: skip
+    """Write the files of the leagues, and what was learned of each. Gives what the page shows of them.
+    With ``homes`` the European cups are learned from them too."""
     folder.mkdir(parents=True, exist_ok=True)
     files = {k: written(games) for k, (games, _) in got.items()}
     for league, text in files.items():
         (folder / f"{league}.csv").write_text(text, encoding="utf-8", newline="")
-    for name, raw in known(files).items():
+    cups = {LEAGUES[k]["title"]: got[k][0] for k in CUPS if k in got}
+    for name, raw in known(files, europe.rows(cups, homes) if homes and cups else None).items():
         (folder / name).write_bytes(raw)
     some = told(files, {k: n for k, (_, n) in got.items()})
+    if homes:
+        some = [x | {"note": _heard(homes, today)} if x["id"] in CUPS else x for x in some]
     since = f"{today - timedelta(days=RECENT)}"
     late = {k: [g for g in games if g.date >= since] for k, (games, _) in got.items()}
     for name, what in (("leagues", some), ("games", late)):
@@ -318,7 +357,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--into", type=Path, required=True, metavar="FOLDER")
     today = datetime.now(UTC).date()
-    for league in save(parser.parse_args(argv).into, fetch(today), today):
+    got, homes = fetch(today)
+    for league in save(parser.parse_args(argv).into, got, today, homes):
         print(f"{league['title']}, results through {league['through']}"
               + (f", {league['lost']} games without a score left out" if league["lost"] else ""))  # fmt: skip
     return 0

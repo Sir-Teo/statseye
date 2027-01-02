@@ -12,13 +12,13 @@ program in the same page, and nothing from a file of somebody's is ever unpickle
 
 import json
 import pickle
+import zlib
 from collections.abc import Callable
 from itertools import count
 from time import monotonic
 
 from . import routes
 from .desk import Desk
-from .read import File
 from .work import WORK, _run
 
 
@@ -90,14 +90,15 @@ class Front:
         """Take work that was done when the site was built. It comes with the program, from the same
         place, and is trusted as the program is."""
         errand = Errand(lambda: None)
-        errand.heard("done", pickle.loads(learned))
+        errand.heard("done", pickle.loads(zlib.decompress(learned)))
         self.desk.of(file).jobs[what] = errand
         return {}
 
 
-def learned(what: str, file: File) -> bytes:
-    """What :class:`Front` takes as known of a file: the work, done now."""
-    return pickle.dumps(WORK[what](file.rows, tell=lambda said: None))
+def learned(what: str, rows: list[dict], about: str = "") -> bytes:
+    """What :class:`Front` takes as known of a file: the work, done now. The rows may be more than those of
+    the file, where ``about`` names the competition that is its own."""
+    return zlib.compress(pickle.dumps(WORK[what](rows, about, tell=lambda said: None)), 9)
 
 
 class _Pipe:
