@@ -116,6 +116,51 @@
       some.length > FIRST ? more(`games ${l.id}`, `All ${some.length} games`, (on) => games(on ? some : some.slice(0, FIRST), `${l.title}, games to come`, true)) : games(some, `${l.title}, games to come`, true)]
       : make("p", { class: "none" }, "No game is set at the moment."));
 
+  /* One team in all its leagues. Whom somebody follows is kept in this browser only. */
+  const KEPT = "statseye-team";
+  const teams = new Map();
+  for (const l of leagues) {
+    const of = (name) => { if (!teams.has(name)) teams.set(name, { name, seek: plain(name), games: [], ends: [] }); return teams.get(name); };
+    for (const g of l.games) { of(g.home).games.push(g); of(g.away).games.push(g); }
+    for (const t of l.season || []) of(t[0]).ends.push([l, t]);
+    for (const [name, p] of l.cup || []) if (p > 0) of(name).ends.push([l, p]);
+  }
+  for (const t of teams.values()) t.games.sort((a, b) => a.time - b.time);
+  let followed = null;
+  try { followed = localStorage.getItem(KEPT); } catch { /* It is asked again next time. */ }
+  const follow = (name) => {
+    followed = name;
+    try { if (name) localStorage.setItem(KEPT, name); else localStorage.removeItem(KEPT); } catch { /* It lasts until the page is closed. */ }
+    mine();
+    draw();
+  };
+  const team = (t, own) => {
+    const fact = (name, value) => make("div", {}, make("dt", {}, name), make("dd", {}, value));
+    const heads = t.ends.map(([l, x]) => make("div", { class: "end" }, make("h4", {}, make("a", { href: `#league-${l.id}` }, l.title)),
+      make("dl", {}, typeof x === "number" ? fact("Wins the cup", pct(x)) : [fact("Points now", String(x[1])), fact("At the end", x[2].toFixed(1)), fact("Finishes first", pct(x[3])),
+        x[4] ? fact("Top 4", pct(x[4])) : null, x[5] ? fact("Last 3", pct(x[5])) : null])));
+    const next = t.games.slice(0, 4), on = followed === t.name;
+    return make("article", { class: "club", "aria-label": t.name },
+      make("header", {}, make("h3", {}, t.name), make("button", { type: "button", class: "unfold", "aria-pressed": String(on), onclick: () => {
+        follow(on ? null : t.name);
+        const again = [...document.querySelectorAll(".club button")].find((x) => x.closest(".club").getAttribute("aria-label") === t.name);
+        (again || at("board-seek")).focus();
+      } }, on ? "Following" : "Follow")),
+      heads.length ? make("div", { class: "ends" }, heads) : null,
+      next.length ? make("ol", {}, next.map((g) => {
+        const home = g.home === t.name, win = g.chances[home ? 0 : 2], rail = make("i", {});
+        rail.style.width = `${win * 100}%`;
+        return make("li", {}, make("a", { href: link(g) }, make("small", {}, `${day(g)} · ${g.league.title}`), make("span", {}, `${home ? "Home to" : "Away to"} ${home ? g.away : g.home}`),
+          make("span", { class: "rail", "aria-hidden": "true" }, rail), make("b", {}, `${pct(win)} to win`)));
+      })) : make("p", { class: "none" }, "No game is set at the moment."),
+      own ? make("p", { class: "fine" }, "Your team is kept in this browser only.") : null);
+  };
+  const mine = () => {
+    const t = teams.get(followed);
+    at("mine").hidden = !t;
+    at("mine").replaceChildren(...(t ? [team(t, true)] : []));
+  };
+
   /* The page ---------------------------------------------------------------------------------- */
   let sport = "", seek = "", way = "league", days = 7;
   const list = at("board-list"), said = at("board-said");
@@ -124,6 +169,9 @@
     const n = here.reduce((sum, [, some]) => sum + some.length, 0);
     said.hidden = !seek && !sport;
     said.textContent = here.length ? `${many(n, "game")} in ${many(here.length, "league")}` : "No game to come has such a name.";
+    /* While somebody types there are many. A few are told of in full. */
+    const found = seek.length > 2 ? [...teams.values()].filter((t) => t.seek.includes(seek) && (!sport || t.games.some((g) => g.league.sport === sport) || t.ends.some(([l]) => l.sport === sport))) : [];
+    at("board-teams").replaceChildren(...(found.length <= 3 ? found : found.filter((t) => t.seek === seek)).filter((t) => t.name !== followed).map((t) => team(t)));
     at("board-jump").replaceChildren(...(way === "league" && here.length > 1 ? here.map(([l]) => make("a", { href: `#league-${l.id}` }, l.title)) : []));
     list.className = way;
     if (way === "league") return list.replaceChildren(...here.map(([l, some]) => card(l, some)));
@@ -146,5 +194,6 @@
   draw();
   soon();
   ended();
+  mine();
   at("forecasts").hidden = false;
 })();

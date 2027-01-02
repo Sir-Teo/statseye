@@ -78,6 +78,29 @@ linear-gradient(rgba(120,170,220,.05) 1px,transparent 1px) 0 0/100% 32px,linear-
 #played>a{display:inline-block;padding:8px 0;font-size:15px;font-weight:600}
 @media(max-width:1000px){#played ol{grid-template-columns:repeat(2,minmax(0,1fr))}#played li:nth-child(n+7){display:none}}
 @media(max-width:600px){#played ol{grid-template-columns:minmax(0,1fr)}#played li:nth-child(n+4){display:none}}
+#mine{margin:28px 0 0}
+#board-teams{display:grid;gap:14px}
+#board-teams:not(:empty){margin-top:18px}
+.club{background:var(--surface);border:1px solid var(--accent);border-radius:8px;padding:18px 22px}
+.club header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.club h3{margin:0;font-size:22px;min-width:0;overflow-wrap:break-word}
+.club .unfold{margin:0;flex:none}
+.club .unfold[aria-pressed=true]{background:var(--wash);border-color:var(--accent);color:var(--ink)}
+.ends{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:12px}
+.ends h4{margin:0;font-size:14px;letter-spacing:0}
+.ends dl{display:flex;flex-wrap:wrap;gap:6px 22px;margin:6px 0 0}
+.ends dl>div{display:flex;flex-direction:column-reverse}
+.ends dt{font-size:13px;color:var(--ink-2)}
+.ends dd{margin:0;font-size:21px;font-weight:680;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.club ol{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.club ol a{display:block;height:100%;padding:10px 12px;border:1px solid var(--grid);border-radius:6px;color:var(--ink);text-decoration:none;font-size:15px}
+.club ol a:is(:hover,:focus-visible){border-color:var(--accent)}
+.club ol :is(small,span,b){display:block}
+.club ol small{color:var(--ink-2);font-size:12.5px;line-height:1.4}
+.club ol .rail{margin:8px 0 5px}
+.club ol b{font-size:14px}
+@media(max-width:860px){.club ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.club{padding:15px 14px}.club ol{grid-template-columns:minmax(0,1fr)}.ends dl{gap:6px 18px}.ends dd{font-size:19px}}
 #forecasts{margin:34px 0 64px}
 #forecasts>h2{font-size:clamp(26px,3vw,34px)}
 #board-made,#board-said,.fine{color:var(--ink-2);margin:8px 0 0;font-size:15px}

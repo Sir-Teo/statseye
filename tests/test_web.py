@@ -579,6 +579,35 @@ def test_the_first_page_tells_all_leagues_and_all_forecasts(served, site, browse
 
 
 @BROWSER
+@pytest.mark.parametrize("width", [320, 1280])
+def test_a_team_is_told_in_one_card_and_followed(served, site, browser, width):
+    (here, _), _ = served
+    league = json.loads((site / "app/leagues/forecasts.json").read_text("utf-8"))["leagues"][0]
+    name, now, end, *_ = league["season"][0]
+    page, errors = browser.new_page(viewport={"width": width, "height": 900}), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.clock.set_fixed_time(f"{league['games'][0][0][:10]}T00:00:00Z")
+    page.goto(here)
+    page.locator("#board-list section.league").first.wait_for()
+    assert page.locator("#mine").is_hidden() and not page.locator(".club").count()
+    page.get_by_label("Find a team").fill(name.lower())
+    card = page.locator(f'#board-teams .club[aria-label="{name}"]')
+    card.wait_for()
+    said = card.inner_text()
+    assert "Bundesliga" in said and f"{end:.1f}" in said and "to win" in said
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    card.get_by_role("button", name="Follow").click()
+    assert not card.count() and page.locator("#mine h3").inner_text() == name
+    page.reload()
+    page.locator("#mine .club").wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#mine").get_by_role("button", name="Following").click()
+    assert page.locator("#mine").is_hidden() and page.evaluate("localStorage.length") == 0
+    page.locator("#board-seek").fill("no such")
+    assert not page.locator(".club").count() and not errors
+
+
+@BROWSER
 def test_a_game_on_the_first_page_opens_in_the_program(served, site, browser):
     (here, _), _ = served
     game = json.loads((site / "app/leagues/forecasts.json").read_text("utf-8"))["leagues"][0]["games"][2]
