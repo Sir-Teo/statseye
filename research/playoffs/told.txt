@@ -1,0 +1,49 @@
+22 seasons
+all weeks
+  makes the play-offs: half Brier 0.0560, the same for all 0.1185, who is in today 0.0938
+    0% to 2%: told 0.4%, happened 0.6% of 494
+    2% to 10%: told 5.4%, happened 7.0% of 257
+    10% to 25%: told 17.2%, happened 18.3% of 251
+    25% to 50%: told 37.2%, happened 38.6% of 321
+    50% to 75%: told 62.5%, happened 59.5% of 284
+    75% to 90%: told 82.5%, happened 81.8% of 170
+    90% to 98%: told 94.5%, happened 92.4% of 158
+    98% to 100%: told 99.6%, happened 100.0% of 177
+  wins the division: half Brier 0.0440, the same for all 0.0938
+    0% to 2%: told 0.3%, happened 0.1% of 783
+    2% to 10%: told 5.4%, happened 6.2% of 323
+    10% to 25%: told 17.3%, happened 21.1% of 279
+    25% to 50%: told 36.3%, happened 31.7% of 265
+    50% to 75%: told 61.4%, happened 61.8% of 191
+    75% to 90%: told 81.9%, happened 80.7% of 109
+    90% to 98%: told 94.4%, happened 94.8% of 77
+    98% to 100%: told 99.5%, happened 100.0% of 85
+  is the first seed: half Brier 0.0153, the same for all 0.0293
+    0% to 2%: told 0.2%, happened 0.2% of 1510
+    2% to 10%: told 5.0%, happened 4.8% of 289
+    10% to 25%: told 15.9%, happened 12.2% of 147
+    25% to 50%: told 36.7%, happened 37.3% of 83
+    50% to 75%: told 60.7%, happened 71.7% of 46
+    75% to 90%: told 83.2%, happened 81.0% of 21
+    90% to 98%: told 93.8%, happened 100.0% of 10
+    98% to 100%: told 99.7%, happened 100.0% of 6
+  wins the Super Bowl: half Brier 0.0144, the same for all 0.0151
+    0% to 2%: told 0.4%, happened 0.5% of 1407
+    2% to 10%: told 4.9%, happened 6.2% of 497
+    10% to 25%: told 15.3%, happened 13.3% of 180
+    25% to 50%: told 31.0%, happened 14.3% of 28
+after 5 weeks
+  makes the play-offs: half Brier 0.0746, the same for all 0.1185, who is in today 0.1264
+  wins the division: half Brier 0.0598, the same for all 0.0938
+  is the first seed: half Brier 0.0222, the same for all 0.0293
+  wins the Super Bowl: half Brier 0.0148, the same for all 0.0151
+after 10 weeks
+  makes the play-offs: half Brier 0.0550, the same for all 0.1185, who is in today 0.0909
+  wins the division: half Brier 0.0433, the same for all 0.0938
+  is the first seed: half Brier 0.0161, the same for all 0.0293
+  wins the Super Bowl: half Brier 0.0142, the same for all 0.0151
+after 14 weeks
+  makes the play-offs: half Brier 0.0386, the same for all 0.1185, who is in today 0.0639
+  wins the division: half Brier 0.0288, the same for all 0.0938
+  is the first seed: half Brier 0.0076, the same for all 0.0293
+  wins the Super Bowl: half Brier 0.0141, the same for all 0.0151

@@ -117,7 +117,13 @@ def seeds(games: Sequence[tuple[str, str, int]], lot: random.Random | None = Non
 
 
 def play_offs(rest, times: int = 10_000, seed: int = 1, places: int = 7) -> dict[str, list[float]]:
-    """Each side's chance to make the play-offs, to win its division, to be the first seed and to win the Super Bowl.
+    """Each side's chance to make the play-offs, to win its division, to be the first seed and to win the Super Bowl."""
+    end, came = played_out(rest, times, seed, places)
+    return {t: came[:, i].mean(0).tolist() for i, t in enumerate(end.teams)}
+
+
+def played_out(rest, times: int = 10_000, seed: int = 1, places: int = 7) -> tuple[End, np.ndarray]:
+    """The regular season as often as it was played out, and which of the four each side reached then: seasons by sides by these.
 
     ``rest`` is a regular season as :func:`statseye.gui.answer.rest` has it. Of each conference seven sides are in, the first of which
     waits a round. Before 2020 it was six ``places``, and the first two waited. The best left is at home to the worst left. The final is on neutral ground."""
@@ -143,7 +149,7 @@ def play_offs(rest, times: int = 10_000, seed: int = 1, places: int = 7) -> dict
         return means[a, b, neutral]
 
     rng, luck, lot, known = np.random.default_rng(seed + 1), rest.wider.luck(model.luck), random.Random(seed), {}
-    counts = {t: [0, 0, 0, 0] for t in end.teams}
+    came = np.zeros((times, len(end.teams), 4), bool)
     strays = luck * rng.standard_normal((times, 13))
     for n in range(times):
         ends, games = end.ends[n].tobytes(), iter(strays[n])
@@ -156,15 +162,23 @@ def play_offs(rest, times: int = 10_000, seed: int = 1, places: int = 7) -> dict
         finalists = []
         for some in known[ends].values():
             for k, t in enumerate(some):
-                counts[t][0] += 1
-                counts[t][1] += k < 4
-                counts[t][2] += k == 0
+                came[n, at[t], :3] = True, k < 4, k == 0
             left = [*some[: 8 - places], *(winner(some[k], some[7 - k]) for k in range(8 - places, 4))]
             left.sort(key=some.index)
             left = sorted((winner(left[0], left[3]), winner(left[1], left[2])), key=some.index)
             finalists.append(winner(*left))
-        counts[winner(*finalists, neutral=True)][3] += 1
-    return {t: [x / times for x in c] for t, c in counts.items()}
+        came[n, at[winner(*finalists, neutral=True)], 3] = True
+    return end, came
 
 
-__all__ = ["DIVISIONS", "play_offs", "seeds"]
+def records(rest) -> dict[str, str]:
+    """What each side has won and lost this season, and tied if it has: 12-3 or 9-5-1."""
+    now, out = rest.coming[0].season, {s: [0, 0, 0] for s in DIVISION}
+    for g in rest.past:
+        if g.contest.season == now:
+            for side, by in ((g.contest.home, g.margin), (g.contest.away, -g.margin)):
+                out[next(iter(side)).removeprefix("team:")][0 if by > 0 else 1 if by < 0 else 2] += 1
+    return {s: "-".join(map(str, x if x[2] else x[:2])) for s, x in out.items()}
+
+
+__all__ = ["DIVISION", "DIVISIONS", "play_offs", "played_out", "records", "seeds"]

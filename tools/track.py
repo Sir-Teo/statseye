@@ -35,6 +35,7 @@ from statseye.gui.answer import _day
 from statseye.midgame import chances
 from statseye.skill import Forecast
 
+from . import playoffs
 from .leagues import season_of
 
 FOLDER = Path(__file__).resolve().parents[1] / "track"
@@ -92,6 +93,8 @@ def lock(leagues: Path, now: str) -> dict:
             end = _kept(leagues / f"{name}-rest.bin").end(league["points"])
             held["season"] = {t["name"]: [round(t["mean"], 2), round(t["places"][0], 4)] for t in end["teams"]}
             held["rule"] = league["points"]
+            if name == "nfl" and set(held["season"]) == set(playoffs.DIVISION):
+                held["playoffs"] = {t: [round(x, 4) for x in p] for t, p in playoffs.play_offs(_kept(leagues / f"{name}-rest.bin")).items()}
         if some:
             out[name] = held
     return {"locked": now, "leagues": out}

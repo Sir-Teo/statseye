@@ -628,6 +628,32 @@ def test_a_title_race_is_read_off_by_mouse_and_by_keys(served, site, browser, wi
 
 @BROWSER
 @pytest.mark.parametrize("width", [320, 1280])
+def test_who_makes_the_play_offs_is_told(served, site, browser, width):
+    (here, _), _ = served
+    told = json.loads((site / "app/leagues/forecasts.json").read_text("utf-8"))
+    league = told["leagues"][0]
+    names = [t[0] for t in league["season"]]
+    some = [[names[0], "AFC", "12-3", 1, 1, 0.9, 0.4], [names[1], "NFC", "9-5-1", 0.42, 0.1, 0, 0.05]]
+    told["leagues"] = [league | {"playoffs": some, "goal": {"race": "Wins the Super Bowl", "stake": "to make the play-offs", "went": "win the Super Bowl"}}]
+    page, errors = browser.new_page(viewport={"width": width, "height": 900}), []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.route("**/forecasts.json*", lambda route: route.fulfill(json=told))
+    page.goto(here)
+    card = page.locator("#league-bl1")
+    card.get_by_role("heading", name="Makes the play-offs").wait_for()
+    assert "Finishes first" not in card.inner_text() and f"In, or as good as: {names[0]}." in card.inner_text()
+    (row,) = card.locator(".open li").all_inner_texts()
+    assert names[1] in row and "42%" in row
+    card.get_by_role("button", name="Whole table").click()
+    assert "100%" in card.get_by_role("table", name="Bundesliga, AFC").inner_text() and "42%" in card.get_by_role("table", name="Bundesliga, NFC").inner_text()
+    page.get_by_label("Find a team").fill(names[1].lower())
+    said = page.locator(f'.club[aria-label="{names[1]}"]').inner_text()
+    assert all(x in said for x in ("Record", "9-5-1", "Play-offs", "42%", "Super Bowl", "5%"))
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth") and not errors
+
+
+@BROWSER
+@pytest.mark.parametrize("width", [320, 1280])
 def test_a_team_is_told_in_one_card_and_followed(served, site, browser, width):
     (here, _), _ = served
     league = json.loads((site / "app/leagues/forecasts.json").read_text("utf-8"))["leagues"][0]

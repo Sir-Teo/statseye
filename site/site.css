@@ -148,6 +148,8 @@ linear-gradient(rgba(120,170,220,.05) 1px,transparent 1px) 0 0/100% 32px,linear-
 .went .over span+span+span{top:111px}
 .went p{margin:4px 0 0;color:var(--ink-2);font-size:13px}
 .ends-of{display:flex;justify-content:space-between;color:var(--ink-2);font-size:13px;margin:4px 42px 0 0}
+#forecasts .standings td:nth-child(3){white-space:nowrap}
+.sure{margin:6px 0 0;color:var(--ink-2);font-size:14px}
 .stake{display:block;margin-top:2px;padding:11px 14px;border:1px solid var(--grid);border-radius:6px;color:var(--ink);text-decoration:none;font-size:15px}
 .stake:is(:hover,:focus-visible){border-color:var(--accent)}
 .stake b,.stake small{display:block}

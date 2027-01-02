@@ -15,6 +15,7 @@ from statseye import any_sport
 from statseye.gui import answer
 from statseye.gui.answer import _day
 
+from . import playoffs
 from .track import _games, _kept
 
 
@@ -62,6 +63,35 @@ EVERY, LEAST = 14, 30
 """Days from one point of a title race to the next, and the scored games without which nothing is told of a day."""
 
 
+NFL = {"race": "Wins the Super Bowl", "stake": "to make the play-offs", "went": "win the Super Bowl"}
+GOALS = {"nfl": NFL, "del": {"race": "First after the main round"}}
+"""What the first place is called where it is not the title. The page has words of its own for the rest."""
+
+
+def post_season(path: Path, chances: dict[tuple, tuple]) -> tuple[list[list], list[list]]:
+    """Of each side of the NFL its conference, its record and its chances of :func:`tools.playoffs.play_offs`, the likeliest to win
+    it all first. And the coming games on which most hangs for who makes the play-offs, as :func:`stakes` tells them."""
+    rest = _kept(path)
+    (end, came), won = playoffs.played_out(rest), playoffs.records(rest)
+    made, out = came[:, :, 0], []
+    rows = [[t, playoffs.DIVISION[t][:3], won[t], *came[:, i].mean(0).round(4).tolist()] for i, t in enumerate(end.teams)]
+    games = rest.fixtures()
+    until = (date.fromisoformat(_day(games[0].at)) + timedelta(days=SOON)).isoformat()
+    for n, c in enumerate(games):
+        two = any_sport.names(c)
+        if (key := (_day(c.at), *two)) not in chances or key[0] >= until:
+            continue
+        ends = [made[end.ends[:, n] == x].mean(0) if (end.ends[:, n] == x).mean() >= 0.02 else None for x in (1, 0, -1)]
+        if ends[0] is None or ends[2] is None:
+            continue
+        moved = sum((end.ends[:, n] == x).mean() * abs(e - made.mean(0)).sum() for x, e in zip((1, 0, -1), ends, strict=True) if e is not None)
+        side = max(two, key=lambda s: abs(ends[0][end.teams.index(s)] - ends[2][end.teams.index(s)]))
+        its = [None if e is None else round(float(e[end.teams.index(side)]), 3) for e in (ends if side == two[0] else ends[::-1])]
+        if its[0] - its[2] >= MOVES:
+            out.append((moved, [chances[key][0], *two, side, *its]))
+    return sorted(rows, key=lambda r: (-r[6], -r[3], r[0])), [x for _, x in sorted(out, key=lambda x: -x[0])[:3]]
+
+
 def way(path: Path, points: str, sides: list[str], ends: list[float]) -> dict | None:
     """How likely each of ``sides`` was to end first through the season: as it is told today, from the results to each day alone.
 
@@ -75,7 +105,9 @@ def way(path: Path, points: str, sides: list[str], ends: list[float]) -> dict | 
         upto = day.isoformat()
         if sum(d <= upto for d in scored) >= LEAST:
             known = [r if r["date"] <= upto else r | dict(home_score="", away_score="") for r in rows]
-            first = {t["name"]: t["places"][0] for t in answer.rest(known).end(points)["teams"]}
+            rest = answer.rest(known)
+            first = ({s: x[3] for s, x in playoffs.play_offs(rest).items()} if path.stem == "nfl" and len(rest.groups[0]) == 32 else
+                     {t["name"]: t["places"][0] for t in rest.end(points)["teams"]})  # fmt: skip
             out.append((upto, [round(first[s], 3) for s in sides]))
         day += timedelta(days=EVERY)
     out.append((last.isoformat(), [round(x, 3) for x in ends]))
@@ -111,7 +143,13 @@ def board(leagues: Path) -> list[dict]:
     with ProcessPoolExecutor(4) as pool:
         for (held, *_), told in zip(work, pool.map(stakes, *zip(*(w[1:] for w in work), strict=True)) if work else (), strict=True):
             held["stakes"] = told
-        tops = [sorted(((t[0], t[3]) for t in held["season"]), key=lambda t: -t[1])[:3] for held, *_ in work]
+            if held["id"] in GOALS:
+                held["goal"] = GOALS[held["id"]]
+        for held, path, _, known in work:
+            if held["id"] == "nfl" and {t[0] for t in held["season"]} == set(playoffs.DIVISION):
+                held["playoffs"], held["stakes"] = pool.submit(post_season, path, known).result()
+        tops = [[(t[0], t[6]) for t in held["playoffs"][:3]] if "playoffs" in held else
+                sorted(((t[0], t[3]) for t in held["season"]), key=lambda t: -t[1])[:3] for held, *_ in work]  # fmt: skip
         ways = [pool.submit(way, leagues / f"{w[0]['id']}.csv", w[2], *map(list, zip(*top, strict=True))) for w, top in zip(work, tops, strict=True)]
         for (held, *_), told in zip(work, ways, strict=True):
             held["way"] = told.result()
