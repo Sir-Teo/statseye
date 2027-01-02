@@ -17,6 +17,7 @@ Run `uv run --locked pytest -q` to collect the engine and research tests togethe
 - [Combining Quick and Adaptive across 213 league-seasons](league_blend/README.md) · [Evaluation plan](league_blend/plan.md)
 - [Who wins from the score at half-time, tested once on 1,780 soccer games](live/README.md) · [Plan](live/plan.md) · [Other minutes and sports](live/wider.md)
 - [European cups told with the clubs' own leagues, tested once on 1,229 games](europe/README.md) · [Plan](europe/plan.md)
+- [The German Cup told with the clubs' leagues, tested once on 252 games](pokal/README.md) · [Plan](pokal/plan.md)
 - [A better start for leagues with few results, tested once on 100 unseen league-seasons](small/README.md) · [Plan](small/plan.md)
 - [Testing the odds for competitors with no earlier appearances](first_starts/README.md)
 - [Testing forecast confidence on matches and fields](confidence/README.md)

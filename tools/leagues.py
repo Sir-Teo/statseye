@@ -51,6 +51,7 @@ LEAGUES = {
     "fr1": {"title": "Ligue 1", **ENGLISH, **SOCCER},
     "ucl": {"title": "Champions League", **OPEN, **SOCCER, "table": False},
     "uel": {"title": "Europa League", **OPEN, **SOCCER, "table": False},
+    "dfb": {"title": "DFB-Pokal", **OPEN, **SOCCER, "table": False, "once": True},
     "ere": {"title": "Eredivisie", **OPEN, **SOCCER},
     "pt1": {"title": "Primeira Liga", **ENGLISH, **SOCCER},
     "ffb1": {"title": "Frauen-Bundesliga", **OPEN, **SOCCER},
@@ -68,9 +69,9 @@ LEAGUES = {
             "Scores are those after 60 minutes. The table leaves out the extra point for a win after that."},
 }  # fmt: skip
 """``table`` is false where no season with one table is being played. ``regular`` is how many games each side
-has in the table, where the source has the play-offs in the same season."""
+has in the table, where the source has the play-offs in the same season. ``once`` is for a cup of single games."""
 ASKED = {
-    **{k: {y: k for y in (2024, 2025, 2026)} for k in ("bl1", "bl2", "bl3")},
+    **{k: {y: k for y in (2024, 2025, 2026)} for k in ("bl1", "bl2", "bl3", "dfb")},
     "del": {2025: "del", 2026: "del"},
     "ffb1": {2024: "fbl1", 2025: "fbl1", 2026: "ffb1"},
     "ucl": {2024: "ucl24", 2025: "ucl", 2026: "ucl"}, "uel": {2024: "uel24", 2026: "uel2026"},
@@ -109,6 +110,8 @@ CLUBS = dict(
 )
 """One name for each club of other countries, which OpenLigaDB has under several and in German."""
 CUPS = "ucl", "uel"
+POKAL = "bl1", "bl2", "bl3"
+"""The leagues that the German Cup is told from, see ``research/pokal``."""
 ABROAD = "pl", *CUPS
 TEAMS = dict(
     part.split(" ", 1)
@@ -267,7 +270,8 @@ def _league(league: str, today: date) -> list[Game]:
     asked, code = ASKED.get(league, {}), CODES.get(league)
     last = asked.get(max(asked)) if asked else None
     known = {y: asked.get(y, last if y > max(asked) else None) for y in years} if asked else {}
-    newer = open_games({y: json.loads(_get(f"{GERMANY}{name}/{y}")) for y, name in known.items() if name})
+    newer = open_games({y: json.loads(_get(f"{GERMANY}{name}/{y}")) for y, name in known.items() if name},
+                       LEAGUES[league].get("once", False))
     if league in ABROAD:
         newer = [g._replace(home=CLUBS.get(g.home, g.home), away=CLUBS.get(g.away, g.away)) for g in newer]
     if not code:
@@ -328,16 +332,35 @@ def told(files: dict[str, str], lost: dict[str, int] | None = None) -> list[dict
     return out
 
 
+POKAL_NOTE = (
+    "Chances are for 90 minutes. After a draw there is extra time. These forecasts also learn from the first three "
+    "divisions. Check forecasts uses the games of this competition alone."
+)
+
+
+def pokal_rows(cup: list[Game], divisions: dict[str, list[Game]]) -> list[dict]:
+    """The German Cup with the leagues of its clubs. Those of no league here are below the third division."""
+    where = {(g.season, s): k for k, games in divisions.items() for g in games for s in (g.home, g.away)}
+    title, out = LEAGUES["dfb"]["title"], []
+    for what, games in {title: cup, **divisions}.items():
+        for g in games:
+            if what == title or g.home_score != "":
+                out.append(dict(zip(FIELDS, map(str, g[2:9]), strict=True)) | {"competition": what} | {
+                    f"{side}_league": where.get((g.season, name), "below")
+                    for side, name in (("home", g.home), ("away", g.away))})  # fmt: skip
+    return sorted(out, key=lambda r: (r["date"], r["competition"], r["home"]))
+
+
 def _learn(league: str, title: str, what: str, text: str, more: list[dict]) -> tuple[str, bytes]:
     if more:
         return f"{league}-{what}.bin", learned(what, more, title)
     return f"{league}-{what}.bin", learned(what, read(text.encode(), title).rows)
 
 
-def known(files: dict[str, str], more: list[dict] | None = None) -> dict[str, bytes]:
-    """What was learned of each league, so that its forecasts are there at once. The cups of Europe are
-    learned from ``more``, the rows of :func:`.europe.rows`."""
-    work = [(x["id"], x["title"], what, files[x["id"]], more if more and x["id"] in CUPS else [])
+def known(files: dict[str, str], more: dict[str, list[dict]] | None = None) -> dict[str, bytes]:
+    """What was learned of each league, so that its forecasts are there at once. Those in ``more`` are learned
+    from the rows there, which hold other competitions too."""
+    work = [(x["id"], x["title"], what, files[x["id"]], (more or {}).get(x["id"], []))
             for x in told(files) for what in x["learned"]]  # fmt: skip
     work.sort(key=lambda w: -len(w[4]))  # The long ones first, so that none is waited for alone.
     with ProcessPoolExecutor(4) as pool:
@@ -352,12 +375,18 @@ def save(folder: Path, got: dict[str, tuple[list[Game], int]], today: date,
     files = {k: written(games) for k, (games, _) in got.items()}
     for league, text in files.items():
         (folder / f"{league}.csv").write_text(text, encoding="utf-8", newline="")
-    cups = {LEAGUES[k]["title"]: got[k][0] for k in CUPS if k in got}
-    for name, raw in known(files, europe.rows(cups, homes) if homes and cups else None).items():
+    more = {}
+    if homes and (cups := {LEAGUES[k]["title"]: got[k][0] for k in CUPS if k in got}):
+        more = dict.fromkeys((k for k in CUPS if k in got), europe.rows(cups, homes))
+    if "dfb" in got and all(k in got for k in POKAL):
+        more["dfb"] = pokal_rows(got["dfb"][0], {k: got[k][0] for k in POKAL})
+    for name, raw in known(files, more).items():
         (folder / name).write_bytes(raw)
     some = told(files, {k: n for k, (_, n) in got.items()})
     if homes:
         some = [x | {"note": _heard(homes, today)} if x["id"] in CUPS else x for x in some]
+    if "dfb" in more:
+        some = [x | {"note": POKAL_NOTE} if x["id"] == "dfb" else x for x in some]
     since = f"{today - timedelta(days=RECENT)}"
     late = {k: [g for g in games if g.date >= since] for k, (games, _) in got.items()}
     for name, what in (("leagues", some), ("games", late)):

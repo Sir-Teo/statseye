@@ -38,12 +38,12 @@ python -m tools.build_site --into "$preview/statseye" --app --leagues "$preview/
 
 | Source | Licence | Leagues |
 |---|---|---|
-| [OpenLigaDB](https://www.openligadb.de) | ODbL 1.0 | Bundesliga, 2. Bundesliga, 3. Liga, Frauen-Bundesliga, three regional leagues, Premier League, Eredivisie, Champions League, Europa League, DEL |
+| [OpenLigaDB](https://www.openligadb.de) | ODbL 1.0 | Bundesliga, 2. Bundesliga, 3. Liga, Frauen-Bundesliga, three regional leagues, Premier League, Eredivisie, Champions League, Europa League, DFB-Pokal, DEL |
 | [openfootball](https://github.com/openfootball/football.json) | CC0 | Earlier seasons of the Premier League and the Eredivisie. La Liga, Serie A, Ligue 1, Primeira Liga and the Championship once it has newer scores |
 | [International results](https://github.com/martj42/international_results) | CC0 | National teams |
 | [nflverse](https://github.com/nflverse/nflverse-data) | CC BY 4.0 | NFL |
 
-The Champions League and the Europa League are learned from together with the national leagues of their clubs, as [this test](../research/europe/README.md) supports. `tools/europe.py` says in which country each club plays. A new club stops the build until it is added there.
+The Champions League and the Europa League are learned from together with the national leagues of their clubs, as [this test](../research/europe/README.md) supports. `tools/europe.py` says in which country each club plays. A new club stops the build until it is added there. The DFB-Pokal is learned from with the [first three divisions](../research/pokal/README.md) in the same way.
 
 A league whose source has fallen behind is left out and comes back by itself. The NHL is left out because its terms are unclear, and the NBA because this season is [kept for a study](../research/decisions.md).
 

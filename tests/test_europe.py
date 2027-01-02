@@ -88,3 +88,46 @@ def test_a_cup_learns_from_the_leagues_and_shows_only_its_own_games(tmp_path):
     assert {s["name"] for s in who.sides} == set(clubs)
     assert "Luton" not in (tmp_path / "ucl.csv").read_text("utf-8")
     assert json.loads((tmp_path / "leagues.json").read_text("utf-8"))
+
+
+def test_the_german_cup_learns_from_the_divisions(tmp_path):
+    top, second, third = (
+        ["Ash", "Beech", "Cedar"],
+        ["Elm", "Fir", "Gorse"],
+        ["Hazel", "Ivy", "Juniper"],
+    )
+    start = date(2026, 8, 1)
+    got = {
+        k: (rounds(names, start, 40), 0)
+        for k, names in zip(("bl1", "bl2", "bl3"), (top, second, third), strict=True)
+    }
+    cup = rounds(["Ash", "Elm", "Hazel", "Larch"], date(2026, 9, 20), 20) + [
+        game("n", date(2027, 2, 2), "Ash", "Larch")
+    ]
+    some = {x["id"]: x for x in leagues.save(tmp_path, got | {"dfb": (cup, 0)}, date(2027, 1, 2))}
+    assert "first three divisions" in some["dfb"]["note"] and not some["dfb"]["table"]
+    who = pickle.loads(zlib.decompress((tmp_path / "dfb-who.bin").read_bytes()))
+    assert len(who.past) == 140 and {s["name"] for s in who.sides} == {
+        "Ash",
+        "Elm",
+        "Hazel",
+        "Larch",
+    }
+    ((contest, _),) = who.ahead
+    assert "league:bl1" in contest.home and "league:below" in contest.away
+
+
+def test_a_single_tie_that_went_to_extra_time_was_level():
+    def match(id, ends):
+        return {"matchID": id, "matchDateTime": "2026-09-01T20:00:00", "matchDateTimeUTC": "2026-09-01T18:00:00Z",
+                "matchIsFinished": True, "team1": {"teamId": 1, "teamName": "Ash"}, "team2": {"teamId": 2, "teamName": "Elm"},
+                "matchResults": [dict(resultTypeKind=k, resultOrderID=n, pointsTeam1=a, pointsTeam2=b) for n, (k, a, b) in enumerate(ends)]}  # fmt: skip
+
+    told = {2026: [match(1, [("After90Minutes", 6, 7), ("AfterExtraTime", 2, 2), ("AfterPenalties", 6, 7)]),
+                   match(2, [("After90Minutes", 2, 3), ("AfterExtraTime", 2, 3)]),
+                   match(3, [("After90Minutes", 1, 1), ("AfterExtraTime", 2, 1)]), match(4, [("After90Minutes", 0, 3)])]}  # fmt: skip
+    scores = {g.id: (g.home_score, g.away_score) for g in leagues.open_games(told, once=True)}
+    assert scores == {"1": (2, 2), "2": (2, 2), "3": (1, 1), "4": (0, 3)}
+    assert {g.id: g.home_score for g in leagues.open_games(told)}["2"] == 2 and leagues.open_games(
+        told
+    )[0].away_score == 7
