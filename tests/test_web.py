@@ -339,7 +339,9 @@ def test_real_leagues_are_read_in_the_form_of_the_page():
     text = head + "a,2026-09-14,2026,KC,LA,20,17,Home\nb,2027-01-10,2026,GB,SF,,,Neutral\nc,2020-09-14,2020,KC,LA,1,2,Home\n"
     rows = leagues.nfl_games(text, 2024)
     assert rows[0][2:9] == ("2026-09-14", 2026, "Kansas City Chiefs", "Los Angeles Rams", "20", "17", 0)
-    assert rows[1][6:9] == ("", "", 1) and len(rows) == 2 and len(leagues.TEAMS) == 32
+    assert rows[1][6:9] == ("", "", 1) and len(rows) == 2 and len(set(leagues.TEAMS.values())) == 32
+    was = leagues.nfl_games(head + "d,2012-09-14,2012,OAK,SD,1,2,Home\ne,2012-09-15,2012,STL,KC,1,2,Home\n", 2012)
+    assert [g.home for g in was] == ["Las Vegas Raiders", "Los Angeles Rams"] and was[0].away == "Los Angeles Chargers"
     (told,) = leagues.told({"nfl": leagues.written(rows)})
     assert told["through"] == "2026-09-14" and told["learned"] == ["who", "rest", "cup"]
 
